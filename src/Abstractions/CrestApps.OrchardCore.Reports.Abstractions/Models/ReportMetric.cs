@@ -47,6 +47,24 @@ public sealed class ReportMetric
     public string Description { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional link to the records behind the metric, such as the list it counts. The report page and
+    /// the dashboard widget show the value as a link to it; exports leave it out.
+    /// </summary>
+    public string Url { get; set; }
+
+    /// <summary>
+    /// Sets the link to the records behind the metric.
+    /// </summary>
+    /// <param name="url">The link, an application-relative (<c>~/</c>) or absolute path.</param>
+    /// <returns>The metric.</returns>
+    public ReportMetric WithUrl(string url)
+    {
+        Url = url;
+
+        return this;
+    }
+
+    /// <summary>
     /// Sets the explanation of what the metric measures.
     /// </summary>
     /// <param name="description">The explanation, shown as a tooltip beside the label.</param>

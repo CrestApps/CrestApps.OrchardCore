@@ -73,7 +73,14 @@
                                     <span class="visually-hidden">@metric.Description</span>
                                 }
                             </div>
-                            <div class="display-6 fw-semibold">@metric.Value</div>
+                            @if (string.IsNullOrEmpty(metric.Url))
+                            {
+                                <div class="display-6 fw-semibold">@metric.Value</div>
+                            }
+                            else
+                            {
+                                <a class="d-block display-6 fw-semibold text-reset" href="@Url.Content(metric.Url)">@metric.Value</a>
+                            }
                             @if (!string.IsNullOrEmpty(metric.Hint))
                             {
                                 <div class="text-muted small">@metric.Hint</div>

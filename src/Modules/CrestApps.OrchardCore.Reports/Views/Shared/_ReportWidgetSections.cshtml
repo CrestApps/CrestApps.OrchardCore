@@ -21,7 +21,14 @@
                         <div class="col">
                             <div class="border rounded p-2 h-100">
                                 <div class="text-muted small">@metric.Label</div>
-                                <div class="fs-5 fw-bold text-break">@metric.Value</div>
+                                @if (string.IsNullOrEmpty(metric.Url))
+                                {
+                                    <div class="fs-5 fw-bold text-break">@metric.Value</div>
+                                }
+                                else
+                                {
+                                    <a class="d-block fs-5 fw-bold text-break text-reset" href="@Url.Content(metric.Url)">@metric.Value</a>
+                                }
                                 @if (!string.IsNullOrEmpty(metric.Hint))
                                 {
                                     <div class="text-muted small">@metric.Hint</div>

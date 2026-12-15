@@ -59,4 +59,4 @@ The `TimeApprovals` recipe step creates or updates approvals by `ItemId`, else b
 
 ## Reports
 
-With Data Pipelines on, the **Time Approval** data source has the **Time approval compliance** data set: one row per person and period with its status, when it was submitted and decided, whether it was submitted after its last day, and its hours. A reader sees the approvals their scope allows (`ITimeApprovalAccessService`).
+With Data Pipelines on, the **Time Approval** data source has the **Time approval compliance** data set: one row per person and period with its status, when it was submitted and decided, whether it was submitted after its last day, and its hours. It also has the **Time entries** data set: one row per closed time entry with its person, stage, minutes, what it is charged to, its work role, where it is in its approval and the billable item and invoice it was posted to. Both data sets show a reader the approvals and entries their scope allows (`ITimeApprovalAccessService`): their own, the people they manage, or everyone's with *View time entries*. PSA Analytics joins the time entries with the other blocks' data sets for utilization and realization.

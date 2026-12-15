@@ -62,6 +62,8 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         // The ticket reports, such as Ticket Service Level Attainment.
         global::CrestApps.OrchardCore.Reports.ReportsConstants.Feature,
+        // WP15-T02: the role dashboards, report widgets on Orchard Core's admin dashboard.
+        global::CrestApps.OrchardCore.Reports.ReportWidgetConstants.AdminDashboardFeature,
 
         // WP08: time approval and posting.
         CrestApps.OrchardCore.TimeTracker.TimeTrackerConstants.Features.Approvals,
@@ -103,6 +105,8 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         // WP16: the access review data source for evidence exports.
         CrestApps.OrchardCore.Users.UsersConstants.Feature.AccessReview,
+        // WP15-T03: the PSA KPIs, their reports and the nightly snapshots.
+        global::CrestApps.OrchardCore.Psa.Analytics.PsaAnalyticsConstants.Feature,
     ];
 
     private IPlaywright _playwright;

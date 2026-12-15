@@ -20,7 +20,8 @@ public interface IAgreementsReportDataSet : IRecordDataSet
 
 /// <summary>
 /// The Agreements data source for Data Pipelines and the Report Builder: the agreement register, the agreement types,
-/// and, for users who may see the money of agreements, their recurring lines and profitability.
+/// the amendments, the balance of each entitlement and, for users who may see the money of agreements, their recurring
+/// lines.
 /// </summary>
 public sealed class AgreementsReportDataSource : RecordDataSource, IDataSource
 {
@@ -48,7 +49,7 @@ public sealed class AgreementsReportDataSource : RecordDataSource, IDataSource
     /// <summary>
     /// Gets the description.
     /// </summary>
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<AgreementsReportDataSource>("Agreements with accounts: their kind, type, dates and status, the agreement types, and for users who may see agreement money, their recurring lines and profitability.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<AgreementsReportDataSource>("Agreements with accounts: their kind, type, dates and status, the agreement types, amendments, the balance of each entitlement, and for users who may see agreement money, their recurring lines.");
 
     /// <inheritdoc/>
     protected override IEnumerable<IRecordDataSet> DataSets => _dataSets;

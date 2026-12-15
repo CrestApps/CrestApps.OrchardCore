@@ -23,6 +23,8 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - the Time Tracker stages **Remote support**, **Onsite**, **After hours** and **Internal**, with the **Billable** and **Payable** categories (Internal time is payable but not billable);
 - the work roles **Technician**, **Senior Engineer** and **Project Manager**, and a **Standard rates** card, with after-hours work at one and a half times the rate;
 - the role templates below;
+- a dashboard for each role on the admin dashboard (see [Role dashboards](#role-dashboards));
+- [PSA Analytics](./psa-analytics.md): the KPI reports, a snapshot every night, *View PSA KPIs* for the managers and *View PSA financial KPIs* for Finance and Executive (a permission that asks for two-factor sign-in);
 - the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, and two-factor sign-in for the holders of rate, cost, finance, security and cross-account permissions and for portal administrators.
 - the Orchard Core **Audit Trail** with the **Users Audit Trail**, keeping events 400 days, so sign-ins and changes can be reviewed for a year;
 - the [Access Review](./users.md#access-review) data source, readable by the PSA Administrator role, for reports of who has access to what.
@@ -46,6 +48,28 @@ The recipe adds these roles, each holding only permissions that exist. Change th
 | PSA Administrator | Setting the PSA up. |
 | Portal User | A person at an account who signs in to the portal. |
 | Portal Administrator | A person at an account who manages its portal users. |
+
+## Role dashboards
+
+The recipe turns on Orchard Core's **Admin Dashboard** and gives each staff role *Access admin dashboard*, so **Dashboard** is the first page a person sees. It adds [report widgets](./reports.md#dashboard-widgets) shown to the roles that use them:
+
+| Widget | Report | Shown to |
+| --- | --- | --- |
+| PSA KPIs | [PSA KPIs](./psa-analytics.md), this month, figures | Service Manager, Project Manager, Resource Manager, Account Manager, Executive |
+| Financial KPIs | PSA financial KPIs, this month, figures | Finance, Executive |
+| SLA Attainment | Ticket service level attainment, last 30 days, figures | Service Manager, Executive |
+| Ticket Backlog Trend | Ticket volume and backlog, last 30 days, chart | Service Manager, Executive |
+| Response Times | Ticket response times, last 30 days, figures | Service Manager |
+| Workload by Agent | Agent and team performance, top 5 | Service Manager |
+| Account Health | Ticket account health, top 5 | Account Manager |
+| Entitlement Usage | Agreement usage, this month | Account Manager |
+| Receivables Aging | Receivables aging, all time | Finance, Executive |
+| Payments Collected | Payments collected, this month, figures | Finance, Executive |
+| Hours by Category | Hours by category, last 30 days | Project Manager, Resource Manager |
+
+A person sees a widget only when they hold one of its roles and may run its report, so a role's dashboard shows just its own figures and nobody sees a tile they can't open. The PSA Administrator role manages the dashboard (*Manage admin dashboard*) and sees every widget; change a widget's roles, period and what it shows under **Manage Dashboard**, or add a widget for any other report.
+
+The recipe also gives Account Manager *View agreements* and gives Finance and Executive *View invoices*, the permissions of their widgets' reports.
 
 ## Settings
 

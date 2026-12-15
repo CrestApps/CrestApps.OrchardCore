@@ -210,7 +210,7 @@ public sealed class WorkflowsRecipeSchemaStartup : StartupBase
 }
 
 /// <summary>
-/// Exposes time approvals as the Time Approval data source, for reports and data pipelines.
+/// Exposes time approvals and time entries as the Time Approval data source, for reports and data pipelines.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class DataSourcesStartup : StartupBase
@@ -220,7 +220,8 @@ public sealed class DataSourcesStartup : StartupBase
     {
         services
             .AddDataSource<TimeApprovalReportDataSource>()
-            .AddScoped<ITimeApprovalReportDataSet, TimeApprovalComplianceDataSet>();
+            .AddScoped<ITimeApprovalReportDataSet, TimeApprovalComplianceDataSet>()
+            .AddScoped<ITimeApprovalReportDataSet, TimeEntriesDataSet>();
     }
 }
 
