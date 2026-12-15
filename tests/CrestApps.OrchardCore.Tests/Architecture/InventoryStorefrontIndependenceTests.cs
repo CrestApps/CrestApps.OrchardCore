@@ -15,10 +15,12 @@ public sealed class InventoryStorefrontIndependenceTests
     private const string InventoryModule = "src/Modules/CrestApps.OrchardCore.Inventory";
 
     // The order integration: the handler of order events, the cart holds read through IOrderStore only when the Orders
-    // feature registers it, the fulfillment location provider and the startup that registers them.
+    // feature registers it, the fulfillment location provider, the payment gate that CheckoutStartup registers only with
+    // Orders and Checkout on, and the startup that registers them.
     private static readonly string[] _orderIntegrationFiles =
     [
         "Startup.cs",
+        "Handlers/InventoryHoldPaymentGate.cs",
         "Handlers/InventoryOrderEventHandler.cs",
         "Services/InventoryAvailabilityProvider.cs",
         "Services/InventoryLocationService.cs",
