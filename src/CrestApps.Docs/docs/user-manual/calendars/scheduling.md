@@ -172,15 +172,19 @@ When an appointment of that type is cancelled or moved, the customer who has wai
 
 ## Copy scheduling to another site
 
-A video shows the Scheduling events and tasks, the AI assistant, and copying scheduling to another site:
+A video shows how to copy scheduling to another site with a deployment plan:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of Scheduling workflows, the AI assistant and deployment" />
+<YouTube video="scheduling-workflows-and-ai" title="Video of copying scheduling to another site with a deployment plan" start={210} end={260} />
 
 Add the **Scheduling** step (under **Calendar**) to a deployment plan to take the appointment types and the staff, rooms and equipment that take appointments. Tick **Include appointments** to take every appointment too (with the customers' names, emails and phone numbers) and **Include the waitlist** for the waitlist. Add the **Calendars** step as well, with **Include events** when you take appointments, so the resources' calendars and the appointments' calendar events come along; put **Calendars** before **Scheduling** in the plan.
 
 Importing creates what's missing and updates what's already there, matched by id. Customers' links to move or cancel an appointment aren't exported: an imported appointment keeps the link it already had on that site, or gets a new one.
 
 ## Workflows
+
+A video shows the Scheduling events and tasks in the workflow editor:
+
+<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling workflow events and tasks" start={48} end={122} />
 
 With the **Workflows** feature on, the **Scheduling** category of the workflow editor has:
 
@@ -191,10 +195,20 @@ For example: email the customer when an appointment is confirmed, send a text me
 
 ## AI assistant
 
-With **Scheduling** and **AI Services** both on, an AI assistant can list the appointment types customers can book, find open times, book an appointment, and move or cancel one. To move or cancel, the customer gives the code from their manage link, or the email or phone number they booked with. Only appointment types with **Customers can book it themselves** are offered to customers.
+A video shows the Scheduling tools of an AI profile, and an assistant booking an appointment in a chat:
+
+<YouTube video="scheduling-workflows-and-ai" title="Video of the AI assistant booking an appointment" start={122} end={210} />
+
+With **Scheduling** and **Orchard Core AI Agent** both on, the **Tools** list of an AI profile has a **Scheduling** group. For an assistant that customers talk to, tick **List appointment types**, **Find appointment slots**, **Book appointment** and **Change appointment**: it can list the appointment types customers can book, find open times, book an appointment, and move or cancel one. To move or cancel, the customer gives the code from their manage link, or the email or phone number they booked with. Only appointment types with **Customers can book it themselves** are offered to customers.
+
+The other tools of the group are for your staff: they list appointments, set an appointment's status, edit appointment types and manage the waitlist, and each works only for a signed-in person with the permission of the matching page. To let a visitor who isn't signed in find a time and book, give the profile the **Visitor Help Agent**.
 
 ## Troubleshooting
 
-- **No times are offered.** Check that the appointment type has **Resources**, that they **Take appointments**, that their working hours cover the day, and that the day is within the **Minimum notice** and **Book up to** limits. Something busy on the resource's calendar, or on a staff member's own calendar, also closes those times.
+A video shows what to check when times or booking pages don't appear:
+
+<YouTube video="scheduling-workflows-and-ai" title="Video of what to check when something doesn't work" start={260} end={301} />
+
+- **No times are offered.** Check that the appointment type has **Resources**, that **Takes appointments** is ticked on them, that their working hours cover the day, and that the day is within the **Minimum notice** and **Book up to** limits. Something busy on the resource's calendar, or on a staff member's own calendar, also closes those times.
 - **The booking page isn't found.** The appointment type needs **Can be booked**, **Customers can book it themselves** and a **Booking page address**, and the Scheduling Self-Service feature must be on.
 - **A staff member with shifts is never offered.** Their **Shift calendars** must be chosen, and the **Shift** events there must name them as an attendee.
