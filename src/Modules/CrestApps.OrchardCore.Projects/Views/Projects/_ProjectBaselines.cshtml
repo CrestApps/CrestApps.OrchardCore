@@ -9,7 +9,7 @@
 
 @if (Model.CanEdit && open)
 {
-    <div class="card text-bg-theme mb-3 action-bar">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">
             <form asp-action="CaptureBaseline" asp-route-id="@project.ItemId" method="post" class="no-multisubmit row gx-2 align-items-center">
                 <div class="col">
@@ -26,7 +26,7 @@
 
 @if (project.Baselines is not { Count: > 0 })
 {
-    <div class="alert alert-info">@T["No baseline has been captured yet."]</div>
+    <div class="alert alert-info">@T["No baseline has been captured yet. Capture one to compare the plan with what happens later."]</div>
 }
 else
 {

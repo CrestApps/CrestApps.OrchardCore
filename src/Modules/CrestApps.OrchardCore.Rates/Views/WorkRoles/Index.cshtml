@@ -1,7 +1,9 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<WorkRole>>
 
 <zone Name="Title">
-    <breadcrumb name="WorkRoles" title="@T["Work Roles"]" />
+    <breadcrumb name="WorkRoles" title="@T["Work Roles"]">
+        <breadcrumb-item id="RateCards" action="Index" controller="RateCards" area="CrestApps.OrchardCore.Rates" permission="@RatesPermissions.ViewBillRates.Name">@T["Rate Cards"]</breadcrumb-item>
+    </breadcrumb>
 </zone>
 
 @* The form is necessary to generate an antiforgery token for delete actions. *@
@@ -24,7 +26,7 @@
 
     <admin-list name="WorkRoles" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> No work role has been added yet. A work role is the kind of work a person bills as, such as Technician or Project Manager."]">
+                empty-message="@T["<strong>Nothing here!</strong> No work role has been added yet. A work role is the kind of work a person bills as, such as Technician or Project Manager. Use Add Work Role to add one."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />

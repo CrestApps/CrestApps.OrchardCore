@@ -13,7 +13,7 @@
     <dt class="col-sm-3">@T["Status"]</dt>
     <dd class="col-sm-9">@await DisplayAsync(await New.TimeApprovalStatusBadge(Status: approval.Status))</dd>
     <dt class="col-sm-3">@T["Hours"]</dt>
-    <dd class="col-sm-9">@T["{0} h, {1} h billable", (approval.TotalMinutes / 60m).ToString("0.##", CultureInfo.CurrentCulture), (approval.BillableMinutes / 60m).ToString("0.##", CultureInfo.CurrentCulture)]</dd>
+    <dd class="col-sm-9">@T["{0} h, {1} h billable", TimeTrackerFormats.Hours(approval.TotalMinutes), TimeTrackerFormats.Hours(approval.BillableMinutes)]</dd>
     @if (detail.SubmittedLocal is { } submitted)
     {
         <dt class="col-sm-3">@T["Submitted"]</dt>

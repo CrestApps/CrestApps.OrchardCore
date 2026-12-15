@@ -115,7 +115,7 @@ public sealed class HoursByCategoryReport : IReport
                 return new ReportDocument();
             }
 
-            var empty = ReportSection.ForTable(S["Hours by category ({0})", zone].Value, [], []);
+            var empty = ReportSection.ForTable(S["Hours by category"].Value, [], []);
             empty.EmptyMessage = S["No time in these days."].Value;
 
             return new ReportDocument().Add(empty);
@@ -166,7 +166,7 @@ public sealed class HoursByCategoryReport : IReport
         total.Add(TimeTrackerTimeZone.Hours(rows.Sum(row => row.TotalMinutes)));
         tableRows.Add(new ReportRow(total, ReportRowKind.GrandTotal));
 
-        var section = ReportSection.ForTable(S["Hours by category ({0})", zone].Value, columns, tableRows);
+        var section = ReportSection.ForTable(S["Hours by category"].Value, columns, tableRows);
         section.Description = S["A stage counts toward each of its categories; a category's factor counts its minutes more or less. Hours are hours:minutes."].Value;
 
         return new ReportDocument()

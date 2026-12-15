@@ -1,70 +1,43 @@
 @model ProjectTemplateTasksViewModel
 
-<p class="hint">@T["Tasks name the work role they need, never a person: people are chosen on each project. A duration of 0 makes a milestone. Leave a title empty to remove a task."]</p>
-<div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
-        <thead>
-            <tr>
-                <th scope="col" style="min-width: 14rem;">@T["Title"]</th>
-                <th scope="col">@T["Phase"]</th>
-                <th scope="col">@T["Work role"]</th>
-                <th scope="col" style="width: 6rem;">@T["Hours"]</th>
-                <th scope="col" style="width: 6rem;">@T["Effort"]</th>
-                <th scope="col">@T["Depends on"]</th>
-                <th scope="col">@T["Type"]</th>
-                <th scope="col" style="width: 6rem;">@T["Lag"]</th>
-                <th scope="col">@T["Bill"]</th>
-            </tr>
-        </thead>
-        <tbody>
-            @for (var i = 0; i < Model.Tasks.Count; i++)
-            {
+@{
+    var prefix = Html.NameFor(m => m.Tasks).ToString();
+    var templateRow = new ProjectTemplateTaskRowEditor(prefix, "__KEY__", new ProjectTemplateTaskRow { DurationHours = 8, EstimateHours = 8 }, Model);
+}
+
+<div data-repeater>
+    <p class="hint">@T["Tasks name the work role they need, never a person: people are chosen on each project. A duration of 0 makes a milestone. A new task can depend on another once both are saved."]</p>
+    <div class="table-responsive" data-repeater-table @(Model.Tasks.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
                 <tr>
-                    <td>
-                        <input type="hidden" asp-for="Tasks[i].Id" />
-                        <input asp-for="Tasks[i].Title" class="form-control form-control-sm" aria-label="@T["Title"]" />
-                    </td>
-                    <td>
-                        <select asp-for="Tasks[i].PhaseId" class="form-select form-select-sm" aria-label="@T["Phase"]">
-                            <option value="">@T["None"]</option>
-                            @foreach (var phase in Model.Phases)
-                            {
-                                <option value="@phase.Value" selected="@(phase.Value == Model.Tasks[i].PhaseId)">@phase.Text</option>
-                            }
-                        </select>
-                    </td>
-                    <td>
-                        <select asp-for="Tasks[i].WorkRoleId" class="form-select form-select-sm" aria-label="@T["Work role"]">
-                            <option value="">@T["Any"]</option>
-                            @foreach (var role in Model.WorkRoles)
-                            {
-                                <option value="@role.Value" selected="@(role.Value == Model.Tasks[i].WorkRoleId)">@role.Text</option>
-                            }
-                        </select>
-                    </td>
-                    <td><input asp-for="Tasks[i].DurationHours" type="number" step="0.25" min="0" class="form-control form-control-sm" aria-label="@T["Hours"]" /></td>
-                    <td><input asp-for="Tasks[i].EstimateHours" type="number" step="0.25" min="0" class="form-control form-control-sm" aria-label="@T["Effort"]" /></td>
-                    <td>
-                        <select asp-for="Tasks[i].PredecessorId" class="form-select form-select-sm" aria-label="@T["Depends on"]">
-                            <option value="">@T["None"]</option>
-                            @foreach (var other in Model.Tasks.Where(other => !string.IsNullOrEmpty(other.Id) && other.Id != Model.Tasks[i].Id))
-                            {
-                                <option value="@other.Id" selected="@(other.Id == Model.Tasks[i].PredecessorId)">@other.Title</option>
-                            }
-                        </select>
-                    </td>
-                    <td>
-                        <select asp-for="Tasks[i].DependencyType" class="form-select form-select-sm" aria-label="@T["Type"]">
-                            <option value="@ProjectDependencyType.FinishToStart">@T["After it finishes"]</option>
-                            <option value="@ProjectDependencyType.StartToStart">@T["After it starts"]</option>
-                            <option value="@ProjectDependencyType.FinishToFinish">@T["Finish after it finishes"]</option>
-                            <option value="@ProjectDependencyType.StartToFinish">@T["Finish after it starts"]</option>
-                        </select>
-                    </td>
-                    <td><input asp-for="Tasks[i].LagHours" type="number" step="0.25" class="form-control form-control-sm" aria-label="@T["Lag"]" /></td>
-                    <td><input asp-for="Tasks[i].BillingTrigger" type="checkbox" class="form-check-input" aria-label="@T["Bill when achieved"]" title="@T["For a milestone: bill its agreement milestone once achieved."]" /></td>
+                    <th scope="col" style="min-width: 14rem;">@T["Title"]</th>
+                    <th scope="col">@T["Phase"]</th>
+                    <th scope="col">@T["Work role"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Hours"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Effort"]</th>
+                    <th scope="col">@T["Depends on"]</th>
+                    <th scope="col">@T["Type"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Lag"]</th>
+                    <th scope="col">@T["Bill"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Tasks.Count; i++)
+                {
+                    <partial name="_ProjectTemplateTaskRow" model="new ProjectTemplateTaskRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Tasks[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Tasks.Count == 0 ? null : "hidden")>@T["No tasks yet. Add the tasks and milestones a project made from this template starts with."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ProjectTemplateTaskRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Task"]</button>
 </div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

@@ -1,13 +1,14 @@
 @model ProjectTaskStatus
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
 
 @{
-    var (css, text) = Model switch
+    var css = Model switch
     {
-        ProjectTaskStatus.InProgress => ("text-bg-primary", T["In progress"]),
-        ProjectTaskStatus.Blocked => ("text-bg-warning", T["Blocked"]),
-        ProjectTaskStatus.Completed => ("text-bg-success", T["Completed"]),
-        ProjectTaskStatus.Cancelled => ("text-bg-secondary", T["Cancelled"]),
-        _ => ("text-bg-light", T["Not started"]),
+        ProjectTaskStatus.InProgress => "text-bg-primary",
+        ProjectTaskStatus.Blocked => "text-bg-warning",
+        ProjectTaskStatus.Completed => "text-bg-success",
+        ProjectTaskStatus.Cancelled => "text-bg-secondary",
+        _ => "text-bg-light",
     };
 }
-<span class="badge @css fw-normal">@text</span>
+<span class="badge @css fw-normal">@ProjectStatusNames.Of(StatusNames, Model)</span>

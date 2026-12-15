@@ -44,6 +44,8 @@ The **Agreements** background task (hourly) runs `AgreementLifecycle`: an active
 
 Agreements registers the record source `Agreement` (`AgreementsConstants.RecordKind`), so other modules pick an agreement with the `RecordPicker` view component, such as a project's **Agreement**. The picker searches agreement numbers and names, newest number first, and offers only the agreements of the accounts the user may see (`IAgreementAccessService`); each choice shows the number and name, with the status as its description.
 
+Agreements registers the record source `Agreement` (`AgreementsConstants.RecordKind`), so other modules pick an agreement with the `RecordPicker` view component, such as a project's **Agreement**. The picker searches agreement numbers and names, newest number first, and offers only the agreements of the accounts the user may see (`IAgreementAccessService`); each choice shows the number and name, with the status as its description.
+
 ## Reports
 
 With Reports on, two reports under **Reports** → **Billing & Usage** need `ViewAgreements` (`AgreementReportsStartup`). Both read each active agreement with covered hours, or the one chosen in their **Agreement** filter, as of the last day of the chosen days (today at the latest), in the period that holds that day: the whole agreement for a block, the month for an allowance.

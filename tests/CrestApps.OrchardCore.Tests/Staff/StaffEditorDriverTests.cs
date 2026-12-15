@@ -162,7 +162,8 @@ public sealed class StaffEditorDriverTests
         }, commit: false);
 
         // Assert
-        Assert.Equal([team.ItemId, null, null], model.Memberships.Select(row => row.TeamId));
+        // Only the saved team: the editor adds rows with its Add Team button, never blank rows up front.
+        Assert.Equal([team.ItemId], model.Memberships.Select(row => row.TeamId));
         Assert.Equal(nameof(TeamMemberRole.Lead), model.Memberships[0].Role);
         Assert.Equal([team.ItemId], model.TeamOptions.Select(option => option.Value));
         Assert.True(context.Updater.ModelState.IsValid);

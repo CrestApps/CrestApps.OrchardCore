@@ -9,7 +9,7 @@
 <form method="post" class="no-multisubmit" data-list-management>
     @if (Model.CanEdit && open)
     {
-        <div class="card text-bg-theme mb-3 action-bar">
+        <div class="card text-bg-theme mb-3 position-sticky action-bar">
             <div class="card-body">
                 <div class="row gx-2">
                     <div class="col">
@@ -25,7 +25,7 @@
 
     <admin-list name="ChangeOrders" context="Model.ChangeOrderList"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> The project has no change order."]">
+                empty-message="@T["<strong>Nothing here!</strong> The project has no change order. Add one when the scope, the effort or the budget changes."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Change Order"]" />

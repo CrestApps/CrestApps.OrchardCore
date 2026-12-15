@@ -19,7 +19,19 @@
 <div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
     <label asp-for="Currency" class="ocat-label ocat-label-required">@T["Currency"]</label>
     <div class="ocat-limited">
-        <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" placeholder="USD" />
+        @if (Model.Currencies is { Count: > 0 })
+        {
+            <select asp-for="Currency" asp-items="Model.Currencies" class="form-select" required>
+                @if (string.IsNullOrEmpty(Model.Currency))
+                {
+                    <option value="">@T["Choose a currency"]</option>
+                }
+            </select>
+        }
+        else
+        {
+            <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" placeholder="USD" />
+        }
         <span asp-validation-for="Currency" class="text-danger"></span>
         <span class="hint">@T["Every rate on the card is in this currency. Work billed in another is converted at the rate of the work's day."]</span>
     </div>

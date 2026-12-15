@@ -20,6 +20,7 @@ A work role is the kind of work someone does, such as **Technician** or **Senior
 
 A rate card is a dated list of hourly rates in one currency, under **Content > Rates > Rate Cards**:
 
+- its **currency**, picked from the currencies Products manages (a text box when Products is off or manages none);
 - its **scope**: the **Default** card for everyone, an account (**Party**), an agreement or a project; other modules add scopes through `IRateScopeProvider`;
 - the dates it is in force, and a **default rate** for work no line matches;
 - **lines**, each a fixed hourly rate for a work role, a stage or both, or a **multiplier** of the role's rate for a Time Tracker stage, such as 1.5 for after-hours work.
@@ -32,7 +33,7 @@ Rate cards can be imported from a file through [Content Transfer](./content-tran
 
 `IRateResolver.ResolveAsync` finds the rate of a piece of work on its local date: a rate set on the work itself wins; otherwise the first card in force that prices it, walking project, agreement, the account, then the default card. Within a card the line for the work role and stage comes first, then the role's line times the stage's multiplier, then the role's line, then the stage's line, then the card's default rate. The amount is rounded once. A stage without the **Billable** Time Tracker category is not billed. A card in another currency is converted with [Exchange Rates](./exchange-rates.md) on the work's date. The answer says which card decided it, so it can be explained.
 
-**Rate Preview** (**Content > Rates > Rate Preview**) runs the resolver for a day, a role, a stage and an account, and shows the answer.
+**Rate Preview** (**Content > Rates > Rate Preview**) runs the resolver for a day, a role, a stage and an account, and shows the answer. The day starts as today in the user's time zone, and the currency is picked from the managed currencies, or left to the card's own.
 
 ## Costs
 

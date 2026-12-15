@@ -1,4 +1,5 @@
 @model ProjectStatus
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
 
 @{
     var css = Model switch
@@ -10,14 +11,5 @@
         ProjectStatus.Cancelled => "text-bg-dark",
         _ => "text-bg-info",
     };
-    var text = Model switch
-    {
-        ProjectStatus.Active => T["Active"],
-        ProjectStatus.OnHold => T["On hold"],
-        ProjectStatus.Completed => T["Completed"],
-        ProjectStatus.Closed => T["Closed"],
-        ProjectStatus.Cancelled => T["Cancelled"],
-        _ => T["Planning"],
-    };
 }
-<span class="badge @css fw-normal">@text</span>
+<span class="badge @css fw-normal">@ProjectStatusNames.Of(StatusNames, Model)</span>

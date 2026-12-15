@@ -1,5 +1,6 @@
 @model CrestApps.OrchardCore.Projects.Core.Services.PortalProject
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
 
 @{
     ViewLayout = "Layout";
@@ -13,7 +14,7 @@
 
 <h1 class="h3 mb-1">@Model.Number @Model.Name</h1>
 <p class="text-body-secondary mb-3">
-    @Model.Status ·
+    @ProjectStatusNames.Of(StatusNames, Model.Status) ·
     @if (Model.TargetEndDate is { } end)
     {
         @T["From {0:d} to {1:d}", Model.StartDate.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue)]
@@ -66,7 +67,7 @@ else
             <div class="list-group-item" data-number="@changeOrder.Number">
                 <div class="d-flex justify-content-between">
                     <span class="fw-semibold">@changeOrder.Number @changeOrder.Title</span>
-                    <span class="badge text-bg-secondary">@changeOrder.Status</span>
+                    <span class="badge text-bg-secondary">@ProjectStatusNames.Of(StatusNames, changeOrder.Status)</span>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(changeOrder.Description))
                 {

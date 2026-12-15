@@ -1,10 +1,18 @@
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@using CrestApps.OrchardCore.Core.Services
+@inject OrchardCore.Modules.ITimeZoneSelectListProvider TimeZones
 @{
     var days = (IList<TimeApprovalDay>)Model.Days;
     var timeZoneId = (string)Model.TimeZoneId;
-    string Hours(int minutes) => (minutes / 60m).ToString("0.00", CultureInfo.CurrentCulture);
+    string Hours(int minutes) => TimeTrackerFormats.Hours(minutes);
+    var localZoneId = (await LocalClock.GetLocalTimeZoneAsync()).TimeZoneId;
 }
 
-<p class="hint">@T["Times are in {0}, the time zone the period's days are counted in.", timeZoneId ?? string.Empty]</p>
+@* Times are shown in the zone the period's days are counted in; it is named only when it is not the viewer's own. *@
+@if (!string.IsNullOrEmpty(timeZoneId) && !string.Equals(timeZoneId, localZoneId, StringComparison.OrdinalIgnoreCase))
+{
+    <p class="hint">@T["Times are in {0}, the time zone the period's days are counted in.", await TimeZones.GetTimeZoneNameAsync(timeZoneId)]</p>
+}
 <div class="table-responsive">
     <table class="table table-sm align-middle mb-0">
         <thead>

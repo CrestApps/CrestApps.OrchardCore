@@ -23,7 +23,7 @@ internal sealed class TimeCategoryEditDisplayDriver : DisplayDriver<TimeCategory
             Initialize<TimeCategoryEditViewModel>("TimeCategoryGeneral_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Category"], "10")),
             Initialize<TimeCategoryEditViewModel>("TimeCategoryReport_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["In The Report"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["In the Report"], "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TimeCategoryEditViewModel model, UpdateEditorContext context)

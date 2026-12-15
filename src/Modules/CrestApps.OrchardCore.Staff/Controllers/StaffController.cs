@@ -141,7 +141,7 @@ public sealed class StaffController : Controller
     }
 
     [Admin("staff/edit/{id?}", "StaffEdit")]
-    public async Task<IActionResult> Edit(string id, string teamId, string managerId)
+    public async Task<IActionResult> Edit(string id, string teamId, string managerId, string userId)
     {
         var isNew = string.IsNullOrEmpty(id);
         var staff = isNew ? await _staffManager.NewAsync() : await _staffManager.FindByIdAsync(id);
@@ -164,6 +164,17 @@ public sealed class StaffController : Controller
             }
 
             staff.ManagerId = managerId;
+
+            // Opened for a user, such as from My Profile by someone who adds themselves: the user account is chosen.
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                StaffMemberEditorRules.LinkUser(staff, userId);
+
+                if (string.Equals(staff.UserId, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal))
+                {
+                    staff.DisplayName ??= User.Identity?.Name;
+                }
+            }
         }
 
         var model = new StaffEditorPageViewModel
@@ -293,7 +304,13 @@ public sealed class StaffController : Controller
         }
 
         var staff = await _directory.FindByUserIdAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
-        var model = new StaffHomeViewModel { StaffMember = staff, UsesTeams = teamManager.UsesTeams };
+        var model = new StaffHomeViewModel
+        {
+            StaffMember = staff,
+            UsesTeams = teamManager.UsesTeams,
+            UserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            CanAddSelf = staff is null && await _authorizationService.AuthorizeAsync(User, StaffPermissions.ManageStaff),
+        };
 
         if (staff is not null)
         {

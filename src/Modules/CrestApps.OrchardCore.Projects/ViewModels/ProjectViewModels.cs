@@ -36,6 +36,10 @@ public class ProjectViewModel
     /// <summary>Gets or sets the currency.</summary>
     public string Currency { get; set; }
 
+    /// <summary>Gets or sets the currencies to choose from; <see langword="null"/> when there is no managed currency.</summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
+
     /// <summary>Gets or sets the agreement the work is charged to.</summary>
     public string AgreementId { get; set; }
 
@@ -288,3 +292,39 @@ public class ProjectPageViewModel
 /// <param name="Title">The tab's title.</param>
 /// <param name="Shape">The shape it shows.</param>
 public sealed record ProjectPageSection(string Name, string Title, object Shape);
+
+/// <summary>
+/// One row of the phases editor, as its partial draws it for a saved row and for the add button's template.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record ProjectPhaseRowEditor(string Prefix, string Key, ProjectPhaseRow Row, ProjectPhasesViewModel Editor);
+
+/// <summary>
+/// One row of the budget editor, as its partial draws it for a saved row and for the add button's template.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record ProjectBudgetRowEditor(string Prefix, string Key, ProjectBudgetRow Row, ProjectBudgetLinesViewModel Editor);
+
+/// <summary>
+/// One row of a project template's tasks editor, as its partial draws it for a saved row and for the add button's template.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record ProjectTemplateTaskRowEditor(string Prefix, string Key, ProjectTemplateTaskRow Row, ProjectTemplateTasksViewModel Editor);
+
+/// <summary>
+/// One row of a task's dependencies, as its partial draws it for a saved row and for the add button's template.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record ProjectDependencyRowEditor(string Prefix, string Key, ProjectDependencyRow Row, ProjectTaskViewModel Editor);

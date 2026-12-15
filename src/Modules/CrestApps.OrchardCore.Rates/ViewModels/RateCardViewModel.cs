@@ -26,6 +26,10 @@ public class RateCardViewModel
 
     [BindNever]
     public IList<SelectListItem> AppliesToOptions { get; set; } = [];
+
+    // The managed currencies; null when there is none, and the currency is typed.
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
 }
 
 public class RateCardGridViewModel

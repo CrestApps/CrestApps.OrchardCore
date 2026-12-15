@@ -1,5 +1,10 @@
 @model ProjectTaskViewModel
 
+@{
+    var dependencyPrefix = Html.NameFor(m => m.Dependencies).ToString();
+    var dependencyTemplate = new ProjectDependencyRowEditor(dependencyPrefix, "__KEY__", new ProjectDependencyRow(), Model);
+}
+
 @if (!string.IsNullOrEmpty(Model.Number))
 {
     <div class="ocat-wrapper">
@@ -104,43 +109,37 @@
 
 <div class="ocat-wrapper">
     <label class="ocat-label">@T["Depends on"]</label>
-    <div class="ocat-end">
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+    <div class="ocat-end" data-repeater>
+        <div class="table-responsive" data-repeater-table @(Model.Dependencies.Count == 0 ? "hidden" : null)>
+            <table class="table table-sm align-middle mb-2">
                 <thead>
                     <tr>
                         <th scope="col" class="w-50">@T["Task"]</th>
                         <th scope="col">@T["Type"]</th>
                         <th scope="col" style="width: 8rem;">@T["Lag (hours)"]</th>
+                        <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-repeater-rows>
                     @for (var i = 0; i < Model.Dependencies.Count; i++)
                     {
-                        <tr>
-                            <td>
-                                <select asp-for="Dependencies[i].PredecessorTaskId" class="form-select form-select-sm" aria-label="@T["Task"]">
-                                    <option value="">@T["None"]</option>
-                                    @foreach (var task in Model.Tasks)
-                                    {
-                                        <option value="@task.Value" selected="@(task.Value == Model.Dependencies[i].PredecessorTaskId)">@task.Text</option>
-                                    }
-                                </select>
-                            </td>
-                            <td>
-                                <select asp-for="Dependencies[i].Type" class="form-select form-select-sm" aria-label="@T["Type"]">
-                                    <option value="@ProjectDependencyType.FinishToStart">@T["Starts after it finishes"]</option>
-                                    <option value="@ProjectDependencyType.StartToStart">@T["Starts after it starts"]</option>
-                                    <option value="@ProjectDependencyType.FinishToFinish">@T["Finishes after it finishes"]</option>
-                                    <option value="@ProjectDependencyType.StartToFinish">@T["Finishes after it starts"]</option>
-                                </select>
-                            </td>
-                            <td><input asp-for="Dependencies[i].LagHours" type="number" step="0.25" class="form-control form-control-sm" aria-label="@T["Lag (hours)"]" /></td>
-                        </tr>
+                        <partial name="_ProjectDependencyRow" model="new ProjectDependencyRowEditor(dependencyPrefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Dependencies[i], Model)" />
                     }
                 </tbody>
             </table>
         </div>
+        <p class="text-muted mb-2" data-repeater-empty @(Model.Dependencies.Count == 0 ? null : "hidden")>@T["It depends on no other task, so it can start when the project starts."]</p>
+
+        <template data-repeater-template>
+            <partial name="_ProjectDependencyRow" model="dependencyTemplate" />
+        </template>
+
+        @if (Model.Tasks.Count > 0)
+        {
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Dependency"]</button>
+        }
         <span class="hint">@T["A lag waits that many working hours; a negative lag lets the task overlap. Dependencies that go round in a circle are refused."]</span>
     </div>
 </div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

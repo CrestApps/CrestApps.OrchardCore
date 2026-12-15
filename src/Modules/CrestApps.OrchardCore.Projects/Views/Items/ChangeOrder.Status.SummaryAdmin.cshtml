@@ -1,13 +1,14 @@
 @model ShapeViewModel<ChangeOrder>
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
 
 @{
-    var (css, text) = Model.Value.Status switch
+    var css = Model.Value.Status switch
     {
-        ChangeOrderStatus.Submitted => ("text-bg-warning", T["Waiting for approval"]),
-        ChangeOrderStatus.Approved => ("text-bg-success", T["Approved"]),
-        ChangeOrderStatus.Applied => ("text-bg-success", T["Approved and applied"]),
-        ChangeOrderStatus.Rejected => ("text-bg-secondary", T["Rejected"]),
-        _ => ("text-bg-light", T["Draft"]),
+        ChangeOrderStatus.Submitted => "text-bg-warning",
+        ChangeOrderStatus.Approved => "text-bg-success",
+        ChangeOrderStatus.Applied => "text-bg-success",
+        ChangeOrderStatus.Rejected => "text-bg-secondary",
+        _ => "text-bg-light",
     };
 }
-<span class="badge @css fw-normal">@text</span>
+<span class="badge @css fw-normal">@ProjectStatusNames.Of(StatusNames, Model.Value.Status)</span>

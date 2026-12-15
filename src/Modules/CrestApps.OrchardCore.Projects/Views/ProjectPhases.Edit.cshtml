@@ -1,37 +1,38 @@
 @model ProjectPhasesViewModel
 
-<p class="hint">@T["Phases group the tasks; their dates and effort roll up from the tasks under them. A project has at most 50 phases, nested at most 5 deep. Leave a name empty to remove a phase."]</p>
-<div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
-        <thead>
-            <tr>
-                <th scope="col" class="w-50">@T["Name"]</th>
-                <th scope="col">@T["Inside"]</th>
-                <th scope="col" style="width: 6rem;">@T["Order"]</th>
-                <th scope="col" style="width: 7rem;">@T["Completed"]</th>
-            </tr>
-        </thead>
-        <tbody>
-            @for (var i = 0; i < Model.Phases.Count; i++)
-            {
+@{
+    var prefix = Html.NameFor(m => m.Phases).ToString();
+    var templateRow = new ProjectPhaseRowEditor(prefix, "__KEY__", new ProjectPhaseRow { Order = Model.Phases.Count + 1 }, Model);
+}
+
+<div data-repeater>
+    <p class="hint">@T["Phases group the tasks; their dates and effort roll up from the tasks under them. A project has at most 50 phases, nested at most 5 deep."]</p>
+    <div class="table-responsive" data-repeater-table @(Model.Phases.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
                 <tr>
-                    <td>
-                        <input type="hidden" asp-for="Phases[i].Id" />
-                        <input asp-for="Phases[i].Name" class="form-control form-control-sm" aria-label="@T["Name"]" />
-                    </td>
-                    <td>
-                        <select asp-for="Phases[i].ParentPhaseId" class="form-select form-select-sm" aria-label="@T["Inside"]">
-                            <option value="">@T["At the top"]</option>
-                            @foreach (var other in Model.Phases.Where(other => !string.IsNullOrEmpty(other.Id) && other.Id != Model.Phases[i].Id))
-                            {
-                                <option value="@other.Id" selected="@(other.Id == Model.Phases[i].ParentPhaseId)">@other.Name</option>
-                            }
-                        </select>
-                    </td>
-                    <td><input asp-for="Phases[i].Order" type="number" class="form-control form-control-sm" aria-label="@T["Order"]" /></td>
-                    <td><input asp-for="Phases[i].Completed" type="checkbox" class="form-check-input" aria-label="@T["Completed"]" /></td>
+                    <th scope="col" class="w-50">@T["Name"]</th>
+                    <th scope="col">@T["Inside"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Order"]</th>
+                    <th scope="col" style="width: 7rem;">@T["Completed"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Phases.Count; i++)
+                {
+                    <partial name="_ProjectPhaseRow" model="new ProjectPhaseRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Phases[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Phases.Count == 0 ? null : "hidden")>@T["No phases yet. Add one to group the tasks, or leave the tasks without phases."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ProjectPhaseRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Phase"]</button>
 </div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>
