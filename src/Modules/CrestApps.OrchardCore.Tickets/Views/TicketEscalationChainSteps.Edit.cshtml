@@ -1,105 +1,32 @@
+@using System.Globalization
+@using CrestApps.OrchardCore.Tickets.Core.Handlers
 @using CrestApps.OrchardCore.Tickets.Escalations
 @using CrestApps.OrchardCore.Tickets.Models
 @model TicketEscalationChainViewModel
+@{
+    var prefix = Html.NameFor(m => m.Steps).ToString();
+    var templateRow = new TicketEscalationStepRowEditor(prefix, "__KEY__", new TicketEscalationStepViewModel { Trigger = TicketEscalationTrigger.Breach }, Model);
+}
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
-<p class="hint">@T["Each step runs once per service-level target of a ticket, when the target reaches its warning point or is missed. Fill in an empty step to add one; clear a step's name and actions to remove it."]</p>
+<p class="hint">@T["Each step runs once per service-level target of a ticket, when the target reaches its warning point or is missed. A step with no name and no action is not kept."]</p>
 
-@for (var i = 0; i < Model.Steps.Count; i++)
-{
-    <div class="border rounded p-2 mb-3">
-        <h3 class="fs-6">@T["Step {0}", i + 1]</h3>
-        <input type="hidden" asp-for="Steps[i].Id" />
-
-        <div class="ocat-wrapper">
-            <label asp-for="Steps[i].Name" class="ocat-label">@T["Name"]</label>
-            <div class="ocat-end">
-                <input asp-for="Steps[i].Name" class="form-control" placeholder="@T["Such as Tell the team lead"]" />
-            </div>
-        </div>
-
-        <div class="ocat-wrapper">
-            <label asp-for="Steps[i].Trigger" class="ocat-label">@T["Runs when"]</label>
-            <div class="ocat-end">
-                <select asp-for="Steps[i].Trigger" class="form-select">
-                    <option value="@TicketEscalationTrigger.Warning">@T["A target reaches its warning point"]</option>
-                    <option value="@TicketEscalationTrigger.Breach">@T["A target is missed"]</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="ocat-wrapper">
-            <label asp-for="Steps[i].Metric" class="ocat-label">@T["Target"]</label>
-            <div class="ocat-end">
-                <select asp-for="Steps[i].Metric" class="form-select">
-                    <option value="">@T["Any target"]</option>
-                    @foreach (var metric in Model.Metrics)
-                    {
-                        <option value="@metric.Value" selected="@(metric.Value == Model.Steps[i].Metric)">@metric.Text</option>
-                    }
-                </select>
-            </div>
-        </div>
-
-        <div class="ocat-wrapper">
-            <div class="ocat-end-offset">
-                <div class="form-check">
-                    <input asp-for="Steps[i].NotifyTeamLead" class="form-check-input" type="checkbox" />
-                    <label asp-for="Steps[i].NotifyTeamLead" class="form-check-label">@T["Tell the team lead"]</label>
-                    <span class="hint dashed">@T["The leads and managers of the ticket's team."]</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="ocat-wrapper">
-            <label class="ocat-label">@T["Tell these users"]</label>
-            <div class="ocat-end">
-                @await Component.InvokeAsync("UserPicker", new
-                {
-                    name = Html.NameFor(m => m.Steps[i].NotifyUserIds).ToString(),
-                    selectedValues = Model.Steps[i].NotifyUserIds,
-                    valueType = "userId",
-                    multiple = true,
-                    buttonText = T["Choose users"].Value,
-                    searchPlaceholder = T["Search users"].Value,
-                })
-            </div>
-        </div>
-
-        <div class="ocat-wrapper">
-            <label asp-for="Steps[i].NotifyRoles" class="ocat-label">@T["Tell these roles"]</label>
-            <div class="ocat-end">
-                <select asp-for="Steps[i].NotifyRoles" class="form-select selectpicker" multiple data-live-search="true" title="@T["No role"]">
-                    @foreach (var role in Model.Roles)
-                    {
-                        <option value="@role" selected="@(Model.Steps[i].NotifyRoles.Contains(role, StringComparer.OrdinalIgnoreCase))">@role</option>
-                    }
-                </select>
-            </div>
-        </div>
-
-        <div class="ocat-wrapper">
-            <label class="ocat-label">@T["Move to team"]</label>
-            <div class="ocat-end">
-                @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.Steps[i].ReassignTeamId).ToString(), selectedValues = string.IsNullOrEmpty(Model.Steps[i].ReassignTeamId) ? Array.Empty<string>() : new[] { Model.Steps[i].ReassignTeamId } })
-                <span class="hint">@T["The ticket moves to the team, unassigned, for that team to take. Empty keeps the team."]</span>
-            </div>
-        </div>
-
-        <div class="ocat-wrapper">
-            <div class="ocat-end-offset">
-                <div class="form-check">
-                    <input asp-for="Steps[i].RaisePriority" class="form-check-input" type="checkbox" />
-                    <label asp-for="Steps[i].RaisePriority" class="form-check-label">@T["Raise the priority"]</label>
-                    <span class="hint dashed">@T["To the next higher priority, by rank."]</span>
-                </div>
-                <div class="form-check">
-                    <input asp-for="Steps[i].RaiseLevel" class="form-check-input" type="checkbox" />
-                    <label asp-for="Steps[i].RaiseLevel" class="form-check-label">@T["Raise the escalation level"]</label>
-                </div>
-            </div>
-        </div>
+<div class="mb-3" data-repeater data-repeater-max="@TicketEscalationChainHandler.MaxSteps.ToString(CultureInfo.InvariantCulture)">
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Steps.Count; i++)
+        {
+            <partial name="_TicketEscalationStepRow" model="new TicketEscalationStepRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Steps[i], Model)" />
+        }
     </div>
-}
+    <p class="text-muted" data-repeater-empty hidden="@(Model.Steps.Count > 0)">@T["No steps yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_TicketEscalationStepRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add hidden="@(Model.Steps.Count >= TicketEscalationChainHandler.MaxSteps)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Step"]</button>
+</div>
+
+<partial name="_TicketRepeaterScripts" />

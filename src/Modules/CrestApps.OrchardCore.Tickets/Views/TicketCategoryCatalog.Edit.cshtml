@@ -8,42 +8,11 @@
     <div class="ocat-wrapper">
         <span class="ocat-label">@T["Approval"]</span>
         <div class="ocat-end">
-            <span class="hint">@T["With Ticket Approvals on, a request of this category waits for these steps, one after the other, before work goes on, instead of its ticket type's. Leave every step empty to use the category above or the ticket type."]</span>
+            <span class="hint">@T["With Ticket Approvals on, a request of this category waits for these steps, one after the other, before work goes on, instead of its ticket type's. With no steps, it uses the category above or the ticket type."]</span>
         </div>
     </div>
 
-    @for (var i = 0; i < Model.ApprovalSteps.Count; i++)
-    {
-        <div class="row g-2 align-items-start mb-2">
-            <div class="col-md-3">
-                <label asp-for="ApprovalSteps[i].Name" class="form-label small">@T["Step {0}", i + 1]</label>
-                <input asp-for="ApprovalSteps[i].Name" class="form-control form-control-sm" placeholder="@T["Such as Manager or Finance"]" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label small">@T["Approvers"]</label>
-                @await Component.InvokeAsync("UserPicker", new
-                {
-                    name = Html.NameFor(m => m.ApprovalSteps[i].ApproverIds).ToString(),
-                    selectedValues = Model.ApprovalSteps[i].ApproverIds,
-                    valueType = "userId",
-                    multiple = true,
-                    buttonText = T["Choose approvers"].Value,
-                    searchPlaceholder = T["Search users"].Value,
-                })
-            </div>
-            <div class="col-md-3">
-                <div class="form-check mt-md-4">
-                    <input type="checkbox" class="form-check-input" asp-for="ApprovalSteps[i].RequesterManager" />
-                    <label class="form-check-label small" asp-for="ApprovalSteps[i].RequesterManager">@T["The requester's manager"]</label>
-                </div>
-                <div class="form-check">
-                    <input type="checkbox" class="form-check-input" asp-for="ApprovalSteps[i].AccountAdministrators" />
-                    <label class="form-check-label small" asp-for="ApprovalSteps[i].AccountAdministrators">@T["The account's administrators"]</label>
-                    <span class="hint dashed">@T["The requester's account's portal administrators, with Accounts on."]</span>
-                </div>
-            </div>
-        </div>
-    }
+    <partial name="_TicketApprovalStepsEditor" model="new TicketApprovalStepsEditor(Html.NameFor(m => m.ApprovalSteps).ToString(), Model.ApprovalSteps, true)" />
 
     <div class="ocat-wrapper">
         <label asp-for="ApprovalWaitingStatusId" class="ocat-label">@T["Status while waiting"]</label>

@@ -10,7 +10,24 @@
 
 @if (Model.Templates.Count == 0)
 {
-    <div class="alert alert-info">@T["There are no ticket templates you can open a ticket from yet."]</div>
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fa-solid fa-copy fa-2x text-muted mb-3" aria-hidden="true"></i>
+            <p class="mb-1 fw-semibold">@T["There are no ticket templates you can open a ticket from yet."]</p>
+            @if (Model.CanManage)
+            {
+                <p class="text-muted">@T["A template keeps a ticket ready to open again: its type, fields, checklist and child tickets."]</p>
+                <a asp-action="Create" asp-controller="TicketTemplates" class="btn btn-primary">@T["Add Ticket Template"]</a>
+            }
+            else
+            {
+                <p class="text-muted mb-0">@T["Ask an administrator to add one under Service Desk, Templates."]</p>
+            }
+            <div class="mt-3">
+                <a asp-action="Create" asp-controller="Tickets" class="btn btn-link">@T["Open a Blank Ticket Instead"]</a>
+            </div>
+        </div>
+    </div>
 }
 else
 {

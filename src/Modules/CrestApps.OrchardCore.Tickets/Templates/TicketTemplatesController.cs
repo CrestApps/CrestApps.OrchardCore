@@ -153,6 +153,7 @@ public sealed class TicketTemplatesController : CatalogAdminController<TicketTem
             Templates = [.. (await templates.ListAsync(cancellationToken: cancellationToken))
                 .Where(template => usable.Any(desk => desk.TicketTypes.Count == 0 || desk.TicketTypes.Contains(template.TicketType, StringComparer.OrdinalIgnoreCase)))
                 .Select(template => new TicketTemplateChoice(template.ItemId, template.Name, template.Description, typeNames.GetValueOrDefault(template.TicketType ?? string.Empty) ?? template.TicketType, template.TicketType))],
+            CanManage = await AuthorizationService.AuthorizeAsync(User, TicketsPermissions.ManageTicketTemplates),
         };
 
         return View(model);
@@ -165,6 +166,11 @@ public sealed class TicketTemplatesController : CatalogAdminController<TicketTem
 public class TicketTemplateChoiceViewModel
 {
     public IReadOnlyList<TicketTemplateChoice> Templates { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the user may add ticket templates, so the page offers to when there are none.
+    /// </summary>
+    public bool CanManage { get; set; }
 }
 
 /// <summary>

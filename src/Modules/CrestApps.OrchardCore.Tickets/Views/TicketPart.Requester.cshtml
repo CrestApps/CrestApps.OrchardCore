@@ -5,8 +5,8 @@
 }
 
 <div class="card mb-3">
+    <h2 class="card-header fs-6 fw-normal">@T["Requester"]</h2>
     <div class="card-body">
-        <h2 class="h6">@T["Requester"]</h2>
         @if (string.IsNullOrEmpty(Model.RequesterName) && contact is null)
         {
             <p class="small text-muted mb-0">@T["Nobody is named yet."]</p>

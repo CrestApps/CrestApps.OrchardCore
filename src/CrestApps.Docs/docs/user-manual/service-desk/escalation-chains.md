@@ -20,11 +20,12 @@ A desk's escalation chain acts when a ticket's service-level target is close or 
 
 1. Go to **Service Desk** → **Escalations** and select **Add Escalation Chain**.
 2. In **General**, give it a **Name**, choose the **Desk** and leave **Escalate the desk's tickets** checked. A desk has one chain.
-3. In **Steps**, fill in a step:
+3. In **Steps**, select **Add Step** and fill it in:
    - **Runs when**: a target reaches its warning point, or a target is missed;
    - **Target**: first response, next response, resolution, or any target;
    - what it does: **Tell the team lead**, **Tell these users**, **Tell these roles**, **Move to team**, **Raise the priority**, **Raise the escalation level**.
-4. Select **Save**. Two empty steps are offered each time you edit the chain; clear a step's name and actions to remove it.
+   Add more steps the same way; the trash button removes one.
+4. Select **Save**.
 
 When targets warn is set on the service-level policy (**Warn at**).
 

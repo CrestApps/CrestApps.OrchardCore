@@ -19,7 +19,6 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDriver<TicketCategoryPart>
 {
-    private const int MaxSteps = 3;
     private const int MaxPriceLength = 100;
 
     private readonly ICatalog<TicketStatus> _statuses;
@@ -35,18 +34,13 @@ internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDri
         => Initialize<TicketCategoryCatalogViewModel>("TicketCategoryCatalog_Edit", async model =>
         {
             model.ApprovalWaitingStatusId = part.ApprovalWaitingStatusId;
-            model.ApprovalSteps = [.. (part.ApprovalSteps ?? []).Take(MaxSteps).Select(step => new TicketApprovalStepViewModel
+            model.ApprovalSteps = [.. (part.ApprovalSteps ?? []).Take(TicketApprovalSettingsViewModel.MaxSteps).Select(step => new TicketApprovalStepViewModel
             {
                 Name = step.Name,
                 ApproverIds = [.. step.ApproverIds ?? []],
                 RequesterManager = step.RequesterManager,
                 AccountAdministrators = step.AccountAdministrators,
             })];
-
-            while (model.ApprovalSteps.Count < MaxSteps)
-            {
-                model.ApprovalSteps.Add(new TicketApprovalStepViewModel());
-            }
 
             model.FulfilmentTemplateId = part.FulfilmentTemplateId;
             model.Accounts = [.. (part.AccountIds ?? []).Select(id => new PartyRef(PartyKinds.Account, id).ToString())];
@@ -71,7 +65,7 @@ internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDri
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         part.ApprovalSteps = [.. (model.ApprovalSteps ?? [])
-            .Take(MaxSteps)
+            .Take(TicketApprovalSettingsViewModel.MaxSteps)
             .Select(step => new TicketApprovalStepDefinition
             {
                 Name = string.IsNullOrWhiteSpace(step.Name) ? null : step.Name.Trim(),

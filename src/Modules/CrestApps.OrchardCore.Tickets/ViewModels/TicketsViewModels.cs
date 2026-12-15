@@ -466,6 +466,16 @@ public sealed class TicketPageViewModel
     public bool CanEdit { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the user may change the ticket's team and assignee.
+    /// </summary>
+    public bool CanAssign { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the ticket's type, such as Incident.
+    /// </summary>
+    public string TypeName { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the user may merge the ticket into another.
     /// </summary>
     public bool CanMerge { get; set; }
@@ -590,6 +600,11 @@ public class TicketPropertiesViewModel
     /// Gets or sets the assignee's name.
     /// </summary>
     public string AssigneeName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the channel the ticket came in through, such as Customer portal.
+    /// </summary>
+    public string ChannelName { get; set; }
 
     /// <summary>
     /// Gets or sets whether the user may change the status, priority and desk.

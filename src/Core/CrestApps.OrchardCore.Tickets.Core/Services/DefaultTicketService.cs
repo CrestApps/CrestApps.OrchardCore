@@ -132,6 +132,16 @@ public sealed partial class DefaultTicketService : ITicketService
     public static RecordRef SubjectOf(string ticketId)
         => new(TicketsConstants.RecordKind, ticketId);
 
+    /// <summary>
+    /// Returns the channel a message of a ticket is shown with on its timeline: the one it came in or went out on, such
+    /// as Email or Portal, and none for what was written on the admin pages (<see cref="TicketsConstants.Channels.Agent"/>),
+    /// as the timeline does for the admin. A requester's message an agent entered then shows its author, not "Agent".
+    /// </summary>
+    /// <param name="channel">The channel of the ticket or the reply.</param>
+    /// <returns>The channel of the timeline entry.</returns>
+    internal static string EntryChannel(string channel)
+        => string.Equals(channel, TicketsConstants.Channels.Agent, StringComparison.OrdinalIgnoreCase) ? null : channel;
+
     /// <inheritdoc/>
     public async Task<TicketResult> CreateAsync(TicketCreateRequest request, CancellationToken cancellationToken = default)
     {
@@ -288,7 +298,7 @@ public sealed partial class DefaultTicketService : ITicketService
                 AuthorName = request.RequesterContact?.Name ?? request.RequesterContact?.Email,
                 Body = request.Body?.Trim(),
                 AttachmentIds = [.. request.AttachmentIds],
-                Channel = request.Channel,
+                Channel = EntryChannel(request.Channel),
                 CreatedUtc = now,
             }, cancellationToken);
 
@@ -518,7 +528,7 @@ public sealed partial class DefaultTicketService : ITicketService
                 AuthorName = reply.AuthorName,
                 Body = reply.Body?.Trim(),
                 AttachmentIds = [.. reply.AttachmentIds],
-                Channel = reply.Channel,
+                Channel = EntryChannel(reply.Channel),
                 CreatedUtc = now,
             };
 

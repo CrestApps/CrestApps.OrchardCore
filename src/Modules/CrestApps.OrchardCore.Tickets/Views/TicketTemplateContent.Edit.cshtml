@@ -1,14 +1,23 @@
 @using CrestApps.OrchardCore.Tickets.Templates
 @model TicketTemplateViewModel
 
-<div class="ocat-wrapper">
-    <label asp-for="FieldValues" class="ocat-label">@T["Field values"]</label>
-    <div class="ocat-end">
-        <textarea asp-for="FieldValues" class="form-control code" rows="6" spellcheck="false"></textarea>
-        <span asp-validation-for="FieldValues" class="text-danger"></span>
-        <span class="hint">@T["The ticket type's field values as JSON, the way the content item holds them, such as {0}.", "{ \"Ticket\": { \"Model\": { \"Text\": \"Dell 7440\" } } }"]</span>
+@* The ticket type's own fields, as on a ticket: a ticket opened from the template starts with these values. *@
+<style asp-name="@CrestApps.OrchardCore.Tickets.Services.TicketsResourceConfiguration.FormStyle"></style>
+@if (Model.FieldsEditor is not null)
+{
+    <div class="ticket-fields mb-3">
+        @await DisplayAsync(Model.FieldsEditor)
+        <span class="hint">@T["A ticket opened from the template starts with these values; the agent can change them. A field left empty stays empty."]</span>
     </div>
-</div>
+}
+else if (string.IsNullOrEmpty(Model.TicketType))
+{
+    <p class="hint">@T["Choose the ticket type on the General card and save: its fields then show here, to fill in."]</p>
+}
+else
+{
+    <p class="hint">@T["The ticket type has no fields of its own."]</p>
+}
 
 <div class="ocat-wrapper">
     <label asp-for="Checklist" class="ocat-label">@T["Checklist"]</label>
