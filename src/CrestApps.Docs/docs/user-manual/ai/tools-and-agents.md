@@ -26,7 +26,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 
 ## Built-in tools
 
-<YouTube video="ai-tools-and-tool-instances" title="Video of giving a profile its built-in tools" start={59} end={107} />
+<YouTube video="ai-tools-and-tool-instances" title="Video of giving a profile its built-in tools" start={60} end={120} />
 
 With the **Orchard Core AI Agent** feature on, the **Tools** section of the **Capabilities** tab lists actions the AI can take on this site, grouped by category. Some only appear when the matching site feature is on.
 
@@ -41,7 +41,13 @@ With the **Orchard Core AI Agent** feature on, the **Tools** section of the **Ca
 | **Recipes** | Apply site configuration and run recipes |
 | **Tenants Management** | Create, set up, enable, disable and remove tenants |
 | **AI Profiles** / **AI Analytics** | List and view AI profiles; query chat analytics |
+| **Media Management** / **Search Management** | List and move media files; list, rebuild and query search indexes |
+| **Site Settings** / **Features Management** | Read and change settings; enable and disable features |
+| **Design** / **Deployment** | Admin color schemes; deployment plans |
+| **AI Models** / **AI Tool Instances** | AI deployments, voices and pricing; tool instances |
 | **System** | List time zones |
+
+The list grows with the features on: a category only appears while its feature is on.
 
 To give tools to a profile, open the profile's **Capabilities** tab, find tools with **Search tools...**, and tick them, or use **Select All Tools** or **Select All in** *category*. Then **Save**.
 
@@ -55,9 +61,9 @@ The full list of tools and what each does is in the [Technical Manual](../../ai/
 
 Who can use a tool depends on where it is ticked.
 
-<YouTube video="ai-tools-and-tool-instances" title="Video of who can use a tool, and granting the permissions" start={107} end={170} />
+<YouTube video="ai-tools-and-tool-instances" title="Video of who can use a tool, and granting the permissions" start={120} end={200} />
 
-- **On an AI profile** (and on the agents it calls), the profile decides. Everyone who can chat with the profile gets every tool ticked on it, including visitors who are not signed in. The tools do not check the person's own permissions, so a tool that changes the site, such as deleting content, can be used by anyone who can reach the assistant. Only tick tools that are safe for everyone the profile serves.
+- **On an AI profile** (and on the agents it calls), the profile decides. Everyone who can chat with the profile gets every tool ticked on it, including visitors who are not signed in. The built-in site tools act for the person who is signed in and check the permission that the matching admin page checks, so a tool that changes content refuses a visitor who is not signed in. A tool instance calls another system, which does not know who is chatting: only tick it on a profile whose every user may see what it returns. Only tick tools that are safe for everyone the profile serves.
 - **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only use a tool when their role has **Access any AI tool**, or the permission for that one tool, **Access AI tool - *tool name***. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
 
 When a chat interaction works for an administrator but not for someone else, check that person's role under **Access Control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the individual tools.
@@ -66,7 +72,7 @@ When a chat interaction works for an administrator but not for someone else, che
 
 A tool instance is a tool that you set up yourself, from a ready-made kind, without code. For example, an *Order lookup* that calls your order system's web service, or a *Product docs search* that searches your public documentation site. Each instance becomes its own tool, with its own permission.
 
-<YouTube video="ai-tools-and-tool-instances" title="Video of creating an HTTP API Request tool instance" start={170} end={249} />
+<YouTube video="ai-tools-and-tool-instances" title="Video of creating an HTTP API Request tool instance" start={200} end={290} />
 
 ### Create a tool instance
 
@@ -81,15 +87,16 @@ A tool instance is a tool that you set up yourself, from a ready-made kind, with
 
 ### Kinds of tool instances
 
-<YouTube video="ai-tools-and-tool-instances" title="Video of the kinds of tool instances" start={265} end={326} />
+<YouTube video="ai-tools-and-tool-instances" title="Video of the kinds of tool instances" start={307} end={368} />
 
 | Kind | Use it to | Fields to fill in |
 | --- | --- | --- |
-| **HTTP API Request** | Call a web service, such as your order or booking system. | **Base URL**, **HTTP method**, **Timeout**, **Headers**, which values the AI may fill in (**Model provided values**), the **Parameters** the AI or the conversation fills in, and the **Authentication type** with its credentials. Your technical team provides these. |
+| **HTTP API Request** | Call a web service, such as your order or booking system. | **Base URL**, **HTTP method**, **Timeout**, **Headers**, which values the AI may fill in (**Model provided values**), the **Parameters** card, which says exactly what the tool accepts (the AI or the conversation fills them in), and the **Authentication type** with its credentials. Your technical team provides these. |
 | **Documentation search (sitemap)** | Search a public documentation site that has a sitemap, such as most help centers. | **Base URL** of the site, and optionally **Sitemap URL**, **Maximum results** and **Maximum pages**. |
 | **Documentation search (search index)** | Search a documentation site that publishes a search index file. | **Base URL**, and optionally **Index URL** and **Maximum results**. |
 | **Documentation search (Algolia DocSearch)** | Search a documentation site that uses Algolia search. | **Application id**, **Search-only API key** and **Index name** from the site, and optionally **Maximum results**. |
 | **Website search (live API)** | Search a site through its own search, such as a WordPress site. | **Base URL**. The other fields are already set for WordPress. |
+| **Workflow** | Run one of your workflows when the AI calls the tool. Appears when the Workflows feature is on. | **Workflow**: a workflow that starts with the **AI Tool Called** event. |
 | **Data source search (vector)** | Let the AI search one of your [data sources](knowledge.md#data-sources) only when it needs to. | **Data source**, **Retrieval mode**, **Strictness**, **Retrieved documents** and **Filter**. |
 
 Secrets such as API keys and passwords are stored securely and never shown again. To keep a stored secret, leave its field blank when you edit the instance.
@@ -108,7 +115,7 @@ A data source search tool cannot force the AI to answer only from your data. Whe
 
 ### Use a tool instance
 
-<YouTube video="ai-tools-and-tool-instances" title="Video of giving a tool instance to a profile" start={249} end={265} />
+<YouTube video="ai-tools-and-tool-instances" title="Video of giving a tool instance to a profile" start={290} end={307} />
 
 Tick the instance under **Tool Instances** on the **Capabilities** tab of a profile, a profile template or a chat interaction, and save. People also need permission to use it (see [Who can use tools](#who-can-use-tools)).
 
@@ -116,24 +123,26 @@ Tick the instance under **Tool Instances** on the **Capabilities** tab of a prof
 
 <YouTube video="ai-agents" title="Video overview of AI agents" />
 
-The video creates an agent, lets an assistant use it, tours the site tools and tries the agent on its own.
+The video creates an agent, lets an assistant use it, shows the agents that come with the site, sets who may use them and tries the agent on its own.
 
 An agent is a profile of type **Agent**: a specialist with its own instructions and tools, such as a *Research Agent* or a *Writer Agent*. Another assistant can hand a job to it and use its answer. The **New AI Profile** picker has ready-made agents to start from.
 
-1. Create a profile, choose **Profile type** **Agent**, and fill in its **Description**. Other assistants read the description to decide when to call the agent, so say exactly what it does.
+1. Open **Artificial Intelligence** → **Profiles** and click **Add Profile**. In the **New AI Profile** window, click **Start** on **Blank profile**, give it a **Title**, choose **Profile type** **Agent**, and fill in its **Description**. Other assistants read the description to decide when to call the agent, so say exactly what it does.
 2. Choose its **Availability**:
    - **On demand**: the agent is only included when it fits the user's request, and only for assistants that pick it.
    - **Always available**: the agent is included in every AI request, for every assistant on the site. This uses more tokens and costs more, and it gives every assistant the agent's tools; use it only for agents every assistant must be able to reach.
 3. If the agent should act and not only answer, tick **Let this agent use its tools**, then tick its tools on its **Capabilities** tab. Without this box the agent runs without any tools when another assistant calls it, even if tools are ticked.
 4. In the assistant that should call the agent, open the **Capabilities** tab, tick the agent under **Agents**, and save.
 
-<YouTube video="ai-agents" title="Video of creating an agent and ticking it on an assistant" start={51} end={109} />
+<YouTube video="ai-agents" title="Video of creating an agent and ticking it on an assistant" start={48} end={140} />
 
-<YouTube video="ai-agents" title="Video of trying an agent with Invoke Profile" start={140} end={167} />
+<YouTube video="ai-agents" title="Video of trying an agent with Invoke Profile" start={226} end={253} />
 
 To try an agent on its own, use **Invoke Profile** from its **Actions** menu (see [Chat with an AI assistant](chat.md#try-out-a-utility-or-agent-profile)).
 
 ### Agents that come with the site's features
+
+<YouTube video="ai-agents" title="Video of the agents that come with the site's features" start={140} end={181} />
 
 Each feature brings its own tools and agents. They are there only while the **Orchard Core AI Agent** feature and that feature are both on; for example, the content tools and the **Content Agent** need Orchard Core AI Agent and Contents. Its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear.
 
@@ -181,6 +190,8 @@ The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Age
 When you tick an agent on the **Capabilities** tab, the tools it already has leave the **Tools** list, and a note says how many are hidden. They are unticked, so they aren't saved as tools of their own: the agent brings them. Untick the agent and they show again, unticked. A tool you tick on its own, with no ticked agent that has it, works as before.
 
 ### Who can use agents
+
+<YouTube video="ai-agents" title="Video of who can use an agent" start={181} end={226} />
 
 Being allowed to chat with an assistant does not give a person its agents. Each agent has its own permission, **Access AI agent - *agent name***, under **Access Control** → **Roles**, and **Access any AI agent** gives all of them.
 
