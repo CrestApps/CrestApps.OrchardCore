@@ -81,7 +81,7 @@ public sealed class AIProfileSettingsToolsTests
     {
         // Arrange
         var harness = CreateHarness();
-        harness.AddProfile("support", "support", configure: profile => profile.Put(new TestGuardrails { Enabled = true, Topics = "politics", MaxTurns = 5 }));
+        var stored = harness.AddProfile("support", "support", configure: profile => profile.Put(new TestGuardrails { Enabled = true, Topics = "politics", MaxTurns = 5 }));
 
         using var services = harness.Build();
         var section = await GetSectionAsync(services, "support");
@@ -93,9 +93,10 @@ public sealed class AIProfileSettingsToolsTests
             ["changes"] = JsonElement.Parse($$$"""{"{{{section}}}":{"MaxTurns":9}}"""),
         }));
 
-        // Assert
+        // Assert: the stored profile is the one saved; saving a copy would store a second profile with its id.
         Assert.True(result.GetProperty("saved").GetBoolean());
         var saved = Assert.Single(harness.Profiles.Updated);
+        Assert.Same(stored, saved);
         var guardrails = saved.GetOrCreate<TestGuardrails>();
         Assert.Equal(9, guardrails.MaxTurns);
         Assert.Equal("politics", guardrails.Topics);

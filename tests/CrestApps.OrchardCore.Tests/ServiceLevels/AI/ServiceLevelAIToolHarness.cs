@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ServiceLevels;
 using CrestApps.OrchardCore.ServiceLevels.Core;
+using CrestApps.OrchardCore.ServiceLevels.Core.Handlers;
 using CrestApps.OrchardCore.ServiceLevels.Core.Indexes;
 using CrestApps.OrchardCore.ServiceLevels.Core.Services;
 using CrestApps.OrchardCore.ServiceLevels.Models;
@@ -25,7 +27,7 @@ namespace CrestApps.OrchardCore.Tests.ServiceLevels.AI;
 /// </summary>
 internal sealed class ServiceLevelAIToolHarness : IAsyncDisposable
 {
-    public const string PolicyId = "policy-standard";
+    public const string PolicyId = "4m2k7w9qxrt5v8yzb3n6h1cdsa";
 
     private ServiceLevelAIToolHarness(CalendarTestHarness harness, CallerAccessor caller)
     {
@@ -69,6 +71,7 @@ internal sealed class ServiceLevelAIToolHarness : IAsyncDisposable
             {
                 services.AddOpenHours();
                 services.AddServiceLevelsCore();
+                services.AddScoped<ICatalogEntryHandler<ServiceLevelPolicy>, ServiceLevelPolicyHandler>();
                 services.AddScoped<ServiceLevelDueTimers>();
                 services.AddSingleton<IUserAccessor>(caller);
                 services.AddSingleton(localClock.Object);

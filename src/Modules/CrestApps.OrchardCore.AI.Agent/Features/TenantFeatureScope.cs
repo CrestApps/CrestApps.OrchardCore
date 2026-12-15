@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Agent.Tenants;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,7 +63,7 @@ internal static class TenantFeatureScope
 
         if (!shellHost.TryGetSettings(tenant, out var settings))
         {
-            return $"Nothing was done: there is no tenant named '{tenant}'. Use listTenants to find it.";
+            return $"Nothing was done: there is no tenant named '{tenant}'. Use {ListTenantTool.TheName} to find it.";
         }
 
         if (settings.IsDefaultShell())

@@ -3,6 +3,10 @@
 // same commands its own buttons send, so the hub's checks, the transfer target policy and the browser's own hold and
 // mute (which some providers only do in the browser) all apply. A phone with no call ignores it.
 
+// Controls that must run once. The request reaches every open tab and device, and each shows the same call: holding or
+// muting it twice changes nothing, but digits sent twice are typed twice.
+var RUN_ONCE_CONTROLS = ['digits', 'transfer', 'merge'];
+
 // The controls a request may ask for.
 export var REMOTE_CALL_CONTROLS = ['hangup', 'hold', 'resume', 'mute', 'unmute', 'digits', 'transfer', 'merge'];
 
@@ -28,6 +32,26 @@ export function readRemoteCallControl(request) {
         isExtension: !!request.isExtension,
         warm: String(request.mode || '').toLowerCase() === 'warm'
     };
+}
+
+// Runs a request. A control that must run once runs only when claim(id), which asks the server, says this phone is the
+// first to claim it; a phone with no call never claims one. Resolves with whether a control ran.
+export function handleRemoteCallControl(request, handlers, claim) {
+    var control = readRemoteCallControl(request);
+
+    if (!control || !handlers || !handlers.hasCall()) {
+        return Promise.resolve(false);
+    }
+
+    if (RUN_ONCE_CONTROLS.indexOf(control.action) < 0) {
+        return Promise.resolve(runRemoteCallControl(control, handlers));
+    }
+
+    return Promise.resolve(claim(request.id)).then(function (claimed) {
+        return claimed === true && runRemoteCallControl(control, handlers);
+    }).catch(function () {
+        return false;
+    });
 }
 
 // Runs a read request with the phone's own handlers: { hangup, hold, resume, mute, unmute, sendDigits(digits),

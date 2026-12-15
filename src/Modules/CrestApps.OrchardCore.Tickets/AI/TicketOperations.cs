@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -201,6 +202,11 @@ public sealed class LogTicketTimeTool : TicketAITool
         }
 
         var summary = await time.SummarizeAsync(ticket, userId, cancellationToken);
-        return Json(new { summary.TotalMinutes, summary.NotBilledMinutes, summary.WorkingSinceUtc });
+        return Json(new
+        {
+            summary.TotalMinutes,
+            summary.NotBilledMinutes,
+            workingSince = await AIModuleTools.ToLocalAsync(services.GetRequiredService<ILocalClock>(), summary.WorkingSinceUtc),
+        });
     }
 }

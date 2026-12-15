@@ -544,14 +544,12 @@ internal sealed class RecordMeterUsageTool : InvoiceAIToolBase
 
         if (Read(arguments, "occurredAt") is { } text)
         {
-            if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+            if (await services.GetRequiredService<ILocalClock>().ReadTimeAsync(text) is not { } occurred)
             {
                 return "Nothing was recorded: give occurredAt as yyyy-MM-ddTHH:mm in your local time.";
             }
 
-            occurredUtc = services.GetService<ILocalClock>() is { } clock
-                ? await clock.ToUtcLenientAsync(DateTime.SpecifyKind(local, DateTimeKind.Unspecified))
-                : DateTime.SpecifyKind(local, DateTimeKind.Utc);
+            occurredUtc = occurred.Utc;
         }
 
         var meter = await BillingToolSupport.FindMeterAsync(services, Read(arguments, "meter"), cancellationToken);

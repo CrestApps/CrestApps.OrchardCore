@@ -292,18 +292,15 @@ public abstract class LearningToolBase : AIFunction
             return (false, true, null);
         }
 
-        if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+        if (await services.GetRequiredService<ILocalClock>().ReadTimeAsync(text) is not { } time)
         {
             return (true, false, null);
         }
 
         // A day alone ends that day: access to the end of the 31st, as the date pickers on the pages mean it.
-        if (text.Length <= 10)
-        {
-            local = local.Date.AddDays(1).AddMinutes(-1);
-        }
-
-        return (true, true, await ToUtcAsync(services, local));
+        return (true, true, text.Length <= 10
+            ? await ToUtcAsync(services, time.Local.Date.AddDays(1).AddMinutes(-1))
+            : time.Utc);
     }
 
     /// <summary>

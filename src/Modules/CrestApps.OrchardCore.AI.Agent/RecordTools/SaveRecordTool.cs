@@ -223,7 +223,7 @@ internal sealed class SaveRecordTool : AIFunction
                     record = kind.Projection(candidate),
                     note = unchangedNote is null
                         ? $"The values are valid. Call {saveTool} without dryRun to save them."
-                        : "The values are valid. Nothing was saved; call saveRecord again without dryRun to save them. " + unchangedNote,
+                        : $"The values are valid. Nothing was saved; call {saveTool} again without dryRun to save them. " + unchangedNote,
                 });
             }
 

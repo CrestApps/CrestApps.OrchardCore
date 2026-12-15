@@ -38,12 +38,15 @@ public sealed class GradingToolsTests
             return true;
         });
         h.Courses.AddCourse("course2", part => part.Staff = [new CourseStaffMember { UserId = "sam", Role = LearningConstants.CourseStaffRoles.Instructor }], "Forklift");
+        var sam = User("sam", LearningPermissions.ManageOwnCourses.Name);
         var viewer = User("viewer", LearningPermissions.ViewLearnerRecords.Name);
 
         // Act
         var gradebook = Parse(await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), viewer, new() { ["courseId"] = Course, ["scale"] = "letters" }));
         var badScale = await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), viewer, new() { ["courseId"] = Course, ["scale"] = "Stars" });
-        var otherStaff = await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), User("sam"), new() { ["courseId"] = Course });
+        var ownCourse = Parse(await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), sam, new() { ["courseId"] = "course2" }));
+        var otherStaff = await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), sam, new() { ["courseId"] = Course });
+        var onlyNamed = await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), User("sam"), new() { ["courseId"] = "course2" });
         var nobody = await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), User("eve"), new() { ["courseId"] = Course });
         var anonymous = await InvokeAsync(h.Inner.Harness, new GetCourseGradebookTool(), Anonymous, new() { ["courseId"] = Course });
 
@@ -56,7 +59,9 @@ public sealed class GradingToolsTests
         Assert.Equal("B", learner.GetProperty("grade").GetString());
         Assert.True(learner.GetProperty("passing").GetBoolean());
         Assert.StartsWith("Nothing was shown: 'Stars' is not a grade scale", Assert.IsType<string>(badScale), StringComparison.Ordinal);
+        Assert.Equal("Forklift", ownCourse.GetProperty("course").GetString());
         Assert.StartsWith("Nothing was shown: the user may not see this course", Assert.IsType<string>(otherStaff), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was shown: the user may not see gradebooks", Assert.IsType<string>(onlyNamed), StringComparison.Ordinal);
         Assert.StartsWith("Nothing was shown: the user may not see gradebooks", Assert.IsType<string>(nobody), StringComparison.Ordinal);
         Assert.Equal(LearningToolBase.SignInRequired, anonymous);
     }

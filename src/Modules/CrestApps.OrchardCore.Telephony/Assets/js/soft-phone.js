@@ -291,7 +291,7 @@ import {
 } from './soft-phone/microphone-errors.js';
 import { offerRingStopDelayMs } from './soft-phone/offer-deadline.js';
 import { INBOUND_RING_ACTIONS, inboundRingAction, offerDeclinesRing } from './soft-phone/ring-policy.js';
-import { readRemoteCallControl, runRemoteCallControl } from './soft-phone/remote-control.js';
+import { handleRemoteCallControl } from './soft-phone/remote-control.js';
 import {
     deleteVoicemailsInTurn,
     describeVoicemailDeleteFailures,
@@ -11332,7 +11332,7 @@ import {
                 // A control asked for from outside the phone (the AI assistant's controlMySoftPhoneCall). It runs on the
                 // call shown, through the same commands as the buttons, so every check and the browser's own hold and
                 // mute apply; with no call it does nothing.
-                runRemoteCallControl(readRemoteCallControl(request), {
+                handleRemoteCallControl(request, {
                     hasCall: function () { return !!currentCall; },
                     hangup: hangup,
                     hold: hold,
@@ -11355,6 +11355,8 @@ import {
                         });
                         merge();
                     }
+                }, function (requestId) {
+                    return connection.invoke('ClaimCallControl', requestId);
                 });
             });
 

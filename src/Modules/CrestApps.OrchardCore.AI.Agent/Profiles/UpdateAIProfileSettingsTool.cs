@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.DisplayManagement.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 
@@ -125,17 +126,12 @@ public sealed class UpdateAIProfileSettingsTool : AIFunction
 
         // The post runs on a copy, so a refused change leaves the stored profile as it was.
         var copy = profile.Clone();
-        var updater = await AIProfileSettingsEditor.ReplayAsync(services, copy, EditorReplay.BuildFormValues(before, normalized));
+        var formValues = EditorReplay.BuildFormValues(before, normalized);
+        var updater = await AIProfileSettingsEditor.ReplayAsync(services, copy, formValues);
 
         if (!updater.ModelState.IsValid)
         {
-            return AgentToolResults.Json(new
-            {
-                saved = false,
-                id = profile.ItemId,
-                errors = AIProfileSettingsEditor.DescribeErrors(updater),
-                note = "Nothing was saved. Fix the fields named in the errors and try again.",
-            });
+            return Invalid(profile.ItemId, updater);
         }
 
         // The editor also holds the tools, agents and connections: the result must pass the capability rules.
@@ -146,20 +142,28 @@ public sealed class UpdateAIProfileSettingsTool : AIFunction
             return refusal;
         }
 
-        AIProfileToolSupport.SetVersionNote(services, copy, "Settings changed");
-        await profileManager.UpdateAsync(copy, cancellationToken: cancellationToken);
+        // The checked post is replayed on the stored profile: saving the copy itself would store a second one.
+        updater = await AIProfileSettingsEditor.ReplayAsync(services, profile, formValues);
 
-        var after = await AIProfileSettingsEditor.BuildAsync(services, copy);
+        if (!updater.ModelState.IsValid)
+        {
+            return Invalid(profile.ItemId, updater);
+        }
+
+        AIProfileToolSupport.SetVersionNote(services, profile, "Settings changed");
+        await profileManager.UpdateAsync(profile, cancellationToken: cancellationToken);
+
+        var after = await AIProfileSettingsEditor.BuildAsync(services, profile);
 
         return AgentToolResults.Json(new
         {
             saved = true,
-            id = copy.ItemId,
-            name = copy.Name,
+            id = profile.ItemId,
+            name = profile.Name,
             title,
             changed = after is null ? null : EditorReplay.GetChangedFields(before, after),
             editPath,
-            versionsPath = AIProfileToolSupport.GetProfileVersionsPath(services, copy.ItemId),
+            versionsPath = AIProfileToolSupport.GetProfileVersionsPath(services, profile.ItemId),
             note = "The change is saved as a new version of the profile, so it can be restored.",
         });
     }
@@ -192,17 +196,12 @@ public sealed class UpdateAIProfileSettingsTool : AIFunction
         }
 
         var copy = template.Clone();
-        var updater = await AIProfileSettingsEditor.ReplayAsync(services, copy, EditorReplay.BuildFormValues(before, normalized));
+        var formValues = EditorReplay.BuildFormValues(before, normalized);
+        var updater = await AIProfileSettingsEditor.ReplayAsync(services, copy, formValues);
 
         if (!updater.ModelState.IsValid)
         {
-            return AgentToolResults.Json(new
-            {
-                saved = false,
-                id = template.ItemId,
-                errors = AIProfileSettingsEditor.DescribeErrors(updater),
-                note = "Nothing was saved. Fix the fields named in the errors and try again.",
-            });
+            return Invalid(template.ItemId, updater);
         }
 
         var validation = await templateManager.ValidateAsync(copy, cancellationToken);
@@ -212,21 +211,38 @@ public sealed class UpdateAIProfileSettingsTool : AIFunction
             return $"Nothing was saved: {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}";
         }
 
-        await templateManager.UpdateAsync(copy, cancellationToken: cancellationToken);
+        // The checked post is replayed on the stored template: saving the copy itself would store a second one.
+        updater = await AIProfileSettingsEditor.ReplayAsync(services, template, formValues);
 
-        var after = await AIProfileSettingsEditor.BuildAsync(services, copy);
+        if (!updater.ModelState.IsValid)
+        {
+            return Invalid(template.ItemId, updater);
+        }
+
+        await templateManager.UpdateAsync(template, cancellationToken: cancellationToken);
+
+        var after = await AIProfileSettingsEditor.BuildAsync(services, template);
 
         return AgentToolResults.Json(new
         {
             saved = true,
-            id = copy.ItemId,
-            name = copy.Name,
-            title = ProfileTemplateToolSupport.GetTitle(copy),
+            id = template.ItemId,
+            name = template.Name,
+            title = ProfileTemplateToolSupport.GetTitle(template),
             changed = after is null ? null : EditorReplay.GetChangedFields(before, after),
             editPath,
             note = "Profiles made from the template later get the change; profiles made from it before keep their settings.",
         });
     }
+
+    private static string Invalid(string id, IUpdateModel updater)
+        => AgentToolResults.Json(new
+        {
+            saved = false,
+            id,
+            errors = AIProfileSettingsEditor.DescribeErrors(updater),
+            note = "Nothing was saved. Fix the fields named in the errors and try again.",
+        });
 
     private static string Check(EditorModel before, JsonObject changes, out Dictionary<string, JsonObject> normalized)
     {

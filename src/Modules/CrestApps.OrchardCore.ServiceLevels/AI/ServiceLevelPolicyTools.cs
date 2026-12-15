@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -118,7 +119,7 @@ internal sealed class SaveServiceLevelPolicyTool : ServiceLevelAIToolBase
 
         if (arguments.ContainsKey("warningPercent"))
         {
-            if (!int.TryParse(ReadText(arguments, "warningPercent"), out var percent))
+            if (!arguments.TryGetFirst<int>("warningPercent", out var percent))
             {
                 return "Supply a whole warning percentage.";
             }
@@ -160,9 +161,14 @@ internal sealed class SaveServiceLevelPolicyTool : ServiceLevelAIToolBase
         }
         else
         {
-            await manager.UpdateAsync(policy, cancellationToken: cancellationToken);
+            // The checked copy's settings go onto the stored policy: saving the copy itself would store a second one.
+            var body = CatalogDeploymentSerializer.Export(policy);
+            body.Remove(nameof(ServiceLevelPolicy.Properties));
+            body.Remove(nameof(ServiceLevelPolicy.ItemId));
+
+            await manager.UpdateAsync(existing, body, cancellationToken);
         }
 
-        return Json(AIToolsStartup.DescribePolicy(policy));
+        return Json(AIToolsStartup.DescribePolicy(existing ?? policy));
     }
 }

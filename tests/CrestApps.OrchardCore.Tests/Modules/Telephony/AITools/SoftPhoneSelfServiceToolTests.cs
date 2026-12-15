@@ -7,8 +7,10 @@ using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Locking;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 
@@ -23,6 +25,7 @@ public sealed class SoftPhoneSelfServiceToolTests
 {
     private readonly Mock<ITelephonyInteractionStore> _store = new();
     private readonly Mock<IClientProxy> _phones = new();
+    private readonly LocalLock _distributedLock = new(NullLogger<LocalLock>.Instance);
     private string _group;
 
     [Theory]
@@ -99,6 +102,24 @@ public sealed class SoftPhoneSelfServiceToolTests
         Assert.Equal("warm", request.Mode);
     }
 
+    [Fact]
+    public async Task ControlMySoftPhoneCall_GivesEachRequestToTheFirstPhoneThatClaimsIt()
+    {
+        using var services = Build();
+        var requests = services.GetRequiredService<SoftPhoneCallControlRequests>();
+
+        await AgentToolTestContext.InvokeAsync(new ControlMySoftPhoneCallTool(), services, new() { ["action"] = "digits", ["digits"] = "1234" });
+        await AgentToolTestContext.InvokeAsync(new ControlMySoftPhoneCallTool(), services, new() { ["action"] = "digits", ["digits"] = "1234" });
+
+        var ids = _phones.Invocations.Select(call => Assert.IsType<SoftPhoneCallControlRequest>(((object[])call.Arguments[1])[0]).Id).ToArray();
+
+        Assert.NotEqual(ids[0], ids[1]);
+        Assert.True(await requests.ClaimAsync(AgentToolTestContext.UserId, ids[0]));
+        Assert.False(await requests.ClaimAsync(AgentToolTestContext.UserId, ids[0]));
+        Assert.True(await requests.ClaimAsync(AgentToolTestContext.UserId, ids[1]));
+        Assert.False(await requests.ClaimAsync(AgentToolTestContext.UserId, null));
+    }
+
     [Theory]
     [InlineData("digits", "12a")]
     [InlineData("explode", null)]
@@ -136,7 +157,7 @@ public sealed class SoftPhoneSelfServiceToolTests
         hub.SetupGet(value => value.Clients).Returns(clients.Object);
         _phones.Setup(proxy => proxy.SendCoreAsync(It.IsAny<string>(), It.IsAny<object[]>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        services.AddSingleton(new SoftPhoneCallControlRequests(hub.Object, new ShellSettings { Name = "Default" }));
+        services.AddSingleton(new SoftPhoneCallControlRequests(hub.Object, _distributedLock, new ShellSettings { Name = "Default" }));
 
         return services.BuildServiceProvider();
     }

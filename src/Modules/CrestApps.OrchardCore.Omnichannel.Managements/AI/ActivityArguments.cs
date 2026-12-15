@@ -82,12 +82,12 @@ internal static class ActivityArguments
 
             if (AIModuleTools.TryReadText(item, "scheduledAt", out var scheduledAt) && !string.IsNullOrWhiteSpace(scheduledAt))
             {
-                if (!DateTime.TryParse(scheduledAt, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var parsed))
+                if (await localClock.ReadTimeAsync(scheduledAt) is not { } time)
                 {
                     return ($"the follow-up '{actionId}' has a scheduledAt that is not a date and time such as 2026-11-18T09:00.", dates, notes, calendar);
                 }
 
-                dates[actionId] = DateTime.SpecifyKind(await localClock.ToUtcLenientAsync(DateTime.SpecifyKind(parsed, DateTimeKind.Unspecified)), DateTimeKind.Utc);
+                dates[actionId] = DateTime.SpecifyKind(time.Utc, DateTimeKind.Utc);
             }
 
             if (AIModuleTools.TryReadText(item, "preparationNotes", out var preparation) && !string.IsNullOrWhiteSpace(preparation))

@@ -27,11 +27,22 @@ internal sealed class FakeAuthorizationService : IAuthorizationService
     /// </summary>
     public List<(string Permission, object Resource)> Checks { get; } = [];
 
+    /// <summary>
+    /// Gets or sets the rule of a handler that fails a check on purpose, as Orchard Core's handler for Liquid content
+    /// does. The default fails none.
+    /// </summary>
+    public Func<Permission, object, bool> Fail { get; set; } = (_, _) => false;
+
     public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, IEnumerable<IAuthorizationRequirement> requirements)
     {
         foreach (var requirement in requirements.OfType<PermissionRequirement>())
         {
             Checks.Add((requirement.Permission.Name, resource));
+
+            if (Fail(requirement.Permission, resource))
+            {
+                return Task.FromResult(AuthorizationResult.Failed(AuthorizationFailure.ExplicitFail()));
+            }
 
             if (!_authorize(requirement.Permission, resource))
             {

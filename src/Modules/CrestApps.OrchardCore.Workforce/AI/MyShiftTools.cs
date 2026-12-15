@@ -128,12 +128,30 @@ internal sealed class RespondToShiftTradeTool : WorkforceAIToolBase
                 return "[]";
             }
 
-            var (_, items) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams }, 0, 100, cancellationToken);
-            return JsonSerializer.Serialize(items.Where(item => teams.Contains(item.TeamId) &&
-                (item.Status is ShiftTradeStatus.Offered or ShiftTradeStatus.Accepted) &&
+            // Each open status is asked for on its own, so finished trades never push an open one off the page.
+            var (_, offered) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams, Status = ShiftTradeStatus.Offered }, 0, 100, cancellationToken);
+            var (_, accepted) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams, Status = ShiftTradeStatus.Accepted }, 0, 100, cancellationToken);
+            var timeZones = services.GetRequiredService<IWorkerTimeZoneService>();
+            var rows = new List<object>();
+
+            foreach (var item in offered.Concat(accepted).Where(item => teams.Contains(item.TeamId) &&
                 (item.OfferedByWorkerId == worker.ItemId || item.Status == ShiftTradeStatus.Offered &&
-                    (item.TargetWorkerId is null || item.TargetWorkerId == worker.ItemId)))
-                .Select(item => new { id = item.ItemId, mine = item.OfferedByWorkerId == worker.ItemId, item.ShiftStartUtc, item.TargetShiftStartUtc, status = item.Status.ToString() }), JsonOptions);
+                    (item.TargetWorkerId is null || item.TargetWorkerId == worker.ItemId))))
+            {
+                var zone = await timeZones.GetTeamAsync(item.TeamId, cancellationToken);
+
+                rows.Add(new
+                {
+                    id = item.ItemId,
+                    mine = item.OfferedByWorkerId == worker.ItemId,
+                    shiftStart = WorkforceAdminTools.InZone(item.ShiftStartUtc, zone),
+                    targetShiftStart = WorkforceAdminTools.InZone(item.TargetShiftStartUtc, zone),
+                    timeZone = zone,
+                    status = item.Status.ToString(),
+                });
+            }
+
+            return JsonSerializer.Serialize(rows, JsonOptions);
         }
 
         if (Read(arguments, "id") is not { } id || await trades.FindAsync(id, cancellationToken) is not { } trade ||

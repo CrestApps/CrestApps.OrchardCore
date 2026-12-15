@@ -7,7 +7,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using ISession = YesSql.ISession;
 
-namespace CrestApps.OrchardCore.Learning.Services;
+namespace CrestApps.OrchardCore.Learning.Core.Services;
 
 /// <summary>
 /// The outcome of a save by <see cref="CourseContentSaver"/>.

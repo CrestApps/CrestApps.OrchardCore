@@ -19,11 +19,13 @@ internal sealed class ListEnrollmentsTool : EnrollmentToolBase
 
     private const string NeedsReview = "NeedsReview";
 
+    private const string NotAllowed = "Nothing was listed: the user may not see enrollments. It needs 'ViewEnrollments', or 'ManageOwnCourses' and to be staff of a course.";
+
     /// <inheritdoc />
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Lists enrollments, newest first, filtered by course, person, status, number or 'needs review' (a completed enrollment whose result changed after completion), with their total: the total for a courseId is how many enrollments that course has. Only enrollments the user may see are listed: every one with View enrollments, otherwise those of the courses the user teaches or assists on.";
+    public override string Description => "Lists enrollments, newest first, filtered by course, person, status, number or 'needs review' (a completed enrollment whose result changed after completion), with their total: the total for a courseId is how many enrollments that course has. Only enrollments the user may see are listed: every one with View enrollments, otherwise, with Manage the courses you teach, those of the courses the user is staff of.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -44,6 +46,12 @@ internal sealed class ListEnrollmentsTool : EnrollmentToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
+        // Being named on a course is not enough: course staff list enrollments only with a Learning permission too, as for records.
+        if (!await IsAllowedAsync(services, user, LearningPermissions.ViewEnrollments) && !await IsAllowedAsync(services, user, LearningPermissions.ManageOwnCourses))
+        {
+            return NotAllowed;
+        }
+
         var status = Read(arguments, "status");
         var query = new EnrollmentQuery
         {
@@ -85,7 +93,7 @@ internal sealed class ListEnrollmentsTool : EnrollmentToolBase
 
         if (result is null)
         {
-            return "Nothing was listed: the user may not see enrollments. It needs 'ViewEnrollments', or to be staff of a course.";
+            return NotAllowed;
         }
 
         var (count, items) = result.Value;

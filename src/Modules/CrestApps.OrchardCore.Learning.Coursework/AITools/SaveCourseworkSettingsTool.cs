@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Learning.Core.AI;
+using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Coursework.Models;
 using CrestApps.OrchardCore.Learning.Coursework.Services;
 using CrestApps.OrchardCore.Learning.Coursework.ViewModels;
@@ -8,13 +10,16 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Contents;
+using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Learning.Coursework.AITools;
 
 /// <summary>
 /// Changes the settings of a coursework item, as its Coursework card does (<see cref="CourseworkSettingsEditor"/>), for
-/// a person who may edit the item (<see cref="CommonPermissions.EditContent"/>). Only the settings given change.
+/// a person who may edit the item (<see cref="CommonPermissions.EditContent"/>). Only the settings given change. They
+/// are saved as the editor's buttons do (<see cref="CourseContentSaver"/>): learners see them at once only when the
+/// person may publish the item.
 /// </summary>
 internal sealed class SaveCourseworkSettingsTool : LearningToolBase
 {
@@ -24,7 +29,7 @@ internal sealed class SaveCourseworkSettingsTool : LearningToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Changes the settings of a coursework item: the due date, the late penalty a day and its maximum, how many days after the due date it closes, what it takes (Text, Files, TextAndFiles, or SignOff when a grader signs it off), the file types, size and count, whether work can be handed in again before grading, and the rubric or the points it is graded out of. Only the settings given change; the rules of the Coursework card apply.";
+    public override string Description => "Changes the settings of a coursework item: the due date, the late penalty a day and its maximum, how many days after the due date it closes, what it takes (Text, Files, TextAndFiles, or SignOff when a grader signs it off), the file types, size and count, whether work can be handed in again before grading, and the rubric or the points it is graded out of. Only the settings given change; the rules of the Coursework card apply. The change is published when the user may publish the item, and otherwise kept in a draft.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -75,7 +80,7 @@ internal sealed class SaveCourseworkSettingsTool : LearningToolBase
 
         await editor.FillAsync(model, part);
 
-        var problem = ApplyArguments(arguments, model);
+        var problem = await ApplyArgumentsAsync(arguments, services, model);
 
         if (problem is not null)
         {
@@ -90,9 +95,22 @@ internal sealed class SaveCourseworkSettingsTool : LearningToolBase
             return "Nothing was saved: " + string.Join(" ", problems.Select(entry => entry.Message.Value));
         }
 
-        await editor.ApplyAsync(part, model);
-        coursework.Apply(part);
-        await contentManager.UpdateAsync(coursework);
+        var result = await services.GetRequiredService<CourseContentSaver>().SaveAsync(user, coursework, saveAsDraft: false, async item =>
+        {
+            var edited = item.Get<CourseworkPart>(nameof(CourseworkPart));
+            var errors = await editor.ApplyAsync(edited, model);
+
+            item.Apply(edited);
+
+            return errors.Select(entry => entry.Message.Value).ToArray();
+        });
+
+        if (!result.Succeeded)
+        {
+            return "Nothing was saved: " + string.Join(" ", result.Errors);
+        }
+
+        part = result.Item.Get<CourseworkPart>(nameof(CourseworkPart));
 
         var saved = new CourseworkPartViewModel();
 
@@ -100,10 +118,10 @@ internal sealed class SaveCourseworkSettingsTool : LearningToolBase
 
         return Json(new
         {
-            message = coursework.Published
-                ? "The coursework settings are saved."
-                : "The coursework settings are saved in the item's draft; they apply once the item is published.",
-            coursework = coursework.DisplayText,
+            message = result.Published
+                ? "The coursework settings are saved and published."
+                : "The coursework settings are saved in the item's draft; they apply once someone who may publish the item publishes it.",
+            coursework = result.Item.DisplayText,
             due = saved.Due?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
             timeZone = await TimeZoneAsync(services),
             latePenaltyPercentPerDay = part.LatePenaltyPercentPerDay,
@@ -120,7 +138,7 @@ internal sealed class SaveCourseworkSettingsTool : LearningToolBase
     }
 
     // Puts the given settings on the editor's fields; the ones left out keep their values.
-    private static string ApplyArguments(AIFunctionArguments arguments, CourseworkPartViewModel model)
+    private static async Task<string> ApplyArgumentsAsync(AIFunctionArguments arguments, IServiceProvider services, CourseworkPartViewModel model)
     {
         if (Read(arguments, "due") is { } dueText)
         {
@@ -128,9 +146,9 @@ internal sealed class SaveCourseworkSettingsTool : LearningToolBase
             {
                 model.Due = null;
             }
-            else if (DateTime.TryParse(dueText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var due))
+            else if (await services.GetRequiredService<ILocalClock>().ReadTimeAsync(dueText) is { } due)
             {
-                model.Due = dueText.Length <= 10 ? due.Date.AddDays(1).AddMinutes(-1) : due;
+                model.Due = dueText.Length <= 10 ? due.Local.Date.AddDays(1).AddMinutes(-1) : due.Local;
             }
             else
             {

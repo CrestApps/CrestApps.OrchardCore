@@ -4666,6 +4666,11 @@
 		return !!ringCallId && ringCallId !== offerCallId;
 	}
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/remote-control.js
+	var RUN_ONCE_CONTROLS = [
+		"digits",
+		"transfer",
+		"merge"
+	];
 	var REMOTE_CALL_CONTROLS = [
 		"hangup",
 		"hold",
@@ -4689,6 +4694,16 @@
 			isExtension: !!request.isExtension,
 			warm: String(request.mode || "").toLowerCase() === "warm"
 		};
+	}
+	function handleRemoteCallControl(request, handlers, claim) {
+		var control = readRemoteCallControl(request);
+		if (!control || !handlers || !handlers.hasCall()) return Promise.resolve(false);
+		if (RUN_ONCE_CONTROLS.indexOf(control.action) < 0) return Promise.resolve(runRemoteCallControl(control, handlers));
+		return Promise.resolve(claim(request.id)).then(function(claimed) {
+			return claimed === true && runRemoteCallControl(control, handlers);
+		}).catch(function() {
+			return false;
+		});
 	}
 	function runRemoteCallControl(control, handlers) {
 		if (!control || !handlers || !handlers.hasCall()) return false;
@@ -10846,7 +10861,7 @@
 					if (number) dialNumber(number);
 				});
 				connection.on("CallControlRequested", function(request) {
-					runRemoteCallControl(readRemoteCallControl(request), {
+					handleRemoteCallControl(request, {
 						hasCall: function() {
 							return !!currentCall;
 						},
@@ -10873,6 +10888,8 @@
 							});
 							merge();
 						}
+					}, function(requestId) {
+						return connection.invoke("ClaimCallControl", requestId);
 					});
 				});
 				connection.on("CredentialsIssued", function() {});

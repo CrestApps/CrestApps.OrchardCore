@@ -242,7 +242,9 @@ internal sealed class ListMyIntradayOffersTool : ContactCenterWorkforceToolBase
         }
 
         var offers = await services.GetRequiredService<IntradayService>().OpenForAsync(worker, cancellationToken);
-        return ToJson(offers.Select(offer => new { id = offer.ItemId, kind = offer.Kind.ToString(), offer.StartUtc, offer.EndUtc, offer.Places }));
+        var zone = await services.GetRequiredService<IWorkerTimeZoneService>().GetAsync(worker, null, cancellationToken);
+
+        return ToJson(offers.Select(offer => new { id = offer.ItemId, kind = offer.Kind.ToString(), start = InZone(offer.StartUtc, zone), end = InZone(offer.EndUtc, zone), timeZone = zone, offer.Places }));
     }
 }
 

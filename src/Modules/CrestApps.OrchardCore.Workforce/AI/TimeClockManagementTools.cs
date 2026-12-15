@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using static CrestApps.OrchardCore.Workforce.AI.WorkforceAdminTools;
 
@@ -87,19 +88,22 @@ internal sealed class ListPastPayrollExportsTool : WorkforceAdminToolBase
     {
         var (page, size) = ReadPaging(arguments);
         var (total, items) = await services.GetRequiredService<PayrollExportBatchStore>().PageAsync((page - 1) * size, size, cancellationToken);
-        return WorkforceAdminTools.Json(new
+        var localClock = services.GetRequiredService<ILocalClock>();
+        var rows = new List<object>();
+
+        foreach (var batch in items)
         {
-            total,
-            page,
-            items = items.Select(batch => new
+            rows.Add(new
             {
                 batch.FileName,
                 batch.PeriodStart,
                 batch.PeriodEnd,
                 batch.RowCount,
-                batch.CreatedUtc,
+                created = await WorkforceAdminTools.LocalAsync(localClock, batch.CreatedUtc),
                 download = GetAdminPath(services, "PayrollExport", "Download", new { id = batch.ItemId }),
-            }),
-        });
+            });
+        }
+
+        return WorkforceAdminTools.Json(new { total, page, items = rows });
     }
 }

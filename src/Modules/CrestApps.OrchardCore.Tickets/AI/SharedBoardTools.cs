@@ -162,7 +162,12 @@ public sealed class SaveTicketBoardTool : TicketAITool
         }
         else
         {
-            await manager.UpdateAsync(board, cancellationToken: cancellationToken);
+            // The checked copy's settings go onto the stored board: saving the copy itself would store a second one.
+            var body = CatalogDeploymentSerializer.Export(board);
+            body.Remove(nameof(TicketBoard.Properties));
+            body.Remove(nameof(TicketBoard.ItemId));
+
+            await manager.UpdateAsync(existing, body, cancellationToken);
         }
 
         var pinSaved = !arguments.ContainsKey("pinned") ||

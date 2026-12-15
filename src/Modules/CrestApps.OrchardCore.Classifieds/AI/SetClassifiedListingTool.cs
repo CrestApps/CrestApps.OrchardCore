@@ -93,12 +93,12 @@ internal sealed class SetClassifiedListingTool : ClassifiedsAIToolBase
                 continue;
             }
 
-            if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var local))
+            if (await localClock.ReadTimeAsync(text) is not { } time)
             {
                 return $"Nothing was changed: {name} must be a date and time in the site's time zone, such as 2027-01-31T23:59.";
             }
 
-            apply(await localClock.ToUtcLenientAsync(DateTime.SpecifyKind(local, DateTimeKind.Unspecified)));
+            apply(time.Utc);
         }
 
         var check = new ClassifiedPart();

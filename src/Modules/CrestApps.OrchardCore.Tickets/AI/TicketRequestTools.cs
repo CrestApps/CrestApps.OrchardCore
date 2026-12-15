@@ -3,6 +3,7 @@ using System.Security.Claims;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
@@ -17,6 +18,7 @@ using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.AI;
 
@@ -54,18 +56,21 @@ public sealed class ListMyTicketRequestsTool : TicketAITool
         var page = int.TryParse(Text(arguments, "page"), out var value) ? Math.Clamp(value, 1, int.MaxValue / 20) : 1;
         var (items, total) = await access.ListAsync(viewer, organization, (page - 1) * 20, 20, cancellationToken);
         var statuses = (await services.GetRequiredService<ICatalog<TicketStatus>>().GetAllAsync(cancellationToken)).ToDictionary(status => status.ItemId);
-        return Json(new
+        var localClock = services.GetRequiredService<ILocalClock>();
+        var requests = new List<object>();
+
+        foreach (var item in items)
         {
-            total,
-            page,
-            requests = items.Select(item => new
+            requests.Add(new
             {
                 item.GetOrCreate<TicketPart>().Number,
                 subject = item.DisplayText,
                 status = TicketPortalRules.StatusLabel(statuses, item.GetOrCreate<TicketPart>()),
-                item.CreatedUtc,
-            }),
-        });
+                created = await AIModuleTools.ToLocalAsync(localClock, item.CreatedUtc),
+            });
+        }
+
+        return Json(new { total, page, requests });
     }
 }
 
@@ -110,13 +115,20 @@ public sealed class GetMyTicketRequestTool : TicketAITool
             Take = 50,
         }, cancellationToken);
         var statuses = (await services.GetRequiredService<ICatalog<TicketStatus>>().GetAllAsync(cancellationToken)).ToDictionary(status => status.ItemId);
+        var localClock = services.GetRequiredService<ILocalClock>();
+        var replies = new List<object>();
+
+        foreach (var entry in thread.Entries.Where(entry => entry.Visibility == TimelineVisibility.Public && entry.RedactedUtc is null).OrderBy(entry => entry.CreatedUtc))
+        {
+            replies.Add(new { created = await AIModuleTools.ToLocalAsync(localClock, entry.CreatedUtc), entry.AuthorName, entry.Body });
+        }
+
         return Json(new
         {
             number,
             subject = ticket.DisplayText,
             status = TicketPortalRules.StatusLabel(statuses, ticket.GetOrCreate<TicketPart>()),
-            replies = thread.Entries.Where(entry => entry.Visibility == TimelineVisibility.Public && entry.RedactedUtc is null)
-                .OrderBy(entry => entry.CreatedUtc).Select(entry => new { entry.CreatedUtc, entry.AuthorName, entry.Body }),
+            replies,
         });
     }
 }

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.AI.Agent.Flows;
 using CrestApps.OrchardCore.AI.Agent.SiteDesign;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
@@ -381,13 +382,21 @@ public sealed class SaveLayerWidgetTool : AIFunction
                 return AIToolCallerAuthorization.NotAllowedMessage;
             }
 
-            item = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
+            // The change is made and checked on a copy: a refused one must not leave a draft behind.
+            item = NestedContentItemTree.ToContentItem(services, NestedContentItemTree.ToJson(services, latest));
             definition = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(item.ContentType);
         }
 
         if (isNew && !await IsAllowedAsync(services, item, isDraft))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        var problem = ContentPartsGuard.FindProblem(definition, parts, item);
+
+        if (problem is not null)
+        {
+            return $"Nothing was saved: {problem}";
         }
 
         var metadata = LayerSupport.GetMetadata(item) ?? [];
@@ -444,6 +453,12 @@ public sealed class SaveLayerWidgetTool : AIFunction
 
         item = await preparation.PrepareAsync(definition, payload, item, cancellationToken);
 
+        // The new parts can need more than the old ones did, such as Manage Liquid templates for a nested widget.
+        if (!await IsAllowedAsync(services, item, isDraft))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
         var validation = await contentManager.ValidateAsync(item);
 
         if (!validation.Succeeded)
@@ -457,6 +472,8 @@ public sealed class SaveLayerWidgetTool : AIFunction
         }
         else
         {
+            item = await contentManager.GetAsync(item.ContentItemId, VersionOptions.DraftRequired);
+            item = await preparation.PrepareAsync(definition, payload, item, cancellationToken);
             await contentManager.UpdateAsync(item);
         }
 

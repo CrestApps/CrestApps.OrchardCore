@@ -484,7 +484,7 @@ internal sealed class UserRoleToolHarness
     {
         IEnumerable<ContentTypeDefinition> definitions =
         [
-            new ContentTypeDefinitionBuilder().WithName("UserProfile").Stereotype("CustomUserSettings").WithPart("UserProfile").Build(),
+            new ContentTypeDefinitionBuilder().WithName("UserProfile").Stereotype("CustomUserSettings").WithPart("UserProfile").WithPart("Sections", "BagPart", _ => { }).Build(),
             new ContentTypeDefinitionBuilder().WithName("Article").WithPart("TitlePart").Build(),
         ];
 
@@ -494,7 +494,7 @@ internal sealed class UserRoleToolHarness
             .Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>()))
             .ReturnsAsync((string name) => definitions.FirstOrDefault(definition => string.Equals(definition.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-        var contentManager = new Mock<IContentManager>();
+        var contentManager = ContentManager;
         contentManager
             .Setup(manager => manager.NewAsync(It.IsAny<string>()))
             .ReturnsAsync((string contentType) => new ContentItem { ContentType = contentType });
@@ -513,6 +513,11 @@ internal sealed class UserRoleToolHarness
             [],
             Options.Create(new DocumentJsonSerializerOptions())));
     }
+
+    /// <summary>
+    /// Gets the content manager the custom user settings are read and checked with.
+    /// </summary>
+    public Mock<IContentManager> ContentManager { get; } = new();
 
     /// <summary>
     /// Gets or sets what the content manager answers when it validates custom user settings. The default is valid.

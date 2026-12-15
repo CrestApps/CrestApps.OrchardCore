@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Learning.Core.AI;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Core.Surveys;
@@ -18,6 +19,7 @@ using OrchardCore.Contents;
 using OrchardCore.Html.Models;
 using OrchardCore.Infrastructure.Html;
 using OrchardCore.Lists.Models;
+using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Title.Models;
 
@@ -66,7 +68,7 @@ internal abstract class CourseAuthoringToolBase : LearningToolBase
     /// <summary>
     /// Reads a local date and time argument ("yyyy-MM-dd" or "yyyy-MM-ddTHH:mm") as the editor's date fields hold it.
     /// </summary>
-    protected static (bool Given, bool Valid, DateTime? Local) ReadLocal(AIFunctionArguments arguments, string name)
+    protected static async Task<(bool Given, bool Valid, DateTime? Local)> ReadLocalAsync(IServiceProvider services, AIFunctionArguments arguments, string name)
     {
         var text = Read(arguments, name);
 
@@ -75,8 +77,8 @@ internal abstract class CourseAuthoringToolBase : LearningToolBase
             return (false, true, null);
         }
 
-        return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local)
-            ? (true, true, DateTime.SpecifyKind(local, DateTimeKind.Unspecified))
+        return await services.GetRequiredService<ILocalClock>().ReadTimeAsync(text) is { } time
+            ? (true, true, time.Local)
             : (true, false, null);
     }
 
@@ -354,8 +356,8 @@ internal sealed class SaveCourseSettingsTool : CourseAuthoringToolBase
 
         await editor.FillAsync(model, course.Get<CoursePart>(nameof(CoursePart)));
 
-        var starts = ReadLocal(arguments, "starts");
-        var ends = ReadLocal(arguments, "ends");
+        var starts = await ReadLocalAsync(services, arguments, "starts");
+        var ends = await ReadLocalAsync(services, arguments, "ends");
 
         if (!starts.Valid || !ends.Valid)
         {
@@ -782,7 +784,7 @@ internal sealed class SaveCourseItemSettingsTool : CourseAuthoringToolBase
 
         await editor.FillAsync(model, stored, settings);
 
-        var opensFrom = ReadLocal(arguments, "opensFrom");
+        var opensFrom = await ReadLocalAsync(services, arguments, "opensFrom");
 
         if (!opensFrom.Valid)
         {

@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Users;
 using CrestApps.OrchardCore.AI.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Users.Models;
@@ -65,6 +67,56 @@ public sealed class UserSettingsAndSignInToolsTests
         Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, refused);
         Assert.StartsWith("Nothing was saved: there is no custom user settings type 'Article'", unknown, StringComparison.Ordinal);
         denied.VerifyNothingChanged();
+        harness.VerifyNothingChanged();
+    }
+
+    [Theory]
+    [InlineData("""{"Sections":{"ContentItems":[{"ContentType":"Article","ContentItemId":"other-page"}]}}""", "'other-page' is not the ID of an item nested in 'UserProfile'")]
+    [InlineData("""{"Sections":{"ContentItems":[{"contentitemid":"other-page"}]}}""", "'other-page' is not the ID of an item nested in 'UserProfile'")]
+    [InlineData("""{"ContentItemId":"other-page"}""", "'ContentItemId' is not a part of 'UserProfile'")]
+    [InlineData("""{"Owner":"user-1"}""", "'Owner' is not a part of 'UserProfile'")]
+    public async Task SaveUserCustomSettings_ThatNamesAnotherContentItem_LoadsAndSavesNothing(string settings, string reason)
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveUserCustomSettingsTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["settingsType"] = "UserProfile",
+            ["settings"] = JsonNode.Parse(settings),
+        });
+
+        // Assert
+        Assert.StartsWith($"Nothing was saved: {reason}", result, StringComparison.Ordinal);
+        harness.ContentManager.Verify(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()), Times.Never);
+        harness.VerifyNothingChanged();
+    }
+
+    [Fact]
+    public async Task SaveUserCustomSettings_WhenTheWholeItemNeedsMorePermission_SavesNothing()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        services.GetRequiredService<FakeAuthorizationService>().Fail = (_, resource) =>
+            resource is ContentItem item && JObject.FromObject(item).ToJsonString().Contains("Article", StringComparison.Ordinal);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveUserCustomSettingsTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["settingsType"] = "UserProfile",
+            ["settings"] = JsonNode.Parse("""{"Sections":{"ContentItems":[{"ContentType":"Article"}]}}"""),
+        });
+
+        // Assert
+        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
         harness.VerifyNothingChanged();
     }
 

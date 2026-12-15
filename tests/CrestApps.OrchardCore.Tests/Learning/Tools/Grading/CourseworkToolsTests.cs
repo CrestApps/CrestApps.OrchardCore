@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Assessments;
 using CrestApps.OrchardCore.Learning.Core.AI;
+using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Coursework.AITools;
 using CrestApps.OrchardCore.Learning.Coursework.Models;
 using CrestApps.OrchardCore.Learning.Coursework.Services;
@@ -10,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Contents;
 using static CrestApps.OrchardCore.Tests.Learning.Tools.LearningToolTestKit;
 
@@ -195,20 +198,28 @@ public sealed class CourseworkToolsTests
         Assert.Equal("ann", stored.UserId);
     }
 
-    [Fact]
-    public async Task SaveCourseworkSettings_ChangesOnlyTheGivenSettings_WithTheEditorsRules()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveCourseworkSettings_ChangesOnlyTheGivenSettings_AndPublishesOnlyForSomeoneWhoMayPublish(bool mayPublish)
     {
         // Arrange
         var contentManager = new Mock<IContentManager>();
         ContentItem coursework = null;
         contentManager.Setup(manager => manager.GetAsync(Work, It.IsAny<VersionOptions>())).ReturnsAsync(() => coursework);
+        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
+        contentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).ReturnsAsync(true);
         await using var h = await CreateAsync(configureServices: services =>
         {
             services.RemoveAll<IContentManager>();
             services.AddSingleton(contentManager.Object);
+            services.AddSingleton(Mock.Of<IContentDefinitionManager>());
+            services.AddScoped<CourseContentSaver>();
         });
         coursework = h.Courses.Get(Work);
-        var editor = User("author", CommonPermissions.EditContent.Name);
+        var editor = mayPublish
+            ? User("author", CommonPermissions.EditContent.Name, CommonPermissions.PublishContent.Name)
+            : User("author", CommonPermissions.EditContent.Name);
 
         // Act
         var tooMany = await InvokeAsync(h.Inner.Harness, new SaveCourseworkSettingsTool(), editor, new() { ["courseworkId"] = Work, ["maxFiles"] = 0 });
@@ -234,6 +245,10 @@ public sealed class CourseworkToolsTests
         Assert.Equal(2, part.MaxFiles);
         Assert.Equal([".pdf", ".docx"], part.AllowedExtensions);
         contentManager.Verify(manager => manager.UpdateAsync(coursework), Times.Once());
+        contentManager.Verify(manager => manager.GetAsync(Work, It.Is<VersionOptions>(options => options.IsDraftRequired)), Times.Once());
+        contentManager.Verify(manager => manager.PublishAsync(coursework), mayPublish ? Times.Once() : Times.Never());
+        contentManager.Verify(manager => manager.SaveDraftAsync(coursework), mayPublish ? Times.Never() : Times.Once());
+        Assert.Equal(mayPublish, saved.GetProperty("message").GetString().Contains("saved and published", StringComparison.Ordinal));
     }
 
     internal static async Task<CourseworkTestHarness> CreateAsync(Action<CourseworkPart> configure = null, Action<IServiceCollection> configureServices = null)

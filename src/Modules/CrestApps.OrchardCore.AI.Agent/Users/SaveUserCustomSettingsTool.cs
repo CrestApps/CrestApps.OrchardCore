@@ -119,6 +119,12 @@ public sealed class SaveUserCustomSettingsTool : AIFunction
         }
 
         var contentItem = await customUserSettingsService.GetSettingsAsync(user, settingsType);
+        var problem = ContentPartsGuard.FindProblem(settingsType, settings, contentItem);
+
+        if (problem is not null)
+        {
+            return $"Nothing was saved: {problem}";
+        }
 
         // The settings are sent as the parts of a content item of the type; the parts of the item merge them.
         var payload = new JsonObject
@@ -139,6 +145,11 @@ public sealed class SaveUserCustomSettingsTool : AIFunction
         }
 
         contentItem = await preparation.PrepareAsync(settingsType, payload, contentItem, cancellationToken);
+
+        if (await ContentPartsGuard.IsContentRefusedAsync(services, contentItem))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
 
         var validation = await services.GetRequiredService<IContentManager>().ValidateAsync(contentItem);
 

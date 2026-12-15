@@ -227,6 +227,13 @@ public sealed class SaveCustomSettingsTool : AIFunction
         var siteService = services.GetRequiredService<ISiteService>();
         var site = await siteService.LoadSiteSettingsAsync();
         var item = await CustomSettingsSupport.GetSettingsAsync(services, site, definition);
+        var problem = ContentPartsGuard.FindProblem(definition, settings, item);
+
+        if (problem is not null)
+        {
+            return $"Nothing was saved: {problem}";
+        }
+
         var payload = new JsonObject { [nameof(ContentItem.ContentType)] = definition.Name };
 
         foreach (var part in settings)
@@ -235,6 +242,11 @@ public sealed class SaveCustomSettingsTool : AIFunction
         }
 
         item = await preparation.PrepareAsync(definition, payload, item, cancellationToken);
+
+        if (await ContentPartsGuard.IsContentRefusedAsync(services, item))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
 
         var validation = await services.GetRequiredService<IContentManager>().ValidateAsync(item);
 

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 using YesSql.Indexes;
 using YesSql.Sql;
 using static CrestApps.OrchardCore.Tests.Learning.Tools.LearningToolTestKit;
@@ -115,6 +116,26 @@ public sealed class LearningAdminToolsTests
         Assert.Equal("Safety", row.GetProperty("course").GetString());
         Assert.Equal("2026-12-01 17:00", row.GetProperty("due").GetString());
         Assert.StartsWith("Nothing was listed", Assert.IsType<string>(badStatus), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListEnrollments_ShowsCourseStaffTheirCourses_OnlyWithManageOwnCourses()
+    {
+        // Arrange
+        var (harness, courses, _) = await CreateAsync();
+        await using var _ = harness;
+        await EnrollAsync(harness, "ann");
+        courses.Get("course1").Alter<CoursePart>(part => part.Staff = [new CourseStaffMember { UserId = "sam", Role = LearningConstants.CourseStaffRoles.Instructor }]);
+
+        // Act
+        var teacher = Parse(await InvokeAsync(harness, new ListEnrollmentsTool(), User("sam", LearningPermissions.ManageOwnCourses.Name)));
+        var onlyNamed = await InvokeAsync(harness, new ListEnrollmentsTool(), User("sam"));
+        var elsewhere = await InvokeAsync(harness, new ListEnrollmentsTool(), User("eve", LearningPermissions.ManageOwnCourses.Name));
+
+        // Assert
+        Assert.Equal("Ann Lee", Assert.Single(teacher.GetProperty("enrollments").EnumerateArray()).GetProperty("learner").GetString());
+        Assert.StartsWith("Nothing was listed: the user may not see enrollments", Assert.IsType<string>(onlyNamed), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was listed: the user may not see enrollments", Assert.IsType<string>(elsewhere), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -15,7 +15,8 @@ namespace CrestApps.OrchardCore.Learning.Assessments.AITools;
 /// <summary>
 /// Shows a course's gradebook as the Gradebook page does (<see cref="GradebookReader"/>): every learner (up to 500),
 /// every graded item, the category breakdown and the course grade, as a percentage and on a grade scale when one is
-/// chosen. Everyone with View learner records sees every course; course staff see the courses they are staff of.
+/// chosen. Everyone with View learner records sees every course; course staff with Manage the courses you teach see the
+/// courses they are staff of.
 /// </summary>
 internal sealed class GetCourseGradebookTool : LearningToolBase
 {
@@ -25,7 +26,7 @@ internal sealed class GetCourseGradebookTool : LearningToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Shows a course's gradebook: every learner (up to 500) with the score of each graded item, the score of each grade category with the items it dropped, and the course grade as a percentage and, given a grade scale, its band and whether it passes. Only courses the user may see: every course with View learner records, otherwise the courses the user is staff of.";
+    public override string Description => "Shows a course's gradebook: every learner (up to 500) with the score of each graded item, the score of each grade category with the items it dropped, and the course grade as a percentage and, given a grade scale, its band and whether it passes. Only courses the user may see: every course with View learner records, otherwise, with Manage the courses you teach, the courses the user is staff of.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -49,9 +50,10 @@ internal sealed class GetCourseGradebookTool : LearningToolBase
         var reader = services.GetRequiredService<GradebookReader>();
         var scope = await reader.GetCourseScopeAsync(user);
 
-        if (scope is { Count: 0 })
+        // Being named on a course is not enough: course staff read grades only with a Learning permission too, as for records.
+        if (scope is { Count: 0 } || (scope is not null && !await IsAllowedAsync(services, user, LearningPermissions.ManageOwnCourses)))
         {
-            return "Nothing was shown: the user may not see gradebooks. It needs 'ViewLearnerRecords', or to be staff of a course.";
+            return "Nothing was shown: the user may not see gradebooks. It needs 'ViewLearnerRecords', or 'ManageOwnCourses' and to be staff of a course.";
         }
 
         var courseId = Read(arguments, "courseId");
@@ -64,7 +66,7 @@ internal sealed class GetCourseGradebookTool : LearningToolBase
 
         if (scope is not null && !scope.Contains(course.ContentItemId))
         {
-            return "Nothing was shown: the user may not see this course's gradebook. It needs 'ViewLearnerRecords', or to be staff of the course.";
+            return "Nothing was shown: the user may not see this course's gradebook. It needs 'ViewLearnerRecords', or 'ManageOwnCourses' and to be staff of the course.";
         }
 
         var scaleText = Read(arguments, "scale");

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.SignalR.Core;
 using CrestApps.OrchardCore.Telephony.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Telephony.Services;
 
@@ -18,17 +19,23 @@ internal sealed class SoftPhoneCallControlRequests
     /// </summary>
     public const string MessageName = "CallControlRequested";
 
+    // Longer than a request needs to reach every phone; the claim then expires on its own.
+    private static readonly TimeSpan _claimExpiration = TimeSpan.FromMinutes(1);
+
     private readonly IHubContext<TelephonyHub> _hubContext;
+    private readonly IDistributedLock _distributedLock;
     private readonly string _tenantName;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SoftPhoneCallControlRequests"/> class.
     /// </summary>
     /// <param name="hubContext">The telephony hub's context.</param>
+    /// <param name="distributedLock">The lock a phone claims a request with.</param>
     /// <param name="shellSettings">The tenant's settings.</param>
-    public SoftPhoneCallControlRequests(IHubContext<TelephonyHub> hubContext, ShellSettings shellSettings)
+    public SoftPhoneCallControlRequests(IHubContext<TelephonyHub> hubContext, IDistributedLock distributedLock, ShellSettings shellSettings)
     {
         _hubContext = hubContext;
+        _distributedLock = distributedLock;
         _tenantName = shellSettings.Name;
     }
 
@@ -43,9 +50,31 @@ internal sealed class SoftPhoneCallControlRequests
         ArgumentException.ThrowIfNullOrEmpty(userId);
         ArgumentNullException.ThrowIfNull(request);
 
+        request.Id = Guid.NewGuid().ToString("n");
+
         return _hubContext.Clients
             .Group(TenantSignalRGroupName.ForUser(_tenantName, userId))
             .SendAsync(MessageName, request, cancellationToken);
+    }
+
+    /// <summary>
+    /// Claims a request for one phone. Every open tab and device of the user gets the request and shows the same call, so
+    /// a control that must not run twice, such as keypad digits, is run by the first phone that claims it.
+    /// </summary>
+    /// <param name="userId">The user whose phone claims it.</param>
+    /// <param name="requestId">The request's id.</param>
+    /// <returns><see langword="true"/> for the first phone that claims the request; otherwise, <see langword="false"/>.</returns>
+    public async Task<bool> ClaimAsync(string userId, string requestId)
+    {
+        if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(requestId) || requestId.Length > 64)
+        {
+            return false;
+        }
+
+        // Kept until it expires, never released: a phone that asks later must not get it.
+        var (_, claimed) = await _distributedLock.TryAcquireLockAsync($"SoftPhoneCallControl:{userId}:{requestId}", TimeSpan.Zero, _claimExpiration);
+
+        return claimed;
     }
 }
 
@@ -54,6 +83,11 @@ internal sealed class SoftPhoneCallControlRequests
 /// </summary>
 internal sealed class SoftPhoneCallControlRequest
 {
+    /// <summary>
+    /// Gets or sets the request's id, which one phone claims before it runs a control that must not run twice.
+    /// </summary>
+    public string Id { get; set; }
+
     /// <summary>
     /// Gets or sets the control: hangup, hold, resume, mute, unmute, digits, transfer or merge.
     /// </summary>

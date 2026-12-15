@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Learning.Classes.Models;
 using CrestApps.OrchardCore.Learning.Classes.Services;
 using CrestApps.OrchardCore.Learning.Classes.ViewModels;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.Scheduling.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Learning.Classes.AITools;
@@ -438,7 +440,7 @@ internal sealed class SaveClassSessionTool : ClassAdminToolBase
             return "Nothing was saved: give the sessionId to change a session, or the classItemId to add one.";
         }
 
-        var problem = Apply(arguments, model);
+        var problem = await ApplyAsync(arguments, services, model);
 
         if (problem is not null)
         {
@@ -465,7 +467,7 @@ internal sealed class SaveClassSessionTool : ClassAdminToolBase
     }
 
     // Puts the given arguments on the editor; what is left out keeps its value.
-    private static string Apply(AIFunctionArguments arguments, ClassSessionEditViewModel model)
+    private static async Task<string> ApplyAsync(AIFunctionArguments arguments, IServiceProvider services, ClassSessionEditViewModel model)
     {
         if (Read(arguments, "title") is { } title)
         {
@@ -538,9 +540,9 @@ internal sealed class SaveClassSessionTool : ClassAdminToolBase
             {
                 set(null);
             }
-            else if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+            else if (await services.GetRequiredService<ILocalClock>().ReadTimeAsync(text) is { } time)
             {
-                set(DateTime.SpecifyKind(local, DateTimeKind.Unspecified));
+                set(time.Local);
             }
             else
             {
