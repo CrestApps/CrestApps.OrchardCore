@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.RateLimits;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Integrations.Rmm.Endpoints;
@@ -23,11 +24,23 @@ internal static class RmmWebhookEndpoint
     /// <summary>The largest body accepted.</summary>
     internal const int MaxBodyLength = 256 * 1024;
 
+    /// <summary>
+    /// The rate-limit group of the endpoint, held per sending address by <see cref="RateLimitsStartup"/>.
+    /// </summary>
+    internal const string RateLimitGroup = "rmm-webhooks";
+
+    /// <summary>
+    /// The webhooks one sending address may deliver in a minute: an alert storm fits, a flood of forged calls does not
+    /// reach the connection lookup and the signature check.
+    /// </summary>
+    internal const int RequestsPerMinute = 1200;
+
     public static IEndpointRouteBuilder AddRmmWebhookEndpoint(this IEndpointRouteBuilder builder)
     {
         builder.MapPost(RmmConstants.WebhookPath, HandleAsync)
             .AllowAnonymous()
             .WithName(RmmConstants.WebhookRouteName)
+            .WithRateLimitGroup(RateLimitGroup)
             .DisableAntiforgery();
 
         return builder;

@@ -24,6 +24,8 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - the work roles **Technician**, **Senior Engineer** and **Project Manager**, and a **Standard rates** card, with after-hours work at one and a half times the rate;
 - the role templates below;
 - the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, and two-factor sign-in for the holders of rate, cost, finance, security and cross-account permissions and for portal administrators.
+- the Orchard Core **Audit Trail** with the **Users Audit Trail**, keeping events 400 days, so sign-ins and changes can be reviewed for a year;
+- the [Access Review](./users.md#access-review) data source, readable by the PSA Administrator role, for reports of who has access to what.
 
 ## Role templates
 

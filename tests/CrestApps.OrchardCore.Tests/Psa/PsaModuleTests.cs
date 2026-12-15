@@ -118,6 +118,23 @@ public sealed class PsaModuleTests
     }
 
     [Fact]
+    public void PsaRecipe_TurnsOnTheAuditTrailAndTheAccessReview()
+    {
+        // Arrange
+        var recipe = ReadRecipe();
+        var features = Step(recipe, "feature")["enable"].AsArray().Select(feature => feature.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var retention = Step(recipe, "Settings")["AuditTrailTrimmingSettings"]?["RetentionDays"]?.GetValue<int>();
+        var administrator = Step(recipe, "Roles")["Roles"].AsArray().OfType<JsonObject>().Single(role => role["Name"].GetValue<string>() == "PSA Administrator");
+
+        // Assert: sign-ins and user changes are recorded and kept for more than a year of reviews (WP16-T06).
+        Assert.Contains("OrchardCore.AuditTrail", features);
+        Assert.Contains("OrchardCore.Users.AuditTrail", features);
+        Assert.Contains(global::CrestApps.OrchardCore.Users.UsersConstants.Feature.AccessReview, features);
+        Assert.True(retention >= 366, $"The Audit Trail keeps events {retention} days; an access review needs more than a year.");
+        Assert.Contains(global::CrestApps.OrchardCore.Users.Core.UserPermissions.ViewAccessReview.Name, administrator["Permissions"].AsArray().Select(permission => permission.GetValue<string>()));
+    }
+
+    [Fact]
     public async Task PsaSettings_RequirePermission()
     {
         // Arrange

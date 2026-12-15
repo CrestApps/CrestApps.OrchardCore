@@ -106,3 +106,17 @@ using OrchardCore.Modules.Manifest;
         UsersConstants.Feature.Area,
     ]
 )]
+
+[assembly: Feature(
+    Name = "Access Review",
+    Category = "Users",
+    Description = "A data source for reports and data pipelines with what an access review needs: each user's roles, sign-in factors and last sign-in, the permissions of each role, and the teams, accounts and projects a user belongs to.",
+    Id = UsersConstants.Feature.AccessReview,
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Users,
+        OrchardCoreFeatureIds.Roles,
+        OrchardCoreFeatureIds.DataPipelinesCore,
+        UsersConstants.Feature.Area,
+    ]
+)]

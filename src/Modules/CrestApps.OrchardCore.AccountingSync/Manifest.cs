@@ -24,5 +24,8 @@ using OrchardCore.Modules.Manifest;
 
         // Payments come back through the provider webhook inbox, which stores each delivery before it is handled.
         WebhooksConstants.Feature.ProviderInbox,
+
+        // The webhook endpoint takes anonymous calls; its rate limit is registered only with Rate Limits on.
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]

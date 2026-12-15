@@ -43,12 +43,15 @@
         "OrchardCore.Deployment",
         "OrchardCore.DataPipelines",
         "OrchardCore.Notifications",
+        "OrchardCore.AuditTrail",
+        "OrchardCore.Users.AuditTrail",
         "TheAdmin",
         "TheTheme",
         "CrestApps.OrchardCore.Accounts",
         "CrestApps.OrchardCore.Accounts.Team",
         "CrestApps.OrchardCore.Accounts.Members",
         "CrestApps.OrchardCore.Users.SessionPolicy",
+        "CrestApps.OrchardCore.Users.AccessReview",
         "CrestApps.OrchardCore.BusinessHours",
         "CrestApps.OrchardCore.ServiceLevels",
         "CrestApps.OrchardCore.Staff",
@@ -110,6 +113,9 @@
         "Area": "CrestApps.OrchardCore.Psa.Portal",
         "Controller": "PsaPortal",
         "Action": "Index"
+      },
+      "AuditTrailTrimmingSettings": {
+        "RetentionDays": 400
       },
       "BillingReviewSettings": {
         "DefaultGroupingPolicy": "Agreement",
@@ -532,7 +538,7 @@
         {
           "Name": "PSA Administrator",
           "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates and staff.",
-          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ManageProjectTemplates", "ManageExpensePolicies" ]
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ViewAccessReview", "ManageProjectTemplates", "ManageExpensePolicies" ]
         },
         {
           "Name": "Portal User",

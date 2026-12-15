@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.RateLimits;
 using OrchardCore.Secrets;
 using OrchardCore.Settings;
 using YesSql;
@@ -36,10 +37,22 @@ internal static class AccountingWebhookEndpoint
 
     internal const int MaxBodyLength = 256 * 1024;
 
+    /// <summary>
+    /// The rate-limit group of the endpoint, held per sending address by <see cref="RateLimitsStartup"/>.
+    /// </summary>
+    internal const string RateLimitGroup = "accounting-sync-webhooks";
+
+    /// <summary>
+    /// The webhooks one sending address may deliver in a minute. A package sends one per batch of changed payments, so
+    /// a flood of forged calls is held before the settings, secret and signature work.
+    /// </summary>
+    internal const int RequestsPerMinute = 300;
+
     public static IEndpointRouteBuilder AddAccountingWebhookEndpoint(this IEndpointRouteBuilder builder)
     {
         builder.MapPost(AccountingSyncConstants.WebhookRoutePrefix + "/{provider}", HandleAsync)
             .AllowAnonymous()
+            .WithRateLimitGroup(RateLimitGroup)
             .DisableAntiforgery();
 
         return builder;

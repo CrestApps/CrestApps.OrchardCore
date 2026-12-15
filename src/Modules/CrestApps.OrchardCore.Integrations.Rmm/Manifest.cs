@@ -28,6 +28,9 @@ using OrchardCore.Modules.Manifest;
         ResourcesConstants.Feature.Area,
         TicketsConstants.Features.Tickets,
         WebhooksConstants.Feature.ProviderInbox,
+
+        // The webhook endpoint takes anonymous calls; its rate limit is registered only with Rate Limits on.
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]
 

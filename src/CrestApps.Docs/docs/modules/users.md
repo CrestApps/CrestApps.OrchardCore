@@ -281,6 +281,25 @@ The `Settings` recipe step sets the policy:
 }
 ```
 
+## Access Review
+
+| | |
+| --- | --- |
+| **Feature Name** | Access Review |
+| **Feature ID** | `CrestApps.OrchardCore.Users.AccessReview` |
+
+Gives a reviewer what an access review needs, as the **Access review** data source of the Reports building block: build a report or a data pipeline on it in the Report Builder, export it to CSV, Excel or PDF, or have a subscription e-mail it each quarter. Every data set needs the `ViewAccessReview` permission (stereotype Administrator); without it the data source does not show. It depends on Orchard Core Users, Roles and Data Pipelines Core.
+
+| Data set | One row per | What it holds |
+| --- | --- | --- |
+| **Users to review** | User | Enabled, e-mail confirmed, two-factor on, passkeys, external sign-ins, locked out until, failed sign-ins, last sign-in, roles and the source that granted each role |
+| **Role permissions** | Role and permission | Each permission a role grants, with its category and whether it is security critical; one row for a role that grants every permission; permissions no feature defines any more are marked unknown |
+| **Memberships** | User and scope | The teams, accounts, projects and other records a user belongs to, with their role in each |
+
+It never holds a password hash, a security stamp, an authenticator key or any other token. **Last sign-in** comes from the Audit Trail's sign-in events (turn on Orchard Core's **Users Audit Trail**); without the Audit Trail it stays empty.
+
+A module that owns a kind of membership adds it with `IAccessReviewSource` (Users.Abstractions): `Name` labels the rows, and `ListAsync(userIds)` returns the memberships of one page of users as `AccessReviewMembership` records (user, scope kind, scope id, scope name, role). Teams, Account Members and Projects register theirs. Register a source with `services.AddScoped<IAccessReviewSource, MySource>()` in a startup that runs only with your feature.
+
 ## User pictures for other modules
 
 `IUserAvatarProvider` gives the address of a user's picture. The User Avatars feature registers one, and the user search (`IUserSearchService`) fills `UserSearchResult.AvatarUrl` from it, so modules show faces (for example the staff organization chart) without knowing where pictures are kept.

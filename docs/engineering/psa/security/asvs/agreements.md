@@ -1,0 +1,24 @@
+# ASVS 5.0 L2: Agreements and entitlements
+
+WP16-T02. Module: `CrestApps.OrchardCore.Agreements`. Threat model: [agreements and entitlements](../threat-model-agreements-and-entitlements.md). How to read: [README](README.md).
+
+| Requirement | Status | Proof |
+| --- | --- | --- |
+| `v5.0.0-1.2.1` Output encoding | Platform | [platform.md](platform.md#v1-encoding-and-sanitization) |
+| `v5.0.0-2.2.1` Input checked against business rules | Proven | `CrestApps.OrchardCore.Tests.Agreements.AgreementTypesTests.UnknownKind_Refused`, `CrestApps.OrchardCore.Tests.Agreements.AgreementEditorRulesTests.AnAgreementThatCoversNoHours_KeepsNone_AndOnlyADraftCanBeDeleted` |
+| `v5.0.0-2.3.1` Steps in order (lifecycle) | Proven | `CrestApps.OrchardCore.Tests.Agreements.AgreementLifecycleCommandsTests.TheStateMachine_AllowsOnlyThePlannedMoves` |
+| `v5.0.0-2.3.2` Limits enforced (warnings and expiry once) | Proven | `CrestApps.OrchardCore.Tests.Agreements.AgreementsTests.TheLifecycle_WarnsAt80And100PercentOnce_TellsOfTheEndOnce_AndExpiresPastTheEnd`, `CrestApps.OrchardCore.Tests.Agreements.AgreementLifecycleCommandsTests.TopUp_OncePerThresholdAndPeriod` |
+| `v5.0.0-2.3.3` All or nothing, once (billing runs) | Proven | `CrestApps.OrchardCore.Tests.Agreements.AgreementBillingOverageTests.Overage_ItemOnce`, `CrestApps.OrchardCore.Psa.IntegrationTests.AgreementBillingTests.RunTwice_InvoicesOnce`, `CrestApps.OrchardCore.Psa.IntegrationTests.AgreementMigrationTests.EntitlementsStep_RunTwice_WritesEachOnce_ReportMatches` |
+| `v5.0.0-2.2.3` Related data consistent (ticket's agreement is the ticket's account's) | Proven | `CrestApps.OrchardCore.Tests.Tickets.TicketAgreementTests.AnAgent_ChangesOrClearsTheAgreement_OnTheTimeline_AndAnotherAccountsIsRefused`, `CrestApps.OrchardCore.Tests.Tickets.TicketAgreementUsageTests.ChangingATicketsAgreement_LeavesItsPastTimeOnTheOldAgreement` |
+| `v5.0.0-8.2.1` Function-level access | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.GetAgreementBalanceToolTests.ACallerWhoIsNotSignedIn_OrMayNotViewAgreements_IsRefused`, `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.Agreements_AreAReadOnlyKind_ReadWithViewAgreements_OnTheAgreementsFeature` |
+| `v5.0.0-8.2.2` Data-level access | Partly proven: portal and account tab are isolated; staff lists are permission-only | `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.NoUser_SeesAnotherAccountsRecords` (probes `PortalAgreementsProbe`, `AccountAgreementsTabProbe`) |
+| `v5.0.0-8.2.3` Field-level access | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.GetAgreementBalanceToolTests.AnAccountsName_IsGivenOnlyForAnAccountTheCallerMayView`, `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.TheProjection_GivesTheAllowListedFields_AndNamesOtherFeaturesTermsWithoutTheirValues` |
+| `v5.0.0-15.3.1` Only the needed fields returned | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.TheProjection_GivesTheAllowListedFields_AndNamesOtherFeaturesTermsWithoutTheirValues` |
+| `v5.0.0-5.x` File handling | N/A: agreements store no files of their own | — |
+
+## Unproven
+
+| Requirement | Plan |
+| --- | --- |
+| `v5.0.0-8.2.2` staff with View Agreements read every account's agreements | `IAgreementAccessService` scoped by account manager and team, with an isolation probe for the admin list and the data set (gap G5) |
+| `v5.0.0-16.3.x` activation, renewal and end not in the Audit Trail | Audit Trail event provider for agreement lifecycle (gap G6) |

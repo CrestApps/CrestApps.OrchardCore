@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Users.AccessReview;
 using CrestApps.OrchardCore.Users.Core;
 using CrestApps.OrchardCore.Users.Core.Handlers;
 using CrestApps.OrchardCore.Users.Core.Models;
@@ -19,6 +20,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentFields.Drivers;
 using OrchardCore.ContentFields.Fields;
@@ -29,6 +31,7 @@ using OrchardCore.Contents.Drivers;
 using OrchardCore.Contents.Models;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Liquid;
@@ -277,4 +280,32 @@ public sealed class SessionPolicyStartup : StartupBase
         services.AddScoped<ITwoFactorAuthenticationHandler, SessionPolicyTwoFactorHandler>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, SessionPolicyCookieOptions>();
     }
+}
+
+/// <summary>
+/// The access review: its permission and its data source, for reports and data pipelines.
+/// </summary>
+[Feature(UsersConstants.Feature.AccessReview)]
+public sealed class AccessReviewStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddPermissionProvider<AccessReviewPermissionProvider>();
+        services.TryAddScoped<IAccessReviewSignIns, NoAccessReviewSignIns>();
+        services.AddDataSource<AccessReviewDataSource>();
+        services.AddScoped<IAccessReviewDataSet, AccessReviewUsersDataSet>();
+        services.AddScoped<IAccessReviewDataSet, AccessReviewRolePermissionsDataSet>();
+        services.AddScoped<IAccessReviewDataSet, AccessReviewMembershipsDataSet>();
+    }
+}
+
+/// <summary>
+/// Reads each user's last sign-in from the Audit Trail, where Orchard Core's Users Audit Trail feature records it.
+/// </summary>
+[Feature(UsersConstants.Feature.AccessReview)]
+[RequireFeatures(OrchardCoreFeatureIds.AuditTrail)]
+public sealed class AccessReviewAuditTrailStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.Replace(ServiceDescriptor.Scoped<IAccessReviewSignIns, AuditTrailAccessReviewSignIns>());
 }

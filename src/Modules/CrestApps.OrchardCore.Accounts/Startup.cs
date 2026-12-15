@@ -19,6 +19,7 @@ using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -124,6 +125,9 @@ public sealed class MembersStartup : StartupBase
             .AddHandler<AccountMembersPartHandler>();
 
         services.AddScoped<IAccountMemberService, AccountMemberService>();
+
+        // The access review lists who belongs to which account and who administers it.
+        services.AddScoped<IAccessReviewSource, AccountAccessReviewSource>();
 
         // The members of an account act for it wherever a party's members are asked for, such as a billing portal.
         services.AddPartyMemberSource<AccountPartyMemberSource>();
