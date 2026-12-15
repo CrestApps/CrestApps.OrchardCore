@@ -24,7 +24,7 @@
             }
             else
             {
-                <p class="mb-3">@T["Policy: {0}", result.Policy.Title ?? result.Policy.Name] <span class="text-muted small ms-1">@result.Policy.Name</span></p>
+                <p class="mb-3">@T["Policy: {0}", result.Policy.Title ?? result.Policy.Name]</p>
                 <ol class="list-group list-group-numbered">
                     @foreach (var stage in result.Stages)
                     {
@@ -95,7 +95,16 @@
             <div class="ocat-limited-wrapper">
                 <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
                 <div class="ocat-limited">
-                    <input asp-for="Currency" class="form-control code" maxlength="3" placeholder="USD" />
+                    @if (Model.Currencies is { } currencies)
+                    {
+                        <select asp-for="Currency" asp-items="currencies" class="form-select">
+                            <option value="">@T["Any currency"]</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <input asp-for="Currency" class="form-control code" maxlength="3" placeholder="USD" />
+                    }
                 </div>
             </div>
             <div class="ocat-wrapper">

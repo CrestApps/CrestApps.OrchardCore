@@ -21,13 +21,14 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ExpenseReportDisplay" title="@T["{0} {1}", report.Number, report.Title]">
+    <breadcrumb name="ExpenseReportDisplay" title="@T["{0} ({1})", report.Title, report.Number]">
         @if (Model.Mine)
         {
             <breadcrumb-item id="MyExpenses" action="Mine" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.SubmitExpenses.Name">@T["My Expenses"]</breadcrumb-item>
         }
         else
         {
+            <breadcrumb-item id="Expenses">@T["Expenses"]</breadcrumb-item>
             <breadcrumb-item id="ExpenseReportsIndex" action="Index" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.ViewAllExpenses.Name">@T["Expense Reports"]</breadcrumb-item>
         }
     </breadcrumb>
@@ -199,72 +200,153 @@
 {
     var newItem = Model.NewItem;
 
+    var accountJson = string.IsNullOrEmpty(newItem.AccountId)
+        ? "[]"
+        : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = newItem.AccountId, text = SubjectTitle("Account", newItem.AccountId), selected = true } });
+
     <div class="card mb-3">
         <div class="card-header">@T["Add Expense"]</div>
         <div class="card-body">
             <form asp-action="SaveItem" asp-route-id="@report.ItemId" method="post" enctype="multipart/form-data" class="no-multisubmit" id="expense-item-form">
                 <input asp-for="NewItem.Id" type="hidden" />
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label asp-for="NewItem.Date" class="form-label">@T["Day"]</label>
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Date" class="ocat-label">@T["Day"]</label>
+                    <div class="ocat-limited">
                         <input asp-for="NewItem.Date" type="date" class="form-control" required />
                     </div>
-                    <div class="col-md-3">
-                        <label asp-for="NewItem.CategoryId" class="form-label">@T["Category"]</label>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.CategoryId" class="ocat-label">@T["Category"]</label>
+                    <div class="ocat-end">
                         <select asp-for="NewItem.CategoryId" asp-items="Model.Categories" class="form-select" required>
                             <option value="">@T["Choose a category"]</option>
                         </select>
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="NewItem.Description" class="form-label">@T["Description"]</label>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Description" class="ocat-label">@T["Description"]</label>
+                    <div class="ocat-end">
                         <input asp-for="NewItem.Description" class="form-control" />
                     </div>
-                    <div class="col-md-3">
-                        <label asp-for="NewItem.Merchant" class="form-label">@T["Merchant"]</label>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Merchant" class="ocat-label">@T["Merchant"]</label>
+                    <div class="ocat-end">
                         <input asp-for="NewItem.Merchant" class="form-control" />
                     </div>
-                    <div class="col-md-3">
-                        <label asp-for="NewItem.Amount" class="form-label">@T["Amount"]</label>
+                </div>
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Amount" class="ocat-label">@T["Amount"]</label>
+                    <div class="ocat-limited">
                         <input asp-for="NewItem.Amount" type="number" step="0.01" min="0" class="form-control" />
                         <span class="hint">@T["Leave it at 0 for mileage or per diem: it is worked out from the quantity."]</span>
                     </div>
-                    <div class="col-md-2">
-                        <label asp-for="NewItem.Currency" class="form-label">@T["Currency"]</label>
-                        <input asp-for="NewItem.Currency" class="form-control" maxlength="3" />
+                </div>
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Currency" class="ocat-label">@T["Currency"]</label>
+                    <div class="ocat-limited">
+                        @if (Model.Currencies is { } currencies)
+                        {
+                            <select asp-for="NewItem.Currency" asp-items="currencies" class="form-select"></select>
+                        }
+                        else
+                        {
+                            <input asp-for="NewItem.Currency" class="form-control" maxlength="3" />
+                        }
                     </div>
-                    <div class="col-md-2">
-                        <label asp-for="NewItem.Quantity" class="form-label">@T["Distance or days"]</label>
+                </div>
+
+                <div class="ocat-limited-wrapper">
+                    <label asp-for="NewItem.Quantity" class="ocat-label">@T["Distance or days"]</label>
+                    <div class="ocat-limited">
                         <input asp-for="NewItem.Quantity" type="number" step="0.01" min="0" class="form-control" />
+                        <span class="hint">@T["The distance for mileage, or the number of days for a per diem."]</span>
                     </div>
-                    <div class="col-md-2">
-                        <label asp-for="NewItem.PaymentMethod" class="form-label">@T["Paid by"]</label>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.PaymentMethod" class="ocat-label">@T["Paid by"]</label>
+                    <div class="ocat-end">
                         <select asp-for="NewItem.PaymentMethod" class="form-select">
                             <option value="@ExpensePaymentMethod.Personal">@T["Me (reimbursed)"]</option>
                             <option value="@ExpensePaymentMethod.CompanyCard">@T["Company card"]</option>
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label">@T["Project"]</label>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label class="ocat-label">@T["Project"]</label>
+                    <div class="ocat-end">
                         @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.ProjectId", kind = "Project", selectedValues = string.IsNullOrEmpty(newItem.ProjectId) ? Array.Empty<string>() : new[] { newItem.ProjectId }, buttonText = T["Choose a project"].Value })
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label">@T["Agreement"]</label>
-                        @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.AgreementId", kind = "Agreement", selectedValues = string.IsNullOrEmpty(newItem.AgreementId) ? Array.Empty<string>() : new[] { newItem.AgreementId }, buttonText = T["Choose an agreement"].Value })
+                </div>
+
+                @if (Model.CanPickAgreements)
+                {
+                    <div class="ocat-wrapper">
+                        <label class="ocat-label">@T["Agreement"]</label>
+                        <div class="ocat-end">
+                            @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.AgreementId", kind = global::CrestApps.OrchardCore.Agreements.AgreementsConstants.RecordKind, selectedValues = string.IsNullOrEmpty(newItem.AgreementId) ? Array.Empty<string>() : new[] { newItem.AgreementId }, buttonText = T["Choose an agreement"].Value })
+                        </div>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label">@T["Customer"]</label>
-                        @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.AccountId", kind = "Account", selectedValues = string.IsNullOrEmpty(newItem.AccountId) ? Array.Empty<string>() : new[] { newItem.AccountId }, buttonText = T["Choose a customer"].Value })
+                }
+                else
+                {
+                    <input asp-for="NewItem.AgreementId" type="hidden" />
+                }
+
+                @if (!string.IsNullOrEmpty(Model.AccountSearchUrl))
+                {
+                    <div class="ocat-wrapper">
+                        <label class="ocat-label">@T["Customer"]</label>
+                        <div class="ocat-end">
+                            @await Component.InvokeAsync("ItemSelector", new
+                            {
+                                id = "NewItem_AccountId-selector",
+                                inputName = "NewItem.AccountId",
+                                endpoint = Model.AccountSearchUrl,
+                                initialItemsJson = accountJson,
+                                multiple = false,
+                                enableSearch = true,
+                                buttonText = T["Choose a customer"].Value,
+                                searchPlaceholder = T["Search accounts"].Value,
+                                emptyResultsText = T["No accounts found."].Value,
+                                noSelectionText = T["No customer."].Value,
+                                selectedItemsLabel = T["Customer"].Value,
+                                availableItemsLabel = T["Accounts"].Value,
+                                smallButton = false,
+                            })
+                        </div>
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="NewItem.Receipt" class="form-label">@T["Receipt"]</label>
+                }
+                else
+                {
+                    <input asp-for="NewItem.AccountId" type="hidden" />
+                }
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Receipt" class="ocat-label">@T["Receipt"]</label>
+                    <div class="ocat-end">
                         <input asp-for="NewItem.Receipt" type="file" class="form-control" accept="image/*,application/pdf" />
                         <span asp-validation-for="NewItem.Receipt" class="text-danger"></span>
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="NewItem.Justification" class="form-label">@T["Reason, if outside policy"]</label>
+                </div>
+
+                <div class="ocat-wrapper">
+                    <label asp-for="NewItem.Justification" class="ocat-label">@T["Reason, if outside policy"]</label>
+                    <div class="ocat-end">
                         <input asp-for="NewItem.Justification" class="form-control" />
                     </div>
-                    <div class="col-12">
+                </div>
+
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
                         <div class="form-check">
                             <input asp-for="NewItem.Billable" type="checkbox" class="form-check-input" />
                             <label asp-for="NewItem.Billable" class="form-check-label">@T["Bill to the customer"]</label>
@@ -272,6 +354,7 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="mt-3">
                     <button type="submit" class="btn btn-primary">@T["Save Expense"]</button>
                 </div>

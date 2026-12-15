@@ -68,6 +68,7 @@ public sealed class Startup : StartupBase
         services.AddDeployment<AgreementAmendmentsDeploymentSource, AgreementAmendmentsDeploymentStep, AgreementAmendmentsDeploymentStepDisplayDriver>();
         services.AddDeploymentStepSchema<AgreementAmendmentsDeploymentStepSchema>();
         services.AddScoped<AgreementCoverageFilterNames>();
+        services.AddScoped<AgreementCoverageChoices>();
         services.AddDisplayDriver<Agreement, AgreementCoverageDisplayDriver>();
         services.AddDisplayDriver<Agreement, AgreementAdditionsDisplayDriver>();
         services.AddDisplayDriver<AgreementType, AgreementTypeDisplayDriver>();

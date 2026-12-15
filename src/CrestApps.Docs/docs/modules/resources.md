@@ -39,7 +39,7 @@ The feature also registers reusable scripts that other modules can require by na
 | --- | --- | --- |
 | `flatpickr` | – | The [Flatpickr](https://flatpickr.js.org/) date/time picker (script and matching `flatpickr` style). |
 | `flatpickr-culture` | `flatpickr` | Exposes `flatpickrCulture.createLocalizedDateConfig` / `createLocalizedDateTimeConfig` helpers that translate .NET culture date/time patterns into Flatpickr configuration. |
-| `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. |
+| `list-management-ui` | – | Select-all / row-selection behavior for admin list tables. A bulk action, or a row button with `data-list-prompt="Action"`, that a modal inside the list's form names in `data-list-action-prompt` (space-separated actions) opens that modal first; its fields post with the form, and its `data-list-action-prompt-ok` button runs the action once they are valid. |
 | `item-selector` | – | A reusable item selector widget (script and style). |
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
@@ -127,7 +127,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 
 ## Repeater
 
-`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors and Contact Center's queue and agent entitlement editors use it.
+`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors, Contact Center's queue and agent entitlement editors, the agreement editor's entitlements, coverage rules, recurring lines and milestones, approval policy stages and their rules, and recurring plans' usage charges and tiers use it. A repeater nested in a row added from a template keeps its own `__KEY__` only if the outer template writes it under another token: Approvals and Invoicing write `__RULEKEY__` or `__TIERKEY__` and turn it back into `__KEY__` on `crestapps:repeater-added`, then call `window.crestAppsRepeater.init(row)`.
 
 ### Markup contract
 

@@ -12,11 +12,11 @@
 }
 
 .document-lines col.document-lines-move { width: 3rem; }
-.document-lines col.document-lines-kind { width: 7rem; }
+.document-lines col.document-lines-kind { width: 9.5rem; }
 .document-lines col.document-lines-quantity { width: 5rem; }
 .document-lines col.document-lines-unit { width: 4.5rem; }
 .document-lines col.document-lines-price { width: 6.5rem; }
-.document-lines col.document-lines-discount { width: 5rem; }
+.document-lines col.document-lines-discount { width: 6.5rem; }
 .document-lines col.document-lines-tax-category { width: 8.5rem; }
 .document-lines col.document-lines-amount { width: 8rem; }
 .document-lines col.document-lines-remove { width: 2.5rem; }

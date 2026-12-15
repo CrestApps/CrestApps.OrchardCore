@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.TimeTracker;
@@ -272,6 +273,8 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
     private readonly ILocalClock _localClock;
     private readonly LinkGenerator _links;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly DocumentLinesEditorContext _linesEditor;
+    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
 
@@ -281,13 +284,18 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
         ILocalClock localClock,
         LinkGenerator links,
         IHttpContextAccessor httpContextAccessor,
+        DocumentLinesEditorContext linesEditor,
+        IEnumerable<IProductCurrencyProvider> currencies,
         IStringLocalizer<BillableItemDisplayDriver> stringLocalizer)
     {
+        // Registered only when Products is on.
+        _currencies = currencies.LastOrDefault();
         _parties = parties;
         _siteService = siteService;
         _localClock = localClock;
         _links = links;
         _httpContextAccessor = httpContextAccessor;
+        _linesEditor = linesEditor;
         S = stringLocalizer;
     }
 
@@ -333,6 +341,8 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
             model.MarkupPercent = item.MarkupPercent;
             model.Currency = item.Currency ?? settings.DefaultCurrency;
             model.TaxCategoryCode = item.TaxCategoryCode;
+            model.TaxCategories = await _linesEditor.GetTaxCategoriesAsync([item.TaxCategoryCode]);
+            model.Currencies = await _currencies.GetSelectListAsync(model.Currency);
             model.IsBilled = item.IsBilled;
             model.InvoiceId = item.InvoiceId;
             // The picker's search address, for the page; an editor built without a request (the AI record tools) has none.

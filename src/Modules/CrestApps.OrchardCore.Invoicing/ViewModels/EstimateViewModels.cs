@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.BusinessDocuments.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
 
@@ -10,6 +11,12 @@ namespace CrestApps.OrchardCore.Invoicing.ViewModels;
 /// </summary>
 public class EstimateEditViewModel : InvoiceEditViewModel
 {
+    /// <summary>
+    /// Gets or sets the managed currencies to choose from, or null to type the code, without Products or managed currencies.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
+
     public DateOnly? ExpiryDate { get; set; }
 
     public decimal? DepositPercent { get; set; }
@@ -116,6 +123,11 @@ public class EstimateDetailViewModel
     /// Gets or sets the sections of an accepted estimate, with what they were or can be turned into.
     /// </summary>
     public IReadOnlyList<EstimateSectionConversionViewModel> Sections { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the names people see for the conversion targets, by target.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> TargetNames { get; set; } = new Dictionary<string, string>();
 }
 
 /// <summary>

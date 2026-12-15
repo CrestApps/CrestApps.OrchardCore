@@ -26,9 +26,11 @@ All in the `Expenses` collection, as catalogs (`ICatalogManager<T>`):
 
 `IExpenseReportService` (`DefaultExpenseReportService`) is the only writer of reports. Each change runs under the catalog's lock and saves once; `IExpenseObserver`s hear it after the save.
 
+- **New reports.** **New Expense Report** (`/Admin/my-work/expenses/create`) opens a form for the report's title. The report is created, and takes its number, only when the form is saved, so a form left without saving keeps nothing.
+
 - **Currency.** Each expense is converted to the report's currency (the site's base currency, else the first expense's) at the rate of the expense's own day (`IExchangeRateService.GetRateAsync`). An expense in a currency with no rate on or before its day is refused.
 - **Policy.** `IExpensePolicyEvaluator` flags an expense over the item or daily limit, without a required receipt, or in a currency not allowed. A flagged expense needs a justification, and the report then has policy exceptions.
-- **Duplicates.** An expense with the same amount and currency as another of the person's, the same merchant when both name one, and a day within the duplicate window (**Settings** → **Expenses**; 0, the same day, by default) is saved with a warning naming the other; it is not refused.
+- **Duplicates.** An expense with the same amount and currency as another of the person's, the same merchant when both name one, and a day within the duplicate window (**Settings** → **Expenses**, in days; 0, the same day, by default) is saved with a warning naming the other; it is not refused.
 - **Receipts.** A receipt is an attachment of the report (`IAttachmentService`, owner kind `ExpenseReport`). `ExpenseReceiptAccess` lets those who can see the report read it, and no one else.
 - **Scope.** `IExpenseAccessService`: `ViewAllExpenses` sees every report, `SubmitExpenses` one's own. Only the person changes a draft or rejected report.
 

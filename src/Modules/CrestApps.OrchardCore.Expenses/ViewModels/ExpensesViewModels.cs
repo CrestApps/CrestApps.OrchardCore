@@ -95,8 +95,13 @@ public class ExpenseReportListOptions
 
     public bool PolicyExceptionsOnly { get; set; }
 
+    public string BulkAction { get; set; }
+
     [BindNever]
     public List<SelectListItem> Statuses { get; set; } = [];
+
+    [BindNever]
+    public List<SelectListItem> BulkActions { get; set; } = [];
 }
 
 /// <summary>A list of expense reports: the person's own, or everyone's.</summary>
@@ -137,6 +142,22 @@ public class ExpenseReportViewModel
     public Dictionary<string, string> ReceiptNames { get; set; } = [];
 
     public Dictionary<string, string> SubjectTitles { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets where the expense form's customer picker searches accounts, or null when Accounts is off.
+    /// </summary>
+    public string AccountSearchUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether agreements can be picked, which needs the Agreements module's record source.
+    /// </summary>
+    public bool CanPickAgreements { get; set; }
+
+    /// <summary>
+    /// Gets or sets the managed currencies an expense can be in, or null to type the code, without Products or managed
+    /// currencies.
+    /// </summary>
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
 }
 
 /// <summary>The editor of one expense on a report.</summary>

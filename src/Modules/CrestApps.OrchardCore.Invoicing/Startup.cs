@@ -65,6 +65,7 @@ public sealed class Startup : StartupBase
         // The Taxation module, which Invoicing depends on, sets the taxes of a document's lines from its rules.
         services.AddDocumentTaxProvider<TaxationDocumentTaxProvider>();
         services.AddScoped<DocumentLinesEditorContext>();
+        services.AddScoped<EstimateConversionTargetNames>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, InvoicingResourceManagementOptionsConfiguration>();
 
         services

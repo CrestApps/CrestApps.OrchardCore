@@ -4,7 +4,9 @@ using CrestApps.OrchardCore.Agreements.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
+using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
@@ -21,6 +23,8 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IStringLocalizerFactory _localizerFactory;
+    private readonly LinkGenerator _linkGenerator;
+    private readonly IContentManager _contentManager;
 
     internal readonly IStringLocalizer S;
 
@@ -29,8 +33,12 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizerFactory localizerFactory,
+        LinkGenerator linkGenerator,
+        IContentManager contentManager,
         IStringLocalizer<AgreementAdditionsDisplayDriver> stringLocalizer)
     {
+        _linkGenerator = linkGenerator;
+        _contentManager = contentManager;
         _sources = sources;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
@@ -45,11 +53,26 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
             return null;
         }
 
-        return Initialize<AgreementAdditionsViewModel>("AgreementAdditions_Edit", model =>
+        return Initialize<AgreementAdditionsViewModel>("AgreementAdditions_Edit", async model =>
         {
             model.Currency = agreement.Currency;
-            model.Rows = [.. (agreement.Additions ?? []).Select(ToRow), new AdditionRowViewModel { IsNew = true }];
+            model.Rows = [.. (agreement.Additions ?? []).Select(ToRow)];
             model.Sources = [.. _sources.Select(source => new SelectListItem(_localizerFactory.Localize(source.DisplayName).Value, source.Kind))];
+
+            // The product picker searches Products' catalog; without the Products feature the route is missing and a
+            // line keeps the product it has.
+            model.ProductSearchUrl = _httpContextAccessor.HttpContext is { } httpContext
+                ? _linkGenerator.GetPathByName(httpContext, ProductSearchRouteName)
+                : null;
+
+            var productIds = model.Rows.Select(row => row.ProductId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
+
+            if (productIds.Length > 0)
+            {
+                model.ProductNames = (await _contentManager.GetAsync(productIds, VersionOptions.Latest))
+                    .Where(product => !string.IsNullOrEmpty(product.DisplayText))
+                    .ToDictionary(product => product.ContentItemId, product => product.DisplayText, StringComparer.Ordinal);
+            }
         }).Location(l => l.Zone("Content", "4").Card(S["Recurring Lines"], "40"));
     }
 
@@ -86,6 +109,11 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
 
         return await EditAsync(agreement, context);
     }
+
+    /// <summary>
+    /// The name of Products' product search route, the one the merchant's product pickers read.
+    /// </summary>
+    internal const string ProductSearchRouteName = "CrestApps.Products.ProductSearch";
 
     private static AdditionRowViewModel ToRow(AgreementAddition addition)
         => new()

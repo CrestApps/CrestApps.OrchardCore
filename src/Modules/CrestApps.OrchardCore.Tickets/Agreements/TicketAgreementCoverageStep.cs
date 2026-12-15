@@ -161,9 +161,19 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
             _logger.Log(report.Verified ? LogLevel.Information : LogLevel.Warning, "Agreement coverage written from ticket terms: {Summary}", summary);
         }
 
+        var result = new AgreementShapeStepResult
+        {
+            Step = StepName,
+            Verified = report.Verified,
+            Read = report.AgreementsRead,
+            Written = report.WrittenIds.Count,
+            Different = report.DifferentIds.Count + report.CoverageChanges,
+            Summary = summary,
+        };
+
         foreach (var observer in _observers)
         {
-            await observer.ReportedAsync(StepName, report.Verified, summary, cancellationToken);
+            await observer.ReportedAsync(result, cancellationToken);
         }
 
         return report;

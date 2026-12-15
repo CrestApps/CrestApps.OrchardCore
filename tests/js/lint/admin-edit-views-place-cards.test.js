@@ -29,10 +29,6 @@ function isAdminEditView(path) {
 // own header that scripts add and remove), a selectable card, or one record inside a list of records.
 const reviewedExceptions = new Map([
     ['CrestApps.OrchardCore.AgenticCommerce/Views/AgentFeedSettingsApis.Edit.cshtml', 'one fieldset per repeated feed target'],
-    ['CrestApps.OrchardCore.Agreements/Views/AgreementAdditions.Edit.cshtml', 'one fieldset per repeated recurring line'],
-    ['CrestApps.OrchardCore.Agreements/Views/AgreementCoverage.Edit.cshtml', 'one fieldset per repeated coverage rule'],
-    ['CrestApps.OrchardCore.Agreements/Views/AgreementEntitlements.Edit.cshtml', 'one fieldset per repeated entitlement'],
-    ['CrestApps.OrchardCore.Agreements/Views/AgreementLifecycle.Edit.cshtml', 'one fieldset per repeated milestone'],
     ['CrestApps.OrchardCore.AI/Views/AIToolInstanceParameters.Edit.cshtml', 'one card per repeated parameter row'],
     ['CrestApps.OrchardCore.AI.Chat/Views/AIProfileAnalytics.Edit.cshtml', 'one card per repeated conversion goal'],
     ['CrestApps.OrchardCore.AI.Chat/Views/AIProfileDataExtraction.Edit.cshtml', 'one card per repeated extraction entry'],

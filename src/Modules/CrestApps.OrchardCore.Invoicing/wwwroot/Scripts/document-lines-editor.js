@@ -150,6 +150,9 @@
 			}
 			function update() {
 				var all = rows();
+				editor.querySelectorAll("[data-lines-empty]").forEach(function(element) {
+					element.hidden = all.length > 0;
+				});
 				var inTotal = counted(all.map(function(row) {
 					var kind = field(row, "kind");
 					return {

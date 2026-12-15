@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Invoicing.Services;
 internal static class EstimateDraftEditor
 {
     /// <summary>
-    /// Fills the editor from a draft, with one blank row to fill in.
+    /// Fills the editor from a draft; lines are added in the browser.
     /// </summary>
     public static void Build(Estimate estimate, EstimateEditViewModel model)
     {
@@ -61,8 +61,6 @@ internal static class EstimateDraftEditor
             row.UnitCost = options.UnitCost;
             row.ConversionTarget = options.ConversionTarget;
         }
-
-        InvoiceDraftEditor.AddBlankRowWhenEmpty(model.Lines);
     }
 
     /// <summary>

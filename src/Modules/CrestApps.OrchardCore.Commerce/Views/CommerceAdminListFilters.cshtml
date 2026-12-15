@@ -6,12 +6,21 @@
     CommerceAdminListFilters-{ListName}.cshtml.
 *@
 
-<div class="btn-group filter">
-    @for (var i = 0; i < Model.Filters.Count; i++)
-    {
-        var filter = Model.Filters[i];
-        var cssClass = i < Model.Filters.Count - 1 ? "selectpicker show-tick me-2" : "selectpicker show-tick";
+@* The toolbar's filter column may shrink to the list's width and wrap its filters onto more lines, so a list with many
+   filters never makes the page wider than the screen. *@
+<style>
+    .col-auto:has(> .commerce-admin-list-filters) {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+</style>
 
-        <select name="@filter.Name" asp-items="filter.Items" form="@Model.FormId" class="@cssClass" data-style="btn-sm" data-width="fit" data-header="@filter.Header" data-dropdown-align-right="auto" data-commerce-list-filter aria-label="@filter.Label"></select>
+<div class="filter commerce-admin-list-filters d-flex flex-wrap justify-content-end gap-2">
+    @foreach (var filter in Model.Filters)
+    {
+        <select name="@filter.Name" asp-items="filter.Items" form="@Model.FormId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@filter.Header" data-dropdown-align-right="auto" data-commerce-list-filter aria-label="@filter.Label"></select>
     }
 </div>

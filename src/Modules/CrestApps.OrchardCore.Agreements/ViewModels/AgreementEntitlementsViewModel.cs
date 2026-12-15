@@ -14,7 +14,7 @@ public class AgreementEntitlementsViewModel
     public int RoundingMinutes { get; set; }
 
     /// <summary>
-    /// Gets or sets the entitlements, and an empty row to add one.
+    /// Gets or sets the entitlements; the editor adds new ones from a template row.
     /// </summary>
     public List<EntitlementRowViewModel> Rows { get; set; } = [];
 

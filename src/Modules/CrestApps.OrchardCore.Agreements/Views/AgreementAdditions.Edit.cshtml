@@ -1,106 +1,35 @@
 @model AgreementAdditionsViewModel
+@using System.Globalization
+@{
+    var listName = Html.NameFor(model => model.Rows).ToString();
+
+    Task<Microsoft.AspNetCore.Html.IHtmlContent> RowAsync(string key, AdditionRowViewModel row, int number)
+        => Html.PartialAsync("_AgreementAdditionRow", row, AgreementRepeaterRows.For(ViewData, Model, listName, key, row, number));
+}
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
-        <p class="hint mb-0">@T["Billed each period by the Agreements Billing feature through one recurring plan. A quantity from a source is read on the billing day and kept on the invoice line."]</p>
+        <p class="hint mb-0">@T["Billed each period by the Agreements Billing feature through one recurring plan. A quantity from a source is read on the billing day and kept on the invoice line. Invoices already made keep a line removed here."]</p>
     </div>
 </div>
-@for (var i = 0; i < Model.Rows.Count; i++)
-{
-    var row = Model.Rows[i];
-    <fieldset class="border rounded p-3 mb-3">
-        <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["Add a Recurring Line"] : T["Recurring Line {0}", row.Description])</legend>
-        <input type="hidden" asp-for="Rows[i].Id" />
-        <input type="hidden" asp-for="Rows[i].IsNew" />
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Description" class="ocat-label">@T["Description"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].Description" class="form-control" />
-            </div>
+<div data-repeater>
+    <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Rows.Count > 0)">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["No recurring lines yet."]</p>
         </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].ProductId" class="ocat-label">@T["Product ID"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].ProductId" class="form-control" />
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].QuantitySource" class="ocat-label">@T["Quantity from"]</label>
-            <div class="ocat-limited">
-                <select asp-for="Rows[i].QuantitySource" asp-items="Model.Sources" class="form-select">
-                    <option value="">@T["The fixed quantity below"]</option>
-                </select>
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Quantity" class="ocat-label">@T["Quantity"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].Quantity" type="number" step="0.01" min="0" class="form-control" />
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].UnitPrice" class="ocat-label">@T["Unit price"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].UnitPrice" type="number" step="0.01" min="0" class="form-control" />
-                <span class="hint">@T["Per unit and period, in {0}.", Model.Currency ?? T["the agreement's currency"].Value]</span>
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].UnitCost" class="ocat-label">@T["Unit cost"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].UnitCost" type="number" step="0.01" min="0" class="form-control" />
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Frequency" class="ocat-label">@T["Billed"]</label>
-            <div class="ocat-limited">
-                <select asp-for="Rows[i].Frequency" class="form-select">
-                    <option value="@AdditionFrequency.Month">@T["Each month"]</option>
-                    <option value="@AdditionFrequency.Quarter">@T["Each quarter"]</option>
-                    <option value="@AdditionFrequency.Year">@T["Each year"]</option>
-                </select>
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Timing" class="ocat-label">@T["Billed at"]</label>
-            <div class="ocat-limited">
-                <select asp-for="Rows[i].Timing" class="form-select">
-                    <option value="@AdditionTiming.Advance">@T["The start of the period (advance)"]</option>
-                    <option value="@AdditionTiming.Arrears">@T["The end of the period (arrears)"]</option>
-                </select>
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].ProRata" class="ocat-label">@T["A part period"]</label>
-            <div class="ocat-limited">
-                <select asp-for="Rows[i].ProRata" class="form-select">
-                    <option value="@AdditionProRata.None">@T["Is billed whole"]</option>
-                    <option value="@AdditionProRata.Daily">@T["Is billed by its share of days"]</option>
-                </select>
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Start" class="ocat-label">@T["First day"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].Start" type="date" class="form-control" />
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].End" class="ocat-label">@T["Last day"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].End" type="date" class="form-control" />
-            </div>
-        </div>
-        @if (!row.IsNew)
+    </div>
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Rows.Count; i++)
         {
-            <div class="ocat-wrapper">
-                <div class="ocat-end-offset">
-                    <div class="form-check">
-                        <input asp-for="Rows[i].Remove" type="checkbox" class="form-check-input" />
-                        <label asp-for="Rows[i].Remove" class="form-check-label">@T["Remove this line"]</label>
-                        <span class="hint dashed">@T["Invoices already made keep it."]</span>
-                    </div>
-                </div>
-            </div>
+            @await RowAsync(i.ToString(CultureInfo.InvariantCulture), Model.Rows[i], i + 1)
         }
-    </fieldset>
-}
+    </div>
+    <template data-repeater-template>
+        @await RowAsync(AgreementRepeaterRows.TemplateKey, new AdditionRowViewModel { IsNew = true }, 0)
+    </template>
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Recurring Line"]</button>
+        </div>
+    </div>
+</div>
+<partial name="_AgreementRepeaterScript" />

@@ -307,6 +307,12 @@ public sealed class EstimatesAdminController : Controller
             IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal),
             SignatureMatches = estimate.Signature is { } signature && string.Equals(signature.DocumentSha256, EstimateDocumentHash.ComputeDocument(estimate), StringComparison.Ordinal),
             Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? BuildSections(estimate) : [],
+            TargetNames = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>()
+                .Select(target => target.Name)
+                .Concat(estimate.Conversions.Select(conversion => conversion.Target))
+                .Where(target => !string.IsNullOrEmpty(target))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(target => target, HttpContext.RequestServices.GetRequiredService<EstimateConversionTargetNames>().NameOf, StringComparer.OrdinalIgnoreCase),
         });
     }
 
@@ -677,7 +683,7 @@ public sealed class EstimatesAdminController : Controller
         {
             CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
             ConversionTargets = [.. services.GetServices<IEstimateConversionTarget>()
-                .Select(target => new SelectListItem(target.Name, target.Name))
+                .Select(target => new SelectListItem(services.GetRequiredService<EstimateConversionTargetNames>().NameOf(target.Name), target.Name))
                 .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase)],
         };
 

@@ -54,7 +54,10 @@ public sealed class ExpensesW9Tests
         Assert.True(mine?.Ok, $"My Expenses answered {mine?.Status}: {await page.Locator("body").InnerTextAsync()}");
         var empty = await page.Locator("body").InnerTextAsync();
 
-        await page.Locator("button:has-text('New Expense Report')").ClickAsync();
+        await page.Locator("a:has-text('New Expense Report')").ClickAsync();
+        await page.WaitForURLAsync(url => url.Contains("/expenses/create", StringComparison.OrdinalIgnoreCase));
+        await page.Locator("#Title").FillAsync("Customer visit");
+        await page.Locator(".action-bar-bottom button:has-text('Create')").ClickAsync();
         await page.WaitForURLAsync(url => url.Contains("/expenses/report/", StringComparison.OrdinalIgnoreCase));
         var reportUrl = page.Url;
 
@@ -63,7 +66,17 @@ public sealed class ExpensesW9Tests
         await page.Locator("#NewItem_Description").FillAsync("Taxi to the customer");
         await page.Locator("#NewItem_Merchant").FillAsync("City Cabs");
         await page.Locator("#NewItem_Amount").FillAsync("18.50");
-        await page.Locator("#NewItem_Currency").FillAsync("USD");
+        // The currency is a list of the managed currencies when Products manages some, else a box for the code.
+        var currency = page.Locator("#NewItem_Currency");
+        if (await currency.EvaluateAsync<string>("field => field.tagName") == "SELECT")
+        {
+            await currency.SelectOptionAsync("USD");
+        }
+        else
+        {
+            await currency.FillAsync("USD");
+        }
+
         await page.Locator("#NewItem_Receipt").SetInputFilesAsync(new FilePayload { Name = "receipt.pdf", MimeType = "application/pdf", Buffer = MinimalPdf() });
         await page.Locator("#expense-item-form button[type='submit']").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);

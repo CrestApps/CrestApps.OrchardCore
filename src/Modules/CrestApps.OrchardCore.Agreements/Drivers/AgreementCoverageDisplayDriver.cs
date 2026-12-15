@@ -15,13 +15,19 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
 {
     private readonly IEnumerable<ICoverageSubjectFilter> _filters;
     private readonly AgreementCoverageFilterNames _names;
+    private readonly AgreementCoverageChoices _choices;
 
     internal readonly IStringLocalizer S;
 
-    public AgreementCoverageDisplayDriver(IEnumerable<ICoverageSubjectFilter> filters, AgreementCoverageFilterNames names, IStringLocalizer<AgreementCoverageDisplayDriver> stringLocalizer)
+    public AgreementCoverageDisplayDriver(
+        IEnumerable<ICoverageSubjectFilter> filters,
+        AgreementCoverageFilterNames names,
+        AgreementCoverageChoices choices,
+        IStringLocalizer<AgreementCoverageDisplayDriver> stringLocalizer)
     {
         _filters = filters;
         _names = names;
+        _choices = choices;
         S = stringLocalizer;
     }
 
@@ -29,12 +35,12 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
         => Initialize<AgreementCoverageViewModel>("AgreementCoverage_Edit", async model =>
         {
             model.IsAccountDefault = agreement.IsAccountDefault;
-            model.Rows = [.. (agreement.CoverageRules ?? []).Select(ToRow), new CoverageRuleRowViewModel { IsNew = true }];
+            model.Rows = [.. (agreement.CoverageRules ?? []).Select(ToRow)];
             model.HasEarlierTerms = agreement.CoverageRules is not { Count: > 0 } && agreement.Properties?.Count > 0;
 
             var options = new List<CoverageFilterOption>
             {
-                new(CoverageSubjectKinds.RecordKind, S["Record kinds"], []),
+                new(CoverageSubjectKinds.RecordKind, S["Record kinds"], _choices.RecordKinds()),
             };
 
             foreach (var filter in _filters)
@@ -43,6 +49,11 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
             }
 
             model.Filters = options;
+            model.WorkRoleChoices = await _choices.WorkRolesAsync();
+            model.StageChoices = await _choices.StagesAsync();
+            model.SiteChoices = await _choices.SitesAsync(agreement.AccountId);
+            model.ScheduleChoices = await _choices.SchedulesAsync();
+            model.RateCardChoices = await _choices.RateCardsAsync();
         }).Location(l => l.Zone("Content", "3").Card(S["Coverage"], "30"));
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
@@ -56,43 +67,50 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
         return Edit(agreement, context);
     }
 
-    private static CoverageRuleRowViewModel ToRow(CoverageRule rule)
+    internal static CoverageRuleRowViewModel ToRow(CoverageRule rule)
         => new()
         {
             Include = rule.Include,
-            WorkRoles = string.Join(", ", rule.WorkRoleIds ?? []),
-            Stages = string.Join(", ", rule.TimeStageIds ?? []),
-            Sites = string.Join(", ", rule.SiteIds ?? []),
-            Subjects = (rule.SubjectFilters ?? []).Where(filter => !string.IsNullOrEmpty(filter.Kind)).GroupBy(filter => filter.Kind, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(group => group.Key, group => string.Join(", ", group.SelectMany(filter => filter.Values ?? [])), StringComparer.OrdinalIgnoreCase),
+            WorkRoles = [.. rule.WorkRoleIds ?? []],
+            Stages = [.. rule.TimeStageIds ?? []],
+            Sites = [.. rule.SiteIds ?? []],
+            Subjects = [.. (rule.SubjectFilters ?? []).Where(filter => !string.IsNullOrEmpty(filter.Kind)).GroupBy(filter => filter.Kind, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new CoverageSubjectRowViewModel { Kind = group.Key, Values = [.. group.SelectMany(filter => filter.Values ?? []).Distinct(StringComparer.Ordinal)] })],
             ScheduleId = rule.TimeWindow?.HoursScheduleId,
             Inside = rule.TimeWindow?.Inside ?? true,
             RateCardId = rule.RateCardId,
         };
 
-    private static CoverageRule ToRule(CoverageRuleRowViewModel row)
+    internal static CoverageRule ToRule(CoverageRuleRowViewModel row)
         => new()
         {
             Include = row.Include,
             WorkRoleIds = Split(row.WorkRoles),
             TimeStageIds = Split(row.Stages),
             SiteIds = Split(row.Sites),
-            SubjectFilters = [.. (row.Subjects ?? []).Select(pair => new CoverageSubjectFilter { Kind = pair.Key, Values = Split(pair.Value) }).Where(filter => filter.Values.Count > 0)],
+            SubjectFilters = [.. (row.Subjects ?? [])
+                .Where(subject => !string.IsNullOrWhiteSpace(subject?.Kind))
+                .GroupBy(subject => subject.Kind.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Select(group => new CoverageSubjectFilter { Kind = group.Key, Values = Split(group.SelectMany(subject => subject.Values ?? [])) })
+                .Where(filter => filter.Values.Count > 0)],
             TimeWindow = string.IsNullOrWhiteSpace(row.ScheduleId) ? null : new CoverageTimeWindow { HoursScheduleId = row.ScheduleId.Trim(), Inside = row.Inside },
             RateCardId = string.IsNullOrWhiteSpace(row.RateCardId) ? null : row.RateCardId.Trim(),
         };
 
-    private static bool IsEmpty(CoverageRuleRowViewModel row)
-        => string.IsNullOrWhiteSpace(row.WorkRoles)
-            && string.IsNullOrWhiteSpace(row.Stages)
-            && string.IsNullOrWhiteSpace(row.Sites)
+    internal static bool IsEmpty(CoverageRuleRowViewModel row)
+        => Split(row.WorkRoles).Count == 0
+            && Split(row.Stages).Count == 0
+            && Split(row.Sites).Count == 0
             && string.IsNullOrWhiteSpace(row.ScheduleId)
             && string.IsNullOrWhiteSpace(row.RateCardId)
-            && (row.Subjects ?? []).Values.All(string.IsNullOrWhiteSpace)
+            && (row.Subjects ?? []).All(subject => Split(subject?.Values).Count == 0)
             && !row.AddCatchAll;
 
-    private static List<string> Split(string value)
-        => [.. (value ?? string.Empty).Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)];
+    // A multi-select posts one value each; a text box for a filter without a list of values posts them comma-separated.
+    private static List<string> Split(IEnumerable<string> values)
+        => [.. (values ?? [])
+            .SelectMany(value => (value ?? string.Empty).Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Distinct(StringComparer.Ordinal)];
 }
 
 /// <summary>

@@ -14,7 +14,8 @@
     var waiting = estimate.Status == EstimateStatus.Sent;
     var margin = Model.Margin;
     var needsApproval = margin?.RequiresApproval == true && !Model.IsApproved;
-    string Money(decimal amount) => string.IsNullOrEmpty(estimate.Currency) ? amount.ToString("N2") : MoneyFormatter.Format(amount, estimate.Currency);
+    string Money(decimal amount) => string.IsNullOrEmpty(estimate.Currency) ? amount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture) : MoneyFormatter.Format(amount, estimate.Currency);
+    string TargetName(string target) => target is not null && Model.TargetNames.TryGetValue(target, out var name) ? name : target;
 }
 
 <zone Name="Title">
@@ -257,7 +258,7 @@
                             <div class="fw-semibold">@(item.Section.Title ?? T["Main section"].Value)</div>
                             @if (item.Conversion is { Status: EstimateConversionStatus.Done } done)
                             {
-                                <div class="text-success">@T["Turned into {0}: {1}", done.Target, done.TargetRef]</div>
+                                <div class="text-success">@T["Turned into {0}: {1}", TargetName(done.Target), done.TargetRef]</div>
                             }
                             else
                             {
@@ -272,7 +273,7 @@
                                         <select name="target" class="form-select" aria-label="@T["Make"]">
                                             @foreach (var target in item.Targets)
                                             {
-                                                <option value="@target" selected="@string.Equals(target, item.Section.ConversionTarget, StringComparison.OrdinalIgnoreCase)">@target</option>
+                                                <option value="@target" selected="@string.Equals(target, item.Section.ConversionTarget, StringComparison.OrdinalIgnoreCase)">@TargetName(target)</option>
                                             }
                                         </select>
                                         <button type="submit" class="btn btn-outline-primary">@(item.Conversion is null ? T["Convert"] : T["Try Again"])</button>

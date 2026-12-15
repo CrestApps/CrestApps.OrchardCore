@@ -99,6 +99,12 @@ public class ApprovalSimulationViewModel
     public IList<SelectListItem> PolicyOptions { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the managed currencies to choose from, or null to type the code, without Products or managed currencies.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
+
+    /// <summary>
     /// Gets or sets the result, once simulated.
     /// </summary>
     [BindNever]

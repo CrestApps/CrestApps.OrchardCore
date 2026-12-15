@@ -32,7 +32,9 @@
 
     <admin-list name="Agreements" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> There are no agreements at the moment."]">
+                empty-message="@(string.IsNullOrWhiteSpace(Model.Options?.Search)
+                    ? T["<strong>No agreements yet.</strong> Select <strong>Add Agreement</strong> to record a support or maintenance contract with an account, or start one from an agreement type under <strong>Agreement Types</strong>."]
+                    : T["No agreements match your search."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Agreement"]" />

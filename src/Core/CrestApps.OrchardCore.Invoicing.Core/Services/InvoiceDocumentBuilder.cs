@@ -62,7 +62,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         var culture = string.IsNullOrEmpty(document.Culture) ? null : CultureInfo.GetCultureInfo(document.Culture);
 
         string Money(decimal amount)
-            => string.IsNullOrEmpty(currency) ? amount.ToString("0.00", CultureInfo.InvariantCulture) : _moneyFormatter.Format(amount, currency, culture);
+            => string.IsNullOrEmpty(currency) ? amount.ToString("N2", culture ?? CultureInfo.CurrentCulture) : _moneyFormatter.Format(amount, currency, culture);
 
         var business = new BusinessDocument
         {
@@ -118,7 +118,10 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             business.Fields.Add(new BusinessDocumentField(S["Reference"], document.Reference));
         }
 
-        business.Fields.Add(new BusinessDocumentField(S["Currency"], currency));
+        if (!string.IsNullOrEmpty(currency))
+        {
+            business.Fields.Add(new BusinessDocumentField(S["Currency"], currency));
+        }
 
         business.Columns =
         [
@@ -131,8 +134,48 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
 
         var leftOut = estimate is null ? null : EstimateSections.LeftOutLines(estimate).ToHashSet();
 
+        // An estimate of several titled sections shows what each section comes to, under its last line.
+        var sectionSubtotals = estimate is not null && document.Lines.Count(line => line?.Kind == DocumentLineKind.Section) > 1;
+        DocumentLine currentSection = null;
+        var sectionLines = 0;
+        var sectionAmount = 0m;
+
+        void CloseSection()
+        {
+            if (sectionSubtotals && currentSection is not null && sectionLines > 0)
+            {
+                business.Rows.Add(new BusinessDocumentRow
+                {
+                    Kind = BusinessDocumentRowKind.Subtotal,
+                    Cells =
+                    {
+                        [_description] = S["{0} subtotal", currentSection.Name].Value,
+                        [_amount] = Money(sectionAmount),
+                    },
+                });
+            }
+        }
+
         foreach (var line in document.Lines)
         {
+            if (line is null)
+            {
+                continue;
+            }
+
+            if (line.Kind == DocumentLineKind.Section)
+            {
+                CloseSection();
+                currentSection = line;
+                sectionLines = 0;
+                sectionAmount = 0m;
+            }
+            else if (line.HasAmount && (leftOut is null || !leftOut.Contains(line)))
+            {
+                sectionLines++;
+                sectionAmount += line.Net;
+            }
+
             var row = GetRow(line, Money, culture);
 
             if (estimate is not null)
@@ -142,6 +185,8 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
 
             business.Rows.Add(row);
         }
+
+        CloseSection();
 
         AddTotals(business, document, invoice, Money);
 
