@@ -96,6 +96,14 @@ A team without a rule set uses the defaults: work is available, offered work, bu
 
 To move your rules to another site, add the **Adherence rule sets** step to a deployment plan, under **Tools** → **Deployments** → **Plans** → **Add Step**.
 
+## Ask the AI assistant
+
+With **AI**, **Orchard Core AI Agent** and Workforce for Contact Center on, an AI profile can use the **Workforce Planning Agent** (tick it under **Agents** on the profile's **Capabilities** tab; see [Contact Center Forecasting](./contact-center-forecasting.md#ask-the-ai-assistant)). Supervisors with **View adherence** can ask who is out of adherence now in the teams they manage, with the scheduled activity, the state and the minutes out, and how a worker did on a day, with the adherence, the conformance and each stretch out of adherence. With **Manage adherence rules and exceptions** they can ask it to record an exception, and to compute the day again, as **Add Exception** does on the worker's day, to list the exceptions of a team, and to delete one, after which that time counts again.
+
+Here is how the questions are asked and an exception is recorded:
+
+<YouTube video="workforce-contact-center-ai-planning-agent" title="Video of asking about adherence and recording an exception in the chat" start={250} end={302} />
+
 ## Reports
 
 <YouTube video="workforce-contact-center-reports-and-automation" title="Video of reporting on adherence in the Report Builder" start={87} end={165} />

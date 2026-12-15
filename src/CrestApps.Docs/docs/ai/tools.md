@@ -2642,7 +2642,7 @@ Changing punches and lines changes what the worker is paid, but each can be undo
 
 **Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers: each works only for a signed-in person with the permission of the Shift Schedules pages, never for an anonymous visitor, and keeps to the schedules of the teams that person manages, as the pages do. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. The existing `workforceFindCover` and `workforceExplainViolations` are unchanged. See [Workforce](../modules/workforce.md#shift-planning).
+These are for managers: each works only for a signed-in person with the permission of the Shift Schedules pages, never for an anonymous visitor, and keeps to the schedules of the teams that person manages, as the pages do. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. See [Workforce](../modules/workforce.md#shift-planning).
 
 | Function | Description |
 | --- | --- |
@@ -2655,6 +2655,9 @@ These are for managers: each works only for a signed-in person with the permissi
 | `publishShiftSchedule` | Publishes a schedule: shifts go on the team calendar, workers are notified, and shifts nobody has are offered as open shifts. Nothing is published while a rule blocks or a rule needing an override has no `overrideReason`; the problems are returned. Asks for approval. Needs **Publish team schedules**, and **Override labor rules** with an override reason. |
 | `changePublishedShift` | Changes a shift on the published schedule now: new times, another worker, or removal, with a reason and whether the worker asked for it. The worker is notified and a late change by the employer can record predictability pay, so it asks for approval. Needs **Plan team schedules**. |
 | `deleteShiftSchedule` | Deletes a schedule that was never published, with its draft shifts. Asks for approval. Needs **Plan team schedules**. |
+| `workforceFindCover` | Finds cover for a shift (**Find cover**): the colleagues in the same team who can take it, and why the others can't. It does not change the schedule. |
+| `workforceExplainViolations` | Explains the labor rule problems of a draft schedule (**Explain schedule problems**). |
+| `workforceWhoIsWorking` | Lists who is on shift now in the teams the user manages, and whether they are clocked in (**Who is working**). |
 
 ### Workforce labor rule tools
 
