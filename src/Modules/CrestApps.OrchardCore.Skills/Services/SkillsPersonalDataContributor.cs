@@ -2,12 +2,13 @@ using System.Globalization;
 using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Skills.Core.Services;
 using CrestApps.OrchardCore.Skills.Models;
+using CrestApps.OrchardCore.Skills.Services;
 
 namespace CrestApps.OrchardCore.Skills.Services;
 
 /// <summary>
 /// Exports the skills and certificates a person holds as a user. Anonymizing deletes their skills and the certificates
-/// recorded by hand, and keeps the certificates the site issued, without the name and evidence, because a verification
+/// recorded by hand, with their copies, and keeps the certificates the site issued, without the name and evidence, because a verification
 /// page or another organization may rely on them.
 /// </summary>
 internal sealed class SkillsPersonalDataContributor : IPersonalDataContributor
@@ -17,11 +18,16 @@ internal sealed class SkillsPersonalDataContributor : IPersonalDataContributor
 
     private readonly SkillAssignmentStore _assignmentStore;
     private readonly CertificationRecordStore _recordStore;
+    private readonly ICertificationRecordService _recordService;
 
-    public SkillsPersonalDataContributor(SkillAssignmentStore assignmentStore, CertificationRecordStore recordStore)
+    public SkillsPersonalDataContributor(
+        SkillAssignmentStore assignmentStore,
+        CertificationRecordStore recordStore,
+        ICertificationRecordService recordService)
     {
         _assignmentStore = assignmentStore;
         _recordStore = recordStore;
+        _recordService = recordService;
     }
 
     public async Task ExportAsync(PersonalDataExportContext context, CancellationToken cancellationToken = default)
@@ -74,7 +80,8 @@ internal sealed class SkillsPersonalDataContributor : IPersonalDataContributor
             {
                 if (string.IsNullOrEmpty(certificate.VerificationCode))
                 {
-                    await _recordStore.DeleteAsync(certificate, cancellationToken);
+                    // Through the service, so the copy of the certificate goes with it.
+                    await _recordService.DeleteAsync(certificate.ItemId, cancellationToken);
                     context.Result.Count(CertificateKind);
 
                     continue;

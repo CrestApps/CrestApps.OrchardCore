@@ -55,6 +55,10 @@ Choosing a geocoding provider wakes the addresses that waited for one (`IGeocode
 
 ## Service territories
 
+With the **Orchard Core AI Agent** feature on, the **Field Service Setup Agent** lists, saves and deletes territories, and finds the territory of an address or postal code only when the profile also has the **Find Service Territory** tool ticked; the **Dispatch Agent** carries it.
+
+<YouTube video="field-service-ai-setup-agent" title="Video of adding and finding service territories by chat" start={292} end={330} />
+
 A `ServiceTerritory` has a name, an optional parent, a shape (GeoJSON Polygon or MultiPolygon, as a geometry, Feature or FeatureCollection), postal codes (a code ending with `*` matches every code that starts with the rest), a time zone, a travel speed and `Members` (teams or people by the identifiers of the modules that own them, Primary or Secondary). The handler tidies postal codes, checks the shape can be read (`GeoShape.TryParse`) and refuses a territory inside itself.
 
 `ITerritoryResolver.ResolveAsync(point, postalCode)` (and the pure `TerritoryMatcher.Match`) finds the territory with the smallest shape the point is in; otherwise the territory with the postal code, an exact code before the longest prefix. The `TerritoryMatch` says which matched.

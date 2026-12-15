@@ -21,7 +21,7 @@ When it is done:
 - supervisors send the same message to many customers as a broadcast, with each reply coming back as its own conversation;
 - customers who text STOP are opted out automatically.
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of starting a new SMS conversation and sending it" start={616} end={639} />
+<YouTube video="messaging-inbox" title="Video of starting a new text conversation: the From number, the recipients and Send" start={271} end={302} />
 
 ## Before you start
 

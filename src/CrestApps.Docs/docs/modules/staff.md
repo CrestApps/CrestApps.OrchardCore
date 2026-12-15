@@ -178,7 +178,17 @@ Working staff with a user account are put in a role named **Staff** (created wit
 
 Find them in the admin: the data sets in **Reports** → **Report Builder** (add a data source to a report and pick the **Staff** data source), the events in the **Activities** list of a workflow's designer (**Design** → **Workflows**), and the tools under **Agents & Tools** on the **Capabilities** tab of an AI profile.
 
-With Data Pipelines on, the **Staff** report data source offers **Staff members** (one row per person: job, main team, manager, employment, status, capabilities, dates) and **Staff history** (one row per change), for headcount, hires, departures and turnover. With Workflows on, **Staff Member Hired**, **Staff Member Left** and **Staff Manager Changed** start workflows with the person's id, user, name, job, manager and team. With AI on, the **Find staff** (`staffFind`) and **Reporting line** (`staffReportingLine`) tools answer people who may view staff. The Staff history data set prints the status, employment type and similar values as their stored names (such as `FullTime`).
+With Data Pipelines on, the **Staff** report data source offers **Staff members** (one row per person: job, main team, manager, employment, status, capabilities, dates) and **Staff history** (one row per change), for headcount, hires, departures and turnover. With Workflows on, **Staff Member Hired**, **Staff Member Left** and **Staff Manager Changed** start workflows with the person's id, user, name, job, manager and team. With AI on, the **Find staff** (`staffFind`) and **Reporting line** (`staffReportingLine`) tools answer people who may view staff.
+
+<YouTube video="staff-and-skills-ai-agents" title="Video of asking the Staff Agent about people, teams and capabilities" start={130} end={195} />
+
+With the Orchard Core AI Agent feature on, the **Staff Agent** (`staff-agent`) holds those two tools and seven more in the **Staff** group: Get Staff Member, Save Staff Member, Terminate Staff Member, Delete Staff Member, List Staff Capabilities, Save Staff Capability and Delete Staff Capability; it also has the Teams tool and the record tools. Tick it on the **Capabilities** tab of an AI profile and the profile has them all. The tools check the person who asks: someone with **View staff** but not **Manage staff** gets answers, and a request to change a record is refused, as on the admin page. The tools that end or delete (Terminate Staff Member, Delete Staff Member and Delete Staff Capability) ask the person to **Allow this action?** first, and the agent needs the employee number or e-mail of the person to end, since a name alone only lists who matches. The permission **Access AI agent - Staff Agent** lets the people of a role use the agent; **Access any AI agent** implies it. The Staff history data set prints the status, employment type and similar values as their stored names (such as `FullTime`).
+
+## User audience rules
+
+With User Audiences on, Staff adds two rules to the audience editor, about active staff members who have a user account: **Hired at least some days ago** (type the number in **Days since hire**) and **Employment type** (Full time, Part time, Seasonal, Temporary, Contractor or Subcontractor). A staff member without an account is never in an audience.
+
+<YouTube video="staff-user-audiences" title="Video of the audience rules that Staff adds" start={183} end={237} />
 
 ## Recipes and deployment
 

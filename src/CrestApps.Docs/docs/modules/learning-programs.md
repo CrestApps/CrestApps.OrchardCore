@@ -41,11 +41,13 @@ A required learning rule (`LearningRequirement`) requires a target of a [user au
 
 | Setting | Meaning |
 | --- | --- |
-| Target | A `Course`, a `LearningPath` or, with Learning Certifications on, a `CertificationPath`. Targets are open through `IRequiredLearningTarget` (`Kind`, `GetOptionsAsync`, `GetDisplayTextAsync`, `StartAsync`, `GetStatusAsync`), registered with `services.AddRequiredLearningTarget<T>()`. |
+| Target | A `Course`, a `LearningPath`, with Learning Certifications on a `CertificationPath`, or with Skills on a `CertificationHeld` (a certification of Skills: nothing is started, and it is completed while the person holds a valid certificate of it). Targets are open through `IRequiredLearningTarget` (`Kind`, `GetOptionsAsync`, `GetDisplayTextAsync`, `StartAsync`, `GetStatusAsync`), registered with `services.AddRequiredLearningTarget<T>()`. |
 | Audience and people | Everyone in the audience, plus user ids named on the rule. |
 | Due | No due date, a fixed day, some days after the learning is required, or some days after the person's hire date on their staff record (or after it is required when there is none). Due at the last second of the day in the site's time zone. |
 | Reminders | Days before the due date. When the upkeep runs late, only the nearest reminder is sent and the earlier ones are marked as sent. |
 | Escalation | Days after the due date to tell the person's manager, the manager on their staff record. |
+
+The **Certification held** target (`CertificationHeldRequiredLearningTarget`, `ProgramsConstants.TargetKinds.CertificationHeld`, registered by `AddRequiredLearningCertificationHeldTarget()` when Skills is on) asks `ICertificationComplianceService.GetHoldingAsync` (Skills.Abstractions) for the person's certificates, their own or those of a record linked to their user: a valid certificate completes it (on the day it was checked, or issued), and a certificate waiting for a check counts as started. However the person gets the certificate (issued by a certification path, recorded by an administrator, or added on **My certificates** and checked), the state follows: a certificate checked, issued or renewed refreshes it at once (`ICertificationRecordObserver`), and the hourly upkeep catches the rest. A completed assignment stays completed when the certificate later expires; Skills' [required certifications](./skills#required-certifications-and-compliance) tell whether a person holds it today.
 
 Each person under a rule has a `RequiredLearningAssignment`: **Required** (not started), **In progress**, **Completed**, **Overdue**, **Exempt** or **No longer required** (they left the audience before completing it; the record stays). The state follows the target: completing the course or the path, or holding the certificate, completes it through the enrollment and path observers.
 

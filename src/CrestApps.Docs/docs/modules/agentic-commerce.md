@@ -433,7 +433,7 @@ Each action runs the same `UcpOperations` the REST endpoints run, so checkout ex
 
 ## AI tools
 
-When the AI feature (`CrestApps.OrchardCore.AI`), Product Listing and Product Feeds are on with Agentic Commerce, the module registers five AI tools in the **Commerce** category. Administrators pick them on AI profiles, and can expose them over MCP and WebMCP.
+When the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`), Product Listing and Product Feeds are on with Agentic Commerce, the module registers five AI tools in the **Commerce** category. Administrators pick them on AI profiles, and can expose them over MCP and WebMCP.
 
 | Tool | What it does |
 | --- | --- |
@@ -446,6 +446,8 @@ When the AI feature (`CrestApps.OrchardCore.AI`), Product Listing and Product Fe
 The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` keeps its checkouts under the platform id `site-assistant` with the protocol `assistant`, and a signed-in user's checkout is theirs. Each call starts a new checkout, which counts toward **Open checkouts per platform** and expires after **Checkout lifetime**. The checkout belongs to nobody until the buyer opens `checkout_url`.
 
 The cart tools take no cart id. `ICartService` finds the cart from the request: the signed-in user's cart, or the guest's cart from their cart cookie. They need a visitor's request, so they answer with a message when they run elsewhere, and they don't start a guest's cart over a chat connection, which can't set the cookie.
+
+The five tools belong to the **Shop Agent**. Tick it on a profile that serves shoppers, and give the **Anonymous** role **Access AI agent - Shop Agent** so visitors who are not signed in can use it. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
 
 All five tools are marked safe for anyone (`MarkAIToolAnonymousSafe`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
 

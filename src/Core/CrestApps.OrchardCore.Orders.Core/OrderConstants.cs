@@ -55,6 +55,11 @@ public static class OrderConstants
     public const string ReturnsSettingsGroupId = "returns";
 
     /// <summary>
+    /// The notification type of the notice staff get when a paid order was sold over capacity.
+    /// </summary>
+    public const string OversoldNotificationType = "OrderOversold";
+
+    /// <summary>
     /// The rate-limit group of Find my order, which anyone can post to.
     /// </summary>
     public const string FindRateLimitGroup = "find-order";

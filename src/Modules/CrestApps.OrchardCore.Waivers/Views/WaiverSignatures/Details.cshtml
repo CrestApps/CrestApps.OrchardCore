@@ -1,0 +1,125 @@
+@model WaiverSignatureDetailsViewModel
+
+@{
+    var signature = Model.Row.Signature;
+    var document = Model.Row.Document;
+    var standing = Model.Row.Standing;
+    var relationship = signature.Relationship switch
+    {
+        WaiverSignerRelationship.Parent => T["Parent"],
+        WaiverSignerRelationship.LegalGuardian => T["Legal guardian"],
+        WaiverSignerRelationship.Other => T["Signs on their behalf"],
+        _ => T["Themself"],
+    };
+}
+
+<zone Name="Title">
+    <breadcrumb name="WaiverSignaturesDetails" title="@T["Signature of {0}", signature.SignedForName]">
+        <breadcrumb-item id="WaiverSignaturesIndex" action="Index" controller="WaiverSignatures" area="CrestApps.OrchardCore.Waivers" permission="@WaiversPermissions.ViewWaiverSignatures.Name">@T["Signed Waivers"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" asp-route-id="@signature.ItemId" class="no-multisubmit">
+    @Html.ValidationSummary()
+
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Waiver"]</span>
+        <div class="ocat-end">@(document?.Name ?? T["A deleted document"].Value), @T["version {0}", signature.VersionNumber]</div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Signed for"]</span>
+        <div class="ocat-end">@signature.SignedForName</div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Signed by"]</span>
+        <div class="ocat-end">@signature.SignerName <span class="text-body-secondary">(@relationship)</span></div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Signed"]</span>
+        <div class="ocat-end">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(signature.SignedUtc, DateTimeKind.Utc), Format: "g"))</div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Signature"]</span>
+        <div class="ocat-end">
+            @if (signature.Method == WaiverSignatureMethods.Drawn && !string.IsNullOrEmpty(signature.DrawnSignature))
+            {
+                <img src="@signature.DrawnSignature" alt="@T["The signature {0} drew", signature.SignerName]" class="border rounded bg-white mw-100" height="120" />
+            }
+            else
+            {
+                <span class="fst-italic fs-5">@signature.TypedSignature</span>
+                <span class="hint">@T["Typed name"]</span>
+            }
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Standing"]</span>
+        <div class="ocat-end">
+            @if (signature.WithdrawnUtc is not null)
+            {
+                <span class="badge text-bg-danger fw-normal">@T["Withdrawn"]</span>
+                <div>
+                    @T["Withdrawn by {0}:", Model.WithdrawnByName ?? T["a user who no longer exists"].Value]
+                    @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(signature.WithdrawnUtc.Value, DateTimeKind.Utc), Format: "g"))
+                </div>
+                <div class="text-body-secondary">@signature.WithdrawnReason</div>
+            }
+            else if (standing is null)
+            {
+                <span class="badge text-bg-light border fw-normal">@T["Document deleted"]</span>
+            }
+            else if (standing.IsSigned)
+            {
+                <span class="badge text-bg-success fw-normal">@T["Signed"]</span>
+                @if (standing.ValidUntilUtc is { } until)
+                {
+                    <span class="hint">@T["{0} must sign again from", signature.SignedForName] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(until, DateTimeKind.Utc), Format: "d"))</span>
+                }
+            }
+            else
+            {
+                <span class="badge text-bg-warning fw-normal">@T["Must sign again"]</span>
+                <span class="hint">
+                    @(standing.SignAgainReason == WaiverSignAgainReason.NewVersion
+                        ? T["A newer version asks everyone to sign again."]
+                        : T["The time a signature counts for has passed."])
+                </span>
+            }
+        </div>
+    </div>
+
+    @if (Model.Version is not null)
+    {
+        <div class="ocat-wrapper">
+            <span class="ocat-label">@T["Text signed"]</span>
+            <div class="ocat-end">
+                <div class="border rounded p-3 overflow-auto" style="max-height: 24rem">@Html.Raw(Model.Version.Body)</div>
+            </div>
+        </div>
+    }
+
+    @if (Model.CanWithdraw)
+    {
+        <div class="ocat-wrapper" asp-validation-class-for="Reason">
+            <label asp-for="Reason" class="ocat-label">@T["Why it is withdrawn"]</label>
+            <div class="ocat-end">
+                <input asp-for="Reason" name="reason" class="form-control" />
+                <span asp-validation-for="Reason" class="text-danger"></span>
+                <span class="hint">@T["Withdraw a signature when the person takes their consent back. The record stays, and they are asked to sign again."]</span>
+            </div>
+        </div>
+    }
+
+    <div class="action-bar-bottom">
+        @if (Model.CanWithdraw)
+        {
+            <button type="submit" class="btn btn-danger">@T["Withdraw"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Back to Signed Waivers"]</a>
+    </div>
+</form>

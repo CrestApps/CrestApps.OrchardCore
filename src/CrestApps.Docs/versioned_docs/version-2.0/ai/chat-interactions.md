@@ -12,9 +12,11 @@ description: Ad-hoc AI chat interactions with configurable parameters, tool inte
 
 Provides ad-hoc AI chat interactions with configurable parameters without predefined profiles.
 
-The screencast below enables the feature, starts a new ad-hoc chat, picks the `gpt-4.1-mini` chat deployment, and gets a real answer from the model.
+The video below is an overview of AI chat interactions.
 
-<YouTube video="ai-walkthroughs" title="Video of starting a new AI chat interaction and chatting with the model" start={101} end={130} />
+<YouTube video="ai-chat-interactions" title="Video overview of AI chat interactions (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Overview
 
@@ -65,9 +67,11 @@ To enable this experience:
 3. In **Settings** → **Artificial Intelligence**, select that index profile under the document settings, choose a **Document retrieval mode**, and enable **Allow document uploads in chat interactions**.
 4. Start a new chat interaction, open the **Knowledge** tab, and upload your file.
 
-The screencast below uploads a short story PDF, waits for it to be indexed, then asks a question that can only be answered from the file. The assistant replies strictly from the document and renders the source file as a numbered citation.
+The video below shows adding a file to a chat interaction and asking about it.
 
-<YouTube video="ai-walkthroughs" title="Video of uploading a PDF to a chat interaction and receiving a grounded answer that cites the file" start={133} end={201} />
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of adding a file to a chat interaction and asking about it (recorded on a later version)" start={99} end={147} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Orchestration
 

@@ -125,6 +125,22 @@ A service agreement makes the work orders of a customer's recurring visits, such
 
 Select **Next visits and work orders** on the **Visits** panel to see the next visits of each schedule and the work orders made so far. Work orders are made each hour; select **Make Due Work Orders Now** to make them at once. Each visit gets one work order, for its whole day. The billable labor of the work orders done under the agreement counts against its covered hours. An agreement past its end date becomes expired; a workflow can start when one comes within its notice, such as to offer a renewal.
 
+## Ask an assistant
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of asking the Work Orders Agent in the admin chat" start={141} end={213} />
+
+With **Orchard Core AI Agent** and the AI Chat Admin Widget on, an administrator can ask the chat button at the corner of any admin page instead of using the screens. The assistant only knows the work orders when its AI profile has the **Work Orders Agent** ticked on the **Capabilities** tab, and each person needs the permission **Access AI agent - Work Orders Agent** and the permission of the page they would otherwise use.
+
+Ask it which work orders are open, to create one (give the type, the contact, the address and the problem), to put one on hold with a sub-status and a note, or to record a reading of a meter. Ask it to complete a work order and it shows an **Allow this action?** card first: click **Allow** to go on. To set up types, checklists, sub-statuses and service agreements the same way, tick the **Field Service Setup Agent** as well.
+
+<YouTube video="field-service-ai-setup-agent" title="Video of setting up work orders by chat with the Field Service Setup Agent" start={154} end={292} />
+
+## Automate it with workflows
+
+<YouTube video="field-service-workflows-and-ai" title="Video of the work order events of a workflow" start={80} end={157} />
+
+Workflows can start when a work order is created, changes status, nears or misses a service level target, or is completed, and when a service agreement nears its end. In the workflow editor, find the events in the **Work Orders** group of the **Activities** list, click the one you want, choose the work order types it reacts to if you like, then click its **Done** outcome to add a task, such as a **Notify** that thanks the customer, and **Publish** the workflow.
+
 ## Service levels on the page
 
 The **Service Level** card shows when the work order must be responded to and resolved by: *Due soon* after the warning, *Late* once missed, and *Met* or *Missed* when done. While the clock is stopped, it says since when. In the list, a work order's badges say when it must be resolved (*Resolve by ...*) and, when the target is missed, *Past its resolution target*. Workflows can start when a warning comes or a target is missed.

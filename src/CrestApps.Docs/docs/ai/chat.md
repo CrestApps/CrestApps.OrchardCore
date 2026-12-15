@@ -143,7 +143,7 @@ This linked citation rendering applies consistently across the admin chat UI, th
 
 The admin chat page is served at `ai/chat/session/{profileId}/{sessionId?}`, and the chat history at the profile's **View chat history** action. Deleting one session requires `DeleteChatSession`; deleting all of a profile's sessions requires `DeleteAllChatSessions`. Both are granted to the Administrator role by default.
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat" start={78} end={98} />
+<YouTube video="ai-chat" title="Video of opening a chat with a profile on the admin chat page, asking a question and a follow-up, and finding it in Chat History" start={108} end={163} />
 
 ### Invoking Utility and Agent Profiles
 
@@ -161,6 +161,8 @@ For **Utility** and **Agent** profile types, the AI profile list includes an **I
 Provides a floating AI chat widget on every admin page, allowing users to interact with a predefined AI profile.
 
 The widget is configured in the **Admin Widget** section of **Settings** → **Artificial Intelligence** (stored as site settings, editable with the **Manage AI profiles** permission): the chat profile, the maximum number of history sessions (1–50, default 10), the display style (`Floating`, the default, or `Offcanvas`, a full-height side panel docked to the end edge of the screen), the primary color (default `#41b670`), and whether it tells the AI which page the user is on (on by default; see [Page context](#page-context)). It renders on every admin page for signed-in users who are authorized to query the selected profile, and it stores its position, size, open state and current session in the browser's local storage.
+
+<YouTube video="ai-admin-assistant-side-panel" title="Video of the admin assistant as a side panel" />
 
 Setting it up and using it are described in [Chat widgets](../user-manual/ai/chat-widgets.md#turn-on-the-admin-chat-widget).
 

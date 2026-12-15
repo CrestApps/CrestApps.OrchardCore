@@ -10,13 +10,17 @@ Moodle can back up a course into one file, a course backup with the `.mbz` exten
 
 | | |
 | --- | --- |
-| **Menu** | **Content** → **Bulk Import** (or the import page of the **Course** content type) |
+| **Menu** | **Content** → **Import** (the **Bulk Import** page, or the import page of the **Course** content type) |
 | **Permission** | Import the Course content type and the item types (SCORM package, quiz, file, link and page lessons) |
 | **Feature** | Learning Moodle Import (it turns on Learning Assessments, Learning SCORM Packages, Course Categories, Content Transfer and Media) |
 
 <AskYourAdmin />
 
+<YouTube video="learning-moodle-import" title="Video of moving a course from Moodle" />
+
 ## Back up the course in Moodle
+
+<YouTube video="learning-moodle-import" title="Video of backing up a course in Moodle" start={78} end={114} />
 
 1. In Moodle, open the course and go to **Course reuse** → **Backup** (in older versions, **Administration** → **Backup**).
 2. Keep **Include activities and resources**, **Include blocks** and **Include files**. You do not need the users or their attempts: learners are not moved by this import.
@@ -26,13 +30,19 @@ Both kinds of `.mbz` file work: the zip archive older Moodle versions write and 
 
 ## Import the backup
 
-1. Go to the import page of the **Course** content type.
-2. Choose the `.mbz` file. The page says what a Moodle backup becomes.
-3. Choose whether the imported content is published, and start the import.
+<YouTube video="learning-moodle-import" title="Video of importing the backup" start={215} end={264} />
 
-The import runs in the background. When it ends, its row shows how many items were imported and how many were not; **Download failed rows** gives a file with the reason of each.
+<YouTube video="learning-moodle-import" title="Video of reading the result" start={264} end={308} />
+
+1. Go to **Content** → **Import**, select **Import** and choose **Course**.
+2. Choose the `.mbz` file. The page says what a Moodle backup becomes.
+3. Tick **Publish imported content** to publish the course and its items (it is ticked by default), or leave it unticked to save them as drafts you publish after checking. Select **Upload**.
+
+The import runs in the background. When it ends, its row shows how many items were imported and how many were not; the row's **Actions** menu has **Download Errors**, a file with one row for each problem and its reason. The errors are counted by reason: **Not imported from Moodle** for things the site has no place for, and **Needs attention after the Moodle import** for things to finish by hand.
 
 ## What becomes what
+
+<YouTube video="learning-moodle-import" title="Video of what becomes what" start={114} end={164} />
 
 | In Moodle | On your site |
 | --- | --- |
@@ -62,7 +72,7 @@ Questions: multiple choice becomes single or multiple choice (or a survey questi
 
 ## What is reported instead
 
-Each of these is a failed row of the import, naming the course and the activity:
+Each of these is a failed row of the import, naming the course and the activity, under the reason **Not imported from Moodle**, or **Needs attention after the Moodle import** for the things to finish by hand:
 
 - activities the site has no item for: forums, glossaries, databases, MooTyper and others, and assignments, feedback and choices while their feature is off;
 - SCORM packages kept outside the backup (from a repository or a web address), and a package the package checks refuse, with the reason;
@@ -72,10 +82,16 @@ Each of these is a failed row of the import, naming the course and the activity:
 
 ## Import a course again
 
+<YouTube video="learning-moodle-import" title="Video of importing a course again" start={354} end={387} />
+
 Importing a backup of the same Moodle course again updates the course and its items instead of making new ones: they are recognized by the Moodle site and the Moodle course and activity ids. Activities added in Moodle since are added to the course, in their place in their section. Items and sections you added to the course yourself stay. A SCORM package is imported again each time.
 
 ## Before and after
 
-- Turn on **Learning Moodle Import** on the features page. It needs a site with Learning, Learning Assessments and Learning SCORM Packages.
+<YouTube video="learning-moodle-import" title="Video of turning the import on" start={164} end={215} />
+
+<YouTube video="learning-moodle-import" title="Video of checking the imported course" start={308} end={354} />
+
+- Turn on **Learning Moodle Import** on the features page (**Tools** → **Features**). It turns on Learning Assessments, Learning SCORM Packages, Course Categories, Content Transfer and Media itself.
 - Large backups: the import takes files up to the upload limit of Bulk Import (1 GB unless your administrator changed it). The media library's allowed file kinds and largest file size apply to the files of file lessons; a file it does not take is reported.
 - After the import, look at the report, set the enrollment keys, check the outline and publish what you kept as drafts.

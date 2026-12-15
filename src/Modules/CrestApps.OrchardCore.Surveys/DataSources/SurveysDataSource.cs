@@ -13,8 +13,10 @@ namespace CrestApps.OrchardCore.Surveys.DataSources;
 /// implements <see cref="IDataSource"/> itself rather than deriving from <see cref="RecordDataSource"/>. Its data sets hold
 /// back the rows of anonymous surveys until enough responses pass the read's own conditions, so a Report Builder run
 /// shares a read of them only between queries with the same conditions (<see cref="IReportSharedReadPolicy"/>).
+/// The container builds it, and only calls public constructors, so the class is internal and its constructor public:
+/// that constructor can then take the internal <see cref="SurveyWideDataSetFactory"/>.
 /// </summary>
-public sealed class SurveysDataSource : IDataSource, IReportSharedReadPolicy
+internal sealed class SurveysDataSource : IDataSource, IReportSharedReadPolicy
 {
     private readonly ISurveysDataSet[] _dataSets;
     private readonly SurveyWideDataSetFactory _wide;
@@ -24,7 +26,7 @@ public sealed class SurveysDataSource : IDataSource, IReportSharedReadPolicy
     /// </summary>
     /// <param name="dataSets">The static data sets.</param>
     /// <param name="wide">Builds the per-survey data sets.</param>
-    internal SurveysDataSource(IEnumerable<ISurveysDataSet> dataSets, SurveyWideDataSetFactory wide)
+    public SurveysDataSource(IEnumerable<ISurveysDataSet> dataSets, SurveyWideDataSetFactory wide)
     {
         _dataSets = dataSets.ToArray();
         _wide = wide;

@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.Learning.Programs.Workflows;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
+using CrestApps.OrchardCore.Skills;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
@@ -90,6 +91,20 @@ public sealed class CertificationTargetStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddRequiredLearningCertificationTarget();
+    }
+}
+
+/// <summary>
+/// Lets required learning require a certification of Skills to be held.
+/// </summary>
+[Feature(ProgramsConstants.Features.RequiredLearning)]
+[RequireFeatures(SkillsConstants.Features.Skills)]
+public sealed class CertificationHeldTargetStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRequiredLearningCertificationHeldTarget();
     }
 }
 

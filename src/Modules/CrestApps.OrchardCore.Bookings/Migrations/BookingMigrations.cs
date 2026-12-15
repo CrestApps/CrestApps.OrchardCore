@@ -17,11 +17,18 @@ namespace CrestApps.OrchardCore.Bookings.Migrations;
 /// </summary>
 internal sealed class BookingMigrations : DataMigration
 {
-    private readonly IContentDefinitionManager _contentDefinitionManager;
+    /// <summary>
+    /// The assembly bookings, dates and balances were stored from before they moved to Bookings.Abstractions.
+    /// </summary>
+    internal const string LegacyAssemblyName = "CrestApps.OrchardCore.Bookings";
 
-    public BookingMigrations(IContentDefinitionManager contentDefinitionManager)
+    private readonly IContentDefinitionManager _contentDefinitionManager;
+    private readonly IStore _store;
+
+    public BookingMigrations(IContentDefinitionManager contentDefinitionManager, IStore store)
     {
         _contentDefinitionManager = contentDefinitionManager;
+        _store = store;
     }
 
     public async Task<int> CreateAsync()
@@ -106,8 +113,9 @@ internal sealed class BookingMigrations : DataMigration
 
         await CreateReportIndexesAsync();
         await AddPersonColumnsAsync();
+        await CreateWaitlistIndexesAsync();
 
-        return 3;
+        return 5;
     }
 
     /// <summary>
@@ -136,6 +144,79 @@ internal sealed class BookingMigrations : DataMigration
             BookingsConstants.CollectionName));
 
         return 3;
+    }
+
+    /// <summary>
+    /// Points the bookings, dates and balances saved before their types moved from the Bookings module to
+    /// Bookings.Abstractions at the new assembly, so a query on their type still finds them and their stored type still
+    /// resolves. The types kept their namespaces; only the assembly in their stored type changes.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom3Async()
+    {
+        await DocumentTypeAssemblyMove.MoveAsync(
+            SchemaBuilder,
+            _store,
+            BookingsConstants.CollectionName,
+            LegacyAssemblyName,
+            typeof(Booking),
+            typeof(BookingSlot),
+            typeof(BookingBalance));
+
+        return 4;
+    }
+
+    /// <summary>
+    /// Adds the waitlist of full departure dates, and the index of the parties each booking's people are, so the bookings a
+    /// party attends are found. Bookings saved before have no attendees, so there is nothing to index again.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom4Async()
+    {
+        await CreateWaitlistIndexesAsync();
+
+        return 5;
+    }
+
+    private async Task CreateWaitlistIndexesAsync()
+    {
+        await SchemaBuilder.CreateMapIndexTableAsync<BookingWaitlistEntryIndex>(table => table
+            .Column<string>("ItemId", column => column.WithLength(26))
+            .Column<string>("ContentItemId", column => column.WithLength(26))
+            .Column<string>("SlotKey", column => column.WithLength(16))
+            .Column<string>("Title", column => column.Nullable().WithLength(255))
+            .Column<string>("CustomerName", column => column.Nullable().WithLength(255))
+            .Column<string>("CustomerEmail", column => column.Nullable().WithLength(255))
+            .Column<string>("UserId", column => column.Nullable().WithLength(26))
+            .Column<int>("Status")
+            .Column<DateTime>("StartsUtc")
+            .Column<DateTime>("CreatedUtc")
+            .Column<DateTime>("OfferExpiresUtc", column => column.Nullable()),
+            collection: BookingsConstants.CollectionName
+        );
+
+        await SchemaBuilder.AlterIndexTableAsync<BookingWaitlistEntryIndex>(table =>
+        {
+            table.CreateIndex("IDX_BookingWaitlist_ItemId", "ItemId");
+            table.CreateIndex("IDX_BookingWaitlist_Slot", "ContentItemId", "SlotKey", "Status");
+            table.CreateIndex("IDX_BookingWaitlist_Offer", "Status", "OfferExpiresUtc");
+            table.CreateIndex("IDX_BookingWaitlist_UserId", "UserId");
+            table.CreateIndex("IDX_BookingWaitlist_Email", "CustomerEmail");
+        }, collection: BookingsConstants.CollectionName);
+
+        await SchemaBuilder.CreateMapIndexTableAsync<BookingAttendeeIndex>(table => table
+            .Column<string>("BookingId", column => column.WithLength(26))
+            .Column<string>("ContentItemId", column => column.WithLength(26))
+            .Column<string>("PartyKind", column => column.WithLength(BookingAttendeeIndexProvider.PartyKindLength))
+            .Column<string>("PartyId", column => column.WithLength(BookingAttendeeIndexProvider.PartyIdLength))
+            .Column<DateTime>("StartsUtc")
+            .Column<int>("Status"),
+            collection: BookingsConstants.CollectionName
+        );
+
+        await SchemaBuilder.AlterIndexTableAsync<BookingAttendeeIndex>(table =>
+            table.CreateIndex("IDX_BookingAttendee_Party", "PartyKind", "PartyId", "StartsUtc"),
+            collection: BookingsConstants.CollectionName);
     }
 
     private async Task AddPersonColumnsAsync()

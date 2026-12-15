@@ -12,6 +12,14 @@
 }
 <div class="admin-list-secondary">
     <span>@(membership.EndsUtc is { } ends ? T["Until {0:d}", await LocalAsync(ends)] : T["No end date"])</span>
+    @if (membership.Members?.Count > 0)
+    {
+        <span>@T.Plural(membership.Members.Count + 1, "1 person", "{0} people")</span>
+    }
+    @if (membership.VisitsLeft is { } left)
+    {
+        <span>@T.Plural(left, "1 visit left", "{0} visits left")</span>
+    }
     @foreach (var role in membership.RoleNames)
     {
         <span class="badge ta-badge fw-normal">@role</span>

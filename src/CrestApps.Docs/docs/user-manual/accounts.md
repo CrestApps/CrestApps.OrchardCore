@@ -79,24 +79,32 @@ You need **Manage the users who sign in for accounts** to see the card.
 
 ## Inviting people to an account
 
-With **Account Members** on, the members of an account see **Account members** in the account menu on the storefront. It lists the account's members and their role.
+<YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
+
+With **Account Members** on, the members of an account see **Account members** in the account menu on the storefront. It lists the account's members, by user name and e-mail address, and the **Admin** badge marks the admins. A member who is not an admin sees this list and nothing else.
 
 An admin of the account can invite people there, without asking you:
 
-1. Under **Invite a person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**.
-2. Select **Send the invitation**. The person gets an e-mail with a link. The link works for 14 days.
+1. Under **Invite a Person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**. The e-mail address must be the one the person signs in with.
+2. Select **Send the Invitation**. The person gets an e-mail with a link, which shows your message. The link works for 14 days. The page confirms that the person is invited, and lists the invitation even when the e-mail could not be sent.
 
-**Waiting invitations** lists the invitations not accepted yet. **Take back** cancels one, so its link stops working. An invitation that is not accepted in time expires.
+**Waiting Invitations** lists the invitations not accepted yet, with each role. **Take Back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires.
 
 ### Accepting an invitation
 
+<YouTube video="account-invitations" title="Video of accepting an invitation to an account" start={188} end={239} />
+
 The person opens the link in the e-mail. The page names the account they are invited to.
 
-1. They select **Sign in to accept**, and sign in, or create an account, with the e-mail address the invitation was sent to.
+1. They select **Sign In to Accept**, and sign in, or create an account, with the e-mail address the invitation was sent to.
 2. If their e-mail address is not confirmed yet, the page asks them to confirm it first, and can send the confirmation e-mail again.
-3. They select **Accept the invitation**. They are now a member of the account, with the role the invitation gave.
+3. They select **Accept the Invitation**. They are now a member of the account, with the role the invitation gave.
 
-A person is a member of one account only, so someone who already belongs to another account cannot accept. A link that was accepted, taken back or has expired says so; ask the account for a new one.
+The person must sign in with the address the invitation was sent to: signing in with another address is refused. A person is a member of one account only, so someone who already belongs to another account cannot accept. A link that was accepted, taken back or has expired says so; ask the account for a new one.
+
+### Inviting from a workflow
+
+With Workflows on, the category **Accounts** of the workflow editor has the task **Invite to Account**, which takes the **Account id**, the **E-mail** and the **Role**, and leaves through **Done** when the invitation is made and through **Failed** when it is refused. Two events start a workflow: **Account Invitation Sent** and **Account Invitation Accepted**. Use the second to greet a member who has just joined.
 
 ## An account's locations
 

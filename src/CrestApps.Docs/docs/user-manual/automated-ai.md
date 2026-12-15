@@ -13,7 +13,11 @@ technical_manual:
 
 <YouTube video="contact-center-ai-outbound-calls" title="Video overview of AI outbound calls: the profile, the subject, the automatic load, screening, what the agent does and how to review it" />
 
-This page is about conversations the AI starts. To have the AI answer the calls and texts customers send to your numbers, see [Let the AI answer incoming calls](#let-the-ai-answer-incoming-calls) and [Let the AI answer incoming texts](#let-the-ai-answer-incoming-texts).
+This page is about conversations the AI starts. To have the AI answer the calls and texts customers send to your numbers, see [Let the AI answer incoming calls](#let-the-ai-answer-incoming-calls), [Let the AI answer incoming texts](#let-the-ai-answer-incoming-texts) and [Let the AI answer incoming email](#let-the-ai-answer-incoming-email).
+
+For email, this video follows the whole path:
+
+<YouTube video="omnichannel-email-ai-automation" title="Video of letting the AI answer and write email" />
 
 An **automatic** activity load creates activities that an **AI profile** works by itself: it sends the opening text (or places the call), holds the conversation, and completes the activity with a disposition and a summary. If the subject allows it, the AI hands the customer to a live agent.
 
@@ -37,7 +41,7 @@ An **automatic** activity load creates activities that an **AI profile** works b
 
 ## Load automated SMS activities
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an automatic SMS activity load driven by an AI profile and loading it to generate automated activities" start={1231} end={1290} />
+<YouTube video="omnichannel-automated-sms" title="Video of creating an automatic SMS load with an AI profile and loading it" start={102} end={194} />
 
 1. Open **Interaction Center** → **Management** → **Load Activities**, click **Add Activity Load** and choose **Automatic**.
 2. Enter a **Title**, pick the **Subject content type** and the **Campaign**.
@@ -55,8 +59,6 @@ While the conversation runs:
 - The reply delay chosen on the load wins. The subject's **Response delay (seconds)** applies only when the load has none. Replies are paced naturally on top of it.
 
 ## Load automated voice calls
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an automatic voice activity load with an AI profile, background office sound and reply delay" start={1293} end={1348} />
 
 <YouTube video="contact-center-ai-outbound-calls" title="Video of creating the AI profile, the outbound subject and the automatic voice load, and reviewing the conversation" start={63} end={229} />
 
@@ -127,6 +129,26 @@ A text goes to people instead, in the shared inbox and with the entry point's au
 
 This needs the **SMS Omnichannel Automation** and **SMS Messaging Channel** features, which add **AI agent** to the **Route to** list of text entry points.
 
+## Let the AI answer incoming email
+
+Email works the same way as texts. Set the AI profile on the address's **email entry point**, and the AI takes the customer's first email itself.
+
+<YouTube video="omnichannel-email-ai-automation" title="Video of making the profile and routing an email address to it" start={90} end={213} />
+
+1. Enable **Email Omnichannel Automation** under **Tools** → **Features**.
+2. Make the profile under **Artificial Intelligence** → **Profiles**. **Add Profile**, pick the category **Email** and **Start** the **Customer care by email** starting point, then give it a title and a chat deployment. In the instructions, fill in the section **About the business**: the AI answers only from those facts and from what the customer tells it.
+3. Open **Interaction Center** → **Management** → **Inbound Entry Points** and edit (or add) the **Email** entry point that picks the address.
+4. On the **Routing** card, set **Route to** to **AI agent** and choose the profile under **AI agent**. Click **Save**.
+5. Give the address an inbound **Email** [subject](subjects.md) whose **Address** is that address, so the AI has dispositions to choose from and, if you allow it, someone to hand the customer to. Without one, the AI still answers, but the conversation never completes and cannot be handed over.
+
+While the entry point is open, the first email from a customer starts an automated conversation. The AI waits at least 15 seconds, in case another email follows, and answers in the same thread. The conversation does not appear in the messaging workspace unless the AI hands it to a person. To read it, open the contact, click **List Activities**, and under **Completed Activities** choose **Review AI Conversation**.
+
+An email goes to people instead, in the shared inbox, when the entry point is closed, a person already has an open conversation with the customer on that address, or the customer's last AI conversation on that address ended less than an hour ago.
+
+The AI can also write first. On **Load Activities**, **Add Activity Load**, choose **Automatic**, pick the subject, the campaign and the AI profile, set **Channel** to **Email** and **Address** to the address the opening emails come from, and optionally a **Re-engagement** cadence and **Business hours**. The load needs a **Record type**, such as **Contact**.
+
+This needs the **Email Omnichannel Automation** and **Email Messaging Channel** features, which add **AI agent** to the **Route to** list of email entry points. See the [Email channel](../omnichannel/email.md#automate-email-ai).
+
 ## AI options on an automatic load
 
 | Field | What it does |
@@ -144,7 +166,7 @@ The AI picks a disposition using your hints and what the customer said, the summ
 
 To find it, open the contact from **Interaction Center** → **Contacts**, click **List Activities**, and look under **Completed Activities**: each completed AI activity shows its disposition, channel and summary, with a **Review AI conversation** button. The transcript is read-only: the page says the conversation was handled automatically, and there is no reply box. The screencast opens a completed AI phone call and reads the whole conversation:
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of opening a contact's completed AI call and reading its transcript with Review AI conversation" start={695} end={717} />
+<YouTube video="contact-center-ai-outbound-calls" title="Video of a completed AI call on a contact and its transcript opened with Review AI conversation" start={315} end={362} />
 
 ### When an AI call is cut off
 

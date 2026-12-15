@@ -26,7 +26,7 @@ If you never turn the feature on, or never use accounts, contacts work exactly a
 
 ## Turn it on (once)
 
-<YouTube video="omnichannel-crm-setup" title="Video of running the Omnichannel CRM starter recipe" start={92} end={129} />
+<YouTube video="omnichannel-crm-setup" title="Video of running the Omnichannel CRM starter recipe" start={95} end={133} />
 
 
 The quickest way is the **Omnichannel CRM starter** recipe:
@@ -163,36 +163,37 @@ When neither the subject action nor the disposition sets a lead status, the lead
 
 <YouTube video="accounts" title="Video of the account's page, its contacts and its activities" start={184} end={274} />
 
+<YouTube video="omnichannel-accounts-opportunities" title="Video of the account's page: contacts, opportunities, leads and activities" start={49} end={100} />
+
 An account is the company or household your contacts and opportunities belong to. Open **Interaction Center** → **Accounts** to list them. Accounts are shared with the rest of the site, so the same account can also place orders or own equipment; see [Accounts](accounts.md).
 
 - **Add a contact or opportunity to an account** with the **Account** picker on its editor, or create it from the account's page.
-- **See everything in an account.** The account's page lists its contacts and opportunities. **List Activities** shows the activities of every contact in the account.
+- **See everything in an account.** The account's page has its sections down the left: **Contacts** and **Opportunities** list its people and deals (a deal shows its stage, amount and close date, with a **Won** or **Lost** badge when it is closed), **Leads** lists the leads that became its contacts, and **Activities** counts the scheduled and completed activities. **List Activities**, on the Activities card and in the bar at the top, shows the activities of every contact in the account.
 - **Deleting an account** leaves its contacts and opportunities in place, outside any account.
 
-Every contact and opportunity type can join an account without extra setup. Leads never join an account; they get one when they are converted.
+Every contact and opportunity type can join an account without extra setup: open the editor, click **Select an account** under **Account**, search or pick one, and publish. Leads never join an account; they get one when they are converted.
 
-<YouTube video="omnichannel-accounts-opportunities" title="Video of putting a contact and an opportunity in an account with the Account picker" start={78} end={103} />
+<YouTube video="omnichannel-accounts-opportunities" title="Video of putting a contact and an opportunity in an account with the Account field" start={100} end={134} />
 
 If an account's page says *Please specify at least one contained content type*, open **Design** → **Content Definition** → **Content Types** → **Account**, edit its **List** part, tick **Contact** and **Sales Opportunity** (and any other contact or opportunity type you use) as the contained content types, and save. The page then lists the account's contacts and opportunities.
 
 ## Opportunities
 
 **Interaction Center** → **Opportunities** lists your open opportunities. Each one has a **Stage**, **Probability** and **Campaign**, plus the **Amount**, **Close date**, **Primary contact**, **Opportunity owner** and **Lead source** fields, and can belong to an account. The fields are standard content fields of the **Opportunity** part; edit them under **Design** → **Content Definition** → **Content Parts** → **Opportunity**. The **Primary contact** picker lists your contact types. An opportunity created by conversion takes the lead's owner and source. The stage decides whether the opportunity is open, won or lost. A new opportunity starts with its stage's probability, and a closed stage always sets it.
-<YouTube video="omnichannel-accounts-opportunities" title="Video of the opportunities list and its search terms" start={103} end={130} />
 
-**Interaction Center** → **Opportunities** lists your open opportunities. Each one has a **Stage**, **Probability** and **Campaign**, plus the **Amount**, **Close date**, **Primary contact**, **Opportunity owner** and **Lead source** fields, and can belong to an account. The fields are standard content fields of the **Opportunity** part; edit them under **Content Definition** → **Content Parts** → **Opportunity**. The **Primary contact** picker lists your contact types. An opportunity created by conversion takes the lead's owner and source. The stage decides whether the opportunity is open, won or lost. A new opportunity starts with its stage's probability, and a closed stage always sets it.
+<YouTube video="omnichannel-accounts-opportunities" title="Video of the opportunities list and its search terms" start={134} end={161} />
 
-Use `stage:`, `closed:`, `won:` and `account:` on the Opportunities list, for example `closed:false`.
+The menu item opens the list with `closed:false` already in the search box, which hides the won and lost deals. Use `stage:` (a stage name, for example `stage:Prospecting`), `closed:` and `won:` (`true` or `false`) and `account:` on the Opportunities list. `account:` compares its value with the account's content item id, not its name: the id is in the address of the account's editor, so typing a name finds nothing.
 
-<YouTube video="omnichannel-accounts-opportunities" title="Video of adding an opportunity with its stage, amount and primary contact" start={130} end={164} />
+<YouTube video="omnichannel-accounts-opportunities" title="Video of adding an opportunity with its stage, amount and primary contact" start={161} end={206} />
 
 To delete an account, use **Actions** → **Delete** on its row and confirm. Its contacts and opportunities stay, now without an account:
 
-<YouTube video="omnichannel-accounts-opportunities" title="Video of deleting an account while its contacts and opportunities stay" start={164} end={185} />
+<YouTube video="omnichannel-accounts-opportunities" title="Video of deleting an account while its contacts and opportunities stay" start={206} end={227} />
 
 ## Lead sources
 
-<YouTube video="omnichannel-crm-setup" title="Video of adding a lead source" start={201} end={231} />
+<YouTube video="omnichannel-crm-setup" title="Video of adding a lead source" start={239} end={268} />
 
 
 Lead sources are ordinary content items of the **Lead Source** type. Open **Interaction Center** → **Management** → **Lead Sources** to add, rename or remove one. You need the usual content permissions for the **Lead Source** type.
@@ -201,10 +202,10 @@ The **Lead source** fields of leads and opportunities are content pickers of thi
 
 ## Lead statuses and opportunity stages
 
-<YouTube video="omnichannel-crm-setup" title="Video of the lead statuses and opportunity stages" start={129} end={201} />
+<YouTube video="omnichannel-crm-setup" title="Video of the lead statuses and opportunity stages" start={133} end={239} />
 
 
-Manage both lists under **Interaction Center** → **Management**. Unlike lead sources, these lists are part of the CRM itself, because their settings decide how leads and opportunities behave.
+Manage both lists under **Interaction Center** → **Management**. Click **Add Lead Status** or **Add Opportunity Stage** to create one. The lists mark the built-in rows with badges: **Default**, **Contacted**, **Closed** and **Converted** for lead statuses, and **Closed** and **Won** for stages. Unlike lead sources, these lists are part of the CRM itself, because their settings decide how leads and opportunities behave.
 
 - **Lead Statuses** (permission **Manage lead statuses**): each status has a **Name**, a **Description**, an **Order** (lists show the lowest first) and a **Type**:
   - **Open**: leads in it are still worked and loaded. Only an open status can be the one where **A new lead starts in this status**, and only one status can be that default. One other open status can be the one where **A lead moves to this status once it is contacted**: a lead still in the default status moves there when an activity for it is completed.
@@ -242,7 +243,7 @@ When you export a lead type, **Leave out converted leads** is on by default, bec
 
 ## Automate with workflows
 
-<YouTube video="omnichannel-workflows" title="Video of the Lead Converted event and the Convert Lead task" start={268} end={294} />
+<YouTube video="omnichannel-workflows" title="Video of the Lead Converted event and the Convert Lead and Update Contact tasks" start={266} end={308} />
 
 With the **Workflows** feature on, the CRM adds two activities under **Omnichannel CRM** in the workflow editor (see [Contact Center Workflows](workflows.md) for how to build a workflow):
 
@@ -253,7 +254,7 @@ With the **Workflows** feature on, the CRM adds two activities under **Omnichann
 
 ## Reports
 
-<YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={185} end={223} />
+<YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={227} end={265} />
 
 Three reports appear under **Reports** → **CRM & Campaigns**. Each one is filtered by date range only, and needs the **View Omnichannel reports** permission. See [Reports](reports.md) for how to run and export a report.
 

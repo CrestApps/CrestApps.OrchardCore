@@ -11,14 +11,18 @@ technical_manual:
 | | |
 | --- | --- |
 | **Menu** | **My Work** → **Home**, Schedule, Timesheet, Time Off, Shifts, Availability, Settings; Approvals and Who's Working for managers |
-| **Permission** | Use the My Work portal; Request time off for the time off page |
+| **Permission** | Use the My Work portal; Request time off for the time off page; Clock in and out for the time clock |
 | **Feature** | Workforce My Work Portal (it needs Workforce) |
 
 <AskYourAdmin />
 
-A user gets My Work once a manager links their user account to their worker under **Workforce** → **Workers** (the **User** field). Workers sign in as usual and land in the admin, where they see the **My Work** menu and only the other pages their roles allow: a worker who isn't terminated and has **Use the My Work portal** may open the admin without the **Access admin panel** permission. Addresses from before My Work moved into the admin (**/my-work/...**, such as links in older notifications) open the same page in the admin.
+<YouTube video="workforce-my-work" title="Video overview of the My Work portal for workers and managers" />
+
+A user gets My Work once a manager links their user account to their worker under **Staff** → **All Staff** (the **User account** field, which can't be changed once saved). The permissions **Use the My Work portal**, **Request time off** and **Clock in and out** come with the Authenticated role, so every signed-in user has them. Workers sign in as usual and land in the admin, where they see the **My Work** menu and only the other pages their roles allow: a worker who isn't terminated and has **Use the My Work portal** may open the admin without the **Access admin panel** permission. Addresses from before My Work moved into the admin (**/my-work/...**, such as links in older notifications) open the same page in the admin.
 
 ## Pages for workers
+
+<YouTube video="workforce-my-work" title="Video of the home page of My Work" start={95} end={143} />
 
 | Page | What it shows |
 | --- | --- |
@@ -34,6 +38,8 @@ Claims and trades are checked as they are made, the same way as in the admin (se
 
 ## Notifications
 
+<YouTube video="workforce-my-work" title="Video of notifications and the calendar feed in My Work" start={264} end={321} />
+
 Workers hear about:
 
 - a schedule with their shifts being published, once per publish, and changes when it is published again;
@@ -43,9 +49,9 @@ Workers hear about:
 - a trade offered to them, and their own trades being accepted, turned down or declined;
 - a shift of theirs about to start, an hour before by default.
 
-Every notification goes to the **My Work** inbox on the home page. Under **Settings** → **What I hear about**, a worker chooses which other ways to use (**Push notifications**, and **Email** when the site sends email) and which topics to hear about. Topics turned off still show in the inbox.
+Every notification goes to the **My Work** inbox on the home page. **Settings** has four cards, **Channels**, **Topics**, **Reminders** and **Quiet Hours**. Under **Channels**, **My Work notifications (always on)** is the inbox, and a worker chooses which other ways to use (**Push notifications**, and **Email** when the site sends email). Under **Topics**, they choose which topics to hear about, which include timesheets and attendance as well as the ones above. Topics turned off still show in the inbox.
 
-Under **Reminders**, choose how long before a shift to be reminded of it, or **Never**. Under **Quiet hours**, enter the hours when nothing should be pushed to the phone or emailed, such as 22:00 to 07:00; everything still shows in the inbox, and the hours are in the worker's time zone.
+Under **Reminders**, choose how long before a shift to be reminded of it, or **Never**. Under **Quiet Hours**, enter the hours when nothing should be pushed to the phone or emailed, such as 22:00 to 07:00; everything still shows in the inbox, and the hours are in the worker's time zone.
 
 ### Push notifications
 
@@ -53,17 +59,19 @@ Under **Settings**, choose **Turn on** and allow notifications when the browser 
 
 ## Calendar feed
 
-**Settings** → **My calendar app** shows a private address to subscribe to in Google Calendar, Outlook or a phone's calendar. The calendar shows the worker's shifts from four weeks ago to twelve weeks ahead, and their approved time off. Anyone with the address can see the schedule, so **Replace this address** makes a new one and stops the old one working.
+**Settings** → **My calendar app** shows a private address to subscribe to in Google Calendar, Outlook or a phone's calendar. The calendar shows the worker's shifts from four weeks ago to twelve weeks ahead, and their approved time off. Anyone with the address can see the schedule, so **Replace this address (the old one stops working)** makes a new one.
 
 ## Pages for managers
+
+<YouTube video="workforce-my-work" title="Video of the pages for managers in My Work" start={321} end={359} />
 
 A user who manages teams also sees:
 
 | Page | What it shows |
 | --- | --- |
 | **Approvals** | Time off waiting for a decision, trades accepted and waiting for approval, open shifts with claims, submitted timesheets, punches workers asked for, and open attendance exceptions, each with buttons to decide them. **Details** and **Review** open them in the admin. |
-| **Who's Working** | Who is on shift now in the teams they manage, with their hours and whether they are on a break, and who is off. |
+| **Who's Working** | Who is on shift now in the teams they manage, with their hours and whether their scheduled break or meal is now, and who is off. **Off Now** lists the people whose approved time off is in progress. |
 
 ## Notifications on this device
 
-My Work works in any browser. Under **My Work** → **Settings**, turn on push notifications to get them on this phone or computer; the site's service worker shows them and opens their page when you tap one. Without a connection, a My Work page shows a message saying it needs one, except the pages that work offline, such as **Field**.
+My Work works in any browser. Under **My Work** → **Settings**, turn on push notifications to get them on this phone or computer; the site's service worker shows them and opens their page when you tap one. Without a connection, a My Work page shows a message saying it needs one, except the pages that work offline, such as **Field**, a My Work link that the Dispatch module adds.

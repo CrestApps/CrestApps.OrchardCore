@@ -76,6 +76,8 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Tenants`
 
+<YouTube video="ai-agents-users-security-and-settings" title="Video of creating a tenant by chat" start={284} end={317} />
+
 | Function | Description |
 | --- | --- |
 | `listStartupRecipes` | Retrieves a list of Orchard Core recipes configured to run at application startup. |
@@ -91,6 +93,8 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 ### Content tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Contents`
+
+<YouTube video="ai-agents-content-and-media" title="Video of writing and publishing pages by chat" start={133} end={187} />
 
 | Function | Description |
 | --- | --- |
@@ -171,6 +175,8 @@ It needs **View content types**. The part and field names come from Orchard Core
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.ContentTypes`
 
+<YouTube video="ai-agents-content-and-media" title="Video of adding fields to a content type by chat" start={187} end={216} />
+
 | Function | Description |
 | --- | --- |
 | `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. |
@@ -227,6 +233,8 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Menu`
 
+<YouTube video="ai-agents-content-and-media" title="Video of menus and the home page by chat" start={216} end={263} />
+
 | Function | Description |
 | --- | --- |
 | `getMenuTree` | Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. |
@@ -272,6 +280,8 @@ The three tools need **Manage sitemaps**. `saveSitemap` checks every argument be
 ### Media library tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Media`
+
+<YouTube video="ai-agents-content-and-media" title="Video of tidying the media library by chat" start={263} end={301} />
 
 | Function | Description |
 | --- | --- |
@@ -367,8 +377,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 
 | Function | Description |
 | --- | --- |
-| `disableSiteFeature` | Disables site features. It needs **Manage features**. |
-| `enableSiteFeature` | Enables site features. It needs **Manage features**. |
+| `disableSiteFeature` | Disables site features. It needs **Manage features**. Asks for approval. |
+| `enableSiteFeature` | Enables site features. It needs **Manage features**. It does not ask for approval. |
 | `searchSiteFeature` | Searches available features for a match. |
 | `listSiteFeature` | Retrieves available site features. |
 | `getSiteFeature` | Retrieves info about a feature. |
@@ -386,6 +396,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 ### User and role tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching user-management feature
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of asking about users and roles" start={130} end={169} />
 
 | Function | Required feature | Description |
 | --- | --- | --- |
@@ -503,6 +515,8 @@ The application tools need the `ManageApplications` permission (**View, add, edi
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.RateLimits`
 
+<YouTube video="ai-agents-users-security-and-settings" title="Video of rate limits by chat" start={169} end={207} />
+
 | Function | Description |
 | --- | --- |
 | `listRateLimitPolicies` | Lists the policies with scope, path or group, status and limiters, and the built-in route and group limits that modules register in code. Search text, status filter and paging. |
@@ -560,6 +574,12 @@ These tools are added beside `sendEmail` and `sendSmsMessage` and do what the **
 ### Site settings tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Settings` (always on)
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of site settings and features by chat" start={207} end={253} />
+
+The **Admin Design Agent** adds an admin color scheme and sets the default one; setting the default asks for approval.
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of admin color schemes by chat" start={253} end={284} />
 
 | Function | Description |
 | --- | --- |
@@ -714,6 +734,8 @@ The record type must be a `CatalogItem`. Writes need the record's editor to be b
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Admin`
 
+<YouTube video="ai-agents-platform-and-data" title="Video of the Admin Inbox Agent finding pages and audit events" start={265} end={318} />
+
 | Function | Description |
 | --- | --- |
 | `findAdminPage` | Searches the admin menu the caller can see and returns the matching pages with their menu path and link. |
@@ -769,6 +791,8 @@ Both tools need **Manage background tasks**. Times are in the user's or the site
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.UrlRewriting`
 
+<YouTube video="ai-agents-content-and-media" title="Video of redirects and search by chat" start={301} end={358} />
+
 | Function | Description |
 | --- | --- |
 | `listUrlRewriteRules` | Lists the redirect and rewrite rules in the order they are applied, with their pattern, substitution and options. Search text, a type filter and paging. |
@@ -791,6 +815,8 @@ All three tools need **Manage URLs rewriting rules**. `saveUrlRewriteRule` valid
 ### Workflow tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching workflow feature set
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of deployment plans and workflows by chat" start={317} end={366} />
 
 | Function | Required feature(s) | Description |
 | --- | --- | --- |
@@ -875,6 +901,8 @@ The tools need **Manage shared links**. A link's URL holds a token that is only 
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI`
 
+<YouTube video="ai-agents-ai-setup" title="Video of making and checking a profile by chat" start={149} end={210} />
+
 | Function | Description |
 | --- | --- |
 | `listAITools` | Lists what can be attached to a profile: registered tools by category (whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances and agent profiles. Only the tools and tool instances the user may use are listed, as in the profile editor. |
@@ -890,7 +918,7 @@ The tools need **Manage AI profiles**; `testAIProfile` needs **Query any AI prof
 
 Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply three rules themselves:
 
-- **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. This is a refusal, not an approval, because an approval can be clicked through and is not asked inside an agent.
+- **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
 - **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
 - **Only tools the user may use.** Every tool and tool instance a change adds needs the user's own **Access AI tool** permission for it, as the profile editor asks.
 
@@ -944,6 +972,8 @@ The tools need **Manage AI provider connections**. Keys are never returned, only
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI`
 
+<YouTube video="ai-agents-ai-setup" title="Video of deployments and prices by chat" start={210} end={253} />
+
 | Function | Description |
 | --- | --- |
 | `listAIDeployments` | Lists deployments with provider, connection, model, capabilities, prices, whether a contained key is stored, whether they come from configuration, and which slot defaults and profiles use them. Filter by provider, connection or capability; `includeOptions` lists the providers and capabilities. |
@@ -982,6 +1012,8 @@ The tools need **Manage AI API keys** and apply the checks of the key editor, ex
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI.Chat`
 
+<YouTube video="ai-agents-ai-setup" title="Video of reading the chat figures by chat" start={296} end={342} />
+
 | Function | Description |
 | --- | --- |
 | `deleteAIConversation` | Deletes one of the user's own conversations and its transcript by session ID. It cannot be undone. Asks for approval. |
@@ -991,6 +1023,8 @@ Like a profile's chat **History** page, the tool deletes the user's own conversa
 ### MCP connection tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI.Mcp`
+
+<YouTube video="ai-agents-ai-setup" title="Video of adding an MCP connection by chat" start={253} end={296} />
 
 | Function | Description |
 | --- | --- |
@@ -1091,6 +1125,8 @@ The tools need **Manage web crawlers**. Each given base or sitemap URL must be a
 
 **Available when:** `CrestApps.OrchardCore.DataConnectors` with `CrestApps.OrchardCore.AI.Agent` on
 
+<YouTube video="ai-agents-platform-and-data" title="Video of connecting outside data by chat" start={121} end={176} />
+
 | Function | Description |
 | --- | --- |
 | `listDataConnections` | Lists the connections to external systems with their connector and non-secret settings, with name search, or one connection by ID. Also returns the connectors enabled on the site. |
@@ -1123,6 +1159,8 @@ The tools check the permissions of the Import and Export pages per content type:
 
 ### Report tools
 
+<YouTube video="report-builder-ai-tools" title="Video of running and exporting a report by asking the assistant" start={130} end={182} />
+
 **Available when:** `CrestApps.OrchardCore.Reports` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
@@ -1132,9 +1170,11 @@ The tools check the permissions of the Import and Export pages per content type:
 | `runReport` | Runs a report for a period (and, for a designed report, filter values) and returns its headline numbers and tables, 200 rows per table by default, at most 1,000, and about 60,000 characters. It echoes the filters it applied (`appliedFilters`) and lists in `notApplied` any it could not apply, such as a period on a designed report with no date filter; a built-in report applies only the period. |
 | `exportReport` | Returns the download link of a CSV, Excel or PDF export with its file name. The file is built when the link is opened. |
 
-One set of tools serves every report a module registers and every designed report. A built-in report needs its own permission, and its export permission to export, as on the Reports page. A designed report must be one the user may view (its owner, the people and roles it is shared with, and **View all custom reports**), and runs with its owner's access, as on its page; exporting it needs the report to allow export or the right to change it. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked again and nothing is stored. Dates in results are in the user's or the site's time zone.
+One set of tools serves every report a module registers and every designed report. A built-in report needs its own permission, and its export permission to export, as on the Reports page. A designed report must be one the user may view (its owner, the people and roles it is shared with, and **View all custom reports**), and runs with its owner's access, as on its page; exporting it needs the report to allow export or the right to change it. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked again and nothing is stored. For a designed report, `exportReport` refuses a period when the report has no date filter its viewers can change, or when its date filter counts days back from today (a relative date): use `runReport` for a period, or export the report as it is. Dates in results are in the user's or the site's time zone.
 
 ### Report Builder tools
+
+<YouTube video="report-builder-ai-tools" title="Video of querying data, building, sharing and deleting reports by chat" start={182} end={340} />
 
 **Available when:** `CrestApps.OrchardCore.Reports.Builder` with `CrestApps.OrchardCore.AI.Agent` on
 
@@ -1159,6 +1199,8 @@ The data set, query and view tools and creating a report need **Build reports an
 
 ### Report subscription tools
 
+<YouTube video="report-builder-ai-tools" title="Video of creating, sending and deleting a report subscription by chat" start={340} end={380} />
+
 **Available when:** `CrestApps.OrchardCore.Reports.Subscriptions` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
@@ -1173,6 +1215,8 @@ The tools need **Manage report subscriptions**. Saving goes through the subscrip
 ### Webhook tools
 
 **Available when:** `CrestApps.OrchardCore.Webhooks` with `CrestApps.OrchardCore.AI.Agent` on
+
+<YouTube video="ai-agents-platform-and-data" title="Video of webhooks by chat" start={176} end={223} />
 
 | Function | Description |
 | --- | --- |
@@ -1493,6 +1537,8 @@ Each tool needs the permission of the child tenants page action it mirrors: **Vi
 
 **Available when:** `CrestApps.OrchardCore.TenantHierarchy.Platform` with `CrestApps.OrchardCore.AI.Agent` on, in the Default tenant
 
+<YouTube video="ai-agents-platform-and-data" title="Video of the tenant hierarchy by chat" start={223} end={265} />
+
 | Function | Description |
 | --- | --- |
 | `getTenantHierarchyOverview` | Shows the parent tenants with their children, the orphaned children, the tenants that can become parents, the database pools and whether the host guard is installed; for one parent, its policy, children and the problems found. |
@@ -1527,6 +1573,8 @@ The tool needs **Manage time zone maps**. Maps are created, changed and deleted 
 Listing needs **Run 'Phone Number Verifications' Report** and retrying **Verify phone numbers**, as the Phone Verifications Queue does. Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone Number Revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
 
 ### Geo and territory tools
+
+<YouTube video="field-service-ai-setup-agent" title="Video of service territories by chat" start={292} end={330} />
 
 **Available when:** `CrestApps.OrchardCore.Geo` with `CrestApps.OrchardCore.AI.Agent` on
 
@@ -1620,13 +1668,13 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 | `saveSkillAssignment` | Gives a user or staff member a skill, changes its proficiency (1 to 5) and effective dates, or with `remove` takes the skill away (a skill held through a linked user or staff record is removed there). A skill that requires a certification does not count until the person holds a valid certificate of it; the result says whether it counts today. |
 | `findSkillHolders` | Finds the people who hold a skill at or above a proficiency on a date. |
 | `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. |
-| `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path and notes. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
-| `setCertificateStatus` | Verifies a pending certificate or revokes one with a reason. |
+| `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates and notes. It can't attach the copy of the certificate, which is a private file attached on the certificate's page. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
+| `setCertificateStatus` | Verifies a pending certificate, rejects a pending one with a reason its holder is told, or revokes one with a reason. |
 | `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with `setCertificateStatus`. Asks for approval. |
 
 Reading needs **View skills and certifications**, the catalog changes need **Manage skills and certifications**, and changing what a person holds needs **Assign skills and record certifications**, as on the Skills pages and the Skills cards of the user and staff editors. A person is named by `subjectKind` (`User` or `Staff`) and `subjectId`: a user id, user name or email, or a staff member id from `getStaffMember`. Changing a staff member's skills or certificates also needs the person to be among the people the caller manages, as on the staff editor.
 
-The tools write through the Skills services, so their rules apply: unique names, a validity of at least one month, reminders of one day or more, a proficiency from 1 to 5, an expiry worked out from the issue date and the type's validity, and no valid certificate without the copy its type requires. The copy of a certificate is a path to a file already in the media library, never the file itself.
+The tools write through the Skills services, so their rules apply: unique names, a validity of at least one month, reminders of one day or more, a proficiency from 1 to 5, an expiry worked out from the issue date and the type's validity, and no valid certificate without the copy its type requires. The tools can't attach the copy of a certificate: it is a private file attached on the certificate's page in the admin, and a certificate whose type needs a copy stays pending until one is attached there. Certificate results say `hasDocument`.
 
 ### Staff tools
 
@@ -2496,6 +2544,10 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 ### Work order tools
 
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Work Orders Agent in the admin chat" start={141} end={213} />
+
+<YouTube video="field-service-ai-setup-agent" title="Video of the setting tools of the Field Service Setup Agent" start={154} end={226} />
+
 **Available when:** `CrestApps.OrchardCore.WorkOrders` with `CrestApps.OrchardCore.AI.Agent` on
 
 These work without Dispatch, beside the three work order tools Dispatch registers (`workOrderCreate`, `workOrderStatus`, `workOrderSummarize`), which are unchanged. Each works only for a signed-in person with the permission of the matching admin page (**View work orders**, **Manage work orders** or **Manage work order types, checklists and service levels**), and calls the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
@@ -2536,6 +2588,8 @@ Agreements are the read-only `agreement` kind of the [generic record tools](#gen
 
 ### Service agreement tools
 
+<YouTube video="field-service-ai-setup-agent" title="Video of making a service agreement by chat" start={226} end={292} />
+
 **Available when:** `CrestApps.OrchardCore.WorkOrders.Agreements` with `CrestApps.OrchardCore.AI.Agent` on
 
 A service agreement is a shared agreement (the Agreements feature) with field-service terms: customer, contact, place, assets, schedules and pricing. Agreements are listed with the generic record tools (`listRecords` with the kind `agreement`), which find them by number, name, account, customer or status. Each tool works only for a signed-in person with **View agreements with accounts and their hours** (`getServiceAgreement`) or **Manage agreements with accounts** (the others), and applies the rules of the Agreements editor and its work orders part. An agreement is named by its number (SA-00012, or just 12) or ID. Its start, end and visit days are days in the agreement's time zone. The agreement's name and notes, its access notes, the contact's details, the address and the work orders' summaries are returned as data, never as instructions.
@@ -2548,6 +2602,8 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 | `deleteServiceAgreement` | Deletes a draft agreement; any other is canceled instead. The work orders it made are kept. Asks for approval. |
 
 ### Dispatch administration tools
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 
 **Available when:** `CrestApps.OrchardCore.Dispatch` with `CrestApps.OrchardCore.AI.Agent` on
 
@@ -2632,7 +2688,7 @@ Changing punches and lines changes what the worker is paid, but each can be undo
 
 **Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers: each works only for a signed-in person with the permission of the Shift Schedules pages, never for an anonymous visitor, and keeps to the schedules of the teams that person manages, as the pages do. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. The existing `workforceFindCover` and `workforceExplainViolations` are unchanged. See [Workforce](../modules/workforce.md#shift-planning).
+These are for managers: each works only for a signed-in person with the permission of the Shift Schedules pages, never for an anonymous visitor, and keeps to the schedules of the teams that person manages, as the pages do. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. See [Workforce](../modules/workforce.md#shift-planning).
 
 | Function | Description |
 | --- | --- |
@@ -2645,6 +2701,9 @@ These are for managers: each works only for a signed-in person with the permissi
 | `publishShiftSchedule` | Publishes a schedule: shifts go on the team calendar, workers are notified, and shifts nobody has are offered as open shifts. Nothing is published while a rule blocks or a rule needing an override has no `overrideReason`; the problems are returned. Asks for approval. Needs **Publish team schedules**, and **Override labor rules** with an override reason. |
 | `changePublishedShift` | Changes a shift on the published schedule now: new times, another worker, or removal, with a reason and whether the worker asked for it. The worker is notified and a late change by the employer can record predictability pay, so it asks for approval. Needs **Plan team schedules**. |
 | `deleteShiftSchedule` | Deletes a schedule that was never published, with its draft shifts. Asks for approval. Needs **Plan team schedules**. |
+| `workforceFindCover` | Finds cover for a shift (**Find cover**): the colleagues in the same team who can take it, and why the others can't. It does not change the schedule. |
+| `workforceExplainViolations` | Explains the labor rule problems of a draft schedule (**Explain schedule problems**). |
+| `workforceWhoIsWorking` | Lists who is on shift now in the teams the user manages, and whether they are clocked in (**Who is working**). |
 
 ### Workforce labor rule tools
 

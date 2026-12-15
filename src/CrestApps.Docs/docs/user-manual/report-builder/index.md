@@ -13,6 +13,10 @@ This video shows how to build a report, add totals, formulas, filters and charts
 
 <YouTube video="report-builder" title="Narrated video overview of the Report Builder" />
 
+An AI assistant with the report tools can build, share and schedule reports for you from the chat:
+
+<YouTube video="report-builder-ai-tools" title="Video of asking the AI assistant to run, query, build, share and schedule reports" />
+
 | | |
 | --- | --- |
 | **Menu** | **Reports** → **Report Builder**, and **Reports** → **Report Views** |
@@ -45,7 +49,7 @@ People who only run reports that were shared with them need no permission: they 
 
 ## Who can do what
 
-<YouTube video="report-builder-administration" title="Video of the five Report Builder permissions, and what a person sees before and after the build permission" start={14} end={102} />
+<YouTube video="report-builder-administration" title="Video of the five Report Builder permissions, and what a person sees before and after the build permission" start={69} end={159} />
 
 Your administrator gives these permissions to roles. Administrators have all of them.
 

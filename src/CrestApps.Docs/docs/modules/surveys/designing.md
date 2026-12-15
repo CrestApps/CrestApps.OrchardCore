@@ -9,6 +9,10 @@ user_manual:
 
 A survey's content is a `SurveyDefinition`. The draft (`Survey.Draft`) and every published version hold one. The designer only edits the draft; respondents see a definition only once it is published ([Versions](./versions.md)).
 
+<YouTube video="surveys-designer-pages-and-questions" title="Video overview of the designer: pages, adding questions, choices and rows, arranging and saving" />
+
+<YouTube video="surveys-settings-and-endings" title="Video overview of survey settings: title and introduction, presentation, navigation, the options of one page and endings" />
+
 ## Templates
 
 A new survey starts from a template. Templates are `SurveyTemplate` catalog records (name, title, description, kind, icon, position and a `SurveyDefinition`), managed under **Surveys** → **Templates** (permission `ManageSurveyTemplates`). A new survey copies the template's definition with new ids; **Save as a template** on a survey's row menu copies its draft into a new template.

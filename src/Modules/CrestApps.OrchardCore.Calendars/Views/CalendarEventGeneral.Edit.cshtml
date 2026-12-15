@@ -114,6 +114,18 @@
     </div>
 </div>
 
+@if (Model.ShowCapacityUnits)
+{
+    <div class="ocat-limited-wrapper" asp-validation-class-for="CapacityUnits">
+        <label asp-for="CapacityUnits" class="ocat-label">@T["Places it takes"]</label>
+        <div class="ocat-limited">
+            <input asp-for="CapacityUnits" type="number" min="1" class="form-control" />
+            <span asp-validation-for="CapacityUnits" class="text-danger"></span>
+            <span class="hint">@T["How many places it takes of a calendar that limits overlapping events, and of each room or piece of equipment it books, such as 3 desks of an office. Usually 1."]</span>
+        </div>
+    </div>
+}
+
 <div class="ocat-wrapper">
     <label asp-for="Visibility" class="ocat-label">@T["Visibility"]</label>
     <div class="ocat-end">

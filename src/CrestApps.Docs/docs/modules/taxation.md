@@ -160,7 +160,7 @@ The `TaxationPart` lets **any content type participate in taxation without modif
 
 | Property | Description |
 |----------|-------------|
-| `Taxable` | Whether the content item is taxable. |
+| `Taxable` | Whether the content item is taxed. Untick it and the item is sold with no tax, whatever its category: a product in a cart or offered as an order bump, and a subscription plan with its setup fee. |
 | `TaxCategoryCode` | The tax category (for example `Electronics`). |
 | `TaxClassificationCode` | The finer classification (for example `Television`). |
 | `ExternalTaxCode` | An optional external/provider tax code for mapping to third-party systems. |
@@ -632,6 +632,8 @@ A resident of a taxing city pays only its resident rate; anyone else who works i
 Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.NonresidentAlien`): for a form from 2020 or later, the rule's `NonresidentAlienAddition` parameter (`UnitedStatesIncomeTax.NonresidentAlienAddition`, 16,100 in the 2026 recipe, from Publication 15-T) is added to the year's wages before withholding.
 
 ## Tax forms
+
+<YouTube video="tax-forms" title="Video of tax forms" />
 
 **Tax Forms** (`CrestApps.OrchardCore.Taxation.TaxForms`) keeps tax forms as records (`TaxForm`, `ITaxFormManager`, in the `TaxForms` collection) that any module can prepare from its own records: their fields (the boxes and lines), a formula for each field, yearly values, checks and how a recipient's statement is printed. The page is **Commerce** → **Taxation** → **Tax Forms** (`ManageTaxForms`); how to build a form and every formula function are in the user manual's [Tax forms](../user-manual/finance/tax-forms.md).
 

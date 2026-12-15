@@ -10,6 +10,8 @@ The **Time Tracker** module (`CrestApps.OrchardCore.TimeTracker`, with `TimeTrac
 
 The admin screens are described in the User Manual: [Time Tracker](../user-manual/workforce/time-tracker.md).
 
+<YouTube video="time-tracker" title="Video overview of Time Tracker" />
+
 ## Features
 
 | Feature | Id | Depends on |
@@ -49,6 +51,8 @@ All live in the `TimeTracker` YesSql collection, each with its own index table.
 - `ITimeEntryObserver` hears about every change after it is saved; the Audit Trail is one.
 
 ### Billed time
+
+<YouTube video="invoicing-billing-time-expenses-and-usage" title="Video of billing tracked time on an invoice" start={190} end={227} />
 
 With [Invoicing Billing](invoicing#billing-work-and-costs), ended entries can be billed to a customer at an hourly rate. An entry billed on an invoice records it (`TimeEntry.BilledInvoiceId` and `BilledLineId`, set and cleared through `ITimeTrackerService.SetBilledAsync`), and can't be changed or removed until the invoice lets it go: the line taken off, the draft deleted or the invoice voided.
 

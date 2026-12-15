@@ -20,8 +20,6 @@ A **queue** is where waiting work lines up until an agent takes it: an inbound c
 
 <YouTube video="contact-center-routing-explained" title="Video overview of how a waiting call finds an agent: the routing chain, strategies, skills, priority, offers and overflow" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a queue group and a queue with routing, service level, hours and caller treatment settings" start={257} end={340} />
-
 ## Create a queue group (optional)
 
 <YouTube video="contact-center-queues" title="Video of creating a queue group and a queue" start={79} end={122} />
@@ -34,6 +32,12 @@ Queue groups only organize queues for administration and reports, for example *S
 :::note[AI answering]
 A queue holds callers and texts for people; it has no AI setting. To have an AI profile answer a number's calls or texts, set **Route to** to **AI voice agent** or **AI agent** on the number's [inbound entry point](entry-points-and-ivr.md). See [Let the AI answer incoming calls](automated-ai.md#let-the-ai-answer-incoming-calls) and [Let the AI answer incoming texts](automated-ai.md#let-the-ai-answer-incoming-texts).
 :::
+
+## Ask an assistant
+
+<YouTube video="ai-agents-contact-center" title="Video of creating a queue and adding it to an agent by chat" start={118} end={181} />
+
+The **Contact Center Setup Agent** makes queues, entry points and business hours and changes what an agent may work. Tick it on the profile; the role needs **Access AI agent - Contact Center Setup Agent**. Changing what an agent may work asks you to click **Allow** first.
 
 ## Clone a queue
 

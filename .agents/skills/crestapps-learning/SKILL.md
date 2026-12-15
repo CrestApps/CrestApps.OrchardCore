@@ -97,6 +97,7 @@ See `src/CrestApps.Docs/docs/modules/learning.md` for the full reference.
 - Who is in an audience comes from `IUserAudienceService` (Users). Add a kind of audience rule in the module that owns the data with `services.AddUserAudienceRuleSource<T>()`; never keep a private list of target groups.
 - Due dates are the last second of a day in the site's time zone, converted with `ILocalClock.ConvertToUtcAsync`; enrollments keep due dates to the second.
 - Hear required learning with `IRequiredLearningObserver` and completed paths with `ILearningPathObserver`; both run after the save, and the hourly upkeep runs each rule once a day and sends reminders.
+- To require that people hold a certification, use the `CertificationHeld` target (Skills on): it reads `ICertificationComplianceService.GetHoldingAsync` and is refreshed by an `ICertificationRecordObserver`. Who must hold a certification today, whatever their learning, is Skills' required certifications (`ICertificationComplianceService.CheckAsync`); gate features on that, never on a copy of the certificate checks.
 
 ## Education credits
 

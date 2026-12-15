@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
@@ -21,6 +22,10 @@ using OrchardCore.Modules.Manifest;
         ConsentConstants.Features.Consent,
         ResourcesConstants.Feature.Area,
         OrchardCoreFeatureIds.Email,
+
+        // The confirmation and welcome e-mails go through the durable outbox; only the E-mail Outbox feature
+        // registers it.
+        TemplatedEmailOutboxConstants.Feature,
     ]
 )]
 

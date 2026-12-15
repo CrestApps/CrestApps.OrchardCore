@@ -183,6 +183,8 @@ The colors also appear when the report is exported to Excel or PDF, and in repor
 
 ## Links
 
+<YouTube video="report-builder-links-sorting-and-run-on-request" title="Video of linking a column and writing an address" start={66} end={145} />
+
 A column can turn each of its values into a link, like a URL action in Tableau: a customer name that opens the customer, an email address that starts an email, or an order number that opens the order in another system. Click the column, or pick **Link…** in its menu, and set **Cells link to** under **Properties**:
 
 | Cells link to | Address |
@@ -192,7 +194,7 @@ A column can turn each of its values into a link, like a URL action in Tableau: 
 | **A call to the number in the cell** | `tel:{value}` |
 | **An address I write** | Any address you type, built from the row's values. |
 
-In the **Address**, `{value}` is the cell's value and `{id}` is the value of another column of the same row, where `id` is that column's identifier. Click a column's button under the address to add it. A column you hide from tables can still feed an address, so you can link a name to its record by its id, such as `/Admin/Contents/ContentItems/{orderId}/Edit` or `https://crm.example.com/accounts/{accountId}?tab=orders`. When a table lists only some columns, a column its links name still splits its rows, like a field on Tableau's **Detail** shelf, so each row keeps the value its link opens. A row that has no value for a column the address names shows plain text.
+In the **Address**, `{value}` is the cell's value and `{id}` is the value of another column of the same row, where `id` is that column's identifier. The buttons under **Address** are the way to add a column: click one to put that column in the address. A button is named by the column's identifier, such as `c3`, which the address then shows as `{c3}`. A column you hide from tables can still feed an address, so you can link a name to its record by its id, such as `/Admin/Contents/ContentItems/{orderId}/Edit` or `https://crm.example.com/accounts/{accountId}?tab=orders`. When a table lists only some columns, a column its links name still splits its rows, like a field on Tableau's **Detail** shelf, so each row keeps the value its link opens. A row that has no value for a column the address names shows plain text.
 
 Values placed in an address are encoded, so spaces and symbols are safe, except when the whole address is one placeholder, such as `{website}`. Only addresses on the site (starting with `/`) and `http`, `https`, `mailto` and `tel` addresses become links; any other address leaves the cell as plain text.
 
@@ -204,7 +206,7 @@ Links work in tables on screen. Exports write the link text.
 
 <YouTube video="report-builder-formulas" title="Video overview of Report Builder formulas" />
 
-<YouTube video="report-builder-formulas" title="Video of adding a calculated field" start={49} end={95} />
+<YouTube video="report-builder-formulas" title="Video of adding a calculated field" start={74} end={120} />
 
 A calculated field works out a new value with a formula, like a spreadsheet.
 
@@ -219,7 +221,7 @@ You don't have to type common formulas. The video below picks a quick formula fr
 
 - In the formula window, click **ƒ** next to a field to insert a formula that suits its type around it: **Sum**, **Average**, **Minimum**, **Maximum**, **Median**, **Count** and **Count (distinct)**, and functions such as **Round to 2 decimals**, **Upper case**, **Year**, **Start of the month** or **Days until today**. The choices depend on the type of the field, as they do for a column's aggregates. When the label is empty, it is filled for you, such as *Sum of Total*.
 - In the **Data** pane, right-click a field (or click its **More options** (⋮) button) and pick **New calculated field**, then a formula. The formula window opens with the formula and a label written. Pick **Custom formula…** to start from the field alone.
-- Type in **Search functions** to find a function in the list, which is grouped by category.
+- Type in **Search functions** to find a function in the list, which is grouped by category, and click a function to add it to the formula.
 
 You can always edit the formula, combine formulas, or write your own.
 
@@ -236,7 +238,7 @@ The new field appears under **Calculated fields**. Drag it onto **Columns**, **F
 
 ### Common formulas
 
-<YouTube video="report-builder-formulas" title="Video of a label, a fallback and a date formula" start={95} end={143} />
+<YouTube video="report-builder-formulas" title="Video of a label, a fallback and a date formula" start={120} end={190} />
 
 The examples use an *Order* content type with a *Total* field, and a *Customer* content type with *FirstName*, *LastName* and *Email* fields. Use your own fields.
 
@@ -259,7 +261,7 @@ The examples use an *Order* content type with a *Total* field, and a *Customer* 
 
 ### Formulas that work once per group
 
-<YouTube video="report-builder-formulas" title="Video of a formula that works once per group" start={143} end={180} />
+<YouTube video="report-builder-formulas" title="Video of a formula that works once per group" start={190} end={226} />
 
 A formula that uses an aggregate function (**SUM**, **AVG**, **MIN**, **MAX**, **COUNT**, **COUNTD**, **MEDIAN**) is worked out once per group, so it can divide one total by another. Inside such a formula, every field must be inside an aggregate function. **COUNT()** with nothing between the parentheses counts the rows of the group.
 

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Products.Core.Indexes;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
@@ -29,7 +30,7 @@ internal sealed class ListProductsTool : ProductsAIToolBase
     /// <summary>
     /// The name of the tool.
     /// </summary>
-    public const string TheName = "listProducts";
+    public const string TheName = ProductConstants.ListProductsToolName;
 
     // A sale is worked out per product, so the on-sale filter reads at most this many products.
     private const int MaxOnSaleScan = 500;

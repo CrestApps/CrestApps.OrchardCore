@@ -519,7 +519,7 @@ public sealed class EnrollmentsController : Controller
         => errorCode switch
         {
             EnrollmentErrors.CourseNotFound => S["The course does not exist or is not published."],
-            EnrollmentErrors.PrerequisitesNotMet => S["The learner has not completed the prerequisite courses. Tick \"Skip prerequisites\" to enroll anyway."],
+            EnrollmentErrors.PrerequisitesNotMet => S["The learner does not meet the course's prerequisites (courses, certifications or skills). Tick \"Skip prerequisites\" to enroll anyway."],
             EnrollmentErrors.InvalidTransition => S["The enrollment cannot make this change in its current state."],
             EnrollmentErrors.ReasonRequired => S["Give a reason for this change."],
             EnrollmentErrors.Busy => S["Someone else is changing this enrollment. Try again."],

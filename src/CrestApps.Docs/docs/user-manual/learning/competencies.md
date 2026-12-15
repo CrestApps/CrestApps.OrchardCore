@@ -21,6 +21,8 @@ A course or a learning path can grant competencies. When a learner completes it,
 
 ## Load your competency frameworks
 
+<YouTube video="skills-import" title="Video of importing a Moodle competency framework" start={180} end={224} />
+
 To bring frameworks over from Moodle:
 
 1. In Moodle, open **Site administration** → **Competencies** → **Export competency framework**, choose a framework and save the CSV file. Do this once for each framework.

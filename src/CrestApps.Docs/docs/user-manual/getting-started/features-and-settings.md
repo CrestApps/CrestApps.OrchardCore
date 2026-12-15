@@ -15,6 +15,8 @@ This page is for **administrators**. The product is made of **features**: parts 
 2. Type part of the feature's name in the search box, for example *Dialer*.
 3. Click **Enable** next to the feature.
 
+<YouTube video="telephony" title="Video of turning features on under Tools, Features, with the telephony features as the example" start={102} end={153} />
+
 Features it depends on are turned on with it. For example, turning on **SMS Messaging Channel** also turns on **Omnichannel Messaging Workspace**. Some features never appear in the list, because they are switched on automatically when another feature needs them.
 
 Turning a feature off also turns off the features that depend on it, and hides their screens. The records they created are kept, so turning it on again brings them back.

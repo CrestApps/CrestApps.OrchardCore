@@ -16,6 +16,8 @@ Many record pages, such as a work order or an order, have a **Notes** card: the 
 
 <AskYourAdmin />
 
+<YouTube video="timeline-notes-and-attachments" title="Video overview of the timeline: writing a note, attaching files, mentioning a colleague, redacting an entry, and the report data and deployment step" />
+
 ## Add a note
 
 1. Open the record and find the **Notes** card.
