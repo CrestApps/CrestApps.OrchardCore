@@ -157,7 +157,6 @@ namespace CrestApps.OrchardCore.Accounts.Models
     {
         public AccountMembersPart() { }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Accounts.Models.AccountMember> Members { get; set; }
-        public bool RequireTwoFactor { get; set; }
         public CrestApps.OrchardCore.Accounts.Models.AccountMember FindMember(string userId) { }
     }
     public sealed class AccountPart : OrchardCore.ContentManagement.ContentPart

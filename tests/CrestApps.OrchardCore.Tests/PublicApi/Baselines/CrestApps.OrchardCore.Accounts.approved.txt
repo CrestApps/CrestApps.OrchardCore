@@ -140,14 +140,6 @@ namespace CrestApps.OrchardCore.Accounts
         public MembersStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
-    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
-    [OrchardCore.Modules.RequireFeatures(new string[] {
-            "OrchardCore.Users.2FA"})]
-    public sealed class MembersTwoFactorStartup : OrchardCore.Modules.StartupBase
-    {
-        public MembersTwoFactorStartup() { }
-        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
-    }
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "CrestApps.OrchardCore.Recipes"})]
     public sealed class RecipesSchemaStartup : OrchardCore.Modules.StartupBase
@@ -307,16 +299,17 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
     public class AccountMemberRowViewModel
     {
         public AccountMemberRowViewModel() { }
-        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public string ContactContentItemId { get; set; }
+        public string ContactDisplayText { get; set; }
+        public string Email { get; set; }
         public CrestApps.OrchardCore.Accounts.Models.AccountMemberRole Role { get; set; }
-        public string User { get; set; }
+        public string UserId { get; set; }
+        public string UserName { get; set; }
     }
     public class AccountMembersPartViewModel
     {
         public AccountMembersPartViewModel() { }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Accounts.ViewModels.AccountMemberRowViewModel> Members { get; set; }
-        public bool RequireTwoFactor { get; set; }
     }
     public class AccountMembersViewModel
     {
@@ -361,6 +354,17 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
         public InviteToAccountTaskViewModel() { }
         public string AccountId { get; set; }
         public string Email { get; set; }
+        public CrestApps.OrchardCore.Accounts.Models.AccountMemberRole Role { get; set; }
+    }
+    public class UserAccountMembershipViewModel
+    {
+        public UserAccountMembershipViewModel() { }
+        public string AccountContentItemId { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string AccountDisplayText { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string ContactContentItemId { get; set; }
+        public bool Rendered { get; set; }
         public CrestApps.OrchardCore.Accounts.Models.AccountMemberRole Role { get; set; }
     }
 }

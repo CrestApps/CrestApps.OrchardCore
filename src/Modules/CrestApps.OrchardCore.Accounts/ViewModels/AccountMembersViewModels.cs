@@ -6,35 +6,44 @@ using OrchardCore.DisplayManagement;
 namespace CrestApps.OrchardCore.Accounts.ViewModels;
 
 /// <summary>
-/// The members on an account's editor.
+/// The members of an account, as its page and its editor list them.
 /// </summary>
 public class AccountMembersPartViewModel
 {
     public List<AccountMemberRowViewModel> Members { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets whether the account's members must sign in with two factors.
-    /// </summary>
-    public bool RequireTwoFactor { get; set; }
 }
 
 /// <summary>
-/// One member on an account's editor.
+/// One member of an account.
 /// </summary>
 public class AccountMemberRowViewModel
 {
     /// <summary>
-    /// Gets or sets the member's user name or email.
+    /// Gets or sets the member's user id.
     /// </summary>
-    public string User { get; set; }
+    public string UserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the member's user name, as it was when the member was saved.
+    /// </summary>
+    public string UserName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the member's email, as it was when the member was saved.
+    /// </summary>
+    public string Email { get; set; }
 
     public AccountMemberRole Role { get; set; }
 
     /// <summary>
     /// Gets or sets the account's contact the member is linked to, or none.
     /// </summary>
-    [BindNever]
     public string ContactContentItemId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the contact the member is linked to.
+    /// </summary>
+    public string ContactDisplayText { get; set; }
 }
 
 /// <summary>

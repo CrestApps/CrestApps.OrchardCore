@@ -11,7 +11,7 @@ A business you sell to is an [account](../accounts.md), the same account your sa
 | | |
 | --- | --- |
 | **Menu** | **Commerce** → **B2B Accounts**, **Commerce** → **Price Lists** |
-| **Permission** | Manage B2B accounts (the **Members** card also needs Manage the users who sign in for accounts) |
+| **Permission** | Manage B2B accounts (choosing who buys for an account needs Manage the users who sign in for accounts) |
 | **Feature** | Accounts B2B (it needs Accounts and Orders) |
 
 <AskYourAdmin />
@@ -24,8 +24,8 @@ A business you sell to is an [account](../accounts.md), the same account your sa
 
 1. Open the account, or create one, and click **Edit**.
 2. Under **Business buying**, switch on **This account buys as a business**. If you like, enter its **Tax or VAT number** (printed on its invoices) and a **Billing email** that gets its invoices too.
-3. Under **Members**, enter each person who buys for it by their **User name or email** (they need a user account first), and choose **Member** or **Admin**. An admin sees all of the account's orders and approves orders. See [the people who sign in for an account](../accounts.md#the-people-who-sign-in-for-an-account).
-4. Fill in **Payment terms** and the other sections below, and click **Publish**.
+3. Fill in **Payment terms** and the other sections below, and click **Publish**.
+4. Add the people who buy for it: on each person's user page, pick the account on the **Account Membership** card and choose **Member** or **Admin** (they need a user account first). An admin sees all of the account's orders and approves orders. See [the people who sign in for an account](../accounts.md#the-people-who-sign-in-for-an-account).
 5. Once the members are saved, give a buyer an **Order limit** under **Buyers** if their bigger orders need approval.
 
 **Commerce** → **B2B Accounts** lists the accounts that buy as a business. Its search box holds the term `b2b:true`; change it to `b2b:false` to list the accounts that do not, or add a name after it to find one account. A user is a member of one account, and buys for it. Switch **This account buys as a business** off to let its buyers buy for themselves again; its orders keep the account.
