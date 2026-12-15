@@ -1,7 +1,9 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Tickets.Core.Services;
@@ -30,6 +32,12 @@ internal static class IsolationProbes
         yield return new PortalTicketListProbe(organization: true);
         yield return new MyInvoicesProbe();
         yield return new AccountAgreementsTabProbe();
+
+        // PSA lane hardening-2 (G5): agreements and invoices of the accounts a member of staff looks after (plan 16.2).
+        yield return new AgreementsAdminListProbe();
+        yield return new InvoicesAdminListProbe();
+        yield return new InvoiceDetailProbe();
+        yield return new AccountInvoicesTabProbe();
         yield return new TicketAttainmentDataSetProbe();
         yield return new PortalSharedAccountTicketsProbe();
         yield return new ProjectListProbe();
@@ -194,7 +202,9 @@ internal static class IsolationProbes
     }
 
     /// <summary>
-    /// The Agreements tab of the user's account page: the tab's permission, then its SQL list of the account's agreements.
+    /// The Agreements tab of every account's page, as the tab's driver shows it: only on the page of an account whose
+    /// agreements the agreement access service lets the user see (plan 16.2), then its SQL list of the account's
+    /// agreements.
     /// </summary>
     internal sealed class AccountAgreementsTabProbe : IIsolationProbe
     {
@@ -202,14 +212,128 @@ internal static class IsolationProbes
 
         public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
         {
-            if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user.Principal, AgreementsPermissions.ViewAgreements))
+            var scope = await AgreementAccess(services).GetScopeAsync(user.Principal, TestContext.Current.CancellationToken);
+            var ids = new List<string>();
+
+            foreach (var accountId in new[] { IsolationWorld.AccountA, IsolationWorld.AccountB })
+            {
+                if (scope?.Includes(accountId) == true)
+                {
+                    ids.AddRange(await AccountAgreementQuery.ListIdsAsync(services.GetRequiredService<ISession>(), accountId, 25, TestContext.Current.CancellationToken));
+                }
+            }
+
+            return ids;
+        }
+    }
+
+    /// <summary>
+    /// The admin list of agreements (PSA lane hardening-2): the scope of the agreement access service, as the list's query
+    /// context, run by the agreement store.
+    /// </summary>
+    internal sealed class AgreementsAdminListProbe : IIsolationProbe
+    {
+        public string Name => "Agreements: admin list";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            if (await AgreementAccess(services).GetScopeAsync(user.Principal, TestContext.Current.CancellationToken) is not { } scope)
             {
                 return [];
             }
 
-            return await AccountAgreementQuery.ListIdsAsync(services.GetRequiredService<ISession>(), IsolationWorld.AccountOf(user.Side), 25, TestContext.Current.CancellationToken);
+            var page = await new AgreementStore(services.GetRequiredService<ISession>()).PageAsync(1, 100, new AgreementListQueryContext
+            {
+                AccountIds = scope.All ? null : scope.AccountIds,
+            });
+
+            return [.. page.Entries.Select(agreement => agreement.ItemId)];
         }
     }
+
+    /// <summary>
+    /// The admin list of invoices (PSA lane hardening-2): the scope of the invoice access service, as the bill-to parties
+    /// of the list's query, run by the invoice store.
+    /// </summary>
+    internal sealed class InvoicesAdminListProbe : IIsolationProbe
+    {
+        public string Name => "Invoicing: admin invoice list";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            if (await InvoiceAccess(services).GetScopeAsync(user.Principal, TestContext.Current.CancellationToken) is not { } scope)
+            {
+                return [];
+            }
+
+            var billTo = scope.BillToParties();
+            var store = new InvoiceStore(services.GetRequiredService<ISession>(), services.GetRequiredService<IClock>());
+            var page = await store.PageAsync(1, 100, new global::CrestApps.OrchardCore.Invoicing.Services.InvoiceQuery { BillTo = billTo ?? [], OnlyBillTo = billTo is not null }, TestContext.Current.CancellationToken);
+
+            return [.. page.Entries.Select(invoice => invoice.ItemId)];
+        }
+    }
+
+    /// <summary>
+    /// An admin invoice page opened by its id (PSA lane hardening-2): every invoice of both accounts, kept only when the
+    /// invoice access service's scope holds it, as the Detail, Document and PDF actions check.
+    /// </summary>
+    internal sealed class InvoiceDetailProbe : IIsolationProbe
+    {
+        public string Name => "Invoicing: admin invoice page by id";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            var scope = await InvoiceAccess(services).GetScopeAsync(user.Principal, TestContext.Current.CancellationToken);
+            var store = new InvoiceStore(services.GetRequiredService<ISession>(), services.GetRequiredService<IClock>());
+            var ids = new List<string>();
+
+            foreach (var id in new[] { "invoice-a1", "invoice-a2", "invoice-b1", "invoice-b2" })
+            {
+                if (scope.Includes(await store.FindByIdAsync(id, TestContext.Current.CancellationToken)))
+                {
+                    ids.Add(id);
+                }
+            }
+
+            return ids;
+        }
+    }
+
+    /// <summary>
+    /// The Invoices section of every account's page (PSA lane hardening-2), as its driver shows it: only on the page of
+    /// an account whose invoices the invoice access service lets the user see, then the account's invoices.
+    /// </summary>
+    internal sealed class AccountInvoicesTabProbe : IIsolationProbe
+    {
+        public string Name => "Invoicing: account invoices section";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            var scope = await InvoiceAccess(services).GetScopeAsync(user.Principal, TestContext.Current.CancellationToken);
+            var store = new InvoiceStore(services.GetRequiredService<ISession>(), services.GetRequiredService<IClock>());
+            var ids = new List<string>();
+
+            foreach (var accountId in new[] { IsolationWorld.AccountA, IsolationWorld.AccountB })
+            {
+                if (scope?.Includes(accountId) == true)
+                {
+                    var page = await store.PageAsync(1, 100, new global::CrestApps.OrchardCore.Invoicing.Services.InvoiceQuery { BillTo = [new PartyRef(PartyKinds.Account, accountId)], OnlyBillTo = true }, TestContext.Current.CancellationToken);
+
+                    ids.AddRange(page.Entries.Select(invoice => invoice.ItemId));
+                }
+            }
+
+            return ids;
+        }
+    }
+
+    // The production access services, with the accounts each member of staff looks after.
+    internal static AgreementAccessService AgreementAccess(IServiceProvider services)
+        => new(services.GetRequiredService<IAuthorizationService>(), [IsolationWorld.AccountScopes()]);
+
+    internal static InvoiceAccessService InvoiceAccess(IServiceProvider services)
+        => new(services.GetRequiredService<IAuthorizationService>(), [IsolationWorld.AccountScopes()]);
 
     /// <summary>
     /// The PSA portal's shared account requests (WP04-T07): a plain member of an account that shares its requests with

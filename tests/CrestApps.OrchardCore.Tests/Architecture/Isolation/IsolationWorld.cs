@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Invoicing;
+using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -22,6 +23,7 @@ using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using OrchardCore.ContentManagement;
 using YesSql;
 
@@ -55,8 +57,8 @@ internal sealed class IsolationWorld : IAsyncDisposable
         Harness = harness;
         Users =
         [
-            new("staff-a", SideA, IsolationUserKind.Staff, CalendarTestHarness.User("staff-a", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskA).Name, AgreementsPermissions.ViewAgreements.Name, ProjectsPermissions.ViewOwnProjects.Name, ResourcePlanningPermissions.ViewResourcePlans.Name)),
-            new("staff-b", SideB, IsolationUserKind.Staff, CalendarTestHarness.User("staff-b", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskB).Name, AgreementsPermissions.ViewAgreements.Name, ProjectsPermissions.ViewOwnProjects.Name, ResourcePlanningPermissions.ViewResourcePlans.Name)),
+            new("staff-a", SideA, IsolationUserKind.Staff, CalendarTestHarness.User("staff-a", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskA).Name, AgreementsPermissions.ViewAccountAgreements.Name, InvoicingPermissions.ViewAccountInvoices.Name, ProjectsPermissions.ViewOwnProjects.Name, ResourcePlanningPermissions.ViewResourcePlans.Name)),
+            new("staff-b", SideB, IsolationUserKind.Staff, CalendarTestHarness.User("staff-b", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskB).Name, AgreementsPermissions.ViewAccountAgreements.Name, InvoicingPermissions.ViewAccountInvoices.Name, ProjectsPermissions.ViewOwnProjects.Name, ResourcePlanningPermissions.ViewResourcePlans.Name)),
             new("portal-a", SideA, IsolationUserKind.Portal, CalendarTestHarness.User("portal-a")),
             new("portal-b", SideB, IsolationUserKind.Portal, CalendarTestHarness.User("portal-b")),
         ];
@@ -71,6 +73,25 @@ internal sealed class IsolationWorld : IAsyncDisposable
     /// Gets the users every probe runs as.
     /// </summary>
     public IReadOnlyList<IsolationUser> Users { get; }
+
+    /// <summary>
+    /// Gets the accounts a member of staff looks after (plan 16.2, "my accounts"): staff-a is account A's account manager
+    /// and staff-b is on account B's team, as the Account Team feature's index finds them. Portal users look after none.
+    /// </summary>
+    public static global::CrestApps.OrchardCore.Accounts.Services.IAccountScopeService AccountScopes()
+    {
+        var scopes = new Mock<global::CrestApps.OrchardCore.Accounts.Services.IAccountScopeService>();
+
+        scopes.Setup(value => value.GetAccountIdsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string userId, CancellationToken _) => (IReadOnlyCollection<string>)(userId switch
+            {
+                "staff-a" => [AccountA],
+                "staff-b" => [AccountB],
+                _ => Array.Empty<string>(),
+            }));
+
+        return scopes.Object;
+    }
 
     /// <summary>
     /// Gets the account a side's users belong to.
@@ -259,6 +280,10 @@ internal sealed class IsolationWorld : IAsyncDisposable
             CreatedUtc = CalendarTestHarness.Now,
             Currency = "USD",
             BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, AccountOf(side)) },
+
+            // A line and a tax, for the invoice lines and taxes data sets (PSA lane hardening-2).
+            Lines = [new DocumentLine { Id = $"{id}-line", Description = "Managed services", Quantity = 1, UnitPrice = 100m }],
+            Taxes = [new DocumentTax { Name = "Sales tax", Rate = 0.1m, TaxableAmount = 100m, TaxAmount = 10m }],
         };
     }
 

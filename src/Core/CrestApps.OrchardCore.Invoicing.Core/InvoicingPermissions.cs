@@ -120,6 +120,15 @@ public static class InvoicingPermissions
         [ManageInvoices, IssueInvoices, VoidInvoices, ManageCreditNotes, RecordInvoicePayments, ManageEstimates, ManageRecurringInvoices, ApproveInvoices, ApproveEstimateMargins]);
 
     /// <summary>
+    /// See the invoices billed to the accounts the user looks after: those whose account team names them as the account
+    /// manager or one of the team (plan 16.2, "my accounts"). <see cref="ViewInvoices"/> implies it for every invoice.
+    /// </summary>
+    public static readonly Permission ViewAccountInvoices = new(
+        "ViewAccountInvoices",
+        LocalizationSource.Create("View invoices of the accounts one looks after", typeof(InvoicingPermissions)),
+        [ViewInvoices]);
+
+    /// <summary>
     /// See the invoices billed to the signed-in user and to the parties they have billing access to.
     /// </summary>
     public static readonly Permission ViewOwnInvoices = new(
@@ -146,5 +155,6 @@ public static class InvoicingPermissions
         AdjustBillableRates,
         ManageInvoicingSettings,
         ViewOwnInvoices,
+        ViewAccountInvoices,
     ];
 }

@@ -7,6 +7,7 @@ WP16-T02. Module: `CrestApps.OrchardCore.Expenses` (expense reports, receipts, m
 | `v5.0.0-2.2.1` Input checked against business rules (policy, mileage rate in force, duplicates) | Proven | `CrestApps.OrchardCore.Tests.Expenses.ExpenseReportTests.Policy_RequiresJustification`, `CrestApps.OrchardCore.Tests.Expenses.ExpenseReportTests.Mileage_PricedFromRateInForce_AndDuplicateFlagged`, `CrestApps.OrchardCore.Tests.Expenses.ExpenseOutputTests.ForeignCurrency_OnExpenseDate` |
 | `v5.0.0-2.3.1` Steps in order (a policy exception adds an approval stage) | Proven | `CrestApps.OrchardCore.Tests.Expenses.ExpenseOutputTests.PolicyException_AddsApprovalStage`, `CrestApps.OrchardCore.Psa.PlaywrightTests.ExpensesW9Tests.SubmitFromMyExpenses_ApproveInApprovals_ReadyToReimburse` |
 | `v5.0.0-8.2.2` Data-level access (receipts) | Proven | `CrestApps.OrchardCore.Tests.Expenses.ExpenseReportTests.Receipt_AccessDeniedToOthers` |
+| `v5.0.0-8.2.2` Data-level access (data sets: own reports; everyone's only with View All Expenses) | Proven (gap G12) | `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.NoUser_SeesAnotherAccountsRecords` (probe "Expenses: expense reports data set"), `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.PermissionScopedDataSet_ShowsNothingWithoutItsPermission` (probe "Expenses: expenses data set") |
 | `v5.0.0-4.x`, `v5.0.0-5.x` Receipt upload | Platform (attachments) | [platform.md](platform.md#v5-file-handling-attachments) |
 | `v5.0.0-2.2.1` Receipts read by AI are checked | See [ai-suggestions.md](ai-suggestions.md) | `CrestApps.OrchardCore.Tests.AISuggestions.Evaluation.ReceiptExtractionEvaluationTests.Read_RefusesAnAnswerWithoutATotal_AndAnyBadCurrency` |
 
@@ -15,6 +16,5 @@ WP16-T02. Module: `CrestApps.OrchardCore.Expenses` (expense reports, receipts, m
 | Requirement | Plan |
 | --- | --- |
 | `v5.0.0-8.2.1` expense admin actions refuse users without the permission | Controller tests for submit, approve and reimburse |
-| `v5.0.0-8.2.2` expense lists and the expense data set (own, team, all) | Tests of the expense access service, and the isolation probe `ExpensesDataSetProbe` (gap G12) |
 | `v5.0.0-2.3.3` reimbursement posted once | Integration test that a reimbursement run twice pays each report once |
 | `v5.0.0-16.3.x` expense decisions and reimbursements not in the Audit Trail | Audit Trail event provider (gap G6) |

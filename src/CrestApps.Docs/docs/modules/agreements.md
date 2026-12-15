@@ -56,7 +56,8 @@ Tickets adds **Account Health** (see [Tickets](./tickets/data-sets-and-reports.m
 | Permission | Allows |
 | --- | --- |
 | `ManageAgreements` | Create, change, copy and delete agreements |
-| `ViewAgreements` | See agreements and their hours (implied by the one above) |
+| `ViewAgreements` | See the agreements of every account and their hours (implied by the one above) |
+| `ViewAccountAgreements` | See the agreements, and their hours, of the accounts whose account team names the user as owner or member: the list (read only), an account's Agreements tab and the register, amendments, balances and recurring lines data sets (implied by the one above). The accounts come from `IAccountScopeService` of the Account Team feature; `IAgreementAccessService` gives the scope |
 
 ## Recipe and deployment
 

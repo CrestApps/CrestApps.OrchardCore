@@ -364,6 +364,7 @@ Everything about tax is the [Taxation](taxation) module's, which the Invoicing f
 | Permission | Lets a user |
 | --- | --- |
 | **View invoices** | See every invoice and credit note. Implied by every permission below that changes them. |
+| **View invoices of the accounts one looks after** (`ViewAccountInvoices`) | See, on **Commerce** → **Invoices**, an account's page and the invoices, invoice lines and invoice taxes data sets, only the invoices billed to the accounts whose account team names the user as owner or member (`IAccountScopeService` of the Account Team feature; none without it). Implied by **View invoices**. `IInvoiceAccessService` gives the scope. |
 | **Create invoices and change drafts** | Create invoices and change and delete drafts. |
 | **Issue invoices** | Issue drafts (security critical). |
 | **Void and write off invoices** | Void, write off and reinstate (security critical). |

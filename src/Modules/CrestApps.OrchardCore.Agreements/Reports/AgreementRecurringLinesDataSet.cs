@@ -1,18 +1,21 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
+using YesSql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Agreements.Reports;
 
 /// <summary>
 /// One row per recurring line of each agreement, with its price and cost, for users who may see agreement money
-/// (<see cref="AgreementsPermissions.ViewAgreementFinancials"/>): recurring revenue by agreement, kind and type.
+/// (<see cref="AgreementsPermissions.ViewAgreementFinancials"/>) of the accounts they may see: recurring revenue by
+/// agreement, kind and type.
 /// </summary>
 public sealed class AgreementRecurringLinesDataSet : IndexedReportDataSet<Agreement, AgreementIndex, AgreementRecurringLineRow>, IAgreementsReportDataSet
 {
@@ -21,17 +24,22 @@ public sealed class AgreementRecurringLinesDataSet : IndexedReportDataSet<Agreem
     /// </summary>
     public const string DataSetName = "AgreementRecurringLines";
 
+    private readonly IAgreementAccessService _access;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementRecurringLinesDataSet"/> class.
     /// </summary>
-    public AgreementRecurringLinesDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<AgreementRecurringLinesDataSet> stringLocalizer)
+    public AgreementRecurringLinesDataSet(ISession session, IAuthorizationService authorizationService, IAgreementAccessService access, IStringLocalizer<AgreementRecurringLinesDataSet> stringLocalizer)
         : base(
             new DataSetDescriptor(DataSetName, stringLocalizer["Agreement recurring lines"], stringLocalizer["One row per recurring line of each agreement: its quantity, price and cost per period, and how often it is billed."]),
             session,
             authorizationService,
             AgreementsConstants.CollectionName,
-            AgreementsPermissions.ViewAgreementFinancials)
+            AgreementsPermissions.ViewAgreementFinancials,
+            AgreementsPermissions.ViewAccountAgreements)
     {
+        _access = access;
+
         var S = stringLocalizer;
         var agreement = S["Agreement"].Value;
         var line = S["Recurring line"].Value;
@@ -72,6 +80,10 @@ public sealed class AgreementRecurringLinesDataSet : IndexedReportDataSet<Agreem
         columns.Text("Status", nameof(AgreementIndex.Status));
         columns.Text("Kind", nameof(AgreementIndex.Kind));
     }
+
+    /// <inheritdoc/>
+    protected override Task<Func<IQueryIndex<AgreementIndex>, IQueryIndex<AgreementIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
+        => AgreementReportScope.RestrictAgreementsAsync(_access, context, cancellationToken);
 
     /// <inheritdoc/>
     protected override IEnumerable<AgreementRecurringLineRow> GetRows(Agreement document)

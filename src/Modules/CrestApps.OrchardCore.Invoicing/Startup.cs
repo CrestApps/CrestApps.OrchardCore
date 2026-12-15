@@ -76,6 +76,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CreditNoteIndexProvider>()
             .AddDataMigration<InvoicingMigrations>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
+            .AddScoped<IInvoiceAccessService, InvoiceAccessService>()
             .AddSiteDisplayDriver<InvoicingSettingsDisplayDriver>()
             .AddNavigationProvider<InvoicingSettingsAdminMenu>()
             .AddNavigationProvider<InvoicesAdminMenu>()

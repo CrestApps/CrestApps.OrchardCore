@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Architecture.Isolation;
 
@@ -85,6 +87,43 @@ public sealed class IsolationTests
         Assert.Equal(["agreement-a1"], portalAgreementsA);
         Assert.Equal(["project-b1", "project-b2"], portalProjectsB.Order(StringComparer.Ordinal));
     }
+
+    /// <summary>
+    /// A data set limited to the accounts its reader may see (PSA lane hardening-2) never groups in the database, whose
+    /// grouping statement reads the whole index: it leaves the grouping to the engine, which reads only the reader's rows.
+    /// </summary>
+    [Fact]
+    public async Task AccountScopedDataSet_DoesNotCountAnotherAccountsRecordsInTheDatabase()
+    {
+        // Arrange
+        await using var world = await IsolationWorld.CreateAsync();
+        var staffA = world.Users.Single(user => user.UserId == "staff-a").Principal;
+
+        // Act
+        var (agreements, invoices) = await world.Harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<global::YesSql.ISession>();
+            var authorization = services.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
+            var agreementSet = new global::CrestApps.OrchardCore.Agreements.Reports.AgreementRegisterDataSet(session, authorization, IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Agreements.Reports.AgreementRegisterDataSet>());
+            var invoiceSet = new global::CrestApps.OrchardCore.Invoicing.Reports.InvoicesReportDataSet(session, authorization, IsolationProbes.InvoiceAccess(services), RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Invoicing.Reports.InvoicesReportDataSet>());
+
+            return (
+                await ((global::OrchardCore.DataSources.IAggregateRecordDataSet)agreementSet).AggregateAsync(Count(agreementSet.Descriptor.Name, staffA), TestContext.Current.CancellationToken),
+                await ((global::OrchardCore.DataSources.IAggregateRecordDataSet)invoiceSet).AggregateAsync(Count(invoiceSet.Descriptor.Name, staffA), TestContext.Current.CancellationToken));
+        }, commit: false);
+
+        // Assert
+        Assert.Null(agreements);
+        Assert.Null(invoices);
+    }
+
+    private static global::OrchardCore.DataSources.DataAggregateQuery Count(string dataSet, System.Security.Claims.ClaimsPrincipal user)
+        => new()
+        {
+            DataSet = dataSet,
+            Measures = [new global::OrchardCore.DataSources.DataAggregateMeasure { Function = global::OrchardCore.DataSources.DataAggregate.Count }],
+            Context = new global::OrchardCore.DataSources.DataSourceContext { User = user },
+        };
 
     private static bool Holds(System.Security.Claims.ClaimsPrincipal user, global::OrchardCore.Security.Permissions.Permission permission)
         => user.HasClaim(global::OrchardCore.Security.Permissions.Permission.ClaimType, permission.Name)

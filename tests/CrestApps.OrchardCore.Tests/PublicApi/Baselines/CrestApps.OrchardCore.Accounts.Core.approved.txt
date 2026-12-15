@@ -78,6 +78,20 @@ namespace CrestApps.OrchardCore.Accounts.Indexes
         public AccountMemberIndexProvider() { }
         public override void Describe(YesSql.Indexes.DescribeContext<OrchardCore.ContentManagement.ContentItem> context) { }
     }
+    public sealed class AccountTeamIndex : YesSql.Indexes.MapIndex
+    {
+        public AccountTeamIndex() { }
+        public string AccountContentItemId { get; set; }
+        public bool Latest { get; set; }
+        public bool Owner { get; set; }
+        public bool Published { get; set; }
+        public string StaffMemberId { get; set; }
+    }
+    public sealed class AccountTeamIndexProvider : YesSql.Indexes.IndexProvider<OrchardCore.ContentManagement.ContentItem>
+    {
+        public AccountTeamIndexProvider() { }
+        public override void Describe(YesSql.Indexes.DescribeContext<OrchardCore.ContentManagement.ContentItem> context) { }
+    }
 }
 namespace CrestApps.OrchardCore.Accounts.Services
 {

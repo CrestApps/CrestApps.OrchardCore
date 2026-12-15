@@ -68,7 +68,7 @@ Invoicing catalogs (`InvoicingConstants.CollectionName`) with invoice, estimate 
 | BIL-I2 | Information disclosure | The public estimate shows costs | The public copy has no cost | `CrestApps.OrchardCore.Tests.Invoicing.EstimateSignatureTests.PublicPage_NoCost` |
 | BIL-I3 | Information disclosure | Cost rates reach users without View Cost Rates | The API leaves out cost; role templates give cost rates to finance roles only | `CrestApps.OrchardCore.Tests.Rates.RateResolverTests.Api_WithoutViewCostRates_OmitsCost`, `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.RoleTemplates_CostRatesOnlyForFinanceRoles` |
 | BIL-I4 | Information disclosure | A worker opens another person's receipt | Access denied to others | `CrestApps.OrchardCore.Tests.Expenses.ExpenseReportTests.Receipt_AccessDeniedToOthers` |
-| BIL-I5 | Information disclosure | A staff user with View Invoices lists invoices of accounts they do not handle | None: the admin lists are permission-only (plan 16.2 asks for an account-manager or finance scope) | **Open risk** (G5) |
+| BIL-I5 | Information disclosure | A staff user with View Invoices lists invoices of accounts they do not handle | `ViewAccountInvoices` limits staff to the invoices billed to the accounts whose account team names them; `ViewInvoices` (every account) is finance's. The admin list and pages and the data sets read through `IInvoiceAccessService` | **Mitigated** (G5): `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.NoUser_SeesAnotherAccountsRecords` |
 | BIL-I6 | Information disclosure | An OAuth refresh token or a webhook key leaks through logs or exports | Tokens are kept in Secrets and rotated | `CrestApps.OrchardCore.Tests.AccountingSync.AccountingProviderTests.QuickBooksOnline_CreatesAnInvoice_WithItsRequestId_AndKeepsTheRotatedRefreshToken`, `CrestApps.OrchardCore.Tests.AccountingSync.AccountingProviderTests.QuickBooksOnline_ARevokedRefreshToken_FailsUntilTheConnectionIsRenewed` |
 | BIL-D1 | Denial of service | The anonymous accounting webhook is flooded | Per-IP rate-limit group of 300 calls a minute; Accounting Sync depends on Rate Limits; 256 KB cap | `CrestApps.OrchardCore.Tests.Psa.PsaWebhookRateLimitTests.TheAccountingWebhookEndpoint_IsInItsRateLimitGroup_HeldPerAddress`, `CrestApps.OrchardCore.Tests.Psa.PsaWebhookRateLimitTests.TheFeaturesWithAWebhookEndpoint_TurnOnRateLimits` |
 | BIL-D2 | Denial of service | An old accounting webhook is replayed | The body hash dedupes an identical delivery; there is no freshness window | **Open risk** (G8) |
@@ -79,7 +79,7 @@ Invoicing catalogs (`InvoicingConstants.CollectionName`) with invoice, estimate 
 ## Gaps and follow-ups
 
 - **BIL-D1 (G1): fixed in WP16-T01.** The accounting webhook took anonymous calls with no limit; it is now in a per-IP rate-limit group and Accounting Sync depends on Rate Limits.
-- **BIL-I5 (G5):** an invoice scope service (account manager, account team, finance) for the admin lists and data sets, with a staff probe in the isolation harness.
+- **BIL-I5 (G5):** done in PSA lane hardening-2 for the admin invoice list and pages, the account Invoices section and the invoice data sets. Estimates, recurring plans, statements, credit notes, the API and the AI tools still need `ViewInvoices`; scoping them is a follow-up.
 - **BIL-D2 (G8):** a freshness window where the provider signs a timestamp.
 - **BIL-R3 (G6):** Audit Trail events for expense decisions, invoice issue, void and credit.
 - **G10:** a test of the Rates Audit Trail events.

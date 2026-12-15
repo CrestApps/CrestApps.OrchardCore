@@ -521,7 +521,7 @@
         {
           "Name": "Account Manager",
           "Description": "Looks after accounts: their records, tickets and rates.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling", "AccessAdminDashboard", "ViewAgreements", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
         },
         {
           "Name": "Sales",

@@ -1,12 +1,14 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
 using OrchardCore.Localization;
+using YesSql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Agreements.Reports;
@@ -70,17 +72,21 @@ public sealed class AgreementRegisterDataSet : IndexedReportDataSet<Agreement, A
     /// </summary>
     public const string AgreementIdField = "AgreementId";
 
+    private readonly IAgreementAccessService _access;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementRegisterDataSet"/> class.
     /// </summary>
-    public AgreementRegisterDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<AgreementRegisterDataSet> stringLocalizer)
+    public AgreementRegisterDataSet(ISession session, IAuthorizationService authorizationService, IAgreementAccessService access, IStringLocalizer<AgreementRegisterDataSet> stringLocalizer)
         : base(
             new DataSetDescriptor(DataSetName, stringLocalizer["Agreement register"], stringLocalizer["One row per agreement: its number, name, kind, type, account, dates and status."]),
             session,
             authorizationService,
             AgreementsConstants.CollectionName,
-            AgreementsPermissions.ViewAgreements)
+            AgreementsPermissions.ViewAccountAgreements)
     {
+        _access = access;
+
         var S = stringLocalizer;
         var group = S["Agreement"].Value;
         var dates = S["Dates"].Value;
@@ -120,6 +126,10 @@ public sealed class AgreementRegisterDataSet : IndexedReportDataSet<Agreement, A
         columns.Text(nameof(Agreement.Status), nameof(AgreementIndex.Status));
         columns.Text(nameof(Agreement.Kind), nameof(AgreementIndex.Kind));
     }
+
+    /// <inheritdoc/>
+    protected override Task<Func<IQueryIndex<AgreementIndex>, IQueryIndex<AgreementIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
+        => AgreementReportScope.RestrictAgreementsAsync(_access, context, cancellationToken);
 }
 
 /// <summary>

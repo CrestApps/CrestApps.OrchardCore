@@ -49,6 +49,9 @@ public sealed class Startup : StartupBase
         // Lets the features that extend agreements, such as Agreements Billing, hear about a saved agreement.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>());
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
+
+        // The accounts whose agreements a user may see: every account, or the ones they look after (plan 16.2).
+        services.TryAddScoped<IAgreementAccessService, AgreementAccessService>();
         services.AddIndexProvider<AgreementIndexProvider>();
         services.AddIndexProvider<AgreementTypeIndexProvider>();
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
@@ -135,6 +138,7 @@ internal sealed class AgreementsPermissionsProvider : IPermissionProvider
     [
         AgreementsPermissions.ManageAgreements,
         AgreementsPermissions.ViewAgreements,
+        AgreementsPermissions.ViewAccountAgreements,
         AgreementsPermissions.ManageAgreementTypes,
         AgreementsPermissions.RenewAgreements,
         AgreementsPermissions.ViewAgreementFinancials,

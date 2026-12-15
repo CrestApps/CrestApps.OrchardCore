@@ -45,11 +45,10 @@ Each checklist has its own *Unproven* section. The items that matter most across
 
 | Item | Requirement | Plan |
 | --- | --- | --- |
-| Agreement and invoice lists are scoped by permission only | `v5.0.0-8.2.2` | Account-scope services and probes (threat-model gap G5) |
 | Lifecycle and money events of several modules are not in the Audit Trail | `v5.0.0-16.3.x`, `v5.0.0-16.2.1` | An Audit Trail event provider per module (G6, G7) |
 | Security headers (CSP, frame-ancestors, nosniff, Referrer-Policy) and cookie flags are host configuration with no test | `v5.0.0-3.3.x`, `v5.0.0-3.4.x` | An integration test on the PSA tenant's responses; checked again by the penetration test |
 | Webhook freshness window | `v5.0.0-9.2.1` (signed message validity period) | Freshness check per provider (G8) |
 | Rate limit on the approval decision link and on AI suggestion requests | `v5.0.0-2.4.1` | Rate-limit groups (G9, G13) |
 | Inbound e-mail HTML shown to agents | `v5.0.0-1.3.1` | A test that a ticket entry from an HTML e-mail is sanitized on display |
-| Expense rules beyond receipts and policy | `v5.0.0-2.2.1`, `v5.0.0-8.2.2` | Expense access-service tests and an isolation probe (G12) |
+| Expense rules beyond receipts and policy | `v5.0.0-2.2.1` | Expense access-service tests (the isolation probes of G12 are in place) |
 | Password, MFA and lockout settings are Orchard Core's with no PSA test | `v5.0.0-6.2.x`, `v5.0.0-6.3.1` | Assert the PSA recipe's login settings; the penetration test checks them live |

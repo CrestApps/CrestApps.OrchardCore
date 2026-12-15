@@ -1,4 +1,5 @@
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
@@ -107,17 +108,22 @@ public sealed class InvoicesAdminController : Controller
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (await GetScopeAsync() is not { } scope)
         {
             return Forbid();
         }
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var billTo = scope.BillToParties();
         var result = await _invoiceManager.PageAsync(pager.Page, pager.PageSize, new InvoiceQuery
         {
             Search = options.Search,
             Status = options.Status,
             Settlement = options.Settlement,
+
+            // A member of staff who sees only the accounts they look after (plan 16.2) lists only their invoices.
+            BillTo = billTo ?? [],
+            OnlyBillTo = billTo is not null,
         });
 
         var routeData = new RouteData();
@@ -155,7 +161,7 @@ public sealed class InvoicesAdminController : Controller
     [Admin("invoices", "InvoicesIndex")]
     public async Task<IActionResult> IndexFilterPost(InvoicesAdminIndexOptions options, PagerParameters pagerParameters)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewAccountInvoices))
         {
             return Forbid();
         }
@@ -282,7 +288,7 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Detail(string itemId)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (await GetScopeAsync() is not { } scope)
         {
             return Forbid();
         }
@@ -292,6 +298,12 @@ public sealed class InvoicesAdminController : Controller
         if (invoice is null)
         {
             return NotFound();
+        }
+
+        // A member of staff who sees only the accounts they look after (plan 16.2) gets no other account's invoice.
+        if (!scope.Includes(invoice))
+        {
+            return Forbid();
         }
 
         // Catches up anything the ledger recorded while the invoice was busy, so the page shows what is paid and due now.
@@ -309,7 +321,7 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Document(string itemId, [FromServices] IInvoiceDocumentBuilder builder)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (await GetScopeAsync() is not { } scope)
         {
             return Forbid();
         }
@@ -319,6 +331,12 @@ public sealed class InvoicesAdminController : Controller
         if (invoice is null)
         {
             return NotFound();
+        }
+
+        // A member of staff who sees only the accounts they look after (plan 16.2) gets no other account's invoice.
+        if (!scope.Includes(invoice))
+        {
+            return Forbid();
         }
 
         return View(new InvoiceDocumentPageViewModel
@@ -335,7 +353,7 @@ public sealed class InvoicesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Pdf(string itemId, [FromServices] IInvoicePdfService pdfService)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (await GetScopeAsync() is not { } scope)
         {
             return Forbid();
         }
@@ -345,6 +363,12 @@ public sealed class InvoicesAdminController : Controller
         if (invoice is null)
         {
             return NotFound();
+        }
+
+        // A member of staff who sees only the accounts they look after (plan 16.2) gets no other account's invoice.
+        if (!scope.Includes(invoice))
+        {
+            return Forbid();
         }
 
         var pdf = await pdfService.GetAsync(invoice, HttpContext.RequestAborted);
@@ -728,6 +752,9 @@ public sealed class InvoicesAdminController : Controller
         => string.IsNullOrWhiteSpace(addresses)
             ? []
             : [.. addresses.Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    private Task<AccountScope> GetScopeAsync()
+        => HttpContext.RequestServices.GetRequiredService<IInvoiceAccessService>().GetScopeAsync(User, HttpContext.RequestAborted);
 
     private async Task<Invoice> FindAsync(string itemId)
         => string.IsNullOrEmpty(itemId) ? null : await _invoiceManager.FindByIdAsync(itemId);

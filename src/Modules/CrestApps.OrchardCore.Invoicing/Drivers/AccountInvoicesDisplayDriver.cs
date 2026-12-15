@@ -29,17 +29,20 @@ public sealed class AccountInvoicesDisplayDriver : ContentDisplayDriver
 
     private readonly IInvoiceManager _invoices;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IInvoiceAccessService _access;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILocalClock _localClock;
 
     public AccountInvoicesDisplayDriver(
         IInvoiceManager invoices,
         IAuthorizationService authorizationService,
+        IInvoiceAccessService access,
         IHttpContextAccessor httpContextAccessor,
         ILocalClock localClock)
     {
         _invoices = invoices;
         _authorizationService = authorizationService;
+        _access = access;
         _httpContextAccessor = httpContextAccessor;
         _localClock = localClock;
     }
@@ -51,8 +54,10 @@ public sealed class AccountInvoicesDisplayDriver : ContentDisplayDriver
     {
         var user = _httpContextAccessor.HttpContext?.User;
 
+        // The section shows only on the page of an account whose invoices the user may see (plan 16.2).
         if (context.DisplayType != OrchardCoreConstants.DisplayType.DetailAdmin ||
-            !await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ViewInvoices))
+            await _access.GetScopeAsync(user, _httpContextAccessor.HttpContext?.RequestAborted ?? default) is not { } scope ||
+            !scope.Includes(contentItem.ContentItemId))
         {
             return null;
         }
