@@ -681,7 +681,7 @@
 		return Math.min(high, Math.max(low, value));
 	}
 	function amplitudeToDb(amplitude) {
-		return typeof amplitude === "number" && amplitude > 0 ? 20 * Math.log10(amplitude) : -Infinity;
+		return typeof amplitude === "number" && amplitude > 0 ? 20 * Math.log10(amplitude) : -1e400;
 	}
 	function dbToGain(db) {
 		return Math.pow(10, db / 20);
@@ -5243,7 +5243,7 @@
 					samples: 0,
 					transmitCounter: 0,
 					mosSum: 0,
-					minMos: Infinity,
+					minMos: 1e400,
 					maxLoss: 0,
 					lastPacketsReceived: 0,
 					lastPacketsLost: 0,
@@ -5252,7 +5252,7 @@
 					lastAudioEnergy: 0,
 					lastMediaSource: null,
 					silentSamples: 0,
-					minMicLevel: Infinity,
+					minMicLevel: 1e400,
 					captureAlerted: false,
 					lastInbound: null,
 					maxJitterBufferMs: -1,
