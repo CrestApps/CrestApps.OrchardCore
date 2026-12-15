@@ -39,10 +39,10 @@ When a notice that asks you to decide comes by e-mail, it has an **Approve** and
 ## Set who may approve
 
 1. Open **Approvals** → **Policies** and choose **Add approval policy**. Choose what the policy approves, such as **Pay run**: the form then shows only the fields that type needs. To change a policy, choose **Edit**; what it approves can't change.
-2. Give it a **Title** and a **Technical name**. A feature that names its policy asks for it by name (Payroll asks for `PayRunApproval`).
+2. Give it a **Title**. The **Technical name** is filled from the title as you type (`Pay run approval` gives `PayRunApproval`); change it only when a feature asks for its policy by a particular name (Payroll asks for `PayRunApproval`). The policies list shows each policy by its title.
 3. If it is only for some requests, fill in the conditions its type offers, such as an **Amount** range and currency, or a **Scope** such as one employer for pay runs. Policies are tried by **Order**, lowest first; the first enabled one that matches a request is used. Clear **Choose this policy for requests that name none** to use it only when a feature names it.
-4. Under **Stage 1**, give the stage a title and choose **Who decides** first: anyone with a permission (pick it by its description, or search for it), anyone in a role, named users, the manager of the person the request is about, named staff members, or the members of a team (features can add more, such as a ticket's team). Choose **Add a rule** for more people, and set **Approvals needed**. **At least this many of them** asks for that many of the people one rule names, such as two members of the finance team.
-5. Choose **Add a stage** for a stage decided after the first, and fill it in the same way. **Remove stage** and the trash button take a stage or a rule away. A stage without rules isn't kept, and a policy has at most 10 stages of 10 rules.
+4. Under **Stage 1**, give the stage a title and choose **Who decides** first: anyone with a permission (pick it by its description, or search for it), anyone in a role, named users, the manager of the person the request is about, named staff members, or the members of a team (features can add more, such as a ticket's team). Choose **Add Rule** for more people, and set **Approvals needed**. **At least this many of them** asks for that many of the people one rule names, such as two members of the finance team.
+5. Choose **Add Stage** for a stage decided after the first, and fill it in the same way. **Remove Stage** and the trash button take a stage or a rule away. A stage without rules isn't kept, and a policy has at most 10 stages of 10 rules.
 6. Set **Due after (hours)** if requests should be decided within a time, and leave the built-in rules off unless you are a very small team where the same person must ask and approve, or decide more than one stage (**Let one person decide more than one stage**).
 7. Choose **Save**. A warning tells you when fewer people can decide a stage today than it needs.
 
@@ -61,7 +61,7 @@ From the first day, the delegate is asked to decide what the approver would be a
 
 ## Try a policy before you use it
 
-Open **Approvals** → **Policy Simulation**, choose the **Approval type**, and fill in what a request would have: the **Amount** and **Currency**, the **Scope**, the staff member it is about, or who asks. Choose **Run Simulation** to see which policy would be used and who each stage would ask today, delegates included. Nothing is asked, sent or stored.
+Open **Approvals** → **Policy Simulation**, choose the **Approval type**, and fill in what a request would have: the **Amount** and **Currency**, the **Scope**, the staff member it is about, or who asks. With Products managing currencies, **Currency** is a list of them. Choose **Run Simulation** to see which policy would be used and who each stage would ask today, delegates included. Nothing is asked, sent or stored.
 
 ## Settings
 

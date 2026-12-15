@@ -3,6 +3,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Approvals.ViewModels;
+using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +27,7 @@ public sealed class ApprovalSimulationController : Controller
     private readonly INamedCatalogManager<ApprovalPolicy> _policies;
     private readonly UserManager<IUser> _userManager;
     private readonly IStringLocalizerFactory _localizerFactory;
+    private readonly IProductCurrencyProvider _currencies;
 
     public ApprovalSimulationController(
         IAuthorizationService authorizationService,
@@ -33,8 +35,11 @@ public sealed class ApprovalSimulationController : Controller
         IApprovalTypeCatalog types,
         INamedCatalogManager<ApprovalPolicy> policies,
         UserManager<IUser> userManager,
-        IStringLocalizerFactory localizerFactory)
+        IStringLocalizerFactory localizerFactory,
+        IEnumerable<IProductCurrencyProvider> currencies)
     {
+        // Registered only when Products is on.
+        _currencies = currencies.LastOrDefault();
         _authorizationService = authorizationService;
         _simulator = simulator;
         _types = types;
@@ -67,6 +72,8 @@ public sealed class ApprovalSimulationController : Controller
         model.PolicyOptions = [.. (await _policies.GetAllAsync())
             .OrderBy(policy => policy.Title ?? policy.Name, StringComparer.OrdinalIgnoreCase)
             .Select(policy => new SelectListItem(policy.Title ?? policy.Name, policy.Name, string.Equals(policy.Name, model.Policy, StringComparison.OrdinalIgnoreCase)))];
+
+        model.Currencies = await _currencies.GetSelectListAsync(model.Currency, HttpContext.RequestAborted);
 
         if (!run)
         {

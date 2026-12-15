@@ -2,8 +2,10 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
+using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -19,15 +21,23 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
     private readonly IAgreementAmendmentService _amendments;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// The record kind of project tasks, whose milestones an agreement milestone can wait for.
+    /// </summary>
+    internal const string ProjectTaskKind = "ProjectTask";
 
     public AgreementLifecycleDisplayDriver(
         IAgreementAmendmentService amendments,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
+        IServiceProvider services,
         IStringLocalizer<AgreementLifecycleDisplayDriver> stringLocalizer)
     {
+        _services = services;
         _amendments = amendments;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
@@ -58,8 +68,9 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
                 DueDate = milestone.DueDate,
                 DueOn = milestone.DueOn,
                 Status = milestone.Status,
-            }), new MilestoneRowViewModel { IsNew = true }];
+            })];
             model.Amendments = context.IsNew ? [] : await _amendments.ListAsync(agreement.ItemId);
+            model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
         }).Location(l => l.Zone("Content", "5").Card(S["Lifecycle"], "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)

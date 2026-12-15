@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
@@ -53,6 +54,9 @@ public sealed class Startup : StartupBase
 
         // The accounts whose agreements a user may see: every account, or the ones they look after (plan 16.2).
         services.TryAddScoped<IAgreementAccessService, AgreementAccessService>();
+
+        // Agreements as a record kind, so any module picks one with the shared record picker.
+        services.AddRecordSource<AgreementRecordSource>();
         services.AddIndexProvider<AgreementIndexProvider>();
         services.AddIndexProvider<AgreementTypeIndexProvider>();
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
@@ -64,6 +68,7 @@ public sealed class Startup : StartupBase
         services.AddDeployment<AgreementAmendmentsDeploymentSource, AgreementAmendmentsDeploymentStep, AgreementAmendmentsDeploymentStepDisplayDriver>();
         services.AddDeploymentStepSchema<AgreementAmendmentsDeploymentStepSchema>();
         services.AddScoped<AgreementCoverageFilterNames>();
+        services.AddScoped<AgreementCoverageChoices>();
         services.AddDisplayDriver<Agreement, AgreementCoverageDisplayDriver>();
         services.AddDisplayDriver<Agreement, AgreementAdditionsDisplayDriver>();
         services.AddDisplayDriver<AgreementType, AgreementTypeDisplayDriver>();

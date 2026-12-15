@@ -65,6 +65,11 @@
                     <partial name="_DocumentLineRow" model="new DocumentLineRowViewModel { Line = Model.Lines[i], Index = i.ToString(CultureInfo.InvariantCulture), Position = i + 1, Editor = Model, TaxCategories = categories, CanPickProduct = canPick }" />
                 }
             </tbody>
+            <tbody>
+                <tr data-lines-empty hidden="@(Model.Lines.Count > 0)">
+                    <td colspan="10" class="text-body-secondary">@(Model.CanAddLines ? T["No lines yet. Add one with Add Line."] : T["No lines."])</td>
+                </tr>
+            </tbody>
             <tfoot>
                 <tr>
                     <th scope="row" colspan="8">@T["Subtotal"]</th>

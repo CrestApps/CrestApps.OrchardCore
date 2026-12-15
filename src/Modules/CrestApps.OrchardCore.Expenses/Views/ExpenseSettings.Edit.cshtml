@@ -3,7 +3,10 @@
 <div class="ocat-limited-wrapper">
     <label asp-for="DuplicateWindowDays" class="ocat-label">@T["Duplicate window"]</label>
     <div class="ocat-limited">
-        <input asp-for="DuplicateWindowDays" type="number" min="0" max="31" class="form-control" />
+        <div class="input-group">
+            <input asp-for="DuplicateWindowDays" type="number" min="0" max="31" class="form-control" />
+            <span class="input-group-text">@T["days"]</span>
+        </div>
         <span class="hint">@T["How many days apart two expenses of the same amount and merchant can be and still be flagged as a possible duplicate. 0 checks the same day only."]</span>
     </div>
 </div>

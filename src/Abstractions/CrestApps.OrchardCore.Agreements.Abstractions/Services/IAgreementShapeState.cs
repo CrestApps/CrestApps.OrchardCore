@@ -55,10 +55,51 @@ public interface IAgreementShapeReportObserver
     /// <summary>
     /// Called after a step's run with its report.
     /// </summary>
-    /// <param name="step">The step's name.</param>
-    /// <param name="verified">Whether the step verified its work.</param>
-    /// <param name="summary">A one-line summary of the report.</param>
+    /// <param name="result">What the step read, wrote and found different.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
-    Task ReportedAsync(string step, bool verified, string summary, CancellationToken cancellationToken = default);
+    Task ReportedAsync(AgreementShapeStepResult result, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// The outcome of a run of one of the agreements' migration steps.
+/// </summary>
+public sealed class AgreementShapeStepResult
+{
+    /// <summary>
+    /// Gets or sets the step's name.
+    /// </summary>
+    public string Step { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the step verified its work.
+    /// </summary>
+    public bool Verified { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many agreements the step read.
+    /// </summary>
+    public int Read { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many agreements the step wrote.
+    /// </summary>
+    public int Written { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many agreements (or checks of them) came out different from what they were before.
+    /// </summary>
+    public int Different { get; set; }
+
+    /// <summary>
+    /// Gets or sets a one-line technical summary of the report, for the log.
+    /// </summary>
+    public string Summary { get; set; }
+
+    /// <summary>
+    /// Gets whether an administrator should hear about the run: it changed agreements, or it found differences or
+    /// could not verify agreements it read. A run on a site without agreements to change never needs attention.
+    /// </summary>
+    public bool NeedsAttention
+        => Written > 0 || Different > 0 || (!Verified && Read > 0);
 }

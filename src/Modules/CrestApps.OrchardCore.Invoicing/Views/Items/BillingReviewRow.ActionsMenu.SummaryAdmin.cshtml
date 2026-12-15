@@ -9,11 +9,11 @@
 
 @if (state is BillableReviewState.Pending or BillableReviewState.Approved or BillableReviewState.Deferred)
 {
-    <button type="submit" class="dropdown-item" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.NonBillable, returnUrl })">@T["Mark Non-Billable"]</button>
+    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.NonBillable" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.NonBillable, returnUrl })">@T["Mark Non-Billable"]</button>
 }
 @if (state is BillableReviewState.Pending or BillableReviewState.Approved)
 {
-    <button type="submit" class="dropdown-item" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Defer, returnUrl })">@T["Defer"]</button>
+    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.Defer" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Defer, returnUrl })">@T["Defer"]</button>
 }
 @if (state is BillableReviewState.Approved or BillableReviewState.Deferred or BillableReviewState.NonBillable)
 {
@@ -21,7 +21,7 @@
 }
 @if (row.CanPost && state == BillableReviewState.Posted)
 {
-    <button type="submit" class="dropdown-item" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Reverse, returnUrl })">@T["Reverse"]</button>
+    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.Reverse" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.Reverse, returnUrl })">@T["Reverse"]</button>
 }
 @if (state == BillableReviewState.Posted && !string.IsNullOrEmpty(item.InvoiceId))
 {

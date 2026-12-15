@@ -34,13 +34,20 @@ public class RecurringPlanEditViewModel : InvoiceEditViewModel
     public List<RecurringUsageChargeEditViewModel> UsageCharges { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether the page showed the usage charges, so a post that removes them all clears them; a page
+    /// that did not show them (Invoicing Billing off) keeps them as they were.
+    /// </summary>
+    public bool UsageChargesShown { get; set; }
+
+    /// <summary>
     /// Gets or sets the meters a usage charge can bill, or <see langword="null"/> when Invoicing Billing is off.
     /// </summary>
     public List<SelectListItem> Meters { get; set; }
 }
 
 /// <summary>
-/// A usage charge in the plan's editor, with a few tier rows (empty ones are left out).
+/// A usage charge in the plan's editor, with its price tiers (a charge without a meter and a tier without a price are
+/// left out on save).
 /// </summary>
 public class RecurringUsageChargeEditViewModel
 {
@@ -64,6 +71,25 @@ public class UsageTierEditViewModel
 
     public decimal? UnitPrice { get; set; }
 }
+
+/// <summary>
+/// One usage charge row of the plan's editor, drawn for a saved charge and for the repeater's template.
+/// </summary>
+/// <param name="Key">The row's key in the posted list.</param>
+/// <param name="Number">The charge's number on the page, from 1; 0 for a new charge.</param>
+/// <param name="Charge">The charge.</param>
+/// <param name="Meters">The meters a charge can bill.</param>
+/// <param name="TierToken">The key a new tier row's template carries: the repeater's own for a saved charge, another for
+/// the template of a new charge, which the page turns into the repeater's once the charge is added.</param>
+public sealed record RecurringUsageChargeRow(string Key, int Number, RecurringUsageChargeEditViewModel Charge, IReadOnlyList<SelectListItem> Meters, string TierToken);
+
+/// <summary>
+/// One price tier row of a usage charge in the plan's editor.
+/// </summary>
+/// <param name="ChargeKey">The key of the charge it belongs to.</param>
+/// <param name="Key">The row's key in the charge's tiers.</param>
+/// <param name="Tier">The tier.</param>
+public sealed record RecurringUsageTierRow(string ChargeKey, string Key, UsageTierEditViewModel Tier);
 
 public class RecurringPlansAdminIndexOptions
 {

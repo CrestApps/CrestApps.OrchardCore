@@ -13,15 +13,12 @@
 
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">
-            <div class="row gx-2">
-                <div class="col">
+            <div class="row gx-2 gy-2">
+                <div class="col-12 col-lg">
                     <div class="input-group">
                         <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search by account"]" type="search" autofocus autocomplete="off" />
                         <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
-                </div>
-                <div class="col-auto">
-                    <input asp-for="Options.Reason" class="form-control" placeholder="@T["Reason for the chosen items"]" aria-label="@T["Reason for the chosen items"]" />
                 </div>
                 <div class="col-auto">
                     <a class="btn btn-secondary" role="button" asp-controller="BillingPostingRules" asp-action="Index">@T["Posting Rules"]</a>
@@ -58,6 +55,28 @@
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>
+
+    @* The reason the actions that take items off the bill, defer or reverse them ask for, from the bulk actions menu or a row. *@
+    <div class="modal fade" id="billing-review-reason" tabindex="-1" aria-labelledby="billing-review-reason-title" aria-hidden="true"
+         data-list-action-prompt="@BillableReviewActions.NonBillable @BillableReviewActions.Defer @BillableReviewActions.Reverse">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="billing-review-reason-title" data-list-action-prompt-title>@T["Reason"]</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
+                </div>
+                <div class="modal-body">
+                    <label asp-for="Options.Reason" class="form-label">@T["Reason"]</label>
+                    <input asp-for="Options.Reason" class="form-control" maxlength="1000" />
+                    <span class="hint">@T["Optional. Kept in each item's history."]</span>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+                    <button type="button" class="btn btn-primary" data-list-action-prompt-ok>@T["Continue"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </form>
 
 <style asp-name="bootstrap-select"></style>

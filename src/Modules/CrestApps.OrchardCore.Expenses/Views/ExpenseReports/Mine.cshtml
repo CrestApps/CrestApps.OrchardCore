@@ -18,7 +18,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <button type="submit" form="new-expense-report-form" class="btn btn-secondary create">@T["New Expense Report"]</button>
+                    <a asp-action="Create" class="btn btn-secondary create" role="button">@T["New Expense Report"]</a>
                 </div>
             </div>
         </div>
@@ -36,8 +36,6 @@
         </admin-list-grid>
     </admin-list>
 </form>
-
-<form asp-action="Create" method="post" id="new-expense-report-form" class="d-none"></form>
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="commerce-admin-list" at="Foot"></script>

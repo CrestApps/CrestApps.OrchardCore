@@ -71,7 +71,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
             Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", model =>
             {
                 model.RoundingMinutes = type.RoundingMinutes;
-                model.Rows = [.. (type.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow), new EntitlementRowViewModel()];
+                model.Rows = [.. (type.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
             }).Location(l => l.Zone("Content", "2").Card(S["Entitlements"], "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(AgreementType type, UpdateEditorContext context)

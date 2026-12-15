@@ -34,18 +34,21 @@ public sealed class AgreementWorkflowsTests
         await page.Locator("select[name$='.Kind']").First.SelectOptionAsync("RecurringService");
         await page.Locator("input[name$='.TermMonths']").First.FillAsync("12");
         await page.Locator("input[name$='.Currency']").First.FillAsync("USD");
-        await page.Locator("select[name$='Rows[0].Kind']").First.SelectOptionAsync("Hours");
-        await page.Locator("input[name$='Rows[0].Amount']").First.FillAsync("10");
+        await page.Locator("button:has-text('Add Entitlement')").First.ClickAsync();
+        await page.Locator("fieldset[data-repeater-row]:has-text('New Entitlement') select[name$='.Kind']").First.SelectOptionAsync("Hours");
+        await page.Locator("fieldset[data-repeater-row]:has-text('New Entitlement') input[name$='.Amount']").First.FillAsync("10");
         await page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync();
         await page.WaitForURLAsync(url => url.Contains("/agreements/types", StringComparison.OrdinalIgnoreCase) && !url.Contains("/create", StringComparison.OrdinalIgnoreCase));
         var typesList = await page.Locator("body").InnerTextAsync();
 
         // The agreement from the type.
-        await page.Locator("li, tr, .list-group-item", new PageLocatorOptions { HasTextString = typeName }).First.Locator("a:has-text('New Agreement')").ClickAsync();
+        await page.Locator("li, tr, .list-group-item", new PageLocatorOptions { HasTextString = typeName }).First.Locator("a:has-text('Add Agreement')").ClickAsync();
         await page.WaitForURLAsync(url => url.Contains("typeId=", StringComparison.OrdinalIgnoreCase));
         var form = await page.Locator("form").Last.InnerTextAsync();
-        await page.Locator("input[name$='Rows[0].AddCatchAll']").First.CheckAsync();
-        await page.Locator("input[name$='Rows[0].Description']").First.FillAsync("Workstations");
+        await page.Locator("button:has-text('Add Rule')").First.ClickAsync();
+        await page.Locator("fieldset[data-repeater-row]:has-text('New Rule') input[name$='.AddCatchAll']").First.CheckAsync();
+        await page.Locator("button:has-text('Add Recurring Line')").First.ClickAsync();
+        await page.Locator("fieldset[data-repeater-row]:has-text('New Recurring Line') input[name$='.Description']").First.FillAsync("Workstations");
         await page.Locator(".action-bar-bottom button[type='submit']").First.ClickAsync();
         await page.WaitForURLAsync(url => !url.Contains("/create", StringComparison.OrdinalIgnoreCase));
         await page.GotoAsync("Admin/agreements");

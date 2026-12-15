@@ -149,9 +149,19 @@ public sealed class AgreementEntitlementsStep : IResumableStep
                 string.Join(", ", report.Balances.Where(check => !check.Match).Select(check => $"{check.AgreementId} on {check.Date:yyyy-MM-dd}")));
         }
 
+        var result = new AgreementShapeStepResult
+        {
+            Step = StepName,
+            Verified = report.Verified,
+            Read = report.AgreementsRead,
+            Written = report.WrittenIds.Count,
+            Different = report.Mismatches,
+            Summary = summary,
+        };
+
         foreach (var observer in _observers)
         {
-            await observer.ReportedAsync(StepName, report.Verified, summary, cancellationToken);
+            await observer.ReportedAsync(result, cancellationToken);
         }
 
         return report;

@@ -37,7 +37,7 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         return Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", async model =>
         {
             model.RoundingMinutes = agreement.Hours?.RoundingMinutes ?? 0;
-            model.Rows = [.. (agreement.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow), new EntitlementRowViewModel()];
+            model.Rows = [.. (agreement.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
 
             if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
             {

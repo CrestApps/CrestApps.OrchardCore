@@ -18,7 +18,7 @@ public class AgreementLifecycleViewModel
     /// <summary>Gets or sets how many months a renewal runs.</summary>
     public int? RenewalTermMonths { get; set; }
 
-    /// <summary>Gets or sets the milestones, and an empty row to add one.</summary>
+    /// <summary>Gets or sets the milestones; the editor adds new ones from a template row.</summary>
     public List<MilestoneRowViewModel> Milestones { get; set; } = [];
 
     /// <summary>Gets or sets the agreement; empty for a new one.</summary>
@@ -48,6 +48,9 @@ public class AgreementLifecycleViewModel
     /// <summary>Gets or sets whether the user may renew it now.</summary>
     [BindNever]
     public bool CanRenew { get; set; }
+
+    [BindNever]
+    public bool CanPickProjectMilestones { get; set; }
 
     /// <summary>Gets or sets the amendments, the latest first.</summary>
     [BindNever]

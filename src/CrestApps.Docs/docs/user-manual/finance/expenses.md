@@ -17,10 +17,10 @@ An **expense report** gathers what you spent for work: taxis, hotels, meals, mil
 
 ## Claim your expenses
 
-1. Go to **My Work** → **Expenses** and click **New Expense Report**. The report opens as a draft.
-2. Under **Add Expense**, enter the **Day**, the **Category**, a description, the merchant, the amount and its currency. For mileage, enter the distance in **Distance or days**; for a per diem, the number of days. The amount is worked out for you.
+1. Go to **My Work** → **Expenses** and click **New Expense Report**. Give the report a **Title**, such as the trip or the month, and click **Create**. The report opens as a draft and takes its number; leaving the form without creating keeps nothing.
+2. Under **Add Expense**, enter the **Day**, the **Category**, a description, the merchant, the amount and its currency (chosen from a list when Products manages currencies). For mileage, enter the distance in **Distance or days**; for a per diem, the number of days. The amount is worked out for you.
 3. Choose **Paid by**: **Me (reimbursed)** when you paid and want it back, **Company card** when the company paid.
-4. To pass the expense on to a customer, tick **Bill to the customer** and choose the account, the agreement or the project.
+4. To pass the expense on to a customer, tick **Bill to the customer** and choose the **Project**, the **Agreement** or the **Customer** with its picker.
 5. Attach the **Receipt** (a photo or a PDF) and click **Save Expense**.
 6. When the report is complete, click **Submit for Approval**.
 
@@ -38,7 +38,7 @@ Without an approval policy for expense reports, approvers decide on the report's
 
 - **Billed to the customer.** Each approved expense marked **Bill to the customer** goes to **Commerce** → **Billing Review**, once, at cost plus the markup of the customer's agreement (set on the agreement's **Expenses** card) or else of the category. Expenses on a fixed-price agreement or project are not billed.
 - **Project costs.** Expenses on a project count in the project's actual costs.
-- **Paid back.** What you paid personally is offered to the next pay run as a reimbursement when the site runs payroll. Otherwise, finance goes to **Content** → **Expenses** → **Expense Reports**, clicks **Export Reimbursements** to download what to pay, pays it, then chooses the reports, enters a payment reference and clicks **Mark Reimbursed**.
+- **Paid back.** What you paid personally is offered to the next pay run as a reimbursement when the site runs payroll. Otherwise, finance goes to **Content** → **Expenses** → **Expense Reports**, clicks **Export Reimbursements** to download what to pay, pays it, then ticks the reports, chooses **Mark Reimbursed** from the list's **Actions** menu, enters the payment reference in the dialog and clicks **Mark Reimbursed**.
 
 ## Set the rules
 

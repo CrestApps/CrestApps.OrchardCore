@@ -18,7 +18,7 @@ duplicate, and kept with its receipt as an attachment of the report.
 - **Scope:** `IExpenseAccessService`: every report with `ViewAllExpenses`, one's own with `SubmitExpenses`; a report is
   changed only by its person while it is a draft or rejected. Receipts follow the same rule through an
   `IAttachmentAccessProvider` for the `ExpenseReport` owner kind.
-- **Lifecycle:** Draft, Submitted, Approved (some expenses can be rejected on the way), Rejected, Reimbursed. An expense
+- **Lifecycle:** a report is created, and numbered, when its **New Expense Report** form is saved. Draft, Submitted, Approved (some expenses can be rejected on the way), Rejected, Reimbursed. An expense
   outside policy is allowed only with a reason, and approving a report with one needs `ApproveExpensePolicyExceptions`.
 - **Extension points:** `IExpenseReportService`, `IExpensePolicyEvaluator`, `IExpenseObserver`.
 - **Integrations:** Attachments (receipts), Exchange Rates (conversion on the expense's day), Approvals (the

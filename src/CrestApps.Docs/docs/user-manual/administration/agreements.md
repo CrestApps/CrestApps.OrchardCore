@@ -59,11 +59,13 @@ The account's manager (the owner on its account team) gets a notification when a
 
 ## Agreement types
 
-An agreement type is a template, such as "Managed services, per device". Open **Content > Agreements > Types** and choose **Add Agreement Type**. Give it a name and a kind, how many months an agreement made from it runs, its currency, how time is rounded, and what it gives (its entitlements). To start an agreement from a type, choose **New Agreement** on the type's row. The new agreement copies the type; changing the type later doesn't change it.
+An agreement type is a template, such as "Managed services, per device". Open **Content > Agreements > Types** and choose **Add Agreement Type**. Give it a name and a kind, how many months an agreement made from it runs, its currency, how time is rounded, and what it gives (its entitlements). To start an agreement from a type, choose **Add Agreement** on the type's row. The new agreement copies the type; changing the type later doesn't change it.
 
 The kinds are recurring service, block of hours, retainer, per incident, time and materials, fixed price and umbrella. An umbrella agreement covers only work no other agreement of the account covers.
 
 ## What an agreement gives
+
+The **Entitlements**, **Coverage**, **Recurring Lines** and milestone cards each list what the agreement already has as one line, with an **Edit** button that opens its fields. To add one, choose the card's **Add Entitlement**, **Add Rule**, **Add Recurring Line** or **Add Milestone** button; a new one opens below with its fields, and you can add several before you save. The trash button on a line removes it when you save: time charged and usage counted under it stay on the agreement, and invoices already made keep it. A new line left empty is not kept. If the page comes back with an error, the line that has it stays open.
 
 The **Entitlements** card lists what the agreement gives:
 
@@ -80,19 +82,19 @@ An agreement made before entitlements keeps its **Covered Hours** card until you
 
 ## What an agreement covers
 
-The **Coverage** card lists rules. A rule covers (or leaves out) work that matches every list it fills in: desks, ticket types, categories, record kinds, work roles, time stages, sites, or work started inside or outside a business hours schedule. A rule with nothing filled in covers all work; tick **Add this rule even with nothing filled in** to add one.
+The **Coverage** card lists rules. A rule covers (or leaves out) work that matches every list it fills in: desks, ticket types, categories, record kinds, work roles, time stages, sites, or work started inside or outside a business hours schedule. Each list is chosen by name from what the site has (the sites are the account's locations), and a rule can name the **Rate card** its work is billed at; a list the site has nothing for isn't shown. A rule with nothing filled in covers all work; tick **Add this rule even with nothing filled in** to add one.
 
 When several agreements cover the same work, the one whose matching rule names the most kinds of criteria wins. Umbrella agreements always come last. Then the earliest start wins, then the account's default agreement (tick **The account's default agreement**), then the lowest number. Work a matching leave-out rule excludes goes to the next agreement, or to none, and is billed at standard rates.
 
-Agreements made before coverage rules keep covering tickets by their ticket terms until rules are written for them.
+Agreements made before coverage rules keep covering tickets by their ticket terms until rules are written for them. When a site update rewrites agreements this way, administrators get a notification only if agreements were changed or need a look; nothing is sent when there was nothing to do.
 
 ## Recurring lines
 
-People who may see agreement money see the **Recurring Lines** card: what is billed each month, quarter or year, its quantity (fixed, or the number of contacts of the account on the billing day), its unit price and cost, whether it is billed at the start or the end of the period, and whether a part period is billed whole or by its share of days.
+People who may see agreement money see the **Recurring Lines** card: what is billed each month, quarter or year (with Products on, choose the product with **Choose a Product**), its quantity (fixed, or the number of contacts of the account on the billing day), its unit price and cost, whether it is billed at the start or the end of the period, and whether a part period is billed whole or by its share of days.
 
 ## Life cycle and renewals
 
-The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for Signature**, **Mark as Signed**, **Suspend**, **Resume** and **Cancel Agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift; this one becomes Renewed. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day. Amendments made to the agreement are listed with their reason and changes.
+The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for Signature**, **Mark as Signed**, **Suspend**, **Resume** and **Cancel Agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift; this one becomes Renewed. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day, or, with Projects on, when the project milestone chosen under **Or when achieved** is done. Amendments made to the agreement are listed with their reason and changes.
 
 ## Agreements Billing
 

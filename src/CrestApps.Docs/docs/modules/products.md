@@ -124,6 +124,13 @@ These managed currencies are reused by:
 - `ProductPart.Currency`
 - `ProductPartSettings.DefaultCurrency`
 - `SubscriptionSettings.Currency`
+- the currency of an Inventory purchase requisition and purchase order, a project, a rate card and the Rate Preview
+
+Other modules build their currency dropdown with the `CurrencySelectListExtensions` helpers in `CrestApps.OrchardCore.Products.Core.Services`, so every dropdown reads the same:
+
+- `IProductCurrencyProvider.GetSelectListAsync(selected)` returns the options, written as `USD (US Dollar)`, with the stored code selected. It returns `null` when the provider is missing (Products is off) or no currency is managed, so the editor can fall back to a text box.
+- `IEnumerable<CurrencyDefinition>.ToSelectList(selected)` does the same from a list already read.
+- A stored code that is no longer managed stays as the first option, selected, so saving the form doesn't lose it.
 
 ### Recipes and deployment
 

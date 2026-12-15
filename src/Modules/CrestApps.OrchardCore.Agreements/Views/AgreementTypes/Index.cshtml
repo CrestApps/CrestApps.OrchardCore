@@ -26,7 +26,9 @@
     </div>
     <admin-list name="AgreementTypes" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> There are no agreement types at the moment."]">
+                empty-message="@(string.IsNullOrWhiteSpace(Model.Options?.Search)
+                    ? T["<strong>No agreement types yet.</strong> An agreement type is a template for agreements you make often, such as a monthly support plan. Select <strong>Add Agreement Type</strong> to create one."]
+                    : T["No agreement types match your search."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Agreement Type"]" />

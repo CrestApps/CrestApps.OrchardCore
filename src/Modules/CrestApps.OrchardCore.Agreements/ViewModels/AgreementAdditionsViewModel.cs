@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Agreements.ViewModels;
 public class AgreementAdditionsViewModel
 {
     /// <summary>
-    /// Gets or sets the lines, and an empty row to add one.
+    /// Gets or sets the lines; the editor adds new ones from a template row.
     /// </summary>
     public List<AdditionRowViewModel> Rows { get; set; } = [];
 
@@ -25,6 +25,12 @@ public class AgreementAdditionsViewModel
     /// </summary>
     [BindNever]
     public IReadOnlyList<SelectListItem> Sources { get; set; } = [];
+
+    [BindNever]
+    public string ProductSearchUrl { get; set; }
+
+    [BindNever]
+    public IReadOnlyDictionary<string, string> ProductNames { get; set; } = new Dictionary<string, string>();
 }
 
 /// <summary>

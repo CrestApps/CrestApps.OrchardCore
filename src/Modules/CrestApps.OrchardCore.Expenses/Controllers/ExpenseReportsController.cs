@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Expenses.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Records;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
+using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
@@ -44,9 +46,11 @@ public sealed class ExpenseReportsController : Controller
     private readonly IExpenseAccessService _access;
     private readonly IAttachmentService _attachments;
     private readonly IRecordDirectory _records;
+    private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ILocalClock _localClock;
+    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -61,9 +65,11 @@ public sealed class ExpenseReportsController : Controller
         IExpenseAccessService access,
         IAttachmentService attachments,
         IRecordDirectory records,
+        IContentManager contentManager,
         IAuthorizationService authorizationService,
         INotifier notifier,
         ILocalClock localClock,
+        IEnumerable<IProductCurrencyProvider> currencies,
         IHtmlLocalizer<ExpenseReportsController> htmlLocalizer,
         IStringLocalizer<ExpenseReportsController> stringLocalizer)
     {
@@ -73,12 +79,27 @@ public sealed class ExpenseReportsController : Controller
         _access = access;
         _attachments = attachments;
         _records = records;
+        _contentManager = contentManager;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _localClock = localClock;
+
+        // Registered only when Products is on.
+        _currencies = currencies.LastOrDefault();
         H = htmlLocalizer;
         S = stringLocalizer;
     }
+
+    /// <summary>
+    /// The bulk action that marks the chosen approved reports reimbursed.
+    /// </summary>
+    internal const string MarkReimbursedAction = "MarkReimbursed";
+
+    // The Accounts module's search endpoint, named here so Expenses keeps no reference to that module: without it the
+    // expense form leaves its customer picker out. The agreement picker needs the Agreements module's record source.
+    private const string AccountSearchRouteName = "CrestApps.Accounts.Search";
+    private const string AgreementKind = global::CrestApps.OrchardCore.Agreements.AgreementsConstants.RecordKind;
+    private const string AccountKind = "Account";
 
     private string UserId
         => User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -140,7 +161,7 @@ public sealed class ExpenseReportsController : Controller
 
         var ids = (itemIds ?? []).Where(id => !string.IsNullOrEmpty(id)).ToList();
 
-        if (ids.Count > 0)
+        if (ids.Count > 0 && string.Equals(options?.BulkAction, MarkReimbursedAction, StringComparison.Ordinal))
         {
             var marked = await _reports.MarkReimbursedAsync(ids, string.IsNullOrWhiteSpace(reference) ? S["Marked by {0}", User.Identity?.Name] : reference, HttpContext.RequestAborted);
 
@@ -180,27 +201,54 @@ public sealed class ExpenseReportsController : Controller
     }
 
     /// <summary>
-    /// Starts a new expense report for the signed-in person.
+    /// Shows the form that starts a new expense report for the signed-in person. Nothing is kept, and no number is
+    /// taken, until the form is saved.
     /// </summary>
-    [HttpPost]
     [Admin("my-work/expenses/create", "MyExpensesCreate")]
-    public async Task<IActionResult> Create(NewExpenseReportViewModel model)
+    public async Task<IActionResult> Create()
     {
         if (!await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.SubmitExpenses) || string.IsNullOrEmpty(UserId))
         {
             return Forbid();
         }
 
-        var result = await _reports.CreateAsync(UserId, User.Identity?.Name, model?.Title, HttpContext.RequestAborted);
+        var today = (await _localClock.GetLocalNowAsync()).DateTime;
+
+        return View(new NewExpenseReportViewModel { Title = S["Expenses for {0}", today.ToString("Y", CultureInfo.CurrentCulture)] });
+    }
+
+    /// <summary>
+    /// Starts a new expense report for the signed-in person.
+    /// </summary>
+    [HttpPost]
+    [ActionName(nameof(Create))]
+    [Admin("my-work/expenses/create", "MyExpensesCreate")]
+    public async Task<IActionResult> CreatePost(NewExpenseReportViewModel model)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.SubmitExpenses) || string.IsNullOrEmpty(UserId))
+        {
+            return Forbid();
+        }
+
+        model ??= new NewExpenseReportViewModel();
+
+        if (string.IsNullOrWhiteSpace(model.Title))
+        {
+            ModelState.AddModelError(nameof(model.Title), S["Give the report a title."]);
+
+            return View(model);
+        }
+
+        var result = await _reports.CreateAsync(UserId, User.Identity?.Name, model.Title, HttpContext.RequestAborted);
 
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors)
             {
-                await _notifier.ErrorAsync(H["{0}", error]);
+                ModelState.AddModelError(string.Empty, error);
             }
 
-            return RedirectToAction(nameof(Mine));
+            return View(model);
         }
 
         return RedirectToAction(nameof(Report), new { id = result.Report.ItemId });
@@ -533,6 +581,11 @@ public sealed class ExpenseReportsController : Controller
 
         var canApprove = !mine && await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpenses);
 
+        if (canApprove)
+        {
+            options.BulkActions = [new SelectListItem(S["Mark Reimbursed"], MarkReimbursedAction)];
+        }
+
         return View(mine ? nameof(Mine) : nameof(Index), new ExpenseReportListViewModel
         {
             Mine = mine,
@@ -566,6 +619,22 @@ public sealed class ExpenseReportsController : Controller
             .Distinct()
             .ToList();
         var summaries = refs.Count == 0 ? new Dictionary<RecordRef, RecordSummary>() : await _records.GetSummariesAsync(refs, HttpContext.RequestAborted);
+        var subjectTitles = summaries.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Title, StringComparer.Ordinal);
+
+        // Accounts are content items: their names come from the content manager when no record source names them.
+        var accountIds = report.Items.Select(item => item.AccountId)
+            .Append(newItem?.AccountId)
+            .Where(id => !string.IsNullOrEmpty(id) && !subjectTitles.ContainsKey(new RecordRef(AccountKind, id).ToString()))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        if (accountIds.Length > 0)
+        {
+            foreach (var account in await _contentManager.GetAsync(accountIds, VersionOptions.Latest))
+            {
+                subjectTitles[new RecordRef(AccountKind, account.ContentItemId).ToString()] = account.DisplayText;
+            }
+        }
 
         newItem ??= new ExpenseItemEditorViewModel
         {
@@ -595,7 +664,10 @@ public sealed class ExpenseReportsController : Controller
             Categories = [.. categories.Select(category => new SelectListItem(category.Name, category.ItemId, category.ItemId == newItem.CategoryId))],
             CategoryById = categoryById,
             ReceiptNames = receipts.ToDictionary(attachment => attachment.ItemId, attachment => attachment.FileName, StringComparer.Ordinal),
-            SubjectTitles = summaries.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Title, StringComparer.Ordinal),
+            SubjectTitles = subjectTitles,
+            AccountSearchUrl = Url.RouteUrl(AccountSearchRouteName),
+            CanPickAgreements = _records.GetSource(AgreementKind) is not null,
+            Currencies = await _currencies.GetSelectListAsync(newItem.Currency, HttpContext.RequestAborted),
         };
     }
 

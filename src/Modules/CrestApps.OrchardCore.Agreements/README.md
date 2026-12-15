@@ -9,15 +9,20 @@ what they bill each period, and how they renew.
 - **Entitlements**: hours, money, incidents or unlimited work per term, month, quarter or year, with rollover (carry,
   capped carry, carried-amount expiry), purchases and automatic top-ups. Balances are computed from the usage every
   `IAgreementUsageProvider` reports, in minutes, money or incidents. Agreements made before entitlements read their
-  hours as one Hours entitlement until a resumable step has written and verified it.
+  hours as one Hours entitlement until a resumable step has written and verified it; administrators are notified only
+  when such a step changed agreements or found differences.
 - **Coverage**: include and exclude rules (work roles, stages, subject filters registered with
   `AddCoverageSubjectFilter`, business-hours windows, sites, rate cards); `IAgreementCoverageService` picks the covering
-  agreement (most specific first, umbrellas last). Agreements are a Rates scope.
+  agreement (most specific first, umbrellas last). Agreements are a Rates scope. The editor picks each criterion by
+  name (`AgreementCoverageChoices`) and folds each rule, entitlement, recurring line and milestone behind its own Add
+  or Edit button.
 - **Recurring lines** with quantity sources (`AddAdditionQuantitySource`), pro-rata and advance or arrears billing.
 - **Life cycle**: draft, pending signature, active, suspended, expired, cancelled and renewed; renewals with uplift,
   amendments, top-ups, milestones; observers, workflow events and tasks.
 - **Agreements Billing** (feature `CrestApps.OrchardCore.Agreements.Billing`): one Invoicing recurring plan per agreement
   with recurring lines, and overage, milestones and top-ups as billable items, each once.
+- The `Agreement` record source, so other modules pick an agreement with the `RecordPicker` view component; it offers
+  only the agreements of the accounts the user may see.
 - Account health signals, a profitability read model, the **Agreements** Data Pipelines source (register, types,
   amendments, entitlement balances and recurring lines), and the `Agreements`,
   `AgreementTypes` and `AgreementAmendments` recipe and deployment steps.

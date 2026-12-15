@@ -1,4 +1,13 @@
 @model AgreementCoverageViewModel
+@using System.Globalization
+@{
+    var listName = Html.NameFor(model => model.Rows).ToString();
+
+    Task<Microsoft.AspNetCore.Html.IHtmlContent> RowAsync(string key, CoverageRuleRowViewModel row, int number)
+        => Html.PartialAsync("_AgreementCoverageRow", row, AgreementRepeaterRows.For(ViewData, Model, listName, key, row, number));
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <div class="form-check">
@@ -10,108 +19,28 @@
         {
             <p class="hint mt-2 mb-0">@T["Until rules are added here, the agreement covers work by the terms other modules keep on it, such as its ticket terms."]</p>
         }
-        <p class="hint mt-2 mb-0">@T["When several agreements cover the work, the one whose matching rule names the most kinds of criteria wins; umbrella agreements always come last. Work a matching exclude rule leaves out goes to the next agreement, or to none."]</p>
+        <p class="hint mt-2 mb-0">@T["When several agreements cover the work, the one whose matching rule names the most kinds of criteria wins; umbrella agreements always come last. Work a matching exclude rule leaves out goes to the next agreement, or to none. Time already charged to the agreement stays on it when a rule is removed."]</p>
     </div>
 </div>
-@foreach (var filter in Model.Filters.Where(filter => filter.Choices.Count > 0))
-{
-    <datalist id="coverage-choices-@filter.Kind">
-        @foreach (var choice in filter.Choices)
+<div data-repeater>
+    <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Rows.Count > 0)">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["No rules yet."]</p>
+        </div>
+    </div>
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Rows.Count; i++)
         {
-            <option value="@choice.Value">@choice.Text</option>
+            @await RowAsync(i.ToString(CultureInfo.InvariantCulture), Model.Rows[i], i + 1)
         }
-    </datalist>
-}
-@for (var i = 0; i < Model.Rows.Count; i++)
-{
-    var row = Model.Rows[i];
-    <fieldset class="border rounded p-3 mb-3">
-        <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["Add a Rule"] : T["Rule {0}", i + 1])</legend>
-        <input type="hidden" asp-for="Rows[i].IsNew" />
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Include" class="ocat-label">@T["The rule"]</label>
-            <div class="ocat-limited">
-                <select asp-for="Rows[i].Include" class="form-select">
-                    <option value="true">@T["Covers the work it matches"]</option>
-                    <option value="false">@T["Leaves out the work it matches"]</option>
-                </select>
-                <span class="hint">@T["A rule matches work when every list below that names values holds the work's value; empty lists match anything. Separate values with commas."]</span>
-            </div>
+    </div>
+    <template data-repeater-template>
+        @await RowAsync(AgreementRepeaterRows.TemplateKey, new CoverageRuleRowViewModel { IsNew = true }, 0)
+    </template>
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Rule"]</button>
         </div>
-        @foreach (var filter in Model.Filters)
-        {
-            var value = row.Subjects.TryGetValue(filter.Kind, out var found) ? found : null;
-            <div class="ocat-limited-wrapper">
-                <label for="@Html.IdFor(model => model.Rows[i].Subjects)_@filter.Kind" class="ocat-label">@filter.DisplayName</label>
-                <div class="ocat-limited">
-                    <input id="@Html.IdFor(model => model.Rows[i].Subjects)_@filter.Kind" name="@(Html.NameFor(model => model.Rows[i].Subjects))[@filter.Kind]" value="@value" class="form-control" list="@(filter.Choices.Count > 0 ? "coverage-choices-" + filter.Kind : null)" />
-                    @if (filter.Kind == CoverageSubjectKinds.RecordKind)
-                    {
-                        <span class="hint">@T["Limits the rule to work on records of these kinds, such as Ticket, WorkOrder or Project."]</span>
-                    }
-                </div>
-            </div>
-        }
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].WorkRoles" class="ocat-label">@T["Work role IDs"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].WorkRoles" class="form-control" />
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Stages" class="ocat-label">@T["Time stage IDs"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].Stages" class="form-control" />
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Sites" class="ocat-label">@T["Site IDs"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].Sites" class="form-control" />
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].ScheduleId" class="ocat-label">@T["Business hours schedule ID"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].ScheduleId" class="form-control" />
-                <span class="hint">@T["Limits the rule to work started inside or outside the schedule's open hours."]</span>
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].Inside" class="ocat-label">@T["Time window"]</label>
-            <div class="ocat-limited">
-                <select asp-for="Rows[i].Inside" class="form-select">
-                    <option value="true">@T["Inside the open hours"]</option>
-                    <option value="false">@T["Outside the open hours"]</option>
-                </select>
-            </div>
-        </div>
-        <div class="ocat-limited-wrapper">
-            <label asp-for="Rows[i].RateCardId" class="ocat-label">@T["Rate card ID"]</label>
-            <div class="ocat-limited">
-                <input asp-for="Rows[i].RateCardId" class="form-control" />
-                <span class="hint">@T["Prices the work this rule covers with this rate card."]</span>
-            </div>
-        </div>
-        <div class="ocat-wrapper">
-            <div class="ocat-end-offset">
-                @if (row.IsNew)
-                {
-                    <div class="form-check">
-                        <input asp-for="Rows[i].AddCatchAll" type="checkbox" class="form-check-input" />
-                        <label asp-for="Rows[i].AddCatchAll" class="form-check-label">@T["Add this rule even with nothing filled in"]</label>
-                        <span class="hint dashed">@T["A rule naming nothing covers (or leaves out) all work."]</span>
-                    </div>
-                }
-                else
-                {
-                    <div class="form-check">
-                        <input asp-for="Rows[i].Remove" type="checkbox" class="form-check-input" />
-                        <label asp-for="Rows[i].Remove" class="form-check-label">@T["Remove this rule"]</label>
-                        <span class="hint dashed">@T["Time already charged to the agreement stays on it."]</span>
-                    </div>
-                }
-            </div>
-        </div>
-    </fieldset>
-}
+    </div>
+</div>
+<partial name="_AgreementRepeaterScript" />

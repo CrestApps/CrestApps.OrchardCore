@@ -106,7 +106,7 @@ To come back for more work, enter what it is for under **Follow-up** and select 
 
 - **Bookings.** On a work order type, under **Bookings**, tick the appointment types whose bookings should make a work order of that type. Each confirmed booking then makes one for the customer who booked, with the technician arriving at the booked time; moving the booking moves the work order, and canceling it cancels the work order. The work order's summary is the appointment type's name, and the booking's note becomes its description. With Dispatch on, those appointment types offer only the times a technician who can do the job is on shift and free, and a time is gone once enough bookings fill it.
 - **Calls and messages.** In an Interaction Center subject flow, add the **Create Work Order** action to a disposition and choose the type. When an agent chooses that disposition, a work order is made for the contact, with the agent's notes, once per activity.
-- **Accounts.** An account's page lists its work orders, assets and service agreements on its **Service** tab, with **New Work Order**, **Add an asset** and **New Agreement** to start one for it.
+- **Accounts.** An account's page lists its work orders, assets and service agreements on its **Service** tab, with **New Work Order**, **Add an asset** and **Add Agreement** to start one for it.
 - **Contacts.** A contact's page lists their work orders. **New Work Order** starts one for them, with their name filled in.
 
 <YouTube video="field-service-work-orders-from-bookings-and-agreements" title="Video of work orders made from contacts, accounts and calls" start={129} end={187} />
@@ -117,7 +117,7 @@ A service agreement makes the work orders of a customer's recurring visits, such
 
 <YouTube video="field-service-work-orders-from-bookings-and-agreements" title="Video of a service agreement that makes a work order for each recurring visit" start={187} end={322} />
 
-1. Go to **Field Service** → **Service Agreements** (the **Agreements** list) and select **Add Agreement**, or select **New Agreement** on the account's page.
+1. Go to **Field Service** → **Service Agreements** (the **Agreements** list) and select **Add Agreement**, or select **Add Agreement** on the account's page.
 2. Enter a name, the account, the days it starts and ends, and the notice you want before the end. If the agreement also covers hours of work, set them under **Covered Hours**. **Status** is the second field of the first card, **General**: set it to **Active** for the agreement to make work orders, or to **Paused** to stop its visits for a while.
 3. Under **Visits**, add a row for each recurring visit: its name, the work order type, how often it repeats, how many days ahead its work order is made, and, when the visit is for only some of the assets covered, those assets. For anything else, choose **Custom rule** and enter an iCalendar rule, such as `FREQ=MONTHLY;BYDAY=2SU` for the second Sunday of each month.
 4. Under **Pricing**, choose whether the visits are included, so their work orders aren't invoiced, or invoiced at a price per visit.
