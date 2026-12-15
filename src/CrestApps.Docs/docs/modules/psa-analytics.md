@@ -49,7 +49,7 @@ Some inputs of plan section 19 have no data set yet, so the reports leave them o
 | **PSA KPIs** | `psa-kpis` | `ViewPsaAnalytics` |
 | **PSA Financial KPIs** | `psa-financial-kpis` | `ViewPsaFinancials` |
 
-Both run on a date range (the last 30 days by default; the dashboard tiles use this month) and show figures, the tables behind them and a trend chart from the snapshots. Each figure links to the list it comes from, so a tile on the [admin dashboard](./reports.md#dashboard-widgets) opens the tickets, time approvals, billing review, invoices or changes behind it. The [PSA recipe](./psa.md#role-dashboards) adds a **PSA KPIs** tile for the managers and a **Financial KPIs** tile for Finance and Executive.
+Both run on a date range (the last 30 days by default; the dashboard tiles use this month) and show figures, the tables behind them and a trend chart from the snapshots. Each figure links to the list it comes from, so a tile on the [admin dashboard](./reports.md#dashboard-widgets) opens the tickets, time approvals, billing review, invoices or changes behind it. The [PSA recipe](./psa.md#role-dashboards) adds a **PSA KPIs** tile for the managers and a **Financial KPIs** tile for Finance and Executive. A KPI with nothing to measure, such as first contact resolution when no ticket was solved, has no value: its figure says **No data** and leaves out the line under it, such as "90% within ..." or "0 of 0 solved tickets."; a table cell shows `-`. How service level attainment and DSO are worked out is the tooltip of the information icon beside their names.
 
 ## Snapshots
 

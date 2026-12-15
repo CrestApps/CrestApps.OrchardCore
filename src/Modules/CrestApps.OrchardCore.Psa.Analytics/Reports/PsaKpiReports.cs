@@ -59,14 +59,28 @@ internal abstract class PsaKpiReportBase
     protected string AdminUrl(string path)
         => $"~/{_adminPrefix}/{path}";
 
+    /// <summary>
+    /// What a table cell shows when its KPI has nothing to measure.
+    /// </summary>
+    protected const string NoValue = "-";
+
+    // The formatters give null when there is nothing to measure: a KPI card then shows "No data" and no line about its
+    // value, and a table cell shows NoValue.
     protected static string Percent(decimal? value)
-        => value is { } number ? number.ToString("0.0", CultureInfo.CurrentCulture) + "%" : "-";
+        => value is { } number ? number.ToString("0.0", CultureInfo.CurrentCulture) + "%" : null;
 
     protected static string Decimal(decimal? value)
-        => value is { } number ? number.ToString("0.##", CultureInfo.CurrentCulture) : "-";
+        => value is { } number ? number.ToString("0.##", CultureInfo.CurrentCulture) : null;
 
     protected static string Duration(long? seconds)
-        => seconds is { } value ? ReportFormat.Duration(value) : "-";
+        => seconds is { } value ? ReportFormat.Duration(value) : null;
+
+    /// <summary>
+    /// A KPI card. With nothing to measure its value is null, so it shows "No data", and the hint is left out, as a
+    /// line such as "90% within -." would only repeat that.
+    /// </summary>
+    protected static ReportMetric Metric(string label, string value, string hint = null)
+        => new(label, value, value is null ? null : hint);
 
     protected static string Hours(long minutes)
         => (minutes / 60m).ToString("0.#", CultureInfo.CurrentCulture);
@@ -130,22 +144,24 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
         var changes = calculator.ChangeSuccessRate(period);
 
         var tickets = AdminUrl("tickets");
+        var met = sla.Sum(row => row.Met);
+        var completed = sla.Sum(row => row.Completed);
         var document = new ReportDocument()
             .Add(ReportSection.ForMetrics(S["Service"].Value,
             [
-                new ReportMetric(S["Service level attainment"].Value, Percent(PsaKpiCalculator.Percent(sla.Sum(row => row.Met), sla.Sum(row => row.Completed))), S["Timers met over timers completed."].Value).WithUrl(tickets),
-                new ReportMetric(S["Median first response"].Value, Duration(times.FirstResponse.MedianSeconds), S["90% within {0}.", Duration(times.FirstResponse.P90Seconds)].Value).WithUrl(tickets),
-                new ReportMetric(S["Median resolution"].Value, Duration(times.Resolution.MedianSeconds), S["90% within {0}.", Duration(times.Resolution.P90Seconds)].Value).WithUrl(tickets),
-                new ReportMetric(S["First contact resolution"].Value, Percent(firstContact.Percent), S["{0} of {1} solved tickets.", firstContact.Numerator, firstContact.Denominator].Value).WithUrl(tickets),
-                new ReportMetric(S["CSAT"].Value, Decimal(csat.AverageRating), S["{0} of {1} surveys answered.", csat.Responses, csat.SurveysSent].Value).WithUrl(tickets),
-                new ReportMetric(S["Reopen rate"].Value, Percent(reopen.Percent)).WithUrl(tickets),
-                new ReportMetric(S["Open tickets"].Value, ReportFormat.Number(backlog.OpenTickets)).WithUrl(tickets),
+                Metric(S["Service level attainment"].Value, Percent(PsaKpiCalculator.Percent(met, completed)), S["{0} of {1} timers met.", met, completed].Value).WithDescription(S["Timers met over timers completed."].Value).WithUrl(tickets),
+                Metric(S["Median first response"].Value, Duration(times.FirstResponse.MedianSeconds), S["90% within {0}.", Duration(times.FirstResponse.P90Seconds)].Value).WithUrl(tickets),
+                Metric(S["Median resolution"].Value, Duration(times.Resolution.MedianSeconds), S["90% within {0}.", Duration(times.Resolution.P90Seconds)].Value).WithUrl(tickets),
+                Metric(S["First contact resolution"].Value, Percent(firstContact.Percent), S["{0} of {1} solved tickets.", firstContact.Numerator, firstContact.Denominator].Value).WithUrl(tickets),
+                Metric(S["CSAT"].Value, Decimal(csat.AverageRating), S["{0} of {1} surveys answered.", csat.Responses, csat.SurveysSent].Value).WithUrl(tickets),
+                Metric(S["Reopen rate"].Value, Percent(reopen.Percent)).WithUrl(tickets),
+                Metric(S["Open tickets"].Value, ReportFormat.Number(backlog.OpenTickets)).WithUrl(tickets),
             ]))
             .Add(ReportSection.ForMetrics(S["Delivery"].Value,
             [
-                new ReportMetric(S["Utilization"].Value, Percent(utilization.Total.Percent), S["{0} billable hours of {1} available.", Hours(utilization.Total.UtilizationMinutes), Hours(utilization.Total.CapacityMinutes)].Value).WithUrl(AdminUrl("time/approvals")),
-                new ReportMetric(S["Time approval compliance"].Value, Percent(compliance.Percent), S["{0} late, {1} missing.", compliance.Late, compliance.Missing].Value).WithUrl(AdminUrl("time/approvals")),
-                new ReportMetric(S["Change success rate"].Value, Percent(changes.Percent), S["{0} of {1} changes without a back-out.", changes.Numerator, changes.Denominator].Value).WithUrl(AdminUrl("tickets/changes")),
+                Metric(S["Utilization"].Value, Percent(utilization.Total.Percent), S["{0} billable hours of {1} available.", Hours(utilization.Total.UtilizationMinutes), Hours(utilization.Total.CapacityMinutes)].Value).WithUrl(AdminUrl("time/approvals")),
+                Metric(S["Time approval compliance"].Value, Percent(compliance.Percent), S["{0} late, {1} missing.", compliance.Late, compliance.Missing].Value).WithUrl(AdminUrl("time/approvals")),
+                Metric(S["Change success rate"].Value, Percent(changes.Percent), S["{0} of {1} changes without a back-out.", changes.Numerator, changes.Denominator].Value).WithUrl(AdminUrl("tickets/changes")),
             ]))
             .Add(ReportSection.ForTable(S["Service Levels"].Value,
             [
@@ -155,7 +171,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
                 new ReportColumn(S["Met"].Value, ReportColumnAlign.End),
                 new ReportColumn(S["Attainment"].Value, ReportColumnAlign.End),
             ],
-            sla.Select(row => new ReportRow([row.Metric, row.Priority, ReportFormat.Number(row.Completed), ReportFormat.Number(row.Met), Percent(row.Percent)]))))
+            sla.Select(row => new ReportRow([row.Metric, row.Priority, ReportFormat.Number(row.Completed), ReportFormat.Number(row.Met), Percent(row.Percent) ?? NoValue]))))
             .Add(ReportSection.ForTable(S["Utilization"].Value,
             [
                 new ReportColumn(S["Person"].Value),
@@ -163,7 +179,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
                 new ReportColumn(S["Available hours"].Value, ReportColumnAlign.End),
                 new ReportColumn(S["Utilization"].Value, ReportColumnAlign.End),
             ],
-            utilization.Staff.Select(row => new ReportRow([row.Staff, Hours(row.UtilizationMinutes), Hours(row.CapacityMinutes), Percent(row.Percent)]))))
+            utilization.Staff.Select(row => new ReportRow([row.Staff, Hours(row.UtilizationMinutes), Hours(row.CapacityMinutes), Percent(row.Percent) ?? NoValue]))))
             .Add(ReportSection.ForBars(S["Open Tickets by Age (days)"].Value,
                 backlog.Buckets.Select(bucket => new ReportBar(bucket.Bucket, ReportFormat.Number(bucket.Count), backlog.OpenTickets == 0 ? 0 : (double)bucket.Count / backlog.OpenTickets))));
 
@@ -211,7 +227,7 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
     {
         var (calculator, period, asOf) = await ComputeAsync(context, cancellationToken);
         var currency = Services.GetService<IExchangeRateService>() is { } rates ? await rates.GetBaseCurrencyAsync(cancellationToken) : null;
-        string Money(decimal? amount) => amount is { } value ? _money.Format(value, currency) : "-";
+        string Money(decimal? amount) => amount is { } value ? _money.Format(value, currency) : null;
 
         var realization = calculator.BillableRealization(period, asOf);
         var recurring = calculator.RecurringRevenue(period);
@@ -224,13 +240,13 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
         var document = new ReportDocument()
             .Add(ReportSection.ForMetrics(S["Financial"].Value,
             [
-                new ReportMetric(S["Realization"].Value, Percent(realization.Percent), S["{0} billed of {1} at standard rates.", Money(realization.BilledAmount), Money(realization.StandardValue)].Value).WithUrl(billingReview),
-                new ReportMetric(S["MRR"].Value, Money(recurring.MrrAtEnd), S["{0} new, {1} churned.", Money(recurring.NewMrr), Money(recurring.ChurnedMrr)].Value),
-                new ReportMetric(S["ARR"].Value, Money(recurring.Arr)),
-                new ReportMetric(S["Churn"].Value, Percent(recurring.ChurnPercent)),
-                new ReportMetric(S["Unbilled work"].Value, Money(wip.Total), S["{0} items not on an invoice.", wip.Items].Value).WithUrl(billingReview),
-                new ReportMetric(S["Receivables"].Value, Money(dso.Receivables)).WithUrl(invoices),
-                new ReportMetric(S["DSO"].Value, Decimal(dso.Dso), S["Days of sales still owed."].Value).WithUrl(invoices),
+                Metric(S["Realization"].Value, Percent(realization.Percent), S["{0} billed of {1} at standard rates.", Money(realization.BilledAmount), Money(realization.StandardValue)].Value).WithUrl(billingReview),
+                Metric(S["MRR"].Value, Money(recurring.MrrAtEnd), S["{0} new, {1} churned.", Money(recurring.NewMrr), Money(recurring.ChurnedMrr)].Value),
+                Metric(S["ARR"].Value, Money(recurring.Arr)),
+                Metric(S["Churn"].Value, Percent(recurring.ChurnPercent)),
+                Metric(S["Unbilled work"].Value, Money(wip.Total), S["{0} items not on an invoice.", wip.Items].Value).WithUrl(billingReview),
+                Metric(S["Receivables"].Value, Money(dso.Receivables)).WithUrl(invoices),
+                Metric(S["DSO"].Value, Decimal(dso.Dso)).WithDescription(S["Days of sales still owed."].Value).WithUrl(invoices),
             ]))
             .Add(ReportSection.ForTable(S["Agreement Profitability"].Value,
             [
@@ -248,11 +264,11 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
                 row.Agreement,
                 Money(row.Revenue),
                 Hours(row.MinutesWorked),
-                Money(row.EffectiveHourlyRate),
+                Money(row.EffectiveHourlyRate) ?? NoValue,
                 Money(row.LaborCost),
                 Money(row.Expenses + row.Parts),
                 Money(row.Profit),
-                Percent(row.MarginPercent),
+                Percent(row.MarginPercent) ?? NoValue,
             ]))))
             .Add(ReportSection.ForTable(S["Receivables Aging"].Value,
             [

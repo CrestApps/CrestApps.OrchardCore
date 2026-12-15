@@ -588,8 +588,8 @@
             "Title": "SLA Attainment"
           },
           "DashboardPart": {
-            "Position": 10,
-            "Width": 2,
+            "Position": 20,
+            "Width": 3,
             "Height": 1
           },
           "ReportWidgetPart": {
@@ -613,7 +613,7 @@
             "Title": "Ticket Backlog Trend"
           },
           "DashboardPart": {
-            "Position": 11,
+            "Position": 50,
             "Width": 2,
             "Height": 2
           },
@@ -638,9 +638,9 @@
             "Title": "Response Times"
           },
           "DashboardPart": {
-            "Position": 12,
-            "Width": 2,
-            "Height": 1
+            "Position": 60,
+            "Width": 3,
+            "Height": 2
           },
           "ReportWidgetPart": {
             "ReportName": "tickets-response-times",
@@ -662,7 +662,7 @@
             "Title": "Workload by Agent"
           },
           "DashboardPart": {
-            "Position": 13,
+            "Position": 70,
             "Width": 3,
             "Height": 2
           },
@@ -687,7 +687,7 @@
             "Title": "Account Health"
           },
           "DashboardPart": {
-            "Position": 20,
+            "Position": 80,
             "Width": 3,
             "Height": 2
           },
@@ -712,7 +712,7 @@
             "Title": "Entitlement Usage"
           },
           "DashboardPart": {
-            "Position": 21,
+            "Position": 90,
             "Width": 3,
             "Height": 2
           },
@@ -737,7 +737,7 @@
             "Title": "Receivables Aging"
           },
           "DashboardPart": {
-            "Position": 30,
+            "Position": 100,
             "Width": 3,
             "Height": 2
           },
@@ -763,8 +763,8 @@
             "Title": "Payments Collected"
           },
           "DashboardPart": {
-            "Position": 31,
-            "Width": 2,
+            "Position": 30,
+            "Width": 3,
             "Height": 1
           },
           "ReportWidgetPart": {
@@ -788,7 +788,7 @@
             "Title": "Hours by Category"
           },
           "DashboardPart": {
-            "Position": 40,
+            "Position": 110,
             "Width": 3,
             "Height": 2
           },
@@ -814,9 +814,9 @@
             "Title": "PSA KPIs"
           },
           "DashboardPart": {
-            "Position": 1,
+            "Position": 10,
             "Width": 6,
-            "Height": 2
+            "Height": 3
           },
           "ReportWidgetPart": {
             "ReportName": "psa-kpis",
@@ -842,9 +842,9 @@
             "Title": "Financial KPIs"
           },
           "DashboardPart": {
-            "Position": 2,
-            "Width": 6,
-            "Height": 1
+            "Position": 40,
+            "Width": 4,
+            "Height": 2
           },
           "ReportWidgetPart": {
             "ReportName": "psa-financial-kpis",

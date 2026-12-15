@@ -15,13 +15,21 @@
         @switch (block.Kind)
         {
             case ReportSectionKind.Metrics:
-                <div class="row row-cols-2 g-2">
+                @* As many figures side by side as the widget is wide, so a wide widget shows them in one row and a narrow
+                   one stacks them; the columns follow the widget, not the screen. *@
+                <div class="d-grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));">
                     @foreach (var metric in block.Metrics)
                     {
-                        <div class="col">
-                            <div class="border rounded p-2 h-100">
-                                <div class="text-muted small">@metric.Label</div>
-                                @if (string.IsNullOrEmpty(metric.Url))
+                        <div class="border rounded p-2">
+                            <div class="text-muted small">@metric.Label</div>
+                            @if (string.IsNullOrWhiteSpace(metric.Value))
+                            {
+                                @* A figure with nothing to measure says so, and leaves out the line about its value. *@
+                                <div class="fs-5 text-muted">@T["No data"]</div>
+                            }
+                            else
+                            {
+                                if (string.IsNullOrEmpty(metric.Url))
                                 {
                                     <div class="fs-5 fw-bold text-break">@metric.Value</div>
                                 }
@@ -29,11 +37,12 @@
                                 {
                                     <a class="d-block fs-5 fw-bold text-break text-reset" href="@Url.Content(metric.Url)">@metric.Value</a>
                                 }
-                                @if (!string.IsNullOrEmpty(metric.Hint))
+
+                                if (!string.IsNullOrEmpty(metric.Hint))
                                 {
                                     <div class="text-muted small">@metric.Hint</div>
                                 }
-                            </div>
+                            }
                         </div>
                     }
                 </div>
