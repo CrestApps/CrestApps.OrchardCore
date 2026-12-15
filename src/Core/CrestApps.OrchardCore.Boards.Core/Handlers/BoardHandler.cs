@@ -77,6 +77,16 @@ public sealed class BoardHandler : CatalogEntryHandlerBase<Board>
     }
 
     /// <inheritdoc/>
+    public override async Task DeletedAsync(DeletedContext<Board> context, CancellationToken cancellationToken = default)
+    {
+        // Resolved here, as an observer may reach the boards (and so this handler) itself.
+        foreach (var observer in _services.GetServices<IBoardObserver>())
+        {
+            await observer.BoardDeletedAsync(context.Model, cancellationToken);
+        }
+    }
+
+    /// <inheritdoc/>
     public override async Task ValidatingAsync(ValidatingContext<Board> context, CancellationToken cancellationToken = default)
     {
         var board = context.Model;
