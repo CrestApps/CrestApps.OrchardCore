@@ -7,6 +7,11 @@ public static class ProductConstants
     /// </summary>
     public const string ProductListingContentType = "ProductListing";
 
+    /// <summary>
+    /// The name of the AI tool that lists products, shared so other modules can hand it to their agents.
+    /// </summary>
+    public const string ListProductsToolName = "listProducts";
+
     public static class Feature
     {
         public const string ModuleId = "CrestApps.OrchardCore.Products";
