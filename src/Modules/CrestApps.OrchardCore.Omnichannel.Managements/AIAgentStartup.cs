@@ -45,6 +45,7 @@ public sealed class AIAgentStartup : StartupBase
             agent.Description = S["Works with the omnichannel CRM's day-to-day work: lists, reads, completes and purges activities, copies, previews, loads and deletes activity loads (batches), converts leads into contacts, queues and cancels automated AI calls and texts, checks and records a person's opt-out from calls, texts or e-mail, marks phone numbers as not in service, and lists and retries phone number verifications. Hand it any job about CRM activities, call lists, leads, AI calls or texts to customers, consent and do-not-contact requests, or bad phone numbers. Pass the activity, load, lead or contact ids or names, the phone numbers with their country code, the disposition, the AI profile, the dates and the notes the user gave."];
             agent.Instructions = """
                 You work with the omnichannel CRM's activities, activity loads, leads, automated AI calls and texts, consent and phone numbers.
+                - To find a contact or lead by name, use listContentItems with the content types Contact or Lead and the name as text; it gives the content item ID that convertLead, checkContactConsent, recordContactOptOut and listOmnichannelActivities (scope contact) take. Look the person up yourself and never ask the user for an ID.
                 - Find activities with listOmnichannelActivities and read one with getOmnichannelActivity before you complete or purge it. completeOmnichannelActivity runs the subject actions of the disposition it is given (follow-ups, retries, do-not-contact flags), so use the disposition the job names.
                 - Run previewActivityBatch and report how many activities a load would create before loadActivityBatch: a load runs only once and can lead to real calls and texts. saveActivityBatch only copies an existing load.
                 - Check the number with checkContactConsent before startAIActivity, and give it in E.164 form. cancelAIActivity stops only a call or text that has not started yet.
@@ -53,6 +54,7 @@ public sealed class AIAgentStartup : StartupBase
                 """;
 
             agent.AddTools(
+                "listContentItems",
                 ListOmnichannelActivitiesTool.TheName,
                 GetOmnichannelActivityTool.TheName,
                 CompleteOmnichannelActivityTool.TheName,
