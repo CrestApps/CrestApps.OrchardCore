@@ -28,6 +28,12 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, and two-factor sign-in for the holders of rate, cost, finance, security and cross-account permissions and for portal administrators.
 - the Orchard Core **Audit Trail** with the **Users Audit Trail**, keeping events 400 days, so sign-ins and changes can be reviewed for a year;
 - the [Access Review](./users.md#access-review) data source, readable by the PSA Administrator role, for reports of who has access to what.
+- the asset types **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**;
+- [Content Transfer](./content-transfer.md), for the [migration toolkit](./psa-migration.md).
+
+## The PSA with Demo Data recipe
+
+The **PSA with Demo Data** setup recipe (`PsaDemo`, `Recipes/psa-demo.recipe.json`) is for trials and demos. It runs the Psa recipe and the CRM starter recipe (`OmnichannelCrmStarter`, for the `Contact` type) with the `recipes` step, then adds sample records: two staff users without a password, **sam.taylor** (technician) and **priya.patel** (project manager), with the `Users` step; four accounts with six contacts (content step), three active agreements with entitlements (`Agreements`), six open tickets created through the ticket service (`NewTickets`), two projects with five tasks (`Projects`, `ProjectTasks`), five time entries of the technician over the last days (`TimeTracker`) and two draft invoices (`Invoices`). Dates are worked out when the recipe runs (`[js: ...]` expressions), so the sample time and projects are recent on any day. The sample records use made-up names; start a real site from the Psa recipe.
 
 ## Role templates
 
@@ -80,4 +86,4 @@ The recipe also gives Account Manager *View agreements* and gives Finance and Ex
 
 ## Get Started
 
-The **Get Started** page (`/Admin/psa/get-started`, not in the menu; linked from Settings > PSA) lists what to set up on a new site, each step linking to the page that does it and showing whether it is done: company profile, e-mail addresses, business hours, SLA policies, stages and rates, agreement types (with Agreements enabled), import accounts and contacts, and invite staff.
+The **Get Started** page (`/Admin/psa/get-started`, not in the menu; linked from Settings > PSA) lists what to set up on a new site, each step linking to the page that does it and showing whether it is done: company profile, e-mail addresses, business hours, SLA policies, stages and rates, agreement types (with Agreements enabled), import accounts and contacts, and invite staff. Below the checklist, the **Moving from Another System** card links the CSV templates of the [migration toolkit](./psa-migration.md).

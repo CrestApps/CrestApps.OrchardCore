@@ -14,6 +14,8 @@ Connect your **RMM tool** (the remote monitoring and management tool your techni
 | **Permission** | Manage integrations |
 | **Features** | RMM Integration and a provider, such as RMM Integration - NinjaOne |
 
+<AskYourAdmin />
+
 ## Connect the tool
 
 1. In your RMM tool, create an API client with client credentials and note its client id and secret.

@@ -134,6 +134,10 @@ The `Assets` recipe step creates or updates asset types (`Types`) and assets (`A
 
 The `SoftwareLicenses` recipe step creates or updates licenses (`Licenses`) by `ItemId`, with the editor's checks; import the assets they are installed on first. The **Software licenses** deployment step exports every license.
 
+## Bulk import
+
+With Content Transfer on, the **Assets** import target (`Assets.Asset`) loads assets from a CSV or Excel file, matched by an `ExternalKeys` entry with the source `Import`, so a corrected file updates the assets it already created. See the [PSA migration toolkit](./psa-migration.md) for its columns.
+
 ## Permissions
 
 <YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />

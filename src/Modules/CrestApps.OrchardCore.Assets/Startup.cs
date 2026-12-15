@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Assets.BackgroundTasks;
+using CrestApps.OrchardCore.Assets.ContentTransfer;
 using CrestApps.OrchardCore.Assets.Core.Indexes;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Drivers;
@@ -14,6 +15,7 @@ using CrestApps.OrchardCore.Assets.Relationships;
 using CrestApps.OrchardCore.Assets.Reports;
 using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Assets.Software;
+using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
@@ -344,5 +346,19 @@ public sealed class AccountOwnersStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IContentDisplayDriver, AccountAssetsDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Lets assets be imported from a file through ContentTransfer, such as the configuration items of the system a provider
+/// moves from.
+/// </summary>
+[RequireFeatures(ContentTransferConstants.Feature.ModuleId)]
+public sealed class ContentTransferStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddContentTransferImportTarget<AssetsImportTarget>();
     }
 }

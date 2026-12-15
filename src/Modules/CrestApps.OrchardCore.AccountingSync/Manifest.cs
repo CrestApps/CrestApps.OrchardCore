@@ -21,6 +21,8 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         InvoicingConstants.Features.Area,
+        // The settings page and the webhook keep the package's credentials in Secrets.
+        OrchardCoreFeatureIds.Secrets,
 
         // Payments come back through the provider webhook inbox, which stores each delivery before it is handled.
         WebhooksConstants.Feature.ProviderInbox,

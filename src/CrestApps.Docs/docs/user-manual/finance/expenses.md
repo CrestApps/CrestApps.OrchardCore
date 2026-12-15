@@ -13,6 +13,8 @@ An **expense report** gathers what you spent for work: taxis, hotels, meals, mil
 | **Menu** | **My Work** → **Expenses** for your own reports; **Content** → **Expenses** for approvers and finance |
 | **Permission** | Submit expenses for your own; Approve expenses, Approve expense policy exceptions and View all expenses to decide others' reports; Manage expense policies for the rules |
 
+<AskYourAdmin />
+
 ## Claim your expenses
 
 1. Go to **My Work** → **Expenses** and click **New Expense Report**. The report opens as a draft.

@@ -52,7 +52,7 @@ A provider implements `IRmmProvider` (`ListOrganizationsAsync`, `ListDevicesAsyn
 
 | Permission | Grants |
 | --- | --- |
-| `ManageIntegrations` | Manage integrations, their mappings and their logs: the RMM connections, mappings and alerts pages and the RMM data sets. Security critical. Defined in `CrestApps.OrchardCore.DataConnectors.IntegrationPermissions` for every integration. |
+| `ManageIntegrations` | Manage integrations, their mappings and their logs: the RMM connections, mappings and alerts pages and the RMM data sets. Security critical. Defined in `CrestApps.OrchardCore.DataConnectors.IntegrationPermissions` for every integration, and provided once by `IntegrationPermissionsProvider` (`services.AddIntegrationPermissions()` in DataConnectors.Core) however many integrations are on. |
 
 ## Testing
 

@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Agreements.Recipes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Reports;
@@ -208,4 +209,16 @@ public sealed class AccountingSyncStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
         => services.AddPrepaidRevenueSource<CrestApps.OrchardCore.Agreements.Billing.AgreementPrepaidRevenueSource>();
+}
+
+/// <summary>
+/// Lets agreements with their entitlements be imported from a file through ContentTransfer, such as the contracts of the
+/// system a provider moves from.
+/// </summary>
+[RequireFeatures(ContentTransferConstants.Feature.ModuleId)]
+public sealed class ContentTransferStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddContentTransferImportTarget<CrestApps.OrchardCore.Agreements.ContentTransfer.AgreementsImportTarget>();
 }

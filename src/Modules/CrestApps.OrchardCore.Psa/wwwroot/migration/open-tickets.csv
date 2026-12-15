@@ -1,0 +1,4 @@
+ExternalId,Subject,Description,Type,Desk,Priority,Account,RequesterName,RequesterEmail,Assignee
+4412,Printer on the second floor jams,The printer jams on every second page since Monday.,Incident,Service Desk,Normal,Contoso Ltd.,Ana Ruiz,ana.ruiz@contoso.example,
+4415,New starter needs a laptop,Please prepare a laptop and an account for a new starter on the first of next month.,ServiceRequest,Service Desk,Low,Fabrikam Inc.,Ben Okafor,ben.okafor@fabrikam.example,
+4419,Invoices folder is read-only,Nobody in finance can save to the invoices folder.,Incident,Service Desk,High,Northwind Traders,Chloe Martin,chloe.martin@northwind.example,

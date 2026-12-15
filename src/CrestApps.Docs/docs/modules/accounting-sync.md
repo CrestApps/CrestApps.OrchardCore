@@ -5,7 +5,7 @@ description: "The Accounting Sync module: issued invoices and credit notes sent 
 user_manual: user-manual/finance/accounting-sync
 ---
 
-The **Accounting Sync** feature (`CrestApps.OrchardCore.AccountingSync`) sends issued invoices and credit notes to one accounting package and records the payments made there on the invoices. The site is the system of record for billing; the package keeps the books. It depends on Invoicing and the Webhooks provider inbox.
+The **Accounting Sync** feature (`CrestApps.OrchardCore.AccountingSync`) sends issued invoices and credit notes to one accounting package and records the payments made there on the invoices. The site is the system of record for billing; the package keeps the books. It depends on Invoicing, the Webhooks provider inbox, Rate Limits and Orchard Core Secrets, which keeps the package's credentials.
 
 | Project | What it holds |
 | --- | --- |

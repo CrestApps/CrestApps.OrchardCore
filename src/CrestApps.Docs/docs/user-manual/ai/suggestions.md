@@ -13,6 +13,8 @@ An **AI suggestion** is a draft the AI model writes about the record you are loo
 | **Menu** | The **AI Suggestions** panel on a ticket, an expense report or an estimate; **Artificial Intelligence** → **Suggestions** for the list |
 | **Permission** | The permissions of the record itself (you can only ask about what you can see and change); View all AI suggestions to see everyone's |
 
+<AskYourAdmin />
+
 ## Ask for a suggestion
 
 1. Open the record: a ticket, an expense report or an estimate.

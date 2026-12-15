@@ -259,6 +259,49 @@ public sealed class TimeTrackerTests
     }
 
     [Fact]
+    public async Task TheRecipeStep_AddsAnEntryWhoseDatesArePlainStrings()
+    {
+        // Arrange: a date a recipe works out ([js: ...]) reaches the step as a string value, not as a JSON element.
+        await using var kit = await Kit.CreateAsync();
+        await kit.StageAsync("Work");
+
+        var step = new System.Text.Json.Nodes.JsonObject
+        {
+            ["name"] = TimeTrackerConstants.RecipeStepName,
+            ["Entries"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject
+            {
+                ["userName"] = "ana",
+                ["stage"] = "Work",
+                ["startUtc"] = System.Text.Json.Nodes.JsonValue.Create("2026-11-02T14:00:00Z"),
+                ["endUtc"] = System.Text.Json.Nodes.JsonValue.Create("2026-11-02T15:30:00Z"),
+            }),
+        };
+        var errors = new List<string>();
+
+        // Act
+        await kit.Harness.RunAsync(async services =>
+        {
+            var user = Mock.Of<global::OrchardCore.Users.IUser>();
+            var users = new Mock<Microsoft.AspNetCore.Identity.UserManager<global::OrchardCore.Users.IUser>>(Mock.Of<Microsoft.AspNetCore.Identity.IUserStore<global::OrchardCore.Users.IUser>>(), null, null, null, null, null, null, null, null);
+
+            users.Setup(manager => manager.FindByNameAsync("ana")).ReturnsAsync(user);
+            users.Setup(manager => manager.GetUserIdAsync(user)).ReturnsAsync("ana");
+
+            var recipe = ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.TimeTracker.Recipes.TimeTrackerRecipeStep>(services, users.Object);
+            var context = new global::OrchardCore.Recipes.Models.RecipeExecutionContext { Name = TimeTrackerConstants.RecipeStepName, Step = step };
+
+            await recipe.ExecuteAsync(context);
+            errors.AddRange(context.Errors);
+        });
+
+        // Assert
+        var entries = await kit.Harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { UserIds = ["ana"] }), commit: false);
+
+        Assert.Empty(errors);
+        Assert.Equal((_nine, _nine.AddHours(1.5)), (Assert.Single(entries).StartUtc, entries[0].EndUtc.Value));
+    }
+
+    [Fact]
     public async Task Sync_ReplacesOnlyItsOwnEntries_KeepsTheUnchangedOnes_AndWorksAroundOtherTime()
     {
         // Arrange (a manager recorded lunch from 12:00 to 12:30; the clock says work from 9:00 to 13:00)

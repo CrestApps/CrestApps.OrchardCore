@@ -20,6 +20,10 @@ The **PSA** setup recipe starts a site for a managed service provider with a ser
 
 Choose the **PSA** recipe when you set up the site. Sign in as the administrator. Because the recipe asks people who manage rates, costs and security to sign in with two factors, you are asked to set up an authenticator app first.
 
+## Try it with sample data
+
+For a trial or a demo, choose the **PSA with Demo Data** recipe instead. It sets up the same site and adds made-up records to look around: four accounts with their contacts, agreements with included hours, open tickets, two projects with tasks, a few days of time and two draft invoices. It also adds two staff users, **sam.taylor** and **priya.patel**, who have no password and can't sign in until you set one. Start your real site from the **PSA** recipe.
+
 ## Follow the checklist
 
 Go to **Settings** → **PSA** and open **Get Started**. Each step opens the page that does it and shows a check mark once it is done:
@@ -30,7 +34,7 @@ Go to **Settings** → **PSA** and open **Get Started**. Each step opens the pag
 4. **SLA Policies**: how fast tickets are answered. The recipe adds Gold, Silver and Bronze.
 5. **Stages and Rates**: the stages time is tracked in and an active rate card. The recipe adds both.
 6. **Agreement Types**: the agreements your accounts are on, when Agreements is on.
-7. **Import Accounts and Contacts**: the businesses you serve and their people.
+7. **Import Accounts and Contacts**: the businesses you serve and their people. Moving from another system? The **Moving from Another System** card below the checklist has a sample file for each list; see [Moving from another PSA](./moving-from-another-psa.md).
 8. **Invite Staff**: the people who work tickets and track time.
 
 ## PSA settings

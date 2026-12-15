@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.TimeTracker;
@@ -76,10 +77,20 @@ public sealed class TimeApprovalWorkflowTests
         await admin.GotoAsync("Admin/commerce/unbilled-charges");
         var charges = await admin.Locator("body").InnerTextAsync();
 
+        // The list names the requester by their staff member, so by another test's name when one links a staff member to
+        // the administrator (ChangeWithCabTests does), or by user id when none does.
+        var requester = await _site.Host.InTenantAsync(_site.Tenant, async services =>
+        {
+            var user = (User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(_site.UserName);
+            var member = await services.GetRequiredService<IStaffMemberManager>().FindByUserIdAsync(user.UserId);
+
+            return member?.DisplayName ?? user.UserId;
+        });
+
         // Assert
         Assert.Contains("1.25 h in the period", before, StringComparison.Ordinal);
         Assert.Contains("submitted for approval", afterSubmit, StringComparison.Ordinal);
-        Assert.Contains(PsaTestHost.AdminUserName, list, StringComparison.Ordinal);
+        Assert.True(list.Contains(requester, StringComparison.Ordinal), $"The submitted period of {requester} isn't listed: {list}");
         Assert.Contains("Open Request", waiting, StringComparison.Ordinal);
         Assert.Contains("Posted", approval, StringComparison.Ordinal);
         Assert.Contains("15 min of admin", charges, StringComparison.Ordinal);

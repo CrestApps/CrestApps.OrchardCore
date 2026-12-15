@@ -11,6 +11,9 @@ module holds no logic another product could need; it adds no admin menu group.
   period (`PsaSettings`).
 - **Get Started** (`/Admin/psa/get-started`, not in the menu): a checklist of what to set up, each step an
   `IPsaChecklistStep` that links to its page and says whether its record exists.
+- **Migration templates** (`wwwroot/migration/*.csv`): CSV templates for accounts, contacts, assets, agreements, open
+  tickets and rate cards, linked from Get Started. Each block owns its ContentTransfer import target; see
+  [PSA migration toolkit](../../CrestApps.Docs/docs/modules/psa-migration.md).
 
 ## Features
 

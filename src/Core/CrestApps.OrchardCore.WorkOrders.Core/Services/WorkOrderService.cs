@@ -564,8 +564,16 @@ public sealed class WorkOrderService
             // The billing with the highest priority bills it: Invoicing's when it is on, else the debt Transactions posts.
             if (amount > 0 && _billing.OrderByDescending(billing => billing.Priority).FirstOrDefault() is { } billing)
             {
-                var billed = await billing.InvoiceAsync(CreateBillingRequest(workOrder, type, amount), cancellationToken);
+                var request = CreateBillingRequest(workOrder, type, amount);
 
+                // A billing may commit the session (Invoicing's does when it issues the invoice), and a commit forgets
+                // the documents the session read: saving this copy afterwards would add a second work order with the
+                // same id. The completion is saved first and the work order read again after the billing.
+                await _store.UpdateAsync(workOrder, cancellationToken);
+
+                var billed = await billing.InvoiceAsync(request, cancellationToken);
+
+                workOrder = await _store.FindByIdAsync(id, cancellationToken) ?? workOrder;
                 workOrder.InvoiceTransactionId = billed?.TransactionId;
                 workOrder.InvoiceId = billed?.InvoiceId;
             }

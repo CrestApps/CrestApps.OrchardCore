@@ -101,7 +101,8 @@
         "CrestApps.OrchardCore.Expenses.Billing",
         "CrestApps.OrchardCore.AccountingSync",
         "CrestApps.OrchardCore.Integrations.Rmm",
-        "CrestApps.OrchardCore.Integrations.Rmm.NinjaOne"
+        "CrestApps.OrchardCore.Integrations.Rmm.NinjaOne",
+        "CrestApps.OrchardCore.ContentTransfer"
       ]
     },
     {
@@ -382,6 +383,16 @@
             { "TimeStageCode": "AFTERHOURS", "Kind": "Multiplier", "Value": 1.5 }
           ]
         }
+      ]
+    },
+    {
+      "name": "Assets",
+      "Types": [
+        { "ItemId": "7gq5c5wg5bky9q2wjyeskcw7j9", "Name": "Workstation", "Category": "CustomerUnit", "Description": "A desktop or laptop computer at an account.", "CountsOnAgreements": true },
+        { "ItemId": "1f6agsxz4bvzjk783kw2bhdhym", "Name": "Server", "Category": "CustomerUnit", "Description": "A physical or virtual server at an account.", "CountsOnAgreements": true },
+        { "ItemId": "4908w7edmxhxxnwx06qe3jadns", "Name": "Network device", "Category": "CustomerUnit", "Description": "A firewall, switch, router or access point.", "CountsOnAgreements": true },
+        { "ItemId": "nwcw2qdjh99w8w644evgme3yvx", "Name": "Printer", "Category": "CustomerUnit", "Description": "A printer or multifunction device.", "CountsOnAgreements": false },
+        { "ItemId": "5jp4wak5cbdget0f0t0bzzwee7", "Name": "Mobile device", "Category": "CustomerUnit", "Description": "A phone or tablet an account's staff use for work.", "CountsOnAgreements": false }
       ]
     },
     {

@@ -40,25 +40,27 @@
             <div class="d-flex flex-wrap gap-2">
                 @foreach (var action in Model.Actions)
                 {
-                    <button type="submit"
-                            class="btn btn-sm @(action is CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel ? "btn-outline-danger" : "btn-outline-secondary")"
-                            formaction="@Url.Action("Lifecycle", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId, move = action })"
-                            data-url-af="RemoveUrl UnsafeUrl"
-                            data-title="@ActionName(action)"
-                            data-message="@T["Move this agreement? Changes on this page that aren't saved are lost."]"
-                            data-ok-text="@T["Yes"]"
-                            data-cancel-text="@T["Cancel"]">@ActionName(action)</button>
+                    @* A link, not a button of the editor's form: TheAdmin posts its href with the antiforgery token after the
+                       confirmation. A button with formaction posts nothing once confirmed. *@
+                    <a class="btn btn-sm @(action is CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel ? "btn-outline-danger" : "btn-outline-secondary")"
+                       role="button"
+                       href="@Url.Action("Lifecycle", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId, move = action })"
+                       data-url-af="RemoveUrl UnsafeUrl"
+                       data-title="@ActionName(action)"
+                       data-message="@T["Move this agreement? Changes on this page that aren't saved are lost."]"
+                       data-ok-text="@T["Yes"]"
+                       data-cancel-text="@T["Cancel"]">@ActionName(action)</a>
                 }
                 @if (Model.CanRenew)
                 {
-                    <button type="submit"
-                            class="btn btn-sm btn-outline-primary"
-                            formaction="@Url.Action("Renew", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId })"
-                            data-url-af="RemoveUrl UnsafeUrl"
-                            data-title="@T["Renew"]"
-                            data-message="@T["Renew this agreement as a new version, its recurring lines raised by the uplift?"]"
-                            data-ok-text="@T["Renew"]"
-                            data-cancel-text="@T["Cancel"]">@T["Renew"]</button>
+                    <a class="btn btn-sm btn-outline-primary"
+                       role="button"
+                       href="@Url.Action("Renew", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId })"
+                       data-url-af="RemoveUrl UnsafeUrl"
+                       data-title="@T["Renew"]"
+                       data-message="@T["Renew this agreement as a new version, its recurring lines raised by the uplift?"]"
+                       data-ok-text="@T["Renew"]"
+                       data-cancel-text="@T["Cancel"]">@T["Renew"]</a>
                 }
             </div>
         }

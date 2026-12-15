@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Http;
+using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Indexes;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Drivers;
@@ -32,7 +33,6 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
 
 namespace CrestApps.OrchardCore.Integrations.Rmm;
@@ -50,7 +50,7 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RmmConnection>, RmmConnectionHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RmmAccountMapping>, RmmAccountMappingHandler>());
         services.AddEgressGuardedHttpClient(RmmConstants.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
-        services.AddPermissionProvider<RmmPermissionsProvider>();
+        services.AddIntegrationPermissions();
         services.AddIndexProvider<RmmConnectionIndexProvider>();
         services.AddIndexProvider<RmmAccountMappingIndexProvider>();
         services.AddIndexProvider<RmmAlertIndexProvider>();
@@ -218,25 +218,4 @@ public sealed class DataSourcesStartup : StartupBase
             .AddScoped<IRmmReportDataSet, RmmAlertsDataSet>()
             .AddScoped<IRmmReportDataSet, RmmDevicesDataSet>();
     }
-}
-
-/// <summary>
-/// Provides the integrations permission.
-/// </summary>
-internal sealed class RmmPermissionsProvider : IPermissionProvider
-{
-    /// <inheritdoc/>
-    public Task<IEnumerable<Permission>> GetPermissionsAsync()
-        => Task.FromResult<IEnumerable<Permission>>([RmmPermissions.ManageIntegrations]);
-
-    /// <inheritdoc/>
-    public IEnumerable<PermissionStereotype> GetDefaultStereotypes()
-        =>
-        [
-            new PermissionStereotype
-            {
-                Name = global::OrchardCore.OrchardCoreConstants.Roles.Administrator,
-                Permissions = [RmmPermissions.ManageIntegrations],
-            },
-        ];
 }
