@@ -50,7 +50,8 @@ public sealed class ReloadTenantTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        // The permission the Tenants page checks on every action.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageTenants))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
@@ -90,7 +91,7 @@ public sealed class ReloadTenantTool : AIFunction
         {
             logger.LogWarning("AI tool '{ToolName}' failed: cannot reload the default tenant.", Name);
 
-            return "You cannot enable the default tenant.";
+            return "The default tenant cannot be reloaded from the chat, because the chat runs on it. Restart the site to reload it.";
         }
 
         await shellHost.ReloadShellContextAsync(tenantSettings);

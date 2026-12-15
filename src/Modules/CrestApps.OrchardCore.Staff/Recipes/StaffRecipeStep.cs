@@ -272,7 +272,7 @@ internal sealed class StaffRecipeStepSchema : IRecipeStep
         return new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("payBasis", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Hourly", "Salary", "PerUnit").Description("How the person is paid.")),
+                ("payBasis", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Hourly", "Salary", "PerUnit").Description("How the person is paid: Hourly or Salary. PerUnit is still read and is paid as Hourly.")),
                 ("currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The three-letter currency, or empty for the site's.")),
                 ("rates", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)

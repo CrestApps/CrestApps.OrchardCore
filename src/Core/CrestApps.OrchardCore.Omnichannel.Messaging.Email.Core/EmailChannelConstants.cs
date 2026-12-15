@@ -23,9 +23,10 @@ public static class EmailChannelConstants
     public const string SecretProtectorPurpose = "CrestApps.Omnichannel.Messaging.Email.Secrets";
 
     /// <summary>
-    /// The purpose unsubscribe links are signed under.
+    /// The kind of the unsubscribe scope the channel's own unsubscribe link has, on the site's e-mail preferences page:
+    /// it stops all email to the address.
     /// </summary>
-    public const string UnsubscribeProtectorPurpose = "CrestApps.Omnichannel.Messaging.Email.Unsubscribe";
+    public const string UnsubscribeScopeKind = "AllEmail";
 
     /// <summary>
     /// The route of the inbound email webhook, relative to the tenant; <c>{provider}</c> names the payload format.
@@ -47,11 +48,6 @@ public static class EmailChannelConstants
     /// The document collection the delivery log, the suppression list and the sending state are stored in.
     /// </summary>
     public const string DeliverabilityCollectionName = "EmailDelivery";
-
-    /// <summary>
-    /// The route of the unsubscribe link, relative to the tenant.
-    /// </summary>
-    public const string UnsubscribeRoute = "omnichannel/email/unsubscribe/{token}";
 
     /// <summary>
     /// The header a webhook call can carry its secret key in, instead of the <c>key</c> query value.

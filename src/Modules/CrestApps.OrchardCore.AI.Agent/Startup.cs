@@ -106,10 +106,13 @@ public sealed class RecipesStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Recipe import gate (review of PR 1334, F1 and F5): the recipe can hold any step, so it asks for approval as
+        // importOrchardCoreRecipe does.
         services.AddCoreAITool<ApplySystemSettingsTool>(ApplySystemSettingsTool.TheName)
             .WithTitle(S["Apply Site Configuration"])
             .WithDescription(S["Applies predefined system configurations and settings using AI assistance."])
             .WithCategory(S["Recipes"])
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(ApplySystemSettingsTool.TheName, OrchardCorePermissions.ManageRecipes);
 
@@ -132,7 +135,7 @@ public sealed class RecipesStartup : StartupBase
             .WithDescription(S["Enables AI agents to import and run Orchard Core recipes within your site. Before calling this tool, call getOrchardCoreRecipeJsonSchema first whenever it is available, then build the recipe JSON to match that schema exactly."])
             .WithCategory(S["Recipes"])
             .WithDependency(GetRecipeJsonSchemaTool.TheName)
-            .RequireApproval()
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(ImportOrchardTool.TheName, OrchardCorePermissions.ManageRecipes);
 
@@ -147,7 +150,7 @@ public sealed class RecipesStartup : StartupBase
             .WithTitle(S["Run Non-Startup Recipes"])
             .WithDescription(S["Executes Orchard Core recipes that are not configured to run at application startup."])
             .WithCategory(S["Recipes"])
-            .RequireApproval()
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(ExecuteStartupRecipesTool.TheName, OrchardCorePermissions.ManageRecipes);
     }
@@ -211,7 +214,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Disable Tenant"])
             .WithDescription(S["Disables a tenant that is currently active."])
             .WithCategory(S["Tenants Management"])
-            .RequireApproval()
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(DisableTenantTool.TheName, OrchardCorePermissions.ManageTenants);
 
@@ -219,7 +222,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Remove Tenant"])
             .WithDescription(S["Removes an existing tenant that can be safely deleted."])
             .WithCategory(S["Tenants Management"])
-            .RequireApproval()
+            .AsDestructive()
             .Selectable();
         services.RequireAIToolPermission(RemoveTenantTool.TheName, OrchardCorePermissions.ManageTenants);
 
@@ -234,7 +237,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Setup Tenant"])
             .WithDescription(S["Sets up new tenants."])
             .WithCategory(S["Tenants Management"])
-            .RequireApproval()
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(SetupTenantTool.TheName, OrchardCorePermissions.ManageTenants);
     }
@@ -301,7 +304,7 @@ public sealed class ContentsStartup : StartupBase
             .WithTitle(S["Delete Content Item"])
             .WithDescription(S["Deletes a content item from the system."])
             .WithCategory(S["Content Management"])
-            .RequireApproval()
+            .AsDestructive()
             .Selectable();
         services.RequireAIToolPermission(DeleteContentTool.TheName, CommonPermissions.DeleteOwnContent);
 
@@ -439,7 +442,7 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
             .WithTitle(S["Remove Content Type Definitions"])
             .WithDescription(S["Removes the content type definition."])
             .WithCategory(S["Content Definitions"])
-            .RequireApproval()
+            .AsDestructive()
             .Selectable();
         services.RequireAIToolPermission(RemoveContentTypeDefinitionsTool.TheName, ContentTypesPermissions.EditContentTypes);
 
@@ -447,14 +450,17 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
             .WithTitle(S["Remove Content Part Definitions"])
             .WithDescription(S["Removes the content part definition."])
             .WithCategory(S["Content Definitions"])
-            .RequireApproval()
+            .AsDestructive()
             .Selectable();
         services.RequireAIToolPermission(RemoveContentPartDefinitionsTool.TheName, ContentTypesPermissions.EditContentTypes);
 
+        // Recipe import gate (review of PR 1334, H1): the recipe can hold any step, so it asks for approval as
+        // importOrchardCoreRecipe does.
         services.AddCoreAITool<CreateOrUpdateContentTypeDefinitionsTool>(CreateOrUpdateContentTypeDefinitionsTool.TheName)
             .WithTitle(S["Create or Update Content Type Definition"])
             .WithDescription(S["Creates a new content type definition or updates an existing one."])
             .WithCategory(S["Content Definitions"])
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(CreateOrUpdateContentTypeDefinitionsTool.TheName, ContentTypesPermissions.EditContentTypes);
     }
@@ -483,7 +489,7 @@ public sealed class FeaturesStartup : StartupBase
             .WithTitle(S["Disable Site Feature"])
             .WithDescription(S["Disabled site features."])
             .WithCategory(S["Features Management"])
-            .RequireApproval()
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(DisableFeatureTool.TheName, OrchardCorePermissions.ManageFeatures);
 
@@ -568,7 +574,7 @@ public sealed class EmailStartup : StartupBase
             .WithTitle(S["Send Emails"])
             .WithDescription(S["Sends an email using the configured email provider."])
             .WithCategory(S["Communications"])
-            .RequireApproval()
+            .AsExternal()
             .Selectable();
         services.RequireAIToolPermission(SendEmailTool.TheName, AIPermissions.CreateAIToolPermission(SendEmailTool.TheName));
     }
@@ -597,7 +603,7 @@ public sealed class SmsStartup : StartupBase
             .WithTitle(S["Send SMS message"])
             .WithDescription(S["Sends a SMS message to a user."])
             .WithCategory(S["Communications"])
-            .RequireApproval()
+            .AsExternal()
             .Selectable();
         services.RequireAIToolPermission(SendSmsTool.TheName, AIPermissions.CreateAIToolPermission(SendSmsTool.TheName));
     }
@@ -720,10 +726,13 @@ public sealed class WorkflowsRecipesStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Recipe import gate (review of PR 1334, F1 and F5): the recipe can hold any step and can bring in an enabled
+        // workflow, so it asks for approval as importOrchardCoreRecipe does.
         services.AddCoreAITool<CreateOrUpdateWorkflowTool>(CreateOrUpdateWorkflowTool.TheName)
             .WithTitle(S["Create Workflows"])
             .WithDescription(S["Create or update information a workflow."])
             .WithCategory(S["Workflow Management"])
+            .AsSecurity()
             .Selectable();
         services.RequireAIToolPermission(CreateOrUpdateWorkflowTool.TheName, OrchardCorePermissions.ManageWorkflows);
 

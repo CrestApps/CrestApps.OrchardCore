@@ -28,6 +28,7 @@ public sealed class AgentToolApprovalTests
     [InlineData(RemoveTenantTool.TheName)]
     [InlineData(SetupTenantTool.TheName)]
     [InlineData(ImportOrchardTool.TheName)]
+    [InlineData(CreateOrUpdateContentTypeDefinitionsTool.TheName)]
     [InlineData(ExecuteStartupRecipesTool.TheName)]
     [InlineData(SendEmailTool.TheName)]
     [InlineData(SendSmsTool.TheName)]

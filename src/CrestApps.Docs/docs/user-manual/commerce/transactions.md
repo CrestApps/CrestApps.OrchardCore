@@ -7,7 +7,9 @@ technical_manual:
   - modules/checkout
 ---
 
-A **transaction** is a payment a customer owes you: a *Pay Later* order, a payment of an installment plan, or any other balance that was not paid in full at checkout. The **Transactions** report shows what is still owed across the whole site, and each customer sees their own balances on **My Transactions**, where they can pay them online.
+A **transaction** is a payment a customer owes you: a *Pay Later* order, a payment of an installment plan, an invoice that was issued (with Invoicing on, each issued invoice posts a transaction whose source is *Invoicing*), or any other balance that was not paid in full at checkout. The **Transactions** report shows what is still owed across the whole site, and each customer sees their own balances on **My Transactions**, where they can pay them online.
+
+<YouTube video="transactions-ledger" title="Video of the transactions ledger: finding a transaction, recording a payment, customer credit, adjustments, reminders and closing a balance" />
 
 ## Transaction statuses
 
@@ -42,6 +44,8 @@ The report lists every transaction on the site, newest first.
 
 ### Find a transaction
 
+<YouTube video="transactions-ledger" title="Video of finding a transaction" start={87} end={125} />
+
 1. Open **Commerce** → **Transactions**.
 2. Type part of the transaction's title in **Search by title** and press Enter.
 3. To narrow the list, pick a status in the **Any status** list in the list header, or a source in the **Any source** list. The list updates as soon as you pick.
@@ -71,6 +75,8 @@ The transaction's page has a **Summary** card and a **Timeline** on the left, an
 
 ### Summary
 
+<YouTube video="transactions-ledger" title="Video of reading the Summary and the Timeline of a transaction" start={125} end={153} />
+
 | Field | What it shows |
 | --- | --- |
 | **Owner** | The customer who owes the money. |
@@ -93,9 +99,11 @@ The transaction's page has a **Summary** card and a **Timeline** on the left, an
 
 ### Timeline
 
-The **Timeline** lists everything that happened to the transaction, newest first. Each entry is headed **Created**, **Payment received**, **Reminder sent**, **Invoice sent**, **Adjusted**, **Status changed**, **Canceled**, **Refunded** or **Note**, and shows who did it, when a person did. A payment entry has a **View receipt** link when the **Receipts** feature is on; see [Invoices and Receipts](invoices-and-receipts.md).
+The **Timeline** lists everything that happened to the transaction, newest first. Each entry is headed **Created**, **Payment received**, **Reminder sent**, **Invoice sent**, **Adjusted**, **Taken back**, **Payment failed**, **Status changed**, **Canceled**, **Refunded** or **Note**, and shows who did it, when a person did. A payment entry has a **View receipt** link when the **Receipts** feature is on; see [Invoices and Receipts](invoices-and-receipts.md).
 
 ### Record a payment taken outside the site
+
+<YouTube video="transactions-ledger" title="Video of recording a payment that arrived outside the site" start={153} end={193} />
 
 Use this when the customer paid by cash, check or bank transfer.
 
@@ -104,7 +112,7 @@ Use this when the customer paid by cash, check or bank transfer.
 3. Optionally, pick how the customer paid in **Payment method**: *Cash*, *Check*, *Bank transfer*, *Card terminal* or *Other*, or type another way. Then change **Received** to when the money arrived. **Received** starts at now, in your site's time zone.
 4. Optionally, type the check number or transfer reference in **Reference**. It is recorded with the payment.
 5. Optionally, add anything else about the payment in **Note**.
-6. Click **Record payment**, then click **Record payment** again in the confirmation box.
+6. Click **Record Payment**, then click **Record Payment** again in the confirmation box.
 
 If the payment covers the balance, the transaction becomes **Paid**. If it covers part of it, the transaction becomes **Partially paid**. An amount larger than the balance is recorded as the balance, so the customer never owes a negative amount. With the **Send Payment Receipts** feature on, the customer is sent a receipt.
 
@@ -113,6 +121,8 @@ The note you type on a recorded payment becomes part of the payment's entry in t
 :::
 
 ### When the customer paid more than they owe
+
+<YouTube video="transactions-ledger" title="Video of an overpayment kept as customer credit and spent on another balance" start={193} end={235} />
 
 With the **Store Credit** feature on, and a customer with an account, **Record an offline payment** has the checkbox **Keep anything above what is owed as customer credit**. Check it before you record a payment larger than the balance: the balance is paid, and the rest is added to the customer's store credit, which they can spend at checkout or you can apply to another transaction. Without the checkbox, only the balance is recorded and a message reminds you to give the rest back.
 
@@ -124,7 +134,7 @@ When the customer has store credit in the transaction's currency, the transactio
 
 1. Check the **Amount**. It starts at the smaller of the credit and what is still owed.
 2. Optionally, add a **Note**.
-3. Click **Apply credit**, then click **Apply credit** again in the confirmation box.
+3. Click **Apply Credit**, then click **Apply Credit** again in the confirmation box.
 
 The credit is taken from the customer's balance and recorded as a payment, with a receipt like any other. If you take that payment back, the credit is given back.
 
@@ -136,18 +146,18 @@ Use this when a payment you recorded did not arrive after all (a check bounced) 
 
 1. Open the transaction and find the entry in the **Timeline**.
 2. Type why it is taken back in the box under the entry. A reason is required.
-3. Click **Take back**, then click **Take back** in the confirmation box.
+3. Click **Take Back**, then click **Take Back** in the confirmation box.
 
-The entry is marked **Taken back**, and the transaction is **Outstanding** or **Partially paid** again when it was **Paid**. **Take back** is offered only on a payment recorded by hand and on an adjustment that was not taken back already. A payment the customer made online cannot be taken back; refund it instead.
+The entry is marked **Taken back**, and the transaction is **Outstanding** or **Partially paid** again when it was **Paid**. **Take Back** is offered only on a payment recorded by hand and on an adjustment that was not taken back already. A payment the customer made online cannot be taken back; refund it instead.
 
 ### Mark a transaction as paid
 
 Use this to settle the whole balance at once, for example when the customer paid the full amount another way.
 
-**Record payment**, **Mark as paid** and **Cancel transaction** are only available while the transaction can still be collected: **Pending**, **Outstanding**, **Partially paid** or **Failed**. On a **Paid**, **Canceled**, **Abandoned** or **Refunded** transaction they are greyed out.
+**Record Payment**, **Mark as Paid** and **Cancel Transaction** are only available while the transaction can still be collected: **Pending**, **Outstanding**, **Partially paid** or **Failed**. On a **Paid**, **Canceled**, **Abandoned** or **Refunded** transaction they are greyed out.
 
 1. Open the transaction.
-2. Click **Mark as paid**, then click **Mark as paid** in the confirmation box.
+2. Click **Mark as Paid**, then click **Mark as Paid** in the confirmation box.
 
 The remaining balance is recorded as an offline payment and the transaction becomes **Paid**. What was adjusted is not counted as paid. With the **Send Payment Receipts** feature on, the customer is sent a receipt for that amount.
 
@@ -157,11 +167,13 @@ Cancel a transaction when nothing more should be collected for it.
 
 1. Open the transaction.
 2. Optionally, type a **Cancellation reason (optional)**.
-3. Click **Cancel transaction**, then click **Cancel transaction** in the confirmation box. Click **Keep it** to back out.
+3. Click **Cancel Transaction**, then click **Cancel Transaction** in the confirmation box. Click **Keep It** to back out.
 
 The transaction becomes **Canceled**, and no more reminders are sent for it. The reason is shown in the customer's history too. A transaction that is already **Paid**, **Abandoned** or **Refunded** can't be canceled: if money was collected, [refund the payment](payments-and-refunds.md#refund-a-payment) instead.
 
 ### Adjust or waive what is owed
+
+<YouTube video="transactions-ledger" title="Video of adjusting a balance and taking an entry back" start={235} end={288} />
 
 Use this to lower what the customer owes without recording money you did not receive: financial aid, a discount given after the fact, a partial waiver, a credit the customer had, or an amount you write off.
 
@@ -178,23 +190,27 @@ The amount appears as **Adjusted** in the summary and as an **Adjusted** entry o
 The **Send the invoice** card appears when the **Transaction Reminders** feature is on, for a transaction the customer pays themselves (not one charged automatically to a saved card).
 
 1. Open the transaction.
-2. In **Send the invoice**, click **Send invoice**, then click **Send invoice** in the confirmation box, which names the amount still owed.
+2. In **Send the invoice**, click **Send Invoice**, then click **Send Invoice** in the confirmation box, which names the amount still owed.
 
 The transaction gets its invoice number, such as *INV-1001*, if it has none yet, and the customer is sent a notice titled *Invoice INV-1001* with a link that pays it. It is not worded as a reminder, and it uses its own e-mail template (**Payment request**), which an administrator can change under **Settings** → **Commerce** → **Emails** without changing the reminder. It counts as the first notice: it adds to **Reminders sent**, and the next scheduled reminder waits a full interval after it. If you see *The invoice could not be sent. The owner may not have a notification channel configured.*, contact the customer another way; the invoice number is kept for the next try.
 
 ### Send a reminder now
 
+<YouTube video="transactions-ledger" title="Video of sending a reminder and the invoice, and pausing the scheduled reminders" start={288} end={324} />
+
 The **Send a reminder** card appears when the **Transaction Reminders** feature is on.
 
 1. Open the transaction.
-2. In **Send a reminder**, click **Send reminder**, then click **Send reminder** in the confirmation box, which names the amount still owed.
+2. In **Send a reminder**, click **Send Reminder**, then click **Send Reminder** in the confirmation box, which names the amount still owed.
 
 The reminder goes out at once and counts toward **Reminders sent**. The button is unavailable when nothing is owed or the transaction can no longer be collected. If you see *The reminder could not be sent. The owner may not have a notification channel configured.*, the customer has no way to receive notifications; contact them another way.
 
 ### Add an internal note
 
+<YouTube video="transactions-ledger" title="Video of adding a note, marking a balance paid and canceling one" start={353} end={391} />
+
 1. Open the transaction.
-2. Type in **Add a note** and click **Add note**.
+2. Type in **Add a note** and click **Add Note**.
 
 Notes appear on the **Timeline** for staff. Customers never see them.
 
@@ -203,6 +219,8 @@ If two people work on the same transaction at once, the second to save sees *Thi
 :::
 
 ## Payment reminders
+
+<YouTube video="transactions-automation" title="Video of the reminders, the customer pages and the automation of transactions" />
 
 With the **Transaction Reminders** feature on, the site reminds customers about money they owe. It checks every hour, and sends reminders only in the daytime hours you set (8:00 to 20:00 by default, in the site's time zone).
 
@@ -215,6 +233,8 @@ Customers with an account get reminders through the site's notifications, on the
 
 ### Change when reminders are sent
 
+<YouTube video="transactions-automation" title="Video of setting the reminder schedule" start={84} end={170} />
+
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Commerce** → **Transactions** |
@@ -224,16 +244,15 @@ Customers with an account get reminders through the site's notifications, on the
 <AskYourAdmin />
 
 1. Open **Settings** → **Commerce** → **Transactions**.
-2. Change the fields below and click **Save**.
+2. Change the fields below, in the cards **Reminders**, **Sending Hours** and **Card Retries**, and click **Save**.
 
 | Field | What it does |
 | --- | --- |
-| **Enable scheduled reminders** | Sends reminders automatically on the schedule below. Clear it to send reminders only by hand, with **Send reminder**. On by default. |
+| **Enable scheduled reminders** | Sends reminders automatically on the schedule below. Clear it to send reminders only by hand, with **Send Reminder**. On by default. |
 | **First reminder delay (days)** | How many days after the due date the first reminder is sent. 0, the default, sends it on the due date. |
 | **Reminder interval (days)** | How many days to wait between reminders for the same transaction. At least 1; the default is 7. |
 | **Maximum reminders** | The most reminders sent for one transaction. 0 means no limit; the default is 3. |
 | **Remind before the due date (days)** | How many days before the due date the customer is told a payment is coming due. Sent once per payment. 0 turns these reminders off; the default is 3. |
-
 | **Reminder steps (days)** | Optional. The days, counted from the due date, a reminder is sent on, such as `-3, 0, 7, 14, 30`: three days before, on the day, then one week, two weeks and a month after. When set, these steps replace the four fields above. A step missed (for example while reminders were paused) is passed over, so a customer never gets several reminders at once. |
 | **Send between** | The hours of the day, in the site's time zone, reminders are sent in. 0 and 24 send them at any time. |
 | **Retry a declined card after (days)** | When a balance charged automatically to a saved card is declined, it is charged again after each of these numbers of days, in order (1, 3 and 5 by default). After the last one, the customer is asked to pay it themselves. |
@@ -242,13 +261,15 @@ A reminder you send by hand counts toward **Maximum reminders**, and the next sc
 
 ### Pause the reminders of one transaction
 
-On the transaction's page, the **Scheduled reminders** card has **Pause reminders**, for example while the customer disputes the amount or agreed to pay later. The customer gets no scheduled reminder for it until you click **Resume reminders**; you can still send one by hand. Both are noted on the **Timeline**.
+On the transaction's page, the **Scheduled Reminders** card has **Pause Reminders**, for example while the customer disputes the amount or agreed to pay later. The customer gets no scheduled reminder for it until you click **Resume Reminders**; you can still send one by hand. Both are noted on the **Timeline**.
 
 ### A balance charged to a saved card
 
-A balance charged automatically to the customer's saved card, such as an invoice marked **Charge the customer's saved card**, shows a **Charged to a saved card** card with the card and the day it is charged, and how many charges were declined so far. The customer gets no reminder that it is owed while the charge is pending. If the card is declined, it is tried again on the retry schedule above; when no try is left, or the card's bank asks the customer to approve the payment, the customer is asked to pay it themselves (an invoice is e-mailed to them) and a payment issue is recorded under **Commerce** → **Payment Issues**. **Cancel the charge** stops it, and the customer pays themselves.
+A balance charged automatically to the customer's saved card, such as an invoice marked **Charge the customer's saved card**, shows a **Charged to a saved card** card with the card and the day it is charged, and how many charges were declined so far. The customer gets no reminder that it is owed while the charge is pending. If the card is declined, it is tried again on the retry schedule above; when no try is left, or the card's bank asks the customer to approve the payment, the customer is asked to pay it themselves (an invoice is e-mailed to them) and a payment issue is recorded under **Commerce** → **Payment Issues**. **Cancel the Charge** stops it, and the customer pays themselves.
 
 ## My Transactions (for customers)
+
+<YouTube video="transactions-automation" title="Video of what a customer sees on My Transactions" start={170} end={213} />
 
 Customers see and pay their own balances on **My Transactions**. Every signed-in user has the **View own transactions** permission by default.
 
@@ -280,10 +301,12 @@ Click the transaction's title or **View**. The page shows:
 
 ### Pay online
 
-1. Click **Pay now**, either on the row in **My Transactions** or on the transaction's page. It is offered only while something is owed and the transaction can still be paid, so not on one that is **Canceled**, **Abandoned** or **Refunded**.
+1. Click **Pay Now**, either on the row in **My Transactions** or on the transaction's page. It is offered only while something is owed and the transaction can still be paid, so not on one that is **Canceled**, **Abandoned** or **Refunded**.
 2. The site opens checkout with the outstanding balance ready to pay. Finish the payment there; see [Checkout](checkout.md). You can enter a promotion code on the **Payment** step: what it takes off is recorded on the transaction as a discount, and a 100% code pays the whole balance.
 
 When the payment is confirmed, the transaction becomes **Paid**, or **Partially paid** if less than the balance was collected, and you are sent a receipt. If you see *Online settlement is not available*, online payment isn't set up on this site; contact the site's administrator to pay another way.
+
+When the balance allows part payments (it was issued with **Let the customer pay part of it**), the pay page also has **Pay another amount** with a box for the amount, **Pay This Amount**, and the line *The smallest payment accepted is* the least the site takes. Use it to pay less than the whole balance.
 
 Customers can also pay from the link in a reminder, without signing in; see [Pay from a reminder](invoices-and-receipts.md#pay-from-a-reminder).
 
@@ -299,7 +322,7 @@ To pay in installments:
 1. Pick the installment choice you want and click **Continue**.
 2. The step now says *You chose 3 monthly payments.* and the order summary shows only the first payment.
 3. On the **Payment** step, enter your card. The page says *The card you pay with now is saved, and the remaining payments are charged to it automatically on their due dates.* Only payment methods that can save a card are offered.
-4. Click **Pay now**.
+4. Click **Pay Now**.
 
 When the first payment is confirmed, your payment plan starts. The original balance is canceled because the plan replaces it, and each payment of the plan appears in **My Transactions** with its due date. On each due date the saved card is charged without you having to do anything. If a charge is declined, you are told, and the card is tried again; see [When a card is declined](installment-plans.md#when-a-card-is-declined).
 
@@ -308,6 +331,8 @@ If you leave checkout before paying the first payment, nothing changes: you stil
 Installments are offered only for a balance that is still owed in full and belongs to a customer account (also when you pay from a reminder link), and only when the site has a payment method that can save a card. Which balances can be split, and into how many payments, is set by the site; see [Let customers choose installments at checkout](installment-plans.md#let-customers-choose-installments-at-checkout).
 
 ## My Transactions on the website
+
+<YouTube video="transactions-automation" title="Video of the website page of balances and invoices and of paying part of a balance" start={213} end={249} />
 
 Customers who never open the admin can see their transactions on the website itself, in your site's own design. They see the same transactions, invoices and receipts as on **Commerce** → **My Transactions**, and only their own.
 
@@ -326,14 +351,14 @@ The page asks the customer to sign in first. A guest who bought without an accou
 1. Open *my-transactions* on the site, or follow a link the site sent you.
 2. To find one transaction, type part of its description in **Search by description**. To see only what you still owe, tick **Only what I owe**. Click **Filter**.
 
-Each transaction shows its status, the **Total**, the **Outstanding** amount while something is owed, and the **Due** date when there is one. Under it are links to its invoice, such as **Invoice INV-1001**, once you have been sent one, and to the receipt of each payment, such as **Receipt R-1001**. **Pay now** appears while something is owed; it opens the transaction's [pay page](invoices-and-receipts.md#the-pay-page).
+Each transaction shows its status, the **Total**, the **Outstanding** amount while something is owed, and the **Due** date when there is one. Under it are links to its invoice, such as **Invoice INV-1001**, once you have been sent one, and to the receipt of each payment, such as **Receipt R-1001**. **Pay Now** appears while something is owed; it opens the transaction's [pay page](invoices-and-receipts.md#the-pay-page).
 
 ### Print an invoice or a receipt on the website
 
 1. Click the invoice or receipt link under the transaction.
 2. Click **Print invoice** or **Print receipt**. Only the document is printed.
 
-While the invoice is still due, its page also has **Pay now**. **Back to my transactions** returns to the list.
+While the invoice is still due, its page also has **Pay Now**. **Back to my transactions** returns to the list.
 
 Your site's designer can change how these pages look, or show the same documents inside the site's own customer area.
 

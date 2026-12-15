@@ -151,6 +151,19 @@ Every tile checks the person looking at it. Someone who may open the dashboard b
 
 The **Access the Admin Dashboard** permission opens the dashboard, and **Manage the Admin Dashboard** opens its editor. The person also needs the permission of each report whose tile they should see.
 
+## Ask the assistant
+
+With the **Orchard Core AI Agent** feature on, an AI profile can run, query, build, share and schedule reports from a sentence in the chat. The tools work with your own access: the assistant sees and changes only what you could on the Reports pages.
+
+<YouTube video="report-builder-ai-tools" title="Video of running, querying, building, sharing and scheduling reports by chat" />
+
+- **Reports** tools find, describe, run and export reports, and manage report subscriptions. They need the permission of each report page, and **Manage report subscriptions** for the subscription tools.
+- **Report Builder** tools (when the Report Builder is on) read data sets, run ad hoc queries, and save, restore, share and delete designed reports, report views and report groups. They need the Report Builder permissions of the same pages.
+- The **Reports Agent** and **Report Builder Agent** carry the same tools: tick an agent on the profile instead when the assistant should hand reporting jobs to it.
+- Sharing a report, creating or revoking a share link, deleting, and creating, sending or deleting a subscription ask first: the chat shows **Allow this action?**, and nothing happens until you click **Allow**.
+
+Tick the tools on the profile's **Capabilities** tab with **Select All in Reports** and **Select All in Report Builder**. See [Report tools](../ai/tools.md#report-tools) for every tool.
+
 ## Agent time over long periods
 
 <YouTube video="reports-run-and-export" title="Video of a period that is too long and of a report whose feature is off" start={313} end={354} />
@@ -180,11 +193,13 @@ The button always shows the range you picked in words, for example *From Jan 1, 
 
 ## Statistics in 15-minute intervals
 
+<YouTube video="contact-center-interval-statistics" title="Video of the Interval Statistics page, rebuilding days and the interval data sets" />
+
 With **Contact Center Interval Statistics** turned on, the site keeps the numbers of every queue and agent in 15-minute intervals: how much work was offered and answered, the service level, waits and handle time, and how long each agent was signed in and in each state. Workforce planning uses them, and you can build your own reports on them.
 
-1. Go to **Interaction Center** → **Management** → **Interval Statistics** to see how far they are computed and today's totals so far. Days are UTC days.
+1. Go to **Interaction Center** → **Management** → **Interval Statistics** to see how far they are computed and today's totals so far. Days are UTC days. The **Progress** card shows the **Last run**, the **Last 30 days computed**, **Today computed** and how long the statistics are **Kept for**, 760 days by default. The **Today So Far** card shows today's totals.
 2. In **Reports** → **Report Builder**, add the **Queue intervals** or **Agent intervals** data set. Group by **Half hour** or **Hour** to see longer intervals.
-3. After changing a queue's service level threshold, enter a range of days under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes.
+3. After changing a queue's service level threshold, enter the **First day** and **Last day** under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes. Rebuilding needs the **Manage the Contact Center** permission.
 
 :::note[New sites]
 When the feature is first turned on, earlier days are filled in a few at a time, starting from today. Nothing before the first call or agent sign-in is computed.

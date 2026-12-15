@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Dispatch;
 /// Adds the field service AI tools: work orders created, followed and summarized; the dispatch assistant that finds
 /// technicians, optimizes and reschedules; and the customer's "where is my technician".
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

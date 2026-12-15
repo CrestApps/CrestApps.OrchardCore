@@ -118,7 +118,7 @@ public sealed class AIChatSessionIndexMigrationsTests
 
             await using (var backfill = store.CreateSession())
             {
-                await AIChatSessionIndexMigrations.BackfillClientIdsAsync(backfill, _storeOptions, NullLogger.Instance);
+                await backfill.BackfillAIChatSessionIndexClientIdAsync(_storeOptions, cancellationToken: TestContext.Current.CancellationToken);
             }
 
             await using var read = store.CreateSession();

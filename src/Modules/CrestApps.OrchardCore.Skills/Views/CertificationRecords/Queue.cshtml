@@ -1,0 +1,35 @@
+@model SkillsListViewModel
+
+<zone Name="Title">
+    <breadcrumb name="CertificationRecordsQueue" title="@T["Certificates to Check"]">
+        <breadcrumb-item id="CertificationRecords" action="Index" controller="CertificationRecords" area="CrestApps.OrchardCore.Skills">@T["Certificates"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Queue" method="get" id="certificates-queue-filter">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input name="search" value="@Model.Search" class="form-control" placeholder="@T["Search by name or number"]" type="search" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@{
+    Model.List.ToolbarActions = await New.CertificationRecordsQueueFilter(ViewModel: Model);
+}
+
+<admin-list name="CertificationRecordsQueue" context="Model.List" show-select-all="false" empty-message="@T["<strong>All checked!</strong> No certificate is waiting for a check."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Certificate"]" />
+        <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>

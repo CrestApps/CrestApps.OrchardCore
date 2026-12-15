@@ -21,6 +21,10 @@ This video shows guest customers and merged accounts, how long guest data is kep
 
 <YouTube video="customers-guests-privacy" title="Narrated video overview of customers, guests and privacy" />
 
+This video follows the customers list: finding, adding and editing a customer, the address book, the settings and privacy requests.
+
+<YouTube video="customers-companies" title="Narrated video overview of customers: find, add, addresses, settings and privacy requests" />
+
 ## Customers and accounts
 
 A customer's sign-in, password and email stay on their **account**, which is managed under **Security** → **Users** like any other user. The customer record keeps what your store needs on top of that: how to address them, their company and tax id, and whether they want news and offers.
@@ -43,25 +47,25 @@ When that happens:
 
 ## Find a customer
 
+<YouTube video="customers-companies" title="Video of finding a customer" start={76} end={107} />
+
 1. Open **Commerce** → **Customers**. The most recently active customers come first.
 2. Type the start of a name, company or email in the search box and press Enter.
-3. Use the list beside the count to show only customers **With an account**, **Guests**, **Businesses**, **Disabled** ones, or **All customers**.
+3. Use the list beside the count to show only **Active** customers (the default), customers **With an account**, **Guests**, **Businesses**, **Disabled** ones, or **All customers**.
 
 Each customer shows their email and when they were last active, with badges for guests, businesses and disabled customers.
 
 ## Add a customer
 
-<YouTube video="customers-companies" title="Video of finding a customer" start={109} end={148} />
+<YouTube video="customers-companies" title="Video of adding and editing a customer" start={107} end={168} />
 
 For a customer you deal with outside the site, for example someone who orders by phone:
 
-1. Open **Commerce** → **Customers** and click **Add customer**.
+1. Open **Commerce** → **Customers** and click **Add Customer**.
 2. Fill in their details (below). Enter at least a name, a company or an email, so you can find them again.
 3. Click **Save**.
 
 ## Edit a customer
-
-<YouTube video="customers-companies" title="Video of adding and editing a customer" start={148} end={211} />
 
 Click a customer to open them, change their details, and click **Save**.
 
@@ -94,12 +98,12 @@ Both need **Manage customers** to change, and a reason for every change. Only cu
 
 ## Addresses
 
-<YouTube video="customers-companies" title="Video of a customer's address book" start={211} end={268} />
+<YouTube video="customers-companies" title="Video of a customer's address book" start={168} end={212} />
 
 A customer keeps an address book of up to 20 addresses, such as a home and an office. One can be the **default billing** address and one the **default shipping** address; they're the ones offered first when the customer buys.
 
 1. Open the customer. Their addresses are listed under **Addresses**, with badges on the defaults.
-2. Click **Add address**, or **Edit** on an address.
+2. Click **Add Address**, or **Edit** on an address.
 3. Choose the **Country** first. The rest of the form follows it: the fields the country uses, in its order and with its names, such as **State** and **ZIP code** for the United States, **Post town** and **Postal code** for the United Kingdom, or **Prefecture** first for Japan. Where a country has a list of states or provinces, you pick one from it.
 4. Fill in the address, give it a **Label** such as *Home* or *Office* if you like, and click **Save**.
 
@@ -118,6 +122,8 @@ The address is checked against its country: a postal code has to look like that 
 To remove an address, click **Delete** and confirm. Orders keep their own copy of the addresses they used, so changing or deleting an address never changes a past order.
 
 ### Address suggestions
+
+<YouTube video="customers-companies" title="Video of the customer settings: the billing address at checkout and address suggestions" start={212} end={247} />
 
 Typing an address is slow, and typos send parcels astray. With address suggestions on, every address form, at checkout, in **My Account** and in the admin, suggests addresses as the street is typed, from Google Places. Picking one fills in the rest of the address.
 
@@ -148,12 +154,12 @@ Google charges your account for the searches. To keep a visitor from running up 
 
 ## Privacy requests
 
-<YouTube video="customers-companies" title="Video of a privacy request: download or erase" start={401} end={448} />
+<YouTube video="customers-companies" title="Video of a privacy request: download or erase" start={247} end={289} />
 
 People can ask what you hold on them, or ask you to erase it. Open the customer; the **Privacy** section at the bottom has both, for those with **Manage customers**:
 
-- **Download data** gives you a JSON file with everything the store holds on the customer: their details, addresses, and their orders with the payments for them, and, under *commerce*, their checkouts, transactions, payments, refunds, subscriptions, installment plans, coupons used and the customer record Stripe keeps for them. Send it to the person who asked.
-- **Erase personal data** removes the customer's name, company, tax id, email, phone, addresses and marketing consent, and the name, email, phone and billing address of their orders. It also removes their name, email and phone from their checkouts, transactions, subscriptions and installment plans, the IP address and browser details their checkouts recorded, what they typed into checkout steps, installment plan notes, the card description shown on plans and transactions, and their name and email at Stripe. You're asked to confirm; it can't be undone. The orders, transactions and plans themselves stay, with their lines, amounts, dates, statuses, invoice and receipt numbers, and the billing country and region, because your accounts and tax records need them. Saved cards stay at Stripe, so a plan or subscription still running is still charged, but the cards kept for automatic payments are no longer listed on their account or charged for new payments. An erased customer shows *This customer's personal data was erased* and can't be edited.
+- **Download Data** gives you a JSON file with everything the store holds on the customer: their details, addresses, and their orders with the payments for them, and, under *commerce*, their checkouts, transactions, payments, refunds, subscriptions, installment plans, coupons used and the customer record Stripe keeps for them. Send it to the person who asked.
+- **Erase Personal Data** removes the customer's name, company, tax id, email, phone, addresses and marketing consent, and the name, email, phone and billing address of their orders. It also removes their name, email and phone from their checkouts, transactions, subscriptions and installment plans, the IP address and browser details their checkouts recorded, what they typed into checkout steps, installment plan notes, the card description shown on plans and transactions, and their name and email at Stripe. You're asked to confirm; it can't be undone. The orders, transactions and plans themselves stay, with their lines, amounts, dates, statuses, invoice and receipt numbers, and the billing country and region, because your accounts and tax records need them. Saved cards stay at Stripe, so a plan or subscription still running is still charged, but the cards kept for automatic payments are no longer listed on their account or charged for new payments. An erased customer shows *This customer's personal data was erased* and can't be edited.
 
 Erasing a customer doesn't delete their account. If they also want the account gone, delete the user under **Security** → **Users**.
 
@@ -177,6 +183,8 @@ Enter **0** to keep the data. Customers with an account are kept while the accou
 A signed-in customer manages their own details under **My Account**, with the **Manage own customer profile and addresses** permission. Every signed-in user has it by default. Staff open it under **Commerce** → **My Account**.
 
 <YouTube video="customers-guests-privacy" title="Video of staff's My Account page" start={237} end={247} />
+
+<YouTube video="customers-companies" title="Video of the Account details and Addresses pages a customer manages" start={289} end={323} />
 
 - The top of the page edits how the store addresses them: **I buy for** (**Myself** or **A business**), their name, **Name we call you by**, company, tax id, phone and **Send me news and offers**. Their email is shown but is changed on their account.
 - **Addresses** lists their address book, where they add, edit and delete addresses the same way as above.

@@ -34,14 +34,21 @@ public sealed class BookingMoneyInputStepTests
     public void MoneyInputs_TakeTheirStepFromTheCurrency(string view, string field)
     {
         var path = Path.Combine(FindRepositoryRoot(), "src", "Modules", "CrestApps.OrchardCore.Bookings", view.Replace('/', Path.DirectorySeparatorChar));
-        var input = _inputTagRegex.Matches(File.ReadAllText(path))
+        var inputs = _inputTagRegex.Matches(File.ReadAllText(path))
             .Select(match => match.Value)
-            .Single(tag => tag.Contains($"asp-for=\"{field}\"", StringComparison.Ordinal) || tag.Contains($"name=\"{field}\"", StringComparison.Ordinal));
+            .Where(tag => tag.Contains($"asp-for=\"{field}\"", StringComparison.Ordinal) || tag.Contains($"name=\"{field}\"", StringComparison.Ordinal))
+            .ToList();
 
-        var step = _stepRegex.Match(input).Groups[1].Value;
+        // A field can be on the page twice: a booking's refund, and that of the rest of its series.
+        Assert.NotEmpty(inputs);
 
-        Assert.True(step.Contains("CurrencyScale.GetInputStep(", StringComparison.Ordinal) || step.StartsWith('@'), $"The {field} input of {view} has the fixed step \"{step}\", which refuses an amount with more decimals: {input}");
-        Assert.DoesNotMatch(@"^\d*\.?\d+$", step);
+        foreach (var input in inputs)
+        {
+            var step = _stepRegex.Match(input).Groups[1].Value;
+
+            Assert.True(step.Contains("CurrencyScale.GetInputStep(", StringComparison.Ordinal) || step.StartsWith('@'), $"The {field} input of {view} has the fixed step \"{step}\", which refuses an amount with more decimals: {input}");
+            Assert.DoesNotMatch(@"^\d*\.?\d+$", step);
+        }
     }
 
     private static string FindRepositoryRoot()

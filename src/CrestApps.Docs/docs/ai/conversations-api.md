@@ -2,6 +2,8 @@
 sidebar_label: AI API
 title: AI API
 description: Manage AI profiles, knowledge and phone numbers, start and control AI calls and texts, read and evaluate conversations, and run tests over a REST API with OpenID tokens or scoped API keys.
+user_manual:
+  - user-manual/ai/api-keys
 ---
 
 # AI API
@@ -29,6 +31,10 @@ A client with no `ai.` scope may call every area its roles allow, as before. To 
 
 ### API keys
 
+This video makes a server key and a browser key and manages them. The User Manual describes the screens under [API Keys](../user-manual/ai/api-keys.md).
+
+<YouTube video="ai-api-keys" title="Video of API keys: a server key, a browser key and managing your keys" />
+
 Under **Artificial Intelligence** → **API Keys**, an admin with **Manage AI API keys** makes two kinds of key:
 
 - A **server key** (`cak_...`) is secret. It acts with the permissions of the roles you choose, in the areas (scopes) you tick, and can expire. It is shown once, when it is made; the list shows only its start and when it was last used.
@@ -47,7 +53,7 @@ X-Api-Key: cak_1a2b3c4d_...
 | --- | --- | --- |
 | `ai.profiles` | `profiles`, `profiles/{id}/versions` | **Manage AI profiles** |
 | `ai.conversations` | `conversations`, `profiles/{id}/simulations` | **Manage AI profiles**; deleting needs **Delete all chat sessions** |
-| `ai.tests` | `tests` | **Manage AI quality** |
+| `ai.tests` | `tests` | **Manage AI tests, QA cohorts and alert rules** |
 | `ai.calls` | `calls`, `texts`, `batches`, `activities` | **Create and edit activities**; reading needs **List activities** |
 | `ai.calls` | `live-calls` | **Monitor the Contact Center** to list; **Take over, end, transfer and record live calls** to act; a transfer to a number also needs **Transfer calls externally** |
 | `ai.knowledge` | `profiles/{id}/documents`, `data-sources`, `file-sources`, `web-crawlers` | **Manage AI profiles**, **Manage AI data sources**, **Manage file sources**, **Manage web crawlers** |

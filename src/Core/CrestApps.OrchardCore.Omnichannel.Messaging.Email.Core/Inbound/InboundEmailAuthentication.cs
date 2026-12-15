@@ -1,6 +1,7 @@
 using System.Text;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using MimeKit.Cryptography;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 
@@ -137,7 +138,7 @@ public static class InboundEmailAuthentication
 
     private static string GetDomain(string address)
     {
-        var normalized = OmnichannelEmailAddress.Normalize(address);
+        var normalized = EmailAddresses.Normalize(address);
         var at = normalized?.LastIndexOf('@') ?? -1;
 
         return at > 0 && at < normalized.Length - 1 ? normalized[(at + 1)..] : null;

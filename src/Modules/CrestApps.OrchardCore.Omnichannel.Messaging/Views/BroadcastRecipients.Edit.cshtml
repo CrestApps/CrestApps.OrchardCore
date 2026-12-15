@@ -3,6 +3,18 @@
 @model BroadcastCreateViewModel
 @inject IMessagingChannelResolver ChannelResolver
 
+@if (Model.Audiences.Count() > 1)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="Audience">
+        <label asp-for="Audience" class="ocat-label">@T["Send to"]</label>
+        <div class="ocat-end">
+            <select asp-for="Audience" asp-items="Model.Audiences" class="form-select"></select>
+            <span class="hint">@T["Everyone on a mailing list gets the newsletter, with the list's own unsubscribe link; the recipients below are then left out. A list can only be sent to from an e-mail address."]</span>
+            <span asp-validation-for="Audience" class="text-danger"></span>
+        </div>
+    </div>
+}
+
 <div class="ocat-wrapper" asp-validation-class-for="ContactAddresses">
     <label asp-for="ContactAddresses" class="ocat-label">@T["Recipients"]</label>
     <div class="ocat-end">

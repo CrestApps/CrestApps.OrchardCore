@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.Marketing.Services
 @model CampaignEditViewModel
 
 <div class="ocat-wrapper" asp-validation-class-for="Subject">
@@ -11,8 +12,27 @@
 <div class="ocat-wrapper" asp-validation-class-for="Body">
     <label asp-for="Body" class="ocat-label ocat-label-required">@T["Email"]</label>
     <div class="ocat-end">
-        <textarea asp-for="Body" class="form-control font-monospace" rows="14"></textarea>
+        @await DisplayAsync(await New.EmailHtmlEditor(
+            InputName: Html.NameFor(m => m.Body).ToString(),
+            InputId: Html.IdFor(m => m.Body).ToString(),
+            Value: Model.Body,
+            PreviewUrl: Url.Action("Preview", "CampaignsAdmin", new { area = MarketingConstants.Feature }),
+            PostFields: $"{Html.NameFor(m => m.Subject)} {Html.NameFor(m => m.AudienceKind)} PreviewAs",
+            Rows: 14))
         <span asp-validation-for="Body" class="text-danger"></span>
         <span class="hint">@T["HTML with Liquid. Use {{{{ Customer.FirstName }}}}, {{{{ Customer.Name }}}}, {{{{ Customer.OrderCount }}}}, {{{{ Customer.TotalSpent }}}}, {{{{ StoreName }}}} and {{{{ UnsubscribeUrl }}}}. An unsubscribe link is added at the end when the email has none."]</span>
+        @if (Model.CanSendToMailingLists || Model.SendsToMailingList)
+        {
+            <span class="hint">@T["{{{{ Recipient.Name }}}} and {{{{ Recipient.Email }}}} work for both audiences. A mailing list's member is not a customer: {{{{ Customer.FirstName }}}} and {{{{ Customer.Name }}}} are the name they gave, which may be empty, and their orders are not known."]</span>
+        }
+        @* Not a field of the campaign: it only chooses who the preview is rendered for, and is posted to the preview. *@
+        <div class="d-flex align-items-center gap-2 mt-2">
+            <label for="PreviewAs" class="form-label mb-0 text-nowrap">@T["Preview as"]</label>
+            <select id="PreviewAs" name="PreviewAs" class="form-select form-select-sm w-auto">
+                <option value="Sample">@T["Alex Sample"]</option>
+                <option value="@CampaignService.PreviewAsNoName">@T["Someone who gave no name"]</option>
+            </select>
+        </div>
+        <span class="hint">@T["The preview shows the e-mail as a made-up recipient would get it. Choose the one who gave no name to check how a greeting reads without it."]</span>
     </div>
 </div>

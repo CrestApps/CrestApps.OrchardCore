@@ -1,5 +1,10 @@
 @model CampaignEditViewModel
 
+@{
+    // The audience choice shows while the Mailing Lists feature is on, or when the campaign already goes to a list.
+    var offersMailingLists = Model.CanSendToMailingLists || Model.SendsToMailingList;
+}
+
 <div class="ocat-wrapper" asp-validation-class-for="Name">
     <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
     <div class="ocat-end">
@@ -9,7 +14,35 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="SegmentId">
+<div class="ocat-wrapper" asp-validation-class-for="SenderAddress">
+    <label asp-for="SenderAddress" class="ocat-label ocat-label-required">@T["Send from"]</label>
+    <div class="ocat-end">
+        <select asp-for="SenderAddress" asp-items="Model.SenderAddresses" class="form-select"><option value="">@T["Choose an e-mail address"]</option></select>
+        <span asp-validation-for="SenderAddress" class="text-danger"></span>
+        <span class="hint">@T["One of the business's e-mail addresses. Its sending limits, warm-up and suppression list apply, and its mail server sends the campaign."]</span>
+    </div>
+</div>
+
+@if (offersMailingLists)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="AudienceKind">
+        <label asp-for="AudienceKind" class="ocat-label">@T["Send to"]</label>
+        <div class="ocat-end">
+            <select asp-for="AudienceKind" class="form-select" data-campaign-audience>
+                <option value="@CampaignAudienceKinds.Segment">@T["The customers of a segment"]</option>
+                <option value="@CampaignAudienceKinds.MailingList">@T["The members of a mailing list"]</option>
+            </select>
+            <span asp-validation-for="AudienceKind" class="text-danger"></span>
+            <span class="hint">@T["A segment's customers who accept marketing, or a mailing list's subscribed members."]</span>
+        </div>
+    </div>
+}
+else
+{
+    <input type="hidden" name="@nameof(Model.AudienceKind)" value="@CampaignAudienceKinds.Segment" />
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="SegmentId" data-campaign-audience-kind="@CampaignAudienceKinds.Segment">
     <label asp-for="SegmentId" class="ocat-label ocat-label-required">@T["Segment"]</label>
     <div class="ocat-end">
         <select asp-for="SegmentId" asp-items="Model.Segments" class="form-select"><option value="">@T["Choose a segment"]</option></select>
@@ -17,3 +50,15 @@
         <span class="hint">@T["It goes to the segment's customers who accept marketing, as the segment is when each batch goes out."]</span>
     </div>
 </div>
+
+@if (Model.CanSendToMailingLists)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="MailingListId" data-campaign-audience-kind="@CampaignAudienceKinds.MailingList">
+        <label asp-for="MailingListId" class="ocat-label ocat-label-required">@T["Mailing list"]</label>
+        <div class="ocat-end">
+            <select asp-for="MailingListId" asp-items="Model.MailingLists" class="form-select"><option value="">@T["Choose a mailing list"]</option></select>
+            <span asp-validation-for="MailingListId" class="text-danger"></span>
+            <span class="hint">@T["It goes to the list's subscribed members, as the list is when each batch goes out, except addresses that stopped marketing e-mail. Each e-mail's unsubscribe link unsubscribes the list."]</span>
+        </div>
+    </div>
+}

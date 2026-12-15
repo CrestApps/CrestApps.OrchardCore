@@ -118,6 +118,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICheckoutHandler, CouponRedemptionCheckoutHandler>();
         services.AddScoped<ICheckoutHandler, DiscountLinkCheckoutHandler>();
         services.AddScoped<ICouponRedemptionService, CouponRedemptionService>();
+        services.AddScoped<ICouponIssuer, DefaultCouponIssuer>();
         // The card-testing protection runs first: a refused payment holds no coupon use or balance.
         services.AddScoped<IPaymentDeclineRecorder, PaymentDeclineRecorder>();
         services.AddScoped<ICheckoutPaymentGate, PaymentVelocityGate>();
@@ -202,6 +203,9 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<ICommercePersonalDataContributor, CheckoutPersonalDataContributor>();
         services.AddScoped<ICommercePersonalDataContributor, CouponPersonalDataContributor>();
+
+        // The codes issued to one address (ICouponIssuer, such as a mailing list's welcome code) are that person's data.
+        services.AddScoped<ICommercePersonalDataContributor, IssuedCouponCodePersonalDataContributor>();
 
         // The public checkout experience: the flow chrome, the payment step, and the client resources.
         services.AddDisplayDriver<CheckoutFlow, DefaultCheckoutFlowDisplayDriver>();

@@ -44,7 +44,9 @@ public static class AttachmentsCoreServiceCollectionExtensions
             AttachmentsConstants.BlobStorageConfigurationSection,
             (serviceProvider, fileStore) => new EncryptedAttachmentFileStore(fileStore, serviceProvider.GetRequiredService<IDataProtectionProvider>()),
             // The files are customers' and staff members' uploads: they go with the tenant, like its database.
-            removeOnTenantRemoval: true);
+            removeOnTenantRemoval: true,
+            // Attachments has no Azure feature of its own: without the section, local storage is the normal case.
+            blobStorageIsOptional: true);
 
         return services;
     }

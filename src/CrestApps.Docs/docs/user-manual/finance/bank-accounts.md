@@ -17,9 +17,13 @@ Bank accounts hold the accounts money is sent from and sent to: the business's o
 
 <AskYourAdmin />
 
+<YouTube video="banking-bank-accounts" title="Video overview of bank accounts: adding the business own account and a payee account, verifying, seeing a full number, removing and My Bank Accounts" />
+
 ## Add a bank account
 
-1. Open **Banking** → **Bank Accounts** and choose **Add bank account**.
+<YouTube video="banking-bank-accounts" title="Video of adding a bank account" start={86} end={144} />
+
+1. Open **Banking** → **Bank Accounts** and choose **Add Bank Account**.
 2. Fill in the account and its bank, and choose **Save**.
 
 | Field | What it does |
@@ -39,9 +43,13 @@ A new account is **Unverified**: no payment goes to it until it is checked.
 
 ### Checks card
 
+<YouTube video="banking-check-layouts" title="Video of the default check layout of an account" start={320} end={345} />
+
 One of the business's own accounts has a **Checks** card when the Checks feature is on. **Default check layout** is the layout the account's checks print with when you don't choose one, such as the layout of the pre-printed checks you load for it. See [Checks](./checks.md).
 
 ## Check an account
+
+<YouTube video="banking-bank-accounts" title="Video of checking an account and setting its status" start={195} end={231} />
 
 Open the account and set **Status** under **Verification**:
 
@@ -53,15 +61,17 @@ Open the account and set **Status** under **Verification**:
 | **Failed** | The check failed, or the bank sent a payment back. |
 | **Closed** | No longer used. A closed account never opens again; add a new one instead. |
 
-Write in **Reason** how you checked it, such as "Called the bank". When a feature that checks accounts for you is on, the page offers a **Check with** button for it.
+Write in **Reason** how you checked it, such as "Called the bank". When a feature that checks accounts for you is on, the page offers a **Check With** button for it.
 
 Changing the routing number or the account number always takes the account back to **Unverified**.
 
 ## Link the bank instead
 
+<YouTube video="banking-plaid" title="Video of where linking appears and what it does" start={189} end={243} />
+
 When **Plaid Bank Account Linking** is set up, the account holder can link their bank instead of anyone typing the numbers: they sign in to their bank in a Plaid window and choose the account. The bank's own routing and account numbers are saved and the account is **Verified** at once, with **Plaid** as how it was checked. Their bank password goes to the bank, never to this site.
 
-- On **Banking** → **My Bank Accounts**, choose **Add bank account**, then **Link your Bank**. Enter the name of the account holder, choose **Link your Bank** and follow the Plaid window. The account is named after the bank and its last digits unless you give it a name.
+- On **Banking** → **My Bank Accounts**, choose **Add Bank Account**, then **Link your Bank**. Enter the name of the account holder, choose **Link your Bank** and follow the Plaid window. The account is named after the bank and its last digits unless you give it a name.
 - To replace the numbers of an account you already have, open it and choose **Link your Bank instead**.
 - An administrator can open any account and choose **Link with Plaid** from the action bar's menu, for example while sitting with the account holder, who signs in to their own bank.
 
@@ -69,34 +79,44 @@ If the bank can't give the numbers at once, nothing is saved and you can enter t
 
 ### Set up Plaid
 
+<YouTube video="banking-plaid" title="Video of setting up Plaid" start={83} end={189} />
+
 | | |
 | --- | --- |
-| **Menu** | **Configuration** → **Settings** → **Plaid** |
+| **Menu** | **Settings** → **Plaid** |
 | **Permission** | Manage Plaid settings |
 | **Feature** | Plaid Bank Account Linking |
 
 <AskYourAdmin />
 
 1. In your Plaid dashboard, copy the client id and the secret of the environment you want: **Sandbox** links Plaid's test banks only, **Production** links real banks.
-2. Under **Security** → **Secrets**, add a text secret holding the Plaid secret, such as one named Plaid.Secret. The Plaid settings never keep the secret itself.
-3. Under **Configuration** → **Settings** → **Plaid**, choose the environment, enter the client id, choose the secret and save. Choose **Test the connection** to check that Plaid accepts them.
+2. Under **Tools** → **Security** → **Secrets**, add a text secret holding the Plaid secret, such as one named Plaid.Secret. The Plaid settings never keep the secret itself.
+3. Under **Settings** → **Plaid**, choose the environment, enter the client id, choose the secret and save. Choose **Test the Connection** to check that Plaid accepts them.
 
 The **Link your Bank** buttons show once the Plaid feature is on and its settings work. Plaid bills each linked account. To turn Plaid off, empty the client id.
 
-If your provider supplies the Plaid keys for you, the page says so and has nothing to fill in; **Test the connection** checks their keys.
+If your provider supplies the Plaid keys for you, the page says so and has nothing to fill in; **Test the Connection** checks their keys.
 
 ## See a full account number
 
-People with **Reveal bank account numbers** see **Show the full number** at the bottom of the account page. The number opens on a page of its own, and every time someone opens it, it is recorded in the Audit Trail with who and when. Ask your administrator to keep the Audit Trail on: the site also writes each opening to its log, but the Audit Trail is where you can look it up.
+<YouTube video="banking-bank-accounts" title="Video of seeing a full account number" start={231} end={253} />
+
+People with **Reveal bank account numbers** see **Show the Full Number** at the bottom of the account page. The number opens on a page of its own, and every time someone opens it, it is recorded in the Audit Trail with who and when. Ask your administrator to keep the Audit Trail on: the site also writes each opening to its log, but the Audit Trail is where you can look it up.
 
 ## Remove an account
+
+<YouTube video="banking-bank-accounts" title="Video of removing or closing an account" start={253} end={285} />
 
 **Delete** in an account's menu removes an account nothing uses. An account that checks or payments were made from or to can't be deleted, since they still name it: the page says why. Close it instead: set **Status** to **Closed**.
 
 ## Your own bank accounts
 
-**Banking** → **My Bank Accounts** lists the accounts you are paid into. Choose **Add bank account** to add one, or open one to change it. A changed account goes back to unverified until someone checks it. Choose **Close** in an account's menu when you no longer use it. You never see the full number of an account after you save it, and you never see anyone else's accounts.
+<YouTube video="banking-bank-accounts" title="Video of My Bank Accounts" start={320} end={386} />
+
+**Banking** → **My Bank Accounts** lists the accounts you are paid into. Choose **Add Bank Account** to add one, or open one to change it. A changed account goes back to unverified until someone checks it. Choose **Close** in an account's menu when you no longer use it. You never see the full number of an account after you save it, and you never see anyone else's accounts.
 
 ## Move accounts to another site
 
-Accounts move between sites with **Configuration** → **Import/Export**: people who manage bank accounts can add the **Bank accounts** step to a deployment plan. The account numbers are left out unless you tick **Include the account numbers**, which only people allowed to see full numbers can do. Keep such a file safe and delete it after the import.
+<YouTube video="banking-automation-and-deployment" title="Video of moving bank accounts to another site with a deployment plan" start={289} end={360} />
+
+Accounts move between sites with a deployment plan under **Tools** → **Deployments** → **Plans**: people who manage bank accounts can add the **Bank accounts** step to it. The account numbers are left out unless you tick **Include the account numbers**, which only people allowed to see full numbers can do. Keep such a file safe and delete it after the import.

@@ -145,7 +145,7 @@ This linked citation rendering applies consistently across the admin chat UI, th
 
 The admin chat page is served at `ai/chat/session/{profileId}/{sessionId?}`, and the chat history at the profile's **View chat history** action. Deleting one session requires `DeleteChatSession`; deleting all of a profile's sessions requires `DeleteAllChatSessions`. Both are granted to the Administrator role by default.
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat" start={78} end={98} />
+<YouTube video="ai-chat" title="Video of opening a chat with a profile on the admin chat page, asking a question and a follow-up, and finding it in Chat History" start={108} end={163} />
 
 ### Invoking Utility and Agent Profiles
 
@@ -164,6 +164,8 @@ Provides a floating AI chat widget on every admin page, allowing users to intera
 
 The widget is configured in the **Admin Widget** section of **Settings** → **Artificial Intelligence** (stored as site settings, editable with the **Manage AI profiles** permission): the chat profile, the maximum number of history sessions (1–50, default 10), the display style (`Floating`, the default, or `Offcanvas`, a full-height side panel docked to the end edge of the screen), the primary color (default `#41b670`), and whether it tells the AI which page the user is on (on by default; see [Page context](#page-context)). It renders on every admin page for signed-in users who are authorized to query the selected profile, and it stores its position, size, open state and current session in the browser's local storage.
 
+<YouTube video="ai-admin-assistant-side-panel" title="Video of the admin assistant as a side panel" />
+
 Setting it up and using it are described in [Chat widgets](../user-manual/ai/chat-widgets.md#turn-on-the-admin-chat-widget).
 
 :::tip[Pro Tip]
@@ -174,18 +176,20 @@ It's best to enable **Orchard Core AI Agent** (i.e., `CrestApps.OrchardCore.AI.A
 
 ### AG-UI: the assistant works on the page with the user
 
+<YouTube video="ai-chat-approvals-and-page-context" title="Video of the tool cards, the approvals and the page context of the admin widget" />
+
 The chat page, the admin widget, the frontend widget and the profile test page run the chat as an [AG-UI](https://docs.ag-ui.com) agent, over CrestApps.Core's AI chat hub (`RunAgent`). Nothing needs to be turned on. The user sees what the assistant does and keeps control of it:
 
 - **Tool calls.** Each tool the assistant calls shows as a card in its message, with the tool's title, its input and its result, while it runs and after the chat reloads. The cards use the titles the tools are registered with (`.WithTitle(...)`), and every text is localized through `AIChatUIConfiguration`.
-- **Tool approvals.** Tools that delete, disable, import or send ask the user first (see [Tool approvals](#tool-approvals)).
+- **Tool approvals.** Tools that delete, send outside the site, or change access, sign-in or what the site runs ask the user first (see [Tool approvals](#tool-approvals)).
 - **Page context.** The admin widget tells the assistant which page the user is on (see [Page context](#page-context)).
 - **Page tools.** With the [WebMCP](mcp/webmcp.md) module and a profile that has **Allow page tools**, the assistant reads the page (`page_read_content` reads the text and tables it shows), fills in forms without submitting them and opens other pages of the site.
 
 #### Tool approvals
 
-A tool registered with `.RequireApproval()` does not run until the user answers. The run ends with an interrupt, the tool card shows **Allow** and **Deny**, and the answer starts a new run that makes the call, or tells the assistant it was denied. The tool's own permission checks still run when it executes. Chats that cannot ask, such as an SMS or voice conversation, run such tools as before.
+A tool registered with `.RequireApproval()` does not run until the user answers. The run ends with an interrupt, the tool card shows **Allow** and **Deny**, and the answer starts a new run that makes the call, or tells the assistant it was denied. The tool's own permission checks still run when it executes. Where nobody can answer, such as in an SMS or voice conversation, a workflow or an MCP client, a tool that asks does not run.
 
-These **Orchard Core AI Agent** tools ask first: **Delete Content Item**, **Remove Content Type Definitions**, **Remove Content Part Definitions**, **Disable Feature**, **Disable Tenant**, **Remove Tenant**, **Setup Tenant**, **Import Orchard Core Recipe**, **Run Non-Startup Recipes**, **Send Email** and **Send SMS**. Mark your own tools the same way:
+Most **Orchard Core AI Agent** tools ask first because of their kind: they delete something (Destructive), send something outside the site or call a paid service (External), or change access, sign-in, secrets or what the site runs (Security). [AI Tools](tools.md) marks each tool that asks, and the card shows the tool's title, such as **Delete Content Item**. Mark your own tools the same way:
 
 ```csharp
 services.AddCoreAITool<ArchiveOrdersTool>(ArchiveOrdersTool.TheName)
@@ -332,7 +336,6 @@ That identity is also what a visitor's chat history is listed by: an anonymous v
 | Allow cross-site embedding | Off | Writes the cookie `SameSite=None; Secure` so it survives inside a frame on another site. See below. |
 | Partition the cookie per embedding site | On | Adds the `Partitioned` attribute (CHIPS) while cross-site embedding is on. |
 | Remote address storage mode | `Hashed` | How the remote address is captured. See the modes below. |
-| Remote address hash salt | `CrestApps.Core.AI.VisitorIdentity` | Application-specific salt used when hashing remote addresses for abuse controls. Required for the `Hashed` and `Encrypted` modes. |
 
 Turn **Allow cross-site embedding** on only when the chat is embedded in a frame on another site, such as the external chat widget. The cookie is otherwise written `SameSite=Lax`, which a browser refuses in a third-party context and reports as "Cookie 'crestapps-ai-visitor' has been rejected because it is in a cross-site context". Every request from inside the frame then looks like a brand new visitor: the conversation does not survive a page load, and the visitor rate-limit partition never accumulates, so throttling falls back to the coarser network-address, session, and connection keys. The cookie stays `HttpOnly` either way, and it identifies a visitor rather than authenticating one, so it grants no privilege of its own.
 
@@ -343,9 +346,13 @@ Leave **Partition the cookie per embedding site** on unless a deployment needs o
 The **Remote address storage mode** supports the following values:
 
 - **Disabled** &mdash; do not capture or persist any remote-address data.
-- **Hashed** (recommended) &mdash; store only a salted hash of the remote address for privacy-first abuse controls.
+- **Hashed** (recommended) &mdash; store only a keyed hash of the remote address for privacy-first abuse controls.
 - **Plain text** &mdash; store the remote address in plain text for operational controls such as blocklists.
-- **Encrypted** &mdash; store the remote address encrypted at rest with Data Protection while still using a salted hash for throttling keys.
+- **Encrypted** &mdash; store the remote address encrypted at rest with Data Protection while still using a keyed hash for throttling keys.
+
+:::warning
+The hash is an HMAC with a random key that each tenant makes once and keeps in its database, protected by ASP.NET Core Data Protection. The key is loaded just after the request that starts the tenant ends. When the Data Protection keys that protected it are missing, for example after restoring the database on another machine or on servers that don't share their keys, the tenant makes a new key and the chat keeps working, but hashes stored before that, such as older sessions' address hashes and address rate limits, stop matching. Visitors still find their own sessions, which are tied to their cookie, not to the hash. Persist the Data Protection key ring, and share it between every instance of the site.
+:::
 
 :::info
 The remote address is the connection's remote IP address; a client's `X-Forwarded-For` header is never read, so a visitor cannot pick the address the chat limits count. An IPv6 visitor is counted by its /64 network. When running behind a reverse proxy, enable Orchard Core's **Reverse Proxy** feature and list only your own proxies, so the connection carries the visitor's address instead of the proxy's.

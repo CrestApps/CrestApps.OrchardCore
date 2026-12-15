@@ -18,7 +18,7 @@
 <div class="ocat-wrapper">
     <label class="ocat-label">@T["Allowed file types"]</label>
     <div class="ocat-end">
-        @foreach (var item in Model.Settings.AllowedFormats.Concat(Enumerable.Repeat(string.Empty, 3)))
+        @foreach (var item in Model.Settings.GetAllowedFormats().Concat(Enumerable.Repeat(string.Empty, 3)))
         {
             <input type="text" name="@Html.NameFor(m => m.Settings.AllowedFormats)" value="@item" class="form-control mb-1" aria-label="@T["Allowed file types"]" />
         }

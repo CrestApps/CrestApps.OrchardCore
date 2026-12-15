@@ -153,5 +153,8 @@ public sealed partial class TestConventionTests
         ["tests/CrestApps.OrchardCore.Surveys.IntegrationTests/SurveysSiteFixture.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Doubles/SlowReadDistributedCache.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Surveys/Extras/SurveyInvitationDeliveryTests.cs"] = 5,
+        // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists, waivers, Bookings, Memberships and Skills),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["tests/CrestApps.OrchardCore.Learning.IntegrationTests/KeyedHashKeyTenantStartTests.cs"] = 1,
     };
 }

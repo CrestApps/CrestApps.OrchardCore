@@ -98,6 +98,12 @@ public sealed class StoreSetupField
     public bool Required { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the field holds sensitive details, such as a bank account number. The AI tools say
+    /// only whether it is set and never take a value for it: a person enters it on the step's page.
+    /// </summary>
+    public bool IsSensitive { get; init; }
+
+    /// <summary>
     /// Gets a select's choices, by value.
     /// </summary>
     public IReadOnlyList<KeyValuePair<string, string>> Options { get; init; } = [];

@@ -42,6 +42,7 @@ public sealed class SendTextMessageTaskDisplayDriver : ActivityDisplayDriver<Sen
         model.To = activity.To;
         model.Body = activity.Body;
         model.UserName = activity.UserName;
+        model.Campaign = activity.Campaign;
     }
 
     /// <inheritdoc/>
@@ -59,10 +60,16 @@ public sealed class SendTextMessageTaskDisplayDriver : ActivityDisplayDriver<Sen
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The Agent expression is invalid."]);
         }
 
+        if (!string.IsNullOrWhiteSpace(model.Campaign) && !_liquidTemplateManager.Validate(model.Campaign, out _))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Campaign), S["The Campaign expression is invalid."]);
+        }
+
         activity.From = model.From?.Trim();
         activity.To = model.To?.Trim();
         activity.Body = model.Body;
         activity.UserName = model.UserName?.Trim();
+        activity.Campaign = string.IsNullOrWhiteSpace(model.Campaign) ? null : model.Campaign.Trim();
 
         return Edit(activity, context);
     }

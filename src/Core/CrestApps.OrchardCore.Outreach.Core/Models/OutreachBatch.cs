@@ -41,6 +41,11 @@ public sealed class OutreachBatch : CatalogItem, IModifiedUtcAwareModel, ILeased
     public int Sent { get; set; }
 
     /// <summary>
+    /// Gets or sets how many of the messages the batch sent the channel held back to send later itself.
+    /// </summary>
+    public int Queued { get; set; }
+
+    /// <summary>
     /// Gets or sets how many recipients the batch skipped.
     /// </summary>
     public int Skipped { get; set; }

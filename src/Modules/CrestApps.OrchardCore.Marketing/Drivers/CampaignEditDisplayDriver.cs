@@ -34,7 +34,10 @@ internal sealed class CampaignEditDisplayDriver : DisplayDriver<CampaignEditView
             model,
             Prefix,
             m => m.Name,
+            m => m.AudienceKind,
             m => m.SegmentId,
+            m => m.MailingListId,
+            m => m.SenderAddress,
             m => m.Subject,
             m => m.Body,
             m => m.ScheduledLocal,
@@ -54,10 +57,16 @@ internal sealed class CampaignEditDisplayDriver : DisplayDriver<CampaignEditView
         model.ItemId = source.ItemId;
         model.Campaign = source.Campaign;
         model.Segments = source.Segments;
+        model.MailingLists = source.MailingLists;
+        model.SenderAddresses = source.SenderAddresses;
+        model.CanSendToMailingLists = source.CanSendToMailingLists;
         model.CanEmail = source.CanEmail;
         model.HasBaseUrl = source.HasBaseUrl;
         model.Name = source.Name;
+        model.AudienceKind = source.AudienceKind;
         model.SegmentId = source.SegmentId;
+        model.MailingListId = source.MailingListId;
+        model.SenderAddress = source.SenderAddress;
         model.Subject = source.Subject;
         model.Body = source.Body;
         model.ScheduledLocal = source.ScheduledLocal;

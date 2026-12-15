@@ -17,11 +17,17 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Memberships.Drivers;
 
 /// <summary>
-/// The Membership part's editor: the roles a member is in, and for how long. Only someone who may manage memberships and
-/// assign roles to users chooses the roles; anyone else who edits the product keeps the roles it has.
+/// The Membership part's editor: the roles a member is in, for how long, how many people and visits it covers, and when
+/// its buyer is reminded to renew it. Only someone who may manage memberships and assign roles to users chooses the
+/// roles; anyone else who edits the product keeps the roles it has.
 /// </summary>
 internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<MembershipPart>
 {
+    /// <summary>
+    /// The most people one membership covers, the buyer included.
+    /// </summary>
+    internal const int MaxPeople = 20;
+
     private readonly IRoleService _roleService;
     private readonly MembershipService _memberships;
     private readonly IAuthorizationService _authorizationService;
@@ -48,6 +54,9 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
         {
             model.RoleNames = part.RoleNames ?? [];
             model.DurationDays = part.DurationDays;
+            model.MaxPeople = Math.Max(1, part.MaxPeople);
+            model.Visits = part.Visits;
+            model.ReminderDays = part.ReminderDays;
             model.AvailableRoles = await GetRolesAsync();
             model.CanChangeRoles = await CanChangeRolesAsync();
         });
@@ -59,14 +68,17 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         part.DurationDays = Math.Clamp(model.DurationDays, 0, 3650);
+        part.MaxPeople = Math.Clamp(model.MaxPeople, 1, MaxPeople);
+        part.Visits = Math.Clamp(model.Visits, 0, 1000);
+        part.ReminderDays = Math.Clamp(model.ReminderDays, 0, 365);
 
         // Choosing the roles a purchase puts its buyer in is assigning roles: a product editor without that right keeps
         // the roles the product has.
         if (!await CanChangeRolesAsync())
         {
-            // A membership with no roles sells nothing: the buyer pays and is put in no role. A new product, or one saved
-            // before roles were required, waits for someone who may choose them.
-            if (part.RoleNames is not { Length: > 0 })
+            // A membership with no roles and no visits sells nothing: the buyer pays and gets nothing. A new product, or one
+            // saved before roles were required, waits for someone who may choose them.
+            if (part.RoleNames is not { Length: > 0 } && part.Visits == 0)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.RoleNames), S["This membership has no roles yet. Someone who may assign roles to users must choose them before it can be saved."]);
             }
@@ -78,9 +90,10 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
 
         part.RoleNames = [.. (model.RoleNames ?? []).Where(role => available.Contains(role, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-        if (part.RoleNames.Length == 0)
+        // A visit pack or a drop-in pass may open no content; anything else must put its members somewhere.
+        if (part.RoleNames.Length == 0 && part.Visits == 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.RoleNames), S["Choose at least one role for members."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.RoleNames), S["Choose at least one role for members, or give the membership a number of visits."]);
         }
 
         return Edit(part, context);

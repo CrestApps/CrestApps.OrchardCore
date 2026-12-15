@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -80,10 +82,10 @@ public sealed class EmailDispatcherTests
     {
         // Arrange
         var transport = new RecordingTransport();
-        var links = new Mock<IEmailUnsubscribeLinks>();
+        var links = new Mock<IUnsubscribeLinks>();
         links
-            .Setup(value => value.CreateUrlAsync("ann@example.com", "support@contoso.com", It.IsAny<CancellationToken>()))
-            .ReturnsAsync("https://contoso.com/omnichannel/email/unsubscribe/t1");
+            .Setup(value => value.CreateUrlAsync("ann@example.com", It.Is<UnsubscribeScope>(scope => scope.Kind == EmailChannelConstants.UnsubscribeScopeKind), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("https://contoso.com/email-preferences?token=t1");
 
         var dispatcher = CreateDispatcher(transport, Address(), unsubscribeLinks: links.Object);
 
@@ -101,10 +103,76 @@ public sealed class EmailDispatcherTests
         var sent = Assert.Single(transport.Sent);
         Assert.Equal("October news", sent.Subject);
         Assert.Null(sent.InReplyTo);
-        Assert.Equal("<https://contoso.com/omnichannel/email/unsubscribe/t1>", sent.Headers["List-Unsubscribe"]);
+        // The channel's own link opens the site's e-mail preferences page, for the scope that stops all email.
+        Assert.Equal("<https://contoso.com/email-preferences?token=t1>", sent.Headers["List-Unsubscribe"]);
         Assert.Equal("List-Unsubscribe=One-Click", sent.Headers["List-Unsubscribe-Post"]);
         Assert.Equal("bulk", sent.Headers["Precedence"]);
-        Assert.Contains("https://contoso.com/omnichannel/email/unsubscribe/t1", sent.HtmlBody);
+        Assert.Contains("https://contoso.com/email-preferences?token=t1", sent.HtmlBody);
+    }
+
+    [Fact]
+    public async Task SendAsync_ANewsletterWithItsOwnHtmlAndLink_GoesOutAsWritten_WithTheOneClickHeadersOnItsLink()
+    {
+        // Arrange
+        var transport = new RecordingTransport();
+        var links = new Mock<IUnsubscribeLinks>();
+        var dispatcher = CreateDispatcher(transport, Address(), unsubscribeLinks: links.Object);
+
+        var message = Message(MessagingOutboundPurpose.Broadcast);
+        message.Subject = "November news";
+        message.Body = "News for you";
+        message.HtmlBody = "<table><tr><td><p>News for <b>you</b></p><a href=\"https://contoso.com/email-preferences?token=t2\">Unsubscribe</a></td></tr></table>";
+        message.UnsubscribeUrl = "https://contoso.com/email-preferences?token=t2";
+
+        // Act
+        var result = await dispatcher.SendAsync(message, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded);
+
+        var sent = Assert.Single(transport.Sent);
+
+        // The HTML is not encoded or wrapped, and carries no signature; the text part keeps the e-mail's own link, once.
+        Assert.Equal(message.HtmlBody, sent.HtmlBody);
+        Assert.DoesNotContain("The Contoso team", sent.TextBody);
+        Assert.StartsWith("News for you", sent.TextBody);
+        Assert.EndsWith("Unsubscribe (https://contoso.com/email-preferences?token=t2)", sent.TextBody);
+        Assert.Single(Regex.Matches(sent.TextBody, Regex.Escape("https://contoso.com/email-preferences?token=t2")));
+        Assert.Equal("<https://contoso.com/email-preferences?token=t2>", sent.Headers["List-Unsubscribe"]);
+        Assert.Equal("List-Unsubscribe=One-Click", sent.Headers["List-Unsubscribe-Post"]);
+
+        // The address's own link, which stops all of its mail, is not made.
+        links.Verify(value => value.CreateUrlAsync(It.IsAny<string>(), It.IsAny<UnsubscribeScope>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SendAsync_AnHtmlBody_GetsItsTextPartFromTheHtml_WithoutWhatAMailClientHides()
+    {
+        // Arrange
+        var transport = new RecordingTransport();
+        var links = new Mock<IUnsubscribeLinks>();
+        links.Setup(value => value.CreateUrlAsync(It.IsAny<string>(), It.IsAny<UnsubscribeScope>(), It.IsAny<CancellationToken>())).ReturnsAsync("https://contoso.com/unsubscribe/t3");
+        var dispatcher = CreateDispatcher(transport, Address(), unsubscribeLinks: links.Object);
+
+        // The conversation's text is not the text part: the e-mail's text is made from its HTML.
+        var message = Message(MessagingOutboundPurpose.Broadcast);
+        message.Body = "Hello Ann <script>";
+        message.HtmlBody = "<style>p { color: red; }</style><p>Hello <b>Ann</b></p><script>alert('x')</script><p><a href=\"https://contoso.com/sale\">Shop the sale</a></p>";
+
+        // Act
+        await dispatcher.SendAsync(message, TestContext.Current.CancellationToken);
+
+        // Assert
+        var text = Assert.Single(transport.Sent).TextBody;
+
+        Assert.StartsWith("Hello Ann", text);
+        Assert.Contains("Shop the sale (https://contoso.com/sale)", text);
+        Assert.DoesNotContain("color: red", text);
+        Assert.DoesNotContain("alert", text);
+        Assert.DoesNotContain("<script>", text);
+
+        // The HTML has no unsubscribe link, so the text part ends with the address's own.
+        Assert.EndsWith("https://contoso.com/unsubscribe/t3", text);
     }
 
     [Fact]
@@ -112,7 +180,7 @@ public sealed class EmailDispatcherTests
     {
         // Arrange
         var transport = new RecordingTransport();
-        var links = new Mock<IEmailUnsubscribeLinks>();
+        var links = new Mock<IUnsubscribeLinks>();
         var dispatcher = CreateDispatcher(transport, Address(settings => settings.IncludeUnsubscribeLink = false), unsubscribeLinks: links.Object);
 
         // Act
@@ -120,7 +188,7 @@ public sealed class EmailDispatcherTests
 
         // Assert
         Assert.False(Assert.Single(transport.Sent).Headers.ContainsKey("List-Unsubscribe"));
-        links.Verify(value => value.CreateUrlAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        links.Verify(value => value.CreateUrlAsync(It.IsAny<string>(), It.IsAny<UnsubscribeScope>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -225,7 +293,7 @@ public sealed class EmailDispatcherTests
     private static EmailDispatcher CreateDispatcher(
         RecordingTransport transport,
         OmnichannelChannelEndpoint address,
-        IEmailUnsubscribeLinks unsubscribeLinks = null,
+        IUnsubscribeLinks unsubscribeLinks = null,
         IMessagingAttachmentStore attachmentStore = null,
         IEmailSendingGovernor governor = null)
     {
@@ -238,7 +306,7 @@ public sealed class EmailDispatcherTests
             endpointManager.Object,
             [transport],
             attachmentStore ?? Mock.Of<IMessagingAttachmentStore>(),
-            unsubscribeLinks ?? Mock.Of<IEmailUnsubscribeLinks>(),
+            unsubscribeLinks ?? Mock.Of<IUnsubscribeLinks>(),
             governor ?? AllowingGovernor(),
             Mock.Of<ISession>(),
             NullLogger<EmailDispatcher>.Instance,

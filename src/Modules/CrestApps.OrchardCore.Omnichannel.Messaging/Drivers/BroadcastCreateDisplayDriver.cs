@@ -43,6 +43,7 @@ internal sealed class BroadcastCreateDisplayDriver : DisplayDriver<BroadcastCrea
             m => m.Name,
             m => m.EndpointId,
             m => m.ContactAddresses,
+            m => m.Audience,
             m => m.RecipientsText,
             m => m.Subject,
             m => m.Body);
@@ -66,6 +67,8 @@ internal sealed class BroadcastCreateDisplayDriver : DisplayDriver<BroadcastCrea
         model.Body = source.Body;
         model.RecipientsText = source.RecipientsText;
         model.ContactAddresses = source.ContactAddresses;
+        model.Audience = source.Audience;
+        model.Audiences = source.Audiences;
         model.Endpoints = source.Endpoints;
         model.EndpointChannels = source.EndpointChannels;
     }

@@ -1,0 +1,4 @@
+@model ShapeViewModel<RequiredCertificationRow>
+
+<a asp-controller="RequiredCertifications" asp-action="Compliance" asp-route-id="@Model.Value.Requirement.ItemId" class="btn btn-secondary btn-sm">@T["Who Holds It"]</a>
+<a asp-controller="RequiredCertifications" asp-action="Edit" asp-route-id="@Model.Value.Requirement.ItemId" class="btn btn-primary btn-sm">@T["Edit"]</a>

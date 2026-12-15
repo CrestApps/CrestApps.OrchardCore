@@ -90,6 +90,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public string ContentItemId { get; set; }
         public string ContentItemVersionId { get; set; }
         public string ContentType { get; set; }
+        public bool ExcludeFromTax { get; set; }
         public decimal ListPrice { get; set; }
         public CrestApps.OrchardCore.Products.Core.Models.ProductType ProductType { get; set; }
         public string Sku { get; set; }
@@ -175,6 +176,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
             "ored ones reads this.")]
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderNote> Notes { get; set; }
         public string OrderNumber { get; set; }
+        public System.DateTime? OversoldUtc { get; set; }
         public System.DateTime? PaidUtc { get; set; }
         public bool PaymentDeferred { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderPaymentRisk PaymentRisk { get; set; }
@@ -301,6 +303,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderLineDetail> DetailLines { get; set; }
         public System.Collections.Generic.Dictionary<string, string> Details { get; set; }
         public bool ExcludeFromDiscounts { get; set; }
+        public bool ExcludeFromTax { get; set; }
         public string LineId { get; set; }
         public decimal LineTotal { get; set; }
         public string PriceId { get; set; }
@@ -530,6 +533,7 @@ namespace CrestApps.OrchardCore.Orders.Core
         public const string FindRateLimitGroup = "find-order";
         public const string GiftCardContentType = "GiftCard";
         public const string GiftCardTenderKey = "gift-card";
+        public const string OversoldNotificationType = "OrderOversold";
         public const string RecordKind = "Order";
         public const string ReturnsSettingsGroupId = "returns";
         public const string SettingsGroupId = "orders";
@@ -645,6 +649,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderCanceledContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task CreatedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderCreatedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task LinesChangedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderLinesChangedContext context, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task OversoldAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderOversoldContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task PaidAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task PaymentSettledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderRefundedContext context, System.Threading.CancellationToken cancellationToken = default);
@@ -798,6 +803,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public virtual System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderCanceledContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task CreatedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderCreatedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task LinesChangedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderLinesChangedContext context, System.Threading.CancellationToken cancellationToken = default) { }
+        public virtual System.Threading.Tasks.Task OversoldAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderOversoldContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task PaidAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task PaymentSettledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderRefundedContext context, System.Threading.CancellationToken cancellationToken = default) { }
@@ -867,10 +873,18 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public string ActorName { get; set; }
         public bool Restock { get; set; }
     }
+    public sealed class OrderOversoldContext
+    {
+        public OrderOversoldContext(CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Collections.Generic.IReadOnlyList<string> items) { }
+        public System.Collections.Generic.IReadOnlyList<string> Items { get; }
+        public CrestApps.OrchardCore.Orders.Core.Models.Order Order { get; }
+    }
     public sealed class OrderPaidContext
     {
         public OrderPaidContext(CrestApps.OrchardCore.Orders.Core.Models.Order order) { }
         public CrestApps.OrchardCore.Orders.Core.Models.Order Order { get; }
+        public System.Collections.Generic.IReadOnlyList<string> Oversold { get; }
+        public void ReportOversold(string description) { }
     }
     public sealed class OrderQuery
     {

@@ -35,6 +35,8 @@ namespace CrestApps.OrchardCore.Checkout
         public const string DiscountLinkCookieName = "orchard-discount-code";
         public const string GuestTokenCookieName = "checkout_owner";
         public const string GuestTokenProtectorPurpose = "CrestApps.OrchardCore.Checkout.GuestOwnership.v1";
+        public const int MaxCouponCodePrefixLength = 12;
+        public const int MaxCouponIdempotencyKeyLength = 256;
         public const int MaxGeneratedCodes = 5000;
         public const string PaymentStepKey = "Payment";
         public const string SessionLockPrefix = "CHECKOUT_SESSION_";
@@ -648,11 +650,15 @@ namespace CrestApps.OrchardCore.Checkout.Models
         public string Code { get; set; }
         public string CouponId { get; set; }
         public System.DateTime CreatedUtc { get; set; }
+        public string CustomerEmail { get; set; }
+        public System.DateTime? ExpiresUtc { get; set; }
         public long Id { get; set; }
+        public string IdempotencyKey { get; set; }
         public bool IsEnabled { get; set; }
         public string ItemId { get; set; }
         public int? MaxRedemptions { get; set; }
         public int RedemptionCount { get; set; }
+        public string Source { get; set; }
     }
     public enum CouponKind
     {
@@ -985,6 +991,27 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public System.Collections.Generic.IReadOnlyList<string> For(string providerKey) { }
         public bool Remove(string providerKey, string reference) { }
     }
+    public sealed class CouponIssueRequest
+    {
+        public CouponIssueRequest() { }
+        public string CouponId { get; init; }
+        public string CustomerEmail { get; init; }
+        public string IdempotencyKey { get; init; }
+        public string Prefix { get; init; }
+        public CrestApps.OrchardCore.Records.RecordRef Source { get; init; }
+        public System.TimeSpan? ValidFor { get; init; }
+    }
+    public sealed class CouponIssueResult
+    {
+        public CouponIssueResult() { }
+        public bool AlreadyIssued { get; init; }
+        public CrestApps.OrchardCore.Checkout.Models.CouponCode Code { get; init; }
+        public CrestApps.OrchardCore.Checkout.Models.Coupon Coupon { get; init; }
+        public string Error { get; init; }
+        public bool Succeeded { get; init; }
+        public static CrestApps.OrchardCore.Checkout.Services.CouponIssueResult Failure(string error) { }
+        public static CrestApps.OrchardCore.Checkout.Services.CouponIssueResult Success(CrestApps.OrchardCore.Checkout.Models.Coupon coupon, CrestApps.OrchardCore.Checkout.Models.CouponCode code, bool alreadyIssued) { }
+    }
     public static class DelegatedCredentialTypes
     {
         public const string GooglePayToken = "google_pay_token";
@@ -1149,6 +1176,10 @@ namespace CrestApps.OrchardCore.Checkout.Services
     public interface ICheckoutTenderService
     {
         System.Threading.Tasks.Task ApplyTendersAsync(CrestApps.OrchardCore.Checkout.CheckoutInvoice invoice, CrestApps.OrchardCore.Checkout.CheckoutFlow flow, System.Threading.CancellationToken cancellationToken = default);
+    }
+    public interface ICouponIssuer
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CouponIssueResult> IssueAsync(CrestApps.OrchardCore.Checkout.Services.CouponIssueRequest request, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ICouponRedemptionService
     {

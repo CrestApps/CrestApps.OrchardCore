@@ -1,0 +1,86 @@
+@using OrchardCore.ResourceManagement
+@inject IResourceManager ResourceManager
+@{
+    // An editor of an HTML e-mail body with Liquid (email-html-editor.js): Orchard Core's code editor with HTML and Liquid
+    // completion, and a live preview of the e-mail beside it, in a sandboxed frame that runs no script. The body posts with
+    // the form from a plain textarea under InputName, which shows as it is without the script.
+    //
+    // The preview is rendered by the module that owns the e-mail, since only it knows its Liquid values: the script posts
+    // the body as "body", the form's antiforgery token, and the form fields named in PostFields (by their names, separated
+    // by spaces) to PreviewUrl, which answers with JSON { subject, html }, or a 400 with { errors: [...] }. Without a
+    // PreviewUrl, only the code editor shows.
+    //
+    // InputName (required), InputId, Value, PreviewUrl, PostFields, Rows (the textarea's rows, default 14), Disabled.
+    var inputName = (string)Model.InputName;
+    var inputId = (string)Model.InputId ?? inputName?.Replace('.', '_');
+    var value = (string)Model.Value;
+    var previewUrl = (string)Model.PreviewUrl;
+    var postFields = (string)Model.PostFields;
+    var rows = Model.Rows is int count && count > 0 ? count : 14;
+    var disabled = Model.Disabled is true;
+    var hasPreview = !string.IsNullOrEmpty(previewUrl);
+
+    // Orchard Core's Liquid completion is there while its Liquid feature is on; the editor works without it.
+    var hasLiquidIntellisense = ResourceManager.FindResource(new RequireSettings { Type = "script", Name = "liquid-intellisense" }) is not null;
+}
+
+<style asp-name="monaco" at="Head"></style>
+<style asp-name="email-html-editor" at="Head"></style>
+<script asp-name="monaco" at="Foot"></script>
+@if (hasLiquidIntellisense)
+{
+    <script asp-name="liquid-intellisense" at="Foot"></script>
+}
+<script asp-name="email-html-editor" at="Foot"></script>
+
+<div class="email-html-editor"
+     data-email-html-editor
+     data-preview-url="@previewUrl"
+     data-post-fields="@postFields"
+     data-error-text="@T["The preview can't be shown right now."]">
+    <div class="email-html-editor-toolbar d-none" data-email-html-editor-toolbar>
+        <div class="btn-group btn-group-sm" role="group" aria-label="@T["Editor layout"]">
+            <button type="button" class="btn btn-outline-secondary" data-email-html-editor-view="code" aria-pressed="false">
+                <i class="fa-solid fa-code" aria-hidden="true"></i> @T["Code"]
+            </button>
+            @if (hasPreview)
+            {
+                <button type="button" class="btn btn-outline-secondary" data-email-html-editor-view="split" aria-pressed="false">
+                    <i class="fa-solid fa-table-columns" aria-hidden="true"></i> @T["Side by Side"]
+                </button>
+                <button type="button" class="btn btn-outline-secondary" data-email-html-editor-view="preview" aria-pressed="false">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i> @T["Preview"]
+                </button>
+            }
+        </div>
+        @if (hasPreview)
+        {
+            <div class="btn-group btn-group-sm" role="group" aria-label="@T["Preview width"]" data-email-html-editor-widths>
+                <button type="button" class="btn btn-outline-secondary" data-email-html-editor-width="desktop" aria-pressed="true">
+                    <i class="fa-solid fa-desktop" aria-hidden="true"></i> @T["Desktop"]
+                </button>
+                <button type="button" class="btn btn-outline-secondary" data-email-html-editor-width="mobile" aria-pressed="false">
+                    <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> @T["Mobile"]
+                </button>
+            </div>
+        }
+    </div>
+    <div class="email-html-editor-panes">
+        <div class="email-html-editor-code-pane">
+            <textarea id="@inputId" name="@inputName" class="form-control font-monospace" rows="@rows" disabled="@disabled" data-email-html-editor-input>@value</textarea>
+            <div class="email-html-editor-code d-none" data-email-html-editor-code></div>
+        </div>
+        @if (hasPreview)
+        {
+            <div class="email-html-editor-preview-pane" data-email-html-editor-preview>
+                <div class="email-html-editor-subject text-truncate" data-email-html-editor-subject-row>
+                    <span class="text-body-secondary">@T["Subject:"]</span> <span data-email-html-editor-subject></span>
+                </div>
+                <div class="alert alert-danger py-2 small d-none" role="alert" data-email-html-editor-error></div>
+                <div class="email-html-editor-frame-wrapper">
+                    <iframe class="email-html-editor-frame" sandbox="" referrerpolicy="no-referrer" title="@T["Preview of the e-mail"]" data-email-html-editor-frame></iframe>
+                </div>
+            </div>
+        }
+    </div>
+</div>

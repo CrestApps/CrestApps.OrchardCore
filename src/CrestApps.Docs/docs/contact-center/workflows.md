@@ -55,7 +55,7 @@ Each task exposes its identifier fields as Liquid expressions so they can bind t
 | **Place Call or Send Message** | `CrestApps.OrchardCore.ContactCenter` | Starts an automated omnichannel activity immediately, instead of waiting for the periodic automated-activities pass to pick it up. The activity's own channel selects the processor, so the same task places the outbound call for a Phone activity and sends the opening message for an SMS activity. |
 | **Hand Off to Live Agent** | `CrestApps.OrchardCore.ContactCenter.Queues` | Moves an **automated** conversation out of the AI lane and into the human lane: a live call is seated in a queue and offered to an agent, and a text conversation becomes a queue-owned thread in the messaging workspace. Optionally names the queue, a reason, and a summary; when no queue is named, the subject flow's configured handoff queue is used. |
 | **Find Agent Numbers** | `CrestApps.OrchardCore.ContactCenter` and `CrestApps.OrchardCore.Omnichannel.ChannelEndpoints` | Resolves the numbers an agent calls and texts from (the omnichannel address that lists the agent, or else the Contact Center default numbers) and writes them to `Workflow.Output.AgentPhoneNumber` and `Workflow.Output.AgentSmsNumber`. An empty user name returns the default numbers. Takes **NotFound** only when neither number exists. |
-| **Send Text Message** | `CrestApps.OrchardCore.Omnichannel.Messaging.Sms` | Sends a text from one of the tenant's SMS numbers through the provider that owns it. The text goes through the messaging workspace (`IMessagingConversationService.SendDirectAsync`), so it appears in the customer's conversation. A new conversation it starts belongs to the agent named in **Agent**, so the reply reaches them; without one it is a system text. |
+| **Send Text Message** | `CrestApps.OrchardCore.Omnichannel.Messaging.Sms` | Sends a text from one of the tenant's SMS numbers through the provider that owns it. The text goes through the messaging workspace (`IMessagingConversationService.SendDirectAsync`), so it appears in the customer's conversation. A new conversation it starts belongs to the agent named in **Agent**, so the reply reaches them; without one it is a system text. The conversation is moved to the campaign in **Campaign**, or, when it is empty, to the campaign the starting event carries (`Workflow.Input.Data.CampaignId`, such as the dialer call a disposition was applied to), so routing rules that name the campaign take the reply. |
 
 ### Inputs and outcomes
 
@@ -72,7 +72,7 @@ Text inputs accept Liquid that resolves the identifier or value, so they can bin
 | **Place Call or Send Message** | **Activity** | Done, Already Started, Failed |
 | **Hand Off to Live Agent** | **Activity**, **Queue**, **Reason**, **Summary** (the last three optional) | Connected, Waiting In Queue, Callback Scheduled, Failed |
 | **Find Agent Numbers** | **User name** (optional) | Done, NotFound |
-| **Send Text Message** | **From**, **To**, **Message**, **Agent** (optional) | Done, Failed |
+| **Send Text Message** | **From**, **To**, **Message**, **Agent** (optional), **Campaign** (optional) | Done, Failed |
 
 ### Outcomes beyond Done and Failed
 

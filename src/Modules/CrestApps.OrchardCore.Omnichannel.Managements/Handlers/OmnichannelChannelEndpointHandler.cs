@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Email;
 using OrchardCore.Modules;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Handlers;
 
@@ -143,7 +144,7 @@ internal sealed class OmnichannelChannelEndpointHandler : AuditedCatalogEntryHan
         {
             // Inbound mail names the address in whatever case the sender typed, so it is stored in the one form it is
             // matched in.
-            endpoint.Value = OmnichannelEmailAddress.Normalize(endpoint.Value) ?? endpoint.Value;
+            endpoint.Value = EmailAddresses.Normalize(endpoint.Value) ?? endpoint.Value;
 
             return;
         }
@@ -249,7 +250,7 @@ internal sealed class OmnichannelChannelEndpointHandler : AuditedCatalogEntryHan
             }
             else if (context.Model.AddressType == OmnichannelAddressTypes.EmailAddress)
             {
-                value = OmnichannelEmailAddress.Normalize(value) ?? value;
+                value = EmailAddresses.Normalize(value) ?? value;
             }
 
             var addresses = await _store.GetAllAsync(cancellationToken);

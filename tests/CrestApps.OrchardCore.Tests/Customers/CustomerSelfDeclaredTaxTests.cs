@@ -51,6 +51,7 @@ public sealed class CustomerSelfDeclaredTaxTests
         var services = new ServiceCollection()
             .AddSingleton(Mock.Of<ICustomerService>())
             .AddSingleton(Mock.Of<ICustomerStore>())
+            .AddSingleton(Mock.Of<CrestApps.OrchardCore.Consent.IConsentService>())
             .AddSingleton(Mock.Of<Microsoft.AspNetCore.Authorization.IAuthorizationService>())
             .AddSingleton(Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>())
             .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 11, 12, 12, 0, 0, DateTimeKind.Utc)))

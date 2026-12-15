@@ -27,17 +27,17 @@ public sealed class AdherenceAdminMenu : AdminNavigationProvider
                 .Id("workforceAdherence")
                 .Add(S["Real-Time"], S["Real-Time"].PrefixPosition("10"), board => board
                     .Id("workforceAdherenceBoard")
-                    .Action("Index", "Adherence", WorkforceContactCenterConstants.Features.Adherence)
+                    .Action("Index", "Adherence", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ViewAdherence)
                     .LocalNav())
                 .Add(S["Exceptions"], S["Exceptions"].PrefixPosition("20"), exceptions => exceptions
                     .Id("workforceAdherenceExceptions")
-                    .Action("Index", "AdherenceExceptions", WorkforceContactCenterConstants.Features.Adherence)
+                    .Action("Index", "AdherenceExceptions", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ViewAdherence)
                     .LocalNav())
                 .Add(S["Rule Sets"], S["Rule Sets"].PrefixPosition("30"), rules => rules
                     .Id("workforceAdherenceRuleSets")
-                    .Action("Index", "AdherenceRuleSets", WorkforceContactCenterConstants.Features.Adherence)
+                    .Action("Index", "AdherenceRuleSets", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageAdherence)
                     .LocalNav())));
 

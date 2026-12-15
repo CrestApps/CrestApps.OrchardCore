@@ -53,9 +53,8 @@ public sealed class ExecuteStartupRecipesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // The tool runs a recipe of the site and restarts the tenant, for whoever drives the chat, a public visitor
-        // included, so the caller must be allowed to run recipes.
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        // A recipe can change anything on the site, so this asks for the permission the Recipes page asks for.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageRecipes))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }

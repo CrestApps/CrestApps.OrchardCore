@@ -38,6 +38,13 @@
   },
   {
     "action": "vite",
+    "name": "signature-pad.js",
+    "source": "Assets/js/signature-pad-init.js",
+    "dest": "wwwroot/scripts/signature-pad.js",
+    "global": "CrestAppsSignaturePad"
+  },
+  {
+    "action": "vite",
     "name": "file-drop.js",
     "source": "Assets/js/file-drop.js",
     "dest": "wwwroot/scripts/file-drop.js"
@@ -47,6 +54,18 @@
     "name": "file-drop.css",
     "source": "Assets/css/file-drop.css",
     "dest": "wwwroot/styles/file-drop.css"
+  },
+  {
+    "action": "vite",
+    "name": "email-html-editor.js",
+    "source": "Assets/js/email-html-editor.js",
+    "dest": "wwwroot/scripts/email-html-editor.js"
+  },
+  {
+    "action": "vite",
+    "name": "email-html-editor.css",
+    "source": "Assets/css/email-html-editor.css",
+    "dest": "wwwroot/styles/email-html-editor.css"
   },
   {
     "action": "vite",

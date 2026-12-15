@@ -33,5 +33,6 @@ public sealed class SendTextMessageTaskSchema : WorkflowActivitySchemaDefinition
         yield return (nameof(SendTextMessageTask.To), WorkflowActivitySchemaBuilders.String("The Liquid expression that resolves the customer's number."));
         yield return (nameof(SendTextMessageTask.Body), WorkflowActivitySchemaBuilders.String("The Liquid template of the message."));
         yield return (nameof(SendTextMessageTask.UserName), WorkflowActivitySchemaBuilders.String("The optional Liquid expression that resolves the user name or user id of the agent a new conversation belongs to. Without one, the text is a system send."));
+        yield return (nameof(SendTextMessageTask.Campaign), WorkflowActivitySchemaBuilders.String("The optional Liquid expression that resolves the identifier of the campaign the text is sent for. Empty uses the campaign of the activity that started the workflow, when its event carries one."));
     }
 }

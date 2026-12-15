@@ -231,6 +231,10 @@ public sealed class DuplicatePatternRatchetTests
             // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
             // baselined when PR #1319 merged main; remove as it is paid down.
             ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResumeCookies.cs"] = 1,
+            // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists), baselined when PR #1319 merged main;
+            // remove as it is paid down.
+            ["src/Core/CrestApps.OrchardCore.AI.Core/AIActionPreviewTokens.cs"] = 1,
+            ["src/Core/CrestApps.OrchardCore.MailingLists.Core/Services/MailingListMemberChanges.cs"] = 1,
         },
         ["Status429TooManyRequests"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -255,6 +259,9 @@ public sealed class DuplicatePatternRatchetTests
             // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
             // baselined when PR #1319 merged main; remove as it is paid down.
             ["src/Modules/CrestApps.OrchardCore.Surveys/Api/SurveysApiEndpoints.cs"] = 1,
+            // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists), baselined when PR #1319 merged main;
+            // remove as it is paid down.
+            ["src/Modules/CrestApps.OrchardCore.MailingLists.Mailchimp/Endpoints/MailchimpWebhookEndpoint.cs"] = 2,
         },
         ["RemoteIpAddress?.ToString()"] = new(StringComparer.OrdinalIgnoreCase)
         {

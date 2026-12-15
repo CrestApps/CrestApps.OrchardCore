@@ -45,4 +45,13 @@ public interface IAgentCheckoutStore : ICatalog<AgentCheckout>
     /// <param name="platformOrigin">The key of the origin, from <see cref="AgentPlatformAddress.GetOriginKey"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<int> CountOpenFromSameOriginAsync(string platformOrigin, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns a page of agent checkouts, newest first, with how many match.
+    /// </summary>
+    /// <param name="query">The filters.</param>
+    /// <param name="skip">How many to skip.</param>
+    /// <param name="take">How many at most.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<(int Count, IReadOnlyList<AgentCheckout> Checkouts)> PageAsync(AgentCheckoutQuery query, int skip, int take, CancellationToken cancellationToken = default);
 }

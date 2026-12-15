@@ -253,7 +253,7 @@ public sealed class CrmWorkflowsStartup : StartupBase
 /// AI profiles, so it needs AI as well as Workflows: without AI the workflow editor can't build it.
 /// </summary>
 [Feature(OmnichannelConstants.Features.Activities)]
-[RequireFeatures(OrchardCoreFeatureIds.Workflows, AIConstants.Feature.Area)]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows, AIFeatureIds.Area)]
 public sealed class AIActivityWorkflowsStartup : StartupBase
 {
     /// <inheritdoc/>

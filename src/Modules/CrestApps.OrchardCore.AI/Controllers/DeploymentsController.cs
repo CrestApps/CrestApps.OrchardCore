@@ -24,7 +24,7 @@ namespace CrestApps.OrchardCore.AI.Controllers;
 /// <summary>
 /// Provides admin controller actions for managing AI deployments.
 /// </summary>
-[Feature(AIConstants.Feature.Area)]
+[Feature(AIFeatureIds.Area)]
 public sealed class DeploymentsController : Controller
 {
     private const string _optionsSearch = "Options.Search";

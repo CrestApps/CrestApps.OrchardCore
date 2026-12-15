@@ -54,7 +54,8 @@ public sealed class EnableFeatureTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        // The permission the Features page checks before a feature is turned on or off.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageFeatures))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }

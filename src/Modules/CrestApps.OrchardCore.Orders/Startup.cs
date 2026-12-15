@@ -43,6 +43,7 @@ using Fluid;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -110,7 +111,9 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderLinksEmailBuilder>();
         services.AddScoped<DraftOrderService>();
 
-        // The Sales Summary dashboard widget.
+        // The Sales Summary dashboard widget. Its driver reads the orders through OrderReportReader, which the Reports and
+        // Payroll features register too, so it is registered here for the widget to work with those features off.
+        services.TryAddScoped<OrderReportReader>();
         services.AddDataMigration<Dashboard.SalesSummaryWidgetMigrations>()
             .AddContentPart<Dashboard.SalesSummaryPart>()
             .UseDisplayDriver<Dashboard.SalesSummaryPartDisplayDriver>();
@@ -233,7 +236,23 @@ public sealed class ReportsStartup : StartupBase
 }
 
 /// <summary>
-/// Starts workflows when orders are paid, canceled and refunded.
+/// Tells the people who manage orders when a paid order was sold over capacity, in Orchard's notification center.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
+public sealed class NotificationsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddNotificationType(
+            OrderConstants.OversoldNotificationType,
+            LocalizationSource.Create<NotificationsStartup>("Order sold over capacity"),
+            type => type.Description = LocalizationSource.Create<NotificationsStartup>("When a paid order was sold over what was left, such as a buyer who paid after their hold ran out."));
+        services.AddScoped<IOrderEventHandler, OrderOversoldNotificationHandler>();
+    }
+}
+
+/// <summary>
+/// Starts workflows when orders are paid, canceled, refunded and sold over capacity.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Workflows)]
 public sealed class WorkflowsStartup : StartupBase
@@ -243,6 +262,7 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<OrderPaidEvent, OrderEventDisplayDriver<OrderPaidEvent>>();
         services.AddActivity<OrderCanceledEvent, OrderEventDisplayDriver<OrderCanceledEvent>>();
         services.AddActivity<OrderRefundedEvent, OrderEventDisplayDriver<OrderRefundedEvent>>();
+        services.AddActivity<OrderOversoldEvent, OrderEventDisplayDriver<OrderOversoldEvent>>();
         services.AddScoped<IOrderEventHandler, OrderWorkflowHandler>();
     }
 }

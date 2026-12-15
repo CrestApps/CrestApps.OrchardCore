@@ -10,6 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
@@ -44,8 +46,6 @@ public class StaffPayViewModel
 {
     public string PayBasis { get; set; }
 
-    public string Currency { get; set; }
-
     public string HourlyCost { get; set; }
 
     public string CommissionRate { get; set; }
@@ -53,6 +53,9 @@ public class StaffPayViewModel
     public IList<StaffPayRateRowViewModel> Rates { get; set; } = [];
 
     public IList<StaffSalaryRowViewModel> Salaries { get; set; } = [];
+
+    [BindNever]
+    public bool ShowKindOfWork { get; set; }
 }
 
 public class StaffPayRateRowViewModel
@@ -77,11 +80,10 @@ public class StaffSalaryRowViewModel
 /// </summary>
 internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 {
-    private const int EmptyRows = 2;
-
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILocalClock _localClock;
+    private readonly StaffEditorOptions _editorOptions;
 
     internal readonly IStringLocalizer S;
 
@@ -89,9 +91,11 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         ILocalClock localClock,
+        IOptions<StaffEditorOptions> editorOptions,
         IStringLocalizer<StaffPayDisplayDriver> stringLocalizer)
     {
         _localClock = localClock;
+        _editorOptions = editorOptions.Value;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
@@ -167,8 +171,8 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 
         return Editor(new StaffPayViewModel
         {
-            PayBasis = pay.PayBasis.ToString(),
-            Currency = pay.Currency,
+            // Per unit was paid exactly like hourly (hours times the rate), so it shows and saves as hourly.
+            PayBasis = pay.PayBasis == StaffPayBasis.Salary ? nameof(StaffPayBasis.Salary) : nameof(StaffPayBasis.Hourly),
             HourlyCost = Text(pay.HourlyCost),
             CommissionRate = Text(pay.CommissionRate),
             Rates = pay.Rates.OrderBy(rate => rate.EffectiveFrom).Select(rate => new StaffPayRateRowViewModel
@@ -195,9 +199,12 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
         }
 
         var model = new StaffPayViewModel();
+        var existing = staff.TryGet<StaffPayRates>(out var saved) ? saved : new StaffPayRates();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        // A rate or salary typed without its first day starts today, the usual case for a new person or a raise.
+        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
         var rates = new List<StaffPayRate>();
         var salaries = new List<StaffSalary>();
         var badRate = false;
@@ -205,7 +212,7 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 
         foreach (var row in (model.Rates ?? []).Where(row => row.EffectiveFrom is not null || !string.IsNullOrWhiteSpace(row.HourlyRate)))
         {
-            if (row.EffectiveFrom is not { } from || Parse(row.HourlyRate) is not { } rate || rate < 0)
+            if (Parse(row.HourlyRate) is not { } rate || rate < 0)
             {
                 badRate = true;
 
@@ -214,7 +221,7 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 
             rates.Add(new StaffPayRate
             {
-                EffectiveFrom = from,
+                EffectiveFrom = row.EffectiveFrom ?? today,
                 HourlyRate = rate,
                 ActivityCodeId = string.IsNullOrWhiteSpace(row.ActivityCodeId) ? null : row.ActivityCodeId.Trim(),
             });
@@ -222,24 +229,24 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 
         foreach (var row in (model.Salaries ?? []).Where(row => row.EffectiveFrom is not null || !string.IsNullOrWhiteSpace(row.AnnualAmount)))
         {
-            if (row.EffectiveFrom is not { } from || Parse(row.AnnualAmount) is not { } amount || amount < 0)
+            if (Parse(row.AnnualAmount) is not { } amount || amount < 0)
             {
                 badSalary = true;
 
                 continue;
             }
 
-            salaries.Add(new StaffSalary { EffectiveFrom = from, AnnualAmount = amount });
+            salaries.Add(new StaffSalary { EffectiveFrom = row.EffectiveFrom ?? today, AnnualAmount = amount });
         }
 
         if (badRate)
         {
-            context.Updater.ModelState.AddModelError(Prefix, S["Each pay rate needs a start date and a rate of zero or more, such as 25.50."]);
+            context.Updater.ModelState.AddModelError(Prefix, S["Each pay rate needs a rate of zero or more, such as 25.50."]);
         }
 
         if (badSalary)
         {
-            context.Updater.ModelState.AddModelError(Prefix, S["Each salary needs a start date and a yearly amount of zero or more, such as 52000."]);
+            context.Updater.ModelState.AddModelError(Prefix, S["Each salary needs a yearly amount of zero or more, such as 52000."]);
         }
 
         if (rates.GroupBy(rate => (rate.EffectiveFrom, rate.ActivityCodeId)).Any(group => group.Count() > 1) || salaries.GroupBy(salary => salary.EffectiveFrom).Any(group => group.Count() > 1))
@@ -261,24 +268,16 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.CommissionRate), S["Enter the commission as a percent from 0 to 100, such as 5 for 5%."]);
         }
 
-        var currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
-
-        if (currency is not null && (currency.Length != 3 || !currency.All(char.IsAsciiLetterUpper)))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Currency), S["Enter a three-letter currency code, such as USD, or leave it empty for the site's currency."]);
-        }
-
-        if (!Enum.TryParse<StaffPayBasis>(model.PayBasis, out var basis))
-        {
-            basis = StaffPayBasis.Hourly;
-        }
+        var basis = string.Equals(model.PayBasis, nameof(StaffPayBasis.Salary), StringComparison.Ordinal) ? StaffPayBasis.Salary : StaffPayBasis.Hourly;
 
         if (context.Updater.ModelState.IsValid)
         {
             staff.Put(new StaffPayRates
             {
                 PayBasis = basis,
-                Currency = currency,
+
+                // Payroll pays in the employer's currency; a code saved before the field was dropped stays as it was.
+                Currency = existing.Currency,
                 HourlyCost = cost,
                 CommissionRate = commission,
                 Rates = rates,
@@ -292,39 +291,32 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
         return Editor(model);
     }
 
-    private CombinedResult Editor(StaffPayViewModel values)
+    private ShapeResult Editor(StaffPayViewModel values)
     {
-        var rates = (values.Rates ?? []).ToList();
-        var salaries = (values.Salaries ?? []).ToList();
+        // Newest first: the rate in force leads, earlier ones follow as the record of past pay. Only a staff member with
+        // no rate gets an empty row; Add New Rate adds another.
+        var rates = (values.Rates ?? []).OrderByDescending(row => row.EffectiveFrom ?? DateOnly.MaxValue).ToList();
+        var salaries = (values.Salaries ?? []).OrderByDescending(row => row.EffectiveFrom ?? DateOnly.MaxValue).ToList();
 
-        while (rates.Count(row => row.EffectiveFrom is null && string.IsNullOrWhiteSpace(row.HourlyRate)) < EmptyRows)
+        if (rates.Count == 0)
         {
             rates.Add(new StaffPayRateRowViewModel());
         }
 
-        if (!salaries.Any(row => row.EffectiveFrom is null && string.IsNullOrWhiteSpace(row.AnnualAmount)))
+        if (salaries.Count == 0)
         {
             salaries.Add(new StaffSalaryRowViewModel());
         }
 
-        void Populate(StaffPayViewModel model)
+        return Initialize<StaffPayViewModel>("StaffMemberPay_Edit", model =>
         {
-            model.PayBasis = values.PayBasis;
-            model.Currency = values.Currency;
+            model.PayBasis = string.IsNullOrEmpty(values.PayBasis) ? nameof(StaffPayBasis.Hourly) : values.PayBasis;
             model.HourlyCost = values.HourlyCost;
             model.CommissionRate = values.CommissionRate;
             model.Rates = rates;
             model.Salaries = salaries;
-        }
-
-        // One shape per card, all of the same pay values, so the fields are bound once.
-        return Combine(
-            Initialize<StaffPayViewModel>("StaffMemberPay_Edit", Populate)
-                .Location(l => l.Zone("Content", "20").Card(S["Pay"], "60")),
-            Initialize<StaffPayViewModel>("StaffMemberPayRates_Edit", Populate)
-                .Location(l => l.Zone("Content", "21").Card(S["Pay Rates"], "65")),
-            Initialize<StaffPayViewModel>("StaffMemberPaySalaries_Edit", Populate)
-                .Location(l => l.Zone("Content", "22").Card(S["Salary"], "70")));
+            model.ShowKindOfWork = _editorOptions.ShowRatesByKindOfWork || rates.Any(row => !string.IsNullOrWhiteSpace(row.ActivityCodeId));
+        }).Location(l => l.Zone("Content", "20").Card(S["Pay"], "60"));
     }
 
     private async Task<bool> CanManagePayAsync()

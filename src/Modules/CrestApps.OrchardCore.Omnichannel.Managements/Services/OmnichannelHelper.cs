@@ -2,6 +2,7 @@
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using OrchardCore.ContentManagement;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 
@@ -96,10 +97,10 @@ internal static class OmnichannelHelper
             {
                 // The destination is the canonical form of the address, which is what a reply from the contact is
                 // matched to its activity by. An entry that is not an address at all is passed over.
-                if (OmnichannelEmailAddress.IsValid(emailAddress?.Email) &&
+                if (EmailAddresses.IsUsable(emailAddress?.Email) &&
                     isExcluded?.Invoke(emailAddress.Email) != true)
                 {
-                    return OmnichannelEmailAddress.Normalize(emailAddress.Email);
+                    return EmailAddresses.Normalize(emailAddress.Email);
                 }
             }
 

@@ -56,7 +56,6 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
             model.AllowCrossSiteEmbedding = settings.AllowCrossSiteEmbedding;
             model.UsePartitionedCookie = settings.UsePartitionedCookie;
             model.RemoteAddressMode = settings.RemoteAddressMode;
-            model.RemoteAddressHashSalt = settings.RemoteAddressHashSalt;
         }).Location(l => l.Zone("Content", "2.1").Card(S["Visitor Identity"], "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
@@ -83,12 +82,6 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.CookieLifetimeDays), S["Cookie lifetime must be between {0} and {1} day(s).", 1, 3_650]);
         }
 
-        if (model.RemoteAddressMode is AIVisitorRemoteAddressMode.Hashed or AIVisitorRemoteAddressMode.Encrypted &&
-            string.IsNullOrWhiteSpace(model.RemoteAddressHashSalt))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.RemoteAddressHashSalt), S["A hash salt is required when remote addresses are hashed or encrypted."]);
-        }
-
         if (!context.Updater.ModelState.IsValid)
         {
             return Edit(site, settings, context);
@@ -96,23 +89,18 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
 
         var cookieName = model.CookieName.Trim();
         var cookieLifetime = TimeSpan.FromDays(model.CookieLifetimeDays);
-        var remoteAddressHashSalt = string.IsNullOrWhiteSpace(model.RemoteAddressHashSalt)
-            ? settings.RemoteAddressHashSalt
-            : model.RemoteAddressHashSalt.Trim();
         var settingsChanged =
             !string.Equals(settings.CookieName, cookieName, StringComparison.Ordinal) ||
             settings.CookieLifetime != cookieLifetime ||
             settings.AllowCrossSiteEmbedding != model.AllowCrossSiteEmbedding ||
             settings.UsePartitionedCookie != model.UsePartitionedCookie ||
-            settings.RemoteAddressMode != model.RemoteAddressMode ||
-            !string.Equals(settings.RemoteAddressHashSalt, remoteAddressHashSalt, StringComparison.Ordinal);
+            settings.RemoteAddressMode != model.RemoteAddressMode;
 
         settings.CookieName = cookieName;
         settings.CookieLifetime = cookieLifetime;
         settings.AllowCrossSiteEmbedding = model.AllowCrossSiteEmbedding;
         settings.UsePartitionedCookie = model.UsePartitionedCookie;
         settings.RemoteAddressMode = model.RemoteAddressMode;
-        settings.RemoteAddressHashSalt = remoteAddressHashSalt;
 
         if (settingsChanged)
         {

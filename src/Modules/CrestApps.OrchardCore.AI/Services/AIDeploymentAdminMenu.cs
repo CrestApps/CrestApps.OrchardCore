@@ -27,7 +27,7 @@ public sealed class AIDeploymentAdminMenu : AdminNavigationProvider
                 .Add(S["Deployments"], S["Deployments"].PrefixPosition(), deployments => deployments
                     .AddClass("ai-deployments")
                     .Id("aiDeployments")
-                    .Action("Index", "Deployments", AIConstants.Feature.Area)
+                    .Action("Index", "Deployments", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIDeployments)
                     .LocalNav()
                 )

@@ -328,6 +328,7 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockChangeResult> ReceiveAsync(string stockItemId, string locationId, int quantity, string purchaseOrderId, string reason, CrestApps.OrchardCore.Inventory.Core.Services.StockActor actor, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockReservationResult> ReleaseAsync(string orderId, string reason, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<int> ReleaseExpiredAsync(int take, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockReservationResult> RenewHoldsAsync(string orderId, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Inventory.Core.Services.StockRequest> lines, System.DateTime expiresUtc, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockReservationResult> ReserveAsync(string orderId, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Inventory.Core.Services.StockRequest> lines, System.DateTime expiresUtc, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<int> RestockAsync(string orderId, string reason, CrestApps.OrchardCore.Inventory.Core.Services.StockActor actor, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<int> RestockAsync(string orderId, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Inventory.Core.Services.StockRequest> lines, string locationId, string reason, CrestApps.OrchardCore.Inventory.Core.Services.StockActor actor, System.Threading.CancellationToken cancellationToken = default) { }
@@ -349,6 +350,7 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockChangeResult> ReceiveAsync(string stockItemId, string locationId, int quantity, string purchaseOrderId, string reason, CrestApps.OrchardCore.Inventory.Core.Services.StockActor actor, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockReservationResult> ReleaseAsync(string orderId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<int> ReleaseExpiredAsync(int take, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockReservationResult> RenewHoldsAsync(string orderId, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Inventory.Core.Services.StockRequest> lines, System.DateTime expiresUtc, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Inventory.Core.Services.StockReservationResult> ReserveAsync(string orderId, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Inventory.Core.Services.StockRequest> lines, System.DateTime expiresUtc, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<int> RestockAsync(string orderId, string reason, CrestApps.OrchardCore.Inventory.Core.Services.StockActor actor, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<int> RestockAsync(string orderId, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Inventory.Core.Services.StockRequest> lines, string locationId, string reason, CrestApps.OrchardCore.Inventory.Core.Services.StockActor actor, System.Threading.CancellationToken cancellationToken = default);
@@ -580,7 +582,6 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services
     {
         public StockReservationResult() { }
         public CrestApps.OrchardCore.Inventory.Core.Services.StockChangeError Error { get; init; }
-        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Inventory.Core.Services.StockShortage> Oversold { get; init; }
         public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Inventory.Core.Services.StockShortage> Shortages { get; init; }
         public bool Succeeded { get; }
     }

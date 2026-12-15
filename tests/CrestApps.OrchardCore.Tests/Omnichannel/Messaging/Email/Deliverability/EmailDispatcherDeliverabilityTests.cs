@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -352,7 +353,7 @@ public sealed class EmailDispatcherDeliverabilityTests
                 endpointManager.Object,
                 [Transport],
                 Mock.Of<IMessagingAttachmentStore>(),
-                Mock.Of<IEmailUnsubscribeLinks>(),
+                Mock.Of<IUnsubscribeLinks>(),
                 governor,
                 Mock.Of<ISession>(),
                 NullLogger<EmailDispatcher>.Instance,

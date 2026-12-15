@@ -121,30 +121,5 @@ public sealed class MembershipsPortabilityTests
     }
 
     private static CrestApps.OrchardCore.Memberships.Services.MembershipService CreateMembershipService(IMembershipStore store, IUserService users, IRoleGrantService grants, MembershipSettings settings)
-        => new(store, users, grants, Policy(), CrestApps.OrchardCore.Tests.Telephony.Doubles.SiteServiceFactory.Create(settings), Mock.Of<global::OrchardCore.Modules.IClock>());
-
-    // The tenant's administrator role keeps its default name here; no role holds a security-critical permission.
-    private static IRoleGrantPolicy Policy()
-    {
-        var policy = new Mock<IRoleGrantPolicy>();
-        policy.Setup(p => p.IsGrantableAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string role, CancellationToken _) => RoleGrantRules.IsGrantable(role));
-        policy.Setup(p => p.IsSecurityCriticalAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
-
-        return policy.Object;
-    }
-
-    private sealed class InMemoryMembershipStore : InMemoryCatalog<Membership>, IMembershipStore
-    {
-        public Task<IReadOnlyList<Membership>> ListByUserAsync(string userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Membership>>(Entries.Where(entry => entry.UserId == userId).ToList());
-
-        public Task<IReadOnlyList<Membership>> ListByOrderAsync(string userId, string orderId, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Membership>>(Entries.Where(entry => entry.UserId == userId && entry.OrderIds.Contains(orderId)).ToList());
-
-        public Task<IReadOnlyList<Membership>> ListEndedAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Membership>>([]);
-
-        public Task<(int Count, IReadOnlyList<Membership> Memberships)> PageAsync(string search, MembershipStatus? status, int skip, int take, CancellationToken cancellationToken = default)
-            => Task.FromResult<(int, IReadOnlyList<Membership>)>((Entries.Count, Entries.ToList()));
-    }
+        => new(store, users, grants, MembershipDoubles.RoleGrantPolicy(), CrestApps.OrchardCore.Tests.Telephony.Doubles.SiteServiceFactory.Create(settings), Mock.Of<global::OrchardCore.Modules.IClock>());
 }

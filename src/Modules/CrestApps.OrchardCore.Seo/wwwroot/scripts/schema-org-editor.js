@@ -522,12 +522,15 @@
 					groups[source.group].push(source);
 				});
 				var best = property ? suggestMapping(property, data.sources) : null;
+				var listed = false;
 				order.forEach(function(group) {
 					var optgroup = el("optgroup", { label: group });
 					groups[group].forEach(function(source) {
 						var fits = !property || isCompatible(property.kind, source.kind);
 						var text = source.text + (best && best.source === "Content" && best.value === source.key ? " ★" : "");
-						var item = option("Content|" + source.key, text, mapping.source === "Content" && mapping.value === source.key);
+						var selected = mapping.source === "Content" && mapping.value === source.key;
+						var item = option("Content|" + source.key, text, selected);
+						listed = listed || selected;
 						if (!fits) item.className = "text-muted";
 						optgroup.appendChild(item);
 					});
@@ -538,7 +541,7 @@
 				other.appendChild(option("Editor", labels.editor, mapping.source === "Editor"));
 				other.appendChild(option("Liquid", labels.liquid, mapping.source === "Liquid"));
 				select.appendChild(other);
-				if (mapping.source === "Content" && !select.value) select.insertBefore(option("Content|" + mapping.value, mapping.value + " (" + labels.missing + ")", true), select.firstChild);
+				if (mapping.source === "Content" && !listed) select.insertBefore(option("Content|" + mapping.value, mapping.value + " (" + labels.missing + ")", true), select.firstChild);
 				select.addEventListener("change", function() {
 					var value = select.value;
 					if (value.indexOf("Content|") === 0) {

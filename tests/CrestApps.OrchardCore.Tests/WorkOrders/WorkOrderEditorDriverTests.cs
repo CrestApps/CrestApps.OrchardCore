@@ -132,6 +132,81 @@ public sealed class WorkOrderEditorDriverTests
     }
 
     [Fact]
+    public async Task Rules_KeepATimeLeftAsShown_AndConvertAnEnteredOneLeniently_AcrossADaylightSavingChange()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var localClock = NewYorkClock();
+
+        // 1:30 AM happens twice in New York on November 1, 2026, and the window starts at the second one.
+        var workOrder = new WorkOrder
+        {
+            Summary = "No heat",
+            EarliestUtc = new DateTime(2026, 11, 1, 6, 30, 0, DateTimeKind.Utc),
+            LatestUtc = new DateTime(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc),
+        };
+        var model = new WorkOrderEditViewModel();
+
+        await WorkOrderEditorRules.FillAsync(workOrder, model, localClock);
+
+        // The earliest time stays as the editor showed it. 2:30 AM does not exist there on March 14, 2027.
+        model.Latest = new DateTime(2027, 3, 14, 2, 30, 0);
+
+        // Act
+        await harness.RunAsync(services => WorkOrderEditorRules.ApplyAsync(workOrder, model, Customers(services), localClock, Mock.Of<IClock>()), commit: false);
+
+        // Assert
+        Assert.Equal(new DateTime(2026, 11, 1, 1, 30, 0), model.Earliest);
+
+        // Converted again, the earliest time would be the first 1:30 AM, an hour before the stored one.
+        Assert.Equal(new DateTime(2026, 11, 1, 6, 30, 0), workOrder.EarliestUtc);
+
+        // The skipped time moves forward by the gap, to 3:30 AM daylight time.
+        Assert.Equal(new DateTime(2027, 3, 14, 7, 30, 0), workOrder.LatestUtc);
+    }
+
+    [Theory]
+    [InlineData(40.12345678, -75.98765432)]
+    [InlineData(40.123457, -75.987654)]
+    public async Task Rules_LeaveAGeocodedPlaceAsItIs_WhenItsPinWasNotMoved(double postedLatitude, double postedLongitude)
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var localClock = NewYorkClock();
+        var address = new Address
+        {
+            AddressLine1 = "1 Main St",
+            City = "Springfield",
+            County = "Clark",
+            Latitude = 40.12345678,
+            Longitude = -75.98765432,
+            GeocodedUtc = _now.AddDays(-1),
+            GeocodeSource = "Geocoder",
+        };
+        var workOrder = new WorkOrder { Summary = "No heat", TerritoryId = "territory-1", ServiceAddress = address };
+        var model = new WorkOrderEditViewModel();
+
+        await WorkOrderEditorRules.FillAsync(workOrder, model, localClock);
+
+        // The point comes back as it is stored, or with the six decimals a pin keeps.
+        model.Summary = "No heat upstairs";
+        model.Latitude = postedLatitude;
+        model.Longitude = postedLongitude;
+
+        // Act
+        await harness.RunAsync(services => WorkOrderEditorRules.ApplyAsync(workOrder, model, Customers(services), localClock, Mock.Of<IClock>()), commit: false);
+
+        // Assert
+        Assert.Equal("No heat upstairs", workOrder.Summary);
+
+        // The address is not rebuilt as a pin placed by hand: it keeps its source and its other fields, and the work
+        // order keeps its territory.
+        Assert.Same(address, workOrder.ServiceAddress);
+        Assert.Equal("Geocoder", workOrder.ServiceAddress.GeocodeSource);
+        Assert.Equal("territory-1", workOrder.TerritoryId);
+    }
+
+    [Fact]
     public void TheBuiltInDriver_IsRegistered()
     {
         // Arrange
@@ -195,11 +270,12 @@ public sealed class WorkOrderEditorDriverTests
 
         clock.SetupGet(value => value.UtcNow).Returns(_now);
 
-        // The editor shows times five hours behind UTC.
+        // The editor shows times five hours behind UTC, as New York is in November. An entered time is converted with
+        // the time zone, not with the clock's strict conversion.
         var localClock = new Mock<ILocalClock>();
 
+        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "America/New_York"));
         localClock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) => new DateTimeOffset(DateTime.SpecifyKind(utc.UtcDateTime.AddHours(-5), DateTimeKind.Unspecified), TimeSpan.FromHours(-5)));
-        localClock.Setup(value => value.ConvertToUtcAsync(It.IsAny<DateTime>())).ReturnsAsync((DateTime local) => local.AddHours(5));
 
         return new WorkOrderDisplayDriver(
             services.GetRequiredService<WorkOrderSettingManager<WorkOrderType>>(),
@@ -210,6 +286,30 @@ public sealed class WorkOrderEditorDriverTests
             services,
             RecipeRoundTrip.Localizer<WorkOrderDisplayDriver>());
     }
+
+    /// <summary>
+    /// Creates a clock in New York that follows its daylight-saving changes, and whose strict conversion fails as
+    /// Orchard Core's does on a time a change skips or repeats.
+    /// </summary>
+    /// <returns>The clock.</returns>
+    internal static ILocalClock NewYorkClock()
+    {
+        var localClock = new Mock<ILocalClock>();
+
+        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<ITimeZone>(zone => zone.TimeZoneId == "America/New_York"));
+        localClock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset utc) =>
+        {
+            var local = global::CrestApps.OrchardCore.Calendars.CalendarTime.ToLocal(utc.UtcDateTime, "America/New_York");
+
+            return new DateTimeOffset(local, local - utc.UtcDateTime);
+        });
+        localClock.Setup(value => value.ConvertToUtcAsync(It.IsAny<DateTime>())).ThrowsAsync(new InvalidOperationException("The strict conversion fails on a time a daylight-saving change skips or repeats."));
+
+        return localClock.Object;
+    }
+
+    private static WorkOrderCustomers Customers(IServiceProvider services)
+        => new(new PartyDirectory([]), services.GetRequiredService<ISession>(), []);
 
     private static Task<string> AddTypeAsync(CalendarTestHarness harness)
         => harness.RunAsync(async services =>

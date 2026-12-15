@@ -12,9 +12,11 @@ description: Azure OpenAI integration for AI chat profiles, deployments, and con
 
 Provides AI services using Azure OpenAI models.
 
-The screencast below shows the Azure OpenAI provider connection and the chat, utility, and embedding deployments it exposes in the admin dashboard.
+The video below is an overview of AI connections and deployments, with an Azure OpenAI connection.
 
-<YouTube video="ai-walkthroughs" title="Video of the Azure OpenAI provider connection and its chat, utility, and embedding deployments" start={26} end={43} />
+<YouTube video="ai-connections-deployments" title="Video overview of AI connections and deployments, with an Azure OpenAI connection (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Overview
 

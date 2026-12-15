@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 
@@ -46,7 +47,7 @@ public sealed class EmailOptOutService : IEmailOptOutService
     /// <inheritdoc/>
     public async Task<int> OptOutAsync(string address, CancellationToken cancellationToken = default)
     {
-        var normalized = OmnichannelEmailAddress.Normalize(address);
+        var normalized = EmailAddresses.Normalize(address);
 
         if (string.IsNullOrEmpty(normalized))
         {

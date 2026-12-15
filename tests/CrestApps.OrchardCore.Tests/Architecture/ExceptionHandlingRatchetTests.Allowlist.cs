@@ -49,6 +49,12 @@ public sealed partial class ExceptionHandlingRatchetTests
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxWebhookSignatureValidator.cs"] = 1,
         //  - RealtimeVoiceOffer: a voice list the provider can't give is no reason to refuse saving the profile.
         ["src/Modules/CrestApps.OrchardCore.AI.Chat/Services/RealtimeVoiceOffer.cs"] = 1,
+        // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists, waivers, Bookings, Memberships and Skills),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Modules/CrestApps.OrchardCore.Orders/AI/IssueGiftCardTool.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Orders/AI/RefundOrderTool.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Shipping/AI/BuyShipmentLabelTool.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Transactions/AI/RefundPaymentTool.cs"] = 1,
     };
 
     /// <summary>
@@ -95,5 +101,9 @@ public sealed partial class ExceptionHandlingRatchetTests
         // from a passing failure, so they need a classification code of their own before the text can go.
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Transports/OrchardCoreEmailTransport.cs"] = 1,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Transports/SmtpEmailTransport.cs"] = 3,
+        // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists, waivers, Bookings, Memberships and Skills),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.MailingLists.Core/Sync/MailingListSyncProcessor.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.DataConnectors/AI/TestDataConnectionTool.cs"] = 1,
     };
 }

@@ -218,6 +218,86 @@ public sealed class StaffEditorDriverTests
     }
 
     [Fact]
+    public async Task StaffDriver_ShowsThePlaceOfWorkCard_OnlyWhenTheSiteAModuleOrTheRecordNeedsIt()
+    {
+        // Arrange
+        await using var harness = await WorkforceTests.CreateAsync();
+        var plain = new StaffMember { DisplayName = "Lee Park" };
+        var withZone = new StaffMember { DisplayName = "Dana Reyes", TimeZoneId = "America/Chicago" };
+
+        // Act + Assert
+        await harness.RunAsync(async services =>
+        {
+            // Off on the site and no module needs it: Person and Employment only.
+            await BuildAsync(CreateStaffDriver(services, Grants.All, placeOfWorkSetting: false), plain, cards: 2);
+
+            // A record that already holds a place keeps the card, so nothing saved is hidden.
+            await BuildAsync(CreateStaffDriver(services, Grants.All, placeOfWorkSetting: false), withZone, cards: 3);
+
+            // A module that routes from the home base (Dispatch) shows it whatever the setting says.
+            await BuildAsync(CreateStaffDriver(services, Grants.All, placeOfWorkSetting: false, new StaffEditorOptions { ShowPlaceOfWork = true }), plain, cards: 3);
+
+            // The site's setting.
+            await BuildAsync(CreateStaffDriver(services, Grants.All, placeOfWorkSetting: true), plain, cards: 3);
+        }, commit: false);
+    }
+
+    [Fact]
+    public async Task StaffDriver_LeavesThePlaceAndSchedulingFieldsAlone_WhenTheirCardsWerentShown()
+    {
+        // Arrange
+        await using var harness = await WorkforceTests.CreateAsync();
+        var staff = new StaffMember { DisplayName = "Lee Park" };
+        var posted = new StaffEditViewModel
+        {
+            DisplayName = "Lee Park",
+            WorkLocation = "Injected",
+            SeniorityDate = new DateOnly(2020, 1, 1),
+            ContractedHoursPerWeek = 40,
+        };
+        var context = PostedFormUpdateModel.CreateContext(posted);
+
+        // Act
+        var model = await harness.RunAsync(async services =>
+        {
+            var driver = CreateStaffDriver(services, Grants.All, placeOfWorkSetting: false);
+
+            await ((IDisplayDriver<StaffMember>)driver).UpdateEditorAsync(staff, context);
+
+            return await BuildAsync(driver, new StaffMember { DisplayName = "Lee Park" }, cards: 2);
+        }, commit: false);
+
+        // Assert
+        Assert.Null(staff.WorkLocation);
+        Assert.Null(staff.SeniorityDate);
+        Assert.Null(staff.ContractedHoursPerWeek);
+        Assert.False(model.ShowSchedulingFields);
+    }
+
+    [Fact]
+    public async Task StaffDriver_ShowsTheSchedulingFields_WhenWorkforceAsksForThem()
+    {
+        // Arrange
+        await using var harness = await WorkforceTests.CreateAsync();
+        var staff = new StaffMember { DisplayName = "Lee Park" };
+        var context = PostedFormUpdateModel.CreateContext(new StaffEditViewModel { DisplayName = "Lee Park", ContractedHoursPerWeek = 32 });
+
+        // Act
+        var model = await harness.RunAsync(async services =>
+        {
+            var driver = CreateStaffDriver(services, Grants.All, editorOptions: new StaffEditorOptions { ShowSchedulingFields = true });
+
+            await ((IDisplayDriver<StaffMember>)driver).UpdateEditorAsync(staff, context);
+
+            return await BuildAsync(driver, staff);
+        }, commit: false);
+
+        // Assert
+        Assert.True(model.ShowSchedulingFields);
+        Assert.Equal(32, staff.ContractedHoursPerWeek);
+    }
+
+    [Fact]
     public async Task Editor_ShowsTheStaffFields_ASectionAnotherModuleRegisters_AndTheSkillsCard_InPlacementOrder()
     {
         // Arrange
@@ -268,27 +348,37 @@ public sealed class StaffEditorDriverTests
         Assert.Equal([RefusingSectionDisplayDriver<StaffMember>.Error], updater.ModelState["StaffMember.Note"].Errors.Select(error => error.ErrorMessage));
     }
 
-    private static async Task<StaffEditViewModel> BuildAsync(IDisplayDriver<StaffMember> driver, StaffMember staff)
+    private static async Task<StaffEditViewModel> BuildAsync(IDisplayDriver<StaffMember> driver, StaffMember staff, int cards = 3)
     {
         var result = await driver.BuildEditorAsync(staff, PostedFormUpdateModel.CreateContext(null));
 
         // One shape for each card, all of the same editor values: Person, Employment and Place (and Capabilities, which has its own model).
         var models = await DisplayResultModels.BuildAsync<StaffEditViewModel>(result);
 
-        Assert.Equal(3, models.Count);
+        Assert.Equal(cards, models.Count);
         Assert.All(models, card => Assert.Equal(models[0].DisplayName, card.DisplayName));
 
         return models[0];
     }
 
-    private static StaffMemberDisplayDriver CreateStaffDriver(IServiceProvider services, string[] grants)
-        => new(
+    private static StaffMemberDisplayDriver CreateStaffDriver(IServiceProvider services, string[] grants, bool placeOfWorkSetting = true, StaffEditorOptions editorOptions = null)
+    {
+        var site = new global::OrchardCore.Settings.SiteSettings();
+        global::OrchardCore.Entities.EntityExtensions.Put(site, new StaffSettings { ShowPlaceOfWork = placeOfWorkSetting });
+
+        var siteService = new Mock<global::OrchardCore.Settings.ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
+
+        return new(
             Authorization(grants),
             CreateHttpContextAccessor(services),
             services.GetRequiredService<IStaffCapabilityService>(),
             Mock.Of<ITimeZoneSelectListProvider>(),
+            siteService.Object,
+            Options.Create(editorOptions ?? new StaffEditorOptions()),
             services.GetRequiredService<IClock>(),
             services.GetRequiredService<IStringLocalizer<StaffMemberDisplayDriver>>());
+    }
 
     private static StaffTeamsDisplayDriver CreateTeamsDriver(IServiceProvider services, StaffScope scope = null)
     {

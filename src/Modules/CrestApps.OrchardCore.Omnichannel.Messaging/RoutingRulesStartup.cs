@@ -59,6 +59,7 @@ public sealed class RoutingRulesStartup : StartupBase
 
         services
             .AddScoped<MessagingRoutingCandidateResolver>()
+            .AddScoped<IMessagingConversationCampaignResolver, MessagingConversationCampaignResolver>()
             .AddScoped<IMessagingRoutingRuleEvaluator, MessagingRoutingRuleEvaluator>()
             .AddScoped<IMessagingInboundRouter, RoutingRulesRouter>()
             .AddScoped<MessagingRoutingRulesSweep>();

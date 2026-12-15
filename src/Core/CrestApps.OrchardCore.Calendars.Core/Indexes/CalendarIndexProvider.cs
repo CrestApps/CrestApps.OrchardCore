@@ -35,6 +35,7 @@ public sealed class CalendarIndexProvider : IndexProvider<Calendar>
                 // The column holds the secret's hash, never the secret.
                 FeedToken = Services.CalendarFeedTokens.GetHash(calendar),
                 Enabled = calendar.Enabled,
+                ParentCalendarId = calendar.ParentCalendarId,
             });
 
         context.For<CalendarShareIndex>()

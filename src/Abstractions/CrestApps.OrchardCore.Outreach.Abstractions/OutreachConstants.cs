@@ -31,6 +31,17 @@ public static class OutreachConstants
     public const int DefaultPageSize = 50;
 
     /// <summary>
+    /// The run property naming the kind of its recipients' unsubscribe link (an unsubscribe scope's kind, such as
+    /// <c>MailingList</c>), which a sender adds to a message its renderer gave no link.
+    /// </summary>
+    public const string UnsubscribeScopeKindProperty = "UnsubscribeScopeKind";
+
+    /// <summary>
+    /// The run property naming the id of its recipients' unsubscribe scope, such as the list's id.
+    /// </summary>
+    public const string UnsubscribeScopeIdProperty = "UnsubscribeScopeId";
+
+    /// <summary>
     /// The skip reasons the engine records itself.
     /// </summary>
     public static class SkipReasons

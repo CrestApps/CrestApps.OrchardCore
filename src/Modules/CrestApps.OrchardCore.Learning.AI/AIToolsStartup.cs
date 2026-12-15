@@ -10,8 +10,9 @@ namespace CrestApps.OrchardCore.Learning.AI;
 
 /// <summary>
 /// Registers the Learning AI tools that administrators can pick on AI profiles: the learner's progress and next lesson,
-/// and the overdue and expiring learners within the caller's scope.
+/// and the overdue and expiring learners within the caller's scope. They need the Orchard Core AI Agent feature.
 /// </summary>
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -57,7 +58,7 @@ public sealed class AIToolsStartup : StartupBase
 /// <summary>
 /// Registers the explain-my-quiz-result tool when Learning Assessments is on.
 /// </summary>
-[RequireFeatures(AssessmentsConstants.Features.Assessments)]
+[RequireFeatures(AssessmentsConstants.Features.Assessments, AIFeatureIds.Agent)]
 public sealed class AssessmentsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

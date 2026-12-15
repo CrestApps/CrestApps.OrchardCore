@@ -1,6 +1,7 @@
-@model ShapeViewModel<Campaign>
+@model ShapeViewModel<CampaignSummaryViewModel>
 
-@switch (Model.Value.Status)
+@* A campaign whose e-mails still wait to go out shows as sending. *@
+@switch (Model.Value.DisplayStatus)
 {
     case CampaignStatus.Draft:
         <span class="badge ta-badge fw-normal">@T["Draft"]</span>

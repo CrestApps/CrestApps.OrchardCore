@@ -154,6 +154,12 @@ The dunning grace period is 7 days by default. It is not a field of **Settings**
 
 A background sweep runs every thirty minutes. It expires agreements whose grace window has elapsed, canceled agreements whose paid period has ended, and closes those that have billed every cycle they were sold for. It never charges anyone: a gateway-backed agreement is billed by the gateway, and an offline one is invoiced by its own provider's renewal path.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Subscriptions Agent about subscriptions" start={258} end={304} />
+
+The **Subscriptions Agent** lists subscriptions with their status in the chat, and pauses, resumes or cancels one. Tick it on the profile; the role needs **Access AI agent - Subscriptions Agent**.
+
 ## Renewals and cancellation
 
 Who moves an agreement forward depends on who bills it:

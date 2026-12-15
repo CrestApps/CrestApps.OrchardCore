@@ -225,7 +225,6 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Tickets.Abstractions/Services/ITicketService.cs: ITicketService.GetAsync"] = 1,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Legacy/IBusinessHoursCalendarUpgrade.cs: IBusinessHoursCalendarUpgrade.GrantSchedulePermissionsAfterCommitAsync"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Tickets/Services/TicketProtectedReveals.cs: ITicketPasswordConfirmation.CheckAsync"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Tickets/WebForm/TicketFormGuard.cs: ITicketFormChallenge.VerifyAsync"] = 1,
         // Existing debt from main's #1338 (Fulfillment Partners), baselined when PR #1319 merged main;
         // remove as it is paid down.
         ["src/Abstractions/CrestApps.OrchardCore.Fulfillment.Abstractions/Services/IFulfillmentProvider.cs: IFulfillmentProvider.IsConnectedAsync"] = 1,
@@ -298,5 +297,14 @@ public sealed partial class InterfaceCancellationTokenRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Surveys.AI/Services/ISurveysAICompleter.cs: ISurveysAICompleter.IsAvailableAsync"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Services/ISurveyUserLookup.cs: ISurveyUserLookup.FindUserIdAsync"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Services/ISurveyUserLookup.cs: ISurveyUserLookup.GetUserNamesAsync"] = 1,
+        // Existing debt from main's #1334 (AI agents) and #1369 (mailing lists and the shared public form challenge, which
+        // replaced the ticket form's own), baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Abstractions/CrestApps.OrchardCore.Abstractions/PublicForms/IPublicFormChallenge.cs: IPublicFormChallenge.VerifyAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.ErasedAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.SignedUpAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.SubscribedAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.UnsubscribedAsync"] = 1,
+        ["src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListMemberObserver.cs: IMailingListMemberObserver.VerifiedAsync"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Profiles/PublishedChatWidgetFinder.cs: IPublishedChatWidgetFinder.CountAsync"] = 1,
     };
 }

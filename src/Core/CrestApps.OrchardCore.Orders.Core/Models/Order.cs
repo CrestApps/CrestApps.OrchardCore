@@ -220,6 +220,12 @@ public sealed class Order : CatalogItem
         => !PaymentDeferred || PaymentSettledUtc.HasValue;
 
     /// <summary>
+    /// Gets or sets when the order was last reported sold over capacity, saved with the sale, so staff are told only
+    /// about a sale that was saved, and once for it.
+    /// </summary>
+    public DateTime? OversoldUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets when the order confirmation was emailed to the customer, so it is sent once.
     /// </summary>
     public DateTime? ConfirmationSentUtc { get; set; }
@@ -373,6 +379,11 @@ public sealed class OrderLine
     public decimal LineTotal { get; set; }
 
     public ProductType ProductType { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the line is sold with no tax, because its product wasn't taxable when it was ordered.
+    /// </summary>
+    public bool ExcludeFromTax { get; set; }
 
     public string TaxCategoryCode { get; set; }
 

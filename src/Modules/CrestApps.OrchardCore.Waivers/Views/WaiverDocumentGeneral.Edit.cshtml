@@ -1,0 +1,28 @@
+@model WaiverDocumentViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Name">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" required />
+        <span asp-validation-for="Name" class="text-danger"></span>
+        <span class="hint">@T["Such as 'Liability waiver', 'Media consent' or 'Code of conduct'."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <input asp-for="Description" class="form-control" />
+        <span class="hint">@T["A short sentence shown to the people asked to sign it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">@T["In use"]</label>
+            <span class="hint dashed">@T["A retired document is no longer offered for signing, and no one is asked to sign it. Its signatures are kept."]</span>
+        </div>
+    </div>
+</div>

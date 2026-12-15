@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.PhoneNumbers;
 using OrchardCore.ContentManagement;
 using YesSql.Indexes;
 using static CrestApps.OrchardCore.StringTruncation;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
 
@@ -56,7 +57,7 @@ internal sealed class OmnichannelContactIndexProvider : IndexProvider<ContentIte
         var primaryEmailAddress = contactMethods.GetPrimaryEmailAddress();
 
         index.PrimaryEmailAddress = TruncateOrNull(primaryEmailAddress, 255);
-        index.NormalizedPrimaryEmailAddress = TruncateOrNull(OmnichannelEmailAddress.Normalize(primaryEmailAddress), 255);
+        index.NormalizedPrimaryEmailAddress = TruncateOrNull(EmailAddresses.Normalize(primaryEmailAddress), 255);
 
         if (contactMethods.GetFirstPhoneNumber(ContactPhoneTypes.Cell) is { } cellPhoneNumber)
         {

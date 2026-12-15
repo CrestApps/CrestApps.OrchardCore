@@ -80,6 +80,9 @@ public sealed partial class MoneyFormatRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Taxation/Views/TaxReturnLines.DetailAdmin.cshtml"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Taxation/Views/TaxReturnPayments.DetailAdmin.cshtml"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Taxation/Views/TaxReturnSummary.DetailAdmin.cshtml"] = 3,
+        // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists, waivers, Bookings, Memberships and Skills),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Modules/CrestApps.OrchardCore.PointOfSale/AI/DeclareShiftTipsTool.cs"] = 1,
     };
 
     [Fact]

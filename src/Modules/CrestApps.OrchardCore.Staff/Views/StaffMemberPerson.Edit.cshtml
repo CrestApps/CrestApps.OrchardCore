@@ -1,23 +1,5 @@
 @model StaffEditViewModel
 
-<div class="ocat-wrapper">
-    <label asp-for="UserId" class="ocat-label">@T["User account"]</label>
-    <div class="ocat-end">
-        @if (Model.UserLocked)
-        {
-            <div class="form-control-plaintext">
-                <i class="fa-solid fa-lock text-secondary me-1" aria-hidden="true"></i>
-                <a asp-area="OrchardCore.Users" asp-controller="Admin" asp-action="Edit" asp-route-id="@Model.UserId">@Model.DisplayName</a>
-            </div>
-            <span class="hint">@T["Linked for good, so their pay, history and badge never move to someone else. For another account, add a new staff member."]</span>
-        }
-        else
-        {
-            @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.UserId).ToString(), selectedValues = new[] { Model.UserId }, valueType = "userId", multiple = false, audience = CrestApps.OrchardCore.Staff.StaffConstants.UnlinkedUserAudience, buttonText = T["Choose a user"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
-            <span class="hint">@T["Optional, and fixed once saved. Only accounts that aren't another staff member's are offered. Someone with no account can still be scheduled, assigned and paid, but can't sign in."]</span>
-        }
-    </div>
-</div>
 @* A linked user account owns the name and email: show them, with the way to change them, instead of boxes that look editable. *@
 <div class="ocat-wrapper" id="staff-linked-person" hidden="@(!Model.NameFromUser)">
     <label class="ocat-label">@T["Name"]</label>
@@ -38,9 +20,29 @@
         <label asp-for="DisplayName" class="ocat-label ocat-label-required">@T["Name"]</label>
         <div class="ocat-end">
             <input asp-for="DisplayName" class="form-control" />
-            <span class="hint">@T["For someone with no user account. Link one above and the name comes from it instead."]</span>
+            <span class="hint">@T["For someone with no user account. Link one below and the name comes from it instead."]</span>
         </div>
     </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="UserId" class="ocat-label">@T["User account"]</label>
+    <div class="ocat-end">
+        @if (Model.UserLocked)
+        {
+            <div class="form-control-plaintext">
+                <i class="fa-solid fa-lock text-secondary me-1" aria-hidden="true"></i>
+                <a asp-area="OrchardCore.Users" asp-controller="Admin" asp-action="Edit" asp-route-id="@Model.UserId">@Model.DisplayName</a>
+            </div>
+            <span class="hint">@T["Linked for good, so their pay, history and badge never move to someone else. For another account, add a new staff member."]</span>
+        }
+        else
+        {
+            @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.UserId).ToString(), selectedValues = new[] { Model.UserId }, valueType = "userId", multiple = false, audience = CrestApps.OrchardCore.Staff.StaffConstants.UnlinkedUserAudience, buttonText = T["Choose a user"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
+            <span class="hint">@T["Optional, and fixed once saved. Only accounts that aren't another staff member's are offered. Someone with no account can still be scheduled, assigned and paid, but can't sign in."]</span>
+        }
+    </div>
+</div>
+<div id="staff-own-email" hidden="@Model.NameFromUser">
     <div class="ocat-wrapper"><label asp-for="Email" class="ocat-label">@T["Work email"]</label><div class="ocat-end"><input asp-for="Email" type="email" class="form-control" /></div></div>
 </div>
 <div class="ocat-limited-wrapper"><label asp-for="Phone" class="ocat-label">@T["Work phone"]</label><div class="ocat-limited"><input asp-for="Phone" type="tel" class="form-control" /></div></div>
@@ -53,6 +55,7 @@
         const picker = document.querySelector('select[name="@Html.NameFor(m => m.UserId)"]');
         const linked = document.getElementById('staff-linked-person');
         const own = document.getElementById('staff-own-person');
+        const ownEmail = document.getElementById('staff-own-email');
 
         if (!picker || !linked || !own) {
             return;
@@ -82,6 +85,11 @@
 
                 linked.hidden = true;
                 own.hidden = false;
+
+                if (ownEmail) {
+                    ownEmail.hidden = false;
+                }
+
                 nameInput?.setAttribute('required', 'required');
 
                 return;
@@ -102,6 +110,10 @@
             nameInput?.removeAttribute('required');
             linked.hidden = false;
             own.hidden = true;
+
+            if (ownEmail) {
+                ownEmail.hidden = true;
+            }
         });
     })();
 </script>

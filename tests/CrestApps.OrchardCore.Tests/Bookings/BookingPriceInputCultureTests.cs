@@ -170,6 +170,7 @@ public sealed class BookingPriceInputCultureTests
             service: null,
             capacity: null,
             charger: null,
+            new BookingDates(slots, capacity: null, Mock.Of<IClock>(), new PassThroughStringLocalizer<BookingDates>()),
             Mock.Of<IContentManager>(),
             authorization.Object,
             notifier,

@@ -14,7 +14,7 @@ internal sealed class CalendarMigrations : DataMigration
         await CalendarIndexSchema.CreateAsync(SchemaBuilder);
         await CreateReportIndexAsync();
 
-        return 4;
+        return 5;
     }
 
     // The categories events are put in.
@@ -33,14 +33,22 @@ internal sealed class CalendarMigrations : DataMigration
         return 3;
     }
 
+    // The column that finds the parts of a resource calendar, such as the fields of a ground.
+    public async Task<int> UpdateFrom3Async()
+    {
+        await CalendarIndexSchema.AddParentAsync(SchemaBuilder);
+
+        return 4;
+    }
+
     // Feed secrets are stored hashed (and protected, to show the address again): the calendars that have a secret from
     // before get its hash and protected copy, and are indexed again, so the index holds the hash. The plain secret stays
     // one release, for a rollback.
-    public static int UpdateFrom3Async()
+    public static int UpdateFrom4()
     {
         ShellScope.AddDeferredTask(scope => ActivatorUtilities.CreateInstance<CalendarFeedTokenBackfill>(scope.ServiceProvider).RunAsync());
 
-        return 4;
+        return 5;
     }
 
     private Task<bool> CreateReportIndexAsync()

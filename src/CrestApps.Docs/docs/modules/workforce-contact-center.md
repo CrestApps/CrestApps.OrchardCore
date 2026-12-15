@@ -44,6 +44,8 @@ The **Contact Center Time Tracker** feature keeps every agent's states in [Time 
 
 ## Adherence
 
+<YouTube video="workforce-contact-center-adherence" title="Video overview of contact center adherence" />
+
 `AdherenceCalculator` is pure. It builds the schedule from published shifts (the time around a shift's segments is work) and compares it with the agent's states:
 
 - A moment of scheduled time is **in adherence** when the agent's state is one the scheduled activity's rule allows, with its reasons when the rule names some.
@@ -78,6 +80,8 @@ Their **Day** is a date-only field, so it reads the same in every time zone.
 
 ## Forecasting
 
+<YouTube video="workforce-contact-center-forecasting" title="Video overview of contact center forecasting" />
+
 A `PlanningGroup` is a set of queues (optionally one channel) forecast and staffed together, with its service goal (a service level such as 80% within 20 seconds, an average speed of answer, or both), the highest occupancy, the contacts an agent handles at once, the customers' patience, the shrinkage, the weeks of history and the team that staffs it. A `ForecastEvent` scales the volume of its days (a closure multiplies by zero), for some groups or all, once or every year.
 
 `ForecastService.CreateAsync` reads the group's [queue intervals](../contact-center/report-catalog.md#interval-statistics) in the team's time zone and builds a draft `Forecast`:
@@ -90,6 +94,8 @@ A `PlanningGroup` is a set of queues (optionally one channel) forecast and staff
 `AdjustAsync` changes the volume of some days by a percentage and staffs them again. `ActivateAsync` makes a forecast its group's active one (the one before is superseded) and writes the staffing as the team's coverage requirement named *Forecast: group name* (`CoverageSource.Forecast`), one row per run of intervals that need the same people on each date: the minimum is the agents needed and the target the agents to schedule. The planner board and the auto-scheduler use it unchanged. `ActiveIntervalsAsync` gives the active forecast's intervals of a stretch of time.
 
 ### Capacity plans
+
+<YouTube video="workforce-contact-center-intraday" title="Video of planning headcount with a capacity plan" start={253} end={331} />
 
 A `CapacityPlan` looks up to 78 weeks ahead for a planning group: the handle hours of a week of work at the start (or, left empty, the average week of the group's last four weeks of history, `CapacityPlanService.HistoryWorkloadAsync`), the growth a year, a full-time agent's paid hours, the agents at the start (in the editor, left empty, the team's headcount today), the attrition a month, and its `HiringClass`es (first day, size, training weeks and ramp-up weeks).
 
@@ -106,6 +112,8 @@ The plan's page shows the first and worst short weeks and the class that would c
 The **Workforce** report data source gains **Forecast intervals** (`WorkforceForecastIntervals`) for readers with **Manage forecasts**: one row per forecast and 15-minute interval, with the planning group, the forecast's status and model, the day, the contacts, the handle time, the agents needed and to schedule, and the service level, average speed of answer and occupancy expected. Filter on **Status** to read only active forecasts.
 
 ## Intraday
+
+<YouTube video="workforce-contact-center-intraday" title="Video overview of the intraday page, offers and capacity plans" />
 
 `IntradayService.DayAsync` gives a planning group's day, every 15 minutes, in the team's time zone: the active forecast's volume, handle time and agents needed; the actual volume, handle time and service level from the interval statistics (today's are computed every 15 minutes); the agents on published shifts working then (`ICoverageService`); and the agents available or working, from the agent intervals of the team's workers.
 

@@ -32,6 +32,19 @@ public static class OutreachServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Adds an audience people pick for a bulk send, such as a mailing list (<see cref="IOutreachAudienceProvider"/>).
+    /// </summary>
+    /// <typeparam name="TProvider">The provider.</typeparam>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddOutreachAudienceProvider<TProvider>(this IServiceCollection services)
+        where TProvider : class, IOutreachAudienceProvider
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachAudienceProvider, TProvider>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers an audience source.
     /// </summary>
     /// <typeparam name="TSource">The source type.</typeparam>

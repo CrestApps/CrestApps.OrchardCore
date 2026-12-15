@@ -226,21 +226,12 @@ public sealed class RefundsAdminController : Controller
 
         // Only a refund the system could not settle itself may be closed by hand. Allowing it on any refund
         // would let an operator mark a failed gateway refund as done when the customer got nothing.
-        if (refund.Status != RefundStatus.PendingManualReview)
+        if (!await TransactionAdminActions.SettleRefundByHandAsync(HttpContext.RequestServices, _refundStore, refund, reference, _clock.UtcNow, logger, HttpContext.RequestAborted))
         {
             await _notifier.WarningAsync(H["Only a refund awaiting manual review can be resolved by hand."]);
 
             return RedirectToAction(nameof(Index));
         }
-
-        var previousStatus = refund.Status;
-
-        refund.Status = RefundStatus.Succeeded;
-        refund.CompletedUtc = _clock.UtcNow;
-        refund.ProviderRefundReference = string.IsNullOrWhiteSpace(reference) ? refund.ProviderRefundReference : reference.Trim();
-
-        await _refundStore.UpdateAsync(refund);
-        await HttpContext.RequestServices.RefundSucceededAsync(refund, previousStatus, logger, HttpContext.RequestAborted);
 
         // Committed before the lock is let go, so a second submit reads it settled.
         await HttpContext.RequestServices.GetRequiredService<global::YesSql.ISession>().SaveChangesAsync(HttpContext.RequestAborted);

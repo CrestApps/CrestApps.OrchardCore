@@ -18,8 +18,6 @@ Bulk import creates or updates many content items from one spreadsheet, and bulk
 
 <YouTube video="content-transfer" title="Video overview of bulk import and export" />
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Content Transfer, exporting a content type, and starting a bulk import" start={221} end={257} />
-
 <YouTube video="contact-center-configuration-deployment" title="Video overview of exporting the Contact Center configuration as a deployment plan and replaying it" />
 
 ## File formats
@@ -43,7 +41,7 @@ Every import file follows the same rules:
 
 Every content type appears on the import and export screens unless an administrator turns it off. On the content type's settings, **Allow bulk import** and **Allow bulk export** are ticked by default. Untick one to keep a type off that screen.
 
-Some features add records that are not content items to the **Import** menu, such as **Skills and competency frameworks**. You need that feature's own permission to import them, for skills **Manage skills and certifications**. There's no **Publish imported content** option for them.
+Some features add records that are not content items to the **Import** menu, such as **Skills and competency frameworks**, which also has an **Import** button on **Content** → **Skills**. You need that feature's own permission to import them, for skills **Manage skills and certifications**. There's no **Publish imported content** option for them.
 
 ## Import a file
 

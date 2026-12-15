@@ -27,6 +27,8 @@ The module has three features. **Accounts** is the account type and everything b
 account](#account-members) and [the places it has](#account-locations). A module that needs them depends on the
 feature; nothing about them is commerce-specific.
 
+<YouTube video="accounts" title="Video overview of accounts: finding and creating them, putting contacts in them, the account page, its members and locations, and moving them" />
+
 ## The account type
 
 The feature's migration defines `AccountPart` and creates the `Account` type when no type of that name exists. The
@@ -167,7 +169,15 @@ Records kept outside the content store name the account by its content item id: 
 transaction's parent reference (`ParentReferenceType` `AccountsConstants.ReferenceTypes.Account`, `ParentReferenceId`
 the account's id), which is indexed and read with `ITransactionStore.GetByParentReferenceAsync`.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Account Agent about an account" start={164} end={211} />
+
+The **Account Agent** gives an account's owner, members and locations, and adds a member. Tick it on the profile; the role needs **Access AI agent - Account Agent**.
+
 ## Account members
+
+<YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
 
 The **Account Members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
 it to the `Account` type at position 4; another account type can be given the part by hand.
@@ -293,6 +303,8 @@ The CRM does this and lists accounts under **Interaction Center** → **Accounts
 
 ## Recipes and deployment
 
+<YouTube video="accounts-b2b-administration" title="Video of the Accounts and Price Lists deployment steps and the Account column of the export" start={346} end={398} />
+
 The **Accounts** deployment step (`AccountsDeploymentStep`, under **Content**) exports every account, with all the parts
 on it, such as its members, locations and business buying, as an `Accounts` recipe step. With **Also export the records
 the accounts hold** on (`IncludeRecords`, the default), it also exports the content items in the accounts' lists, such
@@ -363,6 +375,8 @@ A recipe enables the features with the `feature` step:
 An account's members and locations are parts of the account, so they travel with it.
 
 ## Permissions
+
+<YouTube video="accounts-b2b-administration" title="Video of the permissions of the Account type on a role" start={136} end={186} />
 
 Accounts use Orchard Core's content permissions. The `Account` type is securable, so a role can be given rights to
 accounts alone. Choosing an account's members also needs `ManageAccountMembers`.

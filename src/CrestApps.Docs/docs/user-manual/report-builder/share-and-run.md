@@ -10,7 +10,9 @@ A report you build is yours until you share it. You can put it in the admin menu
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of sharing a report with people and roles, creating a share link for recipients, and running and exporting a report" start={691} end={740} />
+<YouTube video="report-builder" title="Narrated video of putting a report in a group and the admin menu, sharing it with people and roles, creating a share link, and running and exporting it" start={434} end={484} />
+
+<YouTube video="report-builder-sharing" title="Video overview of sharing a report with people, roles, everyone and share links" />
 
 | | |
 | --- | --- |
@@ -24,7 +26,7 @@ Watch the short video, then follow the steps below.
 
 <YouTube video="report-builder-groups-and-pdf" title="Video overview of report groups and PDF export" />
 
-<YouTube video="report-builder-groups-and-pdf" title="Video of putting a report in a group and in the admin menu" start={99} end={143} />
+<YouTube video="report-builder-groups-and-pdf" title="Video of putting a report in a group and in the admin menu" start={112} end={158} />
 
 On the **Settings** tab:
 
@@ -40,13 +42,13 @@ Publish the report to apply the settings.
 
 ## Organize reports into groups
 
-<YouTube video="report-builder-groups-and-pdf" title="Video of adding, nesting and ordering report groups" start={57} end={99} />
+<YouTube video="report-builder-groups-and-pdf" title="Video of adding, nesting and ordering report groups" start={71} end={112} />
 
 Report groups arrange the reports in the admin menu, like folders. A group can be nested in another one, so **Sales** can hold **Regional**, which holds the regional reports. In the admin menu, each group is an item under **Reports**, with the groups nested in it first and then its reports. A group shows only when it holds a report in the menu that you may open, so people never see empty groups.
 
 To manage the groups, open **Reports** → **Report Groups**. You need the *Manage report groups* permission.
 
-1. Click **Add Group**, or choose **Add a group inside** from a group's actions to nest the new group in it.
+1. Click **Add Group**, or choose **Add a Group Inside** from a group's actions to nest the new group in it.
 2. Enter the **Name**.
 3. Choose the **Parent group**, or **None (top level)**. A group cannot be placed in itself or in a group nested in it, so those groups are not offered.
 4. Set the **Display order**. Lower numbers come first among the groups that share a parent; groups with the same number are sorted by name.
@@ -62,6 +64,12 @@ Reports saved before report groups existed had a free-text **Category**. When th
 
 ## Share a report
 
+<YouTube video="report-builder-sharing" title="Video of sharing with people and roles" start={69} end={97} />
+
+<YouTube video="report-builder-sharing" title="Video of what a viewer sees" start={97} end={120} />
+
+<YouTube video="report-builder-sharing" title="Video of sharing with everyone" start={120} end={142} />
+
 On the **Sharing** tab:
 
 | Setting | What it does |
@@ -75,9 +83,13 @@ Publish the report to apply the sharing. The people you share with find the repo
 A shared report reads data with **your** access: people see what the report shows even when they could not open that data themselves. Share only what they should see. If your account is disabled or deleted, your reports stop running; someone who designs reports can clone them and share the copies again.
 :::
 
-People who cannot open the admin can open a shared report at its own page outside the admin. A report shared with the **Anonymous** role opens there for anyone, including visitors who are not signed in: this is how you show a report to everyone.
+People who cannot open the admin can open a shared report at its own page outside the admin, at `/reports/view/` followed by the report's id. A report shared with the **Anonymous** role opens there for anyone, including visitors who are not signed in: this is how you show a report to everyone.
 
 ## Create a share link
+
+<YouTube video="report-builder-sharing" title="Video of creating a share link" start={142} end={197} />
+
+<YouTube video="report-builder-sharing" title="Video of opening a link" start={197} end={220} />
 
 A share link sends one report to people who have an account on the site. Only the people you send it to can open it, and only once they sign in. A link always expires, and you can limit how many times it is used. You need the *Share custom reports publicly and through share links* permission and the right to change the report, and the report must be published.
 
@@ -114,20 +126,28 @@ The links of every feature of the site, such as report links and the files of da
 
 ## Run and export a report
 
-<YouTube video="report-builder-groups-and-pdf" title="Video of exporting a report to PDF" start={143} end={183} />
+<YouTube video="report-builder-links-sorting-and-run-on-request" title="Video overview of links, header sorting and reports that run on request" />
+
+The video below runs a report with **Show** and **Reset Filters**.
+
+<YouTube video="report-builder-filters" title="Video of the report page with Show and Reset Filters" start={239} end={269} />
+
+<YouTube video="report-builder-groups-and-pdf" title="Video of exporting a report to PDF" start={158} end={197} />
 
 **Reports** → **Report Builder** (or **Shared Reports**) lists every report you can open. Click **Run**, or the report's title, to open it. A report pinned to the menu also opens from **Reports** > *its group* (or directly from **Reports** when it is in no group).
 
-1. Change the filters shown above the report, if any, and click **Show**. **Reset Filters** goes back to the report's default filters, without clicks or sorts.
+1. Change the filters shown above the report, if any, and click **Show**. **Reset Filters** goes back to the report's default filters, without picks or sorts.
 2. To download the report, click **Export CSV**. When the Reports (OpenXml) or Reports (PDF) feature is on, the button becomes an **Export** menu with **Export CSV**, **Export Excel (.xlsx)** and **Export PDF**. The PDF lays the report out as it looks on the page, with a band for each container, its charts as drawn, and numbered pages.
 
 The export uses the filters on screen. People the report is shared with can export it when **Let people the report is shared with export it** is on; people who may change the report can always export it. A share link exports only when its **Allow export** is checked.
 
-When you may change the report, **Edit design** opens it in the builder.
+When you may change the report, **Edit Design** opens it in the builder.
 
 ### Reports that wait to be run
 
-On the **Settings** tab, check **Wait for viewers to run the report** to open the report with its filters only, like pausing auto updates in Tableau. Viewers pick their filters and click **Run Report**; only then does the report read its data. Use it for reports over a lot of data, or when every viewer should pick filters first. The lists of filter choices are still filled when the report opens. Exports, workflows, share link exports and dashboard widgets always run the report.
+<YouTube video="report-builder-links-sorting-and-run-on-request" title="Video of a report that waits to be run" start={185} end={230} />
+
+On the **Settings** tab, check **Wait for viewers to run the report** to open the report with its filters only, like pausing auto updates in Tableau. Viewers pick their filters and click **Run Report**; only then does the report read its data. Use it for reports over a lot of data, or when every viewer should pick filters first. The lists of filter choices are still filled when the report opens. Exports, workflows, share link exports and dashboard widgets always run the report. Until a viewer clicks **Run Report**, the page shows no **Export** and no **Reset Filters**, and **Reset Filters** makes the report wait again.
 
 ## Show a report on the dashboard
 
@@ -153,6 +173,8 @@ Everyone who opens the dashboard sees the widget, but only people who may run th
 Click **Open the full report** under the widget to open the report with all its filters. If the report is deleted, the widget asks you to choose another one: edit the widget and pick a report. If the report cannot run, the widget shows the same message as the report's page.
 
 ## Clone and delete
+
+<YouTube video="report-builder-managing-reports" title="Video of cloning and deleting a report" start={193} end={213} />
 
 From the list:
 

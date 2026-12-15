@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.YesSql.Core.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using OrchardCore.BackgroundJobs;
 using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Scope;
 using YesSql;
@@ -23,7 +22,7 @@ internal sealed class AIChatSessionIndexMigrations : DataMigration
     /// Initializes a new instance of the <see cref="AIChatSessionIndexMigrations"/> class.
     /// </summary>
     /// <param name="option">The option.</param>
-    /// <param name="store">The tenant's store, whose configuration names the schema its tables are in.</param>
+    /// <param name="store">The YesSql store, read for the database schema of the index table.</param>
     /// <param name="logger">The logger.</param>
     public AIChatSessionIndexMigrations(
         IOptions<YesSqlStoreOptions> option,
@@ -106,53 +105,47 @@ internal sealed class AIChatSessionIndexMigrations : DataMigration
     }
 
     /// <summary>
-    /// Adds the <c>ClientId</c> column CrestApps.Core preview.375 writes for every chat session, so a site created
-    /// before it can save sessions again, then fills it for the anonymous sessions already stored.
+    /// Adds the <c>ClientId</c> column, and its index, that an AI chat session index table created before the column
+    /// existed does not have, then indexes the client id of the anonymous sessions that are already stored.
     /// </summary>
     /// <remarks>
-    /// The column is added in the migration's own transaction. The backfill re-saves documents and commits, which
-    /// must not happen inside the migration (a commit there detaches the migration record and half-commits the
-    /// feature's other steps), so it runs after the request in its own scope. If it cannot run, only the visitor
-    /// lookup of sessions stored before the upgrade is affected; saving works either way.
+    /// A tenant whose table lacks the column fails every query that reads it with <c>Invalid column name 'ClientId'</c>.
+    /// The column and the index are added only when they are missing, and a failure is logged instead of thrown, so a
+    /// tenant whose column was already added by hand still records the new version and the migrations after this one
+    /// still run.
     /// </remarks>
     /// <returns>The migration version number.</returns>
     public async Task<int> UpdateFrom5Async()
     {
-        // The column and its index are looked for in the schema the tenant's tables are in, not the connection's default.
-        await SchemaBuilder.AddAIChatSessionIndexClientIdColumnAsync(_option, _store.Configuration.Schema);
-
-        if (ShellScope.Current is not null)
+        try
         {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync("ai-chat-session-client-id-backfill", static scope =>
-                BackfillClientIdsAsync(
-                    scope.ServiceProvider.GetRequiredService<ISession>(),
-                    scope.ServiceProvider.GetRequiredService<IOptions<YesSqlStoreOptions>>().Value,
-                    scope.ServiceProvider.GetRequiredService<ILogger<AIChatSessionIndexMigrations>>()));
+            await SchemaBuilder.AddAIChatSessionIndexClientIdColumnAsync(_option, _store.Configuration.Schema);
         }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to add the ClientId column or its index to the AI chat session index table. It's probably that they exist. You can ignore it.");
+        }
+
+        ShellScope.AddDeferredTask(BackfillClientIdAsync);
 
         return 6;
     }
 
-    /// <summary>
-    /// Writes the client id of every stored anonymous chat session into its index row.
-    /// </summary>
-    /// <param name="session">The session the documents are re-saved through.</param>
-    /// <param name="options">The store options that name the AI collection.</param>
-    /// <param name="logger">The logger.</param>
-    internal static async Task BackfillClientIdsAsync(ISession session, YesSqlStoreOptions options, ILogger logger)
+    private async Task BackfillClientIdAsync(ShellScope scope)
     {
         try
         {
-            var count = await session.BackfillAIChatSessionIndexClientIdAsync(options);
+            var session = scope.ServiceProvider.GetRequiredService<ISession>();
+            var count = await session.BackfillAIChatSessionIndexClientIdAsync(_option);
 
-            if (count > 0 && logger.IsEnabled(LogLevel.Information))
+            if (_logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Filled the client id of {Count} stored anonymous AI chat sessions.", count);
+                _logger.LogInformation("Indexed the client id of {Count} AI chat session(s).", count);
             }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to fill the client id of the stored anonymous AI chat sessions.");
+            _logger.LogError(ex, "Failed to index the client id of the stored AI chat sessions. Anonymous visitors may not see their older sessions until each one is saved again.");
         }
     }
 

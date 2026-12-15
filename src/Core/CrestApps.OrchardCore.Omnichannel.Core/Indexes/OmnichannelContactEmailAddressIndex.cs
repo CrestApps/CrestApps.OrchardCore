@@ -1,9 +1,9 @@
-﻿using YesSql.Indexes;
+using YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 
 /// <summary>
-/// One row per email address on a contact or lead, in its canonical form (see <see cref="OmnichannelEmailAddress"/>),
+/// One row per email address on a contact or lead, in its canonical form (see <see cref="CrestApps.OrchardCore.Emails.EmailAddresses"/>),
 /// so a record can be found by any of its addresses with a single seek: an inbound email from a contact's second
 /// address, or an unsubscribe of it, finds the contact as surely as one from the first.
 /// <see cref="OmnichannelContactIndex"/> keeps the first address for display and filtering; this index is what a
@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 public sealed class OmnichannelContactEmailAddressIndex : MapIndex, IOmnichannelContactMatch
 {
     /// <summary>
-    /// The length of the address column, which holds the longest address <see cref="OmnichannelEmailAddress.IsValid"/>
+    /// The length of the address column, which holds the longest address <see cref="EmailAddresses.IsUsable"/>
     /// accepts.
     /// </summary>
     public const int EmailAddressLength = 255;

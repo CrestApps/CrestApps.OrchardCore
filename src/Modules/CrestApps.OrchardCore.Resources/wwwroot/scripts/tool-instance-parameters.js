@@ -124,11 +124,19 @@
 				const context = row.querySelector(".param-context");
 				return "<" + (context && context.value ? context.value : "context") + ">";
 			}
+			function requestField(name) {
+				return document.getElementById("AIToolInstance_" + name) || document.getElementById(name);
+			}
 			function updatePreview() {
 				if (!previewRequest) return;
-				const method = (document.getElementById("HttpMethod") || {}).value || "GET";
-				const baseUrl = ((document.getElementById("BaseUrl") || {}).value || "https://api.example.com").replace(/\/+$/, "");
-				let path = ((document.getElementById("PathTemplate") || {}).value || "").trim();
+				const methodField = requestField("HttpMethod");
+				const baseUrlField = requestField("BaseUrl");
+				const pathField = requestField("PathTemplate");
+				const hasRequest = !!(methodField || baseUrlField);
+				previewRequest.hidden = !hasRequest;
+				const method = (methodField || {}).value || "GET";
+				const baseUrl = ((baseUrlField || {}).value || "https://api.example.com").replace(/\/+$/, "");
+				let path = ((pathField || {}).value || "").trim();
 				const queryParts = [];
 				const headerParts = [];
 				const bodyParts = [];
@@ -152,7 +160,7 @@
 				});
 				let url = baseUrl + (path ? "/" + path.replace(/^\/+/, "") : "");
 				if (queryParts.length > 0) url += "?" + queryParts.join("&");
-				previewRequest.textContent = method + " " + url;
+				previewRequest.textContent = hasRequest ? method + " " + url : "";
 				const notes = [];
 				if (headerParts.length > 0) notes.push("Headers: " + headerParts.join(", "));
 				if (bodyParts.length > 0) notes.push("Body: " + bodyParts.join(", "));
@@ -223,7 +231,7 @@
 				"PathTemplate",
 				"HttpMethod"
 			].forEach(function(id) {
-				const field = document.getElementById(id);
+				const field = requestField(id);
 				if (field) {
 					field.addEventListener("input", updatePreview);
 					field.addEventListener("change", updatePreview);

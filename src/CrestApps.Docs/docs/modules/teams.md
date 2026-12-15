@@ -8,6 +8,8 @@ user_manual:
 
 The **Teams** module keeps one team hierarchy for the site, so Workforce, Contact Center and any other module that organizes people use the same teams. A team has a name, a kind (`Organization`, `Region`, `Site`, `Department`, `Team` or `Crew`), an optional parent, a description, a linked role, a time zone, an optional structured address (`Address`, from the Addresses building block) and whether it is in use. With Addresses on, the team editor has an **Address** card laid out for the address's country; the `Teams` recipe and deployment steps carry the address. A module that needs more about a team keeps it on the team itself and adds its own section to the team editor.
 
+<YouTube video="teams" title="Video overview of Teams" />
+
 The admin screens are described in the User Manual: [Teams](../user-manual/workforce/teams.md).
 
 **Content** → **Teams** sits under Orchard's **Content** menu item (id `content`, `NavigationConstants.AdminMenuContentPosition`), so it merges with the Contents module's items; the module carries a copy of Orchard's `NavigationItemText-content.Id.cshtml`, so a site without the Contents feature still shows the menu's icon.
@@ -71,7 +73,23 @@ public sealed class RosterTeamDisplayDriver : DisplayDriver<Team>
 }
 ```
 
+## User audience rules
+
+With User Audiences on, Teams adds the rule **Member of a team or its sub-teams** to the audience editor: pick the teams, and everyone whose membership holds today in them or in a team below them is in the audience.
+
+<YouTube video="staff-user-audiences" title="Video of the audience rule that Teams adds" start={119} end={158} />
+
+## AI tools
+
+<YouTube video="staff-and-skills-ai-agents" title="Video of asking the assistant about teams" start={195} end={223} />
+
+The tool **List Team Members** answers who is in a team today, with its sub-teams, and the **Team** record kind lets the assistant create and change teams through the same rules as the team editor, such as a crew under a site. They belong to the **Staff Agent**, and need **Manage teams**.
+
 ## Recipes and deployment
+
+<YouTube video="staff-reports-workflows-and-deployment" title="Video of the Teams, Staff and Skills deployment steps" start={336} end={386} />
+
+In a deployment plan, the **Teams** step is in the **People setup** group.
 
 The `Teams` step creates teams, or updates them by id or name, with the parent by `parentName` in any order. Every team goes through the team manager, so it is validated and the handlers of the modules that use teams run (Workforce gives each new team its calendar). What other modules keep on a team stays as it is.
 
@@ -105,5 +123,7 @@ When Workforce is on, **Manage workforce teams** grants **Manage teams** too, so
 Before this module, Workforce kept its teams as `WorkforceTeam` documents in the `Workforce` collection. On an existing site, the Workforce feature's migration (`WorkforceMigrations.UpdateFrom1Async`) runs after the Teams migration and moves them: each old document is read as JSON, saved as a `Team` in the `Teams` collection with the **same id** (worker memberships and every other record that names a team keep working), and its Workforce fields go into the team's `WorkforceTeamSettings`. A team already in the `Teams` collection is left as it is. The old documents and the old `Workforce_TeamIndex` table are then removed. The move runs on the migration's own connection and transaction.
 
 ## Staff
+
+<YouTube video="teams" title="Video of how people join teams" start={192} end={236} />
 
 When the [Staff](./staff.md) module is on, Teams adds the **Teams** card (the `StaffTeams_Edit` shape) to the staff editor, where a person's dated team memberships and roles are kept, and turns on `StaffOptions.UsesTeams`, so Staff uses teams for manager scoping, time zones, filters and reports. A manager can only add people to the teams they manage.

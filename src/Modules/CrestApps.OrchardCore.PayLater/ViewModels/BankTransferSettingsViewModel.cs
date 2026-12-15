@@ -7,6 +7,10 @@ public class BankTransferSettingsViewModel
 {
     public bool Enabled { get; set; }
 
+    /// <summary>
+    /// Gets or sets how customers pay: usually the store's bank account, so the AI tools only say whether it is set.
+    /// </summary>
+    [SensitiveValue]
     public string Instructions { get; set; }
 
     public int NetTermDays { get; set; }

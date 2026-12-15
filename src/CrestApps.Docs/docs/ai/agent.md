@@ -16,7 +16,11 @@ user_manual:
 
 The Orchard agent module surfaces agent profiles inside Orchard Core so they can participate in module-driven AI experiences such as profile-based chat, A2A hosting, and other Orchard-managed orchestration flows.
 
-Creating agent profiles and giving profiles tools in the admin, with a screencast, is described in the User Manual under [Tools and agents](../user-manual/ai/tools-and-agents.md).
+This video creates an agent, lets an assistant use it, shows the agents that come with the site and sets who may use them:
+
+<YouTube video="ai-agents" title="Video overview of AI agents" />
+
+Creating agent profiles and giving profiles tools in the admin is described in the User Manual under [Tools and agents](../user-manual/ai/tools-and-agents.md).
 
 ## What this module adds in Orchard Core
 
@@ -66,7 +70,7 @@ In a recipe, set it on the profile's `AgentMetadata`:
 
 A profile template sets it with the `AllowToolInvocation` front-matter key, or the box of the same name in the template editor (see [AI Profile Templates](profile-templates.md#agent-starting-points-for-running-the-site)).
 
-Tools are authorized per user only in chat interactions. An AI profile, and every agent it calls, runs exactly as configured: the profile is the authorization boundary, and its conversations may be anonymous. The Orchard tools in this module do not check the caller's own permissions either. An agent therefore adds no access the calling profile could not have had by ticking the same tools, but an **Always available** agent is offered to every profile on the site, including public chat widgets. Keep agents that change the site **On demand**.
+The permission to use a tool is checked per user only in chat interactions. An AI profile, and every agent it calls, offers exactly the tools it was configured with, and its conversations may be anonymous. The Orchard tools in this module that change the site then check the signed-in user's own permission, as the matching admin page does, and refuse a caller who is not signed in; [AI Tools](tools.md) says what each one needs. The older lookup tools, such as `getContentItemById` and `searchForContentItems`, and `sendEmail`, `sendSmsMessage` and `sendNotification` do not: anyone who can chat with a profile that has them can use them. An agent adds no access the calling profile could not have had by ticking the same tools, but an **Always available** agent is offered to every profile on the site, including public chat widgets. Keep agents that change the site **On demand**.
 
 ## Agents or tools
 

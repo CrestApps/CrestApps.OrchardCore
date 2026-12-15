@@ -56,7 +56,8 @@ public sealed class CloneContentTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        // Nobody signed in means no, before the item is looked up, so the answer says nothing about it.
+        if (AgentToolAuthorization.GetCaller(arguments.Services) is null)
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
@@ -86,9 +87,8 @@ public sealed class CloneContentTool : AIFunction
             return $"Unable to find a content item that match the ContentItemId: {contentItemId}";
         }
 
-        // The registered permission lets the caller try; the item decides, as Orchard Core does for its own
-        // and other people's content and for content types with their own permissions.
-        if (!await AIToolCallerAuthorization.IsAuthorizedAsync(arguments.Services, CommonPermissions.CloneContent, contentItem))
+        // The permission the Clone action of the Content Items page checks.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, CommonPermissions.CloneContent, contentItem))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }

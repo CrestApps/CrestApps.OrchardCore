@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.Webhooks;
 using OrchardCore.Modules.Manifest;
@@ -21,6 +22,7 @@ using OrchardCore.Modules.Manifest;
     [
         MessagingConstants.Feature.Workspace,
         WebhooksConstants.Feature.ProviderInbox,
+        ConsentConstants.Features.Consent,
         OrchardCoreFeatureIds.Email,
     ]
 )]

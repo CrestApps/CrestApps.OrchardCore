@@ -190,7 +190,7 @@ public sealed class HttpConnectionDriverSecretTests
 
     private static async Task<Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary> PostAsync(DataConnection connection, IDataConnectionSecretManager secrets, HttpConnectionViewModel posted)
     {
-        var driver = new HttpConnectionDisplayDriver(secrets, new PassThroughStringLocalizer<HttpConnectionDisplayDriver>());
+        var driver = new HttpConnectionDisplayDriver(secrets, new DataConnectionEditor(Mock.Of<CrestApps.OrchardCore.DataConnectors.IDataConnectionStore>(), new PassThroughStringLocalizer<DataConnectionEditor>()), new PassThroughStringLocalizer<HttpConnectionDisplayDriver>());
         var updater = new PostedUpdater(posted);
         var context = new UpdateEditorContext(Mock.Of<IShape>(), string.Empty, false, string.Empty, Mock.Of<IShapeFactory>(), null, updater);
 

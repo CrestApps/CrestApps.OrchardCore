@@ -1,0 +1,40 @@
+@model CrestApps.OrchardCore.Plaid.Drivers.PlaidTransferSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted">@T["Plaid Transfer sends ACH disbursements, such as net pay, straight to each payee's bank instead of a bank file you download and upload. Choose Batch to send by Plaid Transfer (ACH) on the disbursements list. The money leaves from your Plaid Ledger, which you fund from your bank account in the Plaid dashboard. In the Plaid dashboard, set the Transfer webhook to the webhook URL above, so settlements and returns show here."]</p>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="SameDayAch" class="form-check-input" />
+            <label asp-for="SameDayAch" class="form-check-label">@T["Send by Same Day ACH"]</label>
+            <span class="hint dashed">@T["The money arrives the same business day when released before Plaid's cut-off. It costs more and each transfer has a lower limit. Off sends standard ACH, which arrives in one to two business days."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="SendToAccountsEnteredByNumber" class="form-check-input" />
+            <label asp-for="SendToAccountsEnteredByNumber" class="form-check-label">@T["Pay accounts entered by number"]</label>
+            <span class="hint dashed">@T["Pays bank accounts whose routing and account numbers were typed in, not linked through Plaid, such as most employees' direct deposit accounts. Plaid turns this on for your account when you ask them (account migration). Off pays only accounts linked through Plaid."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxDaysEarly">
+    <label asp-for="MaxDaysEarly" class="ocat-label">@T["Send at most this many days early"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxDaysEarly" type="number" min="0" max="10" class="form-control" />
+        <span asp-validation-for="MaxDaysEarly" class="text-danger"></span>
+        <span class="hint">@T["Plaid sends a transfer as soon as its batch is released, so a batch can't be released more than this many days before its arrival date."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="LedgerId" class="ocat-label">@T["Plaid Ledger id"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LedgerId" class="form-control code" autocomplete="off" />
+        <span class="hint">@T["Empty for your default ledger. Set it only when you keep several ledgers in Plaid."]</span>
+    </div>
+</div>

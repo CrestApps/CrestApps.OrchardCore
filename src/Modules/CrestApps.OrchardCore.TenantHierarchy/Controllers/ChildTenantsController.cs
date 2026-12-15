@@ -119,7 +119,7 @@ public sealed partial class ChildTenantsController : Controller
         options ??= new ChildTenantListOptions();
 
         var all = await _broker.ListChildrenAsync();
-        var filtered = Filter(all, options).ToList();
+        var filtered = ChildTenantListFilter.Apply(all, options).ToList();
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var routeData = new RouteData();
 

@@ -10,6 +10,8 @@ The **Geo** module (`CrestApps.OrchardCore.Geo`) gives modules a shared way to w
 
 The admin screens are described in the User Manual: [Territories and Maps](../user-manual/geo/territories.md).
 
+<YouTube video="geo-territories" title="Narrated video of drawing a territory, finding the territory of a place and setting up maps and providers" />
+
 ## Features
 
 | Feature | Id | Depends on |
@@ -53,6 +55,10 @@ Choosing a geocoding provider wakes the addresses that waited for one (`IGeocode
 
 ## Service territories
 
+With the **Orchard Core AI Agent** feature on, the **Field Service Setup Agent** lists, saves and deletes territories, and finds the territory of an address or postal code only when the profile also has the **Find Service Territory** tool ticked; the **Dispatch Agent** carries it.
+
+<YouTube video="field-service-ai-setup-agent" title="Video of adding and finding service territories by chat" start={292} end={330} />
+
 A `ServiceTerritory` has a name, an optional parent, a shape (GeoJSON Polygon or MultiPolygon, as a geometry, Feature or FeatureCollection), postal codes (a code ending with `*` matches every code that starts with the rest), a time zone, a travel speed and `Members` (teams or people by the identifiers of the modules that own them, Primary or Secondary). The handler tidies postal codes, checks the shape can be read (`GeoShape.TryParse`) and refuses a territory inside itself.
 
 `ITerritoryResolver.ResolveAsync(point, postalCode)` (and the pure `TerritoryMatcher.Match`) finds the territory with the smallest shape the point is in; otherwise the territory with the postal code, an exact code before the longest prefix. The `TerritoryMatch` says which matched.
@@ -94,9 +100,13 @@ The Geo module's `_GeoMap` partial renders a map element with the site's tile se
 
 ## Recipes and deployment
 
+<YouTube video="field-service-administration" title="Video of copying the territories and map settings with a deployment plan" start={298} end={359} />
+
 The `Geo` recipe step creates or updates service territories by `ItemId` (`Territories`), parents first, with the same checks as the editor; the **Service territories** deployment step exports them. The **Maps and geocoding settings** deployment step exports `GeoSettings` (the providers chosen, the built-in estimate and the tiles) through Orchard Core's Settings step; provider keys stay on each site.
 
 ## Permissions
+
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
 
 | Permission | Allows |
 | --- | --- |

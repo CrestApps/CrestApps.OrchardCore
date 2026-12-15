@@ -33,6 +33,7 @@ public sealed class OutboundHttpArchitectureTests
     /// </summary>
     private static readonly Dictionary<string, string> _allowed = new(StringComparer.Ordinal)
     {
+        ["src/Core/CrestApps.OrchardCore.MailingLists.Mailchimp.Core/MailchimpCoreServiceCollectionExtensions.cs|MailchimpConstants.HttpClientName"] = "Fixed host: api.mailchimp.com, or a data center of it whose name is checked (MailchimpCredentials).",
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core/Twilio/TwilioSmsWebhook.cs|TwilioSmsProvider.TechnicalName"] = "Fixed host: api.twilio.com.",
         ["src/Modules/CrestApps.OrchardCore.Addresses/GooglePlaces/GooglePlacesStartup.cs|GooglePlacesAddressAutocompleteProvider.HttpClientName"] = "Fixed host: places.googleapis.com.",
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Startup.cs|AsteriskConstants.HttpClientName"] = "The operator's own Asterisk server (ARI), set in host or site configuration and normally on the private network by design; live call control, kept as it is.",

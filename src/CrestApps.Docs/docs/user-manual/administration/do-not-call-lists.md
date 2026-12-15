@@ -18,8 +18,6 @@ A **do-not-call list** holds phone numbers your company must not call. You can u
 
 <YouTube video="do-not-call-lists" title="Video overview of Do Not Call Lists: local lists, enforcement, imports and the national registries" />
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling the Local Do Not Call Registry and uploading a CSV list" start={260} end={286} />
-
 ## Where the lists are checked
 
 <YouTube video="do-not-call-lists" title="Video of where the lists are checked" start={57} end={102} />
@@ -89,8 +87,6 @@ A background task checks every 10 minutes for lists that are waiting or stuck, f
 <YouTube video="do-not-call-lists" title="Video of making every import check the lists" start={265} end={299} />
 
 Use this when company policy says every contact import must be checked, so nobody can forget.
-
-<YouTube video="site-administration-walkthroughs" title="Video of uploading a local DNC list and enforcing it globally" start={289} end={310} />
 
 1. Open **Settings** → **Content Import**.
 2. Tick **Enforce do-not-call registry checks globally**. Every contact import must then check phone numbers, and the person importing cannot turn it off.

@@ -10,6 +10,12 @@ The **Work Orders** module (`CrestApps.OrchardCore.WorkOrders`, with `WorkOrders
 
 The admin screens are described in the User Manual: [Work Orders](../user-manual/field-service/work-orders.md).
 
+<YouTube video="field-service-work-orders-setup" title="Narrated video of setting up a service level, a checklist, a work order type and a sub-status" />
+
+With the **Orchard Core AI Agent** feature on, the **Field Service Setup Agent** does that setup in a chat: it lists, saves and deletes work order types, checklists, service levels and sub-statuses, saves service agreements and makes their work orders, and works with service territories and assets. Its tools are listed under [Work order tools](../ai/tools.md#work-order-tools).
+
+<YouTube video="field-service-ai-setup-agent" title="Video of setting up Work Orders by chat with the Field Service Setup Agent" />
+
 ## Features
 
 | Feature | Id | Depends on |
@@ -69,6 +75,8 @@ The **Service Agreements** feature adds recurring visits, such as preventive mai
 
 ## Workflow events
 
+<YouTube video="field-service-workflows-and-ai" title="Video of the work order events of a workflow" start={80} end={157} />
+
 | Event | Starts when | Input |
 | --- | --- | --- |
 | Work Order Created | A work order is created. | |
@@ -78,7 +86,7 @@ The **Service Agreements** feature adds recurring visits, such as preventive mai
 | Work Order Completed | It is completed. | |
 | Service Agreement Expiring | An agreement comes within its notice of its end date. | `AgreementId`, `Number`, `Name`, `EndDate` |
 
-Each can be limited to some work order types. Every event's input has `WorkOrderId`, `Number`, `TypeId`, `Status`, `Priority`, `Summary`, `CustomerId` and `TerritoryId`.
+The five work order events can each be limited to some work order types, on their **Settings** card in the workflow editor; **Service Agreement Expiring** has no settings. In the editor they are the cards of the **Work Orders** group of the **Activities** list. Every event's input has `WorkOrderId`, `Number`, `TypeId`, `Status`, `Priority`, `Summary`, `CustomerId` and `TerritoryId`.
 
 ## Bookings, dispositions and contacts
 
@@ -105,12 +113,16 @@ Work Orders links up with three other features when they are on.
 
 ## Recipes and deployment
 
+<YouTube video="field-service-administration" title="Video of copying the work order setup with a deployment plan" start={298} end={359} />
+
 The `WorkOrders` recipe step creates or updates, by `ItemId`, checklists (`Checklists`), sub-statuses (`SubStatuses`), types (`Types`, which name their checklists and service level policy by id) and, with Service Agreements on, agreements with visits (`Agreements`, in the form Work Orders kept them, made as agreements of the Agreements module with their visits as terms). The **Work order settings** deployment step exports them, the agreements with visits only when asked, since their customers, places and assets must be on the other site too; the `Agreements` step of the Agreements module carries every agreement. Policies travel in the `ServiceLevelPolicies` step of [Service Levels](service-levels.md); put it before the `WorkOrders` step. A `ServiceLevels` section in an older `WorkOrders` step is still read and copied to shared policies. Work orders themselves aren't exported: they carry numbers and service level timers of the site they belong to.
 
 ## Permissions
 
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
+
 | Permission | Allows |
 | --- | --- |
-| `ManageWorkOrderSettings` (Manage work order settings) | Types, checklists and sub-statuses. Service level policies need `ManageServiceLevelPolicies`. |
+| `ManageWorkOrderSettings` (the role editor shows it as "Manage work order types, checklists and service levels") | Types, checklists and sub-statuses. Service level policies need `ManageServiceLevelPolicies`. |
 | `ManageWorkOrders` (Manage work orders) | Creating and working work orders. |
 | `ViewWorkOrders` (View work orders) | The work order list and pages. Implied by Manage work orders. |

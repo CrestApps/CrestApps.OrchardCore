@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
@@ -51,6 +52,35 @@ public sealed class Startup : StartupBase
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
         routes.AddPlaidWebhookEndpoint();
+    }
+}
+
+/// <summary>
+/// Registers Plaid Transfer: ACH disbursements sent through Plaid, its settings card and the transfer event sync.
+/// </summary>
+[Feature(PlaidConstants.Features.Transfer)]
+public sealed class TransferStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddPlaidTransferCore();
+        services.AddSiteDisplayDriver<PlaidTransferSettingsDisplayDriver>();
+        services.AddSingleton<IBackgroundTask, PlaidTransferEventSyncBackgroundTask>();
+    }
+}
+
+/// <summary>
+/// Describes the Plaid Transfer settings to CrestApps Recipes.
+/// </summary>
+[Feature(PlaidConstants.Features.Transfer)]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class TransferRecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ISiteSettingsSchemaDefinition, PlaidTransferSettingsSchema>();
     }
 }
 

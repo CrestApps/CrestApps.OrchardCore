@@ -42,6 +42,13 @@ public sealed class OrderPayments
     }
 
     /// <summary>
+    /// Returns the payment provider a payment was taken with, or <see langword="null"/> when it is no longer there.
+    /// </summary>
+    /// <param name="providerKey">The provider's key.</param>
+    public ICheckoutPaymentProvider GetProvider(string providerKey)
+        => _paymentProviders.GetProvider(providerKey);
+
+    /// <summary>
     /// Returns the refunds recorded against a payment.
     /// </summary>
     /// <param name="transactionId">The payment's transaction id at its provider.</param>

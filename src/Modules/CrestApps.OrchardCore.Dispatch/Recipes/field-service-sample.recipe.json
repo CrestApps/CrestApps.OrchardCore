@@ -37,9 +37,9 @@
       ],
       "Workers": [
         { "displayName": "Morgan Hale", "employeeNumber": "2001", "jobTitle": "Dispatcher", "employmentType": "FullTime", "teamMemberships": [ { "teamName": "Field Operations", "role": "Manager" } ] },
-        { "displayName": "Ana Field", "employeeNumber": "2002", "jobTitle": "Service technician", "employmentType": "FullTime", "contractedHoursPerWeek": 40, "teamMemberships": [ { "teamName": "Field Operations" } ] },
-        { "displayName": "Ben Ortega", "employeeNumber": "2003", "jobTitle": "Service technician", "employmentType": "FullTime", "contractedHoursPerWeek": 40, "teamMemberships": [ { "teamName": "Field Operations" } ] },
-        { "displayName": "Cam Doyle", "employeeNumber": "2004", "jobTitle": "Apprentice technician", "employmentType": "FullTime", "contractedHoursPerWeek": 40, "teamMemberships": [ { "teamName": "Field Operations" } ] }
+        { "displayName": "Ana Field", "employeeNumber": "2002", "jobTitle": "Service technician", "capabilities": [ "Technician" ], "employmentType": "FullTime", "contractedHoursPerWeek": 40, "teamMemberships": [ { "teamName": "Field Operations" } ] },
+        { "displayName": "Ben Ortega", "employeeNumber": "2003", "jobTitle": "Service technician", "capabilities": [ "Technician" ], "employmentType": "FullTime", "contractedHoursPerWeek": 40, "teamMemberships": [ { "teamName": "Field Operations" } ] },
+        { "displayName": "Cam Doyle", "employeeNumber": "2004", "jobTitle": "Apprentice technician", "capabilities": [ "Technician" ], "employmentType": "FullTime", "contractedHoursPerWeek": 40, "teamMemberships": [ { "teamName": "Field Operations" } ] }
       ]
     },
     {

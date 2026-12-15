@@ -24,13 +24,11 @@ Create one subject for each goal of a conversation. You can add more for later s
 
 <AskYourAdmin />
 
-Create an **outbound** subject for calls you make. This one uses a default campaign and adds a *Vehicle of interest* field:
+Create an **outbound** subject for calls you make. It can have a default campaign and fields of its own, such as *Vehicle of interest*:
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an outbound subject, attaching the Omnichannel Subject part, choosing its default campaign and adding a field" start={716} end={769} />
+<YouTube video="omnichannel-subjects" title="Video overview of subjects: an outbound subject, its fields, an inbound subject and automated subjects" />
 
-Create an **inbound** subject for calls customers make. This one is a manual phone subject with a *Question* field:
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an inbound manual phone subject and adding a field" start={659} end={713} />
+Create an **inbound** subject for calls customers make, for example a manual phone subject with a *Question* field.
 
 ## Create a subject
 

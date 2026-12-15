@@ -47,5 +47,6 @@ public sealed class WorkflowRecipeSchemasStartup : StartupBase
         services.AddWorkflowActivitySchema<OrderPaidEventSchema>();
         services.AddWorkflowActivitySchema<OrderCanceledEventSchema>();
         services.AddWorkflowActivitySchema<OrderRefundedEventSchema>();
+        services.AddWorkflowActivitySchema<OrderOversoldEventSchema>();
     }
 }

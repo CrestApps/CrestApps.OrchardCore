@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Modules;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email.Deliverability;
 
@@ -113,11 +114,11 @@ internal sealed class InMemoryEmailSuppressionList : IEmailSuppressionList
     public Dictionary<string, EmailSuppression> Items { get; } = new(StringComparer.Ordinal);
 
     public Task<EmailSuppression> FindAsync(string address, CancellationToken cancellationToken = default)
-        => Task.FromResult(Items.GetValueOrDefault(OmnichannelEmailAddress.Normalize(address) ?? string.Empty));
+        => Task.FromResult(Items.GetValueOrDefault(EmailAddresses.Normalize(address) ?? string.Empty));
 
     public Task<bool> SuppressAsync(string address, EmailSuppressionReason reason, string detail, string createdBy = null, CancellationToken cancellationToken = default)
     {
-        var key = OmnichannelEmailAddress.Normalize(address);
+        var key = EmailAddresses.Normalize(address);
 
         if (string.IsNullOrEmpty(key) || Items.ContainsKey(key))
         {
@@ -130,7 +131,7 @@ internal sealed class InMemoryEmailSuppressionList : IEmailSuppressionList
     }
 
     public Task<bool> RemoveAsync(string address, CancellationToken cancellationToken = default)
-        => Task.FromResult(Items.Remove(OmnichannelEmailAddress.Normalize(address) ?? string.Empty));
+        => Task.FromResult(Items.Remove(EmailAddresses.Normalize(address) ?? string.Empty));
 
     public Task<(IReadOnlyList<EmailSuppression> Items, int Total)> PageAsync(string search, int page, int pageSize, CancellationToken cancellationToken = default)
         => Task.FromResult<(IReadOnlyList<EmailSuppression>, int)>((Items.Values.ToArray(), Items.Count));

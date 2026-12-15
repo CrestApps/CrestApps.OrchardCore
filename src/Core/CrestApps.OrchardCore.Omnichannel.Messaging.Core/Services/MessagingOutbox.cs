@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Notifications;
@@ -36,6 +37,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
     private readonly IMessagingConversationStore _conversationStore;
     private readonly IMessagingAttachmentUrlProvider _attachmentUrlProvider;
     private readonly IDocumentManager<MessagingBroadcastQueueOutcomes> _queueOutcomes;
+    private readonly MessagingHeldBulkMailCheck _heldBulkMail;
     private readonly MessagingWorkspaceOptions _options;
     private readonly ISession _session;
     private readonly IClock _clock;
@@ -49,6 +51,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
     /// <param name="conversationStore">The conversation store used to address the notification.</param>
     /// <param name="attachmentUrlProvider">The provider of the links a picture message is re-sent with.</param>
     /// <param name="queueOutcomes">The record of what became of broadcasts' queued messages, which only the outbox writes.</param>
+    /// <param name="heldBulkMail">The check of whether a held bulk message may still go out.</param>
     /// <param name="options">The workspace options carrying the batch size and per-endpoint budget.</param>
     /// <param name="session">The session the messages are read from and saved to.</param>
     /// <param name="clock">The clock.</param>
@@ -59,6 +62,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
         IMessagingConversationStore conversationStore,
         IMessagingAttachmentUrlProvider attachmentUrlProvider,
         IDocumentManager<MessagingBroadcastQueueOutcomes> queueOutcomes,
+        MessagingHeldBulkMailCheck heldBulkMail,
         IOptions<MessagingWorkspaceOptions> options,
         ISession session,
         IClock clock,
@@ -69,6 +73,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
         _conversationStore = conversationStore;
         _attachmentUrlProvider = attachmentUrlProvider;
         _queueOutcomes = queueOutcomes;
+        _heldBulkMail = heldBulkMail;
         _options = options.Value;
         _session = session;
         _clock = clock;
@@ -117,7 +122,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
         var attempted = 0;
 
         // The broadcasts whose queued messages this pass settled, with how many were sent and how many failed for good.
-        var broadcastOutcomes = new Dictionary<string, (int Sent, int Failed)>(StringComparer.Ordinal);
+        var broadcastOutcomes = new Dictionary<string, (int Sent, int Failed, int Skipped)>(StringComparer.Ordinal);
 
         foreach (var (message, state) in due)
         {
@@ -141,13 +146,33 @@ public sealed class MessagingOutbox : IMessagingOutbox
             // conversation has been answered, sending it would tell the contact a reply is coming after it came.
             if (state.Purpose == MessagingOutboundPurpose.AutoReply && await IsAnsweredSinceAsync(message, cancellationToken))
             {
-                state.NextAttemptUtc = null;
+                state.Settle();
                 state.IsHeld = false;
                 state.LastError = "Not sent: the conversation was answered before the address had room for this acknowledgement.";
 
                 message.DeliveryStatus = MessageDeliveryStatus.Failed.ToString();
                 message.ErrorCode = state.LastError;
                 message.Put(state);
+
+                await _session.SaveAsync(message, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
+                await NotifyAsync(message, cancellationToken);
+
+                continue;
+            }
+
+            // A held campaign e-mail asks again whether it may still go: while it waited, its campaign may have been
+            // canceled, or the person may have opted out or left the list.
+            if (await _heldBulkMail.GetDropReasonAsync(message, state, cancellationToken) is { } dropReason)
+            {
+                state.Settle();
+                state.IsHeld = false;
+                state.LastError = dropReason;
+
+                message.DeliveryStatus = MessageDeliveryStatus.Failed.ToString();
+                message.ErrorCode = state.LastError;
+                message.Put(state);
+
+                CountBroadcastOutcome(broadcastOutcomes, message, QueuedOutcome.Skipped);
 
                 await _session.SaveAsync(message, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
                 await NotifyAsync(message, cancellationToken);
@@ -175,6 +200,8 @@ public sealed class MessagingOutbox : IMessagingOutbox
                         Purpose = state.Purpose,
                         Subject = message.GetSubject(),
                         Body = message.Content,
+                        HtmlBody = state.HtmlBody,
+                        UnsubscribeUrl = state.UnsubscribeUrl,
                         MediaUrls = mediaUrls,
                         Attachments = message.GetAttachments().ToList(),
                     },
@@ -191,7 +218,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
             else if (dispatch.Succeeded)
             {
                 state.Attempts += 1;
-                state.NextAttemptUtc = null;
+                state.Settle();
                 state.LastError = null;
 
                 message.DeliveryStatus = MessageDeliveryStatus.Sent.ToString();
@@ -199,7 +226,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
                 message.ErrorCode = null;
                 accepted++;
 
-                CountBroadcastOutcome(broadcastOutcomes, message, sent: true);
+                CountBroadcastOutcome(broadcastOutcomes, message, QueuedOutcome.Sent);
                 MessagingTelemetry.RecordOutboxRetry(channel.Name, MessagingTelemetry.OutboxResults.Sent);
             }
             else
@@ -220,10 +247,10 @@ public sealed class MessagingOutbox : IMessagingOutbox
                 }
                 else
                 {
-                    state.NextAttemptUtc = null;
+                    state.Settle();
                     message.DeliveryStatus = MessageDeliveryStatus.Failed.ToString();
 
-                    CountBroadcastOutcome(broadcastOutcomes, message, sent: false);
+                    CountBroadcastOutcome(broadcastOutcomes, message, QueuedOutcome.Failed);
                     MessagingTelemetry.RecordOutboxRetry(channel.Name, MessagingTelemetry.OutboxResults.Failed);
                     _logger.OutboxMessageFailed(channel.Name, message.Id.SanitizeLogValue(), state.Attempts, MessagingTelemetry.GetOutboxFailureReason(state.Attempts));
                 }
@@ -325,7 +352,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
             !(reply.TryGet<OutboundDeliveryState>(out var replyState) && replyState.Purpose == MessagingOutboundPurpose.AutoReply));
     }
 
-    private static void CountBroadcastOutcome(Dictionary<string, (int Sent, int Failed)> outcomes, OmnichannelMessage message, bool sent)
+    private static void CountBroadcastOutcome(Dictionary<string, (int Sent, int Failed, int Skipped)> outcomes, OmnichannelMessage message, QueuedOutcome result)
     {
         if (!message.TryGet<MessagingBroadcastLink>(out var link) || string.IsNullOrEmpty(link?.BroadcastId))
         {
@@ -334,15 +361,18 @@ public sealed class MessagingOutbox : IMessagingOutbox
 
         outcomes.TryGetValue(link.BroadcastId, out var outcome);
 
-        outcomes[link.BroadcastId] = sent
-            ? (outcome.Sent + 1, outcome.Failed)
-            : (outcome.Sent, outcome.Failed + 1);
+        outcomes[link.BroadcastId] = result switch
+        {
+            QueuedOutcome.Sent => (outcome.Sent + 1, outcome.Failed, outcome.Skipped),
+            QueuedOutcome.Failed => (outcome.Sent, outcome.Failed + 1, outcome.Skipped),
+            _ => (outcome.Sent, outcome.Failed, outcome.Skipped + 1),
+        };
     }
 
     // Applied once, after the sends, to the outcomes document and never to the broadcast: the broadcast's run saves the
     // broadcast at the same time, and either would overwrite the count the other just saved. Only the outbox, which runs
     // one pass at a time, writes this document.
-    private async Task ApplyBroadcastOutcomesAsync(Dictionary<string, (int Sent, int Failed)> outcomes, CancellationToken cancellationToken)
+    private async Task ApplyBroadcastOutcomesAsync(Dictionary<string, (int Sent, int Failed, int Skipped)> outcomes, CancellationToken cancellationToken)
     {
         if (outcomes.Count == 0)
         {
@@ -355,7 +385,7 @@ public sealed class MessagingOutbox : IMessagingOutbox
 
         foreach (var (broadcastId, outcome) in outcomes)
         {
-            document.RecordQueuedOutcome(broadcastId, outcome.Sent, outcome.Failed);
+            document.RecordQueuedOutcome(broadcastId, outcome.Sent, outcome.Failed, outcome.Skipped);
         }
 
         await _queueOutcomes.UpdateAsync(document);
@@ -410,5 +440,13 @@ public sealed class MessagingOutbox : IMessagingOutbox
                 OwnerQueueId = conversation.OwnerType == ConversationOwnerType.Queue ? conversation.OwnerId : null,
             },
             cancellationToken);
+    }
+
+    // What became of a held message of a broadcast or a campaign.
+    private enum QueuedOutcome
+    {
+        Sent,
+        Failed,
+        Skipped,
     }
 }

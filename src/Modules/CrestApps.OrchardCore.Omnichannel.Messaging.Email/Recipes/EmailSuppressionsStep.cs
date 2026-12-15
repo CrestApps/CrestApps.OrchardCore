@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Recipes;
 
@@ -47,9 +48,9 @@ internal sealed class EmailSuppressionsStep : NamedRecipeStepHandler
 
         foreach (var token in CatalogRecipeSections.Section(context.Step, EntriesName))
         {
-            var address = OmnichannelEmailAddress.Normalize(GetString(token, nameof(EmailSuppression.Address)));
+            var address = EmailAddresses.Normalize(GetString(token, nameof(EmailSuppression.Address)));
 
-            if (!OmnichannelEmailAddress.IsValid(address))
+            if (!EmailAddresses.IsUsable(address))
             {
                 context.Errors.Add($"An entry of the {StepKey} step has no valid email address.");
 

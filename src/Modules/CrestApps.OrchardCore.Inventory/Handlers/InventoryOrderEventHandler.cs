@@ -55,19 +55,30 @@ public sealed class InventoryOrderEventHandler : OrderEventHandlerBase
     }
 
     // In the checkout's unit of work: when another sale of the same item commits first, the completion rolls back and
-    // the checkout retries it, and selling again changes nothing. A paid order is sold even without a hold (refusing it
-    // would mean a refund), but not silently: when its units were gone, staff are told.
+    // the checkout retries it, and selling again changes nothing.
+    // What was sold over what was left, because the order was paid after its hold ran out and the units were gone, is
+    // reported so staff are told, and recorded as a payment issue so it stays listed until someone deals with it.
     public override async Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
     {
         var result = await _inventory.CommitAsync(context.Order.ItemId, ToRequests(context.Order), cancellationToken);
 
-        if (result.Oversold is not { Count: > 0 } oversold || _paymentIssues is null)
+        if (result.Shortages is not { Count: > 0 } shortages)
+        {
+            return;
+        }
+
+        foreach (var shortage in shortages)
+        {
+            context.ReportOversold(S["{0}: sold {1} with {2} available", shortage.Item.Title, shortage.Requested, shortage.Available]);
+        }
+
+        if (_paymentIssues is null)
         {
             return;
         }
 
         var order = context.Order;
-        var items = string.Join(", ", oversold.Select(shortage => S["{0} ({1} sold, {2} were left)", shortage.Item.Title, shortage.Requested, shortage.Available].Value));
+        var items = string.Join(", ", shortages.Select(shortage => S["{0} ({1} sold, {2} were left)", shortage.Item.Title, shortage.Requested, shortage.Available].Value));
 
         await _paymentIssues.RecordAsync(new PaymentIssue
         {

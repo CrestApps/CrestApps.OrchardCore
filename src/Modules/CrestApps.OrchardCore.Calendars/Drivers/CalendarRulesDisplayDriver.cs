@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Calendars.Models;
+using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Calendars.ViewModels;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -8,23 +10,52 @@ using OrchardCore.Mvc.ModelBinding;
 namespace CrestApps.OrchardCore.Calendars.Drivers;
 
 /// <summary>
-/// The Overlaps card of the calendar editor: whether events may overlap, and how many at once.
+/// The Overlaps card of the calendar editor: whether events may overlap, how many at once, and for a room or a piece of
+/// equipment, the one it is a part of.
 /// </summary>
 internal sealed class CalendarRulesDisplayDriver : DisplayDriver<Calendar>
 {
+    private const int MaxParentOptions = 500;
+
+    private readonly ICalendarService _calendarService;
+
     internal readonly IStringLocalizer S;
 
-    public CalendarRulesDisplayDriver(IStringLocalizer<CalendarRulesDisplayDriver> stringLocalizer)
+    public CalendarRulesDisplayDriver(
+        ICalendarService calendarService,
+        IStringLocalizer<CalendarRulesDisplayDriver> stringLocalizer)
     {
+        _calendarService = calendarService;
         S = stringLocalizer;
     }
 
-    public override IDisplayResult Edit(Calendar calendar, BuildEditorContext context)
+    public override async Task<IDisplayResult> EditAsync(Calendar calendar, BuildEditorContext context)
     {
+        var isResource = calendar.OwnerKind == CalendarOwnerKind.Resource;
+        var parentOptions = new List<SelectListItem>();
+        var parts = new List<string>();
+
+        if (isResource)
+        {
+            var descendants = await _calendarService.GetDescendantsAsync(calendar);
+            var excluded = descendants.Select(descendant => descendant.ItemId).Append(calendar.ItemId).ToHashSet(StringComparer.Ordinal);
+            var calendars = await _calendarService.ListAsync(new CalendarListQuery { Limit = MaxParentOptions });
+
+            parentOptions.AddRange(calendars
+                .Where(other => other.OwnerKind == CalendarOwnerKind.Resource && !excluded.Contains(other.ItemId))
+                .Select(other => new SelectListItem(other.Name, other.ItemId, other.ItemId == calendar.ParentCalendarId)));
+
+            parts.AddRange(descendants.Select(descendant => descendant.Name).Order(StringComparer.CurrentCultureIgnoreCase));
+        }
+
         return Initialize<CalendarRulesViewModel>("CalendarRules_Edit", model =>
         {
             model.LimitOverlaps = calendar.ConflictPolicy == CalendarConflictPolicy.LimitConcurrent;
             model.Capacity = Math.Max(1, calendar.Capacity);
+            model.IsResource = isResource;
+            model.ParentCalendarId = calendar.ParentCalendarId;
+            model.ParentOptions = parentOptions;
+            model.Parts = parts;
         }).Location(l => l.Zone("Content", "15").Card(S["Overlaps"], "4"));
     }
 
@@ -42,6 +73,11 @@ internal sealed class CalendarRulesDisplayDriver : DisplayDriver<Calendar>
         calendar.ConflictPolicy = model.LimitOverlaps ? CalendarConflictPolicy.LimitConcurrent : CalendarConflictPolicy.AllowOverlaps;
         calendar.Capacity = Math.Max(1, model.Capacity);
 
-        return Edit(calendar, context);
+        if (calendar.OwnerKind == CalendarOwnerKind.Resource)
+        {
+            calendar.ParentCalendarId = string.IsNullOrWhiteSpace(model.ParentCalendarId) ? null : model.ParentCalendarId;
+        }
+
+        return await EditAsync(calendar, context);
     }
 }

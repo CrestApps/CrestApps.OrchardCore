@@ -11,14 +11,18 @@ An **account** is a business or household you work with. Its contacts belong to 
 equipment and work orders, depending on the features your site uses. Each business is kept once, as one account, and
 every part of the site uses that same account.
 
+<YouTube video="accounts" title="Video overview of accounts: finding and creating them, putting contacts in them, the account page, its members and locations, and moving them" />
+
 ## Finding your accounts
 
 Open **Accounts** in the admin menu to list them. On a site with the CRM, the list is under
 **Interaction Center** → **Accounts** instead.
 
-Search the list by name, and open an account with **View** to see its page.
+Search the list by name, and open an account with **List Items** to see its page.
 
 ## Creating an account
+
+<YouTube video="accounts" title="Video of finding and creating an account" start={97} end={144} />
 
 1. Open the accounts list and select **New Account**.
 2. Type the account's name.
@@ -26,12 +30,16 @@ Search the list by name, and open an account with **View** to see its page.
 
 ## Putting a contact in an account
 
+<YouTube video="accounts" title="Video of putting a contact in an account with the Account picker" start={144} end={184} />
+
 Open the contact and pick the account in its **Account** field, then save. To move the contact to another account,
 pick that one instead. To take it out of every account, clear the field.
 
 You can also create the contact from the account's page. It is then already in the account.
 
 ## The account's page
+
+<YouTube video="accounts" title="Video of the account's page and its sections" start={184} end={274} />
 
 The account's page brings together everything that belongs to the account. Its sections are listed down the left;
 click one to see it on the right. On a phone, pick the section from the list at the top. Which sections you see
@@ -59,6 +67,8 @@ The account's editor has tabs too: the account's name first, then **Members**, *
 
 ## The people who sign in for an account
 
+<YouTube video="accounts" title="Video of choosing the people who sign in for an account" start={274} end={326} />
+
 With **Account Members** on, an account's editor has a **Members** card. Enter the **User name or email** of each
 person who signs in for the account (they need a user account first) and choose a **Role**: a **Member** acts for the
 account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders. A
@@ -69,26 +79,36 @@ You need **Manage the users who sign in for accounts** to see the card.
 
 ## Inviting people to an account
 
-With **Account Members** on, the members of an account see **Account members** in the account menu on the storefront. It lists the account's members and their role.
+<YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
+
+With **Account Members** on, the members of an account see **Account members** in the account menu on the storefront. It lists the account's members, by user name and e-mail address, and the **Admin** badge marks the admins. A member who is not an admin sees this list and nothing else.
 
 An admin of the account can invite people there, without asking you:
 
-1. Under **Invite a person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**.
-2. Select **Send the invitation**. The person gets an e-mail with a link. The link works for 14 days.
+1. Under **Invite a Person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**. The e-mail address must be the one the person signs in with.
+2. Select **Send the Invitation**. The person gets an e-mail with a link, which shows your message. The link works for 14 days. The page confirms that the person is invited, and lists the invitation even when the e-mail could not be sent.
 
-**Waiting invitations** lists the invitations not accepted yet. **Take back** cancels one, so its link stops working. An invitation that is not accepted in time expires.
+**Waiting Invitations** lists the invitations not accepted yet, with each role. **Take Back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires.
 
 ### Accepting an invitation
 
+<YouTube video="account-invitations" title="Video of accepting an invitation to an account" start={188} end={239} />
+
 The person opens the link in the e-mail. The page names the account they are invited to.
 
-1. They select **Sign in to accept**, and sign in, or create an account, with the e-mail address the invitation was sent to.
+1. They select **Sign In to Accept**, and sign in, or create an account, with the e-mail address the invitation was sent to.
 2. If their e-mail address is not confirmed yet, the page asks them to confirm it first, and can send the confirmation e-mail again.
-3. They select **Accept the invitation**. They are now a member of the account, with the role the invitation gave.
+3. They select **Accept the Invitation**. They are now a member of the account, with the role the invitation gave.
 
-A person is a member of one account only, so someone who already belongs to another account cannot accept. A link that was accepted, taken back or has expired says so; ask the account for a new one.
+The person must sign in with the address the invitation was sent to: signing in with another address is refused. A person is a member of one account only, so someone who already belongs to another account cannot accept. A link that was accepted, taken back or has expired says so; ask the account for a new one.
+
+### Inviting from a workflow
+
+With Workflows on, the category **Accounts** of the workflow editor has the task **Invite to Account**, which takes the **Account id**, the **E-mail** and the **Role**, and leaves through **Done** when the invitation is made and through **Failed** when it is refused. Two events start a workflow: **Account Invitation Sent** and **Account Invitation Accepted**. Use the second to greet a member who has just joined.
 
 ## An account's locations
+
+<YouTube video="accounts" title="Video of an account's locations and its account team" start={326} end={382} />
 
 With **Account Locations** on, an account's editor has a **Locations** card for the places the account has, such as
 its head office or its warehouses. Give each a name and its address, in the same address form as the rest of the site:
@@ -97,8 +117,10 @@ location's fields to remove it.
 
 ## Moving accounts to another site
 
-To copy accounts to another site, add the **Accounts** step to a deployment plan under **Configuration** → **Import/Export** →
-**Deployment Plans**. Leave **Also export the records the accounts hold** ticked to bring their contacts and
+<YouTube video="accounts" title="Video of importing, moving and deleting accounts" start={382} end={440} />
+
+To copy accounts to another site, add the **Accounts** step to a deployment plan under **Tools** → **Deployments** →
+**Plans**. Leave **Also export the records the accounts hold** ticked to bring their contacts and
 opportunities too. Every account comes with its members, locations and business buying settings. Import the file on the
 other site as you would any deployment package. Importing the same file again updates the accounts instead of copying
 them.

@@ -38,9 +38,21 @@ public sealed class MessagingBroadcast : CatalogItem, INameAwareModel, IModified
     public string Body { get; set; }
 
     /// <summary>
-    /// Gets or sets the recipient addresses on the channel.
+    /// Gets or sets the recipient addresses on the channel, when the broadcast goes to the people picked rather than to
+    /// an audience (<see cref="AudienceProvider"/>).
     /// </summary>
     public IList<string> Recipients { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the name of the audience provider the broadcast goes to (<c>IOutreachAudienceProvider</c>), such as
+    /// <c>MailingList</c>, or <see langword="null"/> for the people picked.
+    /// </summary>
+    public string AudienceProvider { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the audience, such as the mailing list's.
+    /// </summary>
+    public string AudienceId { get; set; }
 
     /// <summary>
     /// Gets or sets the recipients processed before broadcasts were sent through the outreach engine. They are still

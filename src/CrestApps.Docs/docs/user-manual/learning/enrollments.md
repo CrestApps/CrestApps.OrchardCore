@@ -21,7 +21,7 @@ An enrollment is one person taking one course. It keeps their progress, why they
 1. Go to **Learning** → **Enrollments** and select **Enroll a learner**.
 2. Search for the **Learner** and choose the **Course**.
 3. Under **Dates**, set when **Access ends** and when the course is **Due**, in your time zone, or leave them empty.
-4. Tick **Skip prerequisites** to enroll someone who has not completed the courses this course asks for first.
+4. Tick **Skip prerequisites** to enroll someone who does not meet this course's prerequisites: the courses, certifications or skills it asks for first.
 5. Select **Enroll**.
 
 Enrolling someone who is already enrolled in the course changes nothing.

@@ -89,7 +89,10 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        var caller = AgentToolAuthorization.GetCaller(arguments.Services);
+
+        // Nobody signed in means no, before anything is read.
+        if (caller is null)
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
@@ -176,6 +179,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             logger.LogWarning("AI tool '{ToolName}': Invalid content type '{ContentType}'.", TheName, contentType);
 
             return $"Invalid content type '{contentType}'. In this is a new content type, first create content type definition then created the content item.";
+        }
+
+        // A new item is checked as the Create page checks it: on an item of that type owned by the caller, so the
+        // permissions for the caller's own content count.
+        if (contentItem is null && !await MayWriteAsync(arguments.Services, new ContentItem { ContentType = contentDefinition.Name, Owner = caller.FindFirstValue(ClaimTypes.NameIdentifier) }, isDraft))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var payloadValidationResult = await payloadAssistanceService.ValidateAsync(

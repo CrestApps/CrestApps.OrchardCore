@@ -19,20 +19,26 @@ Create a survey from a template, then design its questions and set who may respo
 
 ## Create a survey
 
-1. Go to **Surveys** → **Surveys** and select **Add survey**.
+<YouTube video="surveys-create-a-survey" title="Video of creating a survey from a template" start={136} end={179} />
+
+1. Go to **Surveys** → **Surveys** and select **Add Survey**.
 2. Enter a **Title**. You can enter a **Technical name** (lowercase letters, digits and dashes), or leave it empty to make one from the title.
 3. Under **Start from**, pick a template. **Blank survey** is always there. The others are the site's [survey templates](./templates.md): out of the box **Customer satisfaction**, **Net Promoter Score**, **Employee engagement**, **Event feedback**, **Quiz** and **Poll**, plus **Course feedback** when Learning surveys are on. **Manage templates** opens the template list.
 4. Select **Create**. The designer opens.
 
 ## The survey list
 
-Each row has **Design** and **Preview** buttons, and a menu with **Collect responses**, **Responses**, **Results**, **Versions**, **Access and Settings**, **Logic overview**, **Accommodations**, **Regrade versions**, **Grading**, **Save as a template**, **Copy as a draft**, **Close** or **Open**, **Archive** or **Unarchive**, and **Delete**. Search by name, and filter the list by its filters above the rows.
+<YouTube video="surveys-create-a-survey" title="Video of the survey list and its row menu" start={211} end={307} />
 
-**Copy as a draft** makes a new survey with the same questions, codes, logic and translations. **Delete** removes a survey that has no responses, together with its invitations, accommodations and test responses. A survey that belongs to something else, such as a course quiz, has no **Delete**: it goes when you delete that item.
+Each row has **Design** and **Preview** buttons, and a menu with **Collect Responses**, **Responses**, **Results**, **Versions**, **Access and Settings**, **Logic Overview**, **Accommodations**, **Regrade versions**, **Grading**, **Save as a Template**, **Copy as a Draft**, **Close** or **Open**, **Archive** or **Unarchive**, and **Delete**. Search by name, and filter the list by its filters above the rows.
+
+**Copy as a Draft** makes a new survey with the same questions, codes, logic and translations. **Delete** removes a survey that has no responses, together with its invitations, accommodations and test responses. A survey that belongs to something else, such as a course quiz, has no **Delete**: it goes when you delete that item.
 
 You can delete only a survey that has no responses. Archive a survey with responses instead: it keeps its results and leaves the default list.
 
 ## The survey's pages
+
+<YouTube video="surveys-create-a-survey" title="Video of the pages of a survey and the menu at its side" start={179} end={211} />
 
 Every page of a survey shows a header with its status (**Draft**, **Open**, **Closed** or **Archived**), the published version, an **Unpublished changes** badge when the draft differs, and the **Preview** and **Publish** buttons. **Publish** shows only when there is something to publish: it is hidden on a published survey with no unpublished changes and on an archived survey. In the designer, **Publish** is the **Save and Publish** button at the bottom of the page, so your changes are saved first. A menu at the side moves between its pages:
 
@@ -46,7 +52,7 @@ On a small screen the menu folds behind a button that names the page you're on.
 
 ## Who may respond and when
 
-Open the survey's menu and select **Access and Settings**. These settings apply at once, without publishing again.
+Open the survey's menu and select **Access and Settings**. These settings apply at once, without publishing again. The page groups its fields in cards, among them **Who May Respond**, **Anonymity**, **Limits** and **Retention**.
 
 | Field | What it does |
 | --- | --- |

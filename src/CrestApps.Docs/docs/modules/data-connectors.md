@@ -8,6 +8,8 @@ user_manual:
 
 The **Data Connectors** modules bring data from external systems into Orchard Core's data sources (`OrchardCore.DataSources`). A data set read through a connection is listed by `IDataSourceManager` like any other data set, so the **Read a data source** step of data pipelines, the [Report Builder](report-builder/index.md) and every other consumer read it with no code of their own.
 
+<YouTube video="data-connectors-connections" title="Video of adding data connections to SQL Server, web APIs, Elasticsearch and files" />
+
 Each data set is read in one of two ways:
 
 - **Live**: every read goes to the external system, through its connection.

@@ -13,7 +13,15 @@ The module speaks two open protocols. The **Universal Commerce Protocol** (UCP) 
 
 The admin screens are described in the User Manual: [Sell through AI agents](../user-manual/commerce/ai-agents.md) for the platforms and the settings, and [Product listings](../user-manual/commerce/product-listings.md#feeds-for-ai-agents) for the agent feeds.
 
+This video sets up a first agent platform, step by step:
+
+<YouTube video="agentic-commerce-setup" title="Narrated video of setting up AI agents for your store" />
+
 ## Features
+
+This video shows an administrator turning on the features, running the recipes, setting permissions, linking accounts and moving platforms to another site:
+
+<YouTube video="agentic-commerce-administration" title="Narrated video of administering agentic commerce" />
 
 | Feature ID | Name | Depends on | What it adds |
 | --- | --- | --- | --- |
@@ -37,6 +45,8 @@ The code lives in three projects:
 | `CrestApps.OrchardCore.AgenticCommerce` (module) | The UCP and ACP endpoints and mappers, `IUcpProfileContributor`, `IUcpCheckoutExtension`, `IAgentOrderPublisher`, the payment handlers, the admin, the recipes and the AI tools. |
 
 ## Permissions
+
+<YouTube video="agentic-commerce-administration" title="Video of the permissions" start={200} end={242} />
 
 | Permission | Name in the role editor | Granted by default to |
 | --- | --- | --- |
@@ -323,6 +333,8 @@ A site that used Agentic Commerce before the keys moved to Secrets keeps its key
 
 ## AP2 mandates (preview)
 
+<YouTube video="agentic-commerce-protocols" title="Video of the Agent Payments Protocol" start={208} end={261} />
+
 :::warning[Preview]
 The AP2 feature follows a protocol that is still changing. Its contracts and behavior can change in a later release.
 :::
@@ -339,6 +351,8 @@ The **Agent Payments Protocol (Preview)** feature adds AP2's mandates extension 
 A refused mandate is answered with the checkout, an `error` status and an unrecoverable message with the AP2 error code. ACP checkouts don't use AP2.
 
 ## Account linking (UCP)
+
+<YouTube video="agentic-commerce-administration" title="Video of setting up account linking" start={242} end={313} />
 
 With **UCP Account Linking** on, the profile offers `dev.ucp.common.identity_linking` with two scopes: `dev.ucp.shopping.checkout:manage` (check out as the buyer, with their saved addresses) and `dev.ucp.shopping.order:read` (read the buyer's orders). The buyer links their account through the tenant's OpenID server with the authorization code flow, and the agent then sends the token the buyer's consent gave it.
 
@@ -426,7 +440,7 @@ Each action runs the same `UcpOperations` the REST endpoints run, so checkout ex
 
 ## AI tools
 
-When the AI feature (`CrestApps.OrchardCore.AI`), Product Listing and Product Feeds are on with Agentic Commerce, the module registers five AI tools in the **Commerce** category. Administrators pick them on AI profiles, and can expose them over MCP and WebMCP.
+When the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`), Product Listing and Product Feeds are on with Agentic Commerce, the module registers five AI tools in the **Commerce** category. Administrators pick them on AI profiles, and can expose them over MCP and WebMCP.
 
 | Tool | What it does |
 | --- | --- |
@@ -440,9 +454,14 @@ The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` k
 
 The cart tools take no cart id. `ICartService` finds the cart from the request: the signed-in user's cart, or the guest's cart from their cart cookie. They need a visitor's request, so they answer with a message when they run elsewhere, and they don't start a guest's cart over a chat connection, which can't set the cookie.
 
+The five tools belong to the **Shop Agent**. Tick it on a profile that serves shoppers, and give the **Anonymous** role **Access AI agent - Shop Agent** so visitors who are not signed in can use it. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
+
 All five tools are marked safe for anyone (`MarkAIToolAnonymousSafe`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
 
 ## Recipes and deployment
+
+<YouTube video="agentic-commerce-administration" title="Video of the recipes" start={151} end={200} />
+<YouTube video="agentic-commerce-administration" title="Video of moving platforms to another site" start={344} end={387} />
 
 Agent platforms travel with the **AI agent platforms** deployment step and the `AgentPlatforms` recipe step. Credentials never travel: the deployment step leaves the API key hash, its hint and the signing secret out, and the recipe step never reads them. The ACP request signing settings, the platform's public key included, do travel. An imported platform has no API key or signing secret, so give it new ones in the admin.
 
@@ -492,7 +511,7 @@ Agent platforms travel with the **AI agent platforms** deployment step and the `
 }
 ```
 
-The module adds two recipes, which you run from **Configuration** → **Recipes**:
+The module adds two recipes, which you run from **Tools** → **Recipes**:
 
 | Recipe | What it does |
 | --- | --- |

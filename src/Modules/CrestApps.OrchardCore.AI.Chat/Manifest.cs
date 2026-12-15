@@ -22,7 +22,7 @@ using OrchardCore.Modules.Manifest;
         ResourcesConstants.Feature.Area,
         AIConstants.Feature.ChatCore,
         OrchardCoreFeatureIds.SignalR,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -34,7 +34,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         AIConstants.Feature.Chat,
-        AIConstants.Feature.OrchardCoreAIAgent,
+        AIFeatureIds.Agent,
     ]
 )]
 

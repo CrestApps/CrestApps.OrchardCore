@@ -28,7 +28,7 @@ public sealed class AIApiKeysAdminMenu : AdminNavigationProvider
                 .Add(S["API Keys"], S["API Keys"].PrefixPosition(), keys => keys
                     .AddClass("ai-api-keys")
                     .Id("aiApiKeys")
-                    .Action("Index", "AIApiKeys", AIConstants.Feature.Area)
+                    .Action("Index", "AIApiKeys", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIApiKeys)
                     .LocalNav()
                 )

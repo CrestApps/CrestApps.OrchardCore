@@ -130,10 +130,7 @@ internal sealed class WebMcpToolSelectionService
         var accessibleTools = new HashSet<string>(accessibleToolKeys ?? [], StringComparer.OrdinalIgnoreCase);
         var accessibleInstances = new HashSet<string>(accessibleInstanceNames ?? [], StringComparer.OrdinalIgnoreCase);
 
-        var selectedToolKeys = toolsModel?.Tools?.Values?
-            .SelectMany(entries => entries ?? [])
-            .Where(entry => entry.IsSelected)
-            .Select(entry => entry.ItemId) ?? [];
+        var selectedToolKeys = toolsModel?.GetSelectedToolNames() ?? [];
 
         var selectedInstanceNames = instancesModel?.Instances?
             .Where(entry => entry.IsSelected)

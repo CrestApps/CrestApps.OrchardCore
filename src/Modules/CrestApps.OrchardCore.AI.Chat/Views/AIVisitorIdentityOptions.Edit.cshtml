@@ -1,4 +1,4 @@
-@using CrestApps.Core.AI.Security
+@using CrestApps.Core.Security
 @using CrestApps.OrchardCore.AI.Chat.ViewModels
 
 @model AIVisitorIdentityOptionsViewModel
@@ -51,20 +51,12 @@
     <label asp-for="RemoteAddressMode" class="ocat-label">@T["Remote address storage mode"]</label>
     <div class="ocat-end">
         <select asp-for="RemoteAddressMode" class="form-select">
-            <option value="@AIVisitorRemoteAddressMode.Disabled">@T["Disabled"]</option>
-            <option value="@AIVisitorRemoteAddressMode.Hashed">@T["Hashed (Recommended)"]</option>
-            <option value="@AIVisitorRemoteAddressMode.PlainText">@T["Plain text"]</option>
-            <option value="@AIVisitorRemoteAddressMode.Encrypted">@T["Encrypted"]</option>
+            <option value="@RemoteAddressStorageMode.Disabled">@T["Disabled"]</option>
+            <option value="@RemoteAddressStorageMode.Hashed">@T["Hashed (Recommended)"]</option>
+            <option value="@RemoteAddressStorageMode.PlainText">@T["Plain text"]</option>
+            <option value="@RemoteAddressStorageMode.Encrypted">@T["Encrypted"]</option>
         </select>
-        <span class="hint">@T["Hashed keeps the default privacy-first behavior. Encrypted stores the address at rest with Data Protection while still using a salted hash for throttling keys."]</span>
+        <span class="hint">@T["Hashed hides the address and still stops abuse; it is hashed with a random key kept in this site's database. Plain text and Encrypted keep the address so it can be looked up later. Disabled keeps nothing."]</span>
     </div>
 </div>
 
-<div class="ocat-wrapper">
-    <label asp-for="RemoteAddressHashSalt" class="ocat-label">@T["Remote address hash salt"]</label>
-    <div class="ocat-end">
-        <input asp-for="RemoteAddressHashSalt" class="form-control" />
-        <span asp-validation-for="RemoteAddressHashSalt" class="text-danger"></span>
-        <span class="hint">@T["Application-specific salt used when hashing remote addresses for abuse controls. Required for Hashed and Encrypted modes."]</span>
-    </div>
-</div>

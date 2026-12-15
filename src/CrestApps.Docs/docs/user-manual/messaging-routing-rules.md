@@ -17,15 +17,19 @@ A conversation nobody owns waits in the inbox until someone claims it. That incl
 
 <AskYourAdmin />
 
+<YouTube video="messaging-routing-rules" title="Video overview of messaging routing rules: adding a rule, when it applies, which conversations it takes, who gets it and seeing it work" />
+
 ## How the rules work
 
 Rules are tried from the lowest **Order** up. The first rule that applies to the conversation and finds an agent assigns it, and the rest are skipped. A rule that applies but finds nobody passes the conversation on to the next rule. When no rule assigns the conversation, it stays exactly where it was, in the queue's shared inbox or unowned, as if there were no rules. A conversation that already has an agent, or is one person's own, is never touched.
+
+<YouTube video="messaging-routing-rules-agents-and-picking" title="Video of rules that work together" start={241} end={283} />
 
 Rules work on every channel. Leave **Channels** empty and a channel you add later, such as email, is routed by the same rules.
 
 ## Create a rule
 
-Open **Messaging** → **Routing Rules** and choose **Add Routing Rule**. The editor has four cards.
+Open **Messaging** → **Routing Rules** and choose **Add Routing Rule**. The editor has four cards: **General**, **When the Rule Applies**, **Conversations the Rule Takes** and **Who Gets the Conversation**.
 
 ### General
 
@@ -36,7 +40,9 @@ Open **Messaging** → **Routing Rules** and choose **Add Routing Rule**. The ed
 | **Order** | The rule's place among the rules. The lowest number is tried first. Leave gaps (10, 20, 30) so you can add a rule between two later. |
 | **Enabled** | A disabled rule is never tried. Turn a rule off instead of deleting it while you test another. |
 
-### When the rule applies
+### When the Rule Applies
+
+<YouTube video="messaging-routing-rules" title="Video of the moments a rule is tried at" start={132} end={190} />
 
 Tick each moment the rule is tried at. A rule is tried at the moments you tick and no others.
 
@@ -49,18 +55,24 @@ Tick each moment the rule is tried at. A rule is tried at the moments you tick a
 
 Without **A contact's message is still waiting for a person**, a conversation that finds nobody the moment the contact writes stays in the inbox until someone claims it. Keep it on for any rule that only picks available agents.
 
-### Conversations the rule takes
+### Conversations the Rule Takes
 
 Limit a rule to some conversations. A list left empty takes every value, so a rule with all four lists empty takes every conversation.
+
+To empty a list after choosing values, open it and select **Deselect All**.
 
 | Field | What it does |
 | --- | --- |
 | **Channels** | The channels the rule takes, such as text messages. |
 | **Business numbers and addresses** | The numbers or addresses your customers wrote to. Use it to give each of your numbers its own team. |
 | **Queues** | The queue that owns the conversation or, for a new one, the queue its entry point sends it to. Empty takes conversations of any queue and of none. |
-| **Campaigns** | The campaigns the conversation came from, such as the campaign of a workflow's text. Empty takes any campaign and none. |
+| **Campaigns** | The campaign the conversation came from. A conversation an AI agent handed off records its campaign. A workflow's **Send Text Message** moves its conversation to the campaign in its **Campaign** field, or, when that is empty, to the campaign of the activity that started the workflow. Any other conversation, such as a workflow's text after a dialer call and the contact's reply to it, takes the campaign of the contact's latest campaign activity on any channel: the one worked last, or else the one created last. Empty takes any campaign and none. |
 
-### Who gets the conversation
+<YouTube video="messaging-routing-rules" title="Video of the channels, numbers, queues and campaigns a rule takes" start={190} end={230} />
+
+<YouTube video="messaging-campaign-routing" title="Video of a rule that takes the conversations of one campaign" start={137} end={178} />
+
+### Who Gets the Conversation
 
 First choose where the eligible agents come from (**Agents**), then how one of them is picked (**Pick**), and then what to leave out.
 
@@ -72,26 +84,36 @@ First choose where the eligible agents come from (**Agents**), then how one of t
 | **Users in roles** | The users in the roles you pick. |
 | **Specific users** | The users you pick. |
 
+<YouTube video="messaging-routing-rules-agents-and-picking" title="Video of agents from a queue, and teams, roles and users" start={74} end={170} />
+
 For the two queue choices, **Queue** names the queue to use. Leave it on *The conversation's own queue* to follow each conversation. Texts that a workflow or a power dialer sends, and the replies to them, usually belong to no queue (the inbox shows them as **Unassigned**, not **Pooled**). For those, *The conversation's own queue* means any queue: **Agents signed in to a queue** takes the agents signed in to any queue, and **Every agent who works a queue** takes every agent entitled to any queue, and no queue's required skills apply. To limit a rule to one queue's agents, pick that queue by name. Where the queue requires skills, only agents with them are picked, as for calls. Only users with an agent profile can get conversations; a profile is created the first time a user opens the messaging workspace.
 
 | Pick | The agent chosen |
 | --- | --- |
-| **Round robin** | The one who was given a conversation by a routing rule longest ago, so conversations go around the agents in turn. When two agents are tied, the one with fewer open conversations. |
+| **Round robin: the agent who got a conversation longest ago** | The one who was given a conversation by a routing rule longest ago, so conversations go around the agents in turn. When two agents are tied, the one with fewer open conversations. |
 | **Fewest open conversations** | The one who holds the fewest open conversations. |
-| **Least busy** | The one with the least work, counting open conversations and live calls, where a live call weighs as several conversations. |
+| **Least busy: open conversations and live calls** | The one with the least work, counting open conversations and live calls, where a live call weighs as several conversations. |
+
+<YouTube video="messaging-routing-rules-agents-and-picking" title="Video of how one agent is picked: round robin, fewest open conversations and least busy" start={170} end={221} />
 
 Two checkboxes narrow the agents further. Both are on by default.
 
 | Checkbox | What it does |
 | --- | --- |
-| **Only agents available for messaging** | Picks only agents whose **Available** switch is on and who have the messaging **Inbox** open right now. The switch is at the top of the inbox, beside the conversation list, and it is on until the agent turns it off, so agents do not have to set anything for the rule to work. An agent who closes the inbox or the browser stops being picked after a short while. Agents get the switch only when they have an agent profile. Clear this checkbox to also give conversations to agents who are not in the inbox: they find them waiting the next time they open it. |
+| **Only agents available for messaging** | Picks only agents whose **Available** switch is on and who have the messaging **Inbox** open right now. The switch is on the line under the search box, at the right of the tab name, and it is on until the agent turns it off, so agents do not have to set anything for the rule to work. An agent who closes the inbox or the browser stops being picked after a short while. Agents get the switch only when they have an agent profile. Clear this checkbox to also give conversations to agents who are not in the inbox: they find them waiting the next time they open it. |
 | **Skip agents at their conversation limit** | Leaves out an agent who already holds as many conversations as their messaging limit allows (ten by default). A live call counts as several conversations. |
+
+<YouTube video="messaging-routing-rules-agents-and-picking" title="Video of the Available switch" start={221} end={241} />
 
 :::tip[Agents are not being picked]
 If a conversation stays unassigned although a rule should take it, check, in this order: the rule is **Enabled** and its moment is ticked; its **Channels**, **Business numbers and addresses**, **Queues** and **Campaigns** include the conversation; the **Agents** choice finds people (for the queue choices, someone is signed in to that queue, and, for a conversation with no queue, someone is signed in to any queue); those people have the **Inbox** open with **Available** on, or **Only agents available for messaging** is cleared; and they are below their conversation limit. A rule that finds nobody is skipped, so the next rule is tried.
 :::
 
+<YouTube video="messaging-routing-rules-agents-and-picking" title="Video of what to check when agents are not picked" start={283} end={313} />
+
 ## What happens when a rule assigns a conversation
+
+<YouTube video="messaging-routing-rules" title="Video of a rule assigning a conversation and the list of rules" start={254} end={320} />
 
 The conversation is assigned to the agent, who is notified as with any other conversation given to them, and the thread says *Assigned to (agent) by the routing rule (name)*. A conversation that belongs to a queue stays the queue's, so supervisors still find it under the department. When the queue uses routed distribution, an agent who does not open the conversation in time loses it back to the queue, as with any routed conversation. A conversation that belongs to no queue becomes the agent's own.
 
@@ -101,9 +123,9 @@ You have a workflow that texts new leads from the *Sales* number, and you want r
 
 1. Open **Messaging** → **Routing Rules** and choose **Add Routing Rule**.
 2. **Name** it *Lead replies to sales*, and set **Order** to *10*.
-3. Under **When the rule applies**, keep **A contact replies to a conversation nobody owns** and **A contact's message is still waiting for a person** ticked, and set **Wait (minutes)** to *5*.
-4. Under **Conversations the rule takes**, set **Business numbers and addresses** to the *Sales* number.
-5. Under **Who gets the conversation**, choose **Members of teams**, pick the sales team, and choose **Least busy**.
+3. Under **When the Rule Applies**, keep **A contact replies to a conversation nobody owns** and **A contact's message is still waiting for a person** ticked, and set **Wait (minutes)** to *5*.
+4. Under **Conversations the Rule Takes**, set **Business numbers and addresses** to the *Sales* number.
+5. Under **Who Gets the Conversation**, choose **Members of teams**, pick the sales team, and choose **Least busy**.
 6. Keep both checkboxes ticked and save.
 
 When a lead replies, the rule picks the least busy sales agent who is in the inbox. If no one is, the conversation stays in the inbox, and five minutes later the rule tries again and gives it to the first agent who has arrived.

@@ -51,7 +51,8 @@ public sealed class RemoveTenantTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        // The permission the Tenants page checks on every action.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageTenants))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }

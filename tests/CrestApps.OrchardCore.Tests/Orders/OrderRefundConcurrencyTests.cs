@@ -257,6 +257,8 @@ public sealed class OrderRefundConcurrencyTests : IAsyncLifetime
         var bookings = new Mock<IBookingStore>();
         bookings.Setup(value => value.FindByIdAsync(booking.ItemId, It.IsAny<CancellationToken>())).Returns((string _, CancellationToken _) => ValueTask.FromResult(booking));
 
+        bookings.Setup(value => value.ListByOrderAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync([booking]);
+
         var slots = new Mock<IBookingSlotStore>();
         slots.Setup(value => value.ListAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
@@ -278,7 +280,8 @@ public sealed class OrderRefundConcurrencyTests : IAsyncLifetime
             new OrderRefunder(Operations(session, refunds.Object, orderService, scope)),
             Mock.Of<ITransactionManager>(),
             Mock.Of<ITransactionCommandService>(),
-            []);
+            [],
+            new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
     }
 
     private async Task SeedGiftCardHoldAsync(decimal amount)

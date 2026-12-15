@@ -11,6 +11,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using YesSql;
 using YesSql.Services;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 
@@ -107,15 +108,15 @@ public sealed class EmailMessagingChannel : IMessagingChannel
 
     /// <inheritdoc/>
     public string NormalizeAddress(string address)
-        => OmnichannelEmailAddress.Normalize(address);
+        => EmailAddresses.Normalize(address);
 
     /// <inheritdoc/>
     public string FormatAddress(string address)
-        => OmnichannelEmailAddress.Normalize(address) ?? address;
+        => EmailAddresses.Normalize(address) ?? address;
 
     /// <inheritdoc/>
     public bool IsValidAddress(string address)
-        => OmnichannelEmailAddress.IsValid(address);
+        => EmailAddresses.IsUsable(address);
 
     /// <inheritdoc/>
     public Task<MessageDispatchResult> SendAsync(MessagingOutboundMessage message, CancellationToken cancellationToken = default)
@@ -152,8 +153,8 @@ public sealed class EmailMessagingChannel : IMessagingChannel
 
         return _contactMethods.Get(contact).EmailAddresses
             .Select(emailAddress => emailAddress?.Email)
-            .Where(OmnichannelEmailAddress.IsValid)
-            .Select(OmnichannelEmailAddress.Normalize)
+            .Where(EmailAddresses.IsUsable)
+            .Select(EmailAddresses.Normalize)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
     }
@@ -161,7 +162,7 @@ public sealed class EmailMessagingChannel : IMessagingChannel
     /// <inheritdoc/>
     public async Task<IReadOnlyList<string>> FindContactIdsAsync(string address, CancellationToken cancellationToken = default)
     {
-        var normalized = OmnichannelEmailAddress.Normalize(address);
+        var normalized = EmailAddresses.Normalize(address);
 
         if (string.IsNullOrEmpty(normalized))
         {
@@ -188,7 +189,7 @@ public sealed class EmailMessagingChannel : IMessagingChannel
 
         if (!matches.Any())
         {
-            var spellings = OmnichannelEmailAddress.WithCanonicalForms([address]);
+            var spellings = EmailAddresses.WithCanonicalForms([address]);
 
             matches = await _session.QueryIndex<OmnichannelContactIndex>(
                     index => index.PrimaryEmailAddress.IsIn(spellings) && index.Published)

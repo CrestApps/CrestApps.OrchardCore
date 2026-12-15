@@ -89,7 +89,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.Tools?.Values?.SelectMany(x => x).Where(x => x.IsSelected).Select(x => x.ItemId) ?? [];
+        var selectedToolKeys = model.GetSelectedToolNames();
 
         // Filtered on save as on render; tools already on the interaction that the user can't see are kept.
         interaction.ToolNames = [.. await AIToolSelectionFilter.FilterAsync(

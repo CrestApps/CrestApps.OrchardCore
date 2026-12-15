@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Webhooks;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Webhooks;
@@ -111,6 +113,17 @@ public sealed class Startup : StartupBase
 }
 
 /// <summary>
+/// Checks an order's stock again before its payment starts, so a buyer whose hold ran out isn't charged for units that
+/// were sold since.
+/// </summary>
+[RequireFeatures(OrderConstants.Features.Orders, CheckoutConstants.Features.Area)]
+public sealed class CheckoutStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<ICheckoutPaymentGate, InventoryHoldPaymentGate>();
+}
+
+/// <summary>
 /// Holds stock for orders while they are paid for, sells it when they are paid, and releases it otherwise.
 /// </summary>
 [RequireFeatures(OrderConstants.Features.Orders)]
@@ -119,7 +132,6 @@ public sealed class OrdersStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IOrderEventHandler, InventoryOrderEventHandler>();
-        services.AddScoped<global::CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentGate, InventoryPaymentGate>();
         services.AddSingleton<IBackgroundTask, ExpiredStockHoldsBackgroundTask>();
     }
 }

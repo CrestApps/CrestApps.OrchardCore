@@ -85,7 +85,7 @@ internal static class PlaidWebhookEndpoint
                 new ProviderWebhookInboxDelivery
                 {
                     ProviderName = PlaidConstants.ProviderName,
-                    DeliveryId = Convert.ToHexStringLower(SHA256.HashData(body)),
+                    DeliveryId = DeliveryId(body, context.Request.Headers["Plaid-Verification"].ToString()),
                     HandlerName = PlaidConstants.WebhookHandlerName,
                     Payload = Encoding.UTF8.GetString(body),
                 },
@@ -147,5 +147,37 @@ internal static class PlaidWebhookEndpoint
         }
 
         return buffer.ToArray();
+    }
+
+    // A webhook is kept once by its body, so a resend is not acted on twice. Plaid sends TRANSFER_EVENTS_UPDATE with the
+    // same body every time (it only says new events exist), so each of its signed sends is a delivery of its own; acting
+    // on one twice only reads the events again.
+    internal static string DeliveryId(byte[] body, string signature)
+    {
+        var bytes = body;
+
+        if (IsTransferWebhook(body) && !string.IsNullOrEmpty(signature))
+        {
+            bytes = [.. body, .. Encoding.UTF8.GetBytes(signature)];
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(bytes));
+    }
+
+    private static bool IsTransferWebhook(byte[] body)
+    {
+        try
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(body);
+
+            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && document.RootElement.TryGetProperty("webhook_type", out var type)
+                && type.ValueKind == System.Text.Json.JsonValueKind.String
+                && type.GetString() == "TRANSFER";
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 }

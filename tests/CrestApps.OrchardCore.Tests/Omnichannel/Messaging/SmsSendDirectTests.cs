@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Attachments;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules;
@@ -82,6 +83,57 @@ public class SmsSendDirectTests
         // Assert
         Assert.True(result.Succeeded);
         store.Verify(s => s.CreateAsync(It.Is<MessagingConversation>(c => c.AssignedAgentId == "agent-9"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SendDirectAsync_ForACampaign_RecordsItOnTheConversationBeforeTheRoutingRulesReadIt()
+    {
+        // Arrange: a workflow's follow-up of a power campaign call; a rule naming that campaign must see it at once.
+        string campaignSeen = null;
+        var evaluator = new Mock<IMessagingRoutingRuleEvaluator>();
+        evaluator
+            .Setup(e => e.AssignAsync(It.IsAny<MessagingRoutingRuleRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((MessagingRoutingRuleRequest request, CancellationToken _) => campaignSeen = request.Conversation.CampaignId)
+            .ReturnsAsync((MessagingRoutingRuleMatch)null);
+
+        var existing = new MessagingConversation
+        {
+            Channel = "SMS",
+            ItemId = "conv-existing",
+            ServiceAddress = "+15553330000",
+            ContactAddress = "+15553334444",
+            CampaignId = "preview",
+        };
+
+        var (service, store, _) = CreateService(existing: null, evaluator.Object);
+        var (otherService, _, _) = CreateService(existing);
+
+        // Act
+        var result = await service.SendDirectAsync(new MessagingDirectSendRequest
+        {
+            Channel = "SMS",
+            ServiceAddress = "+15559998888",
+            ContactAddress = "+15551112222",
+            Body = "Sorry we missed you.",
+            Purpose = MessagingOutboundPurpose.Automation,
+            CampaignId = "power",
+        }, TestContext.Current.CancellationToken);
+
+        await otherService.SendDirectAsync(new MessagingDirectSendRequest
+        {
+            Channel = "SMS",
+            ServiceAddress = "+15553330000",
+            ContactAddress = "+15553334444",
+            Body = "Sorry we missed you.",
+            Purpose = MessagingOutboundPurpose.Automation,
+            CampaignId = "power",
+        }, TestContext.Current.CancellationToken);
+
+        // Assert: a new thread is the campaign's, and an older thread moves to the campaign the contact is now answering.
+        Assert.True(result.Succeeded);
+        Assert.Equal("power", campaignSeen);
+        store.Verify(s => s.CreateAsync(It.Is<MessagingConversation>(c => c.CampaignId == "power"), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Equal("power", existing.CampaignId);
     }
 
     [Fact]

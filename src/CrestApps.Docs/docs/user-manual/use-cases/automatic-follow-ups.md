@@ -20,7 +20,7 @@ When it is done:
 - follow-ups go out only while your business hours calendar is open, in the customer's own time zone;
 - a customer who replies, or texts STOP, is never nudged again.
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a cadence with a defined message step and an AI-generated step" start={1070} end={1107} />
+<YouTube video="omnichannel-cadences" title="Video of building a cadence with a defined message step and an AI-generated step" start={45} end={96} />
 
 ## Before you start
 

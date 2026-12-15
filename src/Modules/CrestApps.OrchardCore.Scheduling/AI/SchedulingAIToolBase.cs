@@ -1,9 +1,8 @@
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
@@ -54,9 +53,9 @@ public abstract class SchedulingAIToolBase : AIFunction
     /// <returns><see langword="true"/> when they may.</returns>
     protected static async Task<bool> CanManageAsync(IServiceProvider services)
     {
-        var user = services.GetService<IUserAccessor>()?.User ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = ToolCallerIdentity.GetSignedInCaller(services);
 
-        return ToolCallerIdentity.IsSignedIn(user) && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, SchedulingPermissions.ManageAppointments);
+        return user is not null && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, SchedulingPermissions.ManageAppointments);
     }
 
     /// <summary>

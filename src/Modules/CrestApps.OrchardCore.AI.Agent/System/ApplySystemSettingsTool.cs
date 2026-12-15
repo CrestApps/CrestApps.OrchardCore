@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Deployment;
 
 namespace CrestApps.OrchardCore.AI.Agent.System;
 
@@ -22,12 +23,11 @@ public sealed class ApplySystemSettingsTool : ImportRecipeBaseTool
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
-        if (!await IsCallerAuthorizedAsync(arguments.Services))
+        // Recipe import gate (review of PR 1334, F1 and F5): the recipe is imported as the JSON import of the Deployment
+        // admin imports one and can hold any step, so the caller needs that page's permission as well as the right to run
+        // recipes.
+        if (!await IsCallerAuthorizedAsync(arguments.Services) ||
+            !await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, DeploymentPermissions.Import))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }

@@ -21,6 +21,22 @@ public class AIProfilePostSessionViewModel
     public Dictionary<string, PostSessionToolEntry[]> PostSessionTools { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the names of the ticked tools. Each checkbox posts its tool's name, so a form posts only the ticked
+    /// tools, however many tools there are.
+    /// </summary>
+    public string[] SelectedPostSessionToolNames { get; set; }
+
+    /// <summary>
+    /// Gets the names of the ticked tools: the posted <see cref="SelectedPostSessionToolNames"/>, or the ticked entries of
+    /// <see cref="PostSessionTools"/> when a form posts every tool with whether it is ticked.
+    /// </summary>
+    /// <returns>The names of the ticked tools.</returns>
+    public IEnumerable<string> GetSelectedPostSessionToolNames()
+        => SelectedPostSessionToolNames
+        ?? PostSessionTools?.Values?.SelectMany(entries => entries ?? []).Where(entry => entry.IsSelected).Select(entry => entry.ItemId)
+        ?? [];
+
+    /// <summary>
     /// Gets or sets the post session tool instances.
     /// </summary>
     public PostSessionToolInstanceEntry[] PostSessionToolInstances { get; set; } = [];

@@ -97,11 +97,11 @@ When the [Addresses](./addresses.md) feature is enabled, the **Country** dropdow
 
 ### 4. Provide lookup tables — Tables (optional)
 
-Go to **Taxes** → **Tables** when you need a rule whose amount depends on where the taxable base falls in a set of brackets rather than a single rate. A tax table is a named, versioned list of rows, and it is the data source for the **Tax table lookup**, **Progressive**, and **Threshold** calculation methods. Skip this step if you only use flat rates or fixed amounts. A tax table has:
+Go to **Commerce** → **Taxation** → **Tables** (the page is titled **Tax Tables**) when you need a rule whose amount depends on where the taxable base falls in a set of brackets rather than a single rate. A tax table is a named, versioned list of rows, and it is the data source for the **Tax table lookup**, **Progressive**, and **Threshold** calculation methods. Skip this step if you only use flat rates or fixed amounts. A tax table has:
 
 - **Name** — a human-readable label (the unique key, fixed after creation).
 - **Effective from/to** — optional date-only window during which the table is valid. A table is only used for a transaction whose date falls inside this window; a rule that requires a table but has no table in effect on the transaction date is **skipped** (it never silently taxes at zero).
-- **Rows** — one or more brackets, each with a **Minimum** (inclusive lower bound), an optional **Maximum** (exclusive upper bound; leave empty for the top bracket), a **Rate**, and a **Fixed amount**. Use **Add row** / **Remove** to manage the list. A row also has a `BaseAmount`, which the built-in calculation methods don't read; the editor doesn't show it, but keeps a value a recipe set for a custom method.
+- **Rows** — one or more brackets, each with a **Minimum** (inclusive lower bound), an optional **Maximum** (exclusive upper bound; leave empty for the top bracket), a **Rate** (a fraction, such as 0.1 for 10%), and a **Fixed amount**. Use **Add row** / **Remove** to manage the list. A row also has a `BaseAmount`, which the built-in calculation methods don't read; the editor doesn't show it, but keeps a value a recipe set for a custom method.
 
 Rows are validated when you save. Minimums cannot be negative, at most one open-ended row (no maximum) is allowed, bounded ranges must be ordered and non-overlapping, and an open-ended row must start at or above the highest bounded maximum. This prevents overlapping brackets from double-counting in progressive calculations. A table that is still referenced by a rule cannot be deleted; remove or repoint the rules first.
 
@@ -162,7 +162,7 @@ The `TaxationPart` lets **any content type participate in taxation without modif
 
 | Property | Description |
 |----------|-------------|
-| `Taxable` | Whether the content item is taxable. |
+| `Taxable` | Whether the content item is taxed. Untick it and the item is sold with no tax, whatever its category: a product in a cart or offered as an order bump, and a subscription plan with its setup fee. |
 | `TaxCategoryCode` | The tax category (for example `Electronics`). |
 | `TaxClassificationCode` | The finer classification (for example `Television`). |
 | `ExternalTaxCode` | An optional external/provider tax code for mapping to third-party systems. |
@@ -201,6 +201,8 @@ internal sealed class TelevisionMigrations : DataMigration
 A content editor can then leave the defaults or override the classification per item. During checkout the content item is discovered as a taxable item automatically — **no custom tax logic is required for the `Television` type**.
 
 ### TaxationPart settings
+
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of the Taxation part's settings and a product that uses them" start={166} end={234} />
 
 | Setting | Description |
 |---------|-------------|
@@ -284,6 +286,8 @@ The `TaxName` is optional; when it is left empty the tax line falls back to the 
 Every item of an order to the jurisdiction whose items come to 150 or more is charged the duty. The checkout summary groups the invoice's tax lines by display name, rate and `IncludedInPrice` (`CheckoutInvoiceSummary.cshtml`), so the duty shows once, as its own line, such as *Import duty 5%*, and an included tax as *VAT 19% (included)*.
 
 ### Nexus vs. a jurisdiction having a tax
+
+<YouTube video="tax-registrations-and-filing-schedules" title="Video of how tax registrations are organized" start={51} end={90} />
 
 The engine distinguishes **a jurisdiction has a tax** from **the merchant is obligated to collect it**. When no `MerchantTaxRegistration` records exist, the engine operates in permissive manual-rule mode and collects the tax. As soon as registrations exist, a rule's tax is only collected when an active registration covers its jurisdiction and tax type.
 
@@ -405,6 +409,8 @@ A refund at or above the snapshot total returns the full refund; a non-positive 
 
 ## Rounding
 
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of rounding, the tax origin, the Taxation part, TaxJar and use tax" />
+
 Rounding is one site setting, **Settings** → **Commerce** → **Tax Calculation** (`TaxCalculationSettings.RoundingLevel`, group `tax-calculation`, permission **Manage taxation**), that the checkout and [invoices](invoicing#tax) both read through `ITaxRoundingLevelProvider`, so a cart and an invoice with the same lines come to the same tax. A calculation can still name its own level (`TaxCalculationContext.RoundingLevel`); a host without site settings falls back to `TaxationOptions.RoundingLevel` (`Line`).
 
 | Level (`TaxRoundingLevel`) | Behavior |
@@ -511,6 +517,8 @@ Each line has the tax code, name, jurisdiction, the jurisdiction that collects i
 `IIncomeTaxProvider.GetElectionJurisdictionsAsync(date)` says which jurisdictions' elections the provider reads on a day, so Payroll asks people only for those. The default returns `null` (the provider can't tell, and Payroll asks for an election in every jurisdiction a person is registered or works in). The built-in provider returns the jurisdictions of its rules turned on and in effect that use elections or have an exemption allowance, reading the jurisdiction in `ElectionsFrom` when a rule names one (a city tax that takes the state certificate's exemptions asks for the state's election only).
 
 ### Income tax rules
+
+<YouTube video="income-tax-rules" title="Video of income tax rules" />
 
 The built-in provider (`IncomeTaxRulesProvider`) works out the `IncomeTaxRule`s in effect on the pay date, managed under **Commerce** → **Taxation** → **Income Tax Rules** with the **Manage income tax rules** permission. The permission is security critical (the rules decide every payer's withholding), so only the Administrator role has it by default; give it to another role on purpose. A rule applies when the payer is registered in the jurisdiction that collects it, it is for the kind of income, the person is in its jurisdiction (for one below a country), and the person is in none of its excepted jurisdictions. Its fields express each country's taxes without code:
 
@@ -627,6 +635,8 @@ Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.No
 
 ## Tax forms
 
+<YouTube video="tax-forms" title="Video of tax forms" />
+
 **Tax Forms** (`CrestApps.OrchardCore.Taxation.TaxForms`) keeps tax forms as records (`TaxForm`, `ITaxFormManager`, in the `TaxForms` collection) that any module can prepare from its own records: their fields (the boxes and lines), a formula for each field, yearly values, checks and how a recipient's statement is printed. The page is **Commerce** → **Taxation** → **Tax Forms** (`ManageTaxForms`); how to build a form and every formula function are in the user manual's [Tax forms](../user-manual/finance/tax-forms.md).
 
 - **Fields** (`TaxFormField`: `Number`, `Label`, `Level` `Recipient` or `Filing`, `Formula`, `AddToFiling`, `AcceptsReportedAmounts`, `Print`). A recipient field is worked out from one recipient's records; a filing field from every reported recipient's, after the totals of the recipient fields added up on the filing. `TaxFormFormulas.Compile` orders the fields by what their formulas read and refuses a cycle, an unknown field or function, two fields of one number at one level, a filing field numbered like a totaled recipient field, and aggregates. `TaxFormHandler` runs it when a form is saved or imported.
@@ -663,6 +673,8 @@ The **Tax Returns** feature (`CrestApps.OrchardCore.Taxation.Returns`) files sal
 
 ### Filing schedules
 
+<YouTube video="tax-registrations-and-filing-schedules" title="Video of tax registrations and their filing schedules" />
+
 A `MerchantTaxRegistration` has a `Filing` schedule (`TaxFilingSchedule`), or none when it files no return here:
 
 | Property | Meaning |
@@ -676,6 +688,8 @@ A `MerchantTaxRegistration` has a `Filing` schedule (`TaxFilingSchedule`), or no
 `TaxReturnPeriod` is a period (`Frequency`, `Start`, `End`) with its key (`2026-10`, `2026-Q3`, `2026`); `TaxReturnPeriod.Parse`, `For` and `Between` work periods out, and `TaxFilingSchedule.DueDateOf(period, annualReconciliation)` the due date. `ITaxReturnService.ListPeriodsAsync(from, to)` lists, for every active registration with a schedule, the periods that end in the span and that the registration is effective in, each with its due date and current return (`TaxReturnPeriodSummary`).
 
 ### Returns
+
+<YouTube video="tax-returns" title="Video of the periods and their returns" />
 
 A `TaxReturn` (YesSql collection `TaxReturns`) has its registration, jurisdiction, form, period and due date, the `Lines` the providers gave, the form's `Boxes`, the `AmountDue`, its `Payments`, `Notes`, and its status: `Draft`, `Ready`, `Filed` or `Amended`. One return per registration, form and period is current; an amendment is a new return with `AmendsId` and `Amendment` (1, 2...), and counts what was paid with the earlier one (`PaidWithEarlier`). `AmountPaid` and `Balance` are worked out.
 
@@ -826,6 +840,8 @@ The `TaxReturns` step (entries `TaxReturns`) and the **Tax returns** deployment 
 ```
 
 ## E-filing
+
+<YouTube video="tax-e-filing" title="Video of e-filing a return, a rejection, an acceptance and moving the tax records" />
 
 The **Tax E-Filing** feature (`CrestApps.OrchardCore.Taxation.EFiling`) files documents electronically. An `EFileSubmission` (YesSql collection `TaxReturns`) is one attempt: the target (`TargetType`, `TargetId`), the format, the channel, the file built (base64 `Content`), its status (`Created`, `Submitted`, `Accepted`, `Rejected`, `Failed`), whether it is a test (`IsTest`), the choices made when it was submitted (`Options`), the agency's `ExternalId`, `ConfirmationNumber` and `Messages`.
 

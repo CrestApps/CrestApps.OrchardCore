@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Core.Security;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
@@ -69,6 +70,24 @@ public abstract class TicketAITool : AIFunction
 
     protected static string Json(object value)
         => JsonSerializer.Serialize(value, JsonOptions);
+
+    /// <summary>
+    /// A ticket as the model gives it, with the names of its desk, status and priority next to their ids, so an answer
+    /// can name them instead of guessing from an id.
+    /// </summary>
+    protected static async Task<JsonNode> NamedAsync(IServiceProvider services, TicketApiModel model, CancellationToken cancellationToken)
+    {
+        var node = JsonSerializer.SerializeToNode(model, JsonOptions) as JsonObject;
+        var desks = await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(cancellationToken);
+        var statuses = await services.GetRequiredService<ICatalog<TicketStatus>>().GetAllAsync(cancellationToken);
+        var priorities = await services.GetRequiredService<ICatalog<TicketPriority>>().GetAllAsync(cancellationToken);
+
+        node["desk"] = desks.FirstOrDefault(desk => desk.ItemId == model.DeskId)?.Name;
+        node["status"] = statuses.FirstOrDefault(status => status.ItemId == model.StatusId)?.Name;
+        node["priority"] = priorities.FirstOrDefault(priority => priority.ItemId == model.PriorityId)?.Name;
+
+        return node;
+    }
 
     protected static PartyRef CallerOf(ClaimsPrincipal user)
         => user.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? new PartyRef(PartyKinds.User, userId) : default;
@@ -163,7 +182,14 @@ public sealed class SearchTicketsTool : TicketAITool
 
         var (tickets, total) = await arguments.Services.GetRequiredService<ITicketService>().ListAsync(scoped, cancellationToken);
 
-        return Json(new { total, tickets = tickets.Select(TicketApiModel.From) });
+        var named = new List<JsonNode>();
+
+        foreach (var ticket in tickets)
+        {
+            named.Add(await NamedAsync(arguments.Services, TicketApiModel.From(ticket), cancellationToken));
+        }
+
+        return Json(new { total, tickets = named });
     }
 }
 
@@ -199,7 +225,7 @@ public sealed class GetTicketTool : TicketAITool
             Take = 20,
         }, cancellationToken);
 
-        return Json(new { ticket = TicketApiModel.From(ticket), entries = page.Entries.Select(entry => TicketApiEntry.From(entry, [], null)) });
+        return Json(new { ticket = await NamedAsync(arguments.Services, TicketApiModel.From(ticket), cancellationToken), entries = page.Entries.Select(entry => TicketApiEntry.From(entry, [], null)) });
     }
 }
 

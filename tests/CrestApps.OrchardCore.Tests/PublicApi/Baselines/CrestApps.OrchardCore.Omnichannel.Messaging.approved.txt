@@ -15,45 +15,25 @@
 [assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Contact Center", Description=@"A human-operated, channel-agnostic messaging workspace: one inbox and one conversation view for every non-voice channel (SMS today; email, WhatsApp, Messenger and others as further channel features), routed to agents and queues by the inbound entry points that answer each number, built on the Omnichannel addresses and the channel-neutral Contact Center features.", Name="Omnichannel Messaging", Version="3.0.0", Website="https://crestapps.com")]
 [assembly: OrchardCore.Modules.Manifest.ModuleMarker("CrestApps.OrchardCore.Omnichannel.Messaging", "Module")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
-namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks
-{
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Starts sending queued broadcasts through the outreach engine; each recipient gets" +
-        " the message on their own, and a conversation opens when one replies.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Broadcast Fan-out")]
-    public sealed class MessagingBroadcastBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public MessagingBroadcastBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Escalates conversations that missed their first-response target.", LockExpiration=55000, LockTimeout=3000, Schedule="* * * * *", Title="Messaging First Response SLA")]
-    public sealed class MessagingFirstResponseSlaBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public MessagingFirstResponseSlaBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Retries outbound messages, on every channel, that a provider refused, on a wideni" +
-        "ng backoff schedule.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Outbound Outbox")]
-    public sealed class MessagingOutboxBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public MessagingOutboxBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Returns unpicked routed conversations to their queue pool so another agent can ta" +
-        "ke them.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Routed Reassignment")]
-    public sealed class MessagingRoutedReassignmentBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public MessagingRoutedReassignmentBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Assigns waiting messaging conversations nobody owns to agents through the routing" +
-        " rules.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Routing Rules")]
-    public sealed class MessagingRoutingRulesBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
-    {
-        public MessagingRoutingRulesBackgroundTask() { }
-        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
-    }
-}
 namespace CrestApps.OrchardCore.Omnichannel.Messaging
 {
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class AIAgentStartup : OrchardCore.Modules.StartupBase
+    {
+        public const string AgentName = "customer-service-agent";
+        public AIAgentStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.AIAgentStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class AIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public AIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.AIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging")]
     public sealed class BroadcastsRecipesStartup : OrchardCore.Modules.StartupBase
     {
@@ -110,6 +90,43 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
 }
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks
+{
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Starts sending queued broadcasts through the outreach engine; each recipient gets" +
+        " the message on their own, and a conversation opens when one replies.", LockExpiration=300000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Broadcast Fan-out")]
+    public sealed class MessagingBroadcastBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public MessagingBroadcastBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Escalates conversations that missed their first-response target.", LockExpiration=55000, LockTimeout=3000, Schedule="* * * * *", Title="Messaging First Response SLA")]
+    public sealed class MessagingFirstResponseSlaBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public MessagingFirstResponseSlaBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Retries outbound messages, on every channel, that a provider refused, on a wideni" +
+        "ng backoff schedule.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Outbound Outbox")]
+    public sealed class MessagingOutboxBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public MessagingOutboxBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Returns unpicked routed conversations to their queue pool so another agent can ta" +
+        "ke them.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Routed Reassignment")]
+    public sealed class MessagingRoutedReassignmentBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public MessagingRoutedReassignmentBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Assigns waiting messaging conversations nobody owns to agents through the routing" +
+        " rules.", LockExpiration=120000, LockTimeout=5000, Schedule="* * * * *", Title="Messaging Routing Rules")]
+    public sealed class MessagingRoutingRulesBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public MessagingRoutingRulesBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
+}
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers
 {
     public sealed class AdminController : Microsoft.AspNetCore.Mvc.Controller
@@ -127,6 +144,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers
                     CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingContactSearch contactSearch,
                     CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingAttachmentUploads attachmentUploads,
                     CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingSenderLines senderLines,
+                    System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IBulkSendCheck> bulkSendChecks,
                     Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService,
                     OrchardCore.DisplayManagement.Notify.INotifier notifier,
                     Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.AdminController> logger,
@@ -184,7 +202,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers
     [OrchardCore.Admin.Admin(null, null)]
     public sealed class BroadcastsController : Microsoft.AspNetCore.Mvc.Controller
     {
-        public BroadcastsController(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastManager manager, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingWorkspaceBuilder workspaceBuilder, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingContactSearch contactSearch, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, OrchardCore.DisplayManagement.IDisplayManager<CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels.BroadcastCreateViewModel> createDisplayManager, OrchardCore.DisplayManagement.ModelBinding.IUpdateModelAccessor updateModelAccessor, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> stringLocalizer) { }
+        public BroadcastsController(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastManager manager, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingWorkspaceBuilder workspaceBuilder, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingContactSearch contactSearch, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, OrchardCore.DisplayManagement.IDisplayManager<CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels.BroadcastCreateViewModel> createDisplayManager, OrchardCore.DisplayManagement.ModelBinding.IUpdateModelAccessor updateModelAccessor, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Outreach.IOutreachAudienceProvider> audienceProviders, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IBulkSendCheck> bulkSendChecks, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> stringLocalizer) { }
         [OrchardCore.Admin.Admin("messaging/broadcasts/create", "MessagingBroadcastsCreate")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Create() { }
         [Microsoft.AspNetCore.Mvc.ActionName("Create")]
@@ -575,6 +593,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels
     public class BroadcastCreateViewModel
     {
         public BroadcastCreateViewModel() { }
+        public string Audience { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Audiences { get; set; }
         public string Body { get; set; }
         public System.Collections.Generic.IList<string> ContactAddresses { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]

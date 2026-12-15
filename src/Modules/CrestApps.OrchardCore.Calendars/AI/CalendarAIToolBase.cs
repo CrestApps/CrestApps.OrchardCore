@@ -1,7 +1,6 @@
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.Core.Security;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -30,7 +29,8 @@ public abstract class CalendarAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IUserAccessor>()?.User ?? arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        // The chat hubs publish the caller through IUserAccessor for the whole invocation; the request's user is the fallback.
+        var user = arguments.Services is null ? null : ToolCallerIdentity.GetCaller(arguments.Services);
 
         if (!ToolCallerIdentity.IsSignedIn(user))
         {

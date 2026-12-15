@@ -1,0 +1,119 @@
+@using CrestApps.OrchardCore.Consent.Controllers
+@addTagHelper *, OrchardCore.Navigation.Core
+@model EmailPreferencesViewModel
+
+@* The e-mail preferences page an unsubscribe link opens. Opening it changes nothing; only a button does. *@
+
+<zone Name="Title">
+    <breadcrumb name="ConsentEmailPreferences" title="@T["E-mail Preferences"]" />
+</zone>
+
+<meta asp-name="robots" content="noindex, nofollow" />
+
+<div class="container my-5" style="max-width: 36rem;">
+    @if (!Model.IsValid)
+    {
+        <h1 class="h4">@T["This link doesn't work any more"]</h1>
+        <p>@T["Use the unsubscribe link in a newer e-mail from us."]</p>
+    }
+    else if (Model.StoppedAllMarketing)
+    {
+        <h1 class="h4">@T["You're unsubscribed from all marketing e-mail"]</h1>
+        <p>@T["{0} won't get our news and offers any more. E-mails you asked for, such as order and account notices, still come.", Model.Email]</p>
+    }
+    else if (Model.Unsubscribed)
+    {
+        <h1 class="h4">@T["You're unsubscribed"]</h1>
+        <p>@T["{0} won't get {1} any more.", Model.Email, Model.ScopeTitle]</p>
+        @* A scope that stops every e-mail has stopped marketing with it, so there is nothing more to offer. *@
+        @if (!Model.ScopeStopsAllMarketing)
+        {
+            <form asp-route="@EmailPreferencesController.UpdateRouteName" asp-route-token="@Model.Token" method="post" class="no-multisubmit">
+                <input type="hidden" name="stopAll" value="true" />
+                <p>@T["Stop all our marketing e-mail too?"]</p>
+                <button type="submit" class="btn btn-outline-secondary">@T["Stop All Marketing E-mail"]</button>
+            </form>
+        }
+    }
+    else if (Model.IsAllMarketing)
+    {
+        <h1 class="h4">@T["Unsubscribe from all marketing e-mail?"]</h1>
+        <p>@T["{0} will stop getting our news and offers. E-mails you asked for, such as order and account notices, still come.", Model.Email]</p>
+        <form asp-route="@EmailPreferencesController.UpdateRouteName" asp-route-token="@Model.Token" method="post" class="no-multisubmit">
+            <input type="hidden" name="stopAll" value="true" />
+            <button type="submit" class="btn btn-primary">@T["Unsubscribe"]</button>
+        </form>
+    }
+    else
+    {
+        if (Model.CanUnsubscribeScope && Model.ScopeStopsAllMarketing)
+        {
+            <h1 class="h4">@T["Unsubscribe from {0}?", Model.ScopeTitle]</h1>
+            <p>@T["{0} will stop getting {1}.", Model.Email, Model.ScopeTitle]</p>
+        }
+        else if (Model.CanUnsubscribeScope)
+        {
+            <h1 class="h4">@T["Unsubscribe from {0}?", Model.ScopeTitle]</h1>
+            <p>@T["{0} will stop getting {1}. You can also stop all our marketing e-mail.", Model.Email, Model.ScopeTitle]</p>
+        }
+        else
+        {
+            <h1 class="h4">@T["Unsubscribe from our marketing e-mail?"]</h1>
+            <p>@T["What this e-mail came from no longer exists. {0} can stop all our marketing e-mail.", Model.Email]</p>
+        }
+
+        <form asp-route="@EmailPreferencesController.UpdateRouteName" asp-route-token="@Model.Token" method="post" class="no-multisubmit">
+            @if (Model.CanUnsubscribeScope)
+            {
+                <button type="submit" name="stopAll" value="false" class="btn btn-primary">@T["Unsubscribe"]</button>
+            }
+            @if (!Model.CanUnsubscribeScope || !Model.ScopeStopsAllMarketing)
+            {
+                <button type="submit" name="stopAll" value="true" class="btn @(Model.CanUnsubscribeScope ? "btn-outline-secondary" : "btn-primary")">@T["Stop All Marketing E-mail"]</button>
+            }
+        </form>
+    }
+
+    @if (Model.IsValid && Model.Choices.Count > 0)
+    {
+        <hr class="my-5" />
+        <h2 class="h5">@T["Your Subscriptions"]</h2>
+
+        @if (Model.Saved)
+        {
+            <div class="alert alert-success">@T["Your preferences are saved."]</div>
+        }
+        @foreach (var title in Model.ConfirmationsSent)
+        {
+            <div class="alert alert-info">@T["We sent an e-mail to {0}: confirm it to get {1} again.", Model.Email, title]</div>
+        }
+        @foreach (var title in Model.Refused)
+        {
+            <div class="alert alert-warning">@T["{0} can't be turned on for {1}.", title, Model.Email]</div>
+        }
+
+        <p>@T["Choose what {0} gets. Turning one off leaves the others as they are.", Model.Email]</p>
+
+        <form asp-route="@EmailPreferencesController.SaveRouteName" asp-route-token="@Model.Token" method="post" class="no-multisubmit">
+            @for (var i = 0; i < Model.Choices.Count; i++)
+            {
+                var choice = Model.Choices[i];
+                var id = "preference-" + i;
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" role="switch" id="@id" name="on" value="@choice.Key" checked="@choice.IsOn" />
+                    <label class="form-check-label" for="@id">@choice.Title</label>
+                    @if (!string.IsNullOrWhiteSpace(choice.Description))
+                    {
+                        <div class="hint">@choice.Description</div>
+                    }
+                    @if (choice.AwaitsConfirmation)
+                    {
+                        <div class="hint">@T["Waiting for you to confirm by the e-mail we sent."]</div>
+                    }
+                </div>
+            }
+            <button type="submit" class="btn btn-primary">@T["Save Preferences"]</button>
+        </form>
+    }
+</div>

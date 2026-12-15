@@ -138,6 +138,100 @@ public sealed class MessagingRoutingRuleEvaluatorTests
     }
 
     [Fact]
+    public async Task CampaignRules_TakeAReplyThatRecordsNoCampaign_ByTheContactsLatestCampaignActivity()
+    {
+        // Arrange: a dialer's no-answer workflow texted two leads, so neither thread records a campaign; one lead was
+        // called by the power campaign and the other by the preview campaign, each with a rule of its own.
+        var harness = new Harness();
+        harness.SignedIn("power-agents", "a1");
+        harness.SignedIn("preview-agents", "a2");
+
+        var power = Rule("Power dialer routing", MessagingRoutingRuleStrategies.RoundRobin, queueId: "power-agents", order: 0);
+        power.CampaignIds = ["power"];
+
+        var preview = Rule("Preview dialer routing", MessagingRoutingRuleStrategies.RoundRobin, queueId: "preview-agents", order: 1);
+        preview.CampaignIds = ["preview"];
+
+        harness.Rules.AddRange([power, preview]);
+
+        var powerLead = Conversation("c1");
+        powerLead.ContactAddress = "+15550000001";
+        harness.Campaigns.ByContactAddress[powerLead.ContactAddress] = "power";
+
+        var previewLead = Conversation("c2");
+        previewLead.ContactAddress = "+15550000002";
+        harness.Campaigns.ByContactAddress[previewLead.ContactAddress] = "preview";
+
+        // Act
+        var powerMatch = await harness.Evaluator.AssignAsync(Reply(powerLead), TestContext.Current.CancellationToken);
+        var previewMatch = await harness.Evaluator.AssignAsync(Reply(previewLead), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Power dialer routing", powerMatch.Rule.DisplayText);
+        Assert.Equal("a1", powerMatch.AgentId);
+        Assert.Equal("power", powerLead.CampaignId);
+        Assert.Equal("Preview dialer routing", previewMatch.Rule.DisplayText);
+        Assert.Equal("a2", previewMatch.AgentId);
+        Assert.Equal("preview", previewLead.CampaignId);
+    }
+
+    [Fact]
+    public async Task ARecordedCampaign_IsKept_AndRulesWithoutCampaignsNeverLookOneUp()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.SignedIn("sales", "a1");
+
+        var campaignRule = Rule("Campaign", MessagingRoutingRuleStrategies.RoundRobin, queueId: "sales");
+        campaignRule.CampaignIds = ["handed-off"];
+        harness.Rules.Add(campaignRule);
+
+        var handedOff = Conversation("c1");
+        handedOff.CampaignId = "handed-off";
+        harness.Campaigns.ByContactAddress[handedOff.ContactAddress] = "other";
+
+        var noCampaignRules = new Harness();
+        noCampaignRules.SignedIn("sales", "a1");
+        noCampaignRules.Rules.Add(Rule("Any", MessagingRoutingRuleStrategies.RoundRobin, queueId: "sales"));
+
+        var plain = Conversation("c2");
+
+        // Act
+        var match = await harness.Evaluator.AssignAsync(Reply(handedOff), TestContext.Current.CancellationToken);
+        var plainMatch = await noCampaignRules.Evaluator.AssignAsync(Reply(plain), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("Campaign", match.Rule.DisplayText);
+        Assert.Equal("handed-off", handedOff.CampaignId);
+        Assert.Equal(0, harness.Campaigns.Lookups);
+        Assert.Equal("Any", plainMatch.Rule.DisplayText);
+        Assert.Null(plain.CampaignId);
+        Assert.Equal(0, noCampaignRules.Campaigns.Lookups);
+    }
+
+    [Fact]
+    public async Task AContactWithNoCampaignActivity_IsNotTakenByACampaignRule()
+    {
+        // Arrange
+        var harness = new Harness();
+        harness.SignedIn("sales", "a1");
+
+        var campaignRule = Rule("Campaign", MessagingRoutingRuleStrategies.RoundRobin, queueId: "sales");
+        campaignRule.CampaignIds = ["power"];
+        harness.Rules.Add(campaignRule);
+
+        var conversation = Conversation("c1");
+
+        // Act
+        var match = await harness.Evaluator.AssignAsync(Reply(conversation), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(match);
+        Assert.Null(conversation.CampaignId);
+        Assert.Equal(1, harness.Campaigns.Lookups);
+    }
+
+    [Fact]
     public async Task AWaitingRule_WaitsForItsMinutes()
     {
         // Arrange
@@ -351,6 +445,7 @@ public sealed class MessagingRoutingRuleEvaluatorTests
                 assignment,
                 Ledger,
                 names.Object,
+                Campaigns,
                 clock.Object,
                 NullLogger<MessagingRoutingRuleEvaluator>.Instance);
         }
@@ -366,6 +461,8 @@ public sealed class MessagingRoutingRuleEvaluatorTests
         public Dictionary<string, string[]> RoleUsers { get; } = new(StringComparer.Ordinal);
 
         public InMemoryLedger Ledger { get; } = new();
+
+        public ContactCampaigns Campaigns { get; } = new();
 
         public MessagingRoutingRuleEvaluator Evaluator { get; }
 
@@ -383,6 +480,20 @@ public sealed class MessagingRoutingRuleEvaluatorTests
 
         public void WithUserAgent(string userId, string agentId)
             => _byUserId[userId] = new AgentProfile { ItemId = agentId, UserId = userId };
+    }
+
+    private sealed class ContactCampaigns : IMessagingConversationCampaignResolver
+    {
+        public Dictionary<string, string> ByContactAddress { get; } = new(StringComparer.Ordinal);
+
+        public int Lookups { get; private set; }
+
+        public Task<string> ResolveAsync(MessagingConversation conversation, CancellationToken cancellationToken = default)
+        {
+            Lookups++;
+
+            return Task.FromResult(ByContactAddress.GetValueOrDefault(conversation.ContactAddress));
+        }
     }
 
     private sealed class InMemoryLedger : IMessagingRoutingLedger

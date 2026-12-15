@@ -31,6 +31,10 @@ Registers and shifts live in the `PointOfSale` YesSql collection.
 
 ## Departments
 
+This video shows how to add departments, program a register's keys, set permissions and move departments and registers to another site:
+
+<YouTube video="point-of-sale-departments" title="Narrated video of departments and department keys" />
+
 A department is what a register rings an amount up in when there's no item to track, as on a cash register: $10.00 keyed in and **Candy** pressed is $10.00 of candy sales. Departments are records of the module (`IPosDepartmentStore`), not content items, so they never show in the online catalog, its search, feeds or agent catalogs.
 
 A sale line with a `DepartmentId` and an `Amount` (`PosSaleLine`) is checked by `PosDepartments.CheckAmount` (the department is on, the amount is more than zero, in whole cents, and within its limits) and priced as keyed in by `PosDepartmentLines.Price`, without `ICartService`. It joins the sale's product lines on the order as an `OrderLine` with:
@@ -338,9 +342,15 @@ Content-Type: application/json
 
 ## Tips and payroll
 
+Two AI tools of the **Point of Sale** category let an assistant read and correct them: **List Register Shifts** (`listRegisterShifts`) lists shifts with their cash and difference, and **Declare Shift Tips** (`declareShiftTips`) declares a closed shift's `cardTips` and `cashTips`. They need the **AI Agent** feature and are given to an AI profile like any tool.
+
 A closed shift keeps the declared tips (`RegisterShift.CardTips`, `CashTips`); `PosShiftService.DeclareTipsAsync` corrects them from the shift page until payroll took them. With Pay Setup and Staff on, `PosTipsPayInputSource` (source kind `RegisterShift`) gives them to payroll for the staff member who opened the shift, card tips on `TIPS` and cash tips on `CTIPS`, and stamps the shift (`RegisterShiftPayroll`) when a run takes them.
 
 ## Web register
+
+This video follows a shift at the web register, from opening it to closing it:
+
+<YouTube video="point-of-sale-web-register" title="Narrated video of a shift at the web register" />
 
 The **Point of Sale Web Register** feature (`CrestApps.OrchardCore.PointOfSale.WebRegister`) adds **Commerce** → **Point of Sale** → **Web Register** (`pos-register`, `WebRegisterController`, for **Sell at a register**). It lists the registers the user may sell at, or opens the only one, at `pos-register/Till/{registerId}`. The page calls the controller's JSON actions with the admin cookie and an antiforgery token (`RequestVerificationToken` header), and they call the same services as the API, so its sales are the same orders and checkouts:
 
@@ -363,6 +373,8 @@ Amounts are keyed in as on a cash register, cents first, and `×` multiplies. Th
 - **Commerce** → **Point of Sale** → **Shifts** (`point-of-sale/shifts`) lists shifts, newest first, with a register filter in the list toolbar; a shift's page shows its sales by tender and its cash drawer (float, put in less taken out, expected, counted, difference), its cash movements and its close note.
 
 ## Recipes and deployment
+
+<YouTube video="point-of-sale-departments" title="Video of moving departments and registers to another site" start={316} end={359} />
 
 The `PosDepartments` recipe step (`PosDepartmentsStep`) creates or updates departments, matched by `ItemId`, then by name, and checked as on the admin screen (a name, a unique number, a hex color, the least amount no more than the most). The **Register departments** deployment step (`PosDepartmentsDeploymentStep`, *Commerce*) writes every department. Import departments before the registers whose keys name them.
 
@@ -397,7 +409,7 @@ The `Registers` recipe step (`RegistersStep`) creates or updates registers, with
 | **Refund at a register** (`RefundAtRegister`) | Returns at the till (`pos/returns`), which pay money back, cash out of the drawer included: a counter sale of the register's own store, at a register the user may sell at. A sale of another store, or an online order, also needs **Manage orders**. |
 | **Manage registers and shifts** (`ManageRegisters`) | The registers, shifts and departments admin pages, selling at every register, pairing Stripe readers, and refunding at a register (it implies **Refund at a register**). |
 
-Administrators have all three by default. Give **Refund at a register** only to the staff who may take returns; a cashier with **Sell at a register** alone can't refund.
+Administrators and the **Store manager** role have all three by default. Give **Refund at a register** only to the staff who may take returns; a cashier with **Sell at a register** alone can't refund.
 
 ## Report Builder data source
 

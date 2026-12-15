@@ -550,6 +550,98 @@ public sealed class PayProfileTests
         Assert.Equal(("lee", "contoso", "6789"), (context.AuditTrailEventItem.StaffMemberId, context.AuditTrailEventItem.EmployerId, context.AuditTrailEventItem.TaxIdHint));
     }
 
+    [Fact]
+    public async Task PayCard_ShowsTheRateInForceAndTheNextChange_InTheEmployersCurrency()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync();
+        var (contoso, _) = await AddEmployersAsync(harness);
+        var lee = await WorkforceTests.AddWorkerAsync(harness, "Lee Park");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
+
+        // Act
+        var (shown, missing, notAllowed, prompted) = await harness.RunAsync(async services =>
+        {
+            var profile = await NewProfileAsync(services.GetRequiredService<IPayProfileManager>(), lee.ItemId, contoso.ItemId);
+            var missingModel = await PayCardAsync(services, profile, canManagePay: true, confirmed: true);
+
+            var staffManager = services.GetRequiredService<CrestApps.OrchardCore.Staff.Services.IStaffMemberManager>();
+            var staff = await staffManager.FindByIdAsync(lee.ItemId);
+            staff.Put(new StaffPayRates
+            {
+                Rates =
+                [
+                    new StaffPayRate { EffectiveFrom = today.AddYears(-1), HourlyRate = 20 },
+                    new StaffPayRate { EffectiveFrom = today.AddDays(-10), HourlyRate = 22.5m },
+                    new StaffPayRate { EffectiveFrom = today.AddDays(20), HourlyRate = 24 },
+                    new StaffPayRate { EffectiveFrom = today.AddDays(-5), HourlyRate = 99, ActivityCodeId = "overtime-desk" },
+                ],
+            });
+            await staffManager.UpdateAsync(staff);
+            await services.GetRequiredService<global::YesSql.ISession>().FlushAsync();
+
+            return (
+                await PayCardAsync(services, profile, canManagePay: true, confirmed: true),
+                missingModel,
+                await PayCardAsync(services, profile, canManagePay: false, confirmed: true),
+                await PayCardAsync(services, profile, canManagePay: true, confirmed: false));
+        });
+
+        // Assert
+        Assert.Equal(PayProfilePayState.Shown, shown.State);
+        Assert.Equal(StaffPayBasis.Hourly, shown.PayBasis);
+        Assert.Equal(22.5m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture) + " USD", shown.Amount);
+        Assert.Equal(today.AddDays(-10), shown.Since);
+        Assert.Equal(24m.ToString("N2", System.Globalization.CultureInfo.CurrentCulture) + " USD", shown.NextAmount);
+        Assert.Equal(today.AddDays(20), shown.NextFrom);
+        Assert.Equal(PayProfilePayState.Missing, missing.State);
+        Assert.Equal(PayProfilePayState.NotAllowed, notAllowed.State);
+        Assert.Null(notAllowed.Amount);
+
+        // Without a confirmed password the card is the confirmation prompt, which carries no pay.
+        Assert.Null(prompted);
+    }
+
+    private static async Task<PayProfilePayViewModel> PayCardAsync(IServiceProvider services, EmployeePayProfile profile, bool canManagePay, bool confirmed)
+    {
+        var authorization = new Mock<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
+        authorization
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement>>()))
+            .ReturnsAsync(canManagePay ? Microsoft.AspNetCore.Authorization.AuthorizationResult.Success() : Microsoft.AspNetCore.Authorization.AuthorizationResult.Failed());
+
+        var confirmation = new Mock<CrestApps.OrchardCore.Users.IPasswordConfirmation>();
+        confirmation.Setup(entry => entry.IsConfirmedAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(confirmed);
+        confirmation.Setup(entry => entry.GetConfirmationUrl(It.IsAny<string>())).Returns("/confirm");
+
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "payroll-admin")], "Test")),
+            RequestServices = new ServiceCollection().AddSingleton(confirmation.Object).BuildServiceProvider(),
+        };
+
+        var driver = new PayProfilePayDisplayDriver(
+            services.GetRequiredService<CrestApps.OrchardCore.Staff.Services.IStaffDirectory>(),
+            services.GetRequiredService<EmployerStore>(),
+            authorization.Object,
+            new HttpContextAccessor { HttpContext = httpContext },
+            services.GetRequiredService<global::OrchardCore.Modules.ILocalClock>(),
+            RecipeRoundTrip.Localizer<PayProfilePayDisplayDriver>());
+
+        var result = await ((global::OrchardCore.DisplayManagement.Handlers.IDisplayDriver<EmployeePayProfile>)driver).BuildEditorAsync(profile, PostedFormUpdateModel.CreateContext(null));
+
+        // Without a confirmed password Staff's privacy check renders its one prompt in the card's place.
+        if (httpContext.Items.ContainsKey("CrestApps.Staff.PayConfirmationPrompted"))
+        {
+            Assert.NotNull(result);
+
+            return null;
+        }
+
+        var models = await DisplayResultModels.BuildAsync<PayProfilePayViewModel>(result);
+
+        return models.SingleOrDefault();
+    }
+
     private static Task<CalendarTestHarness> CreateHarnessAsync()
         => WorkforceTests.CreateAsync(
             services =>

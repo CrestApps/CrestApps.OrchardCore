@@ -40,6 +40,8 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddStaffLifecycleObserver<CrestApps.OrchardCore.Dispatch.Core.Services.DispatchStaffLifecycleObserver>();
+        // Technicians start and end the day at their home base, so the staff editor always shows where they work.
+        services.Configure<CrestApps.OrchardCore.Staff.Models.StaffEditorOptions>(options => options.ShowPlaceOfWork = true);
         services.AddStaffCapability(DispatchConstants.TechnicianCapability, LocalizationSource.Create<Startup>("Technician"), LocalizationSource.Create<Startup>("Goes out to jobs. Work orders and fleet vehicles offer technicians to pick."), 20);
 
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(DispatchConstants.CollectionName));

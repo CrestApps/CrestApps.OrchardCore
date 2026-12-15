@@ -1,0 +1,162 @@
+[assembly: Microsoft.AspNetCore.Mvc.ApplicationParts.ProvideApplicationPartFactory("Microsoft.AspNetCore.Mvc.ApplicationParts.ConsolidatedAssemblyApplicationPartFact" +
+    "ory, Microsoft.AspNetCore.Mvc.Razor")]
+[assembly: OrchardCore.Modules.Manifest.Feature(Category="Contact Center", Dependencies=new string[] {
+        "CrestApps.OrchardCore.Omnichannel.Messaging",
+        "CrestApps.OrchardCore.ContactCenter.ProviderInbox",
+        "CrestApps.OrchardCore.Consent",
+        "OrchardCore.Email"}, Description=@"Adds email as a channel of the Omnichannel Messaging workspace: email addresses as omnichannel addresses, each sending through Orchard Core's email service or its own SMTP server; inbound email from provider webhooks (SendGrid, Mailgun, Postmark, Amazon SES, raw MIME or JSON) or from the address's own mailbox over IMAP; email entry points that route each address's mail to a queue, an agent or an AI agent; threaded replies with subjects and attachments; bounce handling; loop protection against automatic replies; and one-click unsubscribe on bulk mail.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email", Name="Email Messaging Channel")]
+[assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Contact Center", Description="Sends and receives email in the Omnichannel Messaging workspace.", Name="Email Messaging Channel", Version="3.0.0", Website="https://crestapps.com")]
+[assembly: OrchardCore.Modules.Manifest.ModuleMarker("CrestApps.OrchardCore.Omnichannel.Messaging.Email", "Module")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks
+{
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Deletes email delivery log entries older than 30 days.", LockExpiration=600000, LockTimeout=3000, Schedule="*/10 * * * *", Title="Email Delivery Log Pruning")]
+    public sealed class EmailDeliveryLogPruningBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public EmailDeliveryLogPruningBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Receives new mail from the mailboxes of the email addresses that read their mailb" +
+        "ox over IMAP.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Email Mailbox Reader")]
+    public sealed class EmailMailboxBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public EmailMailboxBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
+{
+    public sealed class AdminController : Microsoft.AspNetCore.Mvc.Controller
+    {
+        public AdminController(Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailConnectionTester connectionTester, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services.IEmailSecretProtector secretProtector, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.AdminController> stringLocalizer) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        [OrchardCore.Admin.Admin("omnichannel/email/test-connection", "EmailAddressTestConnection")]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> TestConnection(string kind, string addressId, string host, int port, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailConnectionSecurity security, string userName, string password, string folder) { }
+    }
+    [OrchardCore.Admin.Admin("omnichannel/email/suppressions/{action}", "EmailSuppressions{action}")]
+    public sealed class SuppressionsController : Microsoft.AspNetCore.Mvc.Controller
+    {
+        public SuppressionsController(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability.IEmailSuppressionList suppressions, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.SuppressionsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.SuppressionsController> stringLocalizer) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Add(string address, string note) { }
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Index(CrestApps.OrchardCore.Core.Models.CatalogEntryOptions<CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailSuppressionBulkAction> options, OrchardCore.Navigation.PagerParameters pagerParameters, [Microsoft.AspNetCore.Mvc.FromServices] Microsoft.Extensions.Options.IOptions<OrchardCore.Navigation.PagerOptions> pagerOptions, [Microsoft.AspNetCore.Mvc.FromServices] OrchardCore.DisplayManagement.IShapeFactory shapeFactory) { }
+        [Microsoft.AspNetCore.Mvc.ActionName("Index")]
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        [OrchardCore.Routing.FormValueRequired("submit.Filter")]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> IndexFilterPost(CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailSuppressionsViewModel model, OrchardCore.Navigation.PagerParameters pagerParameters) { }
+        [Microsoft.AspNetCore.Mvc.ActionName("Index")]
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        [OrchardCore.Routing.FormValueRequired("submit.BulkAction")]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> IndexPost(CrestApps.OrchardCore.Core.Models.CatalogEntryOptions<CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailSuppressionBulkAction> options, System.Collections.Generic.IEnumerable<string> itemIds) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Remove(string address, string returnUrl) { }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments
+{
+    public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep
+    {
+        public EmailSuppressionsDeploymentStep() { }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public override OrchardCore.Localization.LocalizationSource Category { get; }
+        public override string Name { get; }
+        [System.Text.Json.Serialization.JsonIgnore]
+        public override OrchardCore.Localization.LocalizationSource Title { get; }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
+{
+    public sealed class Startup : OrchardCore.Modules.StartupBase
+    {
+        public Startup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Startup> stringLocalizer) { }
+        public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
+{
+    public class EmailAddressSettingsViewModel
+    {
+        public EmailAddressSettingsViewModel() { }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string AddressId { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxAfterProcessing AfterProcessing { get; set; }
+        public string DefaultSubject { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public bool HasImapPassword { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public bool HasSmtpPassword { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability.EmailAddressHealth Health { get; set; }
+        public string ImapHost { get; set; }
+        public string ImapPassword { get; set; }
+        public int ImapPort { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailConnectionSecurity ImapSecurity { get; set; }
+        public string ImapUserName { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode InboundMode { get; set; }
+        public bool IncludeUnsubscribeLink { get; set; }
+        public int InitialLookbackDays { get; set; }
+        public string MailboxFolder { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string MailboxLastError { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.DateTime? MailboxLastSucceededUtc { get; set; }
+        public int MaxPerDay { get; set; }
+        public int MaxPerHour { get; set; }
+        public int MaxPerHourPerDomain { get; set; }
+        public int MinimumSecondsBetweenSends { get; set; }
+        public bool PauseOnPoorHealth { get; set; }
+        public string ProcessedFolder { get; set; }
+        public string ProviderName { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Providers { get; set; }
+        public bool ResumeBulkSending { get; set; }
+        public string SenderName { get; set; }
+        public string Signature { get; set; }
+        public string SmtpHost { get; set; }
+        public string SmtpPassword { get; set; }
+        public int SmtpPort { get; set; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailConnectionSecurity SmtpSecurity { get; set; }
+        public string SmtpUserName { get; set; }
+        public string TransportName { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Transports { get; set; }
+        public string TrustedAuthenticationServerId { get; set; }
+        public bool WarmUp { get; set; }
+        public int WarmUpFirstDayLimit { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.DateTime? WarmUpStartedUtc { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> WebhookUrls { get; set; }
+    }
+    public class EmailInboundSettingsViewModel
+    {
+        public EmailInboundSettingsViewModel() { }
+        public string AmazonSnsTopicArns { get; set; }
+        public bool ClearMailgunSigningKey { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> DeliveryEventUrls { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public bool HasMailgunSigningKey { get; set; }
+        public string MailgunSigningKey { get; set; }
+        public bool RegenerateWebhookKey { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> WebhookUrls { get; set; }
+    }
+    public enum EmailSuppressionBulkAction
+    {
+        None = 0,
+        Remove = 1,
+    }
+    public class EmailSuppressionsViewModel
+    {
+        public EmailSuppressionsViewModel() { }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public OrchardCore.Admin.AdminListContext List { get; set; }
+        public CrestApps.OrchardCore.Core.Models.CatalogEntryOptions<CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailSuppressionBulkAction> Options { get; set; }
+        public int TotalCount { get; set; }
+    }
+}

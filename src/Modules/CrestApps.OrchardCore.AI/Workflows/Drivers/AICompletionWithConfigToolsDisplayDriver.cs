@@ -97,7 +97,7 @@ public sealed class AICompletionWithConfigToolsDisplayDriver : DisplayDriver<IAc
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.Tools?.Values?.SelectMany(x => x).Where(x => x.IsSelected).Select(x => x.ItemId) ?? [];
+        var selectedToolKeys = model.GetSelectedToolNames();
 
         var interaction = activity.Interaction;
         var user = _httpContextAccessor.HttpContext?.User;

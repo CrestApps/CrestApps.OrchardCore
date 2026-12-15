@@ -34,6 +34,11 @@ const sourceRoot = join(repositoryRoot, 'src');
 // Taxation TaxReturnsYearFilter.
 // Existing debt from main's #1371-#1377 (admin forms grouped in cards moved their scripts into new shape views, such as
 // AIPersonaVoice, McpPromptMessages and AgentEntitlementQueues), baselined when PR #1319 merged main; remove as it is paid down.
+// Existing debt from main's #1410-#1555, baselined when PR #1319 merged main; lower or remove these as the scripts move to
+// Assets/js: the AI tool and agent pickers (EditProfileTools, EditProfileAgents, ChatInteractionTools,
+// ChatInteractionAgents, #1334), BookingPicker (#1505), MailingListMembers/Index, MailingListSignupPart and
+// CampaignsAdmin/Edit (#1369), RequiredCertificationDue.Edit (#1499), StaffMemberPay.Edit and StaffMemberPerson.Edit
+// (#1414), UserAudiences/Edit (#1518), and MyWaivers/Sign and WaiverSignaturesFilters (#1500).
 const baselinePath = join(__dirname, 'inline-scripts-ratchet.baseline.json');
 
 // A <script> element with its attributes and body. Razor writes these as plain HTML, so a regular expression is enough.

@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Tickets.AI;
 /// The ticket page's <b>AI assistant</b> panel, on a desk with an assistant: suggest a reply into the composer, for an
 /// agent who may answer, and triage, for one who may change the ticket.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 internal sealed class TicketAssistantDisplayDriver : ContentPartDisplayDriver<TicketPart>
 {
     private readonly TicketAssistant _assistant;

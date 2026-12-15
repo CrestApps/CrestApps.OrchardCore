@@ -22,7 +22,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         TelephonyConstants.Feature.Area,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
         AIConstants.Feature.ChatCore,
         OmnichannelConstants.Features.Managements,
     ]

@@ -212,6 +212,12 @@ Each use is a `CouponRedemption` in the coupon collection (`CouponRedemptionInde
 
 Wrong codes are counted per network (the `coupon-code` attempt policy of `IAttemptLimiter`), since short codes can be guessed; a network that enters ten wrong codes in ten minutes is stopped for ten minutes.
 
+### Ask an assistant
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Marketing Agent for a coupon" start={214} end={255} />
+
+The **Marketing Agent** creates and looks at coupons in the chat. Tick it on the profile; the role needs **Access AI agent - Marketing Agent**. Ask it for a coupon with the code, the discount and the dates; it shows what it is about to do and waits for you to click **Allow**.
+
 ### Several codes and combining rules
 
 A checkout carries up to `CheckoutCoupon.MaxCodes` (5) codes in `CheckoutCoupon.Codes` (a session saved before that used `Code`, which `GetCodes()` still reads). `CouponCheckoutFlowDisplayDriver` adds a code on **Apply** and takes one off for the form action `remove-coupon:{code}` (`CheckoutConstants.FormActions.RemoveCouponPrefix`).
@@ -231,6 +237,8 @@ A `CouponKind.BuyXGetY` coupon has `BuyQuantity`, `GetQuantity`, `Percentage` (o
 `GET discount/{code}` (`DiscountLinkController`) stores a redeemable code a buyer can type in the `orchard-discount-code` cookie (`CheckoutConstants.DiscountLinkCookieName`, HTTP-only, the tenant's path, seven days) and redirects to `redirect` when it's a local path, with the tenant's path base added when it's missing, or to the home page. `DiscountLinkCheckoutHandler.ActivatingAsync` adds the cookie's code to each new checkout's `CheckoutCoupon`, except one that settles an existing balance.
 
 `ICouponStore.GenerateCodesAsync` makes `CouponCode` documents in the coupon collection (`CouponCodeIndex`, migration version 4): a random eight-character code from an alphabet without 0, O, 1 or I after an optional prefix, its own `MaxRedemptions` and `RedemptionCount`, and the coupon's id. Codes are drawn again when they clash with each other or with codes in use. `CouponStore.GetByCodeAsync` falls back to the generated codes and returns the coupon with the code's code, uses and limit and `Coupon.GeneratedCodeId` set; the store's `ICatalog<Coupon>.UpdateAsync` writes that coupon's `RedemptionCount` to the `CouponCode`, never over the coupon. So holds, limits, redemptions and returns work per code without changes. `Coupon.OnlyGeneratedCodes` turns the coupon's own code off (`Coupon.CanBeTyped`). The coupons list reads only `Coupon` documents, so thousands of codes don't slow it. `CouponsAdminController.ExportCodes` downloads them as CSV; deleting a coupon deletes its codes (`DeleteGeneratedCodesAsync`).
+
+A code issued to one person (`ICouponIssuer`, such as a mailing list's welcome code) holds their address in `CustomerEmail`. For access and erasure requests, `IssuedCouponCodePersonalDataContributor` finds such codes by the normalized address, exports them, and on erasure clears the address and turns off a code that could still be used. The code and its idempotency key stay, so the address never gets a second code, and a used code stays for the checkouts that redeemed it. See [Personal data](personal-data.md).
 
 ### Coupons in recipes and deployments
 

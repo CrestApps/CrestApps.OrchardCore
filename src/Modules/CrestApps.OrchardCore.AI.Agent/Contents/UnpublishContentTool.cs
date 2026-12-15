@@ -50,7 +50,8 @@ public sealed class UnpublishContentTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        // Nobody signed in means no, before the item is looked up, so the answer says nothing about it.
+        if (AgentToolAuthorization.GetCaller(arguments.Services) is null)
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
@@ -71,7 +72,9 @@ public sealed class UnpublishContentTool : AIFunction
             return "Unable to find a contentItemId argument in the function arguments.";
         }
 
-        var contentItem = await contentManager.GetAsync(contentItemId);
+        // The content manager unpublishes from the latest version, which finds the published one; given the published
+        // version of an item that also has a draft, it throws "Not the latest version".
+        var contentItem = await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
 
         if (contentItem is null)
         {
@@ -80,11 +83,15 @@ public sealed class UnpublishContentTool : AIFunction
             return $"Unable to find a content item that match the ContentItemId: {contentItemId}";
         }
 
-        // The registered permission lets the caller try; the item decides, as Orchard Core does for its own
-        // and other people's content and for content types with their own permissions.
-        if (!await AIToolCallerAuthorization.IsAuthorizedAsync(arguments.Services, CommonPermissions.PublishContent, contentItem))
+        // The permission the Unpublish action of the Content Items page checks, on the same version.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, CommonPermissions.PublishContent, contentItem))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        if (!contentItem.Published && await contentManager.GetAsync(contentItemId, VersionOptions.Published) is null)
+        {
+            return $"Nothing was changed: the content item {contentItemId} is not published.";
         }
 
         await contentManager.UnpublishAsync(contentItem);

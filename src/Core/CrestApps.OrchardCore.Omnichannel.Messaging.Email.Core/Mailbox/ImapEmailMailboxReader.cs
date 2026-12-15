@@ -15,6 +15,7 @@ using MailKit.Security;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
 
@@ -498,7 +499,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
 
         // The mailbox belongs to the address, so mail in it was sent to the address even when it arrived through an
         // alias, a forward or a Bcc that does not name it.
-        var own = OmnichannelEmailAddress.Normalize(address.Value);
+        var own = EmailAddresses.Normalize(address.Value);
 
         if (own is not null && !email.DeliveredTo.Contains(own, StringComparer.Ordinal))
         {

@@ -15,6 +15,7 @@ using OrchardCore.Environment.Shell.Scope;
 using YesSql;
 using YesSql.Services;
 using YesSql.Sql;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Migrations;
 
@@ -345,7 +346,7 @@ public sealed class OmnichannelContactsMigrations : OmnichannelIndexMigration
 
     /// <summary>
     /// Adds the canonical (lower-case) primary email column. It is not filled here: SQL cannot strip a display name or a
-    /// <c>mailto:</c> prefix the way <see cref="OmnichannelEmailAddress.Normalize"/> does, and one update of every row
+    /// <c>mailto:</c> prefix the way <see cref="EmailAddresses.Normalize"/> does, and one update of every row
     /// would hold up the tenant's activation on a large list. <see cref="UpdateFrom15Async"/> asks
     /// <see cref="ContactEmailAddressIndexStep"/> to save each contact with an email again, a batch at a time, which
     /// writes the column from the contact's own address.

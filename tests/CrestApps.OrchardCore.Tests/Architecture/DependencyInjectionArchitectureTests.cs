@@ -186,7 +186,6 @@ public sealed class DependencyInjectionArchitectureTests
         ["src/Modules/CrestApps.OrchardCore.Assets/Recipes/AssetsRecipes.cs: AssetsRecipeStep"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Bookings/Handlers/BookingOrderEventHandler.cs: BookingOrderEventHandler"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Bookings/Services/BookingBalanceTenderProvider.cs: BookingBalanceTenderProvider"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Bookings/Services/BookingStores.cs: BookingStore"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Checkout/Services/CurrencySetupStep.cs: CurrencySetupStep"] = 1,
         ["src/Modules/CrestApps.OrchardCore.ContentFields/Indexes/AddressFieldIndexProvider.cs: AddressFieldIndexProvider"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Customers/Handlers/CustomerCheckoutTaxProfileHandler.cs: CustomerCheckoutTaxProfileHandler"] = 1,
@@ -477,6 +476,27 @@ public sealed class DependencyInjectionArchitectureTests
         ["src/Modules/CrestApps.OrchardCore.Surveys/Workflows/SendSurveyInvitationTask.cs: SendSurveyInvitationTask"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Workflows/SurveysWorkflowObserver.cs: SurveysWorkflowObserver"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Workflows/VoidSurveyResponseTask.cs: VoidSurveyResponseTask"] = 1,
+        // Existing debt from main's #1334 (AI agents), #1369 (mailing lists), #1499 (required certifications) and
+        // #1503-#1525 (Bookings, whose store moved to Bookings.Core), baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Bookings.Core/Services/BookingStores.cs: BookingStore"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Learning.Programs.Core/Services/ProgramsObservers.cs: RequiredLearningCertificateHeldObserver"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Learning.Programs.Core/Targets/RequiredLearningTargets.cs: CertificationHeldRequiredLearningTarget"] = 1,
+        ["src/Core/CrestApps.OrchardCore.MailingLists.Core/Services/MailingListConsentSource.cs: MailingListConsentSource"] = 1,
+        ["src/Core/CrestApps.OrchardCore.MailingLists.Core/Services/MailingListEmailPreferenceSource.cs: MailingListEmailPreferenceSource"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Skills.Core/Handlers/RequiredCertificationCatalogHandler.cs: RequiredCertificationCatalogHandler"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Skills.Core/Services/DefaultCertificationComplianceService.cs: DefaultCertificationComplianceService"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Skills.Core/Services/SkillsDailyCheck.cs: SkillsDailyCheck"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Editors/FormValuesModelUpdater.cs: FormValuesModelUpdater"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Profiles/AIRunningAssistantGuard.cs: AIRunningAssistantGuard"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/RecordTools/DeleteRecordTool.cs: DeleteVisitor"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/RecordTools/GetRecordTool.cs: GetVisitor"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/RecordTools/ListRecordsTool.cs: ListVisitor"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/RecordTools/SaveRecordTool.cs: SaveVisitor"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.AI/Migrations/AIAgentUpgradeMigrations.cs: AIAgentUpgradeMigrations"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Bookings/Drivers/BookingPartDisplayDriver.cs: BookingPartDisplayDriver"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Bookings/Handlers/BookingHoldPaymentGate.cs: BookingHoldPaymentGate"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.ServiceLevels/AI/ServiceLevelTimerDescriber.cs: ServiceLevelTimerDescriber"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Skills/Drivers/RequiredCertificationDisplayDriver.cs: RequiredCertificationDisplayDriver"] = 1,
     };
 
     /// <summary>

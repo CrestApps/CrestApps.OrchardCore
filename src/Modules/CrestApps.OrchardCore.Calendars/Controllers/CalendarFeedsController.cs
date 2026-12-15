@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Calendars.Core.ICalendar;
 using CrestApps.OrchardCore.Calendars.Core.Services;
@@ -132,14 +131,7 @@ public sealed class CalendarFeedsController : Controller
         }
 
         // Only the secret's hash and the secret protected with the tenant's keys are stored.
-        if (remove)
-        {
-            CalendarFeedTokens.Remove(calendar);
-        }
-        else
-        {
-            CalendarFeedTokens.Issue(calendar, _dataProtectionProvider);
-        }
+        CalendarFeedAddress.Reset(calendar, remove, _dataProtectionProvider);
 
         await _calendarService.UpdateAsync(calendar, new CalendarChangeOptions { Actor = CalendarUser.GetId(User) });
         await _notifier.SuccessAsync(remove ? H["The subscription address has been removed."] : H["A new subscription address has been made. The old one no longer works."]);

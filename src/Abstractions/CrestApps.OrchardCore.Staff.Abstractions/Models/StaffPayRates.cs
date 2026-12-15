@@ -37,7 +37,8 @@ public enum StaffPayBasis
     Salary,
 
     /// <summary>
-    /// By the piece or unit of work; the rates are per unit.
+    /// By the piece or unit of work. No longer offered: nothing records units, so payroll paid it exactly like
+    /// <see cref="Hourly"/> (hours times the rate), and the Pay card shows and saves it as hourly.
     /// </summary>
     PerUnit,
 }
@@ -71,7 +72,8 @@ public sealed class StaffPayRates
     public StaffPayBasis PayBasis { get; set; }
 
     /// <summary>
-    /// Gets or sets the three-letter currency code of the amounts, or <see langword="null"/> for the site's currency.
+    /// Gets or sets the three-letter currency code of the amounts, or <see langword="null"/>. Not edited any more and
+    /// not read by payroll, which pays in the employer's currency; kept so older records and recipes still load.
     /// </summary>
     public string Currency { get; set; }
 

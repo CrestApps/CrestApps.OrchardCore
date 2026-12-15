@@ -10,6 +10,10 @@ user_manual:
 
 This page describes the services and records behind testing and monitoring AI conversations. How to use them in the admin is in the User Manual under [Test and monitor AI conversations](../user-manual/ai/conversation-quality.md).
 
+<YouTube video="ai-conversation-testing" title="Video overview of testing AI conversations: profile versions, test cases, test runs and live traffic comparison" />
+
+<YouTube video="ai-conversation-scoring" title="Video overview of scoring conversations: QA cohorts, the QA dashboard, alert rules, scoring in a workflow and analyzing again" />
+
 ## Profile versions
 
 `AIProfileVersionHandler`, an `ICatalogEntryHandler<AIProfile>` in the AI module, numbers each save of a profile:

@@ -11,7 +11,7 @@ The AI features let you build assistants that answer questions, chat with your w
 
 This section explains each feature in plain words. For installation, configuration files and the technical details, see the [Technical Manual AI overview](../../ai/index.md).
 
-<YouTube video="ai-walkthroughs" title="Screencast touring the AI provider connections, deployments, and profiles admin screens" start={7} end={23} />
+<YouTube video="ai-overview" title="Video overview of the AI features: where connections, deployments, profiles, chat and knowledge are in the admin" />
 
 ## What each feature does
 
@@ -27,6 +27,7 @@ This section explains each feature in plain words. For installation, configurati
 | **Tools and agents** | Let the AI look things up or take action: call your own web services, search documentation sites, or work with other AI agents and services. | Look up an order's status; search your product documentation. |
 | **Memory** | The AI remembers stable preferences of a signed-in user across conversations. | "Always answer in short bullet points." |
 | **Analytics** | Reports on how chats go, how many tokens they use, and what they cost. | See how many questions the assistant resolves, and which days are busiest. |
+| **API keys** | Let a back-office system or a web page use the site's AI without a person signing in, and switch each key off when you need to. | A CRM that starts AI calls; a website chat that only chats with one profile. |
 | **Workflows** | Use AI inside automated workflows, and start a workflow when a chat ends or collects information. | Summarize a form submission; send the details a visitor gave to your sales team. |
 
 ## AI permissions at a glance

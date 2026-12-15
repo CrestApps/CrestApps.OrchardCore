@@ -30,7 +30,7 @@ public sealed class AITemplateAdminMenu : AdminNavigationProvider
                 .Add(S["Templates"], S["Templates"].PrefixPosition(), templates => templates
                     .AddClass("ai-templates")
                     .Id("aiTemplates")
-                    .Action("Index", "AITemplates", AIConstants.Feature.Area)
+                    .Action("Index", "AITemplates", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIProfileTemplates)
                     .LocalNav()
                 )
@@ -39,7 +39,7 @@ public sealed class AITemplateAdminMenu : AdminNavigationProvider
                     .Id("aiSpeakingStyles")
                     .Action("Index", "AITemplates", new RouteValueDictionary
                     {
-                        { "area", AIConstants.Feature.Area },
+                        { "area", AIFeatureIds.Area },
                         { "category", AISpeakingStyles.Category },
                     })
                     .Permission(AIPermissions.ManageAIProfileTemplates)
@@ -50,7 +50,7 @@ public sealed class AITemplateAdminMenu : AdminNavigationProvider
                     .Id("aiGuardrailTopics")
                     .Action("Index", "AITemplates", new RouteValueDictionary
                     {
-                        { "area", AIConstants.Feature.Area },
+                        { "area", AIFeatureIds.Area },
                         { "category", AIGuardrailTopics.Category },
                     })
                     .Permission(AIPermissions.ManageAIProfileTemplates)

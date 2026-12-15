@@ -17,6 +17,8 @@ public sealed class RemoveContentPartDefinitionsTool : AIFunction
 {
     public const string TheName = "removeContentPartDefinition";
 
+    private const string DeleteContentDefinitionStepName = "DeleteContentDefinition";
+
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
     {
@@ -50,7 +52,8 @@ public sealed class RemoveContentPartDefinitionsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        if (!await AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name))
+        // The permission the Content Types page checks before a type or part is removed.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.EditContentTypes))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
@@ -63,7 +66,6 @@ public sealed class RemoveContentPartDefinitionsTool : AIFunction
         }
 
         var contentDefinitionManager = arguments.Services.GetRequiredService<IContentDefinitionManager>();
-        var recipeExecutionService = arguments.Services.GetRequiredService<RecipeExecutionService>();
 
         if (!arguments.TryGetFirstString("name", out var name))
         {
@@ -87,21 +89,15 @@ public sealed class RemoveContentPartDefinitionsTool : AIFunction
                 """;
         }
 
-        var data = JsonNode.Parse(
-            $$"""
-            {
-              "steps": [
-                {
-                  "name": "DeleteContentDefinition",
-                  "ContentParts": [
-                    "{{name}}"
-                  ]
-                }
-              ]
-            }
-            """);
+        // The step runs in this scope. Importing it as a recipe ran it in a scope and connection of its own, which waits
+        // for the write lock the chat request holds (on SQLite, "database is locked").
+        var errors = await RecipeStepRunner.RunAsync(arguments.Services, DeleteContentDefinitionStepName, new JsonObject
+        {
+            ["name"] = DeleteContentDefinitionStepName,
+            ["ContentParts"] = new JsonArray(partDefinition.Name),
+        });
 
-        if (await recipeExecutionService.ExecuteRecipeAsync(data))
+        if (errors.Count == 0)
         {
             if (logger.IsEnabled(LogLevel.Debug))
             {
@@ -113,6 +109,6 @@ public sealed class RemoveContentPartDefinitionsTool : AIFunction
 
         logger.LogWarning("AI tool '{ToolName}' failed to remove content part definition '{ContentPart}'.", TheName, name);
 
-        return "Unable to remove the content part definition.";
+        return $"Unable to remove the content part definition: {string.Join(" ", errors)}";
     }
 }

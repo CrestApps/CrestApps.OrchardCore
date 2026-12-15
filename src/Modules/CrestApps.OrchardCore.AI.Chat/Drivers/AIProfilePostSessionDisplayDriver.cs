@@ -170,7 +170,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
         }
 
         // Collect selected tool names from the posted model.
-        var selectedToolKeys = model.PostSessionTools?.Values?.SelectMany(x => x)?.Where(x => x.IsSelected).Select(x => x.ItemId) ?? [];
+        var selectedToolKeys = model.GetSelectedPostSessionToolNames();
 
         // Filtered on save as on render; tools already on the profile that the user can't see are kept.
         var toolNames = await AIToolSelectionFilter.FilterAsync(

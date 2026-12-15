@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.PersonalData;
 using YesSql;
 using YesSql.Services;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 
@@ -206,14 +207,14 @@ internal sealed class CrmActivityPersonalDataContributor : IPersonalDataContribu
     /// </summary>
     /// <remarks>
     /// An email activity's destination is stored in the canonical lower-case form (see
-    /// <see cref="OmnichannelEmailAddress"/>), and PostgreSQL and SQLite compare text by case, so an email given as
+    /// <see cref="CrestApps.OrchardCore.Emails.EmailAddresses"/>), and PostgreSQL and SQLite compare text by case, so an email given as
     /// <c>Ann@Example.com</c> must also be looked for as <c>ann@example.com</c>. The values are kept apart by exact
     /// spelling, so the canonical form is not dropped as a duplicate of the one given.
     /// </remarks>
     /// <param name="emails">The person's emails.</param>
     /// <param name="phoneNumbers">The person's phone numbers in E.164 form.</param>
     internal static string[] GetDestinations(IEnumerable<string> emails, IEnumerable<string> phoneNumbers)
-        => OmnichannelEmailAddress.WithCanonicalForms(emails)
+        => EmailAddresses.WithCanonicalForms(emails)
             .Concat(phoneNumbers ?? [])
             .Where(value => !string.IsNullOrEmpty(value))
             .Distinct(StringComparer.Ordinal)

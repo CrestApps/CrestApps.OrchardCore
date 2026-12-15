@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Security;
+using CrestApps.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Chat.ViewModels;
 
@@ -32,10 +33,6 @@ public class AIVisitorIdentityOptionsViewModel
     /// <summary>
     /// Gets or sets the remote-address mode.
     /// </summary>
-    public AIVisitorRemoteAddressMode RemoteAddressMode { get; set; }
+    public RemoteAddressStorageMode RemoteAddressMode { get; set; }
 
-    /// <summary>
-    /// Gets or sets the remote-address hash salt.
-    /// </summary>
-    public string RemoteAddressHashSalt { get; set; }
 }

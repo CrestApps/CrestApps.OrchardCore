@@ -42,16 +42,16 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/ScheduleAutoScheduler.cs: ScheduleAutoScheduler"] = 16,
         ["src/Modules/CrestApps.OrchardCore.AI.Documents/Drivers/AIProfileDocumentsDisplayDriver.cs: AIProfileDocumentsDisplayDriver"] = 14,
         ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/EmbeddedCheckoutService.cs: EmbeddedCheckoutService"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Bookings/Controllers/BookingsAdminController.cs: BookingsAdminController"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Bookings/Services/BookingService.cs: BookingService"] = 14,
-        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Controllers/CallRecordingsController.cs: CallRecordingsController"] = 18,
+        ["src/Modules/CrestApps.OrchardCore.Bookings/Controllers/BookingsAdminController.cs: BookingsAdminController"] = 14, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Bookings/Services/BookingService.cs: BookingService"] = 15, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Controllers/CallRecordingsController.cs: CallRecordingsController"] = 16,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/AgentAvailabilityReportProvider.cs: AgentAvailabilityReportProvider"] = 19,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/DialerDecisionLogReportProvider.cs: DialerDecisionLogReportProvider"] = 13,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/InboundVoiceCallProcessor.cs: InboundVoiceCallProcessor"] = 27,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/QueuedVoiceWorkOfferService.cs: QueuedVoiceWorkOfferService"] = 13,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/VoiceAgentHandoffService.cs: VoiceAgentHandoffService"] = 15,
         ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Controllers/AdminController.cs: AdminController"] = 26,
-        ["src/Modules/CrestApps.OrchardCore.Customers/Controllers/CustomersAdminController.cs: CustomersAdminController"] = 15, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Customers/Controllers/CustomersAdminController.cs: CustomersAdminController"] = 16, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.DataConnectors/Controllers/ConnectedDataSetsController.cs: ConnectedDataSetsController"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Dispatch/Controllers/VisitsController.cs: VisitsController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Inventory/Controllers/InventoryAdminController.cs: InventoryAdminController"] = 14,
@@ -60,7 +60,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityBatchDisplayDriver.cs: OmnichannelActivityBatchDisplayDriver"] = 17, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityDisplayDriver.cs: OmnichannelActivityDisplayDriver"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/DefaultContactActivityBatchLoader.cs: DefaultContactActivityBatchLoader"] = 16,
-        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Controllers/AdminController.cs: AdminController"] = 17,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Controllers/AdminController.cs: AdminController"] = 18, // raised for main's #1410-#1555 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Services/MessagingWorkspaceBuilder.cs: MessagingWorkspaceBuilder"] = 22, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.cs: SmsOmnichannelEventHandler"] = 28,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Services/SmsEntryPointAIConversationStarter.cs: SmsEntryPointAIConversationStarter"] = 15,
@@ -133,7 +133,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.PointOfSale/Controllers/RegistersAdminController.cs: RegistersAdminController"] = 13,
         ["src/Modules/CrestApps.OrchardCore.Subscriptions/Controllers/InstallmentPlansController.cs: InstallmentPlansController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Controllers/ChildTenantsController.cs: ChildTenantsController"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.WorkOrders/Controllers/WorkOrderSettingsController.cs: WorkOrderSettingsController"] = 15,
+        ["src/Modules/CrestApps.OrchardCore.WorkOrders/Controllers/WorkOrderSettingsController.cs: WorkOrderSettingsController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Workforce/Controllers/OpenShiftsController.cs: OpenShiftsController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Workforce/Controllers/ShiftTradesController.cs: ShiftTradesController"] = 14,
 
@@ -150,5 +150,15 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyInvitationsController.cs: SurveyInvitationsController"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyResponsesController.cs: SurveyResponsesController"] = 17,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyRunnerController.cs: SurveyRunnerController"] = 14,
+        // Existing debt from main's #1410-#1555 (mailing lists, calendar hierarchy, messaging routing, certificates),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Calendars.Core/Services/DefaultCalendarEventManager.cs: DefaultCalendarEventManager"] = 13,
+        ["src/Core/CrestApps.OrchardCore.MailingLists.Core/Services/DefaultMailingListMemberService.cs: DefaultMailingListMemberService"] = 13,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Core/Services/RoutingRules/MessagingRoutingRuleEvaluator.cs: MessagingRoutingRuleEvaluator"] = 13,
+        ["src/Modules/CrestApps.OrchardCore.MailingLists/Controllers/MailingListMembersController.cs: MailingListMembersController"] = 14,
+        ["src/Modules/CrestApps.OrchardCore.Marketing/Controllers/CampaignsAdminController.cs: CampaignsAdminController"] = 13,
+        ["src/Modules/CrestApps.OrchardCore.Marketing/Services/CampaignService.cs: CampaignService"] = 16,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Controllers/BroadcastsController.cs: BroadcastsController"] = 13,
+        ["src/Modules/CrestApps.OrchardCore.Skills/Controllers/CertificationRecordsController.cs: CertificationRecordsController"] = 13,
     };
 }

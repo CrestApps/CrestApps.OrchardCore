@@ -43,6 +43,15 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 )
             .SetVersion("1.0.0");
 
+        // The signature pad of the SignaturePad shape: the signer draws with a finger, a pen or the mouse.
+        _manifest
+            .DefineScript("signature-pad")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/signature-pad.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/signature-pad.js"
+                )
+            .SetVersion("1.0.0");
+
         _manifest
             .DefineScript("file-drop")
             .SetUrl(
@@ -56,6 +65,24 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetUrl(
                 "~/CrestApps.OrchardCore.Resources/styles/file-drop.min.css",
                 "~/CrestApps.OrchardCore.Resources/styles/file-drop.css"
+                )
+            .SetVersion("1.0.0");
+
+        // The editor of an HTML e-mail body with its live preview (EmailHtmlEditor shape). It sets up Orchard Core's Monaco
+        // editor itself, and its Liquid completion when the Liquid feature is on, so it depends on neither here.
+        _manifest
+            .DefineScript("email-html-editor")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/email-html-editor.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/email-html-editor.js"
+                )
+            .SetVersion("1.0.0");
+
+        _manifest
+            .DefineStyle("email-html-editor")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/styles/email-html-editor.min.css",
+                "~/CrestApps.OrchardCore.Resources/styles/email-html-editor.css"
                 )
             .SetVersion("1.0.0");
 

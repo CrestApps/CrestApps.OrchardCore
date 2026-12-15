@@ -182,6 +182,7 @@ public sealed class PayrollStartup : StartupBase
         services.AddScoped<PayRunApprovalPolicySeeder>();
         services.AddScoped<PayProfileEditTracker>();
         services.AddDisplayDriver<EmployeePayProfile, PayProfileDisplayDriver>();
+        services.AddDisplayDriver<EmployeePayProfile, PayProfilePayDisplayDriver>();
         services.AddDisplayDriver<EmployeePayItem, PayItemDisplayDriver>();
         services.AddDisplayDriver<StaffMember, StaffPayrollDisplayDriver>();
         services.AddDisplayDriver<PayCode, PayrollPayCodeDisplayDriver>();

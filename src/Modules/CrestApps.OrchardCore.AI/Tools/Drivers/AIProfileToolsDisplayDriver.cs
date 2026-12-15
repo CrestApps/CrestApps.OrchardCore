@@ -101,7 +101,7 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.Tools?.Values?.SelectMany(x => x).Where(x => x.IsSelected).Select(x => x.ItemId) ?? [];
+        var selectedToolKeys = model.GetSelectedToolNames();
 
         // The editor shows only the tools the user may use, but a request can post any key: the same rule applies on
         // save, and tools already on the profile that the user can't see are kept.

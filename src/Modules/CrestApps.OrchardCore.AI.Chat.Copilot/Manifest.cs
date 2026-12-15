@@ -16,6 +16,6 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence - Orchestrators",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]

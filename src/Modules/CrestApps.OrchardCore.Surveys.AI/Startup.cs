@@ -16,21 +16,10 @@ using OrchardCore.ResourceManagement;
 namespace CrestApps.OrchardCore.Surveys.AI;
 
 /// <summary>
-/// Registers the Surveys AI services, tools, admin actions and scripts.
+/// Registers the Surveys AI services, admin actions and scripts.
 /// </summary>
 public sealed class Startup : StartupBase
 {
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Startup"/> class.
-    /// </summary>
-    /// <param name="stringLocalizer">The localizer.</param>
-    public Startup(IStringLocalizer<Startup> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
@@ -44,7 +33,29 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Survey, SurveyAIActionsDisplayDriver>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, SurveysAIResourceManagementOptionsConfiguration>();
         services.AddShapeTableProvider<SurveyGradingToolsShapeTableProvider>();
+    }
+}
 
+/// <summary>
+/// Registers the Surveys AI tools while the Orchard Core AI Agent feature is on.
+/// </summary>
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class AIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AIToolsStartup(IStringLocalizer<AIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
         services.AddCoreAITool<ListSurveysTool>(SurveysAIConstants.Tools.ListSurveys)
             .WithTitle(S["List surveys"])
             .WithDescription(S["Lists the surveys, polls and quizzes the user manages or may read the results of."])

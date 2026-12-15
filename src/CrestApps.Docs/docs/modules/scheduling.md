@@ -64,6 +64,10 @@ The video shows the rules on screen:
 
 ## Resource requirements
 
+The video shows the resource groups and the booking rules on the appointment type screen.
+
+<YouTube video="scheduling-booking-policies-and-resource-groups" title="Video of resource groups, shares of appointments and the booking rules for customers" />
+
 An appointment can need more than one kind of resource, such as one person from the staff and one room. `AppointmentType.ResourceRequirements` lists the groups, each with its own way of picking:
 
 ```json
@@ -191,7 +195,7 @@ The booking post is guarded against scripts that would book every open time:
 
 The video builds a workflow from the Scheduling events and tasks:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling workflow events and tasks" start={17} end={79} />
+<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling workflow events and tasks" start={48} end={122} />
 
 Activities are in the **Scheduling** category.
 
@@ -227,7 +231,7 @@ Appointments booked by a workflow have `Source = Workflow`.
 
 The video builds a deployment plan with the Calendars and Scheduling steps:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of copying scheduling to another site with a deployment plan" start={122} end={171} />
+<YouTube video="scheduling-workflows-and-ai" title="Video of copying scheduling to another site with a deployment plan" start={210} end={260} />
 
 The **Scheduling** deployment step exports the scheduling resources and appointment types, with **Include appointments** every appointment (with the customer's name, email and phone, but without its manage link), and with **Include the waitlist** the waitlist. Add the **Calendars** step too (with events when appointments are included), so the resources' calendars and the appointments' calendar events come along.
 
@@ -287,9 +291,15 @@ A time that was taken, or a booking the customer already has, returns `409 Confl
 
 ## AI tools
 
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent working with appointments" start={187} end={231} />
+
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Visitor Help Agent letting a visitor book" start={282} end={311} />
+
+The **Calendar Agent** works with appointments for staff; the **Visitor Help Agent** lets a visitor who is not signed in find a time and book, so give the **Anonymous** role **Access AI agent - Visitor Help Agent**.
+
 The video shows the Scheduling tools in an AI profile:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools" start={78} end={123} />
+<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools and an assistant booking in a chat" start={122} end={210} />
 
 With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants, so they work for anonymous visitors, but only with appointment types that are enabled and allow self-service, unless the caller has **Manage appointments**.
 
@@ -300,6 +310,10 @@ With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the
 | `bookAppointment` | Book appointment | Books an appointment for the customer at a `startUtc` that `findAppointmentSlots` returned. The result names the staff, rooms and equipment it is `with`. |
 | `changeAppointment` | Change appointment | Cancels or moves a customer's appointment. The caller proves it is theirs with the manage code, or the email or phone number on the appointment (a phone number only when the saved one has digits), unless it has **Manage appointments**. |
 
-Customers using the tools are held to the type's [booking policies](#booking-policies); a caller with **Manage appointments** isn't.
+Customers using the tools are held to the type's [booking policies](#booking-policies); a caller with **Manage appointments** isn't. In the chat, a caller with **Manage appointments** is recognized through the chat's signed-in user, not only through the web request.
+
+A second set of tools is for staff: `listAppointments`, `getAppointment`, `setAppointmentStatus`, `getAppointmentType`, `saveAppointmentType`, `deleteAppointmentType`, `listAppointmentWaitlist`, `addToAppointmentWaitlist` and `removeFromAppointmentWaitlist` (registered by `SchedulingAdminAIToolsStartup`). They work only for a signed-in person with the permission of the matching admin page, never for an anonymous visitor, and apply the same editor rules as the pages. `setAppointmentStatus` (confirm, completed, no-show) asks for approval and stays apart from `changeAppointment`: approval is set per tool, and a customer's cancel or move through `changeAppointment` does not ask.
+
+The same startup registers the scheduling resources as the `schedulingResource` kind of the [generic record tools](../ai/tools.md#generic-record-tools) (`listRecords`, `getRecord`, `saveRecord` and `deleteRecord`), with **Manage scheduling**. `saveRecord` replays the resource editor (`SchedulingResourceFields_Edit` and any section another module adds), so the editor's checks apply, and then does what the Scheduling Resources page does: a new resource starts with weekday hours from 09:00 to 17:00, and a resource without a calendar (or whose calendar no longer exists) gets its own `Appointments` calendar before it is stored. `WorkingHours` and `DateOverrides` take the editor's text form, one line per day (`Monday 09:00-12:00, 13:00-17:00`) or per date (`2026-12-24 closed`, `2026-12-31 08:00-12:00`). Deleting a resource keeps its calendar and appointments, as the page does. Appointment types keep their own tools, because their editor's resource groups are a list of objects the record tools cannot post.
 
 See [AI Tools](../ai/tools.md#scheduling-tools).

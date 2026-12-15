@@ -32,8 +32,102 @@ public sealed class BookingPaymentEventsTests
     private static readonly DateTime _now = new(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly List<Booking> _bookings = [];
+    private readonly List<BookingSlot> _slots = [];
     private readonly RecordingPaymentHandler _recorder = new();
     private BookingBalance _balance;
+    private ContentItem _tour;
+
+    [Fact]
+    public async Task ConfirmPaidAsync_ABookingPaidAfterItsHoldRanOut_AndItsDatesFull_IsConfirmedOverCapacity_AndReported()
+    {
+        // Arrange: the hold ran out and someone else took the last place.
+        UseTour(capacity: 1, sold: 1);
+        _bookings.Add(NewBooking("b1", BookingStatus.Expired, total: 300m));
+        var oversold = new List<string>();
+
+        // Act
+        await CreateService().ConfirmPaidAsync(NewOrder(), oversold.Add, TestContext.Current.CancellationToken);
+
+        // Assert: the buyer paid, so it's booked; its seat counts as taken, and staff are told.
+        Assert.Equal(BookingStatus.Confirmed, _bookings[0].Status);
+        Assert.Null(_bookings[0].HoldExpiresUtc);
+        Assert.Equal((0, 2), (_slots[0].Held, _slots[0].Sold));
+        Assert.Equal(["City tour (1 places), whose dates are full"], oversold);
+        Assert.Single(_recorder.Received);
+    }
+
+    [Fact]
+    public async Task ConfirmPaidAsync_ABookingPaidAfterItsHoldRanOut_WithRoomLeft_TakesItsDatesAgain()
+    {
+        UseTour(capacity: 4, sold: 1);
+        _bookings.Add(NewBooking("b1", BookingStatus.Expired, total: 300m));
+        var oversold = new List<string>();
+
+        await CreateService().ConfirmPaidAsync(NewOrder(), oversold.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(BookingStatus.Confirmed, _bookings[0].Status);
+        Assert.Equal((0, 2), (_slots[0].Held, _slots[0].Sold));
+        Assert.Empty(oversold);
+    }
+
+    [Fact]
+    public async Task RenewHoldsAsync_RefusesThePayment_WhenTheDatesOfABookingWhoseHoldRanOutAreFull()
+    {
+        // Arrange
+        UseTour(capacity: 1, sold: 1);
+        _bookings.Add(NewBooking("b1", BookingStatus.Expired, total: 300m));
+
+        // Act
+        var problem = await CreateService().RenewHoldsAsync(NewOrder(), TestContext.Current.CancellationToken);
+
+        // Assert: nothing is held, and the buyer isn't charged.
+        Assert.Equal("The time we held City tour for ran out, and those dates are full now. You weren't charged.", problem);
+        Assert.Equal(BookingStatus.Expired, _bookings[0].Status);
+        Assert.Equal((0, 1), (_slots[0].Held, _slots[0].Sold));
+    }
+
+    [Fact]
+    public async Task RenewHoldsAsync_GivesBackTheDatesItTookAgain_WhenAnotherBookingOfTheOrderIsRefused()
+    {
+        // Arrange: both holds ran out; the 9th still has room, the 10th is full now.
+        UseTour(capacity: 4, sold: 0);
+        _slots.Add(new BookingSlot { ItemId = "s2", ContentItemId = "tour", SlotKey = "2026-12-10", Capacity = 1, Sold = 1 });
+        _bookings.Add(NewBooking("b1", BookingStatus.Expired, total: 300m));
+        var full = NewBooking("b2", BookingStatus.Expired, total: 200m);
+        full.SlotKeys = ["2026-12-10"];
+        _bookings.Add(full);
+
+        // Act
+        var problem = await CreateService().RenewHoldsAsync(NewOrder(), TestContext.Current.CancellationToken);
+
+        // Assert: the payment is refused, and the order holds nothing.
+        Assert.NotNull(problem);
+        Assert.All(_bookings, booking => Assert.Equal(BookingStatus.Expired, booking.Status));
+        Assert.Equal((0, 0), (_slots[0].Held, _slots[0].Sold));
+        Assert.Equal((0, 1), (_slots[1].Held, _slots[1].Sold));
+    }
+
+    [Fact]
+    public async Task RenewHoldsAsync_TakesTheDatesAgain_WhenThereIsStillRoom_AndKeepsLiveHoldsForThePayment()
+    {
+        // Arrange: one booking's hold ran out, the other's time is up but its dates weren't given back yet.
+        UseTour(capacity: 4, sold: 0);
+        _slots[0].Held = 1;
+        _bookings.Add(NewBooking("b1", BookingStatus.Expired, total: 300m));
+        var live = NewBooking("b2", BookingStatus.Held, total: 200m);
+        live.HoldExpiresUtc = _now.AddMinutes(-1);
+        _bookings.Add(live);
+
+        // Act
+        var problem = await CreateService().RenewHoldsAsync(NewOrder(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(problem);
+        Assert.Equal(BookingStatus.Held, _bookings[0].Status);
+        Assert.Equal(_now.Add(BookingService.HoldTime), _bookings[0].HoldExpiresUtc);
+        Assert.Equal(_now.Add(BookingService.HoldTime), live.HoldExpiresUtc);
+        Assert.Equal(2, _slots[0].Held);
+    }
 
     [Fact]
     public async Task ConfirmPaidAsync_ReportsTheFullPaymentOnce_WhenTheOrderIsReportedPaidTwice()
@@ -318,6 +412,14 @@ public sealed class BookingPaymentEventsTests
         Assert.Null(exception);
     }
 
+    // A departure on 9 December with its places and what's sold of them.
+    private void UseTour(int capacity, int sold)
+    {
+        _tour = new ContentItem { ContentItemId = "tour", DisplayText = "City tour" };
+        _tour.Weld(new BookingPart { Kind = BookingKind.Departure, Capacity = capacity });
+        _slots.Add(new BookingSlot { ItemId = "s1", ContentItemId = "tour", SlotKey = "2026-12-09", Capacity = capacity, Sold = sold });
+    }
+
     private static Booking NewBooking(string id, BookingStatus status, decimal total, bool confirmed = false)
         => new()
         {
@@ -419,7 +521,14 @@ public sealed class BookingPaymentEventsTests
         var slots = new Mock<IBookingSlotStore>();
 
         slots.Setup(store => store.ListAsync(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
+            .ReturnsAsync((string contentItemId, IEnumerable<string> keys, CancellationToken _) => [.. _slots.Where(slot => slot.ContentItemId == contentItemId && keys.Contains(slot.SlotKey))]);
+        slots.Setup(store => store.UpdateAsync(It.IsAny<BookingSlot>(), It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.CompletedTask);
+
+        var contentManager = new Mock<IContentManager>();
+
+        contentManager.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
+            .ReturnsAsync((string id, VersionOptions _) => _tour?.ContentItemId == id ? _tour : null);
 
         var site = new Mock<ISite>();
         var siteService = new Mock<ISiteService>();
@@ -433,7 +542,7 @@ public sealed class BookingPaymentEventsTests
             bookings.Object,
             CreateBalanceStore().Object,
             capacity,
-            Mock.Of<IContentManager>(),
+            contentManager.Object,
             Mock.Of<IOrderStore>(),
             Mock.Of<IOrderService>(),
             emails,
@@ -443,7 +552,8 @@ public sealed class BookingPaymentEventsTests
             Mock.Of<IOrderRefunder>(),
             Mock.Of<ITransactionManager>(),
             Mock.Of<ITransactionCommandService>(),
-            [_recorder]);
+            [_recorder],
+            new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
     }
 
     private BookingBalanceCharger CreateCharger()

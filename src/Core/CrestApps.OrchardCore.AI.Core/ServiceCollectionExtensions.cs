@@ -57,6 +57,7 @@ public static class ServiceCollectionExtensions
         services
             .AddScoped<IAuthorizationHandler, AIProfileAuthorizationHandler>()
             .AddScoped<IAuthorizationHandler, AIToolAuthorizationHandler>()
+            .AddScoped<IAuthorizationHandler, AIAgentAuthorizationHandler>()
             .AddTransient<IConfigureOptions<StoreCollectionOptions>, StoreCollectionOptionsConfiguration>();
 
         return services;

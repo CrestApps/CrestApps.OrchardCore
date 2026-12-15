@@ -47,7 +47,7 @@ public sealed class AIVoiceLibraryAdminMenu : AdminNavigationProvider
             .Add(S["Artificial Intelligence"], ai => ai
                 .Add(S["Voice Library"], S["Voice Library"].PrefixPosition(), voices => voices
                     .Id("aiVoiceLibrary")
-                    .Action("Index", "AIVoiceLibrary", AIConstants.Feature.Area)
+                    .Action("Index", "AIVoiceLibrary", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIDeployments)
                     .LocalNav()
                 )

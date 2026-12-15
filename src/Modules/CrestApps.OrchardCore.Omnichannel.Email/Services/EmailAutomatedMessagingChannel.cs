@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using OrchardCore.ContentManagement;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Email.Services;
 
@@ -77,7 +78,7 @@ internal sealed class EmailAutomatedMessagingChannel : IAutomatedMessagingChanne
 
     /// <inheritdoc/>
     public string NormalizeAddress(string address)
-        => OmnichannelEmailAddress.Normalize(address);
+        => EmailAddresses.Normalize(address);
 
     /// <inheritdoc/>
     public bool IsAutomaticMessage(OmnichannelMessage message)
@@ -100,7 +101,7 @@ internal sealed class EmailAutomatedMessagingChannel : IAutomatedMessagingChanne
     {
         // Through the service the unsubscribe link uses, which records the opt-out on the address and on every record
         // holding it (saving each), so a reply asking to stop counts as surely as the link does.
-        if (OmnichannelEmailAddress.IsValid(address))
+        if (EmailAddresses.IsUsable(address))
         {
             await _optOutService.OptOutAsync(address, cancellationToken);
         }

@@ -83,7 +83,7 @@ public sealed class MigrationSkipNoticeFilter : IAsyncResultFilter
 
     private HtmlContentBuilder DismissButton(HttpContext httpContext)
     {
-        var action = _linkGenerator.GetPathByAction(httpContext, "Dismiss", "MigrationNotices", new { area = AIConstants.Feature.Area });
+        var action = _linkGenerator.GetPathByAction(httpContext, "Dismiss", "MigrationNotices", new { area = AIFeatureIds.Area });
         var token = _antiforgery.GetAndStoreTokens(httpContext).RequestToken;
         var returnUrl = httpContext.Request.PathBase + httpContext.Request.Path + httpContext.Request.QueryString;
 
