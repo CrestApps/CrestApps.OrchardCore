@@ -196,6 +196,16 @@ internal sealed class TimeApprovalService : ITimeApprovalService
                 return new TimeApprovalResult { Approval = approval, Code = TimeApprovalErrors.RequestRefused, Errors = [.. requested.Errors] };
             }
 
+            // Approvals committed the request, which lets go of the approval read before: a period submitted again (after a
+            // recall or a rejection) is read again, or saving it would store a second copy. The totals counted above stay.
+            if (await _approvals.FindByIdAsync(approval.ItemId, cancellationToken) is { } stored && !ReferenceEquals(stored, approval))
+            {
+                stored.UserName = approval.UserName;
+                stored.TotalMinutes = approval.TotalMinutes;
+                stored.BillableMinutes = approval.BillableMinutes;
+                approval = stored;
+            }
+
             approval.Status = TimeApprovalStatus.Submitted;
             approval.ApprovalRequestId = requested.Request.ItemId;
             approval.SubmittedUtc = _clock.UtcNow;

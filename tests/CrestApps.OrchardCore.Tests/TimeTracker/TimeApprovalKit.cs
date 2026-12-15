@@ -70,7 +70,7 @@ internal sealed class TimeApprovalKit : IAsyncDisposable
 
     public TimeStage Internal { get; private set; }
 
-    public static async Task<TimeApprovalKit> CreateAsync(string timeZoneId = "America/New_York")
+    public static async Task<TimeApprovalKit> CreateAsync(string timeZoneId = "America/New_York", Action<IServiceCollection> configure = null)
     {
         var kit = new TimeApprovalKit();
         var clock = new Mock<IClock>();
@@ -120,6 +120,7 @@ internal sealed class TimeApprovalKit : IAsyncDisposable
                 services.TryAddScoped<IBillableItemStore, BillableItemStore>();
                 services.TryAddScoped<IBillableItemManager, BillableItemManager>();
                 services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BillableItem>, BillableItemHandler>());
+                configure?.Invoke(services);
             },
             async schemaBuilder =>
             {
