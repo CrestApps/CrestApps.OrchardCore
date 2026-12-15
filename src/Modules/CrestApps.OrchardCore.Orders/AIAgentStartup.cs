@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core;
+using CrestApps.OrchardCore.Products.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -59,7 +60,7 @@ public sealed class AIAgentStartup : StartupBase
                 GetOrderTool.TheName,
                 DiagnoseOrderTool.TheName,
                 SaveDraftOrderTool.TheName,
-                "listProducts",
+                ProductConstants.ListProductsToolName,
                 CancelOrderTool.TheName,
                 ResendOrderConfirmationTool.TheName,
                 SendOrderInvoiceTool.TheName,
