@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Settings;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Inventory;
@@ -101,6 +102,7 @@ public sealed class PurchaseOrderSupplierTests
             locations.Object,
             receiver: null,
             currencies.Object,
+            Mock.Of<ISiteService>(),
             new InMemoryNumberSequence(),
             clock.Object,
             TestSecurity.Granting(InventoryPermissions.ManageInventory),

@@ -30,6 +30,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
     private readonly IEnumerable<ITimeEntryChargeResolver> _chargeResolvers;
     private readonly IEnumerable<ITimeEntryDefaultsProvider> _defaultsProviders;
     private readonly IEnumerable<ITimeEntryLock> _locks;
+    private readonly IEnumerable<ITimeEntryValidator> _validators;
     private readonly IEnumerable<IExternalTimeClock> _externalClocks;
     private readonly IEnumerable<global::OrchardCore.Modules.ILocalClock> _localClocks;
     private readonly IClock _clock;
@@ -50,6 +51,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         IEnumerable<ITimeEntryChargeResolver> chargeResolvers,
         IEnumerable<ITimeEntryDefaultsProvider> defaultsProviders,
         IEnumerable<ITimeEntryLock> locks,
+        IEnumerable<ITimeEntryValidator> validators,
         IEnumerable<IExternalTimeClock> externalClocks,
         IEnumerable<global::OrchardCore.Modules.ILocalClock> localClocks,
         IClock clock,
@@ -65,6 +67,7 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         _chargeResolvers = chargeResolvers;
         _defaultsProviders = defaultsProviders.OrderBy(provider => provider.Order).ToArray();
         _locks = locks;
+        _validators = validators;
         _externalClocks = externalClocks;
         _localClocks = localClocks;
         _clock = clock;
@@ -115,6 +118,21 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         if (await FindLockAsync(userId, now, now.AddMinutes(1), cancellationToken) is { } locked)
         {
             return TimeTrackerResult.Fail(locked);
+        }
+
+        // Checked before the open entry ends, so a refused switch changes nothing.
+        var probe = new TimeEntry
+        {
+            UserId = userId,
+            StageId = stage.ItemId,
+            StartUtc = open?.EndUtc ?? now,
+            Source = source ?? TimeTrackerConstants.Sources.Self,
+            SourceRef = sourceRef,
+        };
+
+        if (await FindInvalidAsync(probe, cancellationToken) is { } invalid)
+        {
+            return TimeTrackerResult.Fail(invalid);
         }
 
         if (open is not null)
@@ -287,6 +305,11 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         if (await FindStageAsync(entry.StageId, cancellationToken) is null)
         {
             errors.Add(S["Choose a stage that is in use."]);
+        }
+
+        if (await FindInvalidAsync(entry, cancellationToken) is { } invalid)
+        {
+            errors.Add(invalid);
         }
 
         if (entry.EndUtc <= entry.StartUtc)
@@ -986,6 +1009,20 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
     }
 
     // Why a person's time in a span may not change, from the first lock that says.
+    // The first reason a validator gives not to keep an entry.
+    private async Task<string> FindInvalidAsync(TimeEntry entry, CancellationToken cancellationToken)
+    {
+        foreach (var validator in _validators)
+        {
+            if (await validator.ValidateAsync(entry, cancellationToken) is { Length: > 0 } reason)
+            {
+                return reason;
+            }
+        }
+
+        return null;
+    }
+
     private async Task<string> FindLockAsync(string userId, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken)
     {
         foreach (var timeLock in _locks)
@@ -1077,6 +1114,11 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
         if (entry.StartUtc > _clock.UtcNow.AddMinutes(1))
         {
             errors.Add(S["Time can't be recorded in the future."]);
+        }
+
+        if (await FindInvalidAsync(entry, cancellationToken) is { } invalid)
+        {
+            errors.Add(invalid);
         }
 
         if (errors.Count > 0)

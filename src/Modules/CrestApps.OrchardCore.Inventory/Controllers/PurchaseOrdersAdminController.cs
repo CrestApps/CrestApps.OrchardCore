@@ -24,6 +24,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
+using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Inventory.Controllers;
@@ -39,6 +40,7 @@ public sealed class PurchaseOrdersAdminController : Controller
     private readonly IInventoryLocationService _locations;
     private readonly PurchaseOrderReceiver _receiver;
     private readonly IProductCurrencyProvider _currencyProvider;
+    private readonly ISiteService _siteService;
     private readonly INumberSequence _numberSequence;
     private readonly IClock _clock;
     private readonly IAuthorizationService _authorizationService;
@@ -60,6 +62,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         IInventoryLocationService locations,
         PurchaseOrderReceiver receiver,
         IProductCurrencyProvider currencyProvider,
+        ISiteService siteService,
         INumberSequence numberSequence,
         IClock clock,
         IAuthorizationService authorizationService,
@@ -79,6 +82,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         _locations = locations;
         _receiver = receiver;
         _currencyProvider = currencyProvider;
+        _siteService = siteService;
         _numberSequence = numberSequence;
         _clock = clock;
         _authorizationService = authorizationService;
@@ -587,7 +591,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         model.Order = order;
         model.PurchaseOrderId ??= order?.ItemId;
         model.LocationId ??= locations[0].LocationId;
-        model.Currency ??= currencies.Count > 0 ? currencies[0].CurrencyCode : null;
+        model.Currency ??= await PurchaseCurrencyDefaults.GetAsync(_siteService, currencies);
         model.Locations = locations.Select(location => new SelectListItem(location.Name, location.LocationId, location.LocationId == model.LocationId)).ToArray();
         model.LocationName = locations.FirstOrDefault(location => location.LocationId == (order?.LocationId ?? model.LocationId))?.Name ?? order?.LocationId;
         model.Currencies = currencies.Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, currency.CurrencyCode == model.Currency)).ToArray();

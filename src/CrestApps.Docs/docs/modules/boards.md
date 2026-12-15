@@ -69,7 +69,7 @@ Each user may pin boards to their own admin menu. `IBoardPins` keeps them on the
 
 ## Boards kept somewhere else before
 
-A module whose boards were its own records moves them to `Board` records with a resumable step, and registers an `IBoardFallbackProvider` that shows the boards not moved yet; a stored board wins by id. A board shown by a fallback becomes a stored board when it is first saved, and can't be deleted before it is moved.
+A module whose boards were its own records moves them to `Board` records with a resumable step, and registers an `IBoardFallbackProvider` that shows the boards not moved yet; a stored board wins by id. A board shown by a fallback becomes a stored board when it is first saved, and can't be deleted before it is moved. When a stored board is deleted, `IBoardObserver.BoardDeletedAsync` tells the module, which forgets its earlier record, so neither its step nor its fallback brings the board back.
 
 ## Permissions
 

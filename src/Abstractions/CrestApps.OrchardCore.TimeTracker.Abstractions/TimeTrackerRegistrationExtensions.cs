@@ -41,4 +41,20 @@ public static class TimeTrackerRegistrationExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers a check of each time entry the time tracker keeps.
+    /// </summary>
+    /// <typeparam name="TValidator">The validator.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTimeEntryValidator<TValidator>(this IServiceCollection services)
+        where TValidator : class, ITimeEntryValidator
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryValidator, TValidator>());
+
+        return services;
+    }
 }

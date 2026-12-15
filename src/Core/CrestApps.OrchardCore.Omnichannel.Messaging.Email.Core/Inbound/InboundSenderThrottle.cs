@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 
 /// <summary>
 /// The default <see cref="IInboundSenderThrottle"/>: a sliding window per address and sender, kept as a small record and
-/// changed under a lock of its own, so two nodes receiving the same sender's mail at once count both emails.
+/// changed and committed under a lock of its own, so two nodes receiving the same sender's mail at once count both
+/// emails.
 /// </summary>
 public sealed class InboundSenderThrottle : IInboundSenderThrottle
 {
@@ -136,27 +137,32 @@ public interface IEmailInboundSenderWindowStore
 }
 
 /// <summary>
-/// The default <see cref="IEmailInboundSenderWindowStore"/>, in the deliverability collection. Each window is committed
-/// at once, inside the caller's lock, so the next email of the sender reads it.
+/// The default <see cref="IEmailInboundSenderWindowStore"/>, in the deliverability collection. A window is read and
+/// written in a session of its own and committed at once, inside the caller's lock, so the next email of the sender
+/// reads it on any node; the caller's unit of work is neither committed early nor detached by it.
 /// </summary>
-public sealed class EmailInboundSenderWindowStore : IEmailInboundSenderWindowStore
+public sealed class EmailInboundSenderWindowStore : IEmailInboundSenderWindowStore, IAsyncDisposable
 {
     private const string Collection = EmailChannelConstants.DeliverabilityCollectionName;
 
     private readonly ISession _session;
+    private readonly IStore _store;
+    private ISession _windowSession;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmailInboundSenderWindowStore"/> class.
     /// </summary>
-    /// <param name="session">The YesSql session.</param>
-    public EmailInboundSenderWindowStore(ISession session)
+    /// <param name="session">The YesSql session of the unit of work, for the pruning.</param>
+    /// <param name="store">The YesSql store, for the session each window is committed in.</param>
+    public EmailInboundSenderWindowStore(ISession session, IStore store)
     {
         _session = session;
+        _store = store;
     }
 
     /// <inheritdoc/>
     public async Task<EmailInboundSenderWindow> FindAsync(string id, CancellationToken cancellationToken = default)
-        => await _session.Query<EmailInboundSenderWindow, EmailInboundSenderWindowIndex>(index => index.ItemId == id, collection: Collection)
+        => await WindowSession().Query<EmailInboundSenderWindow, EmailInboundSenderWindowIndex>(index => index.ItemId == id, collection: Collection)
             .FirstOrDefaultAsync(cancellationToken);
 
     /// <inheritdoc/>
@@ -164,9 +170,24 @@ public sealed class EmailInboundSenderWindowStore : IEmailInboundSenderWindowSto
     {
         ArgumentNullException.ThrowIfNull(window);
 
-        await _session.SaveAsync(window, collection: Collection, cancellationToken: cancellationToken);
-        await _session.FlushAsync(cancellationToken);
+        var session = WindowSession();
+
+        await session.SaveAsync(window, collection: Collection, cancellationToken: cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
     }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (_windowSession is not null)
+        {
+            await _windowSession.DisposeAsync();
+            _windowSession = null;
+        }
+    }
+
+    private ISession WindowSession()
+        => _windowSession ??= _store.CreateSession();
 
     /// <inheritdoc/>
     public async Task<int> DeleteOlderThanAsync(DateTime beforeUtc, int batchSize, CancellationToken cancellationToken = default)

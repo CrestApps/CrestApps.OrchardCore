@@ -141,6 +141,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Board, TicketBoardQueryDisplayDriver>();
         services.AddResumableStep<TicketBoardsToBoardsStep>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBoardFallbackProvider, TicketBoardsFallbackProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBoardObserver, TicketBoardDeletionObserver>());
         services.Configure<BoardOptions>(options => options.EarlierPinProperties.Add(TicketBoardSource.EarlierPinsProperty));
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, TicketsResourceConfiguration>();
 

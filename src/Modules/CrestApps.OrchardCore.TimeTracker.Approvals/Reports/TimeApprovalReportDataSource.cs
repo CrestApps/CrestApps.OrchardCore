@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
+using CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 using CrestApps.OrchardCore.TimeTracker.Core.Indexes;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
@@ -58,8 +59,8 @@ public sealed class TimeApprovalReportDataSource : RecordDataSource, IDataSource
 }
 
 /// <summary>
-/// One row per time approval: whose period, its status, when it was submitted and decided, whether it was submitted
-/// late (after its last day), and its hours. The reader sees the approvals their scope allows.
+/// One row per time approval: whose period, its status, when it was submitted and decided, when it was due (the day
+/// after its last day), whether it was submitted late (after that day), and its hours. The reader sees the approvals their scope allows.
 /// </summary>
 public sealed class TimeApprovalComplianceDataSet : IndexedReportDataSet<TimeApproval, TimeApprovalIndex>, ITimeApprovalReportDataSet
 {
@@ -72,6 +73,16 @@ public sealed class TimeApprovalComplianceDataSet : IndexedReportDataSet<TimeApp
     /// The field of the approval's id.
     /// </summary>
     public const string ApprovalIdField = "ApprovalId";
+
+    /// <summary>
+    /// The field of the day the period's time is due.
+    /// </summary>
+    public const string DueDateField = "DueDate";
+
+    /// <summary>
+    /// The field of whether the period's time was first submitted after its due day.
+    /// </summary>
+    public const string SubmittedLateField = "SubmittedLate";
 
     private readonly ITimeApprovalAccessService _access;
 
@@ -87,7 +98,7 @@ public sealed class TimeApprovalComplianceDataSet : IndexedReportDataSet<TimeApp
             new DataSetDescriptor(
                 DataSetName,
                 stringLocalizer["Time approval compliance"],
-                stringLocalizer["One row per person and period: the approval's status, when it was submitted and decided, whether it was submitted after its last day, and its hours."]),
+                stringLocalizer["One row per person and period: the approval's status, when it was due, submitted and decided, whether it was submitted after its due day, and its hours."]),
             session,
             authorizationService,
             TimeTrackerConstants.CollectionName,
@@ -105,9 +116,10 @@ public sealed class TimeApprovalComplianceDataSet : IndexedReportDataSet<TimeApp
         AddField(nameof(TimeApproval.PeriodStart), S["First day"], DataFieldType.Date, row => row.PeriodStart.ToDateTime(TimeOnly.MinValue), approval);
         AddField(nameof(TimeApproval.PeriodEnd), S["Last day"], DataFieldType.Date, row => row.PeriodEnd.ToDateTime(TimeOnly.MinValue), approval);
         AddField(nameof(TimeApproval.Status), S["Status"], DataFieldType.Text, row => row.Status.ToString(), approval);
+        AddField(DueDateField, S["Due"], DataFieldType.Date, row => TimeApprovalDays.DueDate(row.PeriodEnd).ToDateTime(TimeOnly.MinValue), approval).Description = S["The day the period's time is due: the day after its last day."].Value;
         AddField(nameof(TimeApproval.SubmittedUtc), S["Submitted"], DataFieldType.DateTime, row => row.SubmittedUtc, approval);
         AddField(nameof(TimeApproval.DecidedUtc), S["Decided"], DataFieldType.DateTime, row => row.DecidedUtc, approval);
-        AddField("SubmittedLate", S["Submitted late"], DataFieldType.Boolean, row => row.SubmittedUtc is { } submitted && submitted >= row.PeriodEndUtc, approval).Description = S["Whether it was first submitted after the period's last day."].Value;
+        AddField(SubmittedLateField, S["Submitted late"], DataFieldType.Boolean, row => TimeApprovalDays.IsSubmittedLate(row.SubmittedUtc, row.PeriodEnd, row.TimeZoneId), approval).Description = S["Whether it was first submitted after its due day, the day after the period's last day."].Value;
         AddField(nameof(TimeApproval.ApprovedThrough), S["Approved through"], DataFieldType.Text, row => row.ApprovedThrough, approval);
         AddField("Hours", S["Hours"], DataFieldType.Decimal, row => Math.Round(row.TotalMinutes / 60m, 2), approval);
         AddField("BillableHours", S["Billable hours"], DataFieldType.Decimal, row => Math.Round(row.BillableMinutes / 60m, 2), approval);

@@ -24,7 +24,7 @@ A move goes through `IBoardService.MoveAsync`, which asks the ticket source: the
 | `ManageTicketBoards` (**Manage shared ticket boards**) | Create, arrange and delete boards shared with everybody or a team |
 | `ManageOwnTicketBoards` (**Manage my own ticket boards**) | Create, arrange and delete their own, personal boards |
 
-Opening a board needs no board permission, only the right to view tickets on some desk. Nobody arranges another user's personal board. Deleting a status doesn't touch boards: a column skips statuses that no longer exist, and its editor drops them. The feature adds a **Service desk** board, with a column per status category (closed left out), to a site that has none.
+Opening a board needs no board permission, only the right to view tickets on some desk. Nobody arranges another user's personal board. Deleting a status doesn't touch boards: a column skips statuses that no longer exist, and its editor drops them. The feature adds a **Service desk** board of the Boards building block, with a column per status category (closed left out), to a site that has none.
 
 ## Pinned boards
 
@@ -32,6 +32,6 @@ Each user may pin boards to their own admin menu (**Pin to Menu** on the board a
 
 ## The earlier ticket boards
 
-Before Boards, the service desk kept its boards as `TicketBoard` records. Tickets now depends on Boards, and a migration turns Boards on for a site that had Tickets on. Another migration asks for the resumable step `Tickets.BoardsToBoards`, which copies each earlier board to a board of tickets with the same id (so links and pins keep working), then checks every earlier board against its copy and writes the result to the log. Until every board checks out, the earlier boards not copied yet still show. Running the step again changes nothing.
+Before Boards, the service desk kept its boards as `TicketBoard` records. Tickets now depends on Boards, and a migration turns Boards on for a site that had Tickets on. Another migration asks for the resumable step `Tickets.BoardsToBoards`, which copies each earlier board to a board of tickets with the same id (so links and pins keep working), then checks every earlier board against its copy and writes the result to the log. Until every board checks out, the earlier boards not copied yet still show. Running the step again changes nothing. A board deleted meanwhile takes its earlier record with it, so it doesn't come back. A new site has no earlier boards and doesn't run the step.
 
 The `TicketBoards` recipe step still brings ticket boards in, with their `Query`, as boards of tickets; the **Ticket boards** deployment step exports them in that shape.

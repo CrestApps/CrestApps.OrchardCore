@@ -72,6 +72,14 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     public Task<bool> ConsumeAsync(OmnichannelMessage message, CancellationToken cancellationToken = default)
         => ReceiveAsync(message, released: false, cancellationToken);
 
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The service desk takes every inbound e-mail to an address mapped to an enabled desk: it opens a ticket, adds a reply
+    /// or a note, or holds an automatic one in the quarantine.
+    /// </remarks>
+    public async Task<bool> TakesAsync(OmnichannelMessage message, CancellationToken cancellationToken = default)
+        => await FindMappingAsync(message, cancellationToken) is not null;
+
     /// <summary>
     /// Makes a ticket, a reply or a note of an e-mail sent to a mapped address.
     /// </summary>
@@ -83,20 +91,12 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        if (!message.IsInbound || !string.Equals(message.Channel, EmailChannelConstants.ChannelName, StringComparison.OrdinalIgnoreCase))
+        if (await FindMappingAsync(message, cancellationToken) is not { } found)
         {
             return false;
         }
 
-        var endpoint = await _endpoints.GetByServiceAddressAsync(EmailChannelConstants.ChannelName, message.ServiceAddress, cancellationToken);
-        var mapping = endpoint is null
-            ? null
-            : (await _mappings.GetAllAsync(cancellationToken)).FirstOrDefault(candidate => candidate.Enabled && string.Equals(candidate.AddressId, endpoint.ItemId, StringComparison.Ordinal));
-
-        if (mapping is null)
-        {
-            return false;
-        }
+        var (endpoint, mapping) = found;
 
         var metadata = message.GetEmailMetadata() ?? new EmailMessageMetadata();
 
@@ -247,6 +247,22 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
 
     // The requester is whoever the sender is to the site: a user, else a contact, else a new contact when the address
     // allows it, else only a name and an address, unverified, which the ticket's e-mails treat with care.
+    // The address an inbound e-mail was sent to and its enabled desk mapping, or null when the e-mail isn't the desk's.
+    private async Task<(OmnichannelChannelEndpoint Endpoint, TicketEmailAddress Mapping)?> FindMappingAsync(OmnichannelMessage message, CancellationToken cancellationToken)
+    {
+        if (message is null || !message.IsInbound || !string.Equals(message.Channel, EmailChannelConstants.ChannelName, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var endpoint = await _endpoints.GetByServiceAddressAsync(EmailChannelConstants.ChannelName, message.ServiceAddress, cancellationToken);
+        var mapping = endpoint is null
+            ? null
+            : (await _mappings.GetAllAsync(cancellationToken)).FirstOrDefault(candidate => candidate.Enabled && string.Equals(candidate.AddressId, endpoint.ItemId, StringComparison.Ordinal));
+
+        return mapping is null ? null : (endpoint, mapping);
+    }
+
     private async Task<(PartyRef Requester, bool Unverified)> ResolveRequesterAsync(TicketEmailAddress mapping, string sender, string name, CancellationToken cancellationToken)
     {
         if (await _people.FindUserIdAsync(sender) is { } userId)

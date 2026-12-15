@@ -29,6 +29,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
@@ -245,4 +246,18 @@ public sealed class AuditTrailStartup : StartupBase
         services.AddTransient<Microsoft.Extensions.Options.IConfigureOptions<global::OrchardCore.AuditTrail.Services.Models.AuditTrailOptions>, AuditTrail.ApprovalsAuditTrailEvents>();
         services.AddScoped<CrestApps.Core.Services.ICatalogEntryHandler<ApprovalPolicy>, AuditTrail.ApprovalPolicyAuditTrailHandler>();
     }
+}
+
+/// <summary>
+/// Holds each visitor address to a number of e-mailed decision pages (behind a proxy, set up Reverse Proxy so it is the
+/// visitor's address, not the proxy's). The feature depends on Rate Limits, so the limit always applies.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class RateLimitsStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            Controllers.ApprovalDecisionLinkController.RateLimitGroup,
+            RateLimitPartitionHelpers.CreateFixedWindowPerIpPolicy(Controllers.ApprovalDecisionLinkController.RateLimitGroup, Controllers.ApprovalDecisionLinkController.RequestsPerTenMinutes, TimeSpan.FromMinutes(10))));
 }

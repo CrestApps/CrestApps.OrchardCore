@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Endpoints;
+using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Records;
@@ -25,6 +26,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
+using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Inventory.Controllers;
@@ -46,6 +48,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
     private readonly IStockItemStore _items;
     private readonly IInventoryLocationService _locations;
     private readonly IProductCurrencyProvider _currencyProvider;
+    private readonly ISiteService _siteService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
     private readonly IDisplayManager<PurchaseRequisitionEditViewModel> _editorDisplayManager;
@@ -69,6 +72,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         IStockItemStore items,
         IInventoryLocationService locations,
         IProductCurrencyProvider currencyProvider,
+        ISiteService siteService,
         IAuthorizationService authorizationService,
         IShapeFactory shapeFactory,
         IDisplayManager<PurchaseRequisitionEditViewModel> editorDisplayManager,
@@ -90,6 +94,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         _items = items;
         _locations = locations;
         _currencyProvider = currencyProvider;
+        _siteService = siteService;
         _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
         _editorDisplayManager = editorDisplayManager;
@@ -671,7 +676,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         model.Requisition = requisition;
         model.RequisitionId ??= requisition?.ItemId;
         model.LocationId ??= locations[0].LocationId;
-        model.Currency ??= currencies.Count > 0 ? currencies[0].CurrencyCode : null;
+        model.Currency ??= await PurchaseCurrencyDefaults.GetAsync(_siteService, currencies);
         model.Locations = [.. locations.Where(location => location.OwnerKind is null).Select(location => new SelectListItem(location.Name, location.LocationId, location.LocationId == model.LocationId))];
         model.Currencies = [.. currencies.Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, currency.CurrencyCode == model.Currency))];
         model.Suppliers = _suppliers is null ? [] : [.. (await _suppliers.ListAsync(HttpContext.RequestAborted)).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId))];

@@ -37,6 +37,19 @@ internal static class TimeApprovalDays
         => Instant.FromDateTimeUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).InZone(Zone(timeZoneId)).ToDateTimeUnspecified();
 
     /// <summary>
+    /// Gets the day a period's approval is due: the day after the period's last day (the time approval compliance KPI,
+    /// plan section 19). Submitted on or before that day, in the person's time zone, is on time.
+    /// </summary>
+    public static DateOnly DueDate(DateOnly periodEnd)
+        => periodEnd.AddDays(1);
+
+    /// <summary>
+    /// Gets whether an approval was first submitted late: on a day, in the person's time zone, after its due date.
+    /// </summary>
+    public static bool IsSubmittedLate(DateTime? submittedUtc, DateOnly periodEnd, string timeZoneId)
+        => submittedUtc is { } submitted && DayOf(submitted, timeZoneId) > DueDate(periodEnd);
+
+    /// <summary>
     /// Gets the Monday on or before a day: the start of its week.
     /// </summary>
     public static DateOnly MondayOf(DateOnly date)

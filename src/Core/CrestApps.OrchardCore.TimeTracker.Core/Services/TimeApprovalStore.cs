@@ -63,6 +63,28 @@ public sealed class TimeApprovalStore : DocumentCatalog<TimeApproval, TimeApprov
                 .FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
+    /// Lists the approvals of some people, oldest period first, such as for a personal data request.
+    /// </summary>
+    /// <param name="userIds">The people.</param>
+    /// <param name="take">How many at most.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The approvals.</returns>
+    public async Task<IReadOnlyList<TimeApproval>> ListByUsersAsync(IEnumerable<string> userIds, int take, CancellationToken cancellationToken = default)
+    {
+        var ids = (userIds ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
+
+        if (ids.Length == 0 || take <= 0)
+        {
+            return [];
+        }
+
+        return [.. await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.UserId.IsIn(ids), collection: CollectionName)
+            .OrderBy(index => index.PeriodStart)
+            .Take(take)
+            .ListAsync(cancellationToken)];
+    }
+
+    /// <summary>
     /// Finds the approval an Approvals request is about.
     /// </summary>
     /// <param name="requestId">The request.</param>

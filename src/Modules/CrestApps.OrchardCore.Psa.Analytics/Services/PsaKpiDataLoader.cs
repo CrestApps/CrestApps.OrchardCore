@@ -68,8 +68,14 @@ internal sealed class PsaKpiDataLoader
                 continue;
             }
 
-            // Due the day after the period's last day.
-            data.TimeApprovals.Add(new KpiTimeApproval(row.Text("UserId"), start, end, end.AddDays(1), row.Utc("SubmittedUtc") is { } submitted ? Local(submitted) : null));
+            // The data set owns the due day (the day after the period's last day), the same rule as its Submitted late
+            // column, so the KPI and the report never disagree.
+            if (row.Date("DueDate") is not { } due)
+            {
+                continue;
+            }
+
+            data.TimeApprovals.Add(new KpiTimeApproval(row.Text("UserId"), start, end, due, row.Utc("SubmittedUtc") is { } submitted ? Local(submitted) : null));
         }
 
         await LoadStaffAsync(data, user, period, cancellationToken);
