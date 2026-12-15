@@ -112,6 +112,28 @@ public sealed class MessagingContactSearch
     }
 
     /// <summary>
+    /// Reads what an agent typed in the workspace's search box into what the inbox query matches: the contacts and leads
+    /// whose name contains it, and what the customer's address must contain. A term too short to search matches
+    /// nothing here, so the list stays whole and the page narrows its own rows.
+    /// </summary>
+    /// <param name="search">The text from the search box.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The search to apply to the inbox query.</returns>
+    public async Task<MessagingInboxSearchTerms> ResolveInboxSearchAsync(string search, CancellationToken cancellationToken)
+    {
+        var term = MessagingInboxSearch.Normalize(search);
+
+        if (!MessagingInboxSearch.IsSearchable(term))
+        {
+            return new MessagingInboxSearchTerms(term, false, [], []);
+        }
+
+        var contactIds = await FindContactIdsByNameAsync(term, MessagingInboxSearch.MaxContacts, cancellationToken);
+
+        return new MessagingInboxSearchTerms(term, true, contactIds, MessagingInboxSearch.AddressTerms(term));
+    }
+
+    /// <summary>
     /// Finds the contacts and leads whose name contains the term, on every channel, so the inbox search can match the
     /// conversations held with them.
     /// </summary>

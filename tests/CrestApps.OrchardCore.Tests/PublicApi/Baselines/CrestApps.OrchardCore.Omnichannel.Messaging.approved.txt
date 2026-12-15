@@ -484,6 +484,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Services
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> FindContactIdsByNameAsync(string term, int maxResults, System.Threading.CancellationToken cancellationToken) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> FindInvalidNewAddressesAsync(System.Collections.Generic.IEnumerable<string> addresses, string channelName, System.Threading.CancellationToken cancellationToken) { }
         public CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels.ContactSearchResult GetAddress(string term, string channelName) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingInboxSearchTerms> ResolveInboxSearchAsync(string search, System.Threading.CancellationToken cancellationToken) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels.ContactSearchResult>> SearchAsync(string term, string channelName, System.Threading.CancellationToken cancellationToken) { }
     }
     public sealed class MessagingContactTimeZoneResolver : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingContactTimeZoneResolver
@@ -512,6 +513,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Services
         public static System.Collections.Generic.IReadOnlyList<string> AddressTerms(string term) { }
         public static bool IsSearchable(string term) { }
         public static string Normalize(string term) { }
+    }
+    public sealed class MessagingInboxSearchTerms : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingInboxSearchTerms>
+    {
+        public MessagingInboxSearchTerms(string Term, bool IsApplied, System.Collections.Generic.IReadOnlyCollection<string> ContactIds, System.Collections.Generic.IReadOnlyCollection<string> AddressTerms) { }
+        public System.Collections.Generic.IReadOnlyCollection<string> AddressTerms { get; init; }
+        public System.Collections.Generic.IReadOnlyCollection<string> ContactIds { get; init; }
+        public bool IsApplied { get; init; }
+        public string Term { get; init; }
     }
     public sealed class MessagingRealTimeNotifier : CrestApps.OrchardCore.Omnichannel.Messaging.Notifications.IMessagingRealTimeNotifier
     {

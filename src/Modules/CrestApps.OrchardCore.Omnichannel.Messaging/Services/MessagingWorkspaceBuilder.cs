@@ -210,19 +210,9 @@ public sealed partial class MessagingWorkspaceBuilder
         viewModel.QueueFilter = _queueManager is null ? null : Normalize(narrowing.QueueId);
         viewModel.CampaignFilter = _campaignCatalog is null ? null : Normalize(narrowing.CampaignId);
 
-        // The search narrows the query itself, so a customer on any page of the list is found, not only one whose row
-        // is already on screen. A term too short to search keeps the list whole, and the page narrows its own rows.
-        viewModel.Search = MessagingInboxSearch.Normalize(narrowing.Search);
-        viewModel.SearchApplied = MessagingInboxSearch.IsSearchable(viewModel.Search);
-
-        IReadOnlyCollection<string> searchContactIds = [];
-        IReadOnlyCollection<string> searchAddressTerms = [];
-
-        if (viewModel.SearchApplied)
-        {
-            searchContactIds = await _contactSearch.FindContactIdsByNameAsync(viewModel.Search, MessagingInboxSearch.MaxContacts, cancellationToken);
-            searchAddressTerms = MessagingInboxSearch.AddressTerms(viewModel.Search);
-        }
+        // The search narrows the query itself, so a customer on any page of the list is found, not only one on screen.
+        var search = await _contactSearch.ResolveInboxSearchAsync(narrowing.Search, cancellationToken);
+        (viewModel.Search, viewModel.SearchApplied) = (search.Term, search.IsApplied);
 
         if (includeFilterOptions)
         {
@@ -265,8 +255,8 @@ public sealed partial class MessagingWorkspaceBuilder
             HolderAgentId = viewModel.AgentFilter,
             QueueId = viewModel.QueueFilter,
             CampaignId = viewModel.CampaignFilter,
-            SearchContactIds = searchContactIds,
-            SearchAddressTerms = searchAddressTerms,
+            SearchContactIds = search.ContactIds,
+            SearchAddressTerms = search.AddressTerms,
             Skip = skip,
             Take = take,
         };
