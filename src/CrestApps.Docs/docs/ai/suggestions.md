@@ -38,7 +38,7 @@ AI Suggestions is the building block for one AI answer about one record that a p
 | `ArticleFromTicket` | Knowledge Base | A solved ticket | Creates a draft knowledge article linked to the ticket. |
 | `ProjectPlan` | Projects | An estimate | Creates a draft project with the suggested phases and tasks. |
 
-Each kind is also an AI tool (`suggest{Kind}`) when the AI Agent feature is on, so an assistant can ask for one; the answer still waits on the record's page.
+Each kind is also an AI tool (`suggest{Kind}`) when the AI Agent feature is on, carried by the **AI Suggestions Agent** (`ai-suggestions-agent`), so an assistant can ask for one; the answer still waits on the record's page.
 
 ## Ticket triage per desk
 
