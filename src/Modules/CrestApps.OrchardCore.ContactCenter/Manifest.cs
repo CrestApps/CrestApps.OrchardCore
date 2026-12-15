@@ -2,6 +2,7 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Users;
@@ -24,6 +25,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         OmnichannelConstants.Features.Activities,
+        ResourcesConstants.Feature.Area,
     ]
 )]
 
