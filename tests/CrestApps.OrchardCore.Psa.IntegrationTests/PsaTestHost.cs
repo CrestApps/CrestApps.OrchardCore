@@ -252,21 +252,27 @@ public sealed class PsaTestHost : IAsyncLifetime
         var result = default(T);
 
         await using var scope = await ShellHost.GetScopeAsync(settings);
-        await scope.UsingAsync(async shellScope =>
-        {
-            var services = shellScope.ServiceProvider;
-            var accessor = services.GetRequiredService<IHttpContextAccessor>();
-            accessor.HttpContext = new DefaultHttpContext { RequestServices = services };
 
-            try
+        // The context exists before the scope activates the tenant and stays until its deferred tasks have run, as it
+        // does for a request on a site: activating a tenant runs the migrations of features enabled since, and some of
+        // them (Rate Limits) need a request.
+        var accessor = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+        accessor.HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+
+        try
+        {
+            await scope.UsingAsync(async shellScope =>
             {
+                var services = shellScope.ServiceProvider;
+                accessor.HttpContext.RequestServices = services;
+
                 result = await operation(services);
-            }
-            finally
-            {
-                accessor.HttpContext = null;
-            }
-        });
+            });
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
 
         return result;
     }
