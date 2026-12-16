@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Staff.Services;
@@ -14,10 +15,14 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Services;
 /// Reads the records of the PSA KPIs from the data sets the blocks publish, as the person the KPIs are for, and joins
 /// them by ID: a person sees KPIs only over the records they may see, because every data set applies its own scope.
 /// Configuration that no data set publishes (Time Tracker stages, rates) comes from the owning block's services.
-/// A data source that isn't enabled leaves its records out.
+/// A data source that isn't enabled leaves its records out. Money is converted to one reporting currency; what can't be
+/// read, was cut off or has no exchange rate is recorded in <see cref="PsaKpiData.Issues"/> so the reports say so.
 /// </summary>
 internal sealed class PsaKpiDataLoader
 {
+    // The most days the CapacityDays data set gives for one read.
+    private const int CapacityDaysPerRead = 92;
+
     private readonly IDataSourceManager _dataSources;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
@@ -32,16 +37,33 @@ internal sealed class PsaKpiDataLoader
     /// <summary>
     /// Loads the records of a period as a person.
     /// </summary>
+    /// <param name="user">The person the KPIs are for.</param>
+    /// <param name="period">The period.</param>
+    /// <param name="timeZone">The site's time zone.</param>
+    /// <param name="currency">The reporting currency; <see langword="null"/> takes the currency most invoices, billable
+    /// items and recurring lines are in.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
     public async Task<PsaKpiData> LoadAsync(ClaimsPrincipal user, KpiPeriod period, TimeZoneInfo timeZone, string currency, CancellationToken cancellationToken = default)
     {
-        var data = new PsaKpiData { Currency = currency };
+        var data = new PsaKpiData();
         DateOnly Local(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), timeZone));
+        Task<IReadOnlyList<KpiRow>> Read(string source, string dataSet, params DataCondition[] conditions)
+            => ReadAsync(data, source, dataSet, user, conditions, cancellationToken);
+
+        // The money data sets first, so the reporting currency is known before any amount is converted.
+        var invoices = await Read("Invoicing", "Invoices");
+        var billingItems = await Read("Invoicing", "BillingReviewItems");
+        var recurringLines = await Read("Agreements", "AgreementRecurringLines");
+
+        data.Currency = string.IsNullOrEmpty(currency) ? MostUsedCurrency(invoices, billingItems, recurringLines) : currency;
+
+        var money = new MoneyConverter(data, _serviceProvider.GetService<IExchangeRateService>());
 
         await LoadStagesAsync(data, cancellationToken);
 
         // Time: the approved entries, and the approvals expected of people.
         // The entries are read once: the work roles of people come from the same rows (WP16-T04, the largest data set).
-        var timeEntries = await ReadAsync("TimeApproval", "TimeEntries", user, cancellationToken);
+        var timeEntries = await Read("TimeApproval", "TimeEntries");
 
         foreach (var row in timeEntries)
         {
@@ -64,7 +86,7 @@ internal sealed class PsaKpiDataLoader
                 kind == "Account" ? target : null));
         }
 
-        foreach (var row in await ReadAsync("TimeApproval", "TimeApprovalCompliance", user, cancellationToken))
+        foreach (var row in await Read("TimeApproval", "TimeApprovalCompliance"))
         {
             if (row.Date("PeriodStart") is not { } start || row.Date("PeriodEnd") is not { } end)
             {
@@ -83,20 +105,31 @@ internal sealed class PsaKpiDataLoader
 
         await LoadStaffAsync(data, user, period, timeEntries, cancellationToken);
         await LoadTicketsAsync(data, user, cancellationToken);
-        await LoadAgreementsAsync(data, user, cancellationToken);
-        await LoadBillingAsync(data, user, cancellationToken);
+        await LoadAgreementsAsync(data, user, period, recurringLines, money, Local, cancellationToken);
+        await LoadBillingAsync(data, user, invoices, billingItems, money, Local, cancellationToken);
 
-        foreach (var row in await ReadAsync("Expenses", "ExpenseItems", user, cancellationToken))
+        foreach (var row in await Read("Expenses", "ExpenseItems"))
         {
-            if (row.Date("Date") is { } date)
+            if (row.Date("Date") is not { } date)
             {
-                data.Expenses.Add(new KpiCost(row.Text("ExpenseId"), date, row.Text("AgreementId"), row.Text("ProjectId"), row.Decimal("ConvertedAmount") ?? row.Decimal("Amount") ?? 0));
+                continue;
+            }
+
+            // The amount converted on the expense's own report, when that is in the reporting currency; else the amount
+            // at the rate of its day.
+            var amount = row.Decimal("ConvertedAmount") is { } converted && MoneyConverter.Same(row.Text("ReportCurrency"), data.Currency)
+                ? converted
+                : await money.ConvertAsync(row.Decimal("Amount") ?? 0, row.Text("Currency"), date, "Expenses", "ExpenseItems", cancellationToken);
+
+            if (amount is { } value)
+            {
+                data.Expenses.Add(new KpiCost(row.Text("ExpenseId"), date, row.Text("AgreementId"), row.Text("ProjectId"), value));
             }
         }
 
-        await LoadProjectsAsync(data, user, cancellationToken);
+        await LoadProjectsAsync(data, user, period, money, cancellationToken);
 
-        foreach (var row in await ReadAsync("Changes", "Changes", user, cancellationToken))
+        foreach (var row in await Read("Changes", "Changes"))
         {
             var state = row.Text("State");
             var backedOut = string.Equals(state, "BackedOut", StringComparison.OrdinalIgnoreCase);
@@ -104,6 +137,8 @@ internal sealed class PsaKpiDataLoader
 
             data.Changes.Add(new KpiChange(row.Text("TicketId"), done && row.Utc("ActualEndUtc") is { } ended ? Local(ended) : null, backedOut));
         }
+
+        money.AddIssues();
 
         return data;
     }
@@ -139,7 +174,18 @@ internal sealed class PsaKpiDataLoader
 
         if (staffMembers is not null)
         {
-            var capacityByMember = (await ReadAsync("ResourcePlanning", "CapacityDays", user, cancellationToken))
+            // The data set gives the days its Date condition asks for (without one, the next four weeks from today), at
+            // most 92 per read: the period is read in parts of that size.
+            var days = new List<KpiRow>();
+
+            for (var from = period.Start; from <= period.End; from = from.AddDays(CapacityDaysPerRead))
+            {
+                var to = from.AddDays(CapacityDaysPerRead - 1) is var last && last < period.End ? last : period.End;
+
+                days.AddRange(await ReadAsync(data, "ResourcePlanning", "CapacityDays", user, [Between("Date", from, to)], cancellationToken));
+            }
+
+            var capacityByMember = days
                 .Where(row => row.Date("Date") is { } day && period.Contains(day))
                 .GroupBy(row => row.Text("StaffMemberId"), StringComparer.Ordinal)
                 .Where(group => !string.IsNullOrEmpty(group.Key));
@@ -194,7 +240,7 @@ internal sealed class PsaKpiDataLoader
 
     private async Task LoadTicketsAsync(PsaKpiData data, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var timers = (await ReadAsync("Tickets", "TicketServiceLevelAttainment", user, cancellationToken))
+        var timers = (await ReadAsync(data, "Tickets", "TicketServiceLevelAttainment", user, [], cancellationToken))
             .Where(row => !string.IsNullOrEmpty(row.Text("TicketId")))
             .GroupBy(row => row.Text("TicketId"), StringComparer.Ordinal)
             .ToDictionary(
@@ -206,7 +252,7 @@ internal sealed class PsaKpiDataLoader
                     row.Utc("CompletedUtc")))],
                 StringComparer.Ordinal);
 
-        foreach (var row in await ReadAsync("Tickets", "Tickets", user, cancellationToken))
+        foreach (var row in await ReadAsync(data, "Tickets", "Tickets", user, [], cancellationToken))
         {
             if (row.Utc("CreatedUtc") is not { } created)
             {
@@ -237,20 +283,39 @@ internal sealed class PsaKpiDataLoader
         }
     }
 
-    private async Task LoadAgreementsAsync(PsaKpiData data, ClaimsPrincipal user, CancellationToken cancellationToken)
+    // Recurring revenue is what agreements in force bill each month: an Active agreement until the day after its last
+    // day; a cancelled one until the day it was cancelled; an expired or renewed one until the day after its last day.
+    // Drafts, agreements waiting for a signature and paused ones bill nothing. A renewal continues the agreement it
+    // renews: the old version ends the day before the new one starts, so the two are never counted together.
+    private async Task LoadAgreementsAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> recurringLines, MoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
     {
-        var recurring = (await ReadAsync("Agreements", "AgreementRecurringLines", user, cancellationToken))
-            .GroupBy(row => row.Text("AgreementId"), StringComparer.Ordinal)
-            .ToDictionary(
-                group => group.Key ?? string.Empty,
-                group => group.Sum(row => (row.Decimal("Quantity") ?? 1) * (row.Decimal("UnitPrice") ?? 0) / Months(row.Text("Frequency"))),
-                StringComparer.Ordinal);
-        var granted = (await ReadAsync("Agreements", "AgreementBalances", user, cancellationToken))
+        var recurring = new Dictionary<string, decimal>(StringComparer.Ordinal);
+
+        foreach (var row in recurringLines)
+        {
+            // The quantity billing reads: the fixed quantity, or what the line's source (devices, contacts) gives. A line
+            // whose source can't tell isn't billed.
+            if (row.Decimal("CurrentQuantity") is not { } quantity)
+            {
+                continue;
+            }
+
+            var monthly = quantity * (row.Decimal("UnitPrice") ?? 0) / Months(row.Text("Frequency"));
+
+            if (await money.ConvertAsync(monthly, row.Text("Currency"), period.End, "Agreements", "AgreementRecurringLines", cancellationToken) is { } amount)
+            {
+                var id = row.Text("AgreementId") ?? string.Empty;
+
+                recurring[id] = recurring.GetValueOrDefault(id) + amount;
+            }
+        }
+
+        var granted = (await ReadAsync(data, "Agreements", "AgreementBalances", user, [], cancellationToken))
             .Where(row => string.Equals(row.Text("EntitlementKind"), "Hours", StringComparison.OrdinalIgnoreCase))
             .GroupBy(row => row.Text("AgreementId"), StringComparer.Ordinal)
             .ToDictionary(group => group.Key ?? string.Empty, group => (long)Math.Round(group.Sum(row => row.Decimal("Allowance") ?? 0) * 60m), StringComparer.Ordinal);
 
-        foreach (var row in await ReadAsync("Agreements", "AgreementRegister", user, cancellationToken))
+        foreach (var row in await ReadAsync(data, "Agreements", "AgreementRegister", user, [], cancellationToken))
         {
             if (row.Date("StartDate") is not { } start)
             {
@@ -259,73 +324,153 @@ internal sealed class PsaKpiDataLoader
 
             var id = row.Text("AgreementId");
             var status = row.Text("Status");
-            var ended = status is "Cancelled" or "Expired" ? row.Date("EndDate") : null;
-            decimal? monthly = recurring.TryGetValue(id ?? string.Empty, out var amount) && amount != 0 ? amount : null;
+            var dayAfterEnd = row.Date("EndDate")?.AddDays(1);
+            var (bills, ended) = status switch
+            {
+                "Active" => (true, dayAfterEnd),
+                "Canceled" => row.Utc("CanceledUtc") is { } canceled ? (true, local(canceled)) : (false, null),
+                "Expired" or "Renewed" => (dayAfterEnd.HasValue, dayAfterEnd),
+                _ => (false, (DateOnly?)null),
+            };
+            decimal? monthly = bills && recurring.TryGetValue(id ?? string.Empty, out var amount) && amount != 0 ? amount : null;
 
-            data.Agreements.Add(new KpiAgreement(id, row.Text("AccountId"), row.Text("Kind"), start, ended?.AddDays(1), monthly, KpiFrequency.Month, granted.TryGetValue(id ?? string.Empty, out var minutes) ? minutes : null));
+            data.Agreements.Add(new KpiAgreement(
+                id,
+                row.Text("AccountId"),
+                row.Text("Kind"),
+                start,
+                ended,
+                monthly,
+                KpiFrequency.Month,
+                granted.TryGetValue(id ?? string.Empty, out var minutes) ? minutes : null,
+                IsRenewal: !string.IsNullOrEmpty(row.Text("ParentAgreementId")),
+                EndedByRenewal: status == "Renewed",
+                Number: row.Text("Number"),
+                Name: row.Text("Name")));
         }
     }
 
     // Invoices with the billable items posted to them as their lines, so a line knows its source, agreement and project;
-    // what the items don't explain is a line of its own. What was paid is what is no longer due.
-    private async Task LoadBillingAsync(PsaKpiData data, ClaimsPrincipal user, CancellationToken cancellationToken)
+    // what the items don't explain is a line of its own. Each invoice is taken at its rate of the issue day to the
+    // reporting currency. What was paid is dated by the payments and the credit notes; what is no longer due without
+    // either (an adjustment or a write-off) is dated on the issue day. Unbilled work is the approved items not on an
+    // invoice, at the rate of their day.
+    private async Task LoadBillingAsync(PsaKpiData data, ClaimsPrincipal user, IReadOnlyList<KpiRow> invoices, IReadOnlyList<KpiRow> items, MoneyConverter money, Func<DateTime, DateOnly> local, CancellationToken cancellationToken)
     {
-        var items = await ReadAsync("Invoicing", "BillingReviewItems", user, cancellationToken);
-        var linesByInvoice = new Dictionary<string, List<KpiInvoiceLine>>(StringComparer.Ordinal);
+        var itemsByInvoice = items
+            .Where(row => !string.IsNullOrEmpty(row.Text("InvoiceId")))
+            .ToLookup(row => row.Text("InvoiceId"), StringComparer.Ordinal);
+        var payments = (await ReadAsync(data, "Invoicing", "InvoicePayments", user, [], cancellationToken))
+            .ToLookup(row => row.Text("InvoiceId") ?? string.Empty, StringComparer.Ordinal);
+        var credits = (await ReadAsync(data, "Invoicing", "CreditNotes", user, [], cancellationToken))
+            .Where(row => string.Equals(row.Text("Status"), "Issued", StringComparison.OrdinalIgnoreCase))
+            .ToLookup(row => row.Text("InvoiceId") ?? string.Empty, StringComparer.Ordinal);
 
-        foreach (var row in items)
+        foreach (var row in invoices)
         {
-            var source = string.IsNullOrEmpty(row.Text("SourceType")) ? null : PsaKpiCalculator.Source(row.Text("SourceType"), row.Text("SourceId"));
-            var amount = row.Decimal("Amount") ?? 0;
-            var invoice = row.Text("InvoiceId");
-
-            if (row.Date("Date") is { } date)
-            {
-                data.BillableItems.Add(new KpiBillableItem(row.Text("ItemId"), source, row.Text("PartyId"), amount, date, invoice));
-            }
-
-            if (!string.IsNullOrEmpty(invoice))
-            {
-                if (!linesByInvoice.TryGetValue(invoice, out var lines))
-                {
-                    linesByInvoice[invoice] = lines = [];
-                }
-
-                lines.Add(new KpiInvoiceLine(source, row.Text("AgreementId"), row.Text("ProjectId"), amount));
-            }
-        }
-
-        foreach (var row in await ReadAsync("Invoicing", "Invoices", user, cancellationToken))
-        {
-            if (row.Date("IssueDate") is not { } issued || string.Equals(row.Text("Status"), "Draft", StringComparison.OrdinalIgnoreCase) || string.Equals(row.Text("Status"), "Void", StringComparison.OrdinalIgnoreCase))
+            if (row.Date("IssueDate") is not { } issued || row.Text("Status") is "Draft" or "PendingApproval" or "Void")
             {
                 continue;
             }
 
-            var id = row.Text("InvoiceId");
+            // The invoices data set names its ID field ItemId, as every commerce data set does.
+            var id = row.Text("ItemId") ?? string.Empty;
             var total = row.Decimal("Total") ?? 0;
-            var lines = linesByInvoice.GetValueOrDefault(id ?? string.Empty) ?? [];
-            var rest = total - lines.Sum(line => line.Amount);
+            var currency = row.Text("Currency");
+
+            // The rate the invoice was issued at, when it is to the reporting currency; else the rate of its issue day.
+            var rate = row.Decimal("ExchangeRate") is { } issuedRate && MoneyConverter.Same(row.Text("BaseCurrency"), data.Currency)
+                ? issuedRate
+                : await money.RateAsync(currency, issued, "Invoicing", "Invoices", cancellationToken);
+
+            if (rate is not { } invoiceRate)
+            {
+                continue;
+            }
+
+            decimal ToReporting(decimal amount) => MoneyConverter.Round(amount * invoiceRate);
+
+            var lines = itemsByInvoice[id]
+                .Select(item => new KpiInvoiceLine(
+                    string.IsNullOrEmpty(item.Text("SourceType")) ? null : PsaKpiCalculator.Source(item.Text("SourceType"), item.Text("SourceId")),
+                    item.Text("AgreementId"),
+                    item.Text("ProjectId"),
+                    ToReporting(item.Decimal("Amount") ?? 0)))
+                .ToList();
+            var totalInReporting = row.Decimal("TotalInBaseCurrency") is { } baseTotal && MoneyConverter.Same(row.Text("BaseCurrency"), data.Currency)
+                ? baseTotal
+                : ToReporting(total);
+            var rest = totalInReporting - lines.Sum(line => line.Amount);
 
             if (rest != 0)
             {
                 lines.Add(new KpiInvoiceLine(null, null, null, rest));
             }
 
-            var paid = total - (row.Decimal("AmountDue") ?? total);
+            var settled = new List<KpiPayment>();
+            var datedInCurrency = 0m;
 
-            data.Invoices.Add(new KpiInvoice(id, row.Text("BillToId"), issued, row.Date("DueDate") ?? issued, lines, paid == 0 ? [] : [new KpiPayment(issued, paid)]));
+            foreach (var payment in payments[id])
+            {
+                if (payment.Utc("RecordedUtc") is { } recorded && payment.Decimal("Amount") is { } paid)
+                {
+                    settled.Add(new KpiPayment(local(recorded), ToReporting(paid)));
+                    datedInCurrency += paid;
+                }
+            }
+
+            foreach (var credit in credits[id])
+            {
+                if (credit.Date("IssueDate") is { } day && credit.Decimal("AmountApplied") is { } applied && applied != 0)
+                {
+                    settled.Add(new KpiPayment(day, ToReporting(applied)));
+                    datedInCurrency += applied;
+                }
+            }
+
+            var undated = total - (row.Decimal("AmountDue") ?? total) - datedInCurrency;
+
+            if (undated != 0)
+            {
+                settled.Add(new KpiPayment(issued, ToReporting(undated)));
+            }
+
+            data.Invoices.Add(new KpiInvoice(id, row.Text("BillToId"), issued, row.Date("DueDate") ?? issued, lines, settled));
+        }
+
+        foreach (var row in items)
+        {
+            // Unbilled work counts approved items only: not those waiting for review, deferred or marked non-billable.
+            if (!string.IsNullOrEmpty(row.Text("InvoiceId")) || !string.Equals(row.Text("ReviewState"), "Approved", StringComparison.Ordinal) || row.Date("Date") is not { } date)
+            {
+                continue;
+            }
+
+            if (await money.ConvertAsync(row.Decimal("Amount") ?? 0, row.Text("Currency"), date, "Invoicing", "BillingReviewItems", cancellationToken) is { } amount)
+            {
+                var source = string.IsNullOrEmpty(row.Text("SourceType")) ? null : PsaKpiCalculator.Source(row.Text("SourceType"), row.Text("SourceId"));
+
+                data.BillableItems.Add(new KpiBillableItem(row.Text("ItemId"), source, row.Text("PartyId"), amount, date, null));
+            }
         }
     }
 
-    private async Task LoadProjectsAsync(PsaKpiData data, ClaimsPrincipal user, CancellationToken cancellationToken)
+    private async Task LoadProjectsAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, MoneyConverter money, CancellationToken cancellationToken)
     {
-        var budgets = (await ReadAsync("Projects", "ProjectBudgetLines", user, cancellationToken))
-            .GroupBy(row => row.Text("ProjectId"), StringComparer.Ordinal)
-            .ToDictionary(group => group.Key ?? string.Empty, group => group.Sum(row => row.Decimal("Amount") ?? 0), StringComparer.Ordinal);
+        var budgets = new Dictionary<string, decimal>(StringComparer.Ordinal);
+
+        foreach (var row in await ReadAsync(data, "Projects", "ProjectBudgetLines", user, [], cancellationToken))
+        {
+            if (await money.ConvertAsync(row.Decimal("Amount") ?? 0, row.Text("Currency"), period.End, "Projects", "ProjectBudgetLines", cancellationToken) is { } amount)
+            {
+                var id = row.Text("ProjectId") ?? string.Empty;
+
+                budgets[id] = budgets.GetValueOrDefault(id) + amount;
+            }
+        }
 
         // Percent complete by effort: the tasks' percent complete weighted by their estimates.
-        var progress = (await ReadAsync("Projects", "ProjectTasks", user, cancellationToken))
+        var progress = (await ReadAsync(data, "Projects", "ProjectTasks", user, [], cancellationToken))
             .GroupBy(row => row.Text("ProjectId"), StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key ?? string.Empty,
@@ -337,13 +482,14 @@ internal sealed class PsaKpiDataLoader
                 },
                 StringComparer.Ordinal);
 
-        foreach (var row in await ReadAsync("Projects", "Projects", user, cancellationToken))
+        foreach (var row in await ReadAsync(data, "Projects", "Projects", user, [], cancellationToken))
         {
             var id = row.Text("ProjectId");
             var budget = budgets.GetValueOrDefault(id ?? string.Empty);
+            var name = string.Join(" ", new[] { row.Text("Number"), row.Text("Name") }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
             // No baseline plan is published, so the schedule index is left out (a planned percent of 0).
-            data.Projects.Add(new KpiProject(id, row.Text("AccountId"), row.Text("BillingMethod"), row.Date("StartDate") ?? DateOnly.MinValue, budget, budget, progress.GetValueOrDefault(id ?? string.Empty), 0));
+            data.Projects.Add(new KpiProject(id, row.Text("AccountId"), row.Text("BillingMethod"), row.Date("StartDate") ?? DateOnly.MinValue, budget, budget, progress.GetValueOrDefault(id ?? string.Empty), 0, name.Length == 0 ? null : name));
         }
     }
 
@@ -356,7 +502,26 @@ internal sealed class PsaKpiDataLoader
             _ => 1,
         };
 
-    private async Task<IReadOnlyList<KpiRow>> ReadAsync(string source, string dataSet, ClaimsPrincipal user, CancellationToken cancellationToken)
+    // The currency most money rows are in, for a site without a reporting currency.
+    private static string MostUsedCurrency(params IReadOnlyList<KpiRow>[] rowSets)
+        => rowSets
+            .SelectMany(rows => rows)
+            .Select(row => row.Text("Currency"))
+            .Where(code => !string.IsNullOrEmpty(code))
+            .GroupBy(code => code.ToUpperInvariant(), StringComparer.Ordinal)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => group.Key, StringComparer.Ordinal)
+            .FirstOrDefault()?.Key;
+
+    private static DataCondition Between(string field, DateOnly from, DateOnly to)
+        => new()
+        {
+            Field = field,
+            Operator = DataFilterOperator.Between,
+            Values = [from.ToDateTime(TimeOnly.MinValue), to.ToDateTime(TimeOnly.MinValue)],
+        };
+
+    private async Task<IReadOnlyList<KpiRow>> ReadAsync(PsaKpiData data, string source, string dataSet, ClaimsPrincipal user, IReadOnlyList<DataCondition> conditions, CancellationToken cancellationToken)
     {
         var dataSource = _dataSources.GetDataSource(source);
 
@@ -371,10 +536,11 @@ internal sealed class PsaKpiDataLoader
             {
                 DataSet = dataSet,
                 Fields = new HashSet<string>(StringComparer.Ordinal),
+                Conditions = [.. conditions],
                 MaxRows = PsaAnalyticsConstants.MaxRows,
                 Context = new DataSourceContext { User = user },
             }, PsaAnalyticsConstants.MaxRows, cancellationToken);
-            var fields = table.Fields
+            var fields = (table.Fields ?? [])
                 .Select((field, index) => (field.Name, index))
                 .GroupBy(field => field.Name, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.First().index, StringComparer.Ordinal);
@@ -382,6 +548,7 @@ internal sealed class PsaKpiDataLoader
             if (table.Truncated)
             {
                 _logger.LogWarning("The PSA KPIs read the first {MaxRows} rows of the data set {DataSet}; the rest were left out.", PsaAnalyticsConstants.MaxRows, dataSet);
+                AddIssue(data, new KpiDataIssue(source, dataSet, KpiDataIssueKind.Truncated));
             }
 
             return [.. table.Rows.Select(row => new KpiRow(fields, row))];
@@ -389,8 +556,80 @@ internal sealed class PsaKpiDataLoader
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogWarning(exception, "The PSA KPIs couldn't read the data set {DataSet}; its records are left out.", dataSet);
+            AddIssue(data, new KpiDataIssue(source, dataSet, KpiDataIssueKind.Unreadable));
 
             return [];
+        }
+    }
+
+    private static void AddIssue(PsaKpiData data, KpiDataIssue issue)
+    {
+        if (!data.Issues.Contains(issue))
+        {
+            data.Issues.Add(issue);
+        }
+    }
+
+    /// <summary>
+    /// Converts amounts to the reporting currency at the rate of their day, and counts the amounts of each data set and
+    /// currency it has no rate for.
+    /// </summary>
+    private sealed class MoneyConverter
+    {
+        private readonly PsaKpiData _data;
+        private readonly IExchangeRateService _rates;
+        private readonly Dictionary<(string Currency, DateOnly Date), decimal?> _cache = [];
+        private readonly Dictionary<(string Source, string DataSet, string Currency), int> _missing = [];
+
+        public MoneyConverter(PsaKpiData data, IExchangeRateService rates)
+        {
+            _data = data;
+            _rates = rates;
+        }
+
+        public static bool Same(string currency, string other)
+            => !string.IsNullOrEmpty(currency) && string.Equals(currency, other, StringComparison.OrdinalIgnoreCase);
+
+        public static decimal Round(decimal amount)
+            => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+
+        // What one unit of the currency was worth in the reporting currency on a day: 1 for the same currency (or an
+        // amount without a currency, or no reporting currency), null when no rate is known.
+        public async Task<decimal?> RateAsync(string currency, DateOnly date, string source, string dataSet, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrEmpty(currency) || string.IsNullOrEmpty(_data.Currency) || Same(currency, _data.Currency))
+            {
+                return 1;
+            }
+
+            var key = (currency.ToUpperInvariant(), date);
+
+            if (!_cache.TryGetValue(key, out var rate))
+            {
+                rate = _rates is null ? null : (await _rates.GetRateAsync(currency, _data.Currency, date, cancellationToken))?.Rate;
+                _cache[key] = rate;
+            }
+
+            if (rate is null)
+            {
+                var missing = (source, dataSet, currency.ToUpperInvariant());
+                _missing[missing] = _missing.GetValueOrDefault(missing) + 1;
+            }
+
+            return rate;
+        }
+
+        public async Task<decimal?> ConvertAsync(decimal amount, string currency, DateOnly date, string source, string dataSet, CancellationToken cancellationToken)
+            => await RateAsync(currency, date, source, dataSet, cancellationToken) is { } rate
+                ? (rate == 1 ? amount : Round(amount * rate))
+                : null;
+
+        public void AddIssues()
+        {
+            foreach (var ((source, dataSet, currency), count) in _missing.OrderBy(pair => pair.Key.DataSet, StringComparer.Ordinal).ThenBy(pair => pair.Key.Currency, StringComparer.Ordinal))
+            {
+                _data.Issues.Add(new KpiDataIssue(source, dataSet, KpiDataIssueKind.NoExchangeRate, currency, count));
+            }
         }
     }
 

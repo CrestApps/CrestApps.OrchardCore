@@ -284,6 +284,11 @@ internal sealed class IsolationWorld : IAsyncDisposable
             // A line and a tax, for the invoice lines and taxes data sets (PSA lane hardening-2).
             Lines = [new DocumentLine { Id = $"{id}-line", Description = "Managed services", Quantity = 1, UnitPrice = 100m }],
             Taxes = [new DocumentTax { Name = "Sales tax", Rate = 0.1m, TaxableAmount = 100m, TaxAmount = 10m }],
+
+            // A payment the ledger mirrored, for the invoice payments data set (PSA review-kpi).
+            History = issued
+                ? [new DocumentEvent { Id = $"{id}-payment", Kind = DocumentEventKinds.Payment, CreatedUtc = CalendarTestHarness.Now, Amount = 50m, ReferenceType = InvoicingConstants.TransactionEventReferenceType, ReferenceId = $"{id}-payment" }]
+                : [],
         };
     }
 

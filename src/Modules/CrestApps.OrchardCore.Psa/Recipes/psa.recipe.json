@@ -554,12 +554,12 @@
         {
           "Name": "Finance",
           "Description": "Bills, pays and reports: rates, costs, exchange rates and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates", "AccessAdminDashboard", "ViewInvoices", "ViewPsaFinancials" ]
+          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials" ]
         },
         {
           "Name": "Executive",
           "Description": "Sees how the business is doing.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions", "AccessAdminDashboard", "ViewInvoices", "ViewPsaFinancials" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials" ]
         },
         {
           "Name": "PSA Administrator",

@@ -73,7 +73,7 @@ internal static class PsaDataSetProbes
             new AgreementRegisterDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementRegisterDataSet>()));
 
         yield return new DataSetProbe("Agreements: recurring lines data set", AgreementRecurringLinesDataSet.DataSetName, "LineId", Staff(AgreementsPermissions.ViewAccountAgreements, AgreementsPermissions.ViewAgreementFinancials), services =>
-            new AgreementRecurringLinesDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementRecurringLinesDataSet>()));
+            new AgreementRecurringLinesDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), [], services.GetRequiredService<IClock>(), RecipeRoundTrip.Localizer<AgreementRecurringLinesDataSet>()));
 
         yield return new DataSetProbe("Agreements: amendments data set", AgreementAmendmentsDataSet.DataSetName, "AmendmentId", Staff(AgreementsPermissions.ViewAccountAgreements), services =>
             new AgreementAmendmentsDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementAmendmentsDataSet>()));
@@ -89,6 +89,9 @@ internal static class PsaDataSetProbes
 
         yield return new DataSetProbe("Invoicing: invoice taxes data set", CommerceReportDataSets.InvoicingSource.InvoiceTaxes, "InvoiceId", Staff(InvoicingPermissions.ViewAccountInvoices), services =>
             new InvoiceTaxesReportDataSet(Session(services), Authorization(services), IsolationProbes.InvoiceAccess(services), RecipeRoundTrip.Localizer<InvoiceTaxesReportDataSet>()));
+
+        yield return new DataSetProbe("Invoicing: invoice payments data set", InvoicePaymentsReportDataSet.DataSetName, "InvoiceId", Staff(InvoicingPermissions.ViewAccountInvoices), services =>
+            new InvoicePaymentsReportDataSet(Session(services), Authorization(services), IsolationProbes.InvoiceAccess(services), RecipeRoundTrip.Localizer<InvoicePaymentsReportDataSet>()));
 
         yield return new DataSetProbe("Projects: change orders data set", ChangeOrdersDataSet.DataSetName, "ChangeOrderId", Staff(), services =>
             new ChangeOrdersDataSet(Session(services), Authorization(services), ProjectAccess(services), RecipeRoundTrip.Localizer<ChangeOrdersDataSet>()));

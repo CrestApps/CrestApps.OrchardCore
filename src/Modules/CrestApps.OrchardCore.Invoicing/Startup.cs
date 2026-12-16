@@ -218,7 +218,7 @@ public sealed class WebhooksStartup : StartupBase
 }
 
 /// <summary>
-/// Exposes invoices, their lines and taxes, and credit notes as a data source for reports and data pipelines.
+/// Exposes invoices, their lines, taxes and payments, and credit notes as a data source for reports and data pipelines.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class DataSourcesStartup : StartupBase
@@ -231,6 +231,7 @@ public sealed class DataSourcesStartup : StartupBase
             .AddScoped<IInvoicingReportDataSet, InvoicesReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, InvoiceLinesReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, InvoiceTaxesReportDataSet>()
+            .AddScoped<IInvoicingReportDataSet, InvoicePaymentsReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, CreditNotesReportDataSet>();
     }
 }

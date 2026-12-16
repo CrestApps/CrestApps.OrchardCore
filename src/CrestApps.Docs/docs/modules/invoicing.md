@@ -347,7 +347,7 @@ Issuing passes over a number an imported document already holds, so the site's s
 
 ## Reports and the data source
 
-With **Data Pipelines Core** enabled (Report Builder, data pipelines), the **Invoicing** data source (`CommerceReportDataSets.InvoicingSource`) has four data sets, each needing **View invoices**:
+With **Data Pipelines Core** enabled (Report Builder, data pipelines), the **Invoicing** data source (`CommerceReportDataSets.InvoicingSource`) has five data sets, each needing **View invoices**:
 
 | Data set | One row per |
 | --- | --- |
@@ -355,6 +355,7 @@ With **Data Pipelines Core** enabled (Report Builder, data pipelines), the **Inv
 | **Invoice lines** | Line of an issued invoice, with the invoice's number, status, currency, issue date and bill-to. |
 | **Invoice taxes** | Tax of an issued invoice at one rate: amount taxed and tax. |
 | **Credit notes** | Credit note: number, the invoice it credits, how it was given back, totals and the amounts applied, refunded and kept as credit. |
+| **Invoice payments** | Payment or refund recorded on an issued invoice (from its history, as the ledger reports it): the invoice, its currency, the payment's ledger event, when it was recorded, the amount (a refund or a payment taken back is negative) and the amount in the reporting currency at the invoice's rate. |
 
 With **Reports** enabled, six coded reports under **Reports** → **Commerce**, each needing **View invoices** and summing per currency:
 

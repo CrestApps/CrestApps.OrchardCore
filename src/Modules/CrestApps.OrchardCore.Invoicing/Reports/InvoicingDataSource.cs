@@ -24,7 +24,7 @@ public interface IInvoicingReportDataSet : IRecordDataSet
 }
 
 /// <summary>
-/// Exposes invoices, their lines and taxes, and credit notes as a data source of Orchard Core, for reports and data
+/// Exposes invoices, their lines, taxes and payments, and credit notes as a data source of Orchard Core, for reports and data
 /// pipelines. The invoice data sets hold the invoices of the accounts their reader may see (every account with View
 /// invoices, the accounts they look after with the narrower permission); credit notes need View invoices.
 /// Money is in the document's own currency, which each row names; issue and due dates are the documents' own dates.

@@ -1,23 +1,28 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Psa.Analytics.Services;
 
 /// <summary>
-/// Computes the PSA KPIs of a period for a person, over the records they may see, in the site's time zone.
+/// Computes the PSA KPIs of a period for a person, over the records they may see, in the site's time zone and, with
+/// Exchange Rates on, in its reporting currency.
 /// </summary>
 internal sealed class PsaKpiService
 {
     private readonly PsaKpiDataLoader _loader;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly IServiceProvider _serviceProvider;
 
-    public PsaKpiService(PsaKpiDataLoader loader, ILocalClock localClock, IClock clock)
+    public PsaKpiService(PsaKpiDataLoader loader, ILocalClock localClock, IClock clock, IServiceProvider serviceProvider)
     {
         _loader = loader;
         _localClock = localClock;
         _clock = clock;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -67,7 +72,8 @@ internal sealed class PsaKpiService
     public async Task<PsaKpiCalculator> ComputeAsync(ClaimsPrincipal user, KpiPeriod period, CancellationToken cancellationToken = default)
     {
         var timeZone = await GetTimeZoneAsync();
-        var data = await _loader.LoadAsync(user, period, timeZone, null, cancellationToken);
+        var currency = _serviceProvider.GetService<IExchangeRateService>() is { } rates ? await rates.GetBaseCurrencyAsync(cancellationToken) : null;
+        var data = await _loader.LoadAsync(user, period, timeZone, currency, cancellationToken);
 
         return new PsaKpiCalculator(data, timeZone);
     }

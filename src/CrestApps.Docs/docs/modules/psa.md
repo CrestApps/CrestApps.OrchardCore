@@ -79,7 +79,7 @@ The widgets are listed in their order on the dashboard; the size is columns by r
 
 A person sees a widget only when they hold one of its roles and may run its report, so a role's dashboard shows just its own figures and nobody sees a tile they can't open. The PSA Administrator role manages the dashboard (*Manage admin dashboard*) and sees every widget; change a widget's roles, period and what it shows under **Manage Dashboard**, or add a widget for any other report.
 
-The recipe also gives Account Manager *View agreements* and gives Finance and Executive *View invoices*, the permissions of their widgets' reports.
+The recipe also gives Account Manager *View agreements* and gives Finance and Executive *View invoices*, *View agreements* and *View agreement financials*, the permissions of their widgets' reports (the recurring revenue of the financial KPIs reads the agreements and their recurring lines).
 
 ## Settings
 

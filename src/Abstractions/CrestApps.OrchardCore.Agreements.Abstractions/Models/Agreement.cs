@@ -130,6 +130,12 @@ public sealed class Agreement : CatalogItem
     public DateTime? SignedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when it was cancelled, in UTC: the end of its recurring revenue. <see cref="EndDate"/> keeps the
+    /// last day it was agreed to run.
+    /// </summary>
+    public DateTime? CanceledUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets how it renews.
     /// </summary>
     public AgreementRenewalPolicy RenewalPolicy { get; set; } = new();

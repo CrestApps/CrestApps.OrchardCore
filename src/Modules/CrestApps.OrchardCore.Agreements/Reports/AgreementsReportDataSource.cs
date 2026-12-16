@@ -58,7 +58,8 @@ public sealed class AgreementsReportDataSource : RecordDataSource, IDataSource
 }
 
 /// <summary>
-/// One row per agreement: its number, name, kind, type, account, dates and status. It holds no money.
+/// One row per agreement: its number, name, kind, type, account, dates, when it was cancelled, the agreement it renews
+/// and its status. It holds no money.
 /// </summary>
 public sealed class AgreementRegisterDataSet : IndexedReportDataSet<Agreement, AgreementIndex>, IAgreementsReportDataSet
 {
@@ -105,6 +106,9 @@ public sealed class AgreementRegisterDataSet : IndexedReportDataSet<Agreement, A
         AddField(nameof(Agreement.EndDate), S["Last day"], DataFieldType.Date, record => record.EndDate?.ToDateTime(TimeOnly.MinValue), dates);
         AddField(nameof(Agreement.TimeZoneId), S["Time zone"], DataFieldType.Text, record => record.TimeZoneId, dates);
         AddField(nameof(Agreement.CreatedUtc), S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, dates);
+        AddField(nameof(Agreement.CanceledUtc), S["Cancelled"], DataFieldType.DateTime, record => record.CanceledUtc, dates);
+        AddField(nameof(Agreement.ParentAgreementId), S["Renewal of"], DataFieldType.Text, record => record.ParentAgreementId, group)
+            .Identifier(new DataFieldReference(AgreementsReportDataSource.Name, DataSetName, AgreementIdField));
 
         CompleteDescription();
     }
