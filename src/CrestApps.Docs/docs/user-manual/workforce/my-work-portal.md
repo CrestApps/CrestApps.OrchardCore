@@ -49,7 +49,9 @@ Workers hear about:
 - a trade offered to them, and their own trades being accepted, turned down or declined;
 - a shift of theirs about to start, an hour before by default.
 
-Every notification goes to the **My Work** inbox on the home page. **Settings** has four cards, **Channels**, **Topics**, **Reminders** and **Quiet Hours**. Under **Channels**, **My Work notifications (always on)** is the inbox, and a worker chooses which other ways to use (**Push notifications**, and **Email** when the site sends email). Under **Topics**, they choose which topics to hear about, which include timesheets and attendance as well as the ones above. Topics turned off still show in the inbox.
+Every notification goes to the **My Work** inbox on the home page. **Settings** has four cards, **Channels**, **Topics**, **Reminders** and **Quiet Hours**. Under **Channels**, **My Work notifications (always on)** is the inbox, and a worker chooses which other ways to use (**Push notifications**, and **Email** when the site sends email). Under **Topics**, they choose which topics to hear about, which include timesheets (**My timesheet needs me, or is decided**) and attendance (**Something about my attendance**) as well as the ones above. Topics turned off still show in the inbox.
+
+<YouTube video="workforce-timesheets-in-my-work" title="Video of choosing what you hear about in My Work" start={280} end={299} />
 
 Under **Reminders**, choose how long before a shift to be reminded of it, or **Never**. Under **Quiet Hours**, enter the hours when nothing should be pushed to the phone or emailed, such as 22:00 to 07:00; everything still shows in the inbox, and the hours are in the worker's time zone.
 
@@ -71,6 +73,20 @@ A user who manages teams also sees:
 | --- | --- |
 | **Approvals** | Time off waiting for a decision, trades accepted and waiting for approval, open shifts with claims, submitted timesheets, punches workers asked for, and open attendance exceptions, each with buttons to decide them. **Details** and **Review** open them in the admin. |
 | **Who's Working** | Who is on shift now in the teams they manage, with their hours and whether their scheduled break or meal is now, and who is off. **Off Now** lists the people whose approved time off is in progress. |
+
+The **Timesheets** and **Missed Punches** sections of **Approvals** need the permission **Approve timesheets** as well as a managed team. A manager without it sees the page without those two sections.
+
+<YouTube video="workforce-timesheets-in-my-work" title="Video of deciding on a missed punch from Approvals" start={150} end={176} />
+
+<YouTube video="workforce-timesheets-in-my-work" title="Video of approving and sending back timesheets from Approvals" start={176} end={226} />
+
+## Ask the assistant
+
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **My Work Agent**, so a worker can ask the chat for their own work: when they work, how much time off they have left, to ask for a day off, which open shifts they can pick up and to claim one, and to clock in or out or start a meal or break. Tick it under **Agents** on the profile's **Capabilities** tab. Every tool acts only for the person chatting, with the permissions they have in My Work.
+
+Give the role of your staff **Access AI agent - My Work Agent** and **Query AI profile** for the profile. **Use the My Work portal**, **Request time off** and **Clock in and out** decide what the assistant can do for them, the same as on the pages; someone whose team has no time clock needs **Track one's own time** to clock in from the chat.
+
+<YouTube video="workforce-my-work-agent" title="Video overview of the My Work Agent: shifts, time off and the time clock in a chat" />
 
 ## Notifications on this device
 

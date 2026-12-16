@@ -87,7 +87,13 @@ With **AI** and **Orchard Core AI Agent** on, these tools can be chosen for an A
 | **Find cover** | "Who can cover Sam's shift on Tuesday?" Lists colleagues in the same team who can take it, and why the others can't. It doesn't change the schedule. |
 | **Explain schedule problems** | "What's wrong with next week's front desk schedule?" Lists the labor rule problems of the draft. |
 
-Instead of choosing tools one by one, tick an agent under **Agents**. The **Workforce Scheduling Agent** plans, publishes and changes shifts, finds cover and handles open shifts. The **Workforce Requests Agent** decides time-off requests, reads and adjusts balances and policies, and handles shift trades. Each asks you to **Allow** an action that changes something, such as publishing a schedule or approving a request. A tool that a ticked agent already has is hidden from the list of tools. Who may use an agent is set with the permission **Access AI agent** followed by its name, in the role editor.
+The tools and agents register only while **Orchard Core AI Agent** is on, and Workforce has many more tools than these six, for time off, timesheets, attendance, open shifts, shift schedules and labor rules: see [Workforce tools](../../ai/tools.md). Instead of choosing tools one by one, tick an agent under **Agents**. The **Workforce Scheduling Agent** plans, publishes and changes shifts, finds cover and handles open shifts. The **Workforce Requests Agent** decides time-off requests, reads and adjusts balances and policies, and handles shift trades. The **Time and Attendance Agent** works with timesheets, punches, attendance exceptions and a worker's time clock setup, and the **My Work Agent** answers a worker about their own shifts, time off, open shifts and clock. Each asks you to **Allow** an action that changes something, such as publishing a schedule or approving a request. A tool that a ticked agent already has is hidden from the list of tools. Who may use an agent is set with the permission **Access AI agent** followed by its name, in the role editor.
+
+Here is how an assistant is given the My Work Agent, and what a worker asks it:
+
+<YouTube video="workforce-my-work-agent" title="Video of giving an assistant the My Work Agent" start={92} end={132} />
+
+<YouTube video="workforce-my-work-agent" title="Video of a worker asking about shifts and time off in the chat" start={132} end={183} />
 
 Here is how an assistant is given the Workforce Scheduling Agent:
 
@@ -98,6 +104,8 @@ See [Ask an assistant](./shift-planning.md#ask-an-assistant) for what the Workfo
 <YouTube video="workforce-scheduling-agent" title="Video overview of the Workforce Scheduling Agent: planning and publishing shifts from the chat" />
 
 <YouTube video="workforce-requests-agent" title="Video overview of the Workforce Requests Agent: time off and shift trades from the chat" />
+
+See [Ask an assistant](./time-clock.md#ask-an-assistant) for the Time and Attendance Agent and [Ask the assistant](./my-work-portal.md#ask-the-assistant) for the My Work Agent.
 
 ## Moving settings between sites
 
