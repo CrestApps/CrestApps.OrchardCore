@@ -29,7 +29,7 @@ Go to **Service Desk** → **Boards** and open a board.
 - **Drag a card** to another column to change the ticket's status. When the column holds several statuses and has no default, you're asked which one.
 - To move a card without dragging (with the keyboard, or on a phone), select **⋮** on the card and choose the status.
 - If the move isn't allowed, for example because the ticket is closed or waiting for approval, the card goes back and the board says why.
-- Search by number or subject, or show only **My tickets** or **Unassigned tickets**. The board keeps up by itself: when someone changes a ticket's status elsewhere, its card moves at once with **SignalR** on (see [SignalR](../administration/signalr.md)), and otherwise within 20 seconds.
+- Search by number or subject, or show only **My tickets** or **Unassigned tickets**. The board keeps up by itself: when someone changes a ticket's status elsewhere, its card moves at once with **SignalR** on (see [SignalR](../../modules/signalr.md)), and otherwise within 20 seconds.
 - A card shows its status only in a column that holds several statuses, and leaves out its desk on a board that shows one desk.
 - A column's count turns red when it holds more tickets than its limit. A column shows at most 50 cards, with how many there are in all.
 
