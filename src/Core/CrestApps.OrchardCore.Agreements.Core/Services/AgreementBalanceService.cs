@@ -206,9 +206,14 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
             return false;
         }
 
-        // An agreement that still has its earlier hours reads them until the step that wrote its entitlements has
-        // verified the balances are the same (decision D-19).
-        return agreement.Hours is null || agreement.Hours.Kind == AgreementHoursKind.None || _shapeState is null || await _shapeState.EntitlementsVerifiedAsync();
+        // An agreement whose entitlements are only the copy of its earlier hours the entitlements step wrote reads the
+        // hours until the step has verified the balances are the same (decision D-19). Entitlements changed since, in
+        // the editor that shows only them, are the agreement's terms and are read at once.
+        return agreement.Hours is null
+            || agreement.Hours.Kind == AgreementHoursKind.None
+            || !AgreementEntitlementMapping.IsHoursCopy(agreement)
+            || _shapeState is null
+            || await _shapeState.EntitlementsVerifiedAsync();
     }
 
     private static async Task<IReadOnlyList<EntitlementBalance>> ComputeEntitlementsAsync(Agreement agreement, IReadOnlyList<AgreementEntitlement> entitlements, DateOnly date, DateTime now, IEnumerable<IAgreementUsageProvider> providers, ILogger logger, CancellationToken cancellationToken)

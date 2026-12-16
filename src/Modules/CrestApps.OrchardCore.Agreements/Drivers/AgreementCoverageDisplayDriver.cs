@@ -31,11 +31,43 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
         S = stringLocalizer;
     }
 
+    /// <summary>
+    /// The name the card's fields are posted under. Each card of the editor has its own, as each has a list named
+    /// <c>Rows</c>.
+    /// </summary>
+    internal const string FieldPrefix = "AgreementCoverage";
+
     public override IDisplayResult Edit(Agreement agreement, BuildEditorContext context)
+        => BuildEditor(agreement, []);
+
+    public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
+    {
+        var model = new AgreementCoverageViewModel();
+        await context.Updater.TryUpdateModelAsync(model, Prefix);
+
+        var rows = model.Rows ?? [];
+        var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Rows)}"), Keeps);
+
+        agreement.IsAccountDefault = model.IsAccountDefault;
+        agreement.CoverageRules = [.. rows.Where(Keeps).Select(ToRule)];
+
+        return BuildEditor(agreement, keys);
+    }
+
+    /// <inheritdoc/>
+    protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
+        => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
+
+    // A removed row, or a new one with nothing chosen, is dropped.
+    private static bool Keeps(CoverageRuleRowViewModel row)
+        => !row.Remove && !(row.IsNew && IsEmpty(row));
+
+    private ShapeResult BuildEditor(Agreement agreement, IReadOnlyList<string> postedKeys)
         => Initialize<AgreementCoverageViewModel>("AgreementCoverage_Edit", async model =>
         {
             model.IsAccountDefault = agreement.IsAccountDefault;
             model.Rows = [.. (agreement.CoverageRules ?? []).Select(ToRow)];
+            model.RowKeys = postedKeys;
             model.HasEarlierTerms = agreement.CoverageRules is not { Count: > 0 } && agreement.Properties?.Count > 0;
 
             var options = new List<CoverageFilterOption>
@@ -55,17 +87,6 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
             model.ScheduleChoices = await _choices.SchedulesAsync();
             model.RateCardChoices = await _choices.RateCardsAsync();
         }).Location(l => l.Zone("Content", "3").Card(S["Coverage"], "30"));
-
-    public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
-    {
-        var model = new AgreementCoverageViewModel();
-        await context.Updater.TryUpdateModelAsync(model, Prefix);
-
-        agreement.IsAccountDefault = model.IsAccountDefault;
-        agreement.CoverageRules = [.. (model.Rows ?? []).Where(row => !row.Remove && !(row.IsNew && IsEmpty(row))).Select(ToRule)];
-
-        return Edit(agreement, context);
-    }
 
     internal static CoverageRuleRowViewModel ToRow(CoverageRule rule)
         => new()

@@ -58,7 +58,8 @@ public sealed class AgreementsCharacterizationTests
             Assert.Equal((label, before["overageMinutes"].GetValue<double>()), (label, balance.OverageMinutes));
         }
 
-        Assert.Equal(17, checks.Count);
+        // The checks of the agreements the step migrated; the two without hours (agr-m08, agr-m09) are not compared.
+        Assert.Equal(15, checks.Count);
     }
 
     [Fact]

@@ -34,7 +34,7 @@
             "agr-m11",
             "agr-m12"
           ],
-          "balanceChecks": 17,
+          "balanceChecks": 15,
           "mismatches": 0,
           "balances": [
             {
@@ -269,20 +269,6 @@
               "match": true
             },
             {
-              "agreement": "agr-m08",
-              "date": "2026-12-03",
-              "before": null,
-              "after": null,
-              "match": true
-            },
-            {
-              "agreement": "agr-m09",
-              "date": "2026-12-03",
-              "before": null,
-              "after": null,
-              "match": true
-            },
-            {
               "agreement": "agr-m10",
               "date": "2026-12-03",
               "before": {
@@ -452,7 +438,7 @@
           "written": 0,
           "skippedNoHours": 2,
           "skippedAlreadyMigrated": 10,
-          "balanceChecks": 17,
+          "balanceChecks": 15,
           "mismatches": 0
         },
         "coverageRerun": {

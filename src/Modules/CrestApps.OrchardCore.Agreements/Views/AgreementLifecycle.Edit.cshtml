@@ -105,7 +105,7 @@
     <div data-repeater-rows>
         @for (var i = 0; i < Model.Milestones.Count; i++)
         {
-            @await MilestoneAsync(i.ToString(CultureInfo.InvariantCulture), Model.Milestones[i], i + 1)
+            @await MilestoneAsync(AgreementRepeaterRows.KeyOf(Model.MilestoneKeys, i), Model.Milestones[i], i + 1)
         }
     </div>
     <template data-repeater-template>

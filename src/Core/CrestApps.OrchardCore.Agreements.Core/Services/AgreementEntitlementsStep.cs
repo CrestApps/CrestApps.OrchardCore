@@ -11,10 +11,13 @@ namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
 /// <summary>
 /// Writes each agreement's earlier hours as one Hours entitlement beside them (plan M09 K; decision D-19), a page of
-/// agreements at a time, then compares every agreement's balance on the checked days read from the hours (before) and
-/// from the entitlements (after), and keeps the report (<see cref="IAgreementShapeState"/>) and logs it. The step is
-/// done only when every balance is the same; until then an agreement that has both keeps reading its hours. An
-/// agreement that already has entitlements is never written again, so running the step twice changes nothing.
+/// agreements at a time, then compares the balance of every agreement it migrated (now or on an earlier run) on the
+/// checked days from its start, read from the hours (before) and from the entitlements (after), and keeps the report
+/// (<see cref="IAgreementShapeState"/>) and logs it. An agreement made with entitlements, or whose entitlements were
+/// changed since the step wrote them, is not the step's to compare: it reads its entitlements. The step is done only
+/// when every balance is the same; until then a migrated agreement keeps reading its hours. An agreement that already
+/// has entitlements is never written again, so running the step twice changes nothing. Its observers hear about a run
+/// that wrote agreements or first found differences, not again about the same differences on each run after.
 /// </summary>
 public sealed class AgreementEntitlementsStep : IResumableStep
 {
@@ -78,6 +81,7 @@ public sealed class AgreementEntitlementsStep : IResumableStep
     {
         providers ??= _providers;
 
+        var previous = await _state.GetEntitlementsReportAsync();
         var report = new AgreementEntitlementsReport();
         var ids = (await _session.QueryIndex<AgreementIndex>(collection: AgreementsConstants.CollectionName).ListAsync(cancellationToken))
             .Select(index => index.ItemId)
@@ -110,7 +114,19 @@ public sealed class AgreementEntitlementsStep : IResumableStep
                     report.SkippedNoHoursIds.Add(agreement.ItemId);
                 }
 
-                foreach (var date in checks is null ? DefaultChecks(agreement, nowUtc) : checks.Where(check => string.Equals(check.AgreementId, agreement.ItemId, StringComparison.Ordinal)).Select(check => check.Date))
+                // Only an agreement the step migrated, whose entitlements are still the copy of its hours, is compared,
+                // and only from its start: before it, the agreement covers nothing, which the entitlements say and the
+                // earlier hours never checked.
+                if (!AgreementEntitlementMapping.IsHoursCopy(agreement))
+                {
+                    continue;
+                }
+
+                var dates = checks is null
+                    ? DefaultChecks(agreement, nowUtc)
+                    : checks.Where(check => string.Equals(check.AgreementId, agreement.ItemId, StringComparison.Ordinal)).Select(check => check.Date);
+
+                foreach (var date in dates.Where(date => date >= agreement.StartDate))
                 {
                     var before = AgreementBalanceSnapshot.Of(await AgreementBalanceService.ComputeHoursAsync(agreement, date, nowUtc, providers, _logger, cancellationToken));
                     var after = AgreementBalanceSnapshot.Of(AgreementBalanceService.ToHoursBalance(await AgreementBalanceService.ComputeEntitlementsAsync(agreement, date, nowUtc, providers, _logger, cancellationToken)));
@@ -159,9 +175,16 @@ public sealed class AgreementEntitlementsStep : IResumableStep
             Summary = summary,
         };
 
-        foreach (var observer in _observers)
+        // The step runs again every minute until it is verified: the administrators hear about differences once,
+        // when they are first found, and again only when a run writes agreements.
+        var news = report.WrittenIds.Count > 0 || (!report.Verified && (previous is null || previous.Verified));
+
+        if (news)
         {
-            await observer.ReportedAsync(result, cancellationToken);
+            foreach (var observer in _observers)
+            {
+                await observer.ReportedAsync(result, cancellationToken);
+            }
         }
 
         return report;

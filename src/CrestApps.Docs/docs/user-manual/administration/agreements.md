@@ -27,9 +27,12 @@ An agreement is what you agreed with an account: a support contract with ten hou
 3. Under **Entitlements**, add what the agreement gives (see [What an agreement gives](#what-an-agreement-gives)) and what each entry of time is rounded up to (none, 6, 15 or 30 minutes). An agreement made before entitlements shows **Covered hours** instead: a block of hours or an allowance each month.
 4. Under **Tickets**, check **Covers the account's tickets**, and choose the desks and ticket types it covers (none for all of them) and the service level of its tickets.
 5. Under **Visits**, add the recurring visits it covers, if any (see [Work Orders](../field-service/work-orders.md#recurring-visits-with-a-service-agreement)).
-6. Set the status to **Active** and select **Save**. Only an **Active** agreement is used for new work; the other statuses are **Draft**, **Paused**, **Expired** and **Canceled**.
+6. Select **Save**. A new agreement is a draft.
+7. On the **Lifecycle** card of the saved agreement, select **Activate** (or **Send for Signature**, then **Mark as Signed**). Only an **Active** agreement is used for new work.
 
-Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a Draft** starts a new agreement from an existing one.
+The **General** card shows the status but doesn't change it: the buttons of the **Lifecycle** card do, and offer only the moves the agreement's status allows (**Suspend** and **Resume**, **Cancel Agreement**). An agreement expires on its own after its end, or is renewed.
+
+Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a Draft** starts a new draft agreement with the terms of an existing one: what it gives, covers and bills, and its milestones, all still to be billed. The copy keeps none of the original's history: no purchases or top-ups, no signature, no place among the original's renewals, and not the original's recurring invoices: activating the copy starts recurring invoices of its own.
 
 ## Hours used and left
 

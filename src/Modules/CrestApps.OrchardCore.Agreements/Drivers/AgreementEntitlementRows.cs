@@ -47,7 +47,7 @@ internal static class AgreementEntitlementRows
 
         foreach (var row in rows ?? [])
         {
-            if (row.Remove || row.Kind is not { } kind)
+            if (!Keeps(row) || row.Kind is not { } kind)
             {
                 continue;
             }
@@ -92,6 +92,14 @@ internal static class AgreementEntitlementRows
 
         return entitlements;
     }
+
+    /// <summary>
+    /// Tells whether a posted row is kept: one marked to remove, or without a kind, is dropped.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <returns>Whether it is kept.</returns>
+    public static bool Keeps(EntitlementRowViewModel row)
+        => row is not null && !row.Remove && row.Kind is not null;
 
     private static decimal ScaleOf(EntitlementKind kind)
         => kind == EntitlementKind.Hours ? 60m : 1m;

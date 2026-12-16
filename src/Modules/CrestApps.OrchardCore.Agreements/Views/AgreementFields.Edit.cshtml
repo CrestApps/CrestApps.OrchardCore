@@ -6,15 +6,15 @@
     var initialJson = string.IsNullOrEmpty(Model.AccountId)
         ? "[]"
         : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountName ?? Model.AccountId, selected = true } });
-    var statuses = new[]
+    var status = Model.Status switch
     {
-        (AgreementStatus.Draft, T["Draft"].Value),
-        (AgreementStatus.PendingSignature, T["Pending signature"].Value),
-        (AgreementStatus.Active, T["Active"].Value),
-        (AgreementStatus.Paused, T["Suspended"].Value),
-        (AgreementStatus.Expired, T["Expired"].Value),
-        (AgreementStatus.Canceled, T["Canceled"].Value),
-        (AgreementStatus.Renewed, T["Renewed"].Value),
+        AgreementStatus.PendingSignature => T["Pending signature"].Value,
+        AgreementStatus.Active => T["Active"].Value,
+        AgreementStatus.Paused => T["Suspended"].Value,
+        AgreementStatus.Expired => T["Expired"].Value,
+        AgreementStatus.Canceled => T["Canceled"].Value,
+        AgreementStatus.Renewed => T["Renewed"].Value,
+        _ => T["Draft"].Value,
     };
 }
 
@@ -35,16 +35,13 @@
     </div>
 </div>
 
-<div class="ocat-limited-wrapper" asp-validation-class-for="Status">
-    <label asp-for="Status" class="ocat-label">@T["Status"]</label>
+<div class="ocat-limited-wrapper">
+    <span class="ocat-label">@T["Status"]</span>
     <div class="ocat-limited">
-        <select asp-for="Status" class="form-select">
-            @foreach (var (value, text) in statuses)
-            {
-                <option value="@value" selected="@(Model.Status == value)">@text</option>
-            }
-        </select>
-        <span class="hint">@T["Only an active agreement is used for new work."]</span>
+        <p class="form-control-plaintext mb-0">@status</p>
+        <span class="hint">@(Model.StatusMoves
+            ? T["Only an active agreement is used for new work. Change the status with the buttons of the Lifecycle card."]
+            : T["A new agreement starts as a draft. Once it is saved, the buttons of the Lifecycle card activate it."])</span>
     </div>
 </div>
 

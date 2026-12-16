@@ -44,7 +44,23 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
         S = stringLocalizer;
     }
 
+    /// <summary>
+    /// The name the card's fields are posted under, apart from the other cards'.
+    /// </summary>
+    internal const string FieldPrefix = "AgreementLifecycle";
+
     public override IDisplayResult Edit(Agreement agreement, BuildEditorContext context)
+        => BuildEditor(agreement, context, []);
+
+    /// <inheritdoc/>
+    protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
+        => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
+
+    // A removed milestone, or a new one left without a name, is dropped.
+    private static bool Keeps(MilestoneRowViewModel row)
+        => !row.Remove && !(row.IsNew && string.IsNullOrWhiteSpace(row.Name));
+
+    private ShapeResult BuildEditor(Agreement agreement, BuildEditorContext context, IReadOnlyList<string> postedKeys)
         => Initialize<AgreementLifecycleViewModel>("AgreementLifecycle_Edit", async model =>
         {
             var user = _httpContextAccessor.HttpContext?.User;
@@ -69,6 +85,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
                 DueOn = milestone.DueOn,
                 Status = milestone.Status,
             })];
+            model.MilestoneKeys = postedKeys;
             model.Amendments = context.IsNew ? [] : await _amendments.ListAsync(agreement.ItemId);
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
         }).Location(l => l.Zone("Content", "5").Card(S["Lifecycle"], "50"));
@@ -85,9 +102,11 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             TermMonths = model.RenewalTermMonths,
         };
 
+        var rows = model.Milestones ?? [];
+        var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Milestones)}"), Keeps);
         var existing = (agreement.Milestones ?? []).Where(milestone => !string.IsNullOrEmpty(milestone.Id)).ToDictionary(milestone => milestone.Id, StringComparer.Ordinal);
-        agreement.Milestones = [.. (model.Milestones ?? [])
-            .Where(row => !row.Remove && !(row.IsNew && string.IsNullOrWhiteSpace(row.Name)))
+        agreement.Milestones = [.. rows
+            .Where(Keeps)
             .Select(row =>
             {
                 var milestone = !string.IsNullOrEmpty(row.Id) && existing.TryGetValue(row.Id, out var found) ? found : new AgreementMilestone { Id = Guid.NewGuid().ToString("n")[..12] };
@@ -104,6 +123,6 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
                 return milestone;
             })];
 
-        return Edit(agreement, context);
+        return BuildEditor(agreement, context, keys);
     }
 }

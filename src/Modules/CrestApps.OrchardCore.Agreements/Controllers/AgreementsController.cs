@@ -1,3 +1,5 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements.Billing;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -136,12 +138,35 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A copy is a new draft agreement with its source's terms and none of its history: no number, no signature, no
+    /// notices, no purchases, no billed milestones, no place in a chain of renewals, and none of the billing state the
+    /// Agreements Billing feature keeps on it (its recurring plan), so activating the copy makes a plan of its own and
+    /// never bills through its source's.
+    /// </remarks>
     protected override void InitializeClone(Agreement clone, Agreement source)
     {
         clone.Number = null;
         clone.Status = AgreementStatus.Draft;
+        clone.SignedUtc = null;
         clone.ExpiringNotifiedUtc = null;
         clone.HoursWarnings = new AgreementHoursWarnings();
+        clone.EntitlementWarnings = new Dictionary<string, AgreementHoursWarnings>(StringComparer.Ordinal);
+        clone.Version = 1;
+        clone.ParentAgreementId = null;
+        clone.RenewedById = null;
+        clone.Remove<AgreementBillingState>();
+
+        foreach (var entitlement in clone.Entitlements ?? [])
+        {
+            entitlement.Purchases = [];
+        }
+
+        foreach (var milestone in clone.Milestones ?? [])
+        {
+            milestone.Status = MilestoneStatus.Pending;
+            milestone.BillableItemId = null;
+        }
     }
 
     /// <inheritdoc/>

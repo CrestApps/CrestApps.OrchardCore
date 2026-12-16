@@ -21,6 +21,13 @@ public class AgreementLifecycleViewModel
     /// <summary>Gets or sets the milestones; the editor adds new ones from a template row.</summary>
     public List<MilestoneRowViewModel> Milestones { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the keys the milestones were posted under, when the page comes back after a refused save, so each
+    /// is drawn under its own key (<see cref="AgreementRepeaterRows.KeyOf"/>).
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<string> MilestoneKeys { get; set; } = [];
+
     /// <summary>Gets or sets the agreement; empty for a new one.</summary>
     [BindNever]
     public string AgreementId { get; set; }
