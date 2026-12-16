@@ -27,6 +27,10 @@ Watch the short video of running the recipe, then follow the steps below.
 
 ## What it sets up
 
+The chapter below turns a rule like the starter's second workflow into your own, and opens the two example workflows.
+
+<YouTube video="service-desk-workflows-and-automation" title="Video of following up after silence with a workflow" start={351} end={418} />
+
 - Weekday business hours.
 - A standard service level for tickets.
 - The **Support** desk and an **IT** desk.

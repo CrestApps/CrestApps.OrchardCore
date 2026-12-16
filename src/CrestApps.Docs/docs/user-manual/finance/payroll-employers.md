@@ -44,6 +44,8 @@ The chapters below show the company card, the registrations and the address with
 
 <YouTube video="payroll-company-setup" title="Video of the address and the funding account" start={229} end={264} />
 
+<YouTube video="payroll-us-state-and-local-taxes" title="Video of registering the company for a state and a city" start={236} end={293} />
+
 ## Assigned rates
 
 <YouTube video="payroll-company-setup" title="Video of the assigned rates" start={264} end={306} />
@@ -75,6 +77,8 @@ An employer that no longer pays anyone can't be deleted while it is in use: clea
 A site that already had more than one employer before Multiple Employers existed has it turned on when it updates.
 
 ## Teams: ledger codes and work sites
+
+<YouTube video="payroll-us-state-and-local-taxes" title="Video of work sites and homes" start={293} end={348} />
 
 <YouTube video="payroll-settings-teams-and-access" title="Video of the Payroll card on a team" start={243} end={279} />
 

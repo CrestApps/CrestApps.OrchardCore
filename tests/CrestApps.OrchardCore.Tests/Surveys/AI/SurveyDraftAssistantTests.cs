@@ -44,6 +44,7 @@ public sealed class SurveyDraftAssistantTests
     [Theory]
     [InlineData("I can't help with that.")]
     [InlineData("{\"Title\": \"No pages\"}")]
+    [InlineData("{\"Title\": \"No questions\", \"Pages\": [{\"Id\": \"p1\", \"Name\": \"page_1\", \"Questions\": []}]}")]
     [InlineData("{\"Title\": 5, \"Pages\": \"wrong\"}")]
     public void Read_WithAnInvalidDefinition_ReturnsNull(string output)
     {

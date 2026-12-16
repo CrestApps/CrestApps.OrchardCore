@@ -48,6 +48,7 @@ Only members who can take work now, and who hold the skills the ticket type asks
 ### Business hours and service level
 
 The card is titled **Business Hours and Service Level**.
+<YouTube video="service-levels-policies" title="Video of choosing a service level policy for tickets: the ticket type, the desk and the category" start={257} end={298} />
 
 | Field | What it does |
 | --- | --- |
@@ -57,6 +58,9 @@ The card is titled **Business Hours and Service Level**.
 ### Solved tickets
 
 <YouTube video="service-desk-desks" title="Video of what happens to solved tickets" start={185} end={218} />
+The last chapter of the protected information video sets **Delete protected information after (days)**.
+
+<YouTube video="service-desk-protected-information" title="Video of cleaning up protected information" start={294} end={354} />
 
 | Field | What it does |
 | --- | --- |

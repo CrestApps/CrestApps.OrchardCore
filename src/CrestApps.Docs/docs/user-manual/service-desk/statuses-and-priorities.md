@@ -22,6 +22,8 @@ Watch the short video of naming the statuses and priorities and saving views, th
 
 <YouTube video="service-desk-statuses-priorities-and-views" title="Video of adding a status" start={80} end={155} />
 
+<YouTube video="service-levels-on-tickets" title="Video of pausing the service-level timers with a status" start={197} end={241} />
+
 A status is where a ticket stands, such as **Open** or **Waiting for the requester**. Go to **Service Desk** → **Statuses** and select **Add Ticket Status**, or a status to edit it.
 
 | Field | What it does |

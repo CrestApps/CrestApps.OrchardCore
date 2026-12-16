@@ -32,6 +32,8 @@ Watch the short video of reading, answering and changing a ticket, then follow t
 - Attach files by dragging them onto the reply box, pasting them, or selecting **browse**. Files you add later join the ones already there, and the × next to a file removes it.
 - With the AI assistant on the desk, **Suggest a Reply** writes a draft for you. See [AI assistant](./ai-assistant.md).
 
+<YouTube video="knowledge-base-feedback-and-suggestions" title="Video of article suggestions under an agent's reply box and Add the link" start={223} end={270} />
+
 ## Read the ticket
 
 <YouTube video="service-desk-answer-a-ticket" title="Video of reading the ticket" start={81} end={138} />
@@ -81,4 +83,6 @@ While you have a ticket open, a note above it says who else has it open and who 
 - A desk closes solved tickets a number of days after they were solved. See [Desks](./desks.md).
 - A closed ticket is read only; a reply after it opens a follow-up ticket.
 
-The ticket's service-level targets show beside it with **Due**, **Past its target**, **Met**, **Met late**, **Stopped** or **Paused**. A status that waits for the requester can pause the clock. See [Service levels](../administration/service-levels.md).
+The ticket's service-level targets show on its **Service Levels** card with a badge: **Met**, **Met late**, **Paused**, **Stopped**, **Past its target** or **No business hours**. A status that waits for the requester can pause the clock. See [Service levels](../administration/service-levels.md).
+
+<YouTube video="service-levels-on-tickets" title="Video of reading the service-level targets on a ticket and pausing the timers" start={124} end={197} />

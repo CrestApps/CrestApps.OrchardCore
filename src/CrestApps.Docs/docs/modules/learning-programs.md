@@ -8,6 +8,8 @@ user_manual:
 
 **Learning Programs** (`CrestApps.OrchardCore.Learning.Programs`, with `Learning.Programs.Abstractions` and `Learning.Programs.Core`) adds what sits above a single course in [Learning](./learning): learning paths and required learning. It has three features.
 
+<YouTube video="learning-paths" title="Narrated video of learning paths" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Learning Paths | `CrestApps.OrchardCore.Learning.Programs` | Learning |
@@ -37,6 +39,8 @@ A course that is not published (hidden or deleted) is never enrolled, and an **A
 
 ## Required learning
 
+<YouTube video="learning-required-learning" title="Video of adding a required learning rule" start={75} end={214} />
+
 A required learning rule (`LearningRequirement`) requires a target of a [user audience](./users#user-audiences) and of named people:
 
 | Setting | Meaning |
@@ -59,6 +63,8 @@ An exemption keeps a reason, who granted it and an optional evidence file in the
 
 ## Team learning
 
+<YouTube video="learning-required-learning-exemptions-and-team-learning" title="Narrated video of states, exemptions and team learning" />
+
 **Learning** → **Team Learning** lists the people who report to the signed-in user on their staff records, directly or not (`IStaffHierarchy.GetReportsAsync`), with the state and due date of each piece of their required learning. It shows no answers or attempts.
 
 ## Pages
@@ -72,9 +78,17 @@ An exemption keeps a reason, who granted it and an optional evidence file in the
 
 ## Integrations
 
+Watch the workflow events and tasks, then the deployment step and the reports.
+
+<YouTube video="learning-paths-and-required-learning-automation" title="Video of the workflow events" start={111} end={160} />
+
+<YouTube video="learning-paths-and-required-learning-automation" title="Video of the workflow tasks" start={160} end={195} />
+
+<YouTube video="learning-paths-and-required-learning-automation" title="Video of the deployment step and the reports" start={195} end={256} />
+
 - **Notifications**: Learning required, Required learning due soon, Required learning overdue (to the person, and to their manager on escalation) and Learning path completed.
 - **Workflows**: the events Learning Required, Required Learning Due Soon, Required Learning Overdue, Required Learning Exemption Granted and Learning Path Completed; the tasks Require Learning (adds a person to a rule and runs it) and Grant Required Learning Exemption.
-- **Data source**: `LearningPrograms`, with the data sets Path progress, Required learning and State per person.
+- **Data source**: `LearningPrograms`, shown as **Learning programs** in the Report Builder, with the data sets **Path progress**, **Required learning** and **State per person**.
 - **Recipes**: the `LearningRequirements` step creates or updates rules, matched by id or name; the **Required learning** deployment step exports them without the states of people.
 
 ```json

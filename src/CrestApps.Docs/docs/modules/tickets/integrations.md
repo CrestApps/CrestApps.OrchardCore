@@ -35,6 +35,8 @@ With Time Tracker on, a desk's editor has **Time on tickets**: the Time Tracker 
 
 ## From a messaging conversation
 
+<YouTube video="service-desk-web-form-and-contact-center-routing" title="Video of opening a ticket from a conversation" start={205} end={227} />
+
 With the [messaging workspace](../../omnichannel/messaging-workspace) on, each conversation row has **Open a ticket**. It opens **New Ticket** with the customer as requester (their contact, or their address as a name), a subject and the latest 30 messages, oldest first, with who wrote each, as the first message, for an agent who may read the conversation (`TicketConversationSource`). The new ticket links back to the conversation (`MessagingConversation:{id}`, Related).
 
 ## Contact Center routing

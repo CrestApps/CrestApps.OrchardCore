@@ -16,6 +16,30 @@ An AI assistant can answer questions from your own help articles instead of from
 
 <AskYourAdmin />
 
+<YouTube video="knowledge-base-ai-answers" title="Video overview of AI answers from your help articles: the Knowledge Base tools, the admin chat and the website widget" />
+
+There are two ways to let an assistant answer from your articles:
+
+| | The Knowledge Base tools | The indexed knowledge base |
+| --- | --- | --- |
+| **How it answers** | The profile searches your articles with its **Search knowledge base** and **Get knowledge article** tools and reads them as it answers | The profile answers from passages of your articles kept in an AI knowledge base index |
+| **Needs** | AI Chat and Orchard Core AI Agent | A search server (Elasticsearch or Azure AI Search), an embedding deployment, an index and an AI data source |
+| **Who may read what** | The tools act as the signed-in person who asks, so staff get staff articles and customers only those they can open | Only articles with no role picked reach the index, so everyone gets the same answers |
+| **Not signed in** | The tools need a signed-in person | Visitors can ask, when the widget's profile allows **Anonymous** |
+
+The next section sets up the tools. The rest of the page sets up the indexed knowledge base.
+
+## Answer with the Knowledge Base tools
+
+<YouTube video="knowledge-base-ai-answers" title="Video of giving a profile the Knowledge Base tools and asking it in the admin chat" start={76} end={167} />
+
+1. Turn on **AI Chat** and **Orchard Core AI Agent** under **Tools** → **Features**, next to **Knowledge Base**.
+2. Go to **Artificial Intelligence** → **Profiles** and edit the profile, or add one. In **Instructions**, tell it to search the articles for every question, to answer only from what it finds, and to end every answer with the link of the article it used.
+3. On the **Capabilities** tab, search for *knowledge* and tick **Search knowledge base** and **Get knowledge article**. Save the profile.
+4. Open the profile's **Actions** menu and click **New chat**. Ask a question one of your articles answers. A **Search knowledge base** card shows under the answer, and the answer ends with a link to the article.
+
+The tools read the articles as the person who asks. A member of staff who may read a staff article gets answers from it; a customer is only answered from the articles they can open, and is told when there is none. To let customers ask on your website, add the chat widget as in step 6A below, and give **Authenticated**, rather than **Anonymous**, the permission **Query AI profile** for this one profile, because the tools need someone who is signed in.
+
 Here is how the pieces fit together:
 
 1. A **content index** holds your published articles in Elasticsearch.
@@ -43,7 +67,7 @@ Turn on these features under **Tools** → **Features**:
 | Feature | Why |
 | --- | --- |
 | **Knowledge Base** | Your articles |
-| **AI Data Sources - Elasticsearch** | The AI knowledge base index and the data source. It turns on **Elasticsearch** (the content index of your articles), **AI Data Sources** and **Indexing** too. |
+| **AI Data Sources - Elasticsearch** | The AI knowledge base index and the data source. It turns on **Elasticsearch** (the content index of your articles), **AI Data Sources** and **Indexing** too. With Azure AI Search instead, turn on **AI Data Sources - Azure AI Search**. |
 | **AI Chat** | Chatting with the profile, in the admin and in the website widget |
 | **Widgets** and **Layers** | The chat widget on your website. The Knowledge Base recipe already turns them on. |
 
@@ -106,6 +130,8 @@ Give it a minute, then go on to step 5 and ask the profile a question one of you
 To try it, open the profile's **Actions** menu and click **New chat**. Ask a question one of your articles answers. The answer carries small numbers, and a numbered list of sources under it names the articles. Each source links to the article's page.
 
 ## 6A. Let anyone ask on your website
+
+<YouTube video="knowledge-base-ai-answers" title="Video of the chat widget on the help center and the permission to query the profile" start={167} end={259} />
 
 1. Go to **Design** → **Widgets**. In the zone where the chat button should live, such as **Footer**, click **Add Widget** and choose **Artificial Intelligence Chat**.
 2. Choose **The layer** that decides where it shows:
