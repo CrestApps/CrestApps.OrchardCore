@@ -5,6 +5,7 @@
     var part = Model.Part;
     string MoveLabel(ChangeState state) => state switch
     {
+        ChangeState.Draft => T["Back to Draft"].Value,
         ChangeState.Assessment => T["Submit"].Value,
         ChangeState.Scheduled => T["Schedule"].Value,
         ChangeState.Implementing => T["Start"].Value,

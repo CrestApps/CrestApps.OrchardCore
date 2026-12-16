@@ -42,6 +42,7 @@ All PSA records through their portal services; the user's party memberships (`IP
 | Portal administrators manage members (invite, change role, remove) on `/account/members`, never leaving an account without an admin; invitations rate limited | `src/Modules/CrestApps.OrchardCore.Accounts/Controllers/AccountInvitationsController.cs` |
 | Knowledge base: articles filtered by the reader's roles; internal articles never anonymous | Knowledge Base module with Content Access Control |
 | Rate limits on anonymous portal posts | `src/Modules/CrestApps.OrchardCore.Tickets/Portal/RateLimitsStartup.cs` |
+| Rate limit on change order decisions, per signed-in user | `src/Modules/CrestApps.OrchardCore.Projects/Startup.cs` (`PortalRateLimitsStartup`) |
 
 ## Threats
 

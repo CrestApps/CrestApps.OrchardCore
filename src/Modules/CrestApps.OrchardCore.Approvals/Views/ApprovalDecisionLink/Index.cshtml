@@ -44,7 +44,7 @@
     }
     else
     {
-        <form method="post" action="@Url.RouteUrl(ApprovalsConstants.DecisionLinkRouteName, new { token = Model.Token })" class="no-multisubmit">
+        <form method="post" action="@Url.RouteUrl(ApprovalsConstants.DecisionLinkRouteName, new { token = Model.Token })" asp-antiforgery="true" class="no-multisubmit">
             <div class="mb-3">
                 <label asp-for="Note" class="form-label">@(approve ? T["Note (optional)"] : T["Why do you reject it?"])</label>
                 <textarea asp-for="Note" class="form-control" rows="3" maxlength="2000" required="@(!approve)"></textarea>

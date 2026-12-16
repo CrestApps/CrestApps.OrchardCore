@@ -193,6 +193,8 @@ public sealed class ApprovalsStartup : StartupBase
             type.DisplayName = LocalizationSource.Create<ExpenseReportApprovalTypeHandler>("Expense report");
             type.Description = LocalizationSource.Create<ExpenseReportApprovalTypeHandler>("A person's expense report, approved before it is reimbursed and billed. A report with an expense outside policy needs one more approval, by someone who may approve policy exceptions.");
             type.Conditions = ApprovalConditions.Amount;
+            // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
+            type.RequireSignedInDecision = true;
         });
         services.AddExpenseObserver<ExpenseReportApprovalRequestObserver>();
     }

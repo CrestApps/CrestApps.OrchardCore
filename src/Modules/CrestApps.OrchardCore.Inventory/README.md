@@ -34,7 +34,7 @@ The order integration (holds and sales of stock for orders, the expired-holds sw
 - `IStockLevelHandler` (CrestApps.OrchardCore.Inventory.Core): Reacts once a change to a stock item is committed.
 - `IStockLevelObserver` (CrestApps.OrchardCore.Inventory.Core): Hears about every change to a stock item's available units while the change is being made, before it is committed.
 - `IPurchaseOrderStore` (CrestApps.OrchardCore.Inventory.Core)
-- `ISupplierDirectory`, `IPurchaseOrderHandler`, `IPurchaseOrderReceiptHandler`, `IPurchaseRequisitionService`, `IPurchaseRequisitionAccessService`, `IPurchaseRequisitionDelivery`, `IStockIssueService`, `IStockUnitTracker`, `IStockIssueObserver`, `IStockReservationObserver` (CrestApps.OrchardCore.Inventory.Core): suppliers, purchase approval, requisitions, holds for a demand, issue of stock and serial and lot tracking.
+- `ISupplierDirectory`, `IPurchaseOrderHandler`, `IPurchaseOrderReceiptHandler`, `IPurchaseRequisitionService`, `IPurchaseRequisitionAccessService`, `IPurchaseRequisitionDelivery`, `IStockIssueService`, `IStockUnitTracker`, `IStockIssueObserver`, `IStockReservationObserver` (CrestApps.OrchardCore.Inventory.Core): suppliers, purchase approval (`IPurchaseOrderHandler.OrderingAsync` before an order is ordered, again when an ordered order's terms change, and `ClosedAsync` after one is canceled or a draft deleted), requisitions, holds for a demand, issue of stock and serial and lot tracking.
 - and 2 more contracts in the same projects.
 
 ## Documentation

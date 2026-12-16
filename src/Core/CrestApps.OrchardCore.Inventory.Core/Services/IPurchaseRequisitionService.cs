@@ -51,6 +51,15 @@ public interface IPurchaseRequisitionService
     Task<PurchaseRequisitionResult> ReserveFromStockAsync(string requisitionId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Releases the requisition lines a purchase order was for, when it is canceled or deleted: what it did not bring
+    /// is to order again, and each requisition moves back to submitted when something is left to order.
+    /// </summary>
+    /// <param name="order">The purchase order, canceled or deleted.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The requisitions changed.</returns>
+    Task<IReadOnlyList<PurchaseRequisition>> ReleaseAsync(PurchaseOrder order, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Records units received for requisition lines on purchase orders, holds them for the requisition, and moves
     /// each requisition on.
     /// </summary>

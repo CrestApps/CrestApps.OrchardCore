@@ -73,6 +73,8 @@ public sealed class Startup : StartupBase
         {
             type.DisplayName = LocalizationSource.Create<TimeApprovalTypeHandler>("Time");
             type.Description = LocalizationSource.Create<TimeApprovalTypeHandler>("A person's time for a period, approved before it is billed or paid.");
+            // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
+            type.RequireSignedInDecision = true;
         });
 
         services.AddDisplayDriver<TimeApproval, TimeApprovalDisplayDriver>();

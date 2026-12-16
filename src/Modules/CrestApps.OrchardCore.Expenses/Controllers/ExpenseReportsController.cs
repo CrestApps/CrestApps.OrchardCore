@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Attachments.Services;
@@ -493,6 +494,14 @@ public sealed class ExpenseReportsController : Controller
             return Forbid();
         }
 
+        // A report waiting in Approvals is decided there, stage by stage: deciding it here would skip the stages left.
+        if (await FindPendingApprovalAsync(report) is not null)
+        {
+            await _notifier.WarningAsync(H["The report is waiting in Approvals. Decide it on its approval request."]);
+
+            return RedirectToAction(nameof(Report), new { id });
+        }
+
         await NotifyAsync(await _reports.ApproveAsync(id, User.Identity?.Name, rejectedItemIds, HttpContext.RequestAborted), H["The report has been approved."]);
 
         return RedirectToAction(nameof(Report), new { id });
@@ -515,6 +524,14 @@ public sealed class ExpenseReportsController : Controller
         if (!await CanDecideAsync(report))
         {
             return Forbid();
+        }
+
+        // A report waiting in Approvals is decided there, stage by stage: deciding it here would skip the stages left.
+        if (await FindPendingApprovalAsync(report) is not null)
+        {
+            await _notifier.WarningAsync(H["The report is waiting in Approvals. Decide it on its approval request."]);
+
+            return RedirectToAction(nameof(Report), new { id });
         }
 
         await NotifyAsync(await _reports.RejectAsync(id, User.Identity?.Name, reason, HttpContext.RequestAborted), H["The report has been rejected. Its person can change and submit it again."]);
@@ -551,6 +568,13 @@ public sealed class ExpenseReportsController : Controller
 
         return RedirectToAction(nameof(Mine));
     }
+
+    // The report's request still pending in Approvals, when Approvals is on and the report is submitted.
+    private async Task<ApprovalRequest> FindPendingApprovalAsync(ExpenseReport report)
+        => report.Status == ExpenseReportStatus.Submitted
+            && HttpContext.RequestServices.GetService<IApprovalRequestManager>() is { } requests
+            ? await requests.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, report.ItemId, cancellationToken: HttpContext.RequestAborted)
+            : null;
 
     // Approving takes Approve expenses, never one's own report, and the policy exception permission when an expense
     // is outside policy.
@@ -670,9 +694,7 @@ public sealed class ExpenseReportsController : Controller
         // A report waiting in Approvals is decided there, stage by stage, not on its page.
         string approvalUrl = null;
 
-        if (report.Status == ExpenseReportStatus.Submitted
-            && HttpContext.RequestServices.GetService<IApprovalRequestManager>() is { } requests
-            && await requests.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, report.ItemId, cancellationToken: HttpContext.RequestAborted) is { } pending)
+        if (await FindPendingApprovalAsync(report) is { } pending)
         {
             approvalUrl = Url.Action("Decide", "ApprovalRequests", new { area = "CrestApps.OrchardCore.Approvals", id = pending.ItemId });
         }

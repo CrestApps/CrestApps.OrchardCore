@@ -6,13 +6,18 @@ using CrestApps.OrchardCore.Tests.Approvals;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Changes.Approvals;
+using CrestApps.OrchardCore.Tickets.Changes.Drivers;
+using CrestApps.OrchardCore.Tickets.Changes.ViewModels;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Display.Models;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -112,7 +117,12 @@ public sealed class ChangeManagementTests
         // Arrange: a standard change made from a template, and one written by hand.
         var harness = new ChangeHarness();
         harness.AddPolicy("EveryChange", []);
-        harness.AddChange("c-3", ChangeType.Standard, configure: part => part.TemplateId = "template-1");
+        harness.AddTemplate("template-1");
+        harness.AddChange("c-3", ChangeType.Standard, configure: part =>
+        {
+            part.TemplateId = "template-1";
+            part.ImplementationPlan = "Restart the print spooler.";
+        });
         harness.AddChange("c-4", ChangeType.Standard);
 
         // Act
@@ -197,6 +207,144 @@ public sealed class ChangeManagementTests
         Assert.Equal((12, ChangeRisk.Critical), critical);
     }
 
+    [Theory]
+    [InlineData(ChangeState.Scheduled)]
+    [InlineData(ChangeState.Implementing)]
+    public async Task Normal_LeftInAssessment_CannotSkipTheCab(ChangeState target)
+    {
+        // Arrange: a normal change whose submission stopped in Assessment (the request threw, or the last save found the
+        // ticket busy), so it has no approval request (review 4939673962).
+        var harness = new ChangeHarness();
+        harness.AddChange("c-6", ChangeType.Normal, configure: part => part.State = ChangeState.Assessment);
+
+        // Act
+        var moved = await harness.Changes.MoveAsync("c-6", target, TestSecurity.User("riley"), TestContext.Current.CancellationToken);
+
+        // Assert: it waits for its CAB; it can only go back to draft and be submitted again.
+        Assert.False(moved.Succeeded);
+        Assert.Equal(ChangeState.Assessment, harness.Part("c-6").State);
+        Assert.False(ChangeStateMachine.CanMoveByHand(harness.Part("c-6"), target));
+        Assert.True(ChangeStateMachine.CanMoveByHand(harness.Part("c-6"), ChangeState.Draft));
+    }
+
+    [Fact]
+    public async Task Normal_LeftInAssessment_GoesBackToDraft()
+    {
+        // Arrange
+        var harness = new ChangeHarness();
+        harness.AddChange("c-7", ChangeType.Normal, configure: part => part.State = ChangeState.Assessment);
+
+        // Act
+        var moved = await harness.Changes.MoveAsync("c-7", ChangeState.Draft, TestSecurity.User("riley"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(moved.Succeeded, string.Join(" ", moved.Errors));
+        Assert.Equal(ChangeState.Draft, harness.Part("c-7").State);
+    }
+
+    [Fact]
+    public async Task Normal_WithoutAWindow_IsNotSubmitted()
+    {
+        // Arrange: the window is approved with the plan and can't be set after, so a change that will be scheduled has it.
+        var harness = new ChangeHarness();
+        harness.AddPolicy("NormalCab", [ChangeType.Normal], "team-cab-1");
+        harness.AddChange("c-8", ChangeType.Normal, configure: part => part.PlannedStartUtc = part.PlannedEndUtc = null);
+
+        // Act
+        var submitted = await harness.Changes.MoveAsync("c-8", ChangeState.Assessment, TestSecurity.User("riley"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["Set the change's planned start and end before submitting it."], submitted.Errors);
+        Assert.Equal(ChangeState.Draft, harness.Part("c-8").State);
+    }
+
+    [Fact]
+    public async Task Standard_WithItsPlanReplaced_IsNotScheduled()
+    {
+        // Arrange: a standard change made from a template whose plan was replaced while it was a draft (review 4939673958).
+        var harness = new ChangeHarness();
+        harness.AddTemplate("template-2", plan: "Restart the print spooler.");
+        harness.AddChange("c-9", ChangeType.Standard, configure: part =>
+        {
+            part.TemplateId = "template-2";
+            part.ImplementationPlan = "Replace the core switch.";
+        });
+
+        // Act
+        var submitted = await harness.Changes.MoveAsync("c-9", ChangeState.Assessment, TestSecurity.User("riley"), TestContext.Current.CancellationToken);
+
+        // Assert: it skips approval only with the template's plan.
+        Assert.False(submitted.Succeeded);
+        Assert.Equal(ChangeState.Draft, harness.Part("c-9").State);
+    }
+
+    [Fact]
+    public async Task Editor_AfterSubmission_KeepsWhatWasApproved()
+    {
+        // Arrange: a normal change the CAB approved.
+        var harness = new ChangeHarness();
+        harness.AddChange("c-10", ChangeType.Normal, answers: new() { ["outage"] = "No" }, configure: part =>
+        {
+            part.State = ChangeState.Approved;
+            part.ImplementationPlan = "Patch the firewall.";
+            part.BackoutPlan = "Restore the backup.";
+        });
+        var part = harness.Part("c-10");
+        var posted = new ChangePartEditViewModel
+        {
+            Type = ChangeType.Normal,
+            ImplementationPlan = "Replace the firewall.",
+            BackoutPlan = "None.",
+            PlannedStart = ChangeHarness.WindowStart.AddDays(3),
+            PlannedEnd = ChangeHarness.WindowStart.AddDays(3).AddHours(8),
+            Answers = new Dictionary<string, string> { ["outage"] = "Yes" },
+        };
+
+        // Act: the ticket's editor posts new plans, window and risk answers.
+        await harness.Driver(TicketsChangesPermissions.ManageChanges).UpdateAsync(part, PartContext(posted));
+
+        // Assert
+        Assert.Equal("Patch the firewall.", part.ImplementationPlan);
+        Assert.Equal("Restore the backup.", part.BackoutPlan);
+        Assert.Equal(ChangeHarness.WindowStart, part.PlannedStartUtc);
+        Assert.Equal(ChangeHarness.WindowStart.AddHours(2), part.PlannedEndUtc);
+        Assert.Equal("No", part.RiskAnswers["outage"]);
+    }
+
+    [Fact]
+    public async Task Editor_StandardFromTemplate_KeepsThePlan_TakesTheWindow()
+    {
+        // Arrange: a draft standard change made from a template.
+        var harness = new ChangeHarness();
+        harness.AddTemplate("template-3");
+        harness.AddChange("c-11", ChangeType.Standard, configure: part =>
+        {
+            part.TemplateId = "template-3";
+            part.ImplementationPlan = "Restart the print spooler.";
+        });
+        var part = harness.Part("c-11");
+        var start = ChangeHarness.WindowStart.AddDays(1);
+        var posted = new ChangePartEditViewModel
+        {
+            Type = ChangeType.Standard,
+            ImplementationPlan = "Replace the core switch.",
+            PlannedStart = start,
+            PlannedEnd = start.AddHours(1),
+        };
+
+        // Act
+        await harness.Driver().UpdateAsync(part, PartContext(posted));
+
+        // Assert
+        Assert.Equal("Restart the print spooler.", part.ImplementationPlan);
+        Assert.Equal(start, part.PlannedStartUtc);
+    }
+
+    private static UpdatePartEditorContext PartContext(ChangePartEditViewModel posted)
+        => new(
+            new ContentTypePartDefinition(nameof(ChangePart), new ContentPartDefinition(nameof(ChangePart)), new System.Text.Json.Nodes.JsonObject()),
+            PostedFormUpdateModel.CreateContext(posted));
+
     private sealed class ChangeHarness
     {
         public ChangeHarness()
@@ -275,7 +423,7 @@ public sealed class ChangeManagementTests
         public void AddChange(string id, ChangeType type, Dictionary<string, string> answers = null, Action<ChangePart> configure = null)
         {
             var ticket = new ContentItem { ContentItemId = id, ContentType = "Change", DisplayText = "Firewall upgrade " + id, Latest = true };
-            var part = new ChangePart { Type = type, RiskAnswers = answers ?? [] };
+            var part = new ChangePart { Type = type, RiskAnswers = answers ?? [], PlannedStartUtc = WindowStart, PlannedEndUtc = WindowStart.AddHours(2) };
 
             configure?.Invoke(part);
             ticket.Apply(new TicketPart { Number = "T-" + id, DeskId = "it", StatusId = "s-new", StatusCategory = TicketStatusCategory.New });
@@ -283,8 +431,39 @@ public sealed class ChangeManagementTests
             Tickets.Items[id] = ticket;
         }
 
+        public static DateTime WindowStart { get; } = new(2026, 11, 20, 22, 0, 0, DateTimeKind.Utc);
+
+        // A standard change template with a plan, as Service Desk > Changes > Standard Changes keeps it.
+        public void AddTemplate(string id, string plan = "Restart the print spooler.")
+        {
+            var ticket = new ContentItem { ContentItemId = id, ContentType = "Change", DisplayText = "Template " + id, Latest = true };
+
+            ticket.Apply(new TicketPart { Number = "T-" + id, DeskId = "it", StatusId = "s-new", StatusCategory = TicketStatusCategory.New });
+            ticket.Apply(new ChangePart { Type = ChangeType.Standard, IsTemplate = true, ImplementationPlan = plan, RiskAnswers = [] });
+            Tickets.Items[id] = ticket;
+        }
+
+        public ChangePartDisplayDriver Driver(params global::OrchardCore.Security.Permissions.Permission[] grants)
+            => new(
+                Changes,
+                overlaps: null,
+                TestSecurity.Granting(grants),
+                new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("riley") } },
+                UtcLocalClock(),
+                RecipeRoundTrip.Localizer<ChangePartDisplayDriver>());
+
         public ContentItem Ticket(string id)
             => Tickets.Items[id];
+
+        // The site's time zone is UTC, so the editor's times are the stored ones.
+        private static global::OrchardCore.Modules.ILocalClock UtcLocalClock()
+        {
+            var clock = new Mock<global::OrchardCore.Modules.ILocalClock>();
+            clock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<global::OrchardCore.Modules.ITimeZone>(zone => zone.TimeZoneId == "UTC"));
+            clock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset value) => value);
+
+            return clock.Object;
+        }
 
         public ChangePart Part(string id)
             => Tickets.Items[id].GetOrCreate<ChangePart>();

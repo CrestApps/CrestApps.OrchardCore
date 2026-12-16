@@ -84,6 +84,7 @@ public sealed class RequisitionsStartup : StartupBase
         services.AddDisplayDriver<PurchaseRequisitionEditViewModel, PurchaseRequisitionEditDisplayDriver>();
         services.AddNavigationProvider<PurchaseRequisitionsAdminMenu>();
         services.AddPurchaseOrderReceiptHandler<RequisitionReceiptHandler>();
+        services.AddPurchaseOrderHandler<RequisitionPurchaseOrderHandler>();
         services.AddRecordSource<PurchaseRequisitionRecordSource>();
     }
 }

@@ -62,7 +62,9 @@ The two built-in rules apply to both people.
   decide carries an Approve and a Reject link, signed for that approver with the tenant's data protection keys, used
   once and working for **Links work for (hours)** (72 by default). The link opens `approvals/decision/{token}`, which
   asks to confirm (mail scanners open links), then decides with every rule of the policy. A type sets
-  `ApprovalType.RequireSignedInDecision` to make the approver sign in first.
+  `ApprovalType.RequireSignedInDecision` to make the approver sign in first; the types that move money set it (pay
+  runs, purchase orders, expense reports, estimates, change orders, time approvals). A decision made from a link is
+  marked `ApprovalDecision.ByDecisionLink`, and the request page shows "from an e-mailed link".
 - Delegations: Approval Delegation Created and Approval Delegation Removed events and a Delegate Approvals task.
 - The **Automation: remind approvers** recipe adds a workflow with a Timer Event that reminds the approvers every
   morning while a request waits.

@@ -146,6 +146,25 @@ internal sealed class RequisitionReceiptHandler : IPurchaseOrderReceiptHandler
 }
 
 /// <summary>
+/// Releases the requisition lines of a purchase order that is canceled or deleted, so they can be ordered again.
+/// </summary>
+internal sealed class RequisitionPurchaseOrderHandler : IPurchaseOrderHandler
+{
+    private readonly IPurchaseRequisitionService _requisitions;
+
+    public RequisitionPurchaseOrderHandler(IPurchaseRequisitionService requisitions)
+    {
+        _requisitions = requisitions;
+    }
+
+    public Task OrderingAsync(PurchaseOrderOrderingContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task ClosedAsync(PurchaseOrder order, CancellationToken cancellationToken = default)
+        => _requisitions.ReleaseAsync(order, cancellationToken);
+}
+
+/// <summary>
 /// Purchase requisitions as records other records link to and pickers find, as the requisition scope lets a user see
 /// them.
 /// </summary>

@@ -61,4 +61,9 @@ public sealed class ApprovalDecision
     /// Gets or sets that approver's user name.
     /// </summary>
     public string OnBehalfOfUserName { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the decision was made from an e-mailed decision link rather than on the request's page.
+    /// </summary>
+    public bool ByDecisionLink { get; set; }
 }

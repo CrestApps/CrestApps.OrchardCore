@@ -155,6 +155,8 @@ public sealed class ApprovalsStartup : StartupBase
             type.DisplayName = LocalizationSource.Create<ChangeOrderApprovalTypeHandler>("Change order");
             type.Description = LocalizationSource.Create<ChangeOrderApprovalTypeHandler>("A change of a project's scope, effort and budget, approved before it is added to the budget.");
             type.Conditions = ApprovalConditions.Amount;
+            // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
+            type.RequireSignedInDecision = true;
         });
         services.AddProjectObserver<ChangeOrderApprovalRequestObserver>();
     }

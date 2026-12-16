@@ -20,7 +20,7 @@ The **PSA Portal** feature (`CrestApps.OrchardCore.Psa.Portal`, module `CrestApp
 | **People** | `~/account/members` (Accounts: invite people, change their role, remove them) | Portal administrators | **Account members**, from Accounts |
 | **My Invoices** | `~/my-invoices` (Invoicing: the invoices billed to the account, to read, download and pay) | Portal administrators | **Invoices**, from Invoicing |
 | **Agreements** | `~/account/agreements` (Agreements: the account's agreements and the balance of each entitlement in its current period) | Everyone, with Agreements on | 42 |
-| **Projects** | `~/account/projects` (Project Portal: status, dates, milestones and change orders, which administrators approve or reject) | Everyone, with the Project Portal on | 43 |
+| **Projects** | `~/account/projects` (Project Portal: status, dates, milestones and change orders, which administrators approve or reject; decisions are held to 30 per user in ten minutes through Orchard Core's Rate Limits, which the Project Portal turns on) | Everyone, with the Project Portal on | 43 |
 | **Quotes** | `~/my-estimates` (Invoicing Estimates: the estimates sent to the account; each opens on its signed page to accept, sign or decline) | Portal administrators, with Estimates on | 44 |
 | **Your Account** | `~/account` (Users My Account: the account's overview, with every page the modules add to it) | Everyone | Is the account |
 

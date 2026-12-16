@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Procurement;
+using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
@@ -156,6 +157,61 @@ public sealed class PurchaseRequisitionTests : IAsyncLifetime
         var requisition = await FindAsync(id);
 
         Assert.Equal((PurchaseRequisitionStatus.Received, 2, 2), (requisition.Status, requisition.Lines[0].Received, requisition.Lines[0].ReadyToDeliver));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PurchaseOrder_CanceledOrDeleted_ReleasesTheRequisitionToBeOrderedAgain(bool cancel)
+    {
+        // Arrange: a requisition aggregated into a draft purchase order (review should-fix: a canceled or deleted order
+        // left its requisition lines marked ordered, so they could never be ordered again).
+        await _store.AddItemAsync("fw", "FW-100");
+        var id = await CreateAsync(PurchaseRequisitionStatus.Submitted, ("fw", 2, "acc-northwind", "Northwind"));
+        var order = Assert.Single((await OrderAsync(id)).PurchaseOrders);
+
+        // Act: the page's Cancel or Delete, through the ordering service the page and the AI tools share.
+        await using (var session = _store.Store.CreateSession())
+        {
+            var services = _store.Open(session);
+            var ordering = new PurchaseOrderOrdering(services.Orders, [new RequisitionPurchaseOrderHandler(services.Service)], ProcurementTestStore.Clock());
+            var stored = await services.Orders.FindByIdAsync(order.ItemId, TestContext.Current.CancellationToken);
+
+            Assert.True(cancel
+                ? await ordering.CancelAsync(stored, TestContext.Current.CancellationToken)
+                : await ordering.DeleteAsync(stored, TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var released = await FindAsync(id);
+        var again = await OrderAsync(id);
+
+        // Assert
+        Assert.Equal(PurchaseRequisitionStatus.Submitted, released.Status);
+        Assert.Null(released.Lines[0].PurchaseOrderId);
+        Assert.Equal(2, released.Lines[0].ToOrder);
+        Assert.Single(again.PurchaseOrders);
+    }
+
+    [Fact]
+    public void SubmitToPurchasing_PostsTheRequisitionForm()
+    {
+        // The Submit to Purchasing button posted an empty form of its own, so quantities changed and not yet saved were
+        // lost (review should-fix). It posts the requisition's form, which the Submit action saves first.
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "CrestApps.OrchardCore.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+
+        var view = File.ReadAllText(Path.Combine(directory.FullName, "src", "Modules", "CrestApps.OrchardCore.Inventory", "Views", "PurchaseRequisitionsAdmin", "Edit.cshtml"));
+        var button = Assert.Single(view.Split('\n'), line => line.Contains("@T[\"Submit to Purchasing\"]", StringComparison.Ordinal));
+
+        Assert.Contains("form=\"purchase-requisition-form\"", button, StringComparison.Ordinal);
+        Assert.Contains("formaction=\"@Url.Action(\"Submit\"", button, StringComparison.Ordinal);
     }
 
     [Fact]
