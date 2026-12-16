@@ -338,6 +338,8 @@ A supplier is an account. With the **Accounts** feature on, Purchase Orders adds
 
 When **Approvals** is on, Purchase Orders registers the `PurchaseOrder` approval type (conditions: amount) and an `IPurchaseOrderHandler`. **Mark as Ordered** runs every `IPurchaseOrderHandler.OrderingAsync`; the approval handler resolves the policy for the order's total and currency (`IApprovalPolicyResolver`), and when one serves it the order becomes `PendingApproval` (*Waiting for approval*) and the request is made after the save, in a deferred task. Approving it orders it (`OrderedUtc` set); rejecting or withdrawing it sends it back to a draft. Without a policy, or without Approvals, the order is ordered at once.
 
+The page's **Mark as Ordered**, **Cancel** and **Delete** and the AI tools that do the same go through one service, `PurchaseOrderOrdering`, so an order is never marked ordered without its handlers. An order waiting for approval keeps its supplier, currency, lines and costs as they were sent for approval. When an ordered order's supplier, currency, quantities or unit costs change, the handlers are asked again: when a policy serves the new total, the order goes back to *Waiting for approval* and is ordered once approved; once stock has arrived for it, such a change is refused (cancel the rest and start another order). An e-mailed decision link for the type asks the approver to sign in first. Canceling an order, or deleting a draft, runs every `IPurchaseOrderHandler.ClosedAsync`: the approval handler cancels its pending request, and with Requisitions on the requisition lines on the order are released to be ordered again.
+
 ## Purchase requisitions
 
 The **Purchase Requisitions** feature (`CrestApps.OrchardCore.Inventory.Requisitions`, depends on Purchase Orders) adds **Commerce** → **Requisitions**. A `PurchaseRequisition` (`Inventory` collection, concurrency-checked, `PurchaseRequisitionIndex` on number, title, status, demand, account, owner and creation date) asks for stock for a demand:
@@ -348,8 +350,9 @@ The **Purchase Requisitions** feature (`CrestApps.OrchardCore.Inventory.Requisit
 
 `IPurchaseRequisitionService` (Inventory.Core) holds the commands, each under a lock per requisition (`LockAllAsync` in id order for several), re-reading inside it and leaving the commit to the caller:
 
-- `SubmitAsync` sends a draft with lines to purchasing; `CancelAsync` cancels one that isn't delivered (purchase orders made for it are kept).
+- `SubmitAsync` sends a draft with lines to purchasing (the page's **Submit to Purchasing** saves the lines as posted first, so unsaved quantities are submitted); `CancelAsync` cancels one that isn't delivered (purchase orders made for it are kept).
 - `CreatePurchaseOrdersAsync(ids, actor)` groups the units still to order of submitted requisitions by supplier (account, else name), currency and location into new draft purchase orders, each line keeping `RequisitionId` and `RequisitionLineId`. A line already on a purchase order is skipped, so running it twice orders nothing twice; a line without a supplier is left with an error.
+- `ReleaseAsync(order)` takes the lines on a canceled or deleted purchase order off it, so they are ordered again; the requisition goes back to **Submitted**.
 - `ReceivedAsync(order, lines)` records units received for requisition lines. `PurchaseOrderReceiver` calls it through `IPurchaseOrderReceiptHandler`, which can also refuse a receipt before anything is received.
 
 Access follows `IPurchaseRequisitionAccessService` and `PurchaseRequisitionScopeFilter`: **Manage purchase requisitions** (`ManageRequisitions`) sees and changes every requisition; **Request purchases** (`RequestPurchases`) sees one's own and changes one's own drafts. The list, the record source (`PurchaseRequisition` kind), the data sets and the pages use it. Picking stock items needs `ManageInventory` or `RequestPurchases`.

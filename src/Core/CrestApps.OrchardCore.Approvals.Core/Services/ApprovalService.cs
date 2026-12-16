@@ -360,7 +360,11 @@ public sealed class ApprovalService : IApprovalService
     }
 
     /// <inheritdoc />
-    public async Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, CancellationToken cancellationToken = default)
+    public Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, CancellationToken cancellationToken = default)
+        => DecideAsync(request, user, kind, note, byDecisionLink: false, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, bool byDecisionLink, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -380,7 +384,7 @@ public sealed class ApprovalService : IApprovalService
                 return new ApprovalResult { Request = request, Errors = [S["The request no longer exists."]] };
             }
 
-            var result = await DecideLockedAsync(current, user, kind, note, cancellationToken);
+            var result = await DecideLockedAsync(current, user, kind, note, byDecisionLink, cancellationToken);
 
             if (result.Succeeded && !await TryCommitAsync(cancellationToken))
             {
@@ -392,7 +396,7 @@ public sealed class ApprovalService : IApprovalService
         }
     }
 
-    private async Task<ApprovalResult> DecideLockedAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, CancellationToken cancellationToken)
+    private async Task<ApprovalResult> DecideLockedAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, bool byDecisionLink, CancellationToken cancellationToken)
     {
         var (eligibility, onBehalfOf) = await CheckAsync(request, user, cancellationToken);
 
@@ -427,6 +431,7 @@ public sealed class ApprovalService : IApprovalService
             DecidedUtc = _clock.UtcNow,
             OnBehalfOfUserId = onBehalfOf?.DelegatorUserId,
             OnBehalfOfUserName = onBehalfOf?.DelegatorName,
+            ByDecisionLink = byDecisionLink,
         };
 
         request.Decisions.Add(decision);

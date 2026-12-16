@@ -21,34 +21,46 @@
             <span class="hint">@T["A normal change waits for its CAB; an emergency change is approved after it is implemented; a standard change comes from a template and is pre-approved."]</span>
         </div>
     </div>
+    @if (Model.TypeLocked)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset"><span class="hint">@T["The change is submitted: its plans, planned window and risk answers are what was approved and can't change."]</span></div>
+        </div>
+    }
+    else if (Model.PlanLocked)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset"><span class="hint">@T["A standard change runs its template's plan as it is. Set its planned window, or make it a normal change to change the plan."]</span></div>
+        </div>
+    }
     <div class="ocat-wrapper">
         <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
-        <div class="ocat-end"><textarea asp-for="Reason" rows="2" class="form-control"></textarea></div>
+        <div class="ocat-end"><textarea asp-for="Reason" rows="2" class="form-control" readonly="@Model.PlanLocked"></textarea></div>
     </div>
     <div class="ocat-wrapper">
         <label asp-for="Impact" class="ocat-label">@T["Impact"]</label>
-        <div class="ocat-end"><textarea asp-for="Impact" rows="2" class="form-control"></textarea></div>
+        <div class="ocat-end"><textarea asp-for="Impact" rows="2" class="form-control" readonly="@Model.PlanLocked"></textarea></div>
     </div>
     <div class="ocat-wrapper">
         <label asp-for="ImplementationPlan" class="ocat-label">@T["Implementation plan"]</label>
-        <div class="ocat-end"><textarea asp-for="ImplementationPlan" rows="3" class="form-control"></textarea></div>
+        <div class="ocat-end"><textarea asp-for="ImplementationPlan" rows="3" class="form-control" readonly="@Model.PlanLocked"></textarea></div>
     </div>
     <div class="ocat-wrapper">
         <label asp-for="BackoutPlan" class="ocat-label">@T["Back-out plan"]</label>
-        <div class="ocat-end"><textarea asp-for="BackoutPlan" rows="2" class="form-control"></textarea></div>
+        <div class="ocat-end"><textarea asp-for="BackoutPlan" rows="2" class="form-control" readonly="@Model.PlanLocked"></textarea></div>
     </div>
     <div class="ocat-wrapper">
         <label asp-for="TestPlan" class="ocat-label">@T["Test plan"]</label>
-        <div class="ocat-end"><textarea asp-for="TestPlan" rows="2" class="form-control"></textarea></div>
+        <div class="ocat-end"><textarea asp-for="TestPlan" rows="2" class="form-control" readonly="@Model.PlanLocked"></textarea></div>
     </div>
     <div class="ocat-limited-wrapper">
         <label asp-for="PlannedStart" class="ocat-label">@T["Planned start"]</label>
-        <div class="ocat-limited"><input asp-for="PlannedStart" type="datetime-local" class="form-control" value="@(Model.PlannedStart?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture))" /></div>
+        <div class="ocat-limited"><input asp-for="PlannedStart" type="datetime-local" class="form-control" readonly="@Model.WindowLocked" value="@(Model.PlannedStart?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture))" /></div>
     </div>
     <div class="ocat-limited-wrapper" asp-validation-class-for="PlannedEnd">
         <label asp-for="PlannedEnd" class="ocat-label">@T["Planned end"]</label>
         <div class="ocat-limited">
-            <input asp-for="PlannedEnd" type="datetime-local" class="form-control" value="@(Model.PlannedEnd?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture))" />
+            <input asp-for="PlannedEnd" type="datetime-local" class="form-control" readonly="@Model.WindowLocked" value="@(Model.PlannedEnd?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture))" />
             <span asp-validation-for="PlannedEnd" class="text-danger"></span>
             <span class="hint">@T["In the site's time zone. The change calendar shows the window and warns about other changes on the same assets."]</span>
         </div>
@@ -60,7 +72,7 @@
         <div class="ocat-limited-wrapper">
             <label for="@id" class="ocat-label">@question.Text</label>
             <div class="ocat-limited">
-                <select id="@id" name="@answerName" class="form-select change-risk-answer" data-question="@question.Key">
+                <select id="@id" name="@answerName" class="form-select change-risk-answer" data-question="@question.Key" disabled="@Model.PlanLocked">
                     <option value="">@T["Not answered"]</option>
                     @foreach (var choice in question.Choices)
                     {

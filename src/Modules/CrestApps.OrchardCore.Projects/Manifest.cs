@@ -67,5 +67,8 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ProjectsConstants.Features.Projects,
+
+        // Change order decisions are limited per user through Orchard Core's Rate Limits.
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]

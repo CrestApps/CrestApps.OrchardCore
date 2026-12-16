@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Projects.Controllers;
 
@@ -20,6 +21,17 @@ public sealed class ProjectPortalController : Controller
     /// The route of the list.
     /// </summary>
     public const string RouteName = "ProjectsPortal";
+
+    /// <summary>
+    /// The rate-limit group of change order decisions, held per signed-in user by <see cref="PortalRateLimitsStartup"/>.
+    /// </summary>
+    internal const string DecisionRateLimitGroup = "projects-portal-change-order-decisions";
+
+    /// <summary>
+    /// The change order decisions one user may post in ten minutes: an account administrator decides a few, so a flood
+    /// of posts is held before any project work.
+    /// </summary>
+    internal const int DecisionsPerTenMinutes = 30;
 
     private readonly ProjectPortalService _portal;
     private readonly INotifier _notifier;
@@ -56,6 +68,7 @@ public sealed class ProjectPortalController : Controller
     /// Approves or rejects a change order waiting for approval.
     /// </summary>
     [HttpPost("account/projects/{projectId}/change-orders/{changeOrderId}")]
+    [RateLimitGroup(DecisionRateLimitGroup)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decide(string projectId, string changeOrderId, bool approve, string note)
     {

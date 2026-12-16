@@ -55,6 +55,19 @@ public class ChangePartEditViewModel
     public bool TypeLocked { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the reason, impact, plans and risk answers can no longer change: once the change is
+    /// submitted, and for a standard change made from a template, whose plan is the template's.
+    /// </summary>
+    [BindNever]
+    public bool PlanLocked { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the planned window can no longer change: once the change is submitted.
+    /// </summary>
+    [BindNever]
+    public bool WindowLocked { get; set; }
+
+    /// <summary>
     /// Gets or sets the impact.
     /// </summary>
     public string Impact { get; set; }

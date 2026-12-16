@@ -90,7 +90,7 @@ public sealed class ChangeService
             return Refuse(S["A standard change template is used to make changes; it doesn't move itself."]);
         }
 
-        if (!ChangeStateMachine.ManualStates.Contains(target) || !ChangeStateMachine.Transitions.CanMove(current.State, target))
+        if (!ChangeStateMachine.CanMoveByHand(current, target))
         {
             return Refuse(S["A change in {0} can't move to {1}.", current.State, target]);
         }
@@ -104,6 +104,12 @@ public sealed class ChangeService
 
         return await ApplyAsync(ticketId, Actor(user), part =>
         {
+            // Checked again on the change as stored, under the ticket's lock: someone may have moved it meanwhile.
+            if (!ChangeStateMachine.CanMoveByHand(part, target))
+            {
+                return S["A change in {0} can't move to {1}.", part.State, target];
+            }
+
             switch (target)
             {
                 case ChangeState.Scheduled when part.PlannedStartUtc is null || part.PlannedEndUtc is null:
@@ -208,6 +214,18 @@ public sealed class ChangeService
             return Refuse(S["A standard change is made from a standard change template."]);
         }
 
+        // A standard change skips approval because its template's plan was approved: it runs that plan as it is.
+        ChangePart template = null;
+
+        if (part.Type == ChangeType.Standard
+            && (await _tickets.GetAsync(part.TemplateId) is not { } templateItem
+                || !templateItem.TryGet(out template)
+                || !template.IsTemplate
+                || template.Type != ChangeType.Standard))
+        {
+            return Refuse(S["The standard change template this change was made from no longer exists. Make it a normal change instead."]);
+        }
+
         var settings = await GetRiskSettingsAsync();
         var (score, risk) = ChangeRiskCalculator.Calculate(settings, part.RiskAnswers ?? []);
         var actor = Actor(user);
@@ -217,6 +235,29 @@ public sealed class ChangeService
         // The risk is scored and the change assessed first, so the approval policy is chosen by its type and risk.
         var assessed = await ApplyAsync(ticket.ContentItemId, actor, change =>
         {
+            // On the change as stored, under the ticket's lock: submitted once, with what is submitted checked here.
+            if (change.State != ChangeState.Draft)
+            {
+                return S["The change was already submitted."];
+            }
+
+            if (change.Type != part.Type)
+            {
+                return S["The change's type changed meanwhile. Reload it and submit again."];
+            }
+
+            // Its plan and window are what is approved, and they don't change once it is submitted: a change that will be
+            // scheduled has its window set first.
+            if (change.Type != ChangeType.Emergency && (change.PlannedStartUtc is null || change.PlannedEndUtc is null))
+            {
+                return S["Set the change's planned start and end before submitting it."];
+            }
+
+            if (template is not null && !SamePlan(change, template))
+            {
+                return S["A standard change runs its template's plan as it is. Make it a normal change to change the plan."];
+            }
+
             change.RiskScore = score;
             change.Risk = risk;
             change.SubmittedUtc = now;
@@ -340,6 +381,15 @@ public sealed class ChangeService
 
         return result.Succeeded ? result.Ticket : ticket;
     }
+
+    private static bool SamePlan(ChangePart change, ChangePart template)
+        => string.Equals(change.Impact, template.Impact, StringComparison.Ordinal)
+            && string.Equals(change.Reason, template.Reason, StringComparison.Ordinal)
+            && string.Equals(change.ImplementationPlan, template.ImplementationPlan, StringComparison.Ordinal)
+            && string.Equals(change.BackoutPlan, template.BackoutPlan, StringComparison.Ordinal)
+            && string.Equals(change.TestPlan, template.TestPlan, StringComparison.Ordinal)
+            && (change.RiskAnswers ?? []).Count == (template.RiskAnswers ?? []).Count
+            && (change.RiskAnswers ?? []).All(answer => template.RiskAnswers.TryGetValue(answer.Key, out var value) && string.Equals(value, answer.Value, StringComparison.Ordinal));
 
     private static TicketActor Actor(ClaimsPrincipal user)
         => user?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? TicketActor.User(userId, user.Identity?.Name) : TicketActor.Site;

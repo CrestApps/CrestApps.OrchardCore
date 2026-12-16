@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Inventory;
 using CrestApps.OrchardCore.Inventory.Controllers;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
@@ -101,6 +102,7 @@ public sealed class PurchaseOrderSupplierTests
             Mock.Of<IStockItemStore>(),
             locations.Object,
             receiver: null,
+            new PurchaseOrderOrdering(_orders.Object, [], clock.Object),
             currencies.Object,
             Mock.Of<ISiteService>(),
             new InMemoryNumberSequence(),

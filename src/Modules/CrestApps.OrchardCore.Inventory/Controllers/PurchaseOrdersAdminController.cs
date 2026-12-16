@@ -51,7 +51,7 @@ public sealed class PurchaseOrdersAdminController : Controller
     private readonly ISession _session;
     private readonly PagerOptions _pagerOptions;
     private readonly ISupplierDirectory _suppliers;
-    private readonly IPurchaseOrderHandler[] _handlers;
+    private readonly PurchaseOrderOrdering _ordering;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -61,6 +61,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         IStockItemStore items,
         IInventoryLocationService locations,
         PurchaseOrderReceiver receiver,
+        PurchaseOrderOrdering ordering,
         IProductCurrencyProvider currencyProvider,
         ISiteService siteService,
         INumberSequence numberSequence,
@@ -74,13 +75,13 @@ public sealed class PurchaseOrdersAdminController : Controller
         IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<PurchaseOrdersAdminController> stringLocalizer,
         IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer,
-        ISupplierDirectory suppliers = null,
-        IEnumerable<IPurchaseOrderHandler> handlers = null)
+        ISupplierDirectory suppliers = null)
     {
         _orders = orders;
         _items = items;
         _locations = locations;
         _receiver = receiver;
+        _ordering = ordering;
         _currencyProvider = currencyProvider;
         _siteService = siteService;
         _numberSequence = numberSequence;
@@ -95,7 +96,6 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         // Registered when the Accounts feature is on: a supplier can then be an account with a supplier part.
         _suppliers = suppliers;
-        _handlers = handlers?.ToArray() ?? [];
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -285,8 +285,25 @@ public sealed class PurchaseOrdersAdminController : Controller
             return RedirectToAction(nameof(Edit), new { purchaseOrderId });
         }
 
+        var terms = PurchaseOrderTerms.Of(order);
+
         await ApplyDetailsAsync(order, model);
         await ApplyLinesAsync(order, model);
+
+        // An ordered order is ordered on its supplier, currency and costs: changing them asks again, and goes back for
+        // approval when a policy wants one.
+        var outcome = ModelState.IsValid
+            ? await _ordering.TermsChangedAsync(order, terms, User, HttpContext.RequestAborted)
+            : PurchaseOrderOrderingOutcome.Unchanged;
+
+        if (outcome == PurchaseOrderOrderingOutcome.RefusedWhilePending)
+        {
+            ModelState.AddModelError(string.Empty, S["This purchase order is waiting for approval: its supplier, currency and costs can't change until it's decided."]);
+        }
+        else if (outcome == PurchaseOrderOrderingOutcome.RefusedAfterReceipt)
+        {
+            ModelState.AddModelError(string.Empty, S["This change needs an approval, but stock has already arrived for this purchase order. Cancel the rest and start another order instead."]);
+        }
 
         if (!ModelState.IsValid)
         {
@@ -301,7 +318,14 @@ public sealed class PurchaseOrdersAdminController : Controller
         order.ModifiedUtc = _clock.UtcNow;
         await _orders.UpdateAsync(order, HttpContext.RequestAborted);
 
-        await _notifier.SuccessAsync(H["Purchase order {0} saved.", order.Number]);
+        if (outcome == PurchaseOrderOrderingOutcome.PendingApproval)
+        {
+            await _notifier.InformationAsync(H["Purchase order {0} saved. It changed after it was ordered, so it needs approval again; it's ordered once approved.", order.Number]);
+        }
+        else
+        {
+            await _notifier.SuccessAsync(H["Purchase order {0} saved.", order.Number]);
+        }
 
         return RedirectToAction(nameof(Edit), new { purchaseOrderId });
     }
@@ -322,35 +346,21 @@ public sealed class PurchaseOrdersAdminController : Controller
             return NotFound();
         }
 
-        if (!order.IsDraft || order.Lines.Count == 0)
+        switch (await _ordering.MarkOrderedAsync(order, User, HttpContext.RequestAborted))
         {
-            await _notifier.WarningAsync(order.Lines.Count == 0 ? H["Add the items to order first."] : H["This purchase order was already ordered."]);
+            case PurchaseOrderOrderingOutcome.NoLines:
+                await _notifier.WarningAsync(H["Add the items to order first."]);
 
-            return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+                return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+            case PurchaseOrderOrderingOutcome.NotDraft:
+                await _notifier.WarningAsync(H["This purchase order was already ordered."]);
+
+                return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+            case PurchaseOrderOrderingOutcome.PendingApproval:
+                await _notifier.InformationAsync(H["Purchase order {0} needs approval before it's ordered. It's ordered once approved.", order.Number]);
+
+                return RedirectToAction(nameof(Edit), new { purchaseOrderId });
         }
-
-        // A handler, such as the PurchaseOrder approval type, can hold the order for an approval first.
-        var ordering = new PurchaseOrderOrderingContext(order, User);
-
-        foreach (var handler in _handlers)
-        {
-            await handler.OrderingAsync(ordering, HttpContext.RequestAborted);
-        }
-
-        if (ordering.NeedsApproval)
-        {
-            order.Status = PurchaseOrderStatus.PendingApproval;
-            order.ModifiedUtc = _clock.UtcNow;
-            await _orders.UpdateAsync(order, HttpContext.RequestAborted);
-
-            await _notifier.InformationAsync(H["Purchase order {0} needs approval before it's ordered. It's ordered once approved.", order.Number]);
-
-            return RedirectToAction(nameof(Edit), new { purchaseOrderId });
-        }
-
-        order.Status = PurchaseOrderStatus.Ordered;
-        order.OrderedUtc = order.ModifiedUtc = _clock.UtcNow;
-        await _orders.UpdateAsync(order, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H["Purchase order {0} is marked ordered. Receive its items here when they arrive.", order.Number]);
 
@@ -438,15 +448,12 @@ public sealed class PurchaseOrdersAdminController : Controller
             return NotFound();
         }
 
-        if (!PurchaseOrderRules.CanChange(order))
+        // What was already received stays in stock; only what's still to come is canceled, and its requisition lines are
+        // to order again.
+        if (!await _ordering.CancelAsync(order, HttpContext.RequestAborted))
         {
             return RedirectToAction(nameof(Edit), new { purchaseOrderId });
         }
-
-        // What was already received stays in stock; only what's still to come is canceled.
-        order.Status = PurchaseOrderStatus.Canceled;
-        order.ModifiedUtc = _clock.UtcNow;
-        await _orders.UpdateAsync(order, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H["Purchase order {0} is canceled.", order.Number]);
 
@@ -470,14 +477,12 @@ public sealed class PurchaseOrdersAdminController : Controller
         }
 
         // An order that was sent to a supplier is a record of it: it can be canceled, not deleted.
-        if (!order.IsDraft)
+        if (!await _ordering.DeleteAsync(order, HttpContext.RequestAborted))
         {
             await _notifier.WarningAsync(H["Only a draft can be deleted. Cancel the purchase order instead."]);
 
             return RedirectToAction(nameof(Edit), new { purchaseOrderId });
         }
-
-        await _orders.DeleteAsync(order, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H["Draft {0} deleted.", order.Number]);
 

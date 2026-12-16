@@ -187,7 +187,7 @@ public sealed class ApprovalDecisionLinks
             return new ApprovalResult { Request = spent ?? request, Errors = [spendError] };
         }
 
-        var result = await _approvals.DecideAsync(spent, approver, link.Kind, note, cancellationToken);
+        var result = await _approvals.DecideAsync(spent, approver, link.Kind, note, byDecisionLink: true, cancellationToken);
 
         if (!result.Succeeded)
         {

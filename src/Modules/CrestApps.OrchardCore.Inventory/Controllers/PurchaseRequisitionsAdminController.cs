@@ -296,7 +296,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
 
     [HttpPost]
     [Admin("requisitions/{requisitionId}/submit", "PurchaseRequisitionsSubmit")]
-    public async Task<IActionResult> Submit(string requisitionId)
+    public async Task<IActionResult> Submit(string requisitionId, PurchaseRequisitionEditViewModel model)
     {
         if (await FindAsync(requisitionId) is not { } requisition)
         {
@@ -306,6 +306,12 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         if (!await _access.CanEditAsync(User, requisition))
         {
             return Forbid();
+        }
+
+        // The form's lines as posted are saved first, so quantities changed and not yet saved are submitted too.
+        if (!await SavePostedAsync(requisitionId, model, canManage: await _authorizationService.AuthorizeAsync(User, ProcurementPermissions.ManageRequisitions)))
+        {
+            return RedirectToAction(nameof(Edit), new { requisitionId });
         }
 
         var result = await _service.SubmitAsync(requisitionId, HttpContext.RequestAborted);
@@ -476,14 +482,14 @@ public sealed class PurchaseRequisitionsAdminController : Controller
     }
 
     // The buttons that order or hold stock post the editor too: what was changed on the page is applied first.
-    private async Task<bool> SavePostedAsync(string requisitionId, PurchaseRequisitionEditViewModel model)
+    private async Task<bool> SavePostedAsync(string requisitionId, PurchaseRequisitionEditViewModel model, bool canManage = true)
     {
         if (model?.Lines is not { Count: > 0 } || await FindAsync(requisitionId) is not { } requisition || !await _access.CanEditAsync(User, requisition))
         {
             return true;
         }
 
-        await ApplyAsync(requisition, model, canManage: true);
+        await ApplyAsync(requisition, model, canManage);
 
         var validation = await _requisitions.ValidateAsync(requisition, HttpContext.RequestAborted);
 

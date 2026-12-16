@@ -197,11 +197,12 @@ public sealed class PurchaseRequisitionLine
     public string SourceLineId { get; set; }
 
     /// <summary>
-    /// Gets how many units still have to be ordered: those neither ordered nor taken from stock.
+    /// Gets how many units still have to be ordered: those neither ordered, taken from stock nor received (on an order
+    /// canceled after some of them arrived).
     /// </summary>
     [JsonIgnore]
     public int ToOrder
-        => string.IsNullOrEmpty(PurchaseOrderId) ? Math.Max(0, Quantity - FromStock) : 0;
+        => string.IsNullOrEmpty(PurchaseOrderId) ? Math.Max(0, Quantity - FromStock - Received) : 0;
 
     /// <summary>
     /// Gets how many units are ready to deliver: taken from stock or received, less those delivered.

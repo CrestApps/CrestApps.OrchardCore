@@ -211,6 +211,57 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
         return new PurchaseRequisitionOrderResult(orders, requisitions, errors);
     }
 
+    public async Task<IReadOnlyList<PurchaseRequisition>> ReleaseAsync(PurchaseOrder order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        var requisitionIds = order.Lines
+            .Select(line => line.RequisitionId)
+            .Where(id => !string.IsNullOrEmpty(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        if (requisitionIds.Length == 0)
+        {
+            return [];
+        }
+
+        await using var locker = await _distributedLock.LockAllAsync(requisitionIds.Select(LockName), _lockTimeout, _lockExpiration)
+            ?? throw new InvalidOperationException("The requisitions of the purchase order are being changed by someone else.");
+
+        var changed = new List<PurchaseRequisition>();
+
+        foreach (var requisitionId in requisitionIds)
+        {
+            if (await _requisitions.FindByIdAsync(requisitionId, cancellationToken) is not { } requisition || requisition.Status == PurchaseRequisitionStatus.Canceled)
+            {
+                continue;
+            }
+
+            var released = false;
+
+            // Only the lines still on this order: a line ordered again since keeps its new order.
+            foreach (var line in requisition.Lines.Where(line => string.Equals(line.PurchaseOrderId, order.ItemId, StringComparison.Ordinal)))
+            {
+                line.PurchaseOrderId = null;
+                line.PurchaseOrderNumber = null;
+                line.PurchaseOrderLineId = null;
+                released = true;
+            }
+
+            if (!released)
+            {
+                continue;
+            }
+
+            await RefreshAsync(requisition, cancellationToken);
+            await _requisitions.UpdateAsync(requisition, cancellationToken: cancellationToken);
+            changed.Add(requisition);
+        }
+
+        return changed;
+    }
+
     public async Task<IReadOnlyList<PurchaseRequisition>> ReceivedAsync(PurchaseOrder order, IReadOnlyList<PurchaseOrderReceiptLine> lines, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);

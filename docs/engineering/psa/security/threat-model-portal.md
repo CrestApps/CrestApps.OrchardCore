@@ -41,6 +41,7 @@ All PSA records through their portal services; the user's party memberships (`IP
 | MFA for portal administrators and members of flagged accounts | `src/Modules/CrestApps.OrchardCore.Psa.Portal/Services/PsaPortalServices.cs` (two-factor handler); Orchard Core `RoleTwoFactorAuthenticationHandler` with the `RoleLoginSettings` of `src/Modules/CrestApps.OrchardCore.Psa/Recipes/psa.recipe.json` (the Portal Administrator role) |
 | Knowledge base: articles filtered by the reader's roles; internal articles never anonymous | Knowledge Base module with Content Access Control |
 | Rate limits on anonymous portal posts | `src/Modules/CrestApps.OrchardCore.Tickets/Portal/RateLimitsStartup.cs` |
+| Rate limit on change order decisions, per signed-in user | `src/Modules/CrestApps.OrchardCore.Projects/Startup.cs` (`PortalRateLimitsStartup`) |
 
 ## Threats
 

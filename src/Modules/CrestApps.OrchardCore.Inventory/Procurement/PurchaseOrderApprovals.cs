@@ -54,6 +54,25 @@ internal sealed class PurchaseOrderApprovalHandler : IPurchaseOrderHandler
             }
         });
     }
+
+    // A canceled or deleted order no longer waits in anyone's approvals. The request is withdrawn once the order is
+    // saved, in its own unit of work, as it is made.
+    public Task ClosedAsync(PurchaseOrder order, CancellationToken cancellationToken = default)
+    {
+        var purchaseOrderId = order.ItemId;
+
+        ShellScope.AddDeferredTask(async scope =>
+        {
+            var services = scope.ServiceProvider;
+
+            if (await services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(InventoryConstants.PurchaseOrderApprovalType, purchaseOrderId) is { } pending)
+            {
+                await services.GetRequiredService<IApprovalService>().CancelAsync(pending, "The purchase order was canceled.");
+            }
+        });
+
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>
@@ -161,6 +180,8 @@ public sealed class PurchaseOrderApprovalsStartup : StartupBase
             type.DisplayName = LocalizationSource.Create<PurchaseOrderApprovalTypeHandler>("Purchase order");
             type.Description = LocalizationSource.Create<PurchaseOrderApprovalTypeHandler>("A purchase order marked ordered, before it is sent to the supplier, when a policy serves its total.");
             type.Conditions = ApprovalConditions.Amount;
+            // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
+            type.RequireSignedInDecision = true;
         });
 
         services.AddPurchaseOrderHandler<PurchaseOrderApprovalHandler>();

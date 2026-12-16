@@ -148,6 +148,8 @@ public sealed class EstimateApprovalsStartup : StartupBase
             type.DisplayName = LocalizationSource.Create<EstimateApprovalTypeHandler>("Estimate");
             type.Description = LocalizationSource.Create<EstimateApprovalTypeHandler>("An estimate whose margin is below, or whose discount is above, the thresholds under Settings > Commerce > Invoicing, before it is sent.");
             type.Conditions = ApprovalConditions.Amount;
+            // The type moves money, so an e-mailed decision link asks the approver to sign in: a forwarded e-mail is not enough.
+            type.RequireSignedInDecision = true;
         });
 
         services.AddScoped<IEstimateObserver, EstimateApprovalRequestObserver>();

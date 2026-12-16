@@ -276,6 +276,7 @@ public sealed class PurchaseOrdersStartup : StartupBase
         services.AddNumberSequence();
         services.AddScoped<IPurchaseOrderStore, PurchaseOrderStore>();
         services.AddScoped<PurchaseOrderReceiver>();
+        services.AddScoped<PurchaseOrderOrdering>();
         services.AddDisplayDriver<PurchaseOrder, PurchaseOrderDisplayDriver>();
         services.AddDisplayDriver<PurchaseOrderEditViewModel, PurchaseOrderEditDisplayDriver>();
         services.AddNavigationProvider<PurchaseOrdersAdminMenu>();

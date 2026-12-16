@@ -16,6 +16,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Navigation;
 using OrchardCore.RateLimits;
 using OrchardCore.Routing;
@@ -35,6 +36,11 @@ public sealed class AISuggestionsController : Controller
     private readonly IEnumerable<IAISuggestionKind> _kinds;
     private readonly UserManager<IUser> _userManager;
     private readonly INotifier _notifier;
+    private readonly IDistributedLock _locks;
+    private readonly global::YesSql.ISession _session;
+
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(60);
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -49,6 +55,8 @@ public sealed class AISuggestionsController : Controller
         IEnumerable<IAISuggestionKind> kinds,
         UserManager<IUser> userManager,
         INotifier notifier,
+        IDistributedLock locks,
+        global::YesSql.ISession session,
         IHtmlLocalizer<AISuggestionsController> htmlLocalizer,
         IStringLocalizer<AISuggestionsController> stringLocalizer)
     {
@@ -58,6 +66,8 @@ public sealed class AISuggestionsController : Controller
         _kinds = kinds;
         _userManager = userManager;
         _notifier = notifier;
+        _locks = locks;
+        _session = session;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -229,37 +239,49 @@ public sealed class AISuggestionsController : Controller
             return Forbid();
         }
 
-        var (suggestion, kind) = found;
-        var applied = await kind.AcceptAsync(suggestion, User, string.IsNullOrWhiteSpace(text) ? null : text.Trim(), HttpContext.RequestAborted);
-
-        if (!applied.Succeeded)
+        // Applied once: under the suggestion's lock, on the stored suggestion, only while it may still be accepted, and
+        // saved before the lock is let go, so a second click finds it accepted.
+        return await DecideLockedAsync(found.Suggestion, AISuggestionStatus.Accepted, async suggestion =>
         {
-            await _notifier.ErrorAsync(H["{0}", applied.Error]);
+            var kind = found.Kind;
+            var applied = await kind.AcceptAsync(suggestion, User, string.IsNullOrWhiteSpace(text) ? null : text.Trim(), HttpContext.RequestAborted);
 
-            return RedirectToAction(nameof(Display), new { id });
-        }
+            if (!applied.Succeeded)
+            {
+                await _notifier.ErrorAsync(H["{0}", applied.Error]);
 
-        var result = suggestion.Result;
+                return null;
+            }
 
-        if (applied.Result is not null)
-        {
-            result = suggestion.Result?.DeepClone() as JsonObject ?? [];
-            result["applied"] = applied.Result.DeepClone();
-        }
+            var result = suggestion.Result;
 
-        await _suggestions.DecideAsync(id, new AISuggestionDecision
-        {
-            Status = AISuggestionStatus.Accepted,
-            UserId = AISuggestionUsers.IdOf(User),
-            Result = result,
-            Note = string.IsNullOrWhiteSpace(text) || text.Trim() == suggestion.Text ? null : S["Changed before it was accepted."],
-        }, HttpContext.RequestAborted);
+            if (applied.Result is not null)
+            {
+                result = suggestion.Result?.DeepClone() as JsonObject ?? [];
+                result["applied"] = applied.Result.DeepClone();
+            }
 
-        await _notifier.SuccessAsync(H["The suggestion was accepted."]);
+            var decided = await _suggestions.DecideAsync(id, new AISuggestionDecision
+            {
+                Status = AISuggestionStatus.Accepted,
+                UserId = AISuggestionUsers.IdOf(User),
+                Result = result,
+                Note = string.IsNullOrWhiteSpace(text) || text.Trim() == suggestion.Text ? null : S["Changed before it was accepted."],
+            }, HttpContext.RequestAborted);
 
-        return applied.Route is null
-            ? RedirectToAction(nameof(Display), new { id })
-            : RedirectToRoute(new RouteValueDictionary(applied.Route));
+            if (!decided.Succeeded)
+            {
+                await _notifier.ErrorAsync(H["{0}", decided.Error]);
+
+                return null;
+            }
+
+            await _notifier.SuccessAsync(H["The suggestion was accepted."]);
+
+            return applied.Route is null
+                ? RedirectToAction(nameof(Display), new { id })
+                : RedirectToRoute(new RouteValueDictionary(applied.Route));
+        });
     }
 
     /// <summary>
@@ -308,25 +330,83 @@ public sealed class AISuggestionsController : Controller
             return Forbid();
         }
 
-        var (suggestion, kind) = found;
-
-        if (await kind.UndoAsync(suggestion, User, HttpContext.RequestAborted) is { } error)
+        // Undone once, as Accept applies once.
+        return await DecideLockedAsync(found.Suggestion, AISuggestionStatus.Undone, async suggestion =>
         {
-            await _notifier.ErrorAsync(H["{0}", error]);
+            if (await found.Kind.UndoAsync(suggestion, User, HttpContext.RequestAborted) is { } error)
+            {
+                await _notifier.ErrorAsync(H["{0}", error]);
+
+                return null;
+            }
+
+            var decided = await _suggestions.DecideAsync(id, new AISuggestionDecision
+            {
+                Status = AISuggestionStatus.Undone,
+                UserId = AISuggestionUsers.IdOf(User),
+            }, HttpContext.RequestAborted);
+
+            if (!decided.Succeeded)
+            {
+                await _notifier.ErrorAsync(H["{0}", decided.Error]);
+
+                return null;
+            }
+
+            await _notifier.SuccessAsync(H["What the suggestion changed was put back."]);
+
+            return RedirectToAction(nameof(Display), new { id });
+        });
+    }
+
+    // Runs a decision under the suggestion's lock: the suggestion is read again from the database, the move is checked
+    // on it before anything is applied, and the work is saved inside the lock. Work that returns null failed: nothing is
+    // saved, and the suggestion's page opens again.
+    private async Task<IActionResult> DecideLockedAsync(AISuggestion loaded, AISuggestionStatus target, Func<AISuggestion, Task<IActionResult>> work)
+    {
+        var id = loaded.ItemId;
+        var (locker, locked) = await _locks.TryAcquireLockAsync(LockKey(id), _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            await _notifier.WarningAsync(H["Someone else is deciding this suggestion. Try again in a moment."]);
 
             return RedirectToAction(nameof(Display), new { id });
         }
 
-        await _suggestions.DecideAsync(id, new AISuggestionDecision
+        await using (locker)
         {
-            Status = AISuggestionStatus.Undone,
-            UserId = AISuggestionUsers.IdOf(User),
-        }, HttpContext.RequestAborted);
+            _session.Detach(loaded, AISuggestionsConstants.CollectionName);
 
-        await _notifier.SuccessAsync(H["What the suggestion changed was put back."]);
+            if (await _suggestions.FindAsync(id, HttpContext.RequestAborted) is not { } suggestion)
+            {
+                return NotFound();
+            }
 
-        return RedirectToAction(nameof(Display), new { id });
+            if (!DefaultAISuggestionService.CanMove(suggestion.Status, target))
+            {
+                await _notifier.WarningAsync(H["The suggestion was already decided."]);
+
+                return RedirectToAction(nameof(Display), new { id });
+            }
+
+            var result = await work(suggestion);
+
+            if (result is null)
+            {
+                await _session.CancelAsync();
+
+                return RedirectToAction(nameof(Display), new { id });
+            }
+
+            await _session.SaveChangesAsync(HttpContext.RequestAborted);
+
+            return result;
+        }
     }
+
+    private static string LockKey(string suggestionId)
+        => "AI_SUGGESTION_" + suggestionId;
 
     private IAISuggestionKind KindOf(string name)
         => string.IsNullOrEmpty(name) ? null : _kinds.FirstOrDefault(kind => string.Equals(kind.Name, name, StringComparison.Ordinal));

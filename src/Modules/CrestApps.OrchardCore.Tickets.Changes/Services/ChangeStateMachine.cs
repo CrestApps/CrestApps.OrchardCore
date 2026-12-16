@@ -15,7 +15,7 @@ public static class ChangeStateMachine
     public static readonly TransitionTable<ChangeState> Transitions = new(new Dictionary<ChangeState, ChangeState[]>
     {
         [ChangeState.Draft] = [ChangeState.Assessment],
-        [ChangeState.Assessment] = [ChangeState.AwaitingApproval, ChangeState.Scheduled, ChangeState.Implementing],
+        [ChangeState.Assessment] = [ChangeState.AwaitingApproval, ChangeState.Scheduled, ChangeState.Implementing, ChangeState.Draft],
         [ChangeState.AwaitingApproval] = [ChangeState.Approved, ChangeState.Rejected],
         [ChangeState.Approved] = [ChangeState.Scheduled],
         [ChangeState.Scheduled] = [ChangeState.Implementing],
@@ -32,8 +32,40 @@ public static class ChangeStateMachine
     /// </summary>
     public static IReadOnlyList<ChangeState> ManualStates { get; } =
     [
-        ChangeState.Assessment, ChangeState.Scheduled, ChangeState.Implementing, ChangeState.Implemented, ChangeState.BackedOut, ChangeState.Review, ChangeState.Closed,
+        ChangeState.Draft, ChangeState.Assessment, ChangeState.Scheduled, ChangeState.Implementing, ChangeState.Implemented, ChangeState.BackedOut, ChangeState.Review, ChangeState.Closed,
     ];
+
+    /// <summary>
+    /// Returns whether a person (or a workflow) may move a change to a state. Only the manual states, along the
+    /// transitions; and out of <see cref="ChangeState.Assessment"/> only where its type goes on its own: a standard change
+    /// to scheduled, an emergency change whose approval was asked for to implementing. A normal change waits for its CAB.
+    /// A change whose submission did not finish (no approval asked for) goes back to draft, to be submitted again.
+    /// </summary>
+    /// <param name="part">The change, as stored.</param>
+    /// <param name="target">The state.</param>
+    /// <returns><see langword="true"/> when it may.</returns>
+    public static bool CanMoveByHand(ChangePart part, ChangeState target)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+
+        if (!ManualStates.Contains(target) || !Transitions.CanMove(part.State, target))
+        {
+            return false;
+        }
+
+        if (part.State != ChangeState.Assessment)
+        {
+            return true;
+        }
+
+        return target switch
+        {
+            ChangeState.Draft => string.IsNullOrEmpty(part.ApprovalRequestId),
+            ChangeState.Scheduled => part.Type == ChangeType.Standard,
+            ChangeState.Implementing => part.Type == ChangeType.Emergency && !string.IsNullOrEmpty(part.ApprovalRequestId),
+            _ => false,
+        };
+    }
 
     /// <summary>
     /// Gets the ticket status category a change in a state shows as.
