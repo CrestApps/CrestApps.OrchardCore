@@ -64,6 +64,24 @@ public sealed class TicketEmailIntakeTests
     }
 
     [Fact]
+    public async Task NewThread_FromAKnownCustomer_WhoseDomainCheckFailed_IsUnverified_AndNamesNobody()
+    {
+        // Arrange: the From address is a known contact's, but the receiving side did not vouch for its domain, so anyone
+        // could have typed it. A desk that makes contacts must not make one from it either.
+        var kit = new Kit(createContacts: true);
+        kit.People.Contacts["ann@example.com"] = "contact-ann";
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("FORGED1@mail.example.com", "Change our bank details", "Pay into the new account.", authenticated: false), TestContext.Current.CancellationToken);
+
+        // Assert: the ticket opens unverified, with the address the mail gave, and is not the contact's.
+        var request = Assert.Single(kit.Created);
+        Assert.True(request.Requester.IsEmpty);
+        Assert.True(request.RequesterUnverified);
+        Assert.Equal("ann@example.com", request.RequesterContact.Email);
+    }
+
+    [Fact]
     public async Task NewThread_FromAnUnknownSender_IsUnverified_UnlessContactsAreMade()
     {
         // Arrange

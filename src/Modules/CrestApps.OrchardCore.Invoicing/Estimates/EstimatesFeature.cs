@@ -172,7 +172,7 @@ public sealed class EstimatesAdminMenu : AdminNavigationProvider
                 .Add(S["Estimates"], S["Estimates"].PrefixPosition("4.1"), estimates => estimates
                     .Id("estimates")
                     .Action("Index", "EstimatesAdmin", _routeValues)
-                    .Permission(InvoicingPermissions.ViewInvoices)
+                    .Permission(InvoicingPermissions.ViewEstimates)
                     .LocalNav()));
 
         return ValueTask.CompletedTask;

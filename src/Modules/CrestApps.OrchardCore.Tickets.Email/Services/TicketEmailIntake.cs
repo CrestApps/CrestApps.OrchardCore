@@ -29,11 +29,12 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 /// workspace and makes tickets of them. A reply joins its ticket by the signed reference it quotes, then by the
 /// <c>In-Reply-To</c> and <c>References</c> headers, never by its subject; a new thread opens a ticket for the sender. A
 /// reply from an agent's own address (its sending domain authenticated) is an agent reply; one to a ticket closed past
-/// its reopen window opens a follow-up (the ticket service's rule). Copied addresses become participants only when they
-/// are people of the ticket's account. Automatic mail opens nothing and is quarantined with its cause. A reply to a
-/// merged ticket goes to the ticket it was merged into, and text longer than a ticket keeps is cut with a note. Mail the
-/// ticket service refuses is quarantined with the reason; mail refused only because the ticket was busy is tried again
-/// from the durable inbox.
+/// its reopen window opens a follow-up (the ticket service's rule). A new thread whose From domain was not authenticated
+/// opens a ticket with an unverified requester, never as the user or contact the address belongs to. Copied addresses
+/// become participants only when they are people of the ticket's account. Automatic mail opens nothing and is quarantined
+/// with its cause. A reply to a merged ticket goes to the ticket it was merged into, and text longer than a ticket keeps
+/// is cut with a note. Mail the ticket service refuses is quarantined with the reason; mail refused only because the
+/// ticket was busy is tried again from the durable inbox.
 /// </summary>
 public sealed class TicketEmailIntake : IEmailInboundConsumer
 {
@@ -227,7 +228,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     {
         var contentManager = _services.GetRequiredService<IContentManager>();
         var ticket = await contentManager.NewAsync(string.IsNullOrEmpty(mapping.TicketType) ? TicketsConstants.DefaultContentType : mapping.TicketType);
-        var (requester, unverified) = await ResolveRequesterAsync(mapping, sender, metadata.FromName, cancellationToken);
+        var (requester, unverified) = await ResolveRequesterAsync(mapping, sender, metadata.FromName, metadata.IsFromDomainAuthenticated, cancellationToken);
         var attachmentIds = await CopyFilesAsync(message, ticket.ContentItemId, requester, cancellationToken);
 
         var created = await _tickets.CreateAsync(new TicketCreateRequest
@@ -329,8 +330,16 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         return mapping is null ? null : (endpoint, mapping);
     }
 
-    private async Task<(PartyRef Requester, bool Unverified)> ResolveRequesterAsync(TicketEmailAddress mapping, string sender, string name, CancellationToken cancellationToken)
+    // Mail whose From domain the receiving side did not vouch for (DMARC, or the domain's DKIM signature, failed or was
+    // not reported) may come from anyone who typed a customer's address: it names nobody, files under no account and
+    // makes no contact, and the ticket shows the agents it is unverified.
+    private async Task<(PartyRef Requester, bool Unverified)> ResolveRequesterAsync(TicketEmailAddress mapping, string sender, string name, bool fromDomainAuthenticated, CancellationToken cancellationToken)
     {
+        if (!fromDomainAuthenticated)
+        {
+            return (default, true);
+        }
+
         if (await _people.FindUserIdAsync(sender) is { } userId)
         {
             return (new PartyRef(PartyKinds.User, userId), false);

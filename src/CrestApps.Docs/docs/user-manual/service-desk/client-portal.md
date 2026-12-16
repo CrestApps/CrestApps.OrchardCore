@@ -27,7 +27,7 @@ The client portal is one page, `/portal`, where your customers find everything: 
 A portal administrator also sees:
 
 - **Approvals**: the account's requests waiting for their approval, to approve or refuse with a comment.
-- **People**: the account's portal users, to invite, change their role or remove.
+- **People**: the account's portal users, to invite, make an admin or a member, or remove. The account always keeps one admin: make someone else an admin before the last one steps down or leaves.
 - **My Invoices**: the account's invoices, to read, download and pay.
 - **Quotes**: the quotes sent to the account, each opening on its page to accept and sign or decline, with Estimates on.
 - On a project, the **Approve** and **Reject** buttons of a change order waiting for approval. The decision is final: an approved change order is added to the project's budget at once.
@@ -43,7 +43,7 @@ In the user menu on your site's pages, **Profile** opens a person's profile in t
 ## Set up an account
 
 1. Open the account under **Accounts**.
-2. In its members, give the people who run the account's portal the **Admin** role. They must sign in with a second factor; they are asked to set one up the next time they sign in.
+2. Give the people who run the account's portal the **Admin** role: on each person's user page, pick the account on the **Account Membership** card and choose **Admin**, or invite them as an admin. An admin can then make others admins from **People** in the portal. Every admin is put in the **Portal Administrator** role, so they must sign in with a second factor and are asked to set one up when they next sign in; a person who stops being an admin leaves the role.
 3. Check **Members see all the account's requests in the portal** if everyone at the account should follow all its requests. Otherwise each member sees only their own, and the administrators see all of them.
 4. Save the account.
 

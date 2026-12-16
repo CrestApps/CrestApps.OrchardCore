@@ -6,7 +6,9 @@ namespace CrestApps.OrchardCore.Invoicing.Core;
 /// <summary>
 /// The permissions of the Invoicing feature. Issuing, voiding, crediting and recording payments change what customers owe,
 /// so they are security critical. Each of them lets a user see invoices too (<see cref="ViewInvoices"/> is implied by
-/// them), and none implies another.
+/// them), and none implies another. Quoting is not an invoice duty: <see cref="ManageEstimates"/> and
+/// <see cref="ApproveEstimateMargins"/> let a user see estimates (<see cref="ViewEstimates"/>), not every customer's
+/// invoices.
 /// </summary>
 public static class InvoicingPermissions
 {
@@ -123,12 +125,22 @@ public static class InvoicingPermissions
         LocalizationSource.Create("Manage invoicing settings", typeof(InvoicingPermissions)));
 
     /// <summary>
-    /// See every invoice and credit note. Implied by every permission that changes them.
+    /// See every invoice and credit note. Implied by every permission that changes them; not by the estimate
+    /// permissions, which see estimates only.
     /// </summary>
     public static readonly Permission ViewInvoices = new(
         "ViewInvoices",
         LocalizationSource.Create("View invoices", typeof(InvoicingPermissions)),
-        [ManageInvoices, IssueInvoices, VoidInvoices, ManageCreditNotes, RecordInvoicePayments, ManageEstimates, ManageRecurringInvoices, ApproveInvoices, ApproveEstimateMargins]);
+        [ManageInvoices, IssueInvoices, VoidInvoices, ManageCreditNotes, RecordInvoicePayments, ManageRecurringInvoices, ApproveInvoices]);
+
+    /// <summary>
+    /// See every estimate: the estimates list, an estimate's page and PDF, and the estimates report data. Implied by
+    /// managing estimates, approving their margins and seeing every invoice.
+    /// </summary>
+    public static readonly Permission ViewEstimates = new(
+        "ViewEstimates",
+        LocalizationSource.Create("View estimates", typeof(InvoicingPermissions)),
+        [ManageEstimates, ApproveEstimateMargins, ViewInvoices]);
 
     /// <summary>
     /// See the invoices billed to the accounts the user looks after: those whose account team names them as the account
@@ -152,6 +164,7 @@ public static class InvoicingPermissions
     public static IReadOnlyList<Permission> All { get; } =
     [
         ViewInvoices,
+        ViewEstimates,
         ManageInvoices,
         IssueInvoices,
         VoidInvoices,

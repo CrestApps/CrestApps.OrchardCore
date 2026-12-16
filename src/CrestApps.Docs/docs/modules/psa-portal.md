@@ -30,7 +30,7 @@ The portal and the storefront account (`/account`, Users **My Account**) are one
 
 The last four sections are registered by the portal's own startups when their feature is on (`[RequireFeatures]`); the pages belong to their modules: `MyAgreementsController` with `AgreementPortalService` (Agreements.Core), `ProjectPortalController` with `ProjectPortalService` (Projects.Core, feature `CrestApps.OrchardCore.Projects.Portal`), and `MyEstimatesController` with `EstimatePortalService` (Invoicing.Core). Each service reads the user's parties through `IPartyMembershipService`: agreements and projects of the accounts the user is a member of, estimates and change-order decisions only for billing access (an account's administrators). A record of another account is not found (404), drafts are never shown, and the portal models carry only what a customer may read: no prices of additions, costs, budget amounts, health comments, team or usage entries.
 
-A portal administrator is an account member with the **Admin** role (`AccountMembersPart`); `PsaPortalAccess.GetViewerAsync` reads it through `IAccountMemberService`.
+A portal administrator is an account member with the **Admin** role (`AccountMembersPart`); `PsaPortalAccess.GetViewerAsync` reads it through `IAccountMemberService`. The PSA feature sets `AccountMembersOptions.AdministratorRoleName` to **Portal Administrator** (unless the tenant's configuration names another role), so Accounts puts every account admin in that site role and takes them out when no account makes them an admin (see [Accounts](./accounts.md#account-members)).
 
 ## Sharing an account's requests
 
@@ -42,6 +42,6 @@ A service catalog category or ticket type's approval step can name **The account
 
 ## Security
 
-- **Two-factor sign-in:** the portal adds no rule of its own. Orchard Core's **Settings > Security > User Login**, **Two-Factor Authentication** tab, decides who signs in with a second factor; the PSA recipe requires it of the **Portal Administrator** role among others.
+- **Two-factor sign-in:** the portal adds no rule of its own. Orchard Core's **Settings > Security > User Login**, **Two-Factor Authentication** tab, decides who signs in with a second factor; the PSA recipe requires it of the **Portal Administrator** role among others, and every account admin is in that role. There is no per-account setting that requires it of plain members.
 - **Scope:** every list and decision is filtered to the user's own account, as the Tickets Portal's lists are; the isolation harness has a probe of the shared account requests.
 - **Rate limits:** the Tickets Portal's own limits apply to its pages; the portal's decisions have the `psa-portal` group.

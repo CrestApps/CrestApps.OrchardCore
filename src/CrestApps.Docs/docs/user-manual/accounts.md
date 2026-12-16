@@ -80,6 +80,8 @@ The account's editor lists its members on its **Members** tab, with their e-mail
 
 You need **Manage the users who sign in for accounts** to see the card and the tab, and you can only add people to, or take them out of, accounts you may edit.
 
+Your site may put every admin of an account in a role of its own, so the site's settings treat them apart, such as requiring them to sign in with a second factor. The PSA does this with its **Portal Administrator** role. You don't add people to that role yourself: a person is put in it when they become an admin of an account, and taken out when they no longer are.
+
 ## Inviting people to an account
 
 <YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
@@ -91,7 +93,9 @@ An admin of the account can invite people there, without asking you:
 1. Under **Invite a Person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**. The e-mail address must be the one the person signs in with.
 2. Select **Send the Invitation**. The person gets an e-mail with a link, which shows your message. The link works for 14 days. The page confirms that the person is invited, and lists the invitation even when the e-mail could not be sent.
 
-**Waiting Invitations** lists the invitations not accepted yet, with each role. **Take Back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires.
+**Waiting Invitations** lists the invitations not accepted yet, with each role. **Take Back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires. A person can send up to 30 invitations an hour.
+
+An admin also manages the members in the list: choose **Member** or **Admin** next to a person and select **Change Role**, or select **Remove** to take them out of the account. The account always keeps an admin, so make someone else an admin before the last one steps down or leaves.
 
 ### Accepting an invitation
 

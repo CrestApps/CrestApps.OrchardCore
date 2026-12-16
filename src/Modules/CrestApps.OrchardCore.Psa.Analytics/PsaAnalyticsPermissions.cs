@@ -15,7 +15,8 @@ public static class PsaAnalyticsPermissions
     /// </summary>
     public static readonly Permission ViewPsaFinancials = new(
         "ViewPsaFinancials",
-        LocalizationSource.Create("View PSA financial KPIs", typeof(PsaAnalyticsPermissions)));
+        LocalizationSource.Create("View PSA financial KPIs", typeof(PsaAnalyticsPermissions)),
+        isSecurityCritical: true);
 
     /// <summary>
     /// Sees the service and delivery KPIs, each computed from the records the person may see.

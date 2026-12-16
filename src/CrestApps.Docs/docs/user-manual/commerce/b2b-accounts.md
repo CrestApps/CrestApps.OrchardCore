@@ -113,7 +113,7 @@ Buyers can ask for a quote from their cart, with their purchase order number, wh
 
 **Punchout** lets an account's procurement system, such as SAP, open your store: the buyer fills a cart, and it goes back to their system, where it's approved and ordered. Your store speaks OCI.
 
-1. Add a user who only buys for the account (not a site administrator), add them under **Members**, and save.
+1. Add a user who only buys for the account (not a site administrator), and on their user page pick the account on the **Account Membership** card as a **Member**, and save.
 2. Under **Punchout (OCI)**, tick **Its procurement system shops here by punchout**, and choose that member as the **Punchout buyer**.
 3. Click **Publish**. A message shows the account's new **punchout key** and its **punchout address**. Copy the key now: it isn't shown again.
 4. Give the address and key to the business to set up in their procurement system. It sends the key as *PASSWORD* and the address to send carts back to as *HOOK_URL*.

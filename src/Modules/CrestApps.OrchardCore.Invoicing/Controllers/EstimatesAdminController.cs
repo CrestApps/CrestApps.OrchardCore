@@ -103,7 +103,7 @@ public sealed class EstimatesAdminController : Controller
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewEstimates))
         {
             return Forbid();
         }
@@ -143,7 +143,7 @@ public sealed class EstimatesAdminController : Controller
     [Admin("estimates", "EstimatesIndex")]
     public async Task<IActionResult> IndexFilterPost(EstimatesAdminIndexOptions options, PagerParameters pagerParameters)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewEstimates))
         {
             return Forbid();
         }
@@ -269,7 +269,7 @@ public sealed class EstimatesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Detail(string itemId, [FromServices] IInvoiceDocumentBuilder builder, [FromServices] EstimateShareLinkService links, [FromServices] EstimateSender sender, [FromServices] IEstimateMarginService margins)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewEstimates))
         {
             return Forbid();
         }
@@ -321,7 +321,7 @@ public sealed class EstimatesAdminController : Controller
     /// </summary>
     public async Task<IActionResult> Pdf(string itemId, [FromServices] IInvoicePdfService pdfService)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewEstimates))
         {
             return Forbid();
         }

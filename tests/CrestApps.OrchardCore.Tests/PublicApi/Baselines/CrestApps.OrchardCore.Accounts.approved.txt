@@ -50,6 +50,7 @@ namespace CrestApps.OrchardCore.Accounts
     {
         public static readonly OrchardCore.Security.Permissions.Permission ManageAccountMembers;
         public static readonly OrchardCore.Security.Permissions.Permission ManageAccountSettings;
+        public static readonly OrchardCore.Security.Permissions.Permission ManageAccountTeams;
     }
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "CrestApps.OrchardCore.ContentTransfer"})]
@@ -77,6 +78,15 @@ namespace CrestApps.OrchardCore.Accounts
     public sealed class InvitationEmailStartup : OrchardCore.Modules.StartupBase
     {
         public InvitationEmailStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.RateLimits"})]
+    public sealed class InvitationRateLimitsStartup : OrchardCore.Modules.StartupBase
+    {
+        public const int InvitationsPerHour = 30;
+        public InvitationRateLimitsStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
@@ -137,7 +147,7 @@ namespace CrestApps.OrchardCore.Accounts
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
     public sealed class MembersStartup : OrchardCore.Modules.StartupBase
     {
-        public MembersStartup() { }
+        public MembersStartup(OrchardCore.Environment.Shell.Configuration.IShellConfiguration shellConfiguration) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.RequireFeatures(new string[] {
@@ -211,12 +221,21 @@ namespace CrestApps.OrchardCore.Accounts.Controllers
         [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Accept(string token) { }
         [Microsoft.AspNetCore.Authorization.Authorize]
+        [Microsoft.AspNetCore.Mvc.HttpPost("account/members/{userId}/role")]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> ChangeRole(string userId, CrestApps.OrchardCore.Accounts.Models.AccountMemberRole role) { }
+        [Microsoft.AspNetCore.Authorization.Authorize]
         [Microsoft.AspNetCore.Mvc.HttpPost("account/members/invite")]
         [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        [OrchardCore.RateLimits.RateLimitGroup("account-invitations")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Invite(string email, CrestApps.OrchardCore.Accounts.Models.AccountMemberRole role, string message) { }
         [Microsoft.AspNetCore.Authorization.Authorize]
         [Microsoft.AspNetCore.Mvc.HttpGet("account/members", Name="AccountMembers")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Members() { }
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [Microsoft.AspNetCore.Mvc.HttpPost("account/members/{userId}/remove")]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Remove(string userId) { }
         [Microsoft.AspNetCore.Authorization.Authorize]
         [Microsoft.AspNetCore.Mvc.HttpPost("account/members/invitations/{id}/revoke")]
         [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
@@ -316,6 +335,7 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
     {
         public AccountMembersViewModel() { }
         public string AccountName { get; set; }
+        public string CurrentUserId { get; set; }
         public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountInvitation> Invitations { get; set; }
         public bool IsAdmin { get; set; }
         public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountMember> Members { get; set; }

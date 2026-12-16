@@ -31,7 +31,7 @@ public static class ProjectsPermissions
     /// <summary>
     /// Lets a user approve or reject change orders on the projects they may see.
     /// </summary>
-    public static readonly Permission ApproveChangeOrders = new("ApproveChangeOrders", LocalizationSource.Create("Approve change orders", typeof(ProjectsPermissions)));
+    public static readonly Permission ApproveChangeOrders = new("ApproveChangeOrders", LocalizationSource.Create("Approve change orders", typeof(ProjectsPermissions)), isSecurityCritical: true);
 
     /// <summary>
     /// Lets a user see the money of projects: budget amounts, costs, actuals and change order amounts.

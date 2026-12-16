@@ -36,6 +36,7 @@ public sealed class PsaModuleTests
         "Finance",
         "Executive",
         "PSA Administrator",
+        "Security Administrator",
         "Portal User",
         "Portal Administrator",
     ];
@@ -125,7 +126,7 @@ public sealed class PsaModuleTests
         var recipe = ReadRecipe();
         var features = Step(recipe, "feature")["enable"].AsArray().Select(feature => feature.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
         var retention = Step(recipe, "Settings")["AuditTrailTrimmingSettings"]?["RetentionDays"]?.GetValue<int>();
-        var administrator = Step(recipe, "Roles")["Roles"].AsArray().OfType<JsonObject>().Single(role => role["Name"].GetValue<string>() == "PSA Administrator");
+        var administrator = Step(recipe, "Roles")["Roles"].AsArray().OfType<JsonObject>().Single(role => role["Name"].GetValue<string>() == "Security Administrator");
 
         // Assert: sign-ins and user changes are recorded and kept for more than a year of reviews (WP16-T06).
         Assert.Contains("OrchardCore.AuditTrail", features);
@@ -179,12 +180,30 @@ public sealed class PsaModuleTests
         Assert.Contains("OrchardCore.Users.2FA.AuthenticatorApp", features);
         Assert.True(settings.RequireTwoFactorAuthenticationForSpecificRoles);
         Assert.Equal(
-            ["Account Manager", "Dispatcher", "Executive", "Finance", "Portal Administrator", "PSA Administrator", "Service Manager"],
+            ["Account Manager", "Dispatcher", "Executive", "Finance", "Portal Administrator", "Project Manager", "PSA Administrator", "Resource Manager", "Security Administrator", "Service Manager"],
             settings.Roles.Order(StringComparer.OrdinalIgnoreCase));
         Assert.All(settings.Roles, role => Assert.Contains(role, roleNames));
         Assert.DoesNotContain("Administrator", settings.Roles);
         Assert.False(settingsStep["SessionPolicySettings"].AsObject().ContainsKey("TwoFactorPermissions"));
         Assert.False(settingsStep["SessionPolicySettings"].AsObject().ContainsKey("TwoFactorRoles"));
+    }
+
+    [Fact]
+    public void ServiceAdministration_IsSplitFromSecurityAdministration()
+    {
+        // Arrange: plan 16.2 splits the service administrator (desks, rates, staff) from the security administrator
+        // (users, roles, sign-in and two-factor settings). Managing users reaches every user, the site Administrator's too.
+        var roles = Step(ReadRecipe(), "Roles")["Roles"].AsArray().OfType<JsonObject>()
+            .ToDictionary(role => role["Name"].GetValue<string>(), role => role["Permissions"].AsArray().Select(permission => permission.GetValue<string>()).ToHashSet(StringComparer.Ordinal));
+        string[] security = ["ManageUsers", "ManageRoles", "AssignRoleToUsers", "ManageSessionPolicy", "ViewAccessReview"];
+
+        // Act
+        var holders = security.ToDictionary(permission => permission, permission => roles.Where(role => role.Value.Contains(permission)).Select(role => role.Key).ToList());
+
+        // Assert
+        Assert.All(holders, holder => Assert.Equal(["Security Administrator"], holder.Value));
+        Assert.Contains("ManageAccountTeams", roles["PSA Administrator"]);
+        Assert.DoesNotContain(roles, role => role.Key != "PSA Administrator" && role.Value.Contains("ManageAccountTeams"));
     }
 
     [Fact]

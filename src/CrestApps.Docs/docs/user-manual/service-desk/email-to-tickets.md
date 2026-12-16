@@ -41,6 +41,8 @@ An e-mail joins its ticket by the reference at the bottom of the ticket's e-mail
 
 A sender who is neither a user nor a contact becomes a contact when the address allows it. Otherwise the ticket keeps only their name and address and is marked as from an unverified requester, and the e-mails the requester gets do not repeat what they wrote.
 
+The same happens to an e-mail whose sending domain failed its check (the receiving mail system did not confirm the sender's domain), even when the address is a customer's: anyone can type a customer's address into an e-mail. The ticket is not filed as that customer's, and its **Requester** card warns you that the requester is unverified. Make sure who they are before you act on what they ask.
+
 ## Answers to the requester
 
 When you reply on a ticket that came by e-mail, the requester gets your reply from the address they wrote to, in their e-mail thread, with the ticket's reference at the bottom. The acknowledgement and the solved notice go the same way.

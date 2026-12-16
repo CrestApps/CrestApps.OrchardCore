@@ -681,7 +681,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
             session,
             authorizationService,
             InvoicingConstants.CollectionName,
-            InvoicingPermissions.ViewInvoices)
+            InvoicingPermissions.ViewEstimates)
     {
         var S = stringLocalizer;
         var estimate = S["Estimate"].Value;

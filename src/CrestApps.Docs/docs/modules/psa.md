@@ -26,9 +26,9 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - a dashboard for each role on the admin dashboard (see [Role dashboards](#role-dashboards));
 - [PSA Analytics](./psa-analytics.md): the KPI reports, a snapshot every night, *View PSA KPIs* for the managers and *View PSA financial KPIs* for Finance and Executive;
 - the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, passwords of 10 characters and a 15-minute lockout after repeated wrong passwords;
-- Orchard Core's two-factor sign-in (`RoleLoginSettings`, **Settings > Security > User Login**, Two-Factor Authentication tab) required of the Service Manager, Dispatcher, Account Manager, Finance, Executive, PSA Administrator and Portal Administrator roles, which see rates, costs, finance, security settings or every account's tickets (not of the Administrator role);
+- Orchard Core's two-factor sign-in (`RoleLoginSettings`, **Settings > Security > User Login**, Two-Factor Authentication tab) required of the Service Manager, Dispatcher, Project Manager, Resource Manager, Account Manager, Finance, Executive, PSA Administrator, Security Administrator and Portal Administrator roles, which see rates, costs, pay, finance, security settings or every account's tickets (not of the Administrator role). The PSA feature names **Portal Administrator** as the role of account admins (`AccountMembersOptions.AdministratorRoleName`, see [Accounts](./accounts.md#account-members)), so everyone who is the admin of a customer account is put in it and must sign in with a second factor;
 - the Orchard Core **Audit Trail** with the **Users Audit Trail**, keeping events 400 days, so sign-ins and changes can be reviewed for a year;
-- the [Access Review](./users.md#access-review) data source, readable by the PSA Administrator role, for reports of who has access to what.
+- the [Access Review](./users.md#access-review) data source, readable by the Security Administrator role, for reports of who has access to what.
 - the asset types **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**;
 - [Content Transfer](./content-transfer.md), for the [migration toolkit](./psa-migration.md).
 
@@ -52,9 +52,10 @@ The recipe adds these roles, each holding only permissions that exist. Change th
 | Sales | Winning and growing accounts. |
 | Finance | Rates, costs, exchange rates, time and pay. |
 | Executive | Seeing how the business is doing. |
-| PSA Administrator | Setting the PSA up. |
+| PSA Administrator | Setting the PSA up: settings, desks, service levels, rates, staff and account teams. It can't manage users or roles. |
+| Security Administrator | Users, roles, sign-in and two-factor settings, the session policy and the access review. Managing users reaches every user, the Administrator's too, so give it only to the people who answer for the site's security. |
 | Portal User | A person at an account who signs in to the portal. |
-| Portal Administrator | A person at an account who manages its portal users. |
+| Portal Administrator | A person at an account who manages its portal users. Nobody is added by hand: every admin of an account is put in it, and taken out when no account makes them an admin. |
 
 ## Role dashboards
 

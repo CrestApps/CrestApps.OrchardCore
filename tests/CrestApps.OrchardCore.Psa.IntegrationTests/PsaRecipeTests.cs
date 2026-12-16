@@ -92,12 +92,12 @@ public sealed class PsaRecipeTests
 
             var roleManager = services.GetRequiredService<RoleManager<IRole>>();
 
-            foreach (var name in new[] { "Service Desk Agent", "Service Manager", "Dispatcher", "Field Technician", "Project Manager", "Resource Manager", "Account Manager", "Sales", "Finance", "Executive", "PSA Administrator", "Portal User", "Portal Administrator" })
+            foreach (var name in new[] { "Service Desk Agent", "Service Manager", "Dispatcher", "Field Technician", "Project Manager", "Resource Manager", "Account Manager", "Sales", "Finance", "Executive", "PSA Administrator", "Security Administrator", "Portal User", "Portal Administrator" })
             {
                 Assert.NotNull(await roleManager.FindByNameAsync(name));
             }
 
-            // The access review reports, pinned to the menu, owned by the super user and shared with the PSA Administrator.
+            // The access review reports, pinned to the menu, owned by the super user and shared with the Security Administrator.
             var designs = (await services.GetRequiredService<ICatalog<ReportDesign>>().GetAllAsync()).ToDictionary(design => design.ItemId);
 
             foreach (var (id, name) in new[] { ("access-review-users", "User Access Review"), ("access-review-role-permissions", "Role Permissions Review"), ("access-review-memberships", "Membership Review") })
@@ -106,7 +106,7 @@ public sealed class PsaRecipeTests
                 Assert.Equal(name, design.DisplayText);
                 Assert.True(design.ShowInAdminMenu);
                 Assert.False(string.IsNullOrEmpty(design.OwnerId));
-                Assert.Equal(["PSA Administrator"], design.SharedRoles);
+                Assert.Equal(["Security Administrator"], design.SharedRoles);
             }
         });
     }
