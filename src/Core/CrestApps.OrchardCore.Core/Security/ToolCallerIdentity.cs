@@ -37,8 +37,16 @@ public static class ToolCallerIdentity
     /// <param name="user">The caller.</param>
     /// <returns><see langword="true"/> when the caller is a signed-in user or a key with roles of its own.</returns>
     public static bool IsSignedIn(ClaimsPrincipal user)
-        => user?.Identity?.IsAuthenticated == true &&
-            !user.HasClaim(claim => claim.Type == AnonymousKeyClaimType);
+        => user?.Identity?.IsAuthenticated == true && !IsAnonymousKey(user);
+
+    /// <summary>
+    /// Whether the caller is signed in with a key that stands for no one in particular. Every caller of the key has the
+    /// same user id, so nothing kept for a person, such as a cart, is theirs.
+    /// </summary>
+    /// <param name="user">The caller.</param>
+    /// <returns><see langword="true"/> for a caller with such a key.</returns>
+    public static bool IsAnonymousKey(ClaimsPrincipal user)
+        => user?.HasClaim(claim => claim.Type == AnonymousKeyClaimType) == true;
 
     /// <summary>
     /// The caller of the tool call when they are signed in as someone (<see cref="IsSignedIn"/>); otherwise

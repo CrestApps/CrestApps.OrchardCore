@@ -3,7 +3,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -60,10 +60,9 @@ internal abstract class StaffManagementAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = ToolCallerIdentity.GetSignedInCaller(services);
 
-        if (user?.Identity?.IsAuthenticated != true ||
+        if (user is null ||
             services.GetService<IAuthorizationService>() is null ||
             !await IsAllowedAsync(services, user, cancellationToken))
         {

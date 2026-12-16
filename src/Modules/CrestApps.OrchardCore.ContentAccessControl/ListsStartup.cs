@@ -23,7 +23,7 @@ public sealed class ListsStartup : StartupBase
     {
         ContentAccessDecorators.Decorate<IContainerService>(services, (serviceProvider, inner) => new ContentAccessContainerService(
             inner,
-            serviceProvider.GetRequiredService<YesSql.ISession>(),
+            serviceProvider.GetRequiredService<global::YesSql.ISession>(),
             serviceProvider.GetRequiredService<IContentManager>(),
             serviceProvider.GetRequiredService<IContentAccessQueryFilter>()));
 

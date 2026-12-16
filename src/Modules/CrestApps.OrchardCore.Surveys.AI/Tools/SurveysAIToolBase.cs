@@ -1,10 +1,9 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Surveys.Core.Access;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Surveys.AI.Tools;
 
@@ -31,9 +30,9 @@ public abstract class SurveysAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = services is null ? null : ToolCallerIdentity.GetSignedInCaller(services);
 
-        if (user?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(SurveyUserIds.Of(user)))
+        if (user is null || string.IsNullOrEmpty(SurveyUserIds.Of(user)))
         {
             return "This tool works only for a signed-in person.";
         }

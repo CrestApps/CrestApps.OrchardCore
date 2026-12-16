@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.AI;
@@ -112,6 +113,25 @@ public sealed class StoreAIToolsTests
     }
 
     [Fact]
+    public async Task CartTools_RefuseACallerWithAKeyThatStandsForNoOne_WhoseUserEveryVisitorShares()
+    {
+        // Arrange
+        var harness = new CartHarness
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "apikey:1"), new Claim(ToolCallerIdentity.AnonymousKeyClaimType, "true")], "ApiKey")),
+        };
+
+        // Act
+        var view = await harness.InvokeAsync(new GetStoreCartTool());
+        var add = await harness.InvokeAsync(new AddToStoreCartTool(), new() { ["id"] = "item-1" });
+
+        // Assert
+        Assert.Equal(view, add);
+        Assert.DoesNotContain("{", view, StringComparison.Ordinal);
+        harness.Carts.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task AddToStoreCart_AddsTheResolvedItemToTheCallersOwnCart()
     {
         // Arrange
@@ -168,6 +188,8 @@ public sealed class StoreAIToolsTests
 
         public bool ResponseStarted { get; init; }
 
+        public ClaimsPrincipal User { get; init; } = new(new ClaimsIdentity());
+
         public Mock<ICartService> Carts { get; } = new();
 
         public Cart Cart { get; } = new()
@@ -185,7 +207,7 @@ public sealed class StoreAIToolsTests
         {
             var httpContext = new DefaultHttpContext
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity()),
+                User = User,
             };
 
             if (ResponseStarted)

@@ -8,8 +8,11 @@ using CrestApps.OrchardCore.NLWeb.AI;
 using CrestApps.OrchardCore.Payroll.AI;
 using CrestApps.OrchardCore.Scheduling.AI;
 using CrestApps.OrchardCore.Seo.AI;
+using CrestApps.OrchardCore.Shipping.AI;
 using CrestApps.OrchardCore.Staff.AI;
 using CrestApps.OrchardCore.Tickets.AI;
+using CrestApps.OrchardCore.Transactions.AI;
+using CrestApps.OrchardCore.Workforce.AI;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -38,6 +41,9 @@ public sealed class AnonymousKeyToolCallerTests
         { nameof(ConfigureSiteStructuredDataTool), "You do not have permission to manage the advanced SEO settings." },
         { nameof(ConfigureContentTypeSchemaOrgTool), "You do not have permission to edit content types." },
         { nameof(NLWebAskTool), "You may not ask this site questions." },
+        { nameof(ListTimesheetsTool), WorkforceAdminToolBase.SignInRequired },
+        { nameof(ListRefundsTool), TransactionsAIToolBase.NotAllowedMessage },
+        { nameof(BuyShipmentLabelTool), ShippingAIToolBase.NotAllowedMessage },
     };
 
     [Theory]
@@ -56,6 +62,9 @@ public sealed class AnonymousKeyToolCallerTests
             nameof(ConfigureSiteStructuredDataTool) => new ConfigureSiteStructuredDataTool(),
             nameof(ConfigureContentTypeSchemaOrgTool) => new ConfigureContentTypeSchemaOrgTool(),
             nameof(NLWebAskTool) => new NLWebAskTool(),
+            nameof(ListTimesheetsTool) => new ListTimesheetsTool(),
+            nameof(ListRefundsTool) => new ListRefundsTool(),
+            nameof(BuyShipmentLabelTool) => new BuyShipmentLabelTool(),
             _ => throw new ArgumentOutOfRangeException(nameof(toolName)),
         };
 

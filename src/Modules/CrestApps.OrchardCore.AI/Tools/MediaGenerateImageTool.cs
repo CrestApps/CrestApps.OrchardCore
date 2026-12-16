@@ -12,6 +12,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Tools;
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
@@ -218,7 +219,8 @@ public sealed class MediaGenerateImageTool : AIFunction
             return "background";
         }
 
-        return httpContext.User?.Identity?.IsAuthenticated == true &&
+        // A caller with a key that stands for no one is counted by their network, as a visitor is: the key is shared.
+        return ToolCallerIdentity.IsSignedIn(httpContext.User) &&
             httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
                 ? "user:" + userId
                 : "network:" + ClientNetworkKey.NetworkOnly(httpContext);

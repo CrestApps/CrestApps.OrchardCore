@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -28,7 +29,7 @@ public static class AIFunctionArgumentsExtensions
 
         var authorizationService = arguments.Services.GetRequiredService<IAuthorizationService>();
 
-        return authorizationService.AuthorizeAsync(user, permission);
+        return authorizationService.AuthorizeAsync(GetRightsHolder(user), permission);
     }
 
     /// <summary>
@@ -47,7 +48,7 @@ public static class AIFunctionArgumentsExtensions
 
         var authorizationService = arguments.Services.GetRequiredService<IAuthorizationService>();
 
-        return authorizationService.AuthorizeAsync(user, permission, resource);
+        return authorizationService.AuthorizeAsync(GetRightsHolder(user), permission, resource);
     }
 
     /// <summary>
@@ -59,7 +60,7 @@ public static class AIFunctionArgumentsExtensions
     {
         var user = GetUser(arguments);
 
-        if (user?.Identity?.IsAuthenticated == true)
+        if (ToolCallerIdentity.IsSignedIn(user))
         {
             return true;
         }
@@ -68,6 +69,10 @@ public static class AIFunctionArgumentsExtensions
 
         return arguments.Context?.ContainsKey("mcpRequest") == true;
     }
+
+    // A caller with a key that stands for no one has a visitor's rights, never the Authenticated role's.
+    private static ClaimsPrincipal GetRightsHolder(ClaimsPrincipal user)
+        => user is null || ToolCallerIdentity.IsSignedIn(user) ? user : new ClaimsPrincipal(new ClaimsIdentity());
 
     private static ClaimsPrincipal GetUser(AIFunctionArguments arguments)
     {

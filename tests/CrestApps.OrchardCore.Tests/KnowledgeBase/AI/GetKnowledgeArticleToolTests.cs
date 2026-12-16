@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.KnowledgeBase.AI;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -25,6 +26,24 @@ public sealed class GetKnowledgeArticleToolTests
 
         // Assert: a visitor reads an article they may view, and nothing is refused for lack of a login.
         Assert.Equal("Reset your password", ReadJson(result).GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Get_ReadsAsAVisitor_ForACallerWithAKeyThatStandsForNoOne()
+    {
+        // Arrange: a browser key is authenticated, so Orchard Core would give its callers the Authenticated role's articles.
+        await using var harness = await SeedAsync();
+        harness.Caller = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "apikey:1"), new Claim(ToolCallerIdentity.AnonymousKeyClaimType, "true")], "ApiKey"));
+        harness.SignedInOnly.Add("a1");
+
+        // Act
+        var restricted = await harness.InvokeAsync(new GetKnowledgeArticleTool(), new() { ["articleId"] = "a1" });
+        harness.Caller = Dana();
+        var signedIn = await harness.InvokeAsync(new GetKnowledgeArticleTool(), new() { ["articleId"] = "a1" });
+
+        // Assert
+        Assert.Equal(GetKnowledgeArticleTool.NotFoundMessage, restricted);
+        Assert.Equal("Reset your password", ReadJson(signedIn).GetProperty("title").GetString());
     }
 
     [Theory]

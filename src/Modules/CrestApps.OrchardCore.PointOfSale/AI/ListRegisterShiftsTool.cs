@@ -3,11 +3,10 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.PointOfSale.Models;
 using CrestApps.OrchardCore.PointOfSale.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -95,10 +94,10 @@ internal sealed class ListRegisterShiftsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = services.GetService<IUserAccessor>()?.User ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = ToolCallerIdentity.GetSignedInCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (user?.Identity?.IsAuthenticated != true || authorizationService is null || !await authorizationService.AuthorizeAsync(user, PosPermissions.ManageRegisters))
+        if (user is null || authorizationService is null || !await authorizationService.AuthorizeAsync(user, PosPermissions.ManageRegisters))
         {
             return NotAllowedMessage;
         }

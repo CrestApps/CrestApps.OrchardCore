@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -78,12 +78,12 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
 
         var services = arguments.Services;
         var email = Read(arguments, "email");
-        var user = services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = ToolCallerIdentity.GetSignedInCaller(services);
         var result = await services.GetRequiredService<IAgentCheckoutService>().CreateAsync(new AgentCheckoutContext
         {
             PlatformId = AssistantPlatformId,
             Protocol = AgenticCommerceConstants.Protocols.Assistant,
-            UserId = user?.Identity?.IsAuthenticated == true ? user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value : null,
+            UserId = user?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
         }, new AgentCheckoutInput
         {
             Lines = lines,

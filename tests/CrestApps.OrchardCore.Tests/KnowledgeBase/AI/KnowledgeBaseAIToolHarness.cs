@@ -71,6 +71,11 @@ internal sealed class KnowledgeBaseAIToolHarness : IAsyncDisposable
     public HashSet<string> Refused { get; } = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// Gets the articles only the Authenticated role may view, which Orchard Core gives to every authenticated caller.
+    /// </summary>
+    public HashSet<string> SignedInOnly { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// Gets or sets the caller the user accessor publishes.
     /// </summary>
     public ClaimsPrincipal Caller { get; set; }
@@ -120,7 +125,7 @@ internal sealed class KnowledgeBaseAIToolHarness : IAsyncDisposable
                 services.AddSingleton(siteService.Object);
                 services.AddSingleton(localClock.Object);
                 services.AddSingleton<IUserAccessor>(new CallerAccessor(harness));
-                services.AddSingleton<IAuthorizationService>(new ViewContentAuthorizationService(harness.Refused));
+                services.AddSingleton<IAuthorizationService>(new ViewContentAuthorizationService(harness.Refused, harness.SignedInOnly));
             },
             async schema =>
             {
@@ -282,20 +287,22 @@ internal sealed class KnowledgeBaseAIToolHarness : IAsyncDisposable
         }
     }
 
-    // Grants every permission except ViewContent on the refused articles.
+    // Grants every permission except ViewContent on the refused articles, and on those for signed-in callers to anyone else.
     private sealed class ViewContentAuthorizationService : IAuthorizationService
     {
         private readonly HashSet<string> _refused;
+        private readonly HashSet<string> _signedInOnly;
 
-        public ViewContentAuthorizationService(HashSet<string> refused)
+        public ViewContentAuthorizationService(HashSet<string> refused, HashSet<string> signedInOnly)
         {
             _refused = refused;
+            _signedInOnly = signedInOnly;
         }
 
         public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, IEnumerable<IAuthorizationRequirement> requirements)
             => Task.FromResult(requirements.OfType<PermissionRequirement>().Any(requirement => requirement.Permission.Name == "ViewContent")
                 && resource is ContentItem item
-                && _refused.Contains(item.ContentItemId)
+                && (_refused.Contains(item.ContentItemId) || (_signedInOnly.Contains(item.ContentItemId) && user?.Identity?.IsAuthenticated != true))
                     ? AuthorizationResult.Failed()
                     : AuthorizationResult.Success());
 

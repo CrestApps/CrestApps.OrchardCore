@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -45,9 +46,9 @@ internal abstract class ServiceLevelAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IUserAccessor>()?.User;
+        var user = arguments.Services is null ? null : ToolCallerIdentity.GetSignedInCaller(arguments.Services);
 
-        if (user?.Identity?.IsAuthenticated != true)
+        if (user is null)
         {
             return "Only a signed-in user can read service-level timers.";
         }

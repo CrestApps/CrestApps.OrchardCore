@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Bookings.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -103,18 +104,7 @@ internal abstract class BookingsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        var user = services.GetService<IUserAccessor>()?.User;
-
-        if (user?.Identity?.IsAuthenticated != true)
-        {
-            user = services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-        }
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services);
 
     /// <summary>
     /// Gets the caller's user id, as the admin pages record who acted.
