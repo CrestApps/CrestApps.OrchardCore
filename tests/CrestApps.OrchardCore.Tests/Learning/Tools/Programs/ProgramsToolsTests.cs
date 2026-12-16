@@ -204,18 +204,23 @@ public sealed class ProgramsToolsTests
         };
 
         // Act
+        var notAllowed = await InvokeAsync(h.Harness, new SaveLearningPathTool(), User("eve"), new() { ["pathId"] = "path1", ["sets"] = sets });
         var unknownCourse = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["courseIds"] = new[] { "nope" } } }, ["publish"] = false });
         var badCount = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["join"] = "AtLeast", ["minimumCount"] = 5, ["courseIds"] = new[] { "c1" } } }, ["publish"] = false });
         var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets, ["publish"] = true });
+        var draftsAfterRefusals = h.DraftsOpened.Count;
         var draftWithoutRight = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets }));
         var saved = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets, ["allowSelfStart"] = true, ["publish"] = false }));
         var published = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), User("lead", _edit, _publish), new() { ["pathId"] = "path1", ["allowSelfStart"] = false }));
         var part = h.Programs.Path("path1").Get<LearningPathPart>(nameof(LearningPathPart));
 
         // Assert
+        Assert.Equal(LearningToolBase.Denied(CommonPermissions.EditContent), notAllowed);
         Assert.Equal("Nothing was saved: these are not published courses: nope.", unknownCourse);
         Assert.StartsWith("Nothing was saved: The set 'X' asks for between 1 and 1 courses.", Assert.IsType<string>(badCount), StringComparison.Ordinal);
         Assert.Equal(LearningToolBase.Denied(CommonPermissions.PublishContent), publishWithoutRight);
+        Assert.Equal(0, draftsAfterRefusals);
+        Assert.Equal(["path1", "path1", "path1"], h.DraftsOpened);
         Assert.StartsWith("The learning path is saved as a draft, because the user may not publish learning paths", draftWithoutRight.GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.False(draftWithoutRight.GetProperty("published").GetBoolean());
         Assert.StartsWith("The learning path is saved as a draft; publish it", saved.GetProperty("message").GetString(), StringComparison.Ordinal);

@@ -253,6 +253,49 @@ public sealed class PayrollAIToolsTests
         Assert.DoesNotContain("Lee Park", changesUnconfirmed, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task GetPayProfile_ShowsGarnishmentOrders_OnlyWithTheGarnishmentPagesPermission()
+    {
+        // Arrange
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddGarnishmentsCore());
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var profileId = await harness.RunAsync(async services =>
+        {
+            await services.GetRequiredService<GarnishmentPayCodeSeeder>().SeedAsync();
+
+            var profile = Assert.Single(await services.GetRequiredService<IPayProfileManager>().ListByEmployersAsync([setup.EmployerId], TestContext.Current.CancellationToken));
+            var manager = services.GetRequiredService<IGarnishmentOrderManager>();
+            var order = await manager.NewAsync();
+
+            order.ProfileId = profile.ItemId;
+            order.Type = GarnishmentType.Support;
+            order.PayCodeId = (await services.GetRequiredService<IPayCodeManager>().FindByCodeAsync(GarnishmentPayCodeSeeder.Code)).ItemId;
+            order.Amount = 400;
+            order.StartDate = new DateOnly(2026, 1, 1);
+            order.PayeeName = "State disbursement unit";
+            await manager.CreateAsync(order);
+
+            return profile.ItemId;
+        });
+        var view = PayrollPermissionTemplates.For(PayrollPermissions.ViewPayProfiles, setup.EmployerId).Name;
+        var viewer = CalendarTestHarness.User("viewer", view);
+        var manager = CalendarTestHarness.User("manager", view, PayrollPermissionTemplates.For(PayrollPermissions.ManageGarnishments, setup.EmployerId).Name);
+
+        // Act
+        var (hidden, shown) = await harness.RunAsync(async services => (
+            JsonElement.Parse(await InvokeAsync(new GetPayProfileTool(), services, viewer, ("profileId", profileId))),
+            JsonElement.Parse(await InvokeAsync(new GetPayProfileTool(), services, manager, ("profileId", profileId)))), commit: false);
+
+        // Assert
+        Assert.Equal(profileId, hidden.GetProperty("profile").GetProperty("id").GetString());
+        Assert.Equal(JsonValueKind.Null, hidden.GetProperty("garnishments").ValueKind);
+        Assert.Contains("ManageGarnishments", hidden.GetProperty("garnishmentsNote").GetString(), StringComparison.Ordinal);
+        Assert.Equal(("Support", 400m), (
+            Assert.Single(shown.GetProperty("garnishments").EnumerateArray()).GetProperty("type").GetString(),
+            shown.GetProperty("garnishments")[0].GetProperty("amount").GetDecimal()));
+        Assert.Equal(JsonValueKind.Null, shown.GetProperty("garnishmentsNote").ValueKind);
+    }
+
     private static Task<string> InvokeAsync(AIFunction tool, IServiceProvider services, ClaimsPrincipal user, params (string Name, object Value)[] arguments)
         => InvokeAsync(tool, new UserServices(services, user), arguments);
 

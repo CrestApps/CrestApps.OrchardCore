@@ -241,6 +241,7 @@ namespace CrestApps.OrchardCore.Telephony.Hubs
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Models.TelephonyResult> AddExtensionToConference(CrestApps.OrchardCore.Telephony.Models.ExtensionConferenceRequest request) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Models.TelephonyResult> Answer(CrestApps.OrchardCore.Telephony.Models.CallReference call) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Models.TelephonyResult> CancelConsult(CrestApps.OrchardCore.Telephony.Models.ConsultTransferRequest request) { }
+        public System.Threading.Tasks.Task<bool> ClaimCallControl(string requestId) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Models.TelephonyResult> CompleteConsult(CrestApps.OrchardCore.Telephony.Models.ConsultTransferRequest request) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Models.TelephonyResult> Dial(CrestApps.OrchardCore.Telephony.Models.DialRequest request) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Telephony.Models.TelephonyResult> DialExtension(CrestApps.OrchardCore.Telephony.Models.ExtensionDialRequest request) { }

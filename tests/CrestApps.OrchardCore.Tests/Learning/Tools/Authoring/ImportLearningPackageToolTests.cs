@@ -22,7 +22,8 @@ namespace CrestApps.OrchardCore.Tests.Learning.Tools.Authoring;
 
 /// <summary>
 /// importLearningPackage imports a package from the media library into a package course item as its Upload package page
-/// does: with Import learning packages and Edit content, the importer's checks, and a draft of the item.
+/// does: with Import learning packages, Edit content and the file's media permissions, the importer's checks, and a draft
+/// of the item.
 /// </summary>
 public sealed class ImportLearningPackageToolTests
 {
@@ -54,11 +55,13 @@ public sealed class ImportLearningPackageToolTests
         package.Alter<LearningPackagePart>(_ => { });
         package.Alter<CourseItemPart>(part => part.Kind = "Package");
         await kit.StoreAsync(package);
-        var author = User("author", _import, _edit);
+        var author = User("author", _import, _edit, MediaPermissions.ManageMedia.Name, MediaPermissions.ManageMediaFolder.Name);
 
         // Act
         var anonymous = await InvokeAsync(kit.Harness, new ImportLearningPackageTool(), Anonymous, new() { ["itemId"] = "pkg1", ["mediaPath"] = "courses/safety.zip" });
         var lacking = await InvokeAsync(kit.Harness, new ImportLearningPackageTool(), User("eve", _edit), new() { ["itemId"] = "pkg1", ["mediaPath"] = "courses/safety.zip" });
+        var noMedia = await InvokeAsync(kit.Harness, new ImportLearningPackageTool(), User("eve", _import, _edit), new() { ["itemId"] = "pkg1", ["mediaPath"] = "courses/safety.zip" });
+        var noFolder = await InvokeAsync(kit.Harness, new ImportLearningPackageTool(), User("eve", _import, _edit, MediaPermissions.ManageMedia.Name), new() { ["itemId"] = "pkg1", ["mediaPath"] = "courses/safety.zip" });
         var notAnItem = await InvokeAsync(kit.Harness, new ImportLearningPackageTool(), author, new() { ["itemId"] = "course1", ["mediaPath"] = "courses/safety.zip" });
         var notAZip = await InvokeAsync(kit.Harness, new ImportLearningPackageTool(), author, new() { ["itemId"] = "pkg1", ["mediaPath"] = "courses/notes.txt" });
         var missing = await InvokeAsync(kit.Harness, new ImportLearningPackageTool(), author, new() { ["itemId"] = "pkg1", ["mediaPath"] = "courses/none.zip" });
@@ -68,6 +71,8 @@ public sealed class ImportLearningPackageToolTests
         // Assert
         Assert.Equal(LearningToolBase.SignInRequired, anonymous);
         Assert.Equal(LearningToolBase.Denied(LearningPackagesPermissions.ImportLearningPackages), lacking);
+        Assert.Equal("Nothing was imported: the user isn't allowed to use the media file 'courses/safety.zip'.", noMedia);
+        Assert.Equal(noMedia, noFolder);
         Assert.StartsWith("Nothing was imported: 'course1' is not a package course item", Assert.IsType<string>(notAnItem), StringComparison.Ordinal);
         Assert.Equal("Nothing was imported: a package is a .zip file.", notAZip);
         Assert.StartsWith("Nothing was imported: 'courses/none.zip' is not a file", Assert.IsType<string>(missing), StringComparison.Ordinal);

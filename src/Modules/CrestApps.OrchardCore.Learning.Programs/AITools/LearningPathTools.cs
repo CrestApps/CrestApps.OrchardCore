@@ -187,7 +187,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
         }
         else
         {
-            path = await contentManager.GetAsync(pathId, VersionOptions.DraftRequired);
+            path = await contentManager.GetAsync(pathId, VersionOptions.Latest);
 
             if (path is null || !path.TryGet(out part))
             {
@@ -267,13 +267,24 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
             return $"Nothing was saved: these are not published courses: {string.Join(", ", unknown)}.";
         }
 
-        var errors = services.GetRequiredService<LearningPathAdmin>().ApplySets(part, sets, ReadBool(arguments, "allowSelfStart") ?? part.AllowSelfStart);
+        var admin = services.GetRequiredService<LearningPathAdmin>();
+        var allowSelfStart = ReadBool(arguments, "allowSelfStart") ?? part.AllowSelfStart;
+
+        // The editor's rules are checked on a copy first, so a refused change leaves no draft behind.
+        var errors = admin.ApplySets(new LearningPathPart(), sets, allowSelfStart);
 
         if (errors.Count > 0)
         {
             return "Nothing was saved: " + string.Join(" ", errors);
         }
 
+        if (!isNew)
+        {
+            path = await contentManager.GetAsync(pathId, VersionOptions.DraftRequired);
+            part = path.GetOrCreate<LearningPathPart>();
+        }
+
+        admin.ApplySets(part, sets, allowSelfStart);
         path.Apply(part);
 
         if (isNew)

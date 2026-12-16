@@ -93,7 +93,7 @@ internal sealed class GetPayProfileTool : PayProfileTool
 {
     public const string ToolName = "getPayProfile";
     public override string Name => ToolName;
-    public override string Description => "Reads a pay profile, election dates, payment split, pay items and garnishments. Pay type and rate belong to Staff.";
+    public override string Description => "Reads a pay profile, election dates, payment split, pay items and, for someone who may manage garnishments, its garnishment orders. Pay type and rate belong to Staff.";
     public override JsonElement JsonSchema { get; } = Schema("""
         {"type":"object","properties":{"profileId":{"type":"string"}},"required":["profileId"],"additionalProperties":false}
         """);
@@ -120,7 +120,11 @@ internal sealed class GetPayProfileTool : PayProfileTool
         }
 
         var items = await services.GetRequiredService<IPayItemManager>().ListByProfileAsync(profile.ItemId, cancellationToken);
-        var garnishments = await services.GetRequiredService<IGarnishmentOrderManager>().ListByProfileAsync(profile.ItemId, cancellationToken);
+
+        // Garnishment orders have their own permission, as on their pages.
+        var garnishments = await services.GetRequiredService<IPayrollScopeService>().AuthorizeAsync(user, PayrollPermissions.ManageGarnishments, profile.EmployerId)
+            ? await services.GetRequiredService<IGarnishmentOrderManager>().ListByProfileAsync(profile.ItemId, cancellationToken)
+            : null;
 
         return JsonSerializer.Serialize(new
         {
@@ -128,7 +132,8 @@ internal sealed class GetPayProfileTool : PayProfileTool
             elections = profile.Elections.Select(item => new { item.Jurisdiction, item.EffectiveFrom }),
             split,
             items = items.Select(item => new { id = item.ItemId, item.PayCodeId, item.StartDate, item.EndDate, item.Amount, item.Percent }),
-            garnishments = garnishments.Select(item => new { id = item.ItemId, type = item.Type.ToString(), status = item.Status.ToString(), item.Amount, item.Percent }),
+            garnishments = garnishments?.Select(item => new { id = item.ItemId, type = item.Type.ToString(), status = item.Status.ToString(), item.Amount, item.Percent }),
+            garnishmentsNote = garnishments is null ? $"The user may not see garnishment orders. It needs the '{PayrollPermissions.ManageGarnishments.Name}' permission." : null,
         }, JsonOptions);
     }
 }

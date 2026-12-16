@@ -46,6 +46,11 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
     /// </summary>
     public List<ContentItem> Created { get; private init; } = [];
 
+    /// <summary>
+    /// Gets the ids the tools opened a draft of, which the site stores even when nothing is changed after it.
+    /// </summary>
+    public List<string> DraftsOpened { get; private init; } = [];
+
     public global::CrestApps.OrchardCore.Tests.Calendars.CalendarTestHarness Harness => Programs.Inner.Harness;
 
     public static async Task<ProgramsToolHarness> CreateAsync()
@@ -57,6 +62,7 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
         var reports = new Dictionary<string, List<StaffMember>>(StringComparer.Ordinal);
 
         var created = new List<ContentItem>();
+        var draftsOpened = new List<string>();
 
         programs = await ProgramsHarness.CreateAsync(services =>
         {
@@ -69,7 +75,7 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
             services.RemoveAll<LearnerUserLookup>();
             services.AddScoped<LearnerUserLookup, NamedLookup>();
             services.RemoveAll<IContentManager>();
-            services.AddSingleton(_ => ContentManager(() => programs, created));
+            services.AddSingleton(_ => ContentManager(() => programs, created, draftsOpened));
 
             var members = new Mock<IStaffMemberManager>();
             members.Setup(manager => manager.FindByUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -87,13 +93,13 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
         people.Set("cid", "Cid Moss", "cid@contoso.com");
         people.Set("boss", "Bo Sanders", "boss@contoso.com");
 
-        return new ProgramsToolHarness(programs, people, evidence, staff, reports) { Created = created };
+        return new ProgramsToolHarness(programs, people, evidence, staff, reports) { Created = created, DraftsOpened = draftsOpened };
     }
 
     public ValueTask DisposeAsync()
         => Programs.Inner.DisposeAsync();
 
-    private static IContentManager ContentManager(Func<ProgramsHarness> programs, List<ContentItem> created)
+    private static IContentManager ContentManager(Func<ProgramsHarness> programs, List<ContentItem> created, List<string> draftsOpened)
     {
         var manager = new Mock<IContentManager>();
 
@@ -109,7 +115,15 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
             .ReturnsAsync(true);
 
         manager.Setup(value => value.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
-            .ReturnsAsync((string id, VersionOptions _) => Find(programs(), id));
+            .ReturnsAsync((string id, VersionOptions options) =>
+            {
+                if (options.IsDraftRequired)
+                {
+                    draftsOpened.Add(id);
+                }
+
+                return Find(programs(), id);
+            });
         manager.Setup(value => value.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync((IEnumerable<string> ids, VersionOptions _) => ids.Select(id => Find(programs(), id)).Where(item => item is not null).ToArray());
 

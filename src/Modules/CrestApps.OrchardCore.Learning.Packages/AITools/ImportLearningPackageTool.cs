@@ -17,6 +17,7 @@ namespace CrestApps.OrchardCore.Learning.Packages.AITools;
 /// Imports a SCORM, cmi5 or IMS content package from the media library into a package course item, as the item's
 /// Upload package page does with an uploaded file: <see cref="LearningPackagesPermissions.ImportLearningPackages"/> and
 /// <see cref="CommonPermissions.EditContent"/> on the item, the same size limit, and a draft for an author to publish.
+/// The file also needs the Media Library's permissions on its folder.
 /// </summary>
 internal sealed class ImportLearningPackageTool : LearningToolBase
 {
@@ -67,6 +68,12 @@ internal sealed class ImportLearningPackageTool : LearningToolBase
         if (file is null || file.IsDirectory)
         {
             return $"Nothing was imported: '{mediaPath}' is not a file in the media library.";
+        }
+
+        // The Media Library checks the folder permission with the path as the resource.
+        if (!await IsAllowedAsync(services, user, MediaPermissions.ManageMedia) || !await IsAllowedAsync(services, user, MediaPermissions.ManageMediaFolder, mediaPath))
+        {
+            return $"Nothing was imported: the user isn't allowed to use the media file '{mediaPath}'.";
         }
 
         if (!string.Equals(Path.GetExtension(file.Name), ".zip", StringComparison.OrdinalIgnoreCase))
