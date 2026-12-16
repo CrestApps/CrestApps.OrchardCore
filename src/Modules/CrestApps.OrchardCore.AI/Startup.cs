@@ -91,7 +91,7 @@ public sealed class Startup : StartupBase
         "- Some tools ask the person for approval before they run. When a tool says you are not allowed, or that nothing was changed, report that as it is and don't look for a way around it.\n" +
         "- When you are done, say what you changed or found, by name, in a few plain sentences. Never say something was done when a tool said it wasn't.\n" +
         "- Another assistant reads your answer and writes to the person, who never sees it. When the person must open a link, write \"Show the person this link:\" followed by the whole Markdown link.\n" +
-        "- When a next step may need the ids of those records, end with one line that starts with \"For your tools only, don't show it:\" and gives each name with its id.";
+        "- When a next step may need the ids of those records, add one last line after what you did, \"Record ids for follow-up tools:\", that gives each name with its id.";
 
     public override void ConfigureServices(IServiceCollection services)
     {

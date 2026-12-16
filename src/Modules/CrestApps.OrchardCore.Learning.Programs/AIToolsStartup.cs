@@ -212,6 +212,8 @@ public sealed class ProgramsAIAgentStartup : StartupBase
                 - exemptFromRequiredLearning exempts a person with a reason; an evidence file is added on the page, never here. removeRequiredLearningExemption takes the exemption back and deletes its evidence file.
                 - getTeamRequiredLearning shows the signed-in manager the required learning of everyone reporting to them, overdue first.
                 - Find the courses of a path or a rule by title or code with findCourses.
+                - To find a learning path by its title, use listContentItems with the content type LearningPath and the title as text; it gives the content item id that saveLearningPath, listLearningPathPeople and startLearningPathForUser take as pathId.
+                - The course sets you give saveLearningPath replace all of the path's sets, so read the current ones first with getContentItemById and send them along with the change. It reads the published version: when the path has unpublished changes, say so and ask before you replace its sets.
                 - saveLearningPath creates a path when given a title and no pathId (it returns the new pathId), or changes the path with that pathId; it sets the path's course sets (Then starts a new stage; And/Or join sets within a stage; All, Any or AtLeast a number of courses complete a set) and whether people may start it themselves; it publishes unless publish is false or the user may not publish, when it saves a draft (say which). listLearningPathPeople lists who is on a path; startLearningPathForUser starts a person on it, enrolling them in its first courses.
                 - Times come back in the user's time zone; give them as they are. When a tool refuses, say why in plain words; never claim a change a tool did not make.
                 """;
@@ -231,7 +233,7 @@ public sealed class ProgramsAIAgentStartup : StartupBase
                 "saveRecord",
                 "deleteRecord");
 
-            agent.AddSupportingTools("findCourses");
+            agent.AddSupportingTools("findCourses", "listContentItems", "getContentItemById");
         });
     }
 }

@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.Tests.Learning.Tools.Programs;
 /// <summary>
 /// The Learning Programs tools are registered on the feature that owns each (Paths, Required Learning, Team Learning)
 /// behind the AI Agent feature; required-learning rules are the writable <c>learningRequirement</c> record kind, whose
-/// hooks check, save and delete through the Required learning services; learning-programs-agent carries 13 tools.
+/// hooks check, save and delete through the Required learning services; learning-programs-agent carries 13 tools and the
+/// lookups that find a course or a learning path by name.
 /// </summary>
 public sealed class ProgramsRegistrationTests
 {
@@ -91,8 +92,9 @@ public sealed class ProgramsRegistrationTests
 
         // Assert
         Assert.Equal("Learning Programs Agent", agent.DisplayText);
-        Assert.Equal(14, agent.ToolNames.Count);
-        Assert.Contains("findCourses", agent.ToolNames);
+        Assert.Equal(16, agent.ToolNames.Count);
+        Assert.All(["findCourses", "listContentItems", "getContentItemById"], name => Assert.Contains(name, agent.ToolNames));
+        Assert.Contains("use listContentItems with the content type LearningPath", agent.Instructions, StringComparison.Ordinal);
         Assert.All(ProgramsToolsTests.Tools.Where(tool => tool.Name is not GetMyRequiredLearningTool.TheName and not StartMyLearningPathTool.TheName), tool => Assert.Contains(tool.Name, agent.ToolNames));
         Assert.All(["listRecords", "getRecord", "saveRecord", "deleteRecord"], name => Assert.Contains(name, agent.ToolNames));
         Assert.Contains(LearningRequirementRecordKind.Name, agent.Instructions, StringComparison.Ordinal);

@@ -56,7 +56,7 @@ internal sealed class SaveServiceLevelPolicyTool : ServiceLevelAIToolBase
 
     public override string Name => TheName;
 
-    public override string Description => "Creates a named policy for a scope or edits by id. Omitted fields stay unchanged. Targets replace the grid. Use metric and priority keys. An empty schedule counts all hours.";
+    public override string Description => "Creates a named policy for a scope or edits by id. Omitted fields stay unchanged. Targets replace the grid. Use metric and priority keys; a new policy without a scope saves nothing and answers the scopes with their metric and priority keys. An empty schedule counts all hours.";
 
     public override JsonElement JsonSchema { get; } = Schema("""
         {"type":"object","properties":{
@@ -84,10 +84,20 @@ internal sealed class SaveServiceLevelPolicyTool : ServiceLevelAIToolBase
         }
 
         var scopeName = ReadText(arguments, "scope") ?? existing?.Scope;
-        var scope = services.GetServices<IServiceLevelScopeProvider>().FirstOrDefault(item => item.Name == scopeName);
-        if (scope is null || existing is not null && existing.Scope != scopeName)
+        if (existing is not null && !string.Equals(existing.Scope, scopeName, StringComparison.OrdinalIgnoreCase))
         {
-            return "Choose an available scope when creating a policy. An existing policy keeps its scope.";
+            return $"Nothing was saved: an existing policy keeps its scope, {existing.Scope}.";
+        }
+
+        var scopes = services.GetServices<IServiceLevelScopeProvider>().ToArray();
+        var scope = scopes.FirstOrDefault(item => string.Equals(item.Name, scopeName, StringComparison.OrdinalIgnoreCase));
+        if (scope is null)
+        {
+            return existing is not null
+                ? $"Nothing was saved: the feature the policy's scope, {existing.Scope}, belongs to is off."
+                : scopes.Length == 0
+                    ? "Nothing was saved: no feature that uses service levels, such as Tickets or Work Orders, is on."
+                    : $"Nothing was saved: give the new policy one of these scopes. {string.Join(" ", await DescribeScopesAsync(scopes, cancellationToken))}";
         }
 
         var policy = existing is null ? await manager.NewAsync(cancellationToken: cancellationToken) : await manager.NewAsync(CatalogDeploymentSerializer.Export(existing), cancellationToken);
@@ -145,7 +155,7 @@ internal sealed class SaveServiceLevelPolicyTool : ServiceLevelAIToolBase
                 !string.IsNullOrEmpty(target.Priority) && !priorities.Any(priority => priority.Key == target.Priority)) ||
                 policy.Targets.GroupBy(target => (target.Metric, target.Priority ?? string.Empty)).Any(group => group.Count() > 1))
             {
-                return "Use positive minutes and one target per available metric and priority.";
+                return $"Nothing was saved: use positive minutes and one target per metric and priority. {string.Join(" ", await DescribeScopesAsync([scope], cancellationToken))}";
             }
         }
 
@@ -170,5 +180,21 @@ internal sealed class SaveServiceLevelPolicyTool : ServiceLevelAIToolBase
         }
 
         return Json(AIToolsStartup.DescribePolicy(existing ?? policy));
+    }
+
+    // The keys a policy of each scope takes, with the names people know them by.
+    private static async Task<List<string>> DescribeScopesAsync(IEnumerable<IServiceLevelScopeProvider> scopes, CancellationToken cancellationToken)
+    {
+        var described = new List<string>();
+
+        foreach (var scope in scopes)
+        {
+            var metrics = (await scope.GetMetricsAsync(cancellationToken)).Select(metric => $"{metric.Key} ({metric.Name})");
+            var priorities = (await scope.GetPrioritiesAsync(cancellationToken)).Where(priority => !string.IsNullOrEmpty(priority.Key)).Select(priority => $"{priority.Key} ({priority.Name})").ToArray();
+
+            described.Add($"{scope.Name}: metrics {string.Join(", ", metrics)}; {(priorities.Length == 0 ? "no priorities" : $"priorities {string.Join(", ", priorities)}, or leave priority out for all")}.");
+        }
+
+        return described;
     }
 }

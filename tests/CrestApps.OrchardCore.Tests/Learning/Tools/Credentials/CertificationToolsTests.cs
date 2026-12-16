@@ -436,7 +436,8 @@ public sealed class CertificationToolsTests
         Assert.All(new[] { tools, competencies, agentStartup }, startup => Assert.Contains(AIFeatureIds.Agent, startup.Required));
         Assert.Equal(12, GetTools(typeof(CertificationsToolsStartup)).Count);
         Assert.Equal(ListMyCompetenciesTool.TheName, Assert.Single(GetTools(typeof(CompetenciesToolsStartup)).Keys));
-        Assert.Equal(19, agent.ToolNames.Count);
+        Assert.Equal(20, agent.ToolNames.Count);
+        Assert.Contains("listEnrollments", agent.ToolNames);
         Assert.Equal("Learning Credentials Agent", agent.DisplayText);
         Assert.Contains("educationCreditType", agent.Instructions, StringComparison.Ordinal);
         Assert.All(Tools.Take(9), tool => Assert.Contains(tool.Name, agent.ToolNames));

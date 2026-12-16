@@ -257,7 +257,7 @@ public sealed class AIAgentStartup : StartupBase
                 - listCertificationPathPeople lists who is on a path by state. startCertificationPathForUser puts a person on a path; recheckCertificationPath checks a person again and issues the certificate when it is earned.
                 - Education credit types are records of the kind educationCreditType: use listRecords, getRecord, saveRecord and deleteRecord with that kind. A type a path requires or a course awards cannot be deleted.
                 - listExternalLearning lists what people recorded for credits; reviewExternalLearning accepts it (posting the credits) or rejects it, with a note. Nobody reviews their own.
-                - For a completed enrollment under review (its result changed after completion): revokeCertificateFromReview revokes a certificate resting on it, reverseEnrollmentCredits takes back its credits, and revokeCredentialAward with the enrollmentId revokes the credential it earned. Then the enrollment's review is cleared by learning-admin-agent's clearEnrollmentReview.
+                - For a completed enrollment under review (its result changed after completion), find it with listEnrollments (status NeedsReview, by person or course) and use its id: revokeCertificateFromReview revokes a certificate resting on it, reverseEnrollmentCredits takes back its credits, and revokeCredentialAward with the enrollmentId revokes the credential it earned. Then the enrollment's review is cleared by learning-admin-agent's clearEnrollmentReview.
                 - Digital credentials: listCredentialAwards and getCredentialAward find and read awards; awardCredential awards one by hand with a reason; revokeCredentialAward revokes one with a reason; verifyCredential checks a public verification code; saveCredentialDefinition creates or changes what a credential states and the rules that award it.
                 - Dates you give are in the user's time zone; times come back in it too. Give them as they are.
                 - When a tool refuses, say why in plain words; never claim a change a tool did not make.
@@ -283,6 +283,8 @@ public sealed class AIAgentStartup : StartupBase
                 "getRecord",
                 "saveRecord",
                 "deleteRecord");
+
+            agent.AddSupportingTools("listEnrollments");
         });
     }
 }
