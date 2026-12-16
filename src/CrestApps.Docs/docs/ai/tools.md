@@ -1005,7 +1005,7 @@ Both tools need **Manage AI tests, QA cohorts and alert rules**. Test cases, ale
 | Function | Description |
 | --- | --- |
 | `listAIApiKeys` | Lists API keys with name, kind, prefix, scopes, roles, allowed origins and profiles, expiry, enabled state and last use. The key value and its hash are never returned. |
-| `saveAIApiKey` | Enables or disables an existing key, or sets or removes its expiry. It never makes a key and never changes a key's name, scopes, roles, web sites or allowed profiles: those widen what a key can do or reach, so a person changes them on the key's page, which the tool links to. Asks for approval. |
+| `saveAIApiKey` | Enables or disables an existing key, or sets or removes its expiry. It never makes a key and never changes a key's name, scopes, roles, web sites or allowed profiles: those widen what a key can do or reach, so a person changes them on the key's page, which the tool links to. Turning a key back on, or letting it work for longer, follows the key editor's rules: the user must hold the key's roles (or manage roles), or be able to chat with a browser key's profiles. Asks for approval. |
 | `deleteAIApiKey` | Deletes (revokes) keys by ID. Clients using them stop working at once. Asks for approval. |
 
 The tools need **Manage AI API keys** and apply the checks of the key editor, except that a call that only disables a key skips them, so a key the editor would not accept can still be turned off. A key's value never passes through the assistant, a browser key's value included. Enabling a browser key again, or extending an expired one, is refused while one of its profiles can run tools not marked safe for visitors, because a browser key is public.
@@ -1851,7 +1851,7 @@ Needs **Manage orders**.
 | `updateShipmentStatus` | Marks a shipped shipment as delivered, or as returned so its items can ship again. |
 | `deleteShipment` | Removes a shipment that has not left and puts its items back among those still to ship. Asks for approval. |
 | `getShipmentLabelRates` | Asks the default carrier provider (EasyPost) for label rates for a pending shipment, weighing it as the label page does unless a weight is given. Buys nothing; the quote is kept 30 minutes. |
-| `buyShipmentLabel` | Buys a rate of a quote of `getShipmentLabelRates` for that shipment, at the quoted amount and currency, then marks the shipment shipped with the label's tracking and returns the label link. Needs `idempotencyKey`. Asks for approval. |
+| `buyShipmentLabel` | Buys a rate of a quote of `getShipmentLabelRates` for that shipment, at the quoted amount and currency, then marks the shipment shipped with the label's tracking and returns the label link. It takes the label page's lock and refuses a shipment that already has its label. Needs `idempotencyKey`. Asks for approval. |
 | `testShippingRates` | Shows which zone a country and region fall in and what each method would charge for a test parcel, as Try your rates. |
 
 The shipment and label tools need **Fulfill orders**; `testShippingRates` needs **Manage shipping**. Shipping zones and their methods are the read-only `shippingZone` record kind; there is no tool that saves or deletes a zone or a method (see "status.md").
@@ -1980,7 +1980,7 @@ The payment method, the received time and `creditExcess` are part of the idempot
 | `listPayments` | Lists payment attempts with method, state, amount, checkout and what they paid for, whether they belong to an order, and for refundable ones what was refunded and what is still refundable. Filters by state, method and checkout. |
 | `refundPayment` | Refunds part or all of one settled payment that does not belong to an order, through its payment provider; everything still refundable needs `refundAll`. A payment of an order is refused (use `refundOrder`). Needs `amount`, `currency` and `idempotencyKey`. Asks for approval. |
 | `listRefunds` | Lists refunds with method, status (including those waiting to be settled by hand), amount, reason and provider reference. Filters by status, method and checkout. |
-| `resolveRefund` | Marks a refund waiting for manual review as settled, with the reference of the money returned by hand (required). Asks for approval. |
+| `resolveRefund` | Marks a refund waiting for manual review as settled, with the reference of the money returned by hand (required). It takes the Refunds page's lock, so a refund is settled once. Asks for approval. |
 | `listPaymentIssues` | Lists failed money operations that need a person; open ones by default. |
 | `resolvePaymentIssue` | Marks a payment issue resolved with a note. It performs no payment operation. |
 
@@ -2081,7 +2081,7 @@ The tools need **Manage subscriptions**, as **Subscriptions › Agreements** doe
 | Function | Description |
 | --- | --- |
 | `listSiteProvisioningJobs` | Lists the jobs that create sold sites, newest first, with status, attempts, next attempt, last error, tenant name and site URL, and whether each can be retried or marked created. |
-| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site was created by hand, with its URL (`action: markCreated`). |
+| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site was created by hand, with its URL (`action: markCreated`). A job that waits for its payment is neither: its site is created once the payment arrives. |
 
 The tools need **Manage subscriptions**, as **Subscriptions › Site provisioning** does. A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password; create the site with the tenant tools, then mark the job created with the site's address, which the customer then sees. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
 
@@ -2653,7 +2653,7 @@ For day-to-day field service ("is the Hendersons' furnace still under warranty?"
 
 **Available when:** `CrestApps.OrchardCore.Workforce.TimeOff` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers: each works only for a signed-in person with the permission of the matching admin page, never for an anonymous visitor, and keeps to the teams and workers that person manages, as the Time-Off Requests page and a worker's time-off page do. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off).
+These are for managers: each works only for a signed-in person with the permission of the matching admin page, never for an anonymous visitor, and keeps to the teams and workers that person manages, as the Time-Off Requests page and a worker's time-off page do. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off). As on those pages, nobody decides or changes their own timesheet, punches, time off, attendance exceptions, predictability pay, published shift, trades or open-shift claims without **Approve own timesheets, punches, time off, trades and claims** (or **Manage the whole workforce**), and a published shift that has started needs **Change shifts that have started or ended**.
 
 | Function | Description |
 | --- | --- |
