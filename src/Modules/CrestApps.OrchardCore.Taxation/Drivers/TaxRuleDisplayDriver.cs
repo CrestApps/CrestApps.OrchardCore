@@ -113,11 +113,11 @@ internal sealed class TaxRuleDisplayDriver : DisplayDriver<TaxRule>
                         .OrderBy(c => c.Name)
                         .Select(c => new SelectListItem($"{c.Name} ({c.Code})", c.Code)),
                 ];
-            }).Location(l => l.Zone("Content", "3").Card(S["Applies To"], "30")),
+            }).Location(l => l.Zone("Content", "3").Card(S["Applies to"], "30")),
             Initialize<TaxRuleViewModel>("TaxRuleCalculation_Edit", model => Populate(model, rule, context))
                 .Location(l => l.Zone("Content", "6").Card(S["Calculation"], "40")),
             Initialize<TaxRuleViewModel>("TaxRuleDates_Edit", model => Populate(model, rule, context))
-                .Location(l => l.Zone("Content", "7").Card(S["Effective Dates"], "50")));
+                .Location(l => l.Zone("Content", "7").Card(S["Effective dates"], "50")));
     }
 
     private static void Populate(TaxRuleViewModel model, TaxRule rule, BuildEditorContext context)

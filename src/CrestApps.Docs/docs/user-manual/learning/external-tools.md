@@ -33,15 +33,15 @@ The tool's provider gives you their details, and you give them the site's.
 
 <YouTube video="learning-external-tools" title="Video of registering a tool: the Tool, Client and Launch cards" start={115} end={197} />
 
-1. Go to **Learning** → **External Tools** and click **Add External Tool**.
+1. Go to **Learning** → **External tools** and click **Add external tool**.
 2. Fill in the three cards:
    - **Tool**: a **Name**, which course authors pick the tool by, and **Notes** for your team. **Can be launched** is ticked.
-   - **Client**: the **Client ID** (the tool's id on your site), the **Redirect URIs** (one a line; a launch to any other address is refused), and the **Tool's JWKS URL** or, below it, the tool's public key set pasted in. Never paste a private key. The client ID cannot be one that another OpenID application of the site already uses (one you made under **Access Control** → **OpenID Connect**, for example); the editor refuses it.
-   - **Launch**: the **Deployment ID**, which the site proposes for you and sends with every launch, the **Login initiation URL**, the **Target link URI** (the tool's default launch address), the **Deep Linking URL** if the tool lets you pick content, and **Custom parameters** to send with every launch, one name and value per line.
-3. Under **Privacy and Services**, choose **What the tool learns**: an anonymous id only, the id and the name, or the id, the name and the e-mail address.
+   - **Client**: the **Client ID** (the tool's id on your site), the **Redirect URIs** (one a line; a launch to any other address is refused), and the **Tool's JWKS URL** or, below it, the tool's public key set pasted in. Never paste a private key. The client ID cannot be one that another OpenID application of the site already uses (one you made under **Access control** → **OpenID Connect**, for example); the editor refuses it.
+   - **Launch**: the **Deployment ID**, which the site proposes for you and sends with every launch, the **Login initiation URL**, the **Target link URI** (the tool's default launch address), the **Deep linking URL** if the tool lets you pick content, and **Custom parameters** to send with every launch, one name and value per line.
+3. Under **Privacy and services**, choose **What the tool learns**: an anonymous id only, the id and the name, or the id, the name and the e-mail address.
 4. Tick **May read the course roster** and **May post grades** if the tool needs them.
 5. Click **Save**. The site confirms that the tool has been registered.
-6. Open the tool again and scroll to **Platform Details** (read only). Copy its details (issuer, authorization endpoint, platform JWKS URL, token endpoint, Deep Linking return URL, client ID and deployment ID) and send them to the provider. The tool cannot be launched until the provider has entered them on their side.
+6. Open the tool again and scroll to **Platform details** (read only). Copy its details (issuer, authorization endpoint, platform JWKS URL, token endpoint, Deep Linking return URL, client ID and deployment ID) and send them to the provider. The tool cannot be launched until the provider has entered them on their side.
 
 <YouTube video="learning-external-tools" title="Video of choosing what the tool learns and the services it may use" start={197} end={238} />
 
@@ -53,7 +53,7 @@ To stop a tool, edit it and untick **Can be launched**. Its activities stop open
 
 ## The list of tools
 
-**Learning** → **External Tools** lists the tools. Each row shows the tool's client ID, a **Deep Linking** badge when course staff can pick content in it, **Roster** and **Grades** badges when those services are allowed, the privacy level (**Anonymous**, **Name** or **Name and e-mail**) and **Disabled** for a tool that is turned off.
+**Learning** → **External tools** lists the tools. Each row shows the tool's client ID, a **Deep linking** badge when course staff can pick content in it, **Roster** and **Grades** badges when those services are allowed, the privacy level (**Anonymous**, **Name** or **Name and e-mail**) and **Disabled** for a tool that is turned off.
 
 **Delete** removes the tool for good, after you confirm: its course items stop launching and its OpenID application is removed.
 

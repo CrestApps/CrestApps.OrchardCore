@@ -27,7 +27,7 @@ internal sealed class SkillsDeploymentStepDisplayDriver : DisplayDriver<Deployme
         {
             model.IncludeAssignments = step.IncludeAssignments;
             model.IncludeCertificationRecords = step.IncludeCertificationRecords;
-        }).Location(l => l.Zone("Content").Card(S["Skills And Certifications"], "10"));
+        }).Location(l => l.Zone("Content").Card(S["Skills and certifications"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SkillsDeploymentStep step, UpdateEditorContext context)

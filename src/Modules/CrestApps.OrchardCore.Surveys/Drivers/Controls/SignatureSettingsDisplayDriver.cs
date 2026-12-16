@@ -22,5 +22,5 @@ public sealed class SignatureSettingsDisplayDriver : SurveyControlSettingsDispla
     protected override string ControlType => SurveyControlNames.Signature;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Signature Settings"];
+    protected override LocalizedString CardName => S["Signature settings"];
 }

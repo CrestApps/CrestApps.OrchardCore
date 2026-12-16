@@ -57,14 +57,14 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
             {
                 FillValues(model, asset, context);
                 await FillOwnerAsync(model);
-            }).Location(l => l.Zone("Content", "2").Card(S["Owner and Place"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(S["Owner and place"], "20")),
             Initialize<AssetEditViewModel>("AssetWarranty_Edit", model => FillValues(model, asset, context))
-                .Location(l => l.Zone("Content", "3").Card(S["Installation and Warranty"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Installation and warranty"], "30")),
             Initialize<AssetEditViewModel>("AssetAttributes_Edit", async model =>
             {
                 FillValues(model, asset, context);
                 await FillTypeAsync(model);
-            }).Location(l => l.Zone("Content", "4").Card(S["Type Details"], "40")),
+            }).Location(l => l.Zone("Content", "4").Card(S["Type details"], "40")),
             Initialize<AssetEditViewModel>("AssetDocuments_Edit", model => FillValues(model, asset, context))
                 .Location(l => l.Zone("Content", "5").Card(S["Documents"], "50")),
             Initialize<AssetEditViewModel>("AssetVehicle_Edit", async model =>

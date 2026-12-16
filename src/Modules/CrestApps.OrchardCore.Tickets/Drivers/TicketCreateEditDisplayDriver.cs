@@ -47,7 +47,7 @@ internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreate
                 .Location(l => l.Zone("Content", "1").Card(S["Message"], "10"))
                 .OnGroup(MessageGroup),
             Initialize<TicketCreateViewModel>("TicketCreateProtected_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Protected Information"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["Protected information"], "20"))
                 .OnGroup(MessageGroup));
     }
 

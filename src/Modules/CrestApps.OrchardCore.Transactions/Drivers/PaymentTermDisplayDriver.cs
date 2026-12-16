@@ -75,8 +75,8 @@ public sealed class PaymentTermDisplayDriver : DisplayDriver<PaymentTerm>
 
         return Combine(
             Card("PaymentTermDetails_Edit", "1", S["Term"], "10"),
-            Card("PaymentTermDue_Edit", "1.1", S["When It Is Due"], "20"),
-            Card("PaymentTermDiscount_Edit", "1.2", S["Early-Payment Discount"], "30"));
+            Card("PaymentTermDue_Edit", "1.1", S["When it is due"], "20"),
+            Card("PaymentTermDiscount_Edit", "1.2", S["Early-payment discount"], "30"));
     }
 
     /// <inheritdoc/>

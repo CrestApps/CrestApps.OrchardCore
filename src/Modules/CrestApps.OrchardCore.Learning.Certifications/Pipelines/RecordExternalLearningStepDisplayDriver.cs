@@ -57,7 +57,7 @@ internal sealed class RecordExternalLearningStepDisplayDriver : DisplayDriver<Da
             Initialize<RecordExternalLearningStepViewModel>($"{RecordExternalLearningStep.StepName}_Fields_Edit", model => FillAsync(step, model))
                 .Location(l => l.Zone("Content", "1").Card(S["Learning"], "10")),
             Initialize<RecordExternalLearningStepViewModel>($"{RecordExternalLearningStep.StepName}CreditType_Fields_Edit", model => FillAsync(step, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Credit Type"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Credit type"], "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(DataPipelineStep step, UpdateEditorContext context)
     {
@@ -67,7 +67,7 @@ internal sealed class RecordExternalLearningStepDisplayDriver : DisplayDriver<Da
 
         foreach (var (value, name, message) in new[]
         {
-            (model.UserIdField, nameof(model.UserIdField), S["Give the field that holds the user id."].Value),
+            (model.UserIdField, nameof(model.UserIdField), S["Give the field that holds the user ID."].Value),
             (model.TitleField, nameof(model.TitleField), S["Give the field that holds what the learning was."].Value),
             (model.AmountField, nameof(model.AmountField), S["Give the field that holds the credits."].Value),
             (model.CompletedOnField, nameof(model.CompletedOnField), S["Give the field that holds the completion date."].Value),

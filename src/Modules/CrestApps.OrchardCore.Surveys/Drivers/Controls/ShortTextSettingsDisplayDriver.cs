@@ -22,5 +22,5 @@ public sealed class ShortTextSettingsDisplayDriver : SurveyControlSettingsDispla
     protected override string ControlType => SurveyControlNames.ShortText;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Short Text Settings"];
+    protected override LocalizedString CardName => S["Short text settings"];
 }

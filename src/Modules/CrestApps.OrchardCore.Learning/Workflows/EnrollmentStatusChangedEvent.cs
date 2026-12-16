@@ -20,5 +20,5 @@ public sealed class EnrollmentStatusChangedEvent : LearningEventActivity
     public override string Name => nameof(EnrollmentStatusChangedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Enrollment Status Changed"];
+    public override LocalizedString DisplayText => S["Enrollment status changed"];
 }

@@ -57,16 +57,16 @@ public sealed class SetAgentPresenceTaskDisplayDriver : ActivityDisplayDriver<Se
 
         if (string.IsNullOrWhiteSpace(model.UserId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The User is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The user is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.UserId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The User expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["The user expression is invalid."]);
         }
 
         if (!string.IsNullOrWhiteSpace(model.Reason) && !_liquidTemplateManager.Validate(model.Reason, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Reason), S["The Reason expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Reason), S["The reason expression is invalid."]);
         }
 
         activity.UserId = model.UserId?.Trim();

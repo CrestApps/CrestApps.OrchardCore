@@ -22,9 +22,9 @@ internal sealed class CheckPrintRunDisplayDriver : DisplayDriver<CheckPrintRunVi
     {
         return Combine(
             Initialize<CheckPrintRunViewModel>("CheckPrintRunChecks_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "1").Card(S["Checks Waiting to Print"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Checks waiting to print"], "10")),
             Initialize<CheckPrintRunViewModel>("CheckPrintRunStock_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "2").Card(S["Check Stock"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Check stock"], "20")));
     }
 
     protected override void BuildPrefix(CheckPrintRunViewModel model, string htmlFieldPrefix)

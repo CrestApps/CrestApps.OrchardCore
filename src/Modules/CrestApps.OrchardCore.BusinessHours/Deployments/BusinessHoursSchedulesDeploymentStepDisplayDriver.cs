@@ -23,5 +23,5 @@ internal sealed class BusinessHoursSchedulesDeploymentStepDisplayDriver : Displa
 
     public override IDisplayResult Edit(BusinessHoursSchedulesDeploymentStep step, BuildEditorContext context)
         => View("BusinessHoursSchedulesDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Business Hours Schedules"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Business hours schedules"], "10"));
 }

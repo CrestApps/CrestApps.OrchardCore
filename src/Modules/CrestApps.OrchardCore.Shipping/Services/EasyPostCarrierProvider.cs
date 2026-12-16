@@ -169,7 +169,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
 
         if (string.IsNullOrEmpty(apiKey))
         {
-            return (null, S["EasyPost isn't set up. Enter its API key on the EasyPost tab of Settings › Commerce › Shipping."].Value);
+            return (null, S["EasyPost isn't set up. Enter its API key on the 'EasyPost' tab of 'Settings' › 'Commerce' › 'Shipping'."].Value);
         }
 
         var client = _httpClientFactory.CreateClient(HttpClientName);

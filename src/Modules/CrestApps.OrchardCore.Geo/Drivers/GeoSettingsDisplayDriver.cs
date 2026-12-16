@@ -79,7 +79,7 @@ public sealed class GeoSettingsDisplayDriver : SiteDisplayDriver<GeoSettings>
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<GeoSettingsViewModel>("GeoSettingsEstimate_Edit", model => FillValues(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Built-in Travel Estimate"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["Built-in travel estimate"], "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<GeoSettingsViewModel>("GeoSettingsMaps_Edit", model => FillValues(model, settings))

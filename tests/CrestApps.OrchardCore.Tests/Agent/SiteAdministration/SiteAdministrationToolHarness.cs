@@ -140,7 +140,7 @@ internal sealed class SiteAdministrationToolHarness
             [
                 new MenuItem
                 {
-                    Text = new LocalizedString("Background Tasks", "Background Tasks"),
+                    Text = new LocalizedString("Background tasks", "Background tasks"),
                     Href = "/Admin/BackgroundTasks",
                     RouteValues = new RouteValueDictionary { ["area"] = "OrchardCore.BackgroundTasks" },
                 },

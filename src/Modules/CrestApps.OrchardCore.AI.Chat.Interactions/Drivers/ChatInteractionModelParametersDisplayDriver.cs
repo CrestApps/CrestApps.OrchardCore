@@ -45,7 +45,7 @@ public sealed class ChatInteractionModelParametersDisplayDriver : DisplayDriver<
             model.SettingKeyPrefix = ChatInteractionModelParameterSettingKeys.ChatDeployment;
             // The settings panel stacks each label above its input.
             model.UseStackedLayout = true;
-        }).Location(l => l.Zone("Parameters", "3.5").Tab(S["Settings"], "1").Card(S["Deployments & Interactions"], "2"));
+        }).Location(l => l.Zone("Parameters", "3.5").Tab(S["Settings"], "1").Card(S["Deployments and interactions"], "2"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

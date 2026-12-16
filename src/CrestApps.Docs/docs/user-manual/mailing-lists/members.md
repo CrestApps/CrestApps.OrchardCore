@@ -20,7 +20,7 @@ Each mailing list has a list of its members: the people who signed up, with thei
 
 ## See the members of a list
 
-1. On **Mailing Lists** → **Lists**, click the list's name, or **Members**.
+1. On **Mailing lists** → **Lists**, click the list's name, or **Members**.
 2. To find a person, type their address in **Search by e-mail address** and press Enter.
 3. To see only some members, choose in **Show**: **All members**, **Subscribed**, **Pending**, **Unsubscribed**, **Cleaned** or **Not synced**.
 4. To see only the people who joined one way, choose in **Joined through**: **All sources**, **Sign-up widget**, **Workflow**, **Added by an admin**, **Import** or **The provider**.
@@ -42,7 +42,7 @@ Each row shows the address and name, the status, when the status last changed, h
 | **Waiting for the provider** | The outside service's feature is off, or the service is not set up. The change waits on the site and goes to the service once it is back. Point at the badge to see why. |
 | **Not synced** | The last change didn't reach the outside service. Point at the badge to see why. |
 
-The **Mailing Lists** → **Lists** page shows, for each list, how many people are subscribed, how many are pending, and how many are not synced.
+The **Mailing lists** → **Lists** page shows, for each list, how many people are subscribed, how many are pending, and how many are not synced.
 
 ## A person's page
 
@@ -60,10 +60,10 @@ At the bottom of the page:
 
 | Button | What it does |
 | --- | --- |
-| **Send a New Link** | Sends a new confirmation link to a pending person, or a new claim link to a person who still has to confirm their address. Older links stop working. |
+| **Send a new link** | Sends a new confirmation link to a pending person, or a new claim link to a person who still has to confirm their address. Older links stop working. |
 | **Unsubscribe** | Removes the person from this list. |
 | **Erase** | Erases the address from every list. See [Erase an address](#erase-an-address). |
-| **Download Proof of Consent** | Downloads one JSON file, named `proof-of-consent-<id>.json`, with the person's membership, the proof of their consent and its history, to give a mail provider or a regulator who asks. An address shows as it is kept: the address itself, or only its hash. |
+| **Download proof of consent** | Downloads one JSON file, named `proof-of-consent-<id>.json`, with the person's membership, the proof of their consent and its history, to give a mail provider or a regulator who asks. An address shows as it is kept: the address itself, or only its hash. |
 | **Back** | Goes back to the members. |
 
 ## Add a person yourself
@@ -72,7 +72,7 @@ At the bottom of the page:
 
 Add a person only when you hold their consent, for example a sign-up on paper at a trade fair.
 
-1. On the list's members, click **Add Member**.
+1. On the list's members, click **Add member**.
 2. Enter the **E-mail** and, if you like, the **Name**.
 3. In **Where the person agreed**, write where they gave their consent, such as *Signed up on paper at the trade fair*. It is required, and it is kept as the proof of consent with your name.
 4. Tick **I hold this person's consent to receive** the list.
@@ -102,7 +102,7 @@ With bulk import on, you can add many people who gave their consent elsewhere, s
 
 1. On **Content** → **Import**, click the **Import** button and choose **Mailing list members** from its list. You need **Manage the members of mailing lists**. The page's **Download template (CSV)** link gives you a file with the right columns.
 2. Upload a CSV file with the columns **List** (the list's technical name or ID), **Email**, **Name** (optional), **Status** (**Subscribed**, the default, or **Pending**), **Source** (optional: where the person signed up, such as *trade-fair*) and **Tags** (optional, separated by commas or semicolons, such as *trade-fair;vip*).
-3. Click **Upload**. The import runs in the background; its row on the **Bulk Import** list shows how many records were imported and how many failed, and why. **Download Errors** in the row's **Actions** gives the failed rows. See [Bulk Import and Export](../administration/import-and-export.md).
+3. Click **Upload**. The import runs in the background; its row on the **Bulk import** list shows how many records were imported and how many failed, and why. **Download Errors** in the row's **Actions** gives the failed rows. See [Bulk Import and Export](../administration/import-and-export.md).
 
 The import sends no e-mail and gives no welcome offer, also when an imported person confirms later. Each person's proof of consent names the file and you, as the person who added them. A person already on the list stays as they are. A person who unsubscribed from the list, whose mail bounced, or who asked to stop all marketing e-mail is never subscribed by an import: their row fails with the reason. A pending person gets a confirmation e-mail only when you send one with **Send a new confirmation link**.
 
@@ -124,7 +124,7 @@ Erasing can't be undone. At Mailchimp, an erased address is deleted permanently,
 
 While the outside service's feature is off, the erasure waits on the site and reaches the service once it is back.
 
-If the person also clicked **Stop All Marketing E-mail**, the site keeps that request after the erasure, so they are never sent marketing again. See [E-mail Preferences Page](email-preferences.md).
+If the person also clicked **Stop all marketing e-mail**, the site keeps that request after the erasure, so they are never sent marketing again. See [E-mail Preferences Page](email-preferences.md).
 
 ## People marked not synced
 
@@ -134,7 +134,7 @@ On a list kept at an outside service, each change is sent to the service at once
 
 1. On the list's members, choose **Not synced** in **Show**.
 2. Point at a **Not synced** badge, or open the person, to read the service's error.
-3. Fix the cause, such as the connection settings on **Settings** → **Mailing Lists**, or the list's settings at the service.
+3. Fix the cause, such as the connection settings on **Settings** → **Mailing lists**, or the list's settings at the service.
 4. Tick the people, choose **Retry sync**, and confirm. Each person's current state is sent to the service again.
 
 The next change of a person is also sent again.

@@ -20,5 +20,5 @@ internal sealed class StockDeploymentStepDisplayDriver : DisplayDriver<Deploymen
             View("StockDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(StockDeploymentStep step, BuildEditorContext context)
-        => View("StockDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Stock Counts"], "10"));
+        => View("StockDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Stock counts"], "10"));
 }

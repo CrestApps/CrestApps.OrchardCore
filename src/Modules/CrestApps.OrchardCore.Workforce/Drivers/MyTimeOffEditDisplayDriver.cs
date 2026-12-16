@@ -26,7 +26,7 @@ internal sealed class MyTimeOffEditDisplayDriver : DisplayDriver<MyTimeOffViewMo
     {
         return Combine(
             Initialize<MyTimeOffViewModel>("MyTimeOffRequest_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Ask For Time Off"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Ask for time off"], "10")),
             Initialize<MyTimeOffViewModel>("MyTimeOffReason_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Details"], "20")));
     }

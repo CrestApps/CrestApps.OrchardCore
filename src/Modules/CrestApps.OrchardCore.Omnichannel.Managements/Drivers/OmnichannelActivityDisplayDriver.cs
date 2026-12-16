@@ -252,7 +252,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
                     : await _displayNameProvider.GetAsync(await _userManager.FindByIdAsync(activity.CompletedById));
                 model.DispositionedByName = await _handlerDescriber.GetDispositionedByNameAsync(activity, model.CompletedByName);
             }
-        }).Location(l => l.Zone("Content", "5").Card(S["Activity Information"], "20"))
+        }).Location(l => l.Zone("Content", "5").Card(S["Activity information"], "20"))
         .OnGroup(OmnichannelConstants.CompleteActivityGroup);
 
         if (activity.Status == ActivityStatus.Completed)
@@ -311,7 +311,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
             {
                 if (flowSettings?.RequireDisposition == true)
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The Disposition field is required."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The 'Disposition' field is required."]);
                 }
             }
             else
@@ -320,7 +320,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
 
                 if (disposition == null)
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The selected Disposition is invalid."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The selected disposition is invalid."]);
                 }
             }
 
@@ -360,7 +360,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
 
                 if (flowSettings is null)
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubjectContentType), S["The selected subject must be configured under Subject Flows before activities can be created."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubjectContentType), S["The selected subject must be configured under 'Subject flows' before activities can be created."]);
                 }
             }
 

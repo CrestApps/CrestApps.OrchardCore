@@ -24,10 +24,10 @@ public sealed class ContactCenterSupervisionAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
-                .Add(S["Live Dashboard"], S["Live Dashboard"].PrefixPosition("2"), dashboard => dashboard
+                .Add(S["Live dashboard"], S["Live dashboard"].PrefixPosition("2"), dashboard => dashboard
                     .AddClass("contact-center-dashboard")
                     .Id("contactCenterDashboard")
                     .Action("Index", "SupervisorDashboard", "CrestApps.OrchardCore.ContactCenter")

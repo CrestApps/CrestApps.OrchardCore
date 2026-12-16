@@ -50,7 +50,7 @@ internal sealed class SftpFileSourceDisplayDriver : SftpConnectionDisplayDriverB
             Initialize<SftpFileSourceViewModel>("SftpFileSourceFolder_Edit", model => Populate(fileSource, model))
                 .Location(l => l.Zone("Content", "5.1").Card(S["Folder"], "50")),
             Initialize<SftpFileSourceViewModel>("SftpFileSourceConnection_Edit", model => Populate(fileSource, model))
-                .Location(l => l.Zone("Content", "5.2").Card(S["Connection Options"], "60")),
+                .Location(l => l.Zone("Content", "5.2").Card(S["Connection options"], "60")),
             Initialize<SftpFileSourceViewModel>("SftpFileSourceProxy_Edit", model => Populate(fileSource, model))
                 .Location(l => l.Zone("Content", "5.3").Card(S["Proxy"], "70")));
     }

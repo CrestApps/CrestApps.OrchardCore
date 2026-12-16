@@ -157,9 +157,9 @@ internal sealed class TicketBoardDisplayDriver : DisplayDriver<TicketBoard>
             Initialize<TicketBoardViewModel>("TicketBoardFields_Edit", Populate)
                 .Location(l => l.Zone("Content", "1").Card(S["Board"], "10")),
             Initialize<TicketBoardViewModel>("TicketBoardSharing_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Who It Is For"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(S["Who it is for"], "20")),
             Initialize<TicketBoardViewModel>("TicketBoardFilters_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Which Tickets It Shows"], "30")),
+                .Location(l => l.Zone("Content", "1").Card(S["Which tickets it shows"], "30")),
             Initialize<TicketBoardViewModel>("TicketBoardColumns_Edit", Populate)
                 .Location(l => l.Zone("Content", "1").Card(S["Columns"], "40")));
     }

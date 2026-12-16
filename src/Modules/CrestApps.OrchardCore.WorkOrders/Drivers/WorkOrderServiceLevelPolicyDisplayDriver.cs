@@ -44,7 +44,7 @@ internal sealed class WorkOrderServiceLevelPolicyDisplayDriver : DisplayDriver<S
 
             model.Statuses = [.. _pausable];
             model.PauseStatuses = [.. settings.PauseStatuses];
-        }).Location(l => l.Zone("Content", "5").Card(S["Work Orders"], "5"));
+        }).Location(l => l.Zone("Content", "5").Card(S["Work orders"], "5"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ServiceLevelPolicy policy, UpdateEditorContext context)

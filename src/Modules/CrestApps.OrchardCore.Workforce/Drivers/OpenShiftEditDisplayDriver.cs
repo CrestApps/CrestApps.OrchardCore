@@ -26,7 +26,7 @@ internal sealed class OpenShiftEditDisplayDriver : DisplayDriver<OpenShiftEditVi
     {
         return Combine(
             Initialize<OpenShiftEditViewModel>("OpenShiftDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Where And When"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Where and when"], "10")),
             Initialize<OpenShiftEditViewModel>("OpenShiftShift_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Shift"], "20")));
     }

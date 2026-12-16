@@ -22,5 +22,5 @@ public sealed class SliderSettingsDisplayDriver : SurveyControlSettingsDisplayDr
     protected override string ControlType => SurveyControlNames.Slider;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Slider Settings"];
+    protected override LocalizedString CardName => S["Slider settings"];
 }

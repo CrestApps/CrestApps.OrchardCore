@@ -31,7 +31,7 @@ public sealed class TextBlockSettingsDisplayDriver : SurveyControlSettingsDispla
     protected override string ControlType => SurveyControlNames.TextBlock;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Text Block Settings"];
+    protected override LocalizedString CardName => S["Text block settings"];
 
     /// <inheritdoc />
     protected override Task UpdateSettingsAsync(SurveyQuestion question, TextBlockSettings settings, UpdateEditorContext context)

@@ -26,7 +26,7 @@ internal sealed class ContactCenterTimeStagesEditDisplayDriver : DisplayDriver<C
     {
         return Combine(
             Initialize<ContactCenterTimeStagesViewModel>("ContactCenterTimeStagesStates_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Agent States"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Agent states"], "10")),
             Initialize<ContactCenterTimeStagesViewModel>("ContactCenterTimeStagesReasons_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Reasons"], "20")));
     }

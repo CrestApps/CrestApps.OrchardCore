@@ -78,7 +78,7 @@ internal sealed class PlaidSettingsDisplayDriver : SiteDisplayDriver<PlaidSettin
                     && await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PlaidPermissions.ManagePlaidSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<PlaidSettingsViewModel>("PlaidSettingsTest_Edit", async model => await PopulateStateAsync(model, settings))
-                .Location(l => l.Zone("Content", "7").Card(S["Connection Test"], "30"))
+                .Location(l => l.Zone("Content", "7").Card(S["Connection test"], "30"))
                 .RenderWhen(async () => await IsConfiguredAsync(settings)
                     && await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PlaidPermissions.ManagePlaidSettings))
                 .OnGroup(SettingsGroupId));

@@ -86,7 +86,7 @@ internal sealed class CertificateHolderNotifier : ICertificationRecordObserver, 
             record,
             SkillsConstants.NotificationTypes.CertificateExpiring,
             S["Your {0} certificate expires soon", name],
-            S["Your {0} certificate is valid until {1}. Renew it, then add the new certificate on My certificates so it is checked in time.", name, lastDay],
+            S["Your {0} certificate is valid until {1}. Renew it, then add the new certificate on 'My certificates' so it is checked in time.", name, lastDay],
             cancellationToken);
     }
 
@@ -99,7 +99,7 @@ internal sealed class CertificateHolderNotifier : ICertificationRecordObserver, 
             record,
             SkillsConstants.NotificationTypes.CertificateExpired,
             S["Your {0} certificate expired", name],
-            S["Your {0} certificate expired and no longer counts. Add the renewed certificate on My certificates.", name],
+            S["Your {0} certificate expired and no longer counts. Add the renewed certificate on 'My certificates'.", name],
             cancellationToken);
     }
 

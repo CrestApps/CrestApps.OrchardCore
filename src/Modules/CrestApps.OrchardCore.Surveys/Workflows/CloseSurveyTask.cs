@@ -29,7 +29,7 @@ public sealed class CloseSurveyTask : SurveyTaskActivity<CloseSurveyTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Close Survey"];
+    public override LocalizedString DisplayText => S["Close survey"];
 
     /// <inheritdoc />
     protected override Task<string> RunAsync(Func<string, Task<string>> evaluate, IDictionary<string, object> output)

@@ -66,9 +66,9 @@ public sealed class OrderSettingsDisplayDriver : SiteDisplayDriver<OrderSettings
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("OrderSettingsEmails_Edit", "1", S["Customer Emails"], "10"),
+            Card("OrderSettingsEmails_Edit", "1", S["Customer emails"], "10"),
             Card("OrderSettingsQuotes_Edit", "1.1", S["Quotes"], "20"),
-            Card("OrderSettingsOrderBump_Edit", "1.2", S["Order Bump"], "30"));
+            Card("OrderSettingsOrderBump_Edit", "1.2", S["Order bump"], "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, OrderSettings settings, UpdateEditorContext context)

@@ -44,7 +44,7 @@ public sealed class SmsEndpointProviderDisplayDriver : DisplayDriver<Omnichannel
                 .Select(entry => new SelectListItem(entry.Key, entry.Key))
                 .OrderBy(item => item.Text)
                 .ToArray();
-        }).Location(l => l.Zone("Content", "1").Card(S["Text Messages"], "3"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Text messages"], "3"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(OmnichannelChannelEndpoint endpoint, UpdateEditorContext context)

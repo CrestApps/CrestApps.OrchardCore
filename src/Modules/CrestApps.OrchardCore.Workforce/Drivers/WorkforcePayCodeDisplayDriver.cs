@@ -34,7 +34,7 @@ internal sealed class WorkforcePayCodeDisplayDriver : DisplayDriver<PayCode>
             model.WindowStart = window.WindowStart;
             model.WindowEnd = window.WindowEnd;
             model.Weekdays = window.Weekdays.Select(day => day.ToString()).ToList();
-        }).Location(l => l.Zone("Content", "5").Card(S["Shift Differential Hours"], "70"));
+        }).Location(l => l.Zone("Content", "5").Card(S["Shift differential hours"], "70"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(PayCode code, UpdateEditorContext context)

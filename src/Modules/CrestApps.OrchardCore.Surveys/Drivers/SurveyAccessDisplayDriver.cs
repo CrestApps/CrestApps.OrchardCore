@@ -51,7 +51,7 @@ internal sealed class SurveyAccessDisplayDriver : DisplayDriver<Survey>
 
         return Combine(
             Initialize<SurveyAccessEditViewModel>("SurveyAccessAudience_Edit", async model => await PopulateAsync(survey, model, hasResponses))
-                .Location(l => l.Zone("Content", "5").Card(S["Who May Respond"], "20"))
+                .Location(l => l.Zone("Content", "5").Card(S["Who may respond"], "20"))
                 .OnGroup(SurveyDetailsDisplayDriver.GroupId),
             Initialize<SurveyAccessEditViewModel>("SurveyAccessAnonymity_Edit", async model => await PopulateAsync(survey, model, hasResponses))
                 .Location(l => l.Zone("Content", "6").Card(S["Anonymity"], "30"))

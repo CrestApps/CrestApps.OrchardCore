@@ -4,7 +4,7 @@
     var isNew = string.IsNullOrEmpty(Model.WorkOrderId);
 }
 
-<zone Name="Title"><breadcrumb name="@(isNew ? "WorkOrdersNew" : "WorkOrdersEdit")" title="@(isNew ? T["New Work Order: {0}", Model.TypeName] : T["Edit {0}", Model.Number])" /></zone>
+<zone Name="Title"><breadcrumb name="@(isNew ? "WorkOrdersNew" : "WorkOrdersEdit")" title="@(isNew ? T["New work order: {0}", Model.TypeName] : T["Edit {0}", Model.Number])" /></zone>
 
 <form asp-action="@(isNew ? "New" : "Edit")" asp-route-id="@Model.WorkOrderId" asp-route-typeId="@(isNew ? Model.TypeId : null)" method="post" class="no-multisubmit">
     <div asp-validation-summary="All" class="text-danger"></div>

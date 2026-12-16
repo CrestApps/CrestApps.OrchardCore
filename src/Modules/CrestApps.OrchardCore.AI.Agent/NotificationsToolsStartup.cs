@@ -28,13 +28,13 @@ public sealed class NotificationsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListNotificationsTool>(ListNotificationsTool.TheName)
-            .WithTitle(S["List Notifications"])
+            .WithTitle(S["List notifications"])
             .WithDescription(S["Lists the calling user's own notifications, newest first, with optional filters for read or unread, type and text, and paging."])
             .WithCategory(S["Communications"])
             .Selectable();
 
         services.AddCoreAITool<MarkNotificationsTool>(MarkNotificationsTool.TheName)
-            .WithTitle(S["Mark Notifications"])
+            .WithTitle(S["Mark notifications"])
             .WithDescription(S["Marks the calling user's notifications as read or unread, either the given ids or all of them."])
             .WithCategory(S["Communications"])
             .Selectable();

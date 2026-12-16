@@ -56,9 +56,9 @@ Each commerce module has its own **API** feature, under **Tools** → **Features
 
 Some parts of the API appear only when another feature is on too:
 
-- Gift cards on a checkout need **Gift Cards**; buyers' returns need **Returns**.
+- Gift cards on a checkout need **Gift cards**; buyers' returns need **Returns**.
 - The Contact step needs **Orders** and the **Checkout API**.
-- Store credit and points on a checkout need **Store Credit** or **Loyalty Points**, and the **Checkout API**.
+- Store credit and points on a checkout need **Store credit** or **Loyalty points**, and the **Checkout API**.
 
 For a typical headless store, turn on all seven.
 
@@ -73,7 +73,7 @@ Orchard Core's **OpenAPI** feature describes every part of the API, so developer
 
 By default, only a signed-in user with the **View OpenAPI Content** permission can read the description. The OpenAPI settings page has **Allow anonymous access to the API schema**, which opens it to everyone. Leave it off on a live store unless you want your API to be public knowledge.
 
-The commerce parts are grouped in the explorers: **Catalog**, **Cart**, **Checkout**, **Inventory**, **Account**, and for staff **Orders**, **Customers**, **Coupons**, **Stock**, **Fulfillment** and **Point of Sale**.
+The commerce parts are grouped in the explorers: **Catalog**, **Cart**, **Checkout**, **Inventory**, **Account**, and for staff **Orders**, **Customers**, **Coupons**, **Stock**, **Fulfillment** and **Point of sale**.
 
 :::tip[Try calls from Swagger or Scalar]
 The **OpenAPI Documentation — Bearer/PKCE** recipe, under **Configuration** → **Recipes**, sets up sign-in for the Swagger and Scalar pages, so an admin can try the staff calls from the browser. After running it, open the **openapi** application it creates (see below) and change the redirect addresses that start with `https://localhost:5001` to your site's address. The recipe points token validation at the *Default* tenant; on another tenant, change it to that tenant's name.
@@ -102,7 +102,7 @@ Guests need no sign-in: what a shopper does before they have an account works wi
 A storefront, a phone app or a point of sale signs the person in through your site's own sign-in page. The app never sees their password, and needs no secret of its own.
 
 1. Under **Security** → **OpenID Connect** → **Management** → **Applications**, click **Add an application**.
-2. Give it a **Client Id**, such as *contoso-shop-app*, and a **Display Name**.
+2. Give it a **Client Id**, such as *contoso-shop-app*, and a **Display name**.
 3. Choose the **Public** type: an app on a phone or in a browser can't keep a secret.
 4. Tick **Allow Authorization Code Flow** and **Require PKCE**. Tick **Allow Refresh Token Flow** if it should stay signed in.
 5. Add the app's **Redirect URIs**: where your site sends the person back after they sign in. Your developers give you these, such as `https://shop.contoso.com/signin-callback` for a website.
@@ -116,7 +116,7 @@ Give your developers your site's address, the client id and the redirect address
 A back-office system, such as a warehouse or accounting integration, has no person signing in. It signs in as itself with a secret, and the role you give it decides what it can do.
 
 1. Create a role for it under **Security** → **Roles**, such as *Warehouse integration*, with only the permissions it needs, such as **Ship orders and update their shipments**, **View inventory** and **Manage inventory**.
-2. Under **Security** → **OpenID Connect** → **Management** → **Applications**, add an application of the **Confidential** type, with a **Client Id** and a strong **Client Secret**.
+2. Under **Security** → **OpenID Connect** → **Management** → **Applications**, add an application of the **Confidential** type, with a **Client Id** and a strong **Client secret**.
 3. Tick **Allow Client Credentials Flow**, and choose the role under **Client Credentials Roles**.
 4. Save, and give the secret to whoever runs the server, to keep in its secret store. Never put it in an app or a web page.
 

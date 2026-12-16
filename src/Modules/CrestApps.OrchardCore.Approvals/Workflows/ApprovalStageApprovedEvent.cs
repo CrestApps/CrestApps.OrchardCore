@@ -20,5 +20,5 @@ public sealed class ApprovalStageApprovedEvent : ApprovalEventActivity
     public override string Name => nameof(ApprovalStageApprovedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Approval Stage Approved"];
+    public override LocalizedString DisplayText => S["Approval stage approved"];
 }

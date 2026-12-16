@@ -27,7 +27,7 @@ internal sealed class SystemPromptTemplateDisplayDriver : DisplayDriver<AIProfil
         {
             var metadata = template.GetOrCreate<SystemPromptTemplateMetadata>();
             model.SystemMessage = metadata.SystemMessage;
-        }).Location(l => l.Zone("Content", "10").Card(S["System Prompt"], "20"))
+        }).Location(l => l.Zone("Content", "10").Card(S["System prompt"], "20"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.SystemPrompt));
     }
 

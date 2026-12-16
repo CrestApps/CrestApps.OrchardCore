@@ -51,18 +51,18 @@ public sealed class SendTextMessageTaskDisplayDriver : ActivityDisplayDriver<Sen
         var model = new SendTextMessageTaskViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        Require(model.From, nameof(model.From), S["The From number is required."], context);
-        Require(model.To, nameof(model.To), S["The To number is required."], context);
+        Require(model.From, nameof(model.From), S["The 'From' number is required."], context);
+        Require(model.To, nameof(model.To), S["The 'To' number is required."], context);
         Require(model.Body, nameof(model.Body), S["The message is required."], context);
 
         if (!string.IsNullOrWhiteSpace(model.UserName) && !_liquidTemplateManager.Validate(model.UserName, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The Agent expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The 'Agent' expression is invalid."]);
         }
 
         if (!string.IsNullOrWhiteSpace(model.Campaign) && !_liquidTemplateManager.Validate(model.Campaign, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Campaign), S["The Campaign expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Campaign), S["The campaign expression is invalid."]);
         }
 
         activity.From = model.From?.Trim();

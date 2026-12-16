@@ -16,7 +16,7 @@
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#CampaignTestEmail" aria-expanded="@(showTest ? "true" : "false")" aria-controls="CampaignTestEmail">
-            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @T["Send a Test"]
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @T["Send a test"]
         </button>
     </div>
 </div>
@@ -27,7 +27,7 @@
         <div class="ocat-end">
             <div class="input-group">
                 <input asp-for="TestEmail" type="email" class="form-control" autocomplete="off" />
-                <button type="submit" name="submit" value="test" class="btn btn-outline-secondary">@T["Send Test"]</button>
+                <button type="submit" name="submit" value="test" class="btn btn-outline-secondary">@T["Send test"]</button>
             </div>
             <span class="hint">@T["As the segment's first customer would get it, or, for a mailing list, as a member with this address would."]</span>
         </div>

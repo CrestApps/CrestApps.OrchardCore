@@ -27,7 +27,7 @@ internal sealed class LearningTutorProfileDisplayDriver : DisplayDriver<AIProfil
         return Initialize<LearningTutorProfileViewModel>("LearningTutorProfile_Edit", model =>
         {
             model.IsTutor = profile.TryGet<LearningTutorProfileMetadata>(out var metadata) && metadata.IsTutor;
-        }).Location(l => l.Zone("Content", "7").Tab(S["Knowledge"], "3").Card(S["Learning Tutor"], "10"));
+        }).Location(l => l.Zone("Content", "7").Tab(S["Knowledge"], "3").Card(S["Learning tutor"], "10"));
     }
 
     /// <inheritdoc />

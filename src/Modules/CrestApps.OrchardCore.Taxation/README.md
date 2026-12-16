@@ -26,12 +26,12 @@ snapshot rather than re-rating with today's rules.
 - **Sales Tax** (`CrestApps.OrchardCore.Taxation`) — the determination engine, the jurisdiction, rule, table,
   exemption, and nexus catalogs, the business's tax registrations, the `TaxationPart`, and the reports. It needs no
   store (no Commerce Foundation dependency).
-- **Tax Returns** (`CrestApps.OrchardCore.Taxation.Returns`) — a filing schedule on each tax registration (frequency, due
+- **Tax returns** (`CrestApps.OrchardCore.Taxation.Returns`) — a filing schedule on each tax registration (frequency, due
   day, form, an annual return), the periods it files for, and a return per period from the figures modules give
   through `ITaxReturnDataProvider`, worked out by a tax form of the `SalesTax` source (the generic one ships as a recipe)
   or an `ITaxReturnForm` in code, with its status (draft, ready, filed, amended), payments, amendments and
   `ITaxReturnObserver`s.
-- **Tax Forms** (`CrestApps.OrchardCore.Taxation.TaxForms`) — tax forms as records (`TaxForm`, `ITaxFormManager`): fields
+- **Tax forms** (`CrestApps.OrchardCore.Taxation.TaxForms`) — tax forms as records (`TaxForm`, `ITaxFormManager`): fields
   worked out by formulas (`TaxFormFormulas`, `TaxFormEvaluator`), yearly values, checks and statement texts, edited
   under **Commerce > Taxation > Tax Forms** and carried by the `TaxForms` recipe and deployment steps. A module adds a
   source (`AddTaxFormSource`) and its functions (`AddTaxFormFunctions`); Payroll and Tax Returns are sources.

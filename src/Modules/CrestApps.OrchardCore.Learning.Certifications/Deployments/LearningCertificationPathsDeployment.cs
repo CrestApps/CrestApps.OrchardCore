@@ -80,7 +80,7 @@ internal sealed class LearningCertificationPathsDeploymentStepDisplayDriver : Di
             View("LearningCertificationPathsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(LearningCertificationPathsDeploymentStep step, BuildEditorContext context)
-        => View("LearningCertificationPathsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Certification Paths"], "10"));
+        => View("LearningCertificationPathsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Certification paths"], "10"));
 }
 
 internal sealed class LearningCertificationPathsDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

@@ -46,7 +46,7 @@ public sealed class TransactionsAdminMenu : AdminNavigationProvider
                     .Permission(TransactionsPermissions.ManageTransactions)
                     .LocalNav()
                 )
-                .Add(S["My Transactions"], S["My Transactions"].PrefixPosition("6"), myTransactions => myTransactions
+                .Add(S["My transactions"], S["My transactions"].PrefixPosition("6"), myTransactions => myTransactions
                     .Id("myTransactions")
                     .Action("Index", "Transaction", _myTransactionsRouteValues)
                     .Permission(TransactionsPermissions.ViewOwnTransactions)

@@ -135,7 +135,7 @@ public sealed class AIVoiceLibraryController : Controller
                 Samples = [new VoiceCloneSample { FileName = Path.GetFileName(sample.FileName), ContentType = sample.ContentType, Content = memory.ToArray() }],
             }, HttpContext.RequestAborted);
 
-            await _notifier.SuccessAsync(H["The voice '{0}' was cloned. Its id is {1}; choose it as a profile's or persona's voice.", voice.Name, voice.Id]);
+            await _notifier.SuccessAsync(H["The voice '{0}' was cloned. Its ID is {1}; choose it as a profile's or persona's voice.", voice.Name, voice.Id]);
         }
         catch (HttpRequestException ex)
         {

@@ -23,11 +23,11 @@ internal sealed class RegisterEditDisplayDriver : DisplayDriver<RegisterEditView
             Initialize<RegisterEditViewModel>("Register_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Register"], "10")),
             Initialize<RegisterEditViewModel>("RegisterAddress_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Store Address"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Store address"], "20")),
             Initialize<RegisterEditViewModel>("RegisterRoles_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Who May Sell Here"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Who may sell here"], "30")),
             Initialize<RegisterEditViewModel>("RegisterKeys_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Department Keys"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Department keys"], "40")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(RegisterEditViewModel model, UpdateEditorContext context)

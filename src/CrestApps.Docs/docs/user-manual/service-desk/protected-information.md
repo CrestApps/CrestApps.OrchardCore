@@ -26,7 +26,7 @@ The video adds protected information to a ticket, shows it with a password, lets
 
 - A ticket that holds some shows **Contains protected information** at the top, and a **Protected** badge in the ticket list.
 - The **Protected information** card on the ticket lists the labels; the secrets stay hidden. To see them, type your own password and select **Show**. They show for 5 minutes, or until you select **Hide**, and then they're hidden again.
-- Only people with **View protected ticket information**, or **View protected information in** the ticket's desk, get **Show**, and the remove buttons. Administrators have it on a new site; on a site that existed before, give it to the roles that need it under **Access Control** → **Roles** (type *protected* in **Search permissions**). Agents without it see the labels only, and can still add items.
+- Only people with **View protected ticket information**, or **View protected information in** the ticket's desk, get **Show**, and the remove buttons. Administrators have it on a new site; on a site that existed before, give it to the roles that need it under **Access control** → **Roles** (type *protected* in **Search permissions**). Agents without it see the labels only, and can still add items.
 - If you sign in to the site without a password of your own (only through an outside sign-in), you can't show protected information: ask an administrator to set a password on your account.
 - Each time someone shows the secrets, gives a wrong password, adds or removes one, it's noted in the ticket's **History**, with who and when but never the secret. Too many wrong passwords lock the account for a while, as at sign-in.
 

@@ -434,7 +434,7 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
 
         if (usage is null || meters is null)
         {
-            return S["The plan bills usage, but Invoicing Billing is not on."].Value;
+            return S["The plan bills usage, but 'Invoicing billing' is not on."].Value;
         }
 
         if (Previous(plan, occurrence) is not { } periodStart)

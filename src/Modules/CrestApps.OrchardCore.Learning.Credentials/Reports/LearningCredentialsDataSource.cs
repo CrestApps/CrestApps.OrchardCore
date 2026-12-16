@@ -68,7 +68,7 @@ public sealed class CredentialAwardsReportDataSet : IndexedReportDataSet<Credent
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="stringLocalizer">The localizer.</param>
     public CredentialAwardsReportDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<CredentialAwardsReportDataSet> stringLocalizer)
-        : base(new DataSetDescriptor(DataSetName, stringLocalizer["Credential awards"], stringLocalizer["One row per digital credential award, with the credential, the recipient's user id, how it was awarded and its dates."]), session, authorizationService, CredentialsConstants.CollectionName, LearningCredentialsPermissions.ViewCredentialAwards)
+        : base(new DataSetDescriptor(DataSetName, stringLocalizer["Credential awards"], stringLocalizer["One row per digital credential award, with the credential, the recipient's user ID, how it was awarded and its dates."]), session, authorizationService, CredentialsConstants.CollectionName, LearningCredentialsPermissions.ViewCredentialAwards)
     {
         var S = stringLocalizer;
         var group = S["Award"].Value;

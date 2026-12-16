@@ -38,7 +38,7 @@ public sealed class ServiceLevelAIRegistrationTests
         Assert.True(found, $"The tool '{toolName}' is not registered.");
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Service Levels", tool.Category);
+        Assert.Equal("Service levels", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.False(tool.RequiresApproval);
     }

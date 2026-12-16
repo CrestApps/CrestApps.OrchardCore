@@ -42,7 +42,7 @@ With Orchard Core's **OpenAPI** feature (`OrchardCore.OpenApi`) on, every endpoi
 
 By default only a signed-in user with **View OpenAPI Content** can read the description. The OpenAPI settings' **Allow anonymous access to the API schema** opens it to everyone.
 
-The commerce endpoints are tagged **Catalog**, **Cart**, **Checkout**, **Inventory**, **Account**, and for staff **Orders**, **Customers**, **Coupons**, **Stock**, **Fulfillment** and **Point of Sale**. Each has a stable operation name, such as `StartCheckout`, `BeginCheckoutPayment` or `CompleteCheckout`.
+The commerce endpoints are tagged **Catalog**, **Cart**, **Checkout**, **Inventory**, **Account**, and for staff **Orders**, **Customers**, **Coupons**, **Stock**, **Fulfillment** and **Point of sale**. Each has a stable operation name, such as `StartCheckout`, `BeginCheckoutPayment` or `CompleteCheckout`.
 
 The **OpenAPI Documentation — Bearer/PKCE** recipe sets up sign-in for the Swagger and Scalar pages. It creates an **openapi** OpenID application whose redirect addresses use `https://localhost:5001`; change them to the site's address. It points token validation at the *Default* tenant; on another tenant, change it to that tenant's name.
 

@@ -35,7 +35,7 @@ internal sealed class BankAccountsDeploymentStepDisplayDriver : DisplayDriver<De
     public override IDisplayResult Edit(BankAccountsDeploymentStep step, BuildEditorContext context)
     {
         return Initialize<BankAccountsDeploymentStepViewModel>("BankAccountsDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData)
-            .Location(l => l.Zone("Content", "1").Card(S["Bank Accounts"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Bank accounts"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(BankAccountsDeploymentStep step, UpdateEditorContext context)

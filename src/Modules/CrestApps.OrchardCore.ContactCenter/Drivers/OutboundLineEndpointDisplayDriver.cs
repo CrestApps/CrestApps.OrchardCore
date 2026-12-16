@@ -38,7 +38,7 @@ public sealed class OutboundLineEndpointDisplayDriver : DisplayDriver<Omnichanne
         return Initialize<OutboundLineEndpointViewModel>("OutboundLineEndpoint_Edit", model =>
         {
             model.UserIds = [.. ChannelEndpointOutboundLineResolver.GetUserIds(endpoint)];
-        }).Location(l => l.Zone("Content", "2").Card(S["Voice Calls"], "2"));
+        }).Location(l => l.Zone("Content", "2").Card(S["Voice calls"], "2"));
     }
 
     /// <inheritdoc/>

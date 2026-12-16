@@ -49,7 +49,7 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
             model.IndexName = settings.IndexName;
             model.MaxResults = settings.MaxResults;
             model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
-        }).Location(l => l.Zone("Content", "5").Card(S["Algolia Index"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(S["Algolia index"], "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)
@@ -67,7 +67,7 @@ internal sealed class AlgoliaDocumentationToolInstanceDisplayDriver : DisplayDri
 
         if (string.IsNullOrWhiteSpace(model.ApplicationId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApplicationId), S["The application id is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApplicationId), S["The application ID is required."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.ApiKey) && string.IsNullOrEmpty(existing.ApiKey))

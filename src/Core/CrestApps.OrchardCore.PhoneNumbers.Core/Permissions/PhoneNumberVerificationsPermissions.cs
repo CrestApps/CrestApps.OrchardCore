@@ -27,5 +27,5 @@ public static class PhoneNumberVerificationsPermissions
     /// </summary>
     public static readonly Permission RunPhoneNumberVerificationsReport = new(
         "RunPhoneNumberVerificationsReport",
-        LocalizationSource.Create("Run 'Phone Number Verifications' Report", typeof(PhoneNumberVerificationsPermissions)));
+        LocalizationSource.Create("Run 'Phone number verifications' report", typeof(PhoneNumberVerificationsPermissions)));
 }

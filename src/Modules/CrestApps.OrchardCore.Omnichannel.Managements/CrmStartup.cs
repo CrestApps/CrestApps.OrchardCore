@@ -134,7 +134,7 @@ public sealed class CrmStartup : StartupBase
         {
             options.AddActionType(OmnichannelConstants.ActionTypes.ConvertLead, entry =>
             {
-                entry.DisplayName = S["Convert Lead"];
+                entry.DisplayName = S["Convert lead"];
                 entry.Description = S["Converts the activity's lead into a contact, and optionally an account and an opportunity. The actions after it work on the contact."];
             });
         });

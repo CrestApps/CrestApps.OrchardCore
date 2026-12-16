@@ -223,7 +223,7 @@ internal sealed class StaffMemberDisplayDriver : DisplayDriver<StaffMember>
         if (showPlace)
         {
             results.Add(Initialize<StaffEditViewModel>("StaffMemberPlace_Edit", Populate)
-                .Location(l => l.Zone("Content", "3").Card(S["Place of Work"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(S["Place of work"], "30")));
         }
 
         if (capabilityOptions.Count == 0)

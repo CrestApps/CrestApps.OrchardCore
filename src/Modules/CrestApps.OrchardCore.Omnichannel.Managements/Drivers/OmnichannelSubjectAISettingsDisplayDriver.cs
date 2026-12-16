@@ -53,9 +53,9 @@ internal sealed class OmnichannelSubjectAISettingsDisplayDriver : ContentTypePar
         // when it does not apply.
         return Combine(
             Initialize<OmnichannelSubjectAISettingsViewModel>("OmnichannelSubjectAISettings_Edit", model => PopulateAsync(contentTypePartDefinition, model))
-                .Location(l => l.Zone("Content", "2").Card(S["AI Configuration"], "30")),
+                .Location(l => l.Zone("Content", "2").Card(S["AI configuration"], "30")),
             Initialize<OmnichannelSubjectAISettingsViewModel>("OmnichannelSubjectAIHandoff_Edit", model => PopulateAsync(contentTypePartDefinition, model))
-                .Location(l => l.Zone("Content", "3").Card(S["Live Agent Handoff"], "40")));
+                .Location(l => l.Zone("Content", "3").Card(S["Live agent handoff"], "40")));
     }
 
     private async ValueTask PopulateAsync(ContentTypePartDefinition contentTypePartDefinition, OmnichannelSubjectAISettingsViewModel model)

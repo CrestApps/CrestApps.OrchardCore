@@ -93,7 +93,7 @@ internal sealed class AppointmentTypeFieldsDisplayDriver : DisplayDriver<Appoint
             Initialize<AppointmentTypeViewModel>("AppointmentTypeWho_Edit", populate)
                 .Location(l => l.Zone("Content", "1").Card(S["Who"], "30")),
             Initialize<AppointmentTypeViewModel>("AppointmentTypeRules_Edit", populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Booking Rules"], "40")));
+                .Location(l => l.Zone("Content", "1").Card(S["Booking rules"], "40")));
     }
 
     private string Key(string name)

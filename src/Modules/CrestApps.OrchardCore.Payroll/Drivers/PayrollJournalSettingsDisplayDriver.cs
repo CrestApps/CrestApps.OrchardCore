@@ -38,11 +38,11 @@ internal sealed class PayrollJournalSettingsDisplayDriver : SiteDisplayDriver<Pa
     public override IDisplayResult Edit(ISite site, PayrollJournalSettings settings, BuildEditorContext context)
         => Combine(
             Initialize<PayrollJournalSettingsViewModel>("PayrollJournalSettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Journal Accounts"], "40"))
+                .Location(l => l.Zone("Content", "5").Card(S["Journal accounts"], "40"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<PayrollJournalSettingsViewModel>("PayrollJournalMappings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Pay Code and Tax Accounts"], "50"))
+                .Location(l => l.Zone("Content", "5").Card(S["Pay code and tax accounts"], "50"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
                 .OnGroup(SettingsGroupId));
 

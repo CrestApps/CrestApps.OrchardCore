@@ -36,9 +36,9 @@ internal sealed class WebsiteSearchToolInstanceDisplayDriver : DisplayDriver<AIT
 
         return Combine(
             Initialize<WebsiteSearchToolInstanceViewModel>("WebsiteSearchToolInstance_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Search Endpoint"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(S["Search endpoint"], "20")),
             Initialize<WebsiteSearchToolInstanceViewModel>("WebsiteSearchToolInstanceMapping_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Response Mapping"], "30")));
+                .Location(l => l.Zone("Content", "5").Card(S["Response mapping"], "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)

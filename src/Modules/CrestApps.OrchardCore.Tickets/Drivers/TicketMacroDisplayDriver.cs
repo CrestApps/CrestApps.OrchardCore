@@ -39,7 +39,7 @@ internal sealed class TicketMacroDisplayDriver : DisplayDriver<MessageTemplate>
             model.TeamId = MessagingTicketReplyTemplateSource.Read(template, TicketReplyTemplate.PropertyKeys.TeamId);
             model.Statuses = [.. (await _statuses.GetAllAsync()).OrderBy(status => status.Order).Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == model.StatusId))];
             model.Priorities = [.. (await _priorities.GetAllAsync()).OrderByDescending(priority => priority.Rank).Select(priority => new SelectListItem(priority.Name, priority.ItemId, priority.ItemId == model.PriorityId))];
-        }).Location(l => l.Zone("Content", "5").Card(S["On a Ticket, Also"], "50"));
+        }).Location(l => l.Zone("Content", "5").Card(S["On a ticket, also"], "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(MessageTemplate template, UpdateEditorContext context)
     {

@@ -66,7 +66,7 @@ internal sealed class PayProfileEmployerDisplayDriver : DisplayDriver<EmployeePa
             model.EmployerId = chosen;
             model.Employers = [.. employers.Select(employer => new SelectListItem(employer.Name, employer.ItemId, employer.ItemId == chosen))];
             model.Hint = S["The legal entity that employs and pays the person. A person has one pay profile with each employer."];
-        }).Location(l => l.Zone("Content", "0").Card(S["Pay Profile"], "10"));
+        }).Location(l => l.Zone("Content", "0").Card(S["Pay profile"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(EmployeePayProfile profile, UpdateEditorContext context)

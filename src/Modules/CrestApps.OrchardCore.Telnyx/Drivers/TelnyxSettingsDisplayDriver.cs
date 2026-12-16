@@ -78,7 +78,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
             BuildCard("TelnyxSettingsProvider_Edit", settings, S["Provider"], "10"),
             BuildCard("TelnyxSettingsWebhook_Edit", settings, S["Webhook"], "20"),
             BuildCard("TelnyxSettingsCalls_Edit", settings, S["Calls"], "30"),
-            BuildCard("TelnyxSettingsNoiseSuppression_Edit", settings, S["Noise Suppression"], "40"),
+            BuildCard("TelnyxSettingsNoiseSuppression_Edit", settings, S["Noise suppression"], "40"),
             BuildCard("TelnyxSettingsBrowserWebRtc_Edit", settings, S["Browser WebRTC"], "50"),
             BuildCard("TelnyxSettingsAdvanced_Edit", settings, S["Advanced"], "60"));
     }
@@ -251,7 +251,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
         // the webhook public key is pasted after connecting, so neither blocks the initial save.
         if (string.IsNullOrEmpty(settings.ApiKey))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Enter the Telnyx API key, then save and click Connect Telnyx."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["Enter the Telnyx API key, then save and click 'Connect Telnyx'."]);
         }
     }
 

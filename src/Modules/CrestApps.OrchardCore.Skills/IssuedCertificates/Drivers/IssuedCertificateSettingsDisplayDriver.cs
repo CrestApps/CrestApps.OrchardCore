@@ -44,7 +44,7 @@ internal sealed class IssuedCertificateSettingsDisplayDriver : DisplayDriver<Cer
             model.TemplateOptions = templates
                 .Select(index => new SelectListItem(index.DisplayText, index.ContentItemId, index.ContentItemId == certification.CertificateTemplateId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "5").Card(S["Issued Certificates"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(S["Issued certificates"], "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Certification certification, UpdateEditorContext context)

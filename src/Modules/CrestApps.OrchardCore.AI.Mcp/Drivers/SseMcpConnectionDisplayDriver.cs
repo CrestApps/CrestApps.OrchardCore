@@ -66,7 +66,7 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
         }
         else if (!Uri.TryCreate(model.Endpoint, UriKind.Absolute, out endpoint))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["Invalid Endpoint value."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["Invalid endpoint value."]);
         }
 
         var metadata = connection.GetOrCreate<SseMcpConnectionMetadata>();

@@ -29,7 +29,7 @@
             <label asp-for="Level" class="ocat-label">@T["Level"]</label>
             <div class="ocat-end">
                 <input asp-for="Level" class="form-control" maxlength="64" />
-                <span class="hint">@T["For example Beginner, Intermediate or Advanced."]</span>
+                <span class="hint">@T["For example beginner, intermediate or advanced."]</span>
             </div>
         </div>
         <div class="ocat-wrapper" asp-validation-class-for="EstimatedMinutes">
@@ -89,7 +89,7 @@
                 {
                     <span class="hint">@T["Only a course manager or an instructor of the published course can change how learners enroll, the key and the staff."]</span>
                 }
-                <span class="hint">@T["People with the Manage enrollments permission can always enroll a learner."]</span>
+                <span class="hint">@T["People with the 'Manage enrollments' permission can always enroll a learner."]</span>
             </div>
         </div>
         <div class="ocat-wrapper" asp-validation-class-for="NewEnrollmentKey">
@@ -209,7 +209,7 @@
         <template data-grade-category-template>
             <partial name="GradeCategoryRow" model="@(new GradeCategoryRowModel { Prefix = categoriesPrefix, Index = "0", Category = new GradeCategoryRowViewModel { Weight = 1, DropLowest = 0 } })" />
         </template>
-        <button type="button" class="btn btn-sm btn-outline-secondary" data-grade-category-add><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>@T["Add a Category"]</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-grade-category-add><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>@T["Add a category"]</button>
     </div>
 </div>
 

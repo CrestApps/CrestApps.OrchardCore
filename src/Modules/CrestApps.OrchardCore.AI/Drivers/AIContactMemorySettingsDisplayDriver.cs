@@ -48,7 +48,7 @@ public sealed class AIContactMemorySettingsDisplayDriver : SiteDisplayDriver<AIC
         {
             model.Instructions = settings.Instructions;
             model.DefaultInstructions = AIContactMemoryService.SystemPrompt;
-        }).Location(l => l.Zone("Content", "8").Card(S["Contact Memory"], "8"))
+        }).Location(l => l.Zone("Content", "8").Card(S["Contact memory"], "8"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

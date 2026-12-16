@@ -10,7 +10,7 @@ Some web browsers come with an AI assistant, and some people add one as a browse
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Artificial Intelligence**, **Availability** and **Exposed Tools** cards; **Artificial Intelligence** → **Profiles**, **Capabilities** tab, **WebMCP** card |
+| **Menu** | **Settings** → **Artificial Intelligence**, **Availability** and **Exposed tools** cards; **Artificial Intelligence** → **Profiles**, **Capabilities** tab, **WebMCP** card |
 | **Permission** | Use WebMCP tools in the browser; Manage the WebMCP settings (to change the settings); Access any AI tool, or Access AI tool - *tool name*, for each tool |
 | **Feature** | WebMCP (the site's chat can use page tools when AI Chat is also on) |
 
@@ -26,17 +26,17 @@ WebMCP is new, and only some browsers have it built in. The site adds it to the 
 
 ## Choose what browser assistants can use
 
-This part of the video turns on WebMCP and goes through the **Availability** card and the **Exposed Tools** card.
+This part of the video turns on WebMCP and goes through the **Availability** card and the **Exposed tools** card.
 
 <YouTube video="ai-webmcp" title="Video of choosing what browser assistants can use: the Availability and Exposed Tools cards" start={86} end={145} />
 
-1. Open **Settings** → **Artificial Intelligence** and find the **Availability** and **Exposed Tools** cards.
+1. Open **Settings** → **Artificial intelligence** and find the **Availability** and **Exposed tools** cards.
 2. In the **Availability** card, choose where tools are offered:
    - **Offer tools on admin pages** is on at first.
    - **Offer tools on front-end pages** is off at first. Turn it on to offer tools on the site's public pages too.
    - **Offer storefront tools to visitors** is off at first. See [Let shoppers' assistants use your store](#let-shoppers-assistants-use-your-store).
 3. Leave **Add page tools** on to also offer the page tools described below, or turn it off.
-4. In the **Exposed Tools** card, pick the tools. Tick the tools and tool instances an assistant may use, or turn on **Expose all tools** to offer every one of them; the tool lists are hidden while it is on. At first, none is offered.
+4. In the **Exposed tools** card, pick the tools. Tick the tools and tool instances an assistant may use, or turn on **Expose all tools** to offer every one of them; the tool lists are hidden while it is on. At first, none is offered.
 5. Click **Save**.
 
 | Field | What it does |
@@ -59,12 +59,12 @@ This part of the video offers the storefront tools and turns on Rate Limits.
 Most shoppers aren't signed in. With **Offer storefront tools to visitors**, a shopper's browser assistant can search your products, read a product, add items to the shopper's own cart, read that cart, and start a checkout. It never pays: the shopper pays in your checkout.
 
 1. On the **Availability** card, tick **Offer storefront tools to visitors**.
-2. On the **Exposed Tools** card, tick the tools to offer, such as **Search store products** and **Add to store cart**. The store tools are listed under **Commerce** once the **Orchard Core AI Agent**, **Product Feeds**, **Product Listing** and **Agentic Commerce** features are on.
+2. On the **Exposed tools** card, tick the tools to offer, such as **Search store products** and **Add to store cart**. The store tools are listed under **Commerce** once the **Orchard Core AI Agent**, **Product Feeds**, **Product Listing** and **Agentic Commerce** features are on.
 3. Click **Save**.
 
 Visitors only get the ticked tools that are safe for anyone. Every other tool stays for signed-in people with the permission. Visitors don't get the page tools, and admin pages never offer storefront tools.
 
-Ask your administrator to turn on the **Rate Limits** feature, so no visitor can call the tools too often.
+Ask your administrator to turn on the **Rate limits** feature, so no visitor can call the tools too often.
 
 ## Offer tools on one content item's page
 
@@ -103,9 +103,9 @@ This part of the video lets a profile's chat use the page tools, and asks the ad
 
 <YouTube video="ai-webmcp" title="Video of letting the site's chat use the page you have open" start={285} end={340} />
 
-When **AI Chat** is on, you can let an AI profile's chat use the tools of the page you have open, for example to ask the admin chat widget to fill in the form you are editing. The chat sees every tool the page offers: the page tools above, a content item's own tools, and tools other scripts on the page add.
+When **AI chat** is on, you can let an AI profile's chat use the tools of the page you have open, for example to ask the admin chat widget to fill in the form you are editing. The chat sees every tool the page offers: the page tools above, a content item's own tools, and tools other scripts on the page add.
 
-1. Open **Artificial Intelligence** → **Profiles** and edit a chat profile.
+1. Open **Artificial intelligence** → **Profiles** and edit a chat profile.
 2. On the **Capabilities** tab, in the **WebMCP** card, tick **Allow page tools**.
 3. Tools the page marks as having consequences, such as placing an order, ask you to allow or deny each call before they run. To let the chat run them without asking, tick **Allow consequential page tools**.
 4. Click **Save**.
@@ -123,7 +123,7 @@ This part of the video shows the two WebMCP permissions on a role, and the permi
 
 <YouTube video="ai-webmcp" title="Video of who can use WebMCP: the two WebMCP permissions and each tool's own permission" start={340} end={376} />
 
-Open **Access Control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. Search for `AI tool` to find **Access any AI tool** and one **Access AI tool -** *tool name* permission for each tool.
+Open **Access control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. Search for `AI tool` to find **Access any AI tool** and one **Access AI tool -** *tool name* permission for each tool.
 
 ## Tips
 
@@ -132,6 +132,6 @@ This part of the video gives the tips below.
 <YouTube video="ai-webmcp" title="Video of tips for offering WebMCP tools safely" start={376} end={405} />
 
 - Offer only the tools you would let the person run themselves, and prefer tools that only read.
-- If an assistant says a tool is not available, check that the tool is ticked under **Exposed Tools** and that the person's role allows that tool.
+- If an assistant says a tool is not available, check that the tool is ticked under **Exposed tools** and that the person's role allows that tool.
 - Only allow page tools on profiles used on pages whose scripts you trust: the chat can use any tool the page offers.
 - If the chat cannot reach the page, keep the page open until the answer arrives. A page tool that does not answer within a minute fails.

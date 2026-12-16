@@ -111,7 +111,7 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
 
         return Combine(
             Initialize<BankAccountViewModel>("BankAccountFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["The Account"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["The account"], "10"))
                 .OnGroup(group),
             Initialize<BankAccountViewModel>("BankAccountBank_Edit", Populate)
                 .Location(l => l.Zone("Content", "2").Card(S["Bank"], "20"))

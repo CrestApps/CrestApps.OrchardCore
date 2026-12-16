@@ -108,7 +108,7 @@ internal sealed class AIPersonaDisplayDriver : DisplayDriver<AIPersona>
                 model.RealtimeDeploymentNames = realtimeDeployments
                     .Select(deployment => deployment.Name)
                     .ToArray();
-            }).Location(l => l.Zone("Content", "1").Card(S["Voice & Language"], "30")));
+            }).Location(l => l.Zone("Content", "1").Card(S["Voice and language"], "30")));
     }
 
     /// <inheritdoc />

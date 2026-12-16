@@ -146,7 +146,7 @@ internal sealed class AssetsDeploymentStepDisplayDriver : DisplayDriver<Deployme
         => Initialize<AssetsDeploymentStepViewModel>("AssetsDeploymentStep_Fields_Edit", model =>
         {
             model.IncludeAssets = step.IncludeAssets;
-        }).Location(l => l.Zone("Content", "1").Card(S["Asset Types and Assets"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Asset types and assets"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(AssetsDeploymentStep step, UpdateEditorContext context)
     {

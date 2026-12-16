@@ -23,5 +23,5 @@ internal sealed class ServiceLevelPoliciesDeploymentStepDisplayDriver : DisplayD
 
     public override IDisplayResult Edit(ServiceLevelPoliciesDeploymentStep step, BuildEditorContext context)
         => View("ServiceLevelPoliciesDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Service Level Policies"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Service level policies"], "10"));
 }

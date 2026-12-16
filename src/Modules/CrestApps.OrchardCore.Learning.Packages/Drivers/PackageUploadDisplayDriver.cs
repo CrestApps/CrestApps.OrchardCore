@@ -21,7 +21,7 @@ internal sealed class PackageUploadDisplayDriver : DisplayDriver<PackageUploadVi
     /// <inheritdoc />
     public override IDisplayResult Edit(PackageUploadViewModel model, BuildEditorContext context)
     {
-        var title = model.AcceptCmi5 ? S["SCORM or cmi5 Package"] : S["SCORM Package"];
+        var title = model.AcceptCmi5 ? S["SCORM or cmi5 package"] : S["SCORM package"];
 
         return Initialize<PackageUploadViewModel>("PackageUpload_Edit", m => Populate(model, m))
             .Location(l => l.Zone("Content", "1").Card(title, "10"));

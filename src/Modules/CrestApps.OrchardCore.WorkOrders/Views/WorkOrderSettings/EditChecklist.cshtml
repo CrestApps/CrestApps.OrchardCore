@@ -1,6 +1,6 @@
 @model ChecklistTemplateEditViewModel
 
-<zone Name="Title"><breadcrumb name="WorkOrderChecklistsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add a Checklist"] : T["Edit {0}", Model.Name])" /></zone>
+<zone Name="Title"><breadcrumb name="WorkOrderChecklistsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add a checklist"] : T["Edit {0}", Model.Name])" /></zone>
 
 <form asp-action="EditChecklist" asp-route-id="@Model.Id" method="post" class="no-multisubmit">
     <div asp-validation-summary="All" class="text-danger"></div>

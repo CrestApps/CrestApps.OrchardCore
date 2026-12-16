@@ -29,14 +29,14 @@ internal sealed class ActivityCodeEditDisplayDriver : DisplayDriver<ActivityCode
             Initialize<ActivityCodeEditViewModel>("ActivityCodeDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
             Initialize<ActivityCodeEditViewModel>("ActivityCodeCounting_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["How It Counts"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["How it counts"], "20")),
         };
 
         // The stages are offered only when the time clock keeps time in Time Tracker.
         if (model.StageOptions is not null)
         {
             results.Add(Initialize<ActivityCodeEditViewModel>("ActivityCodeTimeTracker_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Time Tracker"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(S["Time tracker"], "30")));
         }
 
         return Combine([.. results]);

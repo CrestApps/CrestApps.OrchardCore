@@ -54,8 +54,8 @@ public sealed class InvoicingSettingsDisplayDriver : SiteDisplayDriver<Invoicing
         return Combine(
             CardShape("InvoicingSettingsGeneral_Edit", settings, "1", S["General"], "10"),
             CardShape("InvoicingSettingsBehavior_Edit", settings, "2", S["Behavior"], "15"),
-            CardShape("InvoicingSettingsLinks_Edit", settings, "3", S["Links and Validity"], "20"),
-            CardShape("InvoicingSettingsText_Edit", settings, "4", S["Printed Text"], "30"));
+            CardShape("InvoicingSettingsLinks_Edit", settings, "3", S["Links and validity"], "20"),
+            CardShape("InvoicingSettingsText_Edit", settings, "4", S["Printed text"], "30"));
     }
 
     private ShapeResult CardShape(string shapeType, InvoicingSettings settings, string position, LocalizedString card, string cardPosition)

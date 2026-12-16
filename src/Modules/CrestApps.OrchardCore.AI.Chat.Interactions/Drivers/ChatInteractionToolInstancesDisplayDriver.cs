@@ -34,6 +34,6 @@ internal sealed class ChatInteractionToolInstancesDisplayDriver : AIToolInstance
     protected override string EditorLocation => new PlacementLocationBuilder()
         .Zone("Parameters", "8")
         .Tab(S["Capabilities"], "3")
-        .Card(S["Agents & Tools"], "10")
+        .Card(S["Agents and tools"], "10")
         .ToString();
 }

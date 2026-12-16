@@ -1,6 +1,6 @@
 @model TimeStageEditViewModel
 
-<zone Name="Title"><breadcrumb name="TimeTrackerStagesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Stage"] : T["Edit {0}", Model.Name])" /></zone>
+<zone Name="Title"><breadcrumb name="TimeTrackerStagesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New stage"] : T["Edit {0}", Model.Name])" /></zone>
 
 <form asp-action="EditStage" asp-route-id="@Model.Id" method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>

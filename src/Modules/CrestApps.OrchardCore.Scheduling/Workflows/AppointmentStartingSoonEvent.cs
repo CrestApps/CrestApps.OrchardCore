@@ -22,7 +22,7 @@ public sealed class AppointmentStartingSoonEvent : AppointmentEventActivity
     public override string Name => nameof(AppointmentStartingSoonEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Appointment Starting Soon"];
+    public override LocalizedString DisplayText => S["Appointment starting soon"];
 
     /// <inheritdoc />
     public override bool CanExecute(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

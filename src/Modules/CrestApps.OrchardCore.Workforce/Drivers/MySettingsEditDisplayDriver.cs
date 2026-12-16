@@ -33,7 +33,7 @@ internal sealed class MySettingsEditDisplayDriver : DisplayDriver<MySettingsView
             Initialize<MySettingsViewModel>("MySettingsReminders_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Reminders"], "30")),
             Initialize<MySettingsViewModel>("MySettingsQuietHours_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Quiet Hours"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Quiet hours"], "40")));
     }
 
     // The fields keep the names the page posts, which the controller reads as its own parameters.

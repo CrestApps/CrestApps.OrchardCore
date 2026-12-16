@@ -26,7 +26,7 @@ public sealed class MatrixDropdownSettingsDisplayDriver : SurveyControlSettingsD
     protected override string ControlType => SurveyControlNames.MatrixDropdown;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Drop-Down Matrix Settings"];
+    protected override LocalizedString CardName => S["Drop-down matrix settings"];
 
     /// <inheritdoc />
     protected override Task UpdateSettingsAsync(SurveyQuestion question, MatrixDropdownSettings settings, UpdateEditorContext context)

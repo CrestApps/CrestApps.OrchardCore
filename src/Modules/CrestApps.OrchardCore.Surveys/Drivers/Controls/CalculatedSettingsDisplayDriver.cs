@@ -22,5 +22,5 @@ public sealed class CalculatedSettingsDisplayDriver : SurveyControlSettingsDispl
     protected override string ControlType => SurveyControlNames.Calculated;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Calculated Value Settings"];
+    protected override LocalizedString CardName => S["Calculated value settings"];
 }

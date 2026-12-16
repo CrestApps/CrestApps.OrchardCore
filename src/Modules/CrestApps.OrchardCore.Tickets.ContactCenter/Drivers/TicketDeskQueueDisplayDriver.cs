@@ -36,7 +36,7 @@ internal sealed class TicketDeskQueueDisplayDriver : DisplayDriver<TicketDesk>
             model.Queues = [.. (await _queues.GetEnabledAsync())
                 .OrderBy(queue => queue.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(queue => new SelectListItem(queue.Name, queue.ItemId, queue.ItemId == current))];
-        }).Location(l => l.Zone("Content", "7").Card(S["Contact Center"], "90"));
+        }).Location(l => l.Zone("Content", "7").Card(S["Contact center"], "90"));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketDesk desk, UpdateEditorContext context)
     {

@@ -56,5 +56,5 @@ internal sealed class ShippingZonesDeploymentStepDisplayDriver : DisplayDriver<D
             View("ShippingZonesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(ShippingZonesDeploymentStep step, BuildEditorContext context)
-        => View("ShippingZonesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Shipping Zones"], "10"));
+        => View("ShippingZonesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Shipping zones"], "10"));
 }

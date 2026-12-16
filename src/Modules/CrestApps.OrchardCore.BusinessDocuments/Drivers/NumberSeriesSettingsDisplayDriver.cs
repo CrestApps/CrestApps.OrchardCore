@@ -71,7 +71,7 @@ public sealed class NumberSeriesSettingsDisplayDriver : SiteDisplayDriver<Number
         var results = new List<IDisplayResult>
         {
             Initialize<NumberSeriesSettingsViewModel>("NumberSeriesSettingsHelp_Edit", model => PopulateAsync(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["How Numbers Are Written"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["How numbers are written"], "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, BusinessDocumentsPermissions.ManageNumberSeries))
                 .OnGroup(SettingsGroupId),
         };

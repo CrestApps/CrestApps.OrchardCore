@@ -46,7 +46,7 @@ public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTr
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
             model.NetTermDays = settings.NetTermDays;
-        }).Location(l => l.Zone("Content", "5").Card(S["Bank Transfer"], "20"))
+        }).Location(l => l.Zone("Content", "5").Card(S["Bank transfer"], "20"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
 
@@ -110,7 +110,7 @@ public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<Cash
         {
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
-        }).Location(l => l.Zone("Content", "10").Card(S["Cash on Delivery"], "30"))
+        }).Location(l => l.Zone("Content", "10").Card(S["Cash on delivery"], "30"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
 

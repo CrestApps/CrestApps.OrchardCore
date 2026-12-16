@@ -44,7 +44,7 @@ public sealed class DefaultOrchestratorSettingsDisplayDriver : SiteDisplayDriver
         return Initialize<DefaultOrchestratorSettingsViewModel>("DefaultOrchestratorSettings_Edit", model =>
         {
             model.EnablePreemptiveRag = settings.EnablePreemptiveRag;
-        }).Location(l => l.Zone("Content", "3").Card(S["Default Orchestrator"], "1"))
+        }).Location(l => l.Zone("Content", "3").Card(S["Default orchestrator"], "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

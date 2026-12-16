@@ -146,7 +146,7 @@ internal sealed class VoiceMediaItemDisplayDriver : DisplayDriver<VoiceMediaItem
 
         if (result.Store.ProviderUploadFailed)
         {
-            await _notifier.WarningAsync(H["The audio was stored, but {0} did not accept a copy. The provider is given one when the clip is next played, or use Re-sync media.", result.Store.ProviderName]);
+            await _notifier.WarningAsync(H["The audio was stored, but {0} did not accept a copy. The provider is given one when the clip is next played, or use 'Re-sync media'.", result.Store.ProviderName]);
         }
         else if (!result.Store.MasterStored)
         {

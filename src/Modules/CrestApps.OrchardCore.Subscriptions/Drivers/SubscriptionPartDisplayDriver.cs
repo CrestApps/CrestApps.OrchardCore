@@ -149,32 +149,32 @@ public sealed class SubscriptionPartDisplayDriver : ContentPartDisplayDriver<Sub
 
         if (model.InitialAmount.HasValue && model.InitialAmount.Value < 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialAmount), S["Initial Amount cannot be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialAmount), S["Initial amount cannot be negative."]);
         }
 
         if (model.InitialAmount > 0 && string.IsNullOrWhiteSpace(model.InitialAmountDescription))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialAmount), S["Initial Amount Description is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialAmount), S["Initial amount description is required."]);
         }
 
         if (model.BillingDuration < 1)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillingDuration), S["Billing Duration cannot be less than one."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillingDuration), S["Billing duration cannot be less than one."]);
         }
 
         if (model.BillingCycleLimit.HasValue && model.BillingCycleLimit.Value < 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillingCycleLimit), S["Billing Cycle Limit cannot be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillingCycleLimit), S["Billing cycle limit cannot be negative."]);
         }
 
         if (model.SubscriptionDayDelay.HasValue && model.SubscriptionDayDelay.Value < 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubscriptionDayDelay), S["Subscription Day Delay cannot be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubscriptionDayDelay), S["Subscription day delay cannot be negative."]);
         }
 
         if (model.TrialDays.HasValue && model.TrialDays.Value < 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.TrialDays), S["Trial Days cannot be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.TrialDays), S["Trial days cannot be negative."]);
         }
 
         part.InitialAmountDescription = model.InitialAmountDescription;

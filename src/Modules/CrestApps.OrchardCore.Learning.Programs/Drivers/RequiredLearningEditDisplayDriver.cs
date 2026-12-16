@@ -24,9 +24,9 @@ internal sealed class RequiredLearningEditDisplayDriver : DisplayDriver<Required
             Initialize<RequiredLearningEditViewModel>("RequiredLearningRequirement_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Requirement"], "10")),
             Initialize<RequiredLearningEditViewModel>("RequiredLearningAudience_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Who Is Required"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Who is required"], "20")),
             Initialize<RequiredLearningEditViewModel>("RequiredLearningDue_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Due Date and Reminders"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Due date and reminders"], "30")),
             Initialize<RequiredLearningEditViewModel>("RequiredLearningStatus_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "4").Card(S["Status"], "40")));
     }

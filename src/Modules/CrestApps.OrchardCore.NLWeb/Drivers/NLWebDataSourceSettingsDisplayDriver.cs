@@ -65,7 +65,7 @@ internal sealed class NLWebDataSourceSettingsDisplayDriver : SiteDisplayDriver<N
                 .OrderBy(dataSource => dataSource.DisplayText, StringComparer.CurrentCultureIgnoreCase)
                 .Select(dataSource => new SelectListItem(dataSource.DisplayText, dataSource.ItemId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "3").Card(S["Data Source"], "20"))
+        }).Location(l => l.Zone("Content", "3").Card(S["Data source"], "20"))
         .OnGroup(SettingsGroupId);
     }
 

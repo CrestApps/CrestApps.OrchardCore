@@ -78,17 +78,17 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
 
         if (string.IsNullOrWhiteSpace(model.DisplayText))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The Title is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The title is required."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.Endpoint))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The Endpoint is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint is required."]);
         }
         else if (!Uri.TryCreate(model.Endpoint, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The Endpoint must be a valid HTTP or HTTPS URL."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint must be a valid HTTP or HTTPS URL."]);
         }
 
         connection.DisplayText = model.DisplayText;

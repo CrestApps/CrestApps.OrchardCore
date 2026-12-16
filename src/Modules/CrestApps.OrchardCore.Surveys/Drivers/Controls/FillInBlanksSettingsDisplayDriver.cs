@@ -22,5 +22,5 @@ public sealed class FillInBlanksSettingsDisplayDriver : SurveyControlSettingsDis
     protected override string ControlType => SurveyControlNames.FillInBlanks;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Fill in the Blanks Settings"];
+    protected override LocalizedString CardName => S["Fill in the blanks settings"];
 }

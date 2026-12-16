@@ -72,7 +72,7 @@ internal sealed class WorkOrderAgreementTermsDisplayDriver : DisplayDriver<Agree
             Initialize<WorkOrderAgreementTermsViewModel>("WorkOrderAgreementPricing_Edit", CopyAsync)
                 .Location(l => l.Zone("Content", "6").Card(S["Pricing"], "60")),
             Initialize<WorkOrderAgreementTermsViewModel>("WorkOrderAgreementWho_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "7").Card(S["Who and Where"], "70")));
+                .Location(l => l.Zone("Content", "7").Card(S["Who and where"], "70")));
     }
 
     private async Task<WorkOrderAgreementTermsViewModel> PopulateAsync(Agreement agreement, BuildEditorContext context)

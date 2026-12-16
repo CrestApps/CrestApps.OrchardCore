@@ -145,7 +145,7 @@ internal sealed class FileSourceDisplayDriver : DisplayDriver<FileSource>
 
         if (string.IsNullOrWhiteSpace(model.AIDataSourceId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target File data source is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target file data source is required."]);
         }
 
         if (model.ReindexIntervalMinutes is < 1)

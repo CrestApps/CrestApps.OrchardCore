@@ -31,6 +31,6 @@ internal sealed class WorkforceSettingsDeploymentStepDisplayDriver : DisplayDriv
     public override IDisplayResult Edit(WorkforceSettingsDeploymentStep step, BuildEditorContext context)
     {
         return View("WorkforceSettingsDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content").Card(S["Workforce Settings"], "10"));
+            .Location(l => l.Zone("Content").Card(S["Workforce settings"], "10"));
     }
 }

@@ -20,7 +20,7 @@ internal sealed class TaxReturnMarkFiledDisplayDriver : DisplayDriver<TaxReturnM
 
     public override IDisplayResult Edit(TaxReturnMarkFiledViewModel source, BuildEditorContext context)
         => Initialize<TaxReturnMarkFiledViewModel>("TaxReturnMarkFiled_Edit", model => model.Today = source.Today)
-            .Location(l => l.Zone("Content", "1").Card(S["Mark as Filed"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Mark as filed"], "10"));
 
     protected override void BuildPrefix(TaxReturnMarkFiledViewModel model, string htmlFieldPrefix)
     {

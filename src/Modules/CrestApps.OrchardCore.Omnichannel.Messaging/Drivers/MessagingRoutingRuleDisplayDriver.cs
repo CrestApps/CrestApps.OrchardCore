@@ -94,11 +94,11 @@ internal sealed class MessagingRoutingRuleDisplayDriver : DisplayDriver<Messagin
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleGeneral_Edit", model => PopulateAsync(model, rule, context.IsNew))
                 .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleTriggers_Edit", model => PopulateAsync(model, rule, context.IsNew))
-                .Location(l => l.Zone("Content", "2").Card(S["When the Rule Applies"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["When the rule applies"], "20")),
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleScope_Edit", model => PopulateScopeAsync(model, rule, context.IsNew))
-                .Location(l => l.Zone("Content", "3").Card(S["Conversations the Rule Takes"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Conversations the rule takes"], "30")),
             Initialize<MessagingRoutingRuleViewModel>("MessagingRoutingRuleCandidates_Edit", model => PopulateCandidatesAsync(model, rule, context.IsNew))
-                .Location(l => l.Zone("Content", "4").Card(S["Who Gets the Conversation"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Who gets the conversation"], "40")));
     }
 
     /// <inheritdoc/>

@@ -28,7 +28,7 @@ internal sealed class CoverageEditDisplayDriver : DisplayDriver<CoverageEditView
             Initialize<CoverageEditViewModel>("CoverageDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
             Initialize<CoverageEditViewModel>("CoverageNeeds_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Staffing Needs"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Staffing needs"], "20")),
             Initialize<CoverageEditViewModel>("CoverageDates_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Dates"], "30")));
     }

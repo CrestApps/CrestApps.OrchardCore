@@ -24,11 +24,11 @@ internal sealed class ParentPolicyEditDisplayDriver : DisplayDriver<ParentPolicy
             Initialize<ParentPolicyEditViewModel>("ParentPolicyParent_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Parent"], "10")),
             Initialize<ParentPolicyEditViewModel>("ParentPolicyChildren_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Child Tenants"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Child tenants"], "20")),
             Initialize<ParentPolicyEditViewModel>("ParentPolicyAccess_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Opening Child Tenants"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Opening child tenants"], "30")),
             Initialize<ParentPolicyEditViewModel>("ParentPolicyLabels_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Words on Screen"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Words on screen"], "40")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ParentPolicyEditViewModel model, UpdateEditorContext context)

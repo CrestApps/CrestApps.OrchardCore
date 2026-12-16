@@ -22,7 +22,7 @@ internal sealed class TimeEntryEditDisplayDriver : DisplayDriver<TimeEntryEditVi
         var results = new List<IDisplayResult>
         {
             Initialize<TimeEntryEditViewModel>("TimeEntryPerson_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Person And Stage"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Person and stage"], "10")),
             Initialize<TimeEntryEditViewModel>("TimeEntryWhen_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["When"], "20")),
         };

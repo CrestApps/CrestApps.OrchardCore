@@ -34,7 +34,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Bookings Agent"];
+            agent.DisplayText = S["Bookings agent"];
             agent.Description = S["Works with the store's bookings: finds and reads bookings with the balance still owed and the cancellation refund, marks them completed or no-show, cancels them with a refund, charges the balance still owed, and lists, adds and changes the dates and time slots of bookable products with their capacity, price and closed flag. Hand it any job about bookings, reservations, no-shows, booking balances, or the dates and capacity of a bookable product. Pass the booking or order number, the product, the dates, the amount and currency, and the reason the user gave."];
             agent.Instructions = """
                 You work with the store's bookings and the dates of bookable products.

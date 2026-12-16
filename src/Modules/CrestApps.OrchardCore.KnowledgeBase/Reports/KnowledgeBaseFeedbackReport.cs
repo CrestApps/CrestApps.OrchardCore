@@ -97,7 +97,7 @@ internal sealed class KnowledgeBaseFeedbackReport : IReport
                 new ReportMetric(S["Helpful"].Value, ReportFormat.Number(yes)),
                 new ReportMetric(S["Not helpful"].Value, ReportFormat.Number(answers.Count - yes)),
                 new ReportMetric(S["Helpful rate"].Value, Rate(yes, answers.Count)),
-                new ReportMetric(S["Comments"].Value, ReportFormat.Number(comments), S["What readers said was missing after answering No."].Value),
+                new ReportMetric(S["Comments"].Value, ReportFormat.Number(comments), S["What readers said was missing after answering 'No'."].Value),
             ]));
 
         if (answers.Count == 0)

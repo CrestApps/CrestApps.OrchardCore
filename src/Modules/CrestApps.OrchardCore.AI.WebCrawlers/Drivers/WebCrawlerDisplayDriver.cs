@@ -118,7 +118,7 @@ internal sealed class WebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
 
         if (string.IsNullOrWhiteSpace(model.AIDataSourceId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target Web data source is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIDataSourceId), S["A target web data source is required."]);
         }
 
         if (model.ReindexIntervalMinutes is < 1)

@@ -28,35 +28,35 @@ public sealed class UsersToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListUsersTool>(ListUsersTool.TheName)
-            .WithTitle(S["List Users"])
-            .WithDescription(S["Lists user accounts with optional filters (text in the user name, email, role, enabled or disabled), sorting and paging. Use it to find a user's id before any other user tool; it returns id, user name, email, roles and status only, never password or token data."])
-            .WithCategory(S["Users Management"])
+            .WithTitle(S["List users"])
+            .WithDescription(S["Lists user accounts with optional filters (text in the user name, email, role, enabled or disabled), sorting and paging. Use it to find a user's ID before any other user tool; it returns ID, user name, email, roles and status only, never password or token data."])
+            .WithCategory(S["Users management"])
             .Selectable();
 
         services.AddCoreAITool<GetUserTool>(GetUserTool.TheName)
-            .WithTitle(S["Get User"])
-            .WithDescription(S["Gets one user by id, user name or email: profile, roles, enabled, email confirmed, whether a password is set, locked out until, failed sign-in count, two-factor state, external login provider names, time zone, culture and custom user settings. Call it before changing a user."])
-            .WithCategory(S["Users Management"])
+            .WithTitle(S["Get user"])
+            .WithDescription(S["Gets one user by ID, user name or email: profile, roles, enabled, email confirmed, whether a password is set, locked out until, failed sign-in count, two-factor state, external login provider names, time zone, culture and custom user settings. Call it before changing a user."])
+            .WithCategory(S["Users management"])
             .Selectable();
 
         services.AddCoreAITool<SaveUserTool>(SaveUserTool.TheName)
-            .WithTitle(S["Save User"])
+            .WithTitle(S["Save user"])
             .WithDescription(S["Updates a user's user name, email and phone number. It cannot create a user and it cannot set a password; roles are changed with setUserRoles."])
-            .WithCategory(S["Users Management"])
+            .WithCategory(S["Users management"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<SetUserAccountStateTool>(SetUserAccountStateTool.TheName)
-            .WithTitle(S["Set User Account State"])
+            .WithTitle(S["Set user account state"])
             .WithDescription(S["Enables, disables or unlocks one or more user accounts, or marks their email as confirmed without sending an email. Disabling refuses the calling user's own account, the site super user and the only enabled administrator. Use enable to approve users waiting for moderation and unlock when getUser shows a lockout."])
-            .WithCategory(S["Users Management"])
+            .WithCategory(S["Users management"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DeleteUserTool>(DeleteUserTool.TheName)
-            .WithTitle(S["Delete User"])
+            .WithTitle(S["Delete user"])
             .WithDescription(S["Permanently deletes a user account; this cannot be undone. It refuses for the calling user's own account, the site super user and the only enabled administrator; suggest setUserAccountState with action disable when the admin only wants to block access."])
-            .WithCategory(S["Users Management"])
+            .WithCategory(S["Users management"])
             .AsDestructive()
             .Selectable();
     }

@@ -24,7 +24,7 @@ Watch the short video of saving views, then follow the steps below.
 
 <YouTube video="service-levels-on-tickets" title="Video of saving a view of tickets that are due soon" start={280} end={326} />
 
-Go to **Service Desk** → **Views** and select **Add Ticket View**, or a view to edit it.
+Go to **Service desk** → **Views** and select **Add ticket view**, or a view to edit it.
 
 | Field | What it does |
 | --- | --- |

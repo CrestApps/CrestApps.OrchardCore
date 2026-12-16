@@ -30,9 +30,9 @@ internal sealed class CouponEditDisplayDriver : DisplayDriver<CouponEditViewMode
             Initialize<CouponEditViewModel>("CouponAvailability_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "4").Card(S["Availability"], "40")),
             Initialize<CouponEditViewModel>("CouponCombinations_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Combines With"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(S["Combines with"], "50")),
             Initialize<CouponEditViewModel>("CouponAudience_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "6").Card(S["Who and What It Is For"], "60")));
+                .Location(l => l.Zone("Content", "6").Card(S["Who and what it is for"], "60")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CouponEditViewModel model, UpdateEditorContext context)

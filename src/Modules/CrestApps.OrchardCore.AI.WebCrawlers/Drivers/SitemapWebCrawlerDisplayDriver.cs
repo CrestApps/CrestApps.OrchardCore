@@ -39,7 +39,7 @@ internal sealed class SitemapWebCrawlerDisplayDriver : DisplayDriver<WebCrawler>
             Initialize<SitemapWebCrawlerViewModel>("SitemapWebCrawlerSource_Edit", model => Populate(crawler, model))
                 .Location(l => l.Zone("Content", "5").Card(S["Source"], "20")),
             Initialize<SitemapWebCrawlerViewModel>("SitemapWebCrawlerLimits_Edit", model => Populate(crawler, model))
-                .Location(l => l.Zone("Content", "5.1").Card(S["Crawl Limits"], "30")));
+                .Location(l => l.Zone("Content", "5.1").Card(S["Crawl limits"], "30")));
     }
 
     private static void Populate(WebCrawler crawler, SitemapWebCrawlerViewModel model)

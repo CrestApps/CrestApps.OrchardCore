@@ -44,7 +44,7 @@ public sealed class SurveySettingsDisplayDriver : SiteDisplayDriver<SurveySettin
     public override IDisplayResult Edit(ISite site, SurveySettings settings, BuildEditorContext context)
         => Combine(
             Initialize<SurveySettingsViewModel>("SurveySettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "1").Card(S["New Surveys"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["New surveys"], "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, SurveysPermissions.ManageSurveySettings))
                 .OnGroup(SettingsGroupId),
             Initialize<SurveySettingsViewModel>("SurveySettingsResponding_Edit", model => Populate(settings, model))

@@ -28,7 +28,7 @@ internal sealed class ShiftTemplateEditDisplayDriver : DisplayDriver<ShiftTempla
             Initialize<ShiftTemplateEditViewModel>("ShiftTemplateShift_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Shift"], "10")),
             Initialize<ShiftTemplateEditViewModel>("ShiftTemplateEligibility_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Who Can Work It"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Who can work it"], "20")));
     }
 
     /// <inheritdoc />

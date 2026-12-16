@@ -28,7 +28,7 @@ internal sealed class BlackoutPeriodEditDisplayDriver : DisplayDriver<BlackoutPe
             Initialize<BlackoutPeriodEditViewModel>("BlackoutPeriodDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
             Initialize<BlackoutPeriodEditViewModel>("BlackoutPeriodScope_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Applies To"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Applies to"], "20")));
     }
 
     /// <inheritdoc />

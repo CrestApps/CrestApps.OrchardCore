@@ -67,7 +67,7 @@ internal sealed class NLWebAISettingsDisplayDriver : SiteDisplayDriver<NLWebSett
             model.AllowGenerate = settings.AllowGenerate;
             model.DeploymentName = settings.DeploymentName;
             model.Deployments = deployments;
-        }).Location(l => l.Zone("Content", "5").Card(S["Artificial Intelligence"], "30"))
+        }).Location(l => l.Zone("Content", "5").Card(S["Artificial intelligence"], "30"))
         .OnGroup(SettingsGroupId);
     }
 

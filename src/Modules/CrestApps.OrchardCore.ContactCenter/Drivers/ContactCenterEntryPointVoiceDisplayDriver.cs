@@ -109,7 +109,7 @@ internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<
             Initialize<EntryPointViewModel>("ContactCenterEntryPointAgentRing_Edit", Populate).Location(l => l.Zone("Content", "2").Card(S["Routing"], "2")),
             Initialize<EntryPointViewModel>("ContactCenterEntryPointPriority_Edit", Populate).Location(l => l.Zone("Content", "3").Card(S["Routing"], "2")),
             Initialize<EntryPointViewModel>("ContactCenterEntryPointClosedCalls_Edit", Populate).Location(l => l.Zone("Content", "2").Card(S["Hours"], "3")),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointMenu_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Welcome and IVR Menu"], "4")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointMenu_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Welcome and IVR menu"], "4")),
             Initialize<EntryPointViewModel>("ContactCenterEntryPointVoicemail_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Voicemail"], "5")));
     }
 

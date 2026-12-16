@@ -112,7 +112,7 @@ internal sealed class MarketplaceSettingsDisplayDriver : SiteDisplayDriver<Marke
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MarketplacePermissions.ManageMarketplace))
                 .OnGroup(SettingsGroupId),
             Initialize<MarketplaceSettingsViewModel>("MarketplaceSettingsRelease_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Holding Sales"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["Holding sales"], "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MarketplacePermissions.ManageMarketplace))
                 .OnGroup(SettingsGroupId),
             Initialize<MarketplaceSettingsViewModel>("MarketplaceSettingsPayouts_Edit", model => Fill(model, settings))

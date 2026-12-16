@@ -38,9 +38,9 @@ A class is a lesson that learners attend, in a room or online. It has dated sess
 
 Save the class first, then select **Sessions** on its editor. The **Sessions** page lists each session with its dates, the places taken and how many people wait.
 
-1. Select **Add Session**. The editor is filled from the class's defaults.
+1. Select **Add session**. The editor is filled from the class's defaults.
 2. Give the session a **Name** if you like, such as the class name with its month. Leave it empty to use the class name.
-3. Under **Meetings**, enter the date, start and end of each meeting, in your time zone. **Add a Meeting** adds a row. A meeting that ends on a later day shows its **Ends on** date. One registration covers every meeting. Clear a meeting's date to remove it.
+3. Under **Meetings**, enter the date, start and end of each meeting, in your time zone. **Add a meeting** adds a row. A meeting that ends on a later day shows its **Ends on** date. One registration covers every meeting. Clear a meeting's date to remove it.
 4. Set the **Capacity**, the **Location** or the **Meeting link**. Only learners with a place see the link.
 5. Under **Registration**, set when it **Opens** and **Closes**. Empty opens it at once and closes it when the first meeting starts.
 6. Choose **When it is full** and, for offers, **Offer held for (hours)**.
@@ -48,7 +48,7 @@ Save the class first, then select **Sessions** on its editor. The **Sessions** p
 
 Learners with a place see each meeting on their own calendar. When you move a session to other times, they are told.
 
-To cancel a session, choose **Cancel the Session** in its actions, give the **Reason** and confirm. Every place is cancelled and the waitlist is emptied. Learners who had a place are told, with the reason.
+To cancel a session, choose **Cancel the session** in its actions, give the **Reason** and confirm. Every place is cancelled and the waitlist is emptied. Learners who had a place are told, with the reason.
 
 ## How learners register
 
@@ -57,8 +57,8 @@ To cancel a session, choose **Cancel the Session** in its actions, give the **Re
 A learner enrolled in the course opens the class in the course player. It lists the upcoming sessions with their dates, location, places left and when registration opens or closes.
 
 - **Register** takes a place. When the appointment type needs confirmation, the learner waits until someone confirms it.
-- When a session is full, **Join the Waitlist** puts the learner in line. When a place frees up, they are offered it, with a time to **Accept the Place** (or **Decline the Place**) before it passes to the next person, or told it is free, as the session says.
-- **Give Up My Place** and **Leave the Waitlist** do what they say. The place goes to the next person waiting.
+- When a session is full, **Join the waitlist** puts the learner in line. When a place frees up, they are offered it, with a time to **Accept the place** (or **Decline the place**) before it passes to the next person, or told it is free, as the session says.
+- **Give up my place** and **Leave the waitlist** do what they say. The place goes to the next person waiting.
 
 A learner is told when staff give them a place, when their session is moved, when a place on the waitlist is free and when their session is cancelled.
 
@@ -71,7 +71,7 @@ A learner holds one place per class. When their enrollment ends before they comp
 On the **Sessions** page, select **Roster** for a session. It lists the registered learners with their status, and the waitlist below with its state (**Waiting**, or **Told a place is free**).
 
 1. Mark each learner **Attended**, **Partly attended** with the minutes, **Absent** or **Not marked**.
-2. Select **Save Attendance**. A learner marked **Partly attended** needs the minutes attended; without them the row is not saved and the page says so.
+2. Select **Save attendance**. A learner marked **Partly attended** needs the minutes attended; without them the row is not saved and the page says so.
 
 A learner who attended, or attended part of a session for at least the class's minimum minutes, completes the class. A learner who did not attend enough can register for another session.
 

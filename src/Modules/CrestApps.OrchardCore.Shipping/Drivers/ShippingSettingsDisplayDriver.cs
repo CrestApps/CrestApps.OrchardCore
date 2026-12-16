@@ -47,11 +47,11 @@ public sealed class ShippingSettingsDisplayDriver : SiteDisplayDriver<ShippingSe
     // its cards. One model binds them all, so each shape is filled the same way.
     public override IDisplayResult Edit(ISite site, ShippingSettings settings, BuildEditorContext context)
         => Combine(
-            Section("ShippingSettings_Edit", "10", S["General"], "10", S["Units and Classes"], "10", settings),
+            Section("ShippingSettings_Edit", "10", S["General"], "10", S["Units and classes"], "10", settings),
             Section("ShippingSettingsTracking_Edit", "11", S["General"], "10", S["Tracking"], "20", settings),
-            Section("ShippingPickupSettings_Edit", "20", S["Store Pickup"], "20", S["Pickup Locations"], "10", settings),
-            Section("ShippingSenderSettings_Edit", "30", S["Sending Parcels"], "30", S["Ship From"], "10", settings),
-            Section("ShippingSenderSettingsBox_Edit", "31", S["Sending Parcels"], "30", S["Default Box"], "20", settings));
+            Section("ShippingPickupSettings_Edit", "20", S["Store pickup"], "20", S["Pickup locations"], "10", settings),
+            Section("ShippingSenderSettings_Edit", "30", S["Sending parcels"], "30", S["Ship from"], "10", settings),
+            Section("ShippingSenderSettingsBox_Edit", "31", S["Sending parcels"], "30", S["Default box"], "20", settings));
 
     private ShapeResult Section(string shapeType, string zonePosition, LocalizedString tab, string tabPosition, LocalizedString card, string cardPosition, ShippingSettings settings)
         => Initialize<ShippingSettingsViewModel>(shapeType, model => PopulateAsync(model, settings))
@@ -170,7 +170,7 @@ public sealed class ShippingSettingsDisplayDriver : SiteDisplayDriver<ShippingSe
 
             if (string.IsNullOrWhiteSpace(row.Name))
             {
-                context.Updater.ModelState.AddModelError(Prefix, prefix + nameof(row.Name), S["Give the pickup location a name buyers recognize, such as Downtown store."]);
+                context.Updater.ModelState.AddModelError(Prefix, prefix + nameof(row.Name), S["Give the pickup location a name buyers recognize, such as downtown store."]);
             }
 
             if (string.IsNullOrWhiteSpace(row.AddressLine1) || string.IsNullOrWhiteSpace(row.City) || string.IsNullOrWhiteSpace(row.Country))

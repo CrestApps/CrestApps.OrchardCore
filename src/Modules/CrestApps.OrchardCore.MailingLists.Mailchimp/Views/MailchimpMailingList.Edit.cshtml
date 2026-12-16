@@ -61,7 +61,7 @@
             <span class="hint">@T["The Mailchimp merge field each member's {0} is written to, for your Mailchimp e-mails to use. Leave it empty to not send it. The audience must have the field.", row.DisplayName]</span>
             @if (canAct && !string.IsNullOrWhiteSpace(row.Tag))
             {
-                <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("CreateMergeField", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, field = row.Field, returnUrl })">@T["Create the Merge Field in Mailchimp"]</button>
+                <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("CreateMergeField", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, field = row.Field, returnUrl })">@T["Create the merge field in Mailchimp"]</button>
             }
         </div>
     </div>
@@ -76,7 +76,7 @@
         }
         else
         {
-            <p class="mb-0">@T["The site confirms sign-ups as the Confirmation card says, and members reach Mailchimp once subscribed. To let Mailchimp send its own confirmation e-mail instead, set Confirm sign-ups to \"The provider sends its own confirmation e-mail\"."]</p>
+            <p class="mb-0">@T["The site confirms sign-ups as the 'Confirmation' card says, and members reach Mailchimp once subscribed. To let Mailchimp send its own confirmation e-mail instead, set 'Confirm sign-ups' to \"The provider sends its own confirmation e-mail\"."]</p>
         }
         <span class="hint">@T["A member who left the list in Mailchimp and signs up again is asked by Mailchimp to confirm before Mailchimp mails them again."]</span>
     </div>
@@ -110,10 +110,10 @@
         {
             <p class="mb-0">@T["Not registered. Without the webhook, unsubscribes, bounces and confirmations made in Mailchimp reach the site only through the daily reconciliation."]</p>
         }
-        <span class="hint">@T["Mailchimp must reach this site from the internet over HTTPS, at the site's base URL (Settings > General). Save the list before you register the webhook."]</span>
+        <span class="hint">@T["Mailchimp must reach this site from the internet over HTTPS, at the site's base URL ('Settings' > 'General'). Save the list before you register the webhook."]</span>
         @if (canAct)
         {
-            <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("RegisterWebhook", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, returnUrl })">@(Model.WebhookRegistered ? T["Register the Webhook Again"] : T["Register the Webhook"])</button>
+            <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("RegisterWebhook", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, returnUrl })">@(Model.WebhookRegistered ? T["Register the webhook again"] : T["Register the webhook"])</button>
         }
     </div>
 </div>

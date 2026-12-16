@@ -44,7 +44,7 @@ internal sealed class TicketDeskPriorityMatrixDisplayDriver : DisplayDriver<Tick
             model.Priorities = [.. (await _priorities.GetAllAsync())
                 .OrderByDescending(priority => priority.Rank)
                 .Select(priority => new SelectListItem(priority.Name, priority.ItemId))];
-        }).Location(l => l.Zone("Content", "2").Card(S["Priority Matrix"], "60"));
+        }).Location(l => l.Zone("Content", "2").Card(S["Priority matrix"], "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketDesk desk, UpdateEditorContext context)
     {

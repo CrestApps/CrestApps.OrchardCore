@@ -52,7 +52,7 @@ internal sealed class LeadSubjectActionDisplayDriver : DisplayDriver<SubjectActi
                     .OrderBy(status => status.Order)
                     .Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == model.SetLeadStatusId))
                     .ToList();
-            }).Location(l => l.Zone("Content", "101").Card(S["Lead Status"], "30")),
+            }).Location(l => l.Zone("Content", "101").Card(S["Lead status"], "30")),
         };
 
         if (IsConvertLead(action))

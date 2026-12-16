@@ -66,7 +66,7 @@ internal sealed class CadenceDisplayDriver : DisplayDriver<Cadence>
 
         return Combine(
             Initialize<CadenceViewModel>("CadenceGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
-            Initialize<CadenceViewModel>("CadenceSteps_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Follow-up Steps"], "2")));
+            Initialize<CadenceViewModel>("CadenceSteps_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Follow-up steps"], "2")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Cadence schedule, UpdateEditorContext context)

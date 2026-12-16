@@ -20,5 +20,5 @@ public sealed class CalendarEventCreatedEvent : CalendarEventActivity
     public override string Name => nameof(CalendarEventCreatedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Calendar Event Created"];
+    public override LocalizedString DisplayText => S["Calendar event created"];
 }

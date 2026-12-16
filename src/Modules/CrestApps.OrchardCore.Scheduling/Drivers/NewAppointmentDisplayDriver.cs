@@ -23,7 +23,7 @@ internal sealed class NewAppointmentDisplayDriver : DisplayDriver<NewAppointment
     {
         return Combine(
             Initialize<NewAppointmentViewModel>("AppointmentNewTimes_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Open Times"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Open times"], "10")),
             Initialize<NewAppointmentViewModel>("AppointmentNewCustomer_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Customer"], "20"))
                 .RenderWhen(() => Task.FromResult(model.Slots.Count > 0)));

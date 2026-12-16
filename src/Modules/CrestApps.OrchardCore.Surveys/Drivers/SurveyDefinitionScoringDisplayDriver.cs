@@ -26,9 +26,9 @@ internal sealed class SurveyDefinitionScoringDisplayDriver : DisplayDriver<Surve
             Initialize<SurveyDefinitionScoringEditViewModel>("SurveyDefinitionScoring_Edit", model => Populate(definition, model))
                 .Location(l => l.Zone("Content", "1").Tab(S["Scoring"], "2").Card(S["Scoring"], "10")),
             Initialize<SurveyDefinitionScoringEditViewModel>("SurveyDefinitionReview_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "2").Tab(S["Scoring"], "2").Card(S["What Respondents See"], "20")),
+                .Location(l => l.Zone("Content", "2").Tab(S["Scoring"], "2").Card(S["What respondents see"], "20")),
             Initialize<SurveyDefinitionScoringEditViewModel>("SurveyDefinitionTimeLimit_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "3").Tab(S["Scoring"], "2").Card(S["Time Limit"], "30")));
+                .Location(l => l.Zone("Content", "3").Tab(S["Scoring"], "2").Card(S["Time limit"], "30")));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

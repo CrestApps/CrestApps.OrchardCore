@@ -65,7 +65,7 @@ internal sealed class McpConnectionDisplayDriver : DisplayDriver<McpConnection>
 
         if (string.IsNullOrWhiteSpace(model.DisplayText))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The Title is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The title is required."]);
         }
 
         connection.DisplayText = model.DisplayText;

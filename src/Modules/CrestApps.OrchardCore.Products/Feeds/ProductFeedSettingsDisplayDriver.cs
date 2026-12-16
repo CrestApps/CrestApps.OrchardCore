@@ -42,15 +42,15 @@ public sealed class ProductFeedSettingsDisplayDriver : SiteDisplayDriver<Product
     {
         return Combine(
             Initialize<ProductFeedSettingsViewModel>("ProductFeedSettings_Edit", model => FillAsync(model, site, settings, includeFeed: true))
-                .Location(l => l.Zone("Content", "1").Card(S["Feed Addresses"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["Feed addresses"], "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ProductFeedPermissions.ManageProductFeeds))
                 .OnGroup(SettingsGroupId),
             Initialize<ProductFeedSettingsViewModel>("ProductFeedSettingsDefaults_Edit", model => FillAsync(model, site, settings, includeFeed: false))
-                .Location(l => l.Zone("Content", "2").Card(S["Feed Defaults"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["Feed defaults"], "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ProductFeedPermissions.ManageProductFeeds))
                 .OnGroup(SettingsGroupId),
             Initialize<ProductFeedSettingsViewModel>("ProductFeedSettingsAgents_Edit", model => FillAsync(model, site, settings, includeFeed: false))
-                .Location(l => l.Zone("Content", "3").Card(S["AI Agents"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(S["AI agents"], "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ProductFeedPermissions.ManageProductFeeds))
                 .OnGroup(SettingsGroupId),
             Initialize<ProductFeedSettingsViewModel>("ProductFeedSettingsAccess_Edit", model => FillAsync(model, site, settings, includeFeed: false))

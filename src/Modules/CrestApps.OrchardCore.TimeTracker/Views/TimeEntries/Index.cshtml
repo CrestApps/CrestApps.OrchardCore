@@ -1,6 +1,6 @@
 @model TimeEntriesListViewModel
 
-<zone Name="Title"><breadcrumb name="TimeTrackerEntries" title="@T["Time Entries"]" /></zone>
+<zone Name="Title"><breadcrumb name="TimeTrackerEntries" title="@T["Time entries"]" /></zone>
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
@@ -18,7 +18,7 @@
                 @if (Model.CanManage)
                 {
                     <div class="col-auto">
-                        <a asp-action="Edit" class="btn btn-secondary create">@T["Add Time"]</a>
+                        <a asp-action="Edit" class="btn btn-secondary create">@T["Add time"]</a>
                     </div>
                 }
             </div>

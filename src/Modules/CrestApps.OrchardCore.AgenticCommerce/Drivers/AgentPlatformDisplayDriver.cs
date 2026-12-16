@@ -51,15 +51,15 @@ internal sealed class AgentPlatformDisplayDriver : DisplayDriver<AgentPlatform>
     {
         return Combine(
             Initialize<AgentPlatformViewModel>("AgentPlatformFields_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "1").Card(S["The Platform"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["The platform"], "10")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsSignIn_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "2").Card(S["How It Signs In"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["How it signs in"], "20")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsSignatures_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "3").Card(S["ACP Request Signatures"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["ACP request signatures"], "30")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsEmbedding_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "4").Card(S["Embedded Checkout"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(S["Embedded checkout"], "40")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsPayments_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "5").Card(S["Payments and Order Updates"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(S["Payments and order updates"], "50")));
     }
 
     private void Fill(AgentPlatformViewModel model, AgentPlatform platform, BuildEditorContext context)
@@ -88,8 +88,8 @@ internal sealed class AgentPlatformDisplayDriver : DisplayDriver<AgentPlatform>
         model.HasWebhookSecret = !string.IsNullOrEmpty(platform.ProtectedWebhookSecret);
         model.ProtocolOptions =
         [
-            new SelectListItem(S["Universal Commerce Protocol (UCP)"], AgenticCommerceConstants.Protocols.Ucp, platform.Uses(AgenticCommerceConstants.Protocols.Ucp)),
-            new SelectListItem(S["Agentic Commerce Protocol (ACP)"], AgenticCommerceConstants.Protocols.Acp, platform.Uses(AgenticCommerceConstants.Protocols.Acp)),
+            new SelectListItem(S["Universal commerce protocol (UCP)"], AgenticCommerceConstants.Protocols.Ucp, platform.Uses(AgenticCommerceConstants.Protocols.Ucp)),
+            new SelectListItem(S["Agentic commerce protocol (ACP)"], AgenticCommerceConstants.Protocols.Acp, platform.Uses(AgenticCommerceConstants.Protocols.Acp)),
         ];
     }
 

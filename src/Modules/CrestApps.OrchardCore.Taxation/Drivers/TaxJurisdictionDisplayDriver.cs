@@ -99,7 +99,7 @@ internal sealed class TaxJurisdictionDisplayDriver : DisplayDriver<TaxJurisdicti
                 }
             }).Location(l => l.Zone("Content", "2").Card(S["Location"], "20")),
             Initialize<TaxJurisdictionViewModel>("TaxJurisdictionDates_Edit", model => Populate(model, jurisdiction, context))
-                .Location(l => l.Zone("Content", "3").Card(S["Effective Dates"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(S["Effective dates"], "30")));
     }
 
     private static void Populate(TaxJurisdictionViewModel model, TaxJurisdiction jurisdiction, BuildEditorContext context)

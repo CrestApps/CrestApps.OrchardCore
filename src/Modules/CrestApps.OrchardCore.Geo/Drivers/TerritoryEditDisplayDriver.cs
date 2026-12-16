@@ -24,9 +24,9 @@ internal sealed class TerritoryEditDisplayDriver : DisplayDriver<TerritoryEditVi
             Initialize<TerritoryEditViewModel>("TerritoryArea_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Area"], "20")),
             Initialize<TerritoryEditViewModel>("TerritoryTravel_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Time and Travel"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Time and travel"], "30")),
             Initialize<TerritoryEditViewModel>("TerritoryMembers_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Who Serves It"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Who serves it"], "40")));
 
     public override async Task<IDisplayResult> UpdateAsync(TerritoryEditViewModel model, UpdateEditorContext context)
     {

@@ -24,7 +24,7 @@ public sealed class ContentTypeTransferSettingsDisplayDriver : ContentTypeDefini
             var settings = contentTypeDefinition.GetSettings<ContentTypeTransferSettings>();
             model.AllowBulkImport = settings.AllowBulkImport;
             model.AllowBulkExport = settings.AllowBulkExport;
-        }).Location(l => l.Zone("Content", "5").Card(S["Bulk Import and Export"], "50"));
+        }).Location(l => l.Zone("Content", "5").Card(S["Bulk import and export"], "50"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypeDefinition contentTypeDefinition, UpdateTypeEditorContext context)

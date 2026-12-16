@@ -105,11 +105,11 @@ internal sealed class TicketDeskDisplayDriver : TicketSettingsDisplayDriverBase<
             Initialize<TicketDeskViewModel>("TicketDeskRouting_Edit", Populate)
                 .Location(l => l.Zone("Content", "1").Card(S["Routing"], "20")),
             Initialize<TicketDeskViewModel>("TicketDeskHours_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Business Hours and Service Level"], "30")),
+                .Location(l => l.Zone("Content", "1").Card(S["Business hours and service level"], "30")),
             Initialize<TicketDeskViewModel>("TicketDeskSolved_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Solved Tickets"], "40")),
+                .Location(l => l.Zone("Content", "1").Card(S["Solved tickets"], "40")),
             Initialize<TicketDeskViewModel>("TicketDeskPeople_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Requesters and Assignees"], "50")));
+                .Location(l => l.Zone("Content", "1").Card(S["Requesters and assignees"], "50")));
     }
 
     /// <inheritdoc/>

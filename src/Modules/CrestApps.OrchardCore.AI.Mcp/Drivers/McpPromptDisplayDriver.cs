@@ -98,7 +98,7 @@ internal sealed class McpPromptDisplayDriver : DisplayDriver<McpPrompt>
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The Name is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
         }
 
         // Validate arguments if provided

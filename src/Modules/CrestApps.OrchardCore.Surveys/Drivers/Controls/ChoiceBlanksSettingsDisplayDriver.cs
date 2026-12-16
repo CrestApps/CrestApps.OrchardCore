@@ -24,7 +24,7 @@ public sealed class ChoiceBlanksSettingsDisplayDriver : SurveyControlSettingsDis
     protected override string ControlType => SurveyControlNames.ChoiceBlanks;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Choose the Missing Words Settings"];
+    protected override LocalizedString CardName => S["Choose the missing words settings"];
 
     /// <inheritdoc />
     protected override Task UpdateSettingsAsync(SurveyQuestion question, ChoiceBlanksSettings settings, UpdateEditorContext context)

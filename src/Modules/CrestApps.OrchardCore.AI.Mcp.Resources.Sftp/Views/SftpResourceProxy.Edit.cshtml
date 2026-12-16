@@ -4,7 +4,7 @@
 
 
 <div class="ocat-wrapper">
-    <label asp-for="ProxyType" class="ocat-label">@T["Proxy Type"]</label>
+    <label asp-for="ProxyType" class="ocat-label">@T["Proxy type"]</label>
     <div class="ocat-end">
         <select asp-for="ProxyType" class="form-select">
             <option value="">@T["None"]</option>
@@ -18,7 +18,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="ProxyHost" class="ocat-label">@T["Proxy Host"]</label>
+    <label asp-for="ProxyHost" class="ocat-label">@T["Proxy host"]</label>
     <div class="ocat-end">
         <input asp-for="ProxyHost" class="form-control" />
         <span asp-validation-for="ProxyHost" class="text-danger"></span>
@@ -26,7 +26,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="ProxyPort" class="ocat-label">@T["Proxy Port"]</label>
+    <label asp-for="ProxyPort" class="ocat-label">@T["Proxy port"]</label>
     <div class="ocat-end">
         <input asp-for="ProxyPort" type="number" class="form-control" placeholder="1080" />
         <span asp-validation-for="ProxyPort" class="text-danger"></span>
@@ -34,7 +34,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="ProxyUsername" class="ocat-label">@T["Proxy Username"]</label>
+    <label asp-for="ProxyUsername" class="ocat-label">@T["Proxy username"]</label>
     <div class="ocat-end">
         <input asp-for="ProxyUsername" class="form-control" />
         <span asp-validation-for="ProxyUsername" class="text-danger"></span>
@@ -42,7 +42,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="ProxyPassword" class="ocat-label">@T["Proxy Password"]</label>
+    <label asp-for="ProxyPassword" class="ocat-label">@T["Proxy password"]</label>
     <div class="ocat-end">
         @if (Model.HasProxyPassword)
         {

@@ -22,5 +22,5 @@ public sealed class SingleChoiceSettingsDisplayDriver : SurveyControlSettingsDis
     protected override string ControlType => SurveyControlNames.SingleChoice;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Single Choice Settings"];
+    protected override LocalizedString CardName => S["Single choice settings"];
 }

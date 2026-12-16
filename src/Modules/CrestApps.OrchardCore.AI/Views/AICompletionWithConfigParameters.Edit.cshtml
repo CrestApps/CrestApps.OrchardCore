@@ -22,7 +22,7 @@
     <label asp-for="Temperature" class="ocat-label">@T["Temperature"]</label>
     <div class="ocat-end">
         <input type="number" class="form-control" asp-for="Temperature" step="0.01" min="0" max="2" placeholder="@T["Default"]">
-        <span class="hint">@T["Controls the randomness of AI responses. Lower values make responses more focused and deterministic. Higher values make responses more creative and varied. Try adjusting temperature or Top P but not both."]</span>
+        <span class="hint">@T["Controls the randomness of AI responses. Lower values make responses more focused and deterministic. Higher values make responses more creative and varied. Try adjusting temperature or top P but not both."]</span>
     </div>
 </div>
 
@@ -30,7 +30,7 @@
     <label asp-for="TopP" class="ocat-label">@T["Top P"]</label>
     <div class="ocat-end">
         <input type="number" class="form-control" asp-for="TopP" step="0.01" min="0" max="1" placeholder="@T["Default"]">
-        <span class="hint">@T["Also called 'nucleus sampling'. Controls diversity by limiting the AI to consider only the most probable tokens that sum to this value. Try adjusting temperature or Top P but not both."]</span>
+        <span class="hint">@T["Also called 'nucleus sampling'. Controls diversity by limiting the AI to consider only the most probable tokens that sum to this value. Try adjusting temperature or top P but not both."]</span>
     </div>
 </div>
 

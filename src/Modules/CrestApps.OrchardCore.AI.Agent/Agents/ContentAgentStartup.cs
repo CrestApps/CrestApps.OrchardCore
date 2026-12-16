@@ -33,7 +33,7 @@ public sealed class ContentAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Content Agent"];
+            agent.DisplayText = S["Content agent"];
             agent.Description = S["Works with the site's content items, such as pages, articles and blog posts: finds, reads, creates, edits, clones, publishes, unpublishes, schedules, translates and deletes them, adds and removes the widgets in their Flow and Bag parts, and lists, compares and restores their versions. Hand it any job about content items. Pass every detail the user gave: the content type, titles, field values, widgets, and whether to publish."];
             agent.Instructions = """
                 You work with the site's content items.

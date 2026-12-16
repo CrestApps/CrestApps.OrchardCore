@@ -219,7 +219,7 @@ internal sealed class AIProfileTemplateDocumentsDisplayDriver : DisplayDriver<AI
                     if (!_extractorOptions.Value.EmbeddableFileExtensions.Contains(extension))
                     {
                         context.Updater.ModelState.AddModelError(Prefix, nameof(model.Files),
-                        S["File type '{0}' is not supported for AI Profile Template documents. Only text-based files are allowed.", extension]);
+                        S["File type '{0}' is not supported for AI profile template documents. Only text-based files are allowed.", extension]);
                         continue;
                     }
 

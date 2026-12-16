@@ -22,5 +22,5 @@ public sealed class ConstantSumSettingsDisplayDriver : SurveyControlSettingsDisp
     protected override string ControlType => SurveyControlNames.ConstantSum;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Constant Sum Settings"];
+    protected override LocalizedString CardName => S["Constant sum settings"];
 }

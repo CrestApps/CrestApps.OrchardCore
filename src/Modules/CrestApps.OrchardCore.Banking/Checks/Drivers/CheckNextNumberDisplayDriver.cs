@@ -24,7 +24,7 @@ internal sealed class CheckNextNumberDisplayDriver : DisplayDriver<CheckNextNumb
             Initialize<CheckNextNumberViewModel>("CheckNextNumberCurrent_Edit", model => Populate(model, source))
                 .Location(l => l.Zone("Content", "1").Card(S["Now"], "10")),
             Initialize<CheckNextNumberViewModel>("CheckNextNumber_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "2").Card(S["Load New Stock"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Load new stock"], "20")));
     }
 
     protected override void BuildPrefix(CheckNextNumberViewModel model, string htmlFieldPrefix)

@@ -174,15 +174,15 @@ public sealed class StoreProfileSettingsDisplayDriver : SiteDisplayDriver<StoreP
 
         return Combine(
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettings_Edit", view => Fill(view, model, addressEditor, siteName))
-                .Location(l => l.Zone("Content", "1").Card(S["The Store"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["The store"], "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
                 .OnGroup(SettingsGroupId),
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsContact_Edit", view => Fill(view, model, addressEditor, siteName))
-                .Location(l => l.Zone("Content", "2").Card(S["How Customers Reach the Store"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["How customers reach the store"], "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
                 .OnGroup(SettingsGroupId),
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsPolicies_Edit", view => Fill(view, model, addressEditor, siteName))
-                .Location(l => l.Zone("Content", "3").Card(S["Website and Policies"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(S["Website and policies"], "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
                 .OnGroup(SettingsGroupId),
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsAddress_Edit", view => Fill(view, model, addressEditor, siteName))

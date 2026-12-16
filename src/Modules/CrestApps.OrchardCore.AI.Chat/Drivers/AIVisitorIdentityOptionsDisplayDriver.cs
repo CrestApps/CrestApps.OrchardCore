@@ -56,7 +56,7 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
             model.AllowCrossSiteEmbedding = settings.AllowCrossSiteEmbedding;
             model.UsePartitionedCookie = settings.UsePartitionedCookie;
             model.RemoteAddressMode = settings.RemoteAddressMode;
-        }).Location(l => l.Zone("Content", "2.1").Card(S["Visitor Identity"], "1"))
+        }).Location(l => l.Zone("Content", "2.1").Card(S["Visitor identity"], "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

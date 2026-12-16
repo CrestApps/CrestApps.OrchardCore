@@ -160,12 +160,12 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
         {
             if (string.IsNullOrWhiteSpace(settings.AccountSid))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AccountSid), S["An Account SID is required when using account credential authentication."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AccountSid), S["An account SID is required when using account credential authentication."]);
             }
 
             if (string.IsNullOrWhiteSpace(settings.ProtectedAuthToken))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AuthToken), S["An Auth Token is required when using account credential authentication."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AuthToken), S["An auth token is required when using account credential authentication."]);
             }
         }
     }

@@ -85,8 +85,8 @@ internal sealed class BusinessHoursScheduleDisplayDriver : DisplayDriver<Busines
 
         return Combine(
             Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleGeneral_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
-            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleWeekly_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["Weekly Hours"], "2")),
-            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleSpecialDays_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["Holidays and Special Days"], "3")));
+            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleWeekly_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["Weekly hours"], "2")),
+            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleSpecialDays_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["Holidays and special days"], "3")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(BusinessHoursSchedule schedule, UpdateEditorContext context)

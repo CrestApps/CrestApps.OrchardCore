@@ -30,7 +30,7 @@ internal sealed class OmnichannelActivityCalendarDisplayDriver : DisplayDriver<O
         }
 
         return View("OmnichannelActivityCalendar_Edit", activity)
-            .Location(l => l.Zone("Content", "9").Card(S["Activity Information"], "20"))
+            .Location(l => l.Zone("Content", "9").Card(S["Activity information"], "20"))
             .OnGroup(OmnichannelConstants.CompleteActivityGroup);
     }
 }

@@ -30,7 +30,7 @@ public sealed class AIProfileSessionSettingsDisplayDriver : DisplayDriver<AIProf
         {
             var dataExtractionSettings = profile.GetSettings<AIProfileDataExtractionSettings>();
             model.SessionInactivityTimeoutInMinutes = dataExtractionSettings.SessionInactivityTimeoutInMinutes;
-        }).Location(l => l.Zone("Content", "1").Tab(S["Data Processing & Metrics"], "10").Card(S["Sessions"], "1"));
+        }).Location(l => l.Zone("Content", "1").Tab(S["Data processing and metrics"], "10").Card(S["Sessions"], "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)
@@ -40,7 +40,7 @@ public sealed class AIProfileSessionSettingsDisplayDriver : DisplayDriver<AIProf
 
         if (model.SessionInactivityTimeoutInMinutes < 1)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SessionInactivityTimeoutInMinutes), S["Session Inactivity Timeout must be at least 1 minute."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SessionInactivityTimeoutInMinutes), S["Session inactivity timeout must be at least 1 minute."]);
         }
 
         profile.AlterSettings<AIProfileDataExtractionSettings>(settings =>

@@ -27,7 +27,7 @@ public sealed class CancelTransactionTask : TransactionTaskActivity<CancelTransa
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Cancel Transaction"];
+    public override LocalizedString DisplayText => S["Cancel transaction"];
 
     /// <summary>
     /// Gets or sets why the transaction is canceled, a Liquid expression.

@@ -35,7 +35,7 @@ Surveys lets you build surveys, polls, forms and quizzes, share them, and read t
 | Item | What it is for |
 | --- | --- |
 | **Surveys** | The list of surveys, with their designer, links, responses and results |
-| **Question Banks** | Questions you reuse in many surveys and quizzes |
+| **Question banks** | Questions you reuse in many surveys and quizzes |
 | **Grading** | Answers that wait for a person to score them |
 | **Templates** | The survey templates new surveys start from (with **Manage survey templates**) |
 
@@ -45,7 +45,7 @@ Reports are under **Reports** → **Surveys**. The defaults for new surveys are 
 
 ## Who can do what
 
-Permissions are ticked on a role: **Access Control** → **Roles**, edit the role and find the **Surveys** section. Most permissions come in two sizes, one for the person's own surveys and one for all surveys.
+Permissions are ticked on a role: **Access control** → **Roles**, edit the role and find the **Surveys** section. Most permissions come in two sizes, one for the person's own surveys and one for all surveys.
 
 | You want a person to | Tick |
 | --- | --- |

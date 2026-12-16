@@ -173,7 +173,7 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
         // The editor is read-only once a batch has loaded, so the report of what the load did sits above it: it is
         // the first thing somebody opening a loaded batch wants to know.
         return Combine(
-            View("OmnichannelActivityBatch_LoadReport", batch).Location(l => l.Zone("Content", "0").Card(S["Load Report"], "5")),
+            View("OmnichannelActivityBatch_LoadReport", batch).Location(l => l.Zone("Content", "0").Card(S["Load report"], "5")),
             editor);
     }
 
@@ -189,9 +189,9 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
         // One shape per card, all bound to the same view model and prefix, so UpdateAsync binds it once.
         return Combine(
             Initialize<OmnichannelActivityBatchViewModel>("OmnichannelActivityBatchFields_Edit", model => PopulateAsync(batch, context, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Activity Load Settings"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Activity load settings"], "10")),
             Initialize<OmnichannelActivityBatchViewModel>("OmnichannelActivityBatchRecordFilters_Edit", model => PopulateAsync(batch, context, model))
-                .Location(l => l.Zone("Content", "1.1").Card(S["Record Filters"], "20"))
+                .Location(l => l.Zone("Content", "1.1").Card(S["Record filters"], "20"))
                 .Processing<OmnichannelActivityBatchViewModel>(model =>
                 {
                     // Read when the editor renders rather than when it is built, so every driver has placed its shapes by then.
@@ -200,7 +200,7 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
                     return Task.CompletedTask;
                 }),
             Initialize<OmnichannelActivityBatchViewModel>("OmnichannelActivityBatchLastActivityFilters_Edit", model => PopulateAsync(batch, context, model))
-                .Location(l => l.Zone("Content", "1.2").Card(S["Last Activity Filters"], "30")));
+                .Location(l => l.Zone("Content", "1.2").Card(S["Last activity filters"], "30")));
     }
 
     private async ValueTask PopulateAsync(OmnichannelActivityBatch batch, BuildEditorContext context, OmnichannelActivityBatchViewModel model)
@@ -592,7 +592,7 @@ internal sealed class OmnichannelActivityBatchDisplayDriver : DisplayDriver<Omni
                 }
                 else if (!HasInitialPrompt(profile))
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIProfileId), S["The selected AI profile must have Start the conversation automatically enabled."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.AIProfileId), S["The selected AI profile must have 'Start the conversation automatically' enabled."]);
                 }
             }
 

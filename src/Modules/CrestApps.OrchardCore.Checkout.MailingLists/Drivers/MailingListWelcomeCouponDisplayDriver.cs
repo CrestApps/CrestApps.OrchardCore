@@ -59,7 +59,7 @@ internal sealed class MailingListWelcomeCouponDisplayDriver : DisplayDriver<Mail
                     string.IsNullOrWhiteSpace(coupon.Description) ? coupon.Code : $"{coupon.Code} ({coupon.Description})",
                     coupon.ItemId,
                     coupon.ItemId == couponId))];
-        }).Location(l => l.Zone("Content", "20").Card(S["Welcome Coupon"], "50"));
+        }).Location(l => l.Zone("Content", "20").Card(S["Welcome coupon"], "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
     {

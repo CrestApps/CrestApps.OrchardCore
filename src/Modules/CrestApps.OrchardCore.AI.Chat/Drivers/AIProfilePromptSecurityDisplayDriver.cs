@@ -40,7 +40,7 @@ public sealed class AIProfilePromptSecurityDisplayDriver : DisplayDriver<AIProfi
             {
                 AIProfilePromptSecurityMapper.PopulateOverrides(model, settings);
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["Prompt Security"], "100"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Prompt security"], "100"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

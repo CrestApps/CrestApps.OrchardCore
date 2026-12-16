@@ -75,19 +75,19 @@ internal sealed class WorkforceTeamDisplayDriver : DisplayDriver<Team>
         var results = new List<IDisplayResult>
         {
             Initialize<WorkforceTeamEditViewModel>("WorkforceTeamSite_Edit", Populate)
-                .Location(l => l.Zone("Content", "5").Card(S["Work Site"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(S["Work site"], "50")),
         };
 
         if (showTimeClock)
         {
             results.Add(Initialize<WorkforceTeamEditViewModel>("WorkforceTeamTimeClock_Edit", Populate)
-                .Location(l => l.Zone("Content", "5").Card(S["Time Clock"], "51")));
+                .Location(l => l.Zone("Content", "5").Card(S["Time clock"], "51")));
         }
 
         if (showShiftPlanning)
         {
             results.Add(Initialize<WorkforceTeamEditViewModel>("WorkforceTeamShifts_Edit", Populate)
-                .Location(l => l.Zone("Content", "5").Card(S["Shift Planning"], "52")));
+                .Location(l => l.Zone("Content", "5").Card(S["Shift planning"], "52")));
         }
 
         return Combine([.. results]);

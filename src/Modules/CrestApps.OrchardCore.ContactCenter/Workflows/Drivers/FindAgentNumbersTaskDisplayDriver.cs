@@ -53,7 +53,7 @@ public sealed class FindAgentNumbersTaskDisplayDriver : ActivityDisplayDriver<Fi
         // Empty is allowed: the task then returns the default numbers.
         if (!string.IsNullOrWhiteSpace(model.UserName) && !_liquidTemplateManager.Validate(model.UserName, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The User name expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The user name expression is invalid."]);
         }
 
         activity.UserName = model.UserName?.Trim();

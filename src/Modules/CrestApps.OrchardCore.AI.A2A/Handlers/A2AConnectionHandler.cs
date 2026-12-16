@@ -74,17 +74,17 @@ internal sealed class A2AConnectionHandler : CatalogEntryAuditHandlerBase<A2ACon
     {
         if (string.IsNullOrEmpty(context.Model.DisplayText))
         {
-            context.Result.Fail(new ValidationResult(S["The Title is required."], [nameof(A2AConnection.DisplayText)]));
+            context.Result.Fail(new ValidationResult(S["The title is required."], [nameof(A2AConnection.DisplayText)]));
         }
 
         if (string.IsNullOrEmpty(context.Model.Endpoint))
         {
-            context.Result.Fail(new ValidationResult(S["The Endpoint is required."], [nameof(A2AConnection.Endpoint)]));
+            context.Result.Fail(new ValidationResult(S["The endpoint is required."], [nameof(A2AConnection.Endpoint)]));
         }
         else if (!Uri.TryCreate(context.Model.Endpoint, UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            context.Result.Fail(new ValidationResult(S["The Endpoint must be a valid HTTP or HTTPS URL."], [nameof(A2AConnection.Endpoint)]));
+            context.Result.Fail(new ValidationResult(S["The endpoint must be a valid HTTP or HTTPS URL."], [nameof(A2AConnection.Endpoint)]));
         }
 
         return Task.CompletedTask;

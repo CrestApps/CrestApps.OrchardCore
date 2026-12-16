@@ -65,20 +65,20 @@ internal sealed class CheckLayoutDisplayDriver : DisplayDriver<CheckLayout>
     private CombinedResult Editor(CheckLayout layout, AddressEditorViewModel postedPayerAddress)
         => Combine(
             Initialize<CheckLayoutViewModel>("CheckLayoutFields_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "1").Card(S["The Layout"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["The layout"], "10")),
             Initialize<CheckLayoutViewModel>("CheckLayoutDesigner_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "2").Card(S["Check Designer"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Check designer"], "20")),
             Initialize<CheckLayoutViewModel>("CheckLayoutPayer_Edit", async model =>
             {
                 Populate(model, layout);
 
                 model.PayerAddress = postedPayerAddress ?? await _addressEditor.BuildAsync(layout.PayerAddress, AddressOptions(layout.PayerAddress?.Country));
                 model.PayerAddressEditor = await _shapeFactory.CreateAddressEditorAsync(model.PayerAddress, $"{Prefix}.{nameof(CheckLayoutViewModel.PayerAddress)}");
-            }).Location(l => l.Zone("Content", "3").Card(S["Payer (Blank Paper)"], "30")),
+            }).Location(l => l.Zone("Content", "3").Card(S["Payer (Blank paper)"], "30")),
             Initialize<CheckLayoutViewModel>("CheckLayoutSignatures_Edit", model => Populate(model, layout))
                 .Location(l => l.Zone("Content", "4").Card(S["Signatures"], "40")),
             Initialize<CheckLayoutViewModel>("CheckLayoutMicr_Edit", model => Populate(model, layout))
-                .Location(l => l.Zone("Content", "5").Card(S["Check Line (MICR)"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(S["Check line (MICR)"], "50")),
             Initialize<CheckLayoutViewModel>("CheckLayoutCalibration_Edit", model => Populate(model, layout))
                 .Location(l => l.Zone("Content", "6").Card(S["Calibration"], "60")));
 

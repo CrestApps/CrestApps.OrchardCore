@@ -16,14 +16,14 @@
     <div class="ocat-end"><input asp-for="StatementCopy" class="form-control" /></div>
 </div>
 <div class="ocat-wrapper">
-    <label asp-for="TaxIdLabel" class="ocat-label">@T["Recipient's tax id label"]</label>
+    <label asp-for="TaxIdLabel" class="ocat-label">@T["Recipient's tax ID label"]</label>
     <div class="ocat-end"><input asp-for="TaxIdLabel" class="form-control" /></div>
 </div>
 <div class="ocat-limited-wrapper">
-    <label asp-for="TaxIdFormat" class="ocat-label">@T["Masked tax id"]</label>
+    <label asp-for="TaxIdFormat" class="ocat-label">@T["Masked tax ID"]</label>
     <div class="ocat-limited">
         <input asp-for="TaxIdFormat" class="form-control" />
-        <span class="hint">@T["How the recipient's tax id is printed, {0} being its last characters, such as XXX-XX-{0}.", "{0}"]</span>
+        <span class="hint">@T["How the recipient's tax ID is printed, {0} being its last characters, such as XXX-XX-{0}.", "{0}"]</span>
     </div>
 </div>
 <div class="ocat-wrapper">
@@ -34,7 +34,7 @@
     <label asp-for="FilerAccountJurisdiction" class="ocat-label">@T["Filer's number from"]</label>
     <div class="ocat-limited">
         <input asp-for="FilerAccountJurisdiction" class="form-control" maxlength="20" />
-        <span class="hint">@T["The jurisdiction of the filer's registration whose account number is printed, such as CA. Leave it empty to print the filer's tax id."]</span>
+        <span class="hint">@T["The jurisdiction of the filer's registration whose account number is printed, such as CA. Leave it empty to print the filer's tax ID."]</span>
     </div>
 </div>
 <div class="ocat-limited-wrapper">

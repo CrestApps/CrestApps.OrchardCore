@@ -56,11 +56,11 @@ public sealed class StaffSettingsDisplayDriver : SiteDisplayDriver<StaffSettings
 
         return Combine(
             Initialize<StaffSettingsViewModel>("StaffSettings_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["People Pickers"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["People pickers"], "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StaffPermissions.ManageStaff))
                 .OnGroup(SettingsGroupId),
             Initialize<StaffSettingsViewModel>("StaffSettingsEditor_Edit", Populate)
-                .Location(l => l.Zone("Content", "2").Card(S["Staff Editor"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["Staff editor"], "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StaffPermissions.ManageStaff))
                 .OnGroup(SettingsGroupId));
     }

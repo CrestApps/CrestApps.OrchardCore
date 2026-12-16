@@ -32,7 +32,7 @@ public sealed class TelephonyExtensionsAdminMenu : AdminNavigationProvider
         if (await _shellFeaturesManager.IsFeatureEnabledAsync(ContactCenterConstants.Feature.Area))
         {
             builder
-                .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+                .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                     .AddClass("interaction-center")
                     .Id("interactionCenter")
                     .Add(S["Management"], S["Management"].PrefixPosition(), management => management

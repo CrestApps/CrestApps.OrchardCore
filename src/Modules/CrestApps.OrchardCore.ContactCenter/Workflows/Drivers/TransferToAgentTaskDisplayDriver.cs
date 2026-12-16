@@ -55,28 +55,28 @@ public sealed class TransferToAgentTaskDisplayDriver : ActivityDisplayDriver<Tra
 
         if (string.IsNullOrWhiteSpace(model.ActivityItemId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.ActivityItemId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity expression is invalid."]);
         }
 
         // The queue, reason and summary are all optional: an empty queue means "use the queue the subject flow
         // already names", so only a syntactically broken expression is an error here.
         if (!string.IsNullOrWhiteSpace(model.QueueId) && !_liquidTemplateManager.Validate(model.QueueId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.QueueId), S["The Queue expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.QueueId), S["The queue expression is invalid."]);
         }
 
         if (!string.IsNullOrWhiteSpace(model.Reason) && !_liquidTemplateManager.Validate(model.Reason, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Reason), S["The Reason expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Reason), S["The reason expression is invalid."]);
         }
 
         if (!string.IsNullOrWhiteSpace(model.Summary) && !_liquidTemplateManager.Validate(model.Summary, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Summary), S["The Summary expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Summary), S["The summary expression is invalid."]);
         }
 
         activity.ActivityItemId = model.ActivityItemId?.Trim();

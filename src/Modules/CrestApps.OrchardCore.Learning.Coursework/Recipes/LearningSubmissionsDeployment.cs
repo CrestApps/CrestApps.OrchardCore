@@ -197,7 +197,7 @@ internal sealed class LearningSubmissionsDeploymentStepDisplayDriver : DisplayDr
                     .ListAsync())
                 .Select(index => new SelectListItem(index.DisplayText, index.ContentItemId, index.ContentItemId == step.CourseworkId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "1").Card(S["Coursework Submissions"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Coursework submissions"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(LearningSubmissionsDeploymentStep step, UpdateEditorContext context)
     {

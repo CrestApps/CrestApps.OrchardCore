@@ -44,7 +44,7 @@ internal sealed class LearningEnrollmentsDeploymentStepDisplayDriver : DisplayDr
             model.From = step.FromUtc is { } from ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(from, DateTimeKind.Utc))).DateTime : null;
             model.To = step.ToUtc is { } to ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(to, DateTimeKind.Utc))).DateTime : null;
             model.CourseOptions = await _editorOptions.GetCourseOptionsAsync(null, [step.CourseId]);
-        }).Location(l => l.Zone("Content", "1").Card(S["Learner Records"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Learner records"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(LearningEnrollmentsDeploymentStep step, UpdateEditorContext context)

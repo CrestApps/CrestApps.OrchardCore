@@ -64,11 +64,11 @@ public sealed class DisplayNameSettingsDisplayDriver : SiteDisplayDriver<Display
     {
         return Combine(
             Initialize<EditDisplayNameSettingPartViewModel>("DisplayNameSettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Display Name Format"], "10"))
+                .Location(l => l.Zone("Content", "5").Card(S["Display name format"], "10"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, UserPermissions.ManageDisplaySettings)),
             Initialize<EditDisplayNameSettingPartViewModel>("DisplayNameSettingsFields_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "6").Card(S["Name Fields"], "20"))
+                .Location(l => l.Zone("Content", "6").Card(S["Name fields"], "20"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, UserPermissions.ManageDisplaySettings)));
     }
@@ -85,8 +85,8 @@ public sealed class DisplayNameSettingsDisplayDriver : SiteDisplayDriver<Display
         [
             new SelectListItem(S["Username"], nameof(DisplayNameType.Username)),
             new SelectListItem(S["Display name"], nameof(DisplayNameType.DisplayName)),
-            new SelectListItem(S["First Middle Last name"], nameof(DisplayNameType.FirstThenLast)),
-            new SelectListItem(S["Last, First Middle name"], nameof(DisplayNameType.LastThenFirst)),
+            new SelectListItem(S["First middle last name"], nameof(DisplayNameType.FirstThenLast)),
+            new SelectListItem(S["Last, first middle name"], nameof(DisplayNameType.LastThenFirst)),
             new SelectListItem(S["Custom format"], nameof(DisplayNameType.Other)),
         ];
         model.PropertyTypes =

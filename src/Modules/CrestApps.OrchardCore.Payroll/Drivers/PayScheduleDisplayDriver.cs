@@ -88,7 +88,7 @@ internal sealed class PayScheduleDisplayDriver : DisplayDriver<PaySchedule>
                         day = end.AddDays(1);
                     }
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["Pay Date"], "20")));
+            }).Location(l => l.Zone("Content", "1").Card(S["Pay date"], "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(PaySchedule schedule, UpdateEditorContext context)

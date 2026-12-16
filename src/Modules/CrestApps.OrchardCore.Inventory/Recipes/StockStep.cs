@@ -77,7 +77,7 @@ internal sealed class StockStep : NamedRecipeStepHandler
             {
                 StockCountProblemKind.InvalidCount => S["Stock item {0}: OnHand must be a whole number of zero or more.", problem.Line],
                 StockCountProblemKind.Duplicate => S["Stock item {0}: {1} is counted more than once.", problem.Line, problem.Item],
-                _ => S["Stock item {0}: no product or variant is counted with the SKU or id '{1}'.", problem.Line, problem.Item],
+                _ => S["Stock item {0}: no product or variant is counted with the SKU or ID '{1}'.", problem.Line, problem.Item],
             });
         }
     }

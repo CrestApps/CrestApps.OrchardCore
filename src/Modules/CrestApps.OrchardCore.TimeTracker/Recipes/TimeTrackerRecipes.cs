@@ -355,7 +355,7 @@ internal sealed class TimeTrackerDeploymentStepDisplayDriver : DisplayDriver<Dep
         {
             model.IncludeEntries = step.IncludeEntries;
             model.Days = step.Days;
-        }).Location(l => l.Zone("Content").Card(S["Time Tracker"], "10"));
+        }).Location(l => l.Zone("Content").Card(S["Time tracker"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(TimeTrackerDeploymentStep step, UpdateEditorContext context)
     {

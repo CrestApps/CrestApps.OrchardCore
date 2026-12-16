@@ -51,7 +51,7 @@ internal sealed class StructuredDataSettingsDisplayDriver : SiteDisplayDriver<St
                 model.RenderOnPages = settings.RenderOnPages;
                 model.IncludeWebSite = settings.IncludeWebSite;
                 model.IncludeSearchAction = settings.IncludeSearchAction;
-            }).Location(l => l.Zone("Content", "1").Card(S["Structured Data"], "10"))
+            }).Location(l => l.Zone("Content", "1").Card(S["Structured data"], "10"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
             .OnGroup(SettingsGroupId),
             Initialize<StructuredDataSettingsViewModel>("StructuredDataSettingsPublisher_Edit", model =>

@@ -22,5 +22,5 @@ public sealed class LongTextSettingsDisplayDriver : SurveyControlSettingsDisplay
     protected override string ControlType => SurveyControlNames.LongText;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Long Text Settings"];
+    protected override LocalizedString CardName => S["Long text settings"];
 }

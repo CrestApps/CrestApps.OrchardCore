@@ -191,7 +191,7 @@ public sealed class CreateInvoiceTask : InvoiceTaskActivityBase<CreateInvoiceTas
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Create Invoice"];
+    public override LocalizedString DisplayText => S["Create invoice"];
 
     /// <summary>
     /// Gets or sets the bill-to party, written <c>Kind:Id</c> (such as <c>Account:123</c>).
@@ -318,7 +318,7 @@ public sealed class IssueInvoiceTask : InvoiceTaskActivity<IssueInvoiceTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Issue Invoice"];
+    public override LocalizedString DisplayText => S["Issue invoice"];
 
     /// <inheritdoc />
     protected override async Task<(Invoice Invoice, IList<string> Errors, IDictionary<string, object> Extra)> RunAsync(Invoice invoice, WorkflowExecutionContext workflowContext)
@@ -343,7 +343,7 @@ public sealed class SendInvoiceTask : InvoiceTaskActivity<SendInvoiceTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Send Invoice"];
+    public override LocalizedString DisplayText => S["Send invoice"];
 
     /// <summary>
     /// Gets or sets the address it is sent to; the bill-to's e-mail when empty.
@@ -381,7 +381,7 @@ public sealed class RecordInvoicePaymentTask : InvoiceTaskActivity<RecordInvoice
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Record Invoice Payment"];
+    public override LocalizedString DisplayText => S["Record invoice payment"];
 
     /// <summary>
     /// Gets or sets the amount received, with a dot as the decimal separator; what is still due when empty.
@@ -464,7 +464,7 @@ public sealed class VoidInvoiceTask : InvoiceTaskActivity<VoidInvoiceTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Void Invoice"];
+    public override LocalizedString DisplayText => S["Void invoice"];
 
     /// <summary>
     /// Gets or sets why the invoice is voided; required.
@@ -505,7 +505,7 @@ public sealed class CreateCreditNoteTask : InvoiceTaskActivity<CreateCreditNoteT
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Create Credit Note"];
+    public override LocalizedString DisplayText => S["Create credit note"];
 
     /// <summary>
     /// Gets or sets why the invoice is credited.

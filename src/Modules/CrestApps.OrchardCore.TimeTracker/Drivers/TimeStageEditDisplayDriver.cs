@@ -23,7 +23,7 @@ internal sealed class TimeStageEditDisplayDriver : DisplayDriver<TimeStageEditVi
             Initialize<TimeStageEditViewModel>("TimeStageGeneral_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Stage"], "10")),
             Initialize<TimeStageEditViewModel>("TimeStageCategories_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["How Its Time Counts"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["How its time counts"], "20")),
             Initialize<TimeStageEditViewModel>("TimeStageUse_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Use"], "30")));
     }

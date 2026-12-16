@@ -79,7 +79,7 @@ public sealed class SubscriptionRoleSettingsDisplayDriver : SiteDisplayDriver<Su
             }
 
             model.Roles = roleEntries.ToArray();
-        }).Location(l => l.Zone("Content", "10").Card(S["Default Roles"], "10"))
+        }).Location(l => l.Zone("Content", "10").Card(S["Default roles"], "10"))
         .RenderWhen(() => Task.FromResult(roleNames.Any()))
         .OnGroup(SettingsGroupId);
     }

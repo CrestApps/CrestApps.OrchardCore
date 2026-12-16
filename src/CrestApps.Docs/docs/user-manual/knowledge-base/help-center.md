@@ -8,7 +8,7 @@ technical_manual:
 
 The help center is at `/help` on your site. It shows the articles by category, each category with its most helpful articles, and every article has its own page under `/help/`. Readers only ever see the articles they may open.
 
-On the home page, each category's heading is followed by its five most helpful articles, and an **All \{n\} Articles** link to the rest shows only when the category has more than five. The other headings a reader sees are **Most Helpful** (a page without categories), **Articles** (a category's page) and **Articles Found** (a search). A search that finds nothing says *No article matches. Try other words.*, and a site without articles says *There are no articles yet.*
+On the home page, each category's heading is followed by its five most helpful articles, and an **All \{n\} Articles** link to the rest shows only when the category has more than five. The other headings a reader sees are **Most helpful** (a page without categories), **Articles** (a category's page) and **Articles found** (a search). A search that finds nothing says *No article matches. Try other words.*, and a site without articles says *There are no articles yet.*
 
 | | |
 | --- | --- |
@@ -35,7 +35,7 @@ The help center's page and each article's page show these three zones themselves
 ## Set it up with the recipe
 
 1. Go to **Tools** → **Recipes**.
-2. Find **Knowledge Base** and select **Run**.
+2. Find **Knowledge base** and select **Run**.
 
 The recipe turns on the Knowledge Base, Widgets and Layers. It adds the three zones under **Design** → **Settings** → **Zones**, keeping your own. It adds a **Help center** layer for `/help` and the pages under it, and places the three widgets on it. Run it again at any time: it changes nothing that is already there.
 

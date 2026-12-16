@@ -77,7 +77,7 @@ internal sealed class LearningRequirementsDeploymentStepDisplayDriver : DisplayD
             View("LearningRequirementsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(LearningRequirementsDeploymentStep step, BuildEditorContext context)
-        => View("LearningRequirementsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Required Learning"], "10"));
+        => View("LearningRequirementsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Required learning"], "10"));
 }
 
 internal sealed class LearningRequirementsDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

@@ -22,5 +22,5 @@ public sealed class BooleanSettingsDisplayDriver : SurveyControlSettingsDisplayD
     protected override string ControlType => SurveyControlNames.Boolean;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Yes or No Settings"];
+    protected override LocalizedString CardName => S["Yes or no settings"];
 }

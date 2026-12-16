@@ -49,7 +49,7 @@ The feature's migration runs once per tenant and never changes a type that alrea
 - On a site that ran the CRM before accounts had a feature of their own, `CrmAccountsFeatureMigrations` enables the Accounts feature. The site's `Account` type and its accounts were created under the same names and are kept as they are.
 - The `LeadIndex` and `OpportunityIndex` tables. `LeadIndex` carries an index on `ContentType`, `IsConverted`, `Latest` and `Published` (`IDX_LeadIndex_ContentType_Converted`), which the count of the Leads list reads.
 - `ContentType` and `IsConverted` columns on `OmnichannelContactIndex`, backfilled from existing rows.
-- A seeded **Lead Status** catalog and **Opportunity Stage** catalog.
+- A seeded **Lead status** catalog and **Opportunity stage** catalog.
 
 The **Omnichannel CRM starter** recipe (`OmnichannelCrmStarter`) turns the feature on and adds a `Lead` type, a `Contact` type and a `SalesOpportunity` type.
 
@@ -91,13 +91,13 @@ The CRM adds four tabs to an [account's page](../modules/accounts.md#the-account
   close date, with their stage, amount and close date.
 - **Leads**: the converted leads whose `LeadIndex.ConvertedContactItemId` is one of the account's contacts.
 - **Activities**: how many activities of the account's contacts are scheduled and completed, the next and the last,
-  and **List Activities** for the account's activity page. It needs `ListContactActivities`.
+  and **List activities** for the account's activity page. It needs `ListContactActivities`.
 
 Each list shows 25 rows; the **Records** tab lists everything. A tab shows only the content types the user may view.
 
 ## Leads list count
 
-**Interaction Center** → **Leads** is the Content Admin list of the lead types with `converted:false`. Content Admin counts its items with the query that lists them, which joins the document table, `ContentItemIndex` and `LeadIndex` and counts the distinct documents. On a large tenant that count outlived the command timeout.
+**Interaction center** → **Leads** is the Content Admin list of the lead types with `converted:false`. Content Admin counts its items with the query that lists them, which joins the document table, `ContentItemIndex` and `LeadIndex` and counts the distinct documents. On a large tenant that count outlived the command timeout.
 
 The CRM feature wraps the registered `IContentsAdminListQueryService` with `LeadContentsAdminListQueryService`. When `LeadListCountQueryFactory` can count the same leads from `LeadIndex` alone, the list query is returned as a `LeadListQuery`: the list rows come from the Content Admin query, and the count from a `count(*)` on `LeadIndex` that seeks `IDX_LeadIndex_ContentType_Converted`. The lead index count is used only when all of these are true; otherwise the list keeps its own count:
 
@@ -234,7 +234,7 @@ Both catalogs have a recipe step and a deployment step, matched by name on impor
 | `ManageLeadStatuses` | Manage lead statuses | Editing the Lead Status catalog. |
 | `ManageOpportunityStages` | Manage opportunity stages | Editing the Opportunity Stage catalog. |
 
-Listing and editing leads, accounts and opportunities uses the ordinary content permissions of each type; the **Leads**, **Accounts**, **Opportunities** and **Lead Sources** menu items need `ListContent`.
+Listing and editing leads, accounts and opportunities uses the ordinary content permissions of each type; the **Leads**, **Accounts**, **Opportunities** and **Lead sources** menu items need `ListContent`.
 
 ## Reports
 

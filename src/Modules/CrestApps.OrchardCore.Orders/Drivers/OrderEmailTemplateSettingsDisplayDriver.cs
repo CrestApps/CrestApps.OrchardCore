@@ -69,7 +69,7 @@ public sealed class OrderEmailTemplateSettingsDisplayDriver : SiteDisplayDriver<
 
         return Combine(
             Card("OrderEmailTemplateSettingsLayout_Edit", "1", S["Layout"], "10"),
-            Card("OrderEmailTemplateSettingsTemplates_Edit", "1.1", S["Email Templates"], "20"));
+            Card("OrderEmailTemplateSettingsTemplates_Edit", "1.1", S["Email templates"], "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, OrderEmailTemplateSettings settings, UpdateEditorContext context)

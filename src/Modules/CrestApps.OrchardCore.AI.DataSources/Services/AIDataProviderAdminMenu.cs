@@ -23,8 +23,8 @@ public sealed class AIDataProviderAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Data Sources"], S["Data Sources"].PrefixPosition(), dataSources => dataSources
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Data sources"], S["Data sources"].PrefixPosition(), dataSources => dataSources
                     .AddClass("ai-data-sources")
                     .Id("aiSources")
                     .Action("Index", "DataSources", AIConstants.Feature.DataSources)

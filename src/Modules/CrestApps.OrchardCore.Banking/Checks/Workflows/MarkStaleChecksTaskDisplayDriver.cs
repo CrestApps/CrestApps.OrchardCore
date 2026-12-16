@@ -20,7 +20,7 @@ public sealed class MarkStaleChecksTaskDisplayDriver : ActivityDisplayDriver<Mar
     /// <inheritdoc />
     public override IDisplayResult Edit(MarkStaleChecksTask activity, BuildEditorContext context)
         => Initialize<MarkStaleChecksTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivity(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Stale Checks"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Stale checks"], "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(MarkStaleChecksTask activity, MarkStaleChecksTaskViewModel model)

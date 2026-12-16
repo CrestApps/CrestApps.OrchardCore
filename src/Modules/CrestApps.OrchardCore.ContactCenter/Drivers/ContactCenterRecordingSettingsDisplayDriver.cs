@@ -72,25 +72,25 @@ public sealed class ContactCenterRecordingSettingsDisplayDriver
 
         return Combine(
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettings_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Recording"], "1"))
+                .Location(l => l.Zone("Content", "4").Tab(S["Recording governance"], "4").Card(S["Recording"], "1"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,
                     ContactCenterPermissions.ManageContactCenter)),
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsDisclosure_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Recording Disclosure"], "2"))
+                .Location(l => l.Zone("Content", "4").Tab(S["Recording governance"], "4").Card(S["Recording disclosure"], "2"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,
                     ContactCenterPermissions.ManageContactCenter)),
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsRetention_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Retention"], "3"))
+                .Location(l => l.Zone("Content", "4").Tab(S["Recording governance"], "4").Card(S["Retention"], "3"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,
                     ContactCenterPermissions.ManageContactCenter)),
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsSecurePause_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Agent Secure Pause"], "4"))
+                .Location(l => l.Zone("Content", "4").Tab(S["Recording governance"], "4").Card(S["Agent secure pause"], "4"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,

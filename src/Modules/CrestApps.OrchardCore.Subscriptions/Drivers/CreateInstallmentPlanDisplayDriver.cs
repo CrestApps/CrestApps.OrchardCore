@@ -27,7 +27,7 @@ internal sealed class CreateInstallmentPlanDisplayDriver : DisplayDriver<CreateI
             Initialize<CreateInstallmentPlanViewModel>("CreateInstallmentPlanDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Plan"], "20")),
             Initialize<CreateInstallmentPlanViewModel>("CreateInstallmentPlanCollection_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Collecting the Payments"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Collecting the payments"], "30")),
             Initialize<CreateInstallmentPlanViewModel>("CreateInstallmentPlanSchedule_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "4").Card(S["Schedule"], "40")));
     }

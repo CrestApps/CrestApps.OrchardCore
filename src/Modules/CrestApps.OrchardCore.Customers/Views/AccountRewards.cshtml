@@ -30,7 +30,7 @@
     {
         <li>@(pointsPerUnit == 1m ? T["Earn 1 point for every {0} you spend, when you're signed in.", ProductPriceFormatter.Format(1m, Model.Currency)] : T["Earn {0:0.##} points for every {1} you spend, when you're signed in.", pointsPerUnit, ProductPriceFormatter.Format(1m, Model.Currency)])</li>
     }
-    <li>@T["Spend them at checkout once you have {0:N0}: click Use my points.", Model.Settings.MinimumPointsToRedeem]</li>
+    <li>@T["Spend them at checkout once you have {0:N0}: click 'Use my points'.", Model.Settings.MinimumPointsToRedeem]</li>
     <li>@T["Points from an order that's canceled or refunded are taken back."]</li>
 </ul>
 

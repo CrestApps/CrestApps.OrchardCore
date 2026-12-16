@@ -56,7 +56,7 @@ internal sealed class AzureAIInferenceConnectionDisplayDriver : DisplayDriver<AI
         [
             new (S["Default authentication"], nameof(AzureAuthenticationType.Default)),
             new (S["Managed identity"], nameof(AzureAuthenticationType.ManagedIdentity)),
-            new (S["API Key"], nameof(AzureAuthenticationType.ApiKey)),
+            new (S["API key"], nameof(AzureAuthenticationType.ApiKey)),
         ];
 
         model.AuthenticationType = metadata.AuthenticationType;

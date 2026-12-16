@@ -22,7 +22,7 @@ internal sealed class AwardCredentialDisplayDriver : DisplayDriver<AwardCredenti
     {
         return Combine(
             Initialize<AwardCredentialViewModel>("AwardCredentialRecipient_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Credential and Person"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Credential and person"], "10")),
             Initialize<AwardCredentialViewModel>("AwardCredentialReason_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Reason"], "20")));
     }

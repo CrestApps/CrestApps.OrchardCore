@@ -25,7 +25,7 @@ public sealed class DateSettingsDisplayDriver : SurveyControlSettingsDisplayDriv
     protected override string ControlType => SurveyControlNames.Date;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Date and Time Settings"];
+    protected override LocalizedString CardName => S["Date and time settings"];
 
     /// <inheritdoc />
     protected override Task UpdateSettingsAsync(SurveyQuestion question, DateSettings settings, UpdateEditorContext context)

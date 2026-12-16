@@ -62,7 +62,7 @@ public sealed class ContactInfoSettingsDisplayDriver : DisplayDriver<SurveyQuest
                     };
                 })
                 .ToList();
-        }).Location(l => l.Zone("Content", "20").Card(S["Contact Information Settings"], SurveyControlShapes.SettingsCardPosition));
+        }).Location(l => l.Zone("Content", "20").Card(S["Contact information settings"], SurveyControlShapes.SettingsCardPosition));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyQuestion model, UpdateEditorContext context)

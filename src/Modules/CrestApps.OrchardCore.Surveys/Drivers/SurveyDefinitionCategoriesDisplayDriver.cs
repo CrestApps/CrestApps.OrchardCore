@@ -24,9 +24,9 @@ internal sealed class SurveyDefinitionCategoriesDisplayDriver : DisplayDriver<Su
     public override IDisplayResult Edit(SurveyDefinition definition, BuildEditorContext context)
         => Combine(
             Initialize<SurveyCategoriesEditViewModel>("SurveyDefinitionCategories_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "4").Tab(S["Scoring"], "2").Card(S["Score Categories"], "40")),
+                .Location(l => l.Zone("Content", "4").Tab(S["Scoring"], "2").Card(S["Score categories"], "40")),
             Initialize<SurveyCategoriesEditViewModel>("SurveyDefinitionBands_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "5").Tab(S["Scoring"], "2").Card(S["Score Bands"], "50")));
+                .Location(l => l.Zone("Content", "5").Tab(S["Scoring"], "2").Card(S["Score bands"], "50")));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

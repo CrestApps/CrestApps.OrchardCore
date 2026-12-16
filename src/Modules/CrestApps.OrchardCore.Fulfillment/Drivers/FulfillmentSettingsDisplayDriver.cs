@@ -34,7 +34,7 @@ internal sealed class FulfillmentSettingsDisplayDriver : SiteDisplayDriver<Fulfi
 
     public override IDisplayResult Edit(ISite site, FulfillmentSettings settings, BuildEditorContext context)
         => Initialize<FulfillmentSettingsViewModel>("FulfillmentSettings_Edit", model => model.SendAutomatically = settings.SendAutomatically)
-            .Location(l => l.Zone("Content", "2").Card(S["Sending Orders"], "20"))
+            .Location(l => l.Zone("Content", "2").Card(S["Sending orders"], "20"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FulfillmentPermissions.ManageFulfillmentPartners))
             .OnGroup(SettingsGroupId);
 

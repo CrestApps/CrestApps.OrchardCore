@@ -264,7 +264,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 model.ContactName = employer.ContactName;
                 model.ContactEmail = employer.ContactEmail;
                 model.ContactPhone = employer.ContactPhone;
-            }).Location(l => l.Zone("Content", "1").Card(S["Signatory and Contact"], "20")),
+            }).Location(l => l.Zone("Content", "1").Card(S["Signatory and contact"], "20")),
             Initialize<EmployerViewModel>("EmployerRegistrations_Edit", async model =>
             {
                 model.WorkJurisdictions = [.. employer.WorkJurisdictions ?? []];
@@ -284,11 +284,11 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
                 model.DepositOptions = DepositOptions(employer);
                 model.CategoryOptions = CategoryOptions(employer);
-            }).Location(l => l.Zone("Content", "1").Card(S["Tax Registrations"], "30")),
+            }).Location(l => l.Zone("Content", "1").Card(S["Tax registrations"], "30")),
             Initialize<EmployerViewModel>("EmployerTaxValues_Edit", async model =>
             {
                 model.TaxEditors = await TaxValueEditorsAsync(employer);
-            }).Location(l => l.Zone("Content", "1").Card(S["Assigned Rates"], "35")));
+            }).Location(l => l.Zone("Content", "1").Card(S["Assigned rates"], "35")));
 
     /// <summary>
     /// The taxes the Assigned Rates card shows: the income tax rules that take each payer's own value and are collected by

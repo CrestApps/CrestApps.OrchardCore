@@ -23,13 +23,13 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
     {
         return Combine(
             Initialize<EstimateEditViewModel>("EstimatePreparedFor_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Prepared For"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Prepared for"], "10")),
             Initialize<EstimateEditViewModel>("EstimateLines_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Lines"], "20")),
             Initialize<EstimateEditViewModel>("EstimateOffer_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Offer"], "30")),
             Initialize<EstimateEditViewModel>("EstimatePrintedText_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Printed Text"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Printed text"], "40")));
     }
 
     /// <inheritdoc/>

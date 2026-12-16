@@ -577,7 +577,7 @@ These tools are added beside `sendEmail` and `sendSmsMessage` and do what the **
 
 <YouTube video="ai-agents-users-security-and-settings" title="Video of site settings and features by chat" start={207} end={253} />
 
-The **Admin Design Agent** adds an admin color scheme and sets the default one; setting the default asks for approval.
+The **Admin design agent** adds an admin color scheme and sets the default one; setting the default asks for approval.
 
 <YouTube video="ai-agents-users-security-and-settings" title="Video of admin color schemes by chat" start={253} end={284} />
 
@@ -774,7 +774,7 @@ Both tools need **Manage tenant feature profiles** and work from the Default ten
 | `saveDeploymentPlan` | Creates a plan or replaces the steps of the plan with the same name. Asks for approval. |
 | `deleteDeploymentPlan` | Deletes a plan. Asks for approval. |
 
-`listDeploymentPlans` needs **Manage deployment plans** and **Export Data**, as the **Deployment Plans** page does; `saveDeploymentPlan` and `deleteDeploymentPlan` need **Manage deployment plans**. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
+`listDeploymentPlans` needs **Manage deployment plans** and **Export data**, as the **Deployment Plans** page does; `saveDeploymentPlan` and `deleteDeploymentPlan` need **Manage deployment plans**. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
 
 ### Background task tools
 
@@ -785,7 +785,7 @@ Both tools need **Manage tenant feature profiles** and work from the Default ten
 | `listBackgroundTasks` | Lists the background tasks with their schedule, enabled state, status, last and next start, and run and failure counts. Given a task name, it also returns the lock settings and the recent runs with their error messages. Search text, a status filter (`enabled`, `disabled`, `running`, `failed`) and paging. |
 | `runBackgroundTask` | Asks the background service to run one or more tasks now, outside their schedule, and says for each whether the run was queued. Asks for approval. |
 
-Both tools need **Manage background tasks**. Times are in the user's or the site's time zone. The execution state is kept in memory by each server, so on a web farm it shows the runs of the server that answered. `runBackgroundTask` returns as soon as the run is requested; call `listBackgroundTasks` afterwards to see how it went. When the background service is not registered, there is no state and nothing can be run on demand. Schedules and other task settings are changed on the **Background Tasks** page. `runBackgroundTask` asks for approval: a task can send mass messages, place calls or purge data.
+Both tools need **Manage background tasks**. Times are in the user's or the site's time zone. The execution state is kept in memory by each server, so on a web farm it shows the runs of the server that answered. `runBackgroundTask` returns as soon as the run is requested; call `listBackgroundTasks` afterwards to see how it went. When the background service is not registered, there is no state and nothing can be run on demand. Schedules and other task settings are changed on the **Background tasks** page. `runBackgroundTask` asks for approval: a task can send mass messages, place calls or purge data.
 
 ### URL rewriting tools
 
@@ -799,7 +799,7 @@ Both tools need **Manage background tasks**. Times are in the user's or the site
 | `saveUrlRewriteRule` | Creates a `Redirect` or `Rewrite` rule, or changes one by ID; fields that are not sent keep their value. A new rule is applied after the existing ones. Asks for approval. |
 | `deleteUrlRewriteRule` | Deletes one or more rules by ID. Asks for approval. |
 
-All three tools need **Manage URLs rewriting rules**. `saveUrlRewriteRule` validates the rule as the **URL Rewriting** page does and saves nothing when a pattern is not a valid regular expression. After a save or a delete the tenant reloads its rules at the end of the request. Pages under the admin prefix are never rewritten. Rules are reordered by dragging them on the **URL Rewriting** page.
+All three tools need **Manage URLs rewriting rules**. `saveUrlRewriteRule` validates the rule as the **URL rewriting** page does and saves nothing when a pattern is not a valid regular expression. After a save or a delete the tenant reloads its rules at the end of the request. Pages under the admin prefix are never rewritten. Rules are reordered by dragging them on the **URL rewriting** page.
 
 ### Dynamic translation tools
 
@@ -1372,7 +1372,7 @@ The record's title comes from its own module (a ticket's number and subject, wri
 
 **Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools act for the person using the AI, and for a visitor when nobody is signed in, so a profile offered to anonymous users can answer from the articles for everyone. They read only the published articles that person may open, change nothing and ask for no approval. They are in the **Knowledge Base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
+These tools act for the person using the AI, and for a visitor when nobody is signed in, so a profile offered to anonymous users can answer from the articles for everyone. They read only the published articles that person may open, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
 
 | Function | Description |
 | --- | --- |
@@ -1443,7 +1443,7 @@ The request title, the subject's text, the names of the requester and approvers,
 
 Invoices waiting for approval follow Invoicing's own approval flow, not Approvals, so they are not in `listApprovalRequests`. They are found with `findInvoices` (status `pendingApproval`) and decided with `decideInvoiceApproval` (see [Invoicing tools](#invoicing-tools)). Both tools' descriptions say so.
 
-Withdrawing a request is not a tool: it is one click on the request's page, which `getApprovalRequest` links to and reports as `canWithdraw`. Requests are submitted by the module that owns their subject (such as a pay run submitted for approval on its page) or by the **Request Approval** workflow task, not by a tool.
+Withdrawing a request is not a tool: it is one click on the request's page, which `getApprovalRequest` links to and reports as `canWithdraw`. Requests are submitted by the module that owns their subject (such as a pay run submitted for approval on its page) or by the **Request approval** workflow task, not by a tool.
 
 Approval policies are the read-only `approvalPolicy` kind of the [generic record tools](#generic-record-tools).
 
@@ -1479,7 +1479,7 @@ The tool needs **Edit users** on that user, as the name card of the user editor 
 | --- | --- |
 | `setUserAvatar` | Sets a user's avatar from an image already in the media library (a path such as `people/ana.png`, or its `/media/` address), or clears it. |
 
-The tool needs **Manage media**, as the avatar card does, and **Edit users** on that user. The file must exist and have an extension the media library allows whose type is an image. Clearing is refused when the **User Avatars** settings require an avatar. Upload the image first with the media tools.
+The tool needs **Manage media**, as the avatar card does, and **Edit users** on that user. The file must exist and have an extension the media library allows whose type is an image. Clearing is refused when the **User avatars** settings require an avatar. Upload the image first with the media tools.
 
 ### Party search tool
 

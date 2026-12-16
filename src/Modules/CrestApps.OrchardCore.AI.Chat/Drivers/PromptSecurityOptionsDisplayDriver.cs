@@ -52,11 +52,11 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
 
         return Combine(
             Initialize<PromptSecurityOptionsViewModel>("PromptSecurityOptions_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Prompt Security"], "1"))
+                .Location(l => l.Zone("Content", "2").Card(S["Prompt security"], "1"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)),
             Initialize<PromptSecurityOptionsViewModel>("PromptSecurityRateLimits_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "2.1").Card(S["Rate Limits"], "1.1"))
+                .Location(l => l.Zone("Content", "2.1").Card(S["Rate limits"], "1.1"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)));
     }

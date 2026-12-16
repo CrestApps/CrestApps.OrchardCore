@@ -25,7 +25,7 @@ public sealed class ServiceLevelsAdminMenu : AdminNavigationProvider
         // Policies are records several kinds of work use (work orders, tickets), so they sit under Content, like Business
         // Hours and Agreements, in one place rather than under any one of the modules that use them.
         builder.Add(S["Content"], content => content
-            .Add(S["Service Levels"], S["Service Levels"].PrefixPosition(), levels => levels
+            .Add(S["Service levels"], S["Service levels"].PrefixPosition(), levels => levels
                 .Id("serviceLevelPolicies")
                 .Action("Index", "Policies", ServiceLevelsConstants.Features.ServiceLevels)
                 .Permission(ServiceLevelsPermissions.ManageServiceLevelPolicies)

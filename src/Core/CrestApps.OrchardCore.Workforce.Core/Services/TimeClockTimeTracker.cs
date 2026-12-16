@@ -407,7 +407,7 @@ internal sealed class TimeClockExternalClock : IExternalTimeClock
     private ExternalTimeClockInfo Info() => new()
     {
         Id = TimeClockTimeTracker.ClockId,
-        Name = S["the Time Clock"],
+        Name = S["the time clock"],
         Url = _options.ClockUrl,
         ManageUrl = _options.ManageUrl,
         ControlsViewComponent = _options.ControlsViewComponent,

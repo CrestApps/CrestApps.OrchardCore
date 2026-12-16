@@ -47,4 +47,4 @@ The notification center still lists every notice, so nothing is lost. A desk can
 
 <YouTube video="service-desk-notifications" title="Video of what a desk sends" start={167} end={208} />
 
-What requesters get, and the words of those messages, are set under **Settings** → **Service Desk**. See [Notification templates](./notification-templates.md).
+What requesters get, and the words of those messages, are set under **Settings** → **Service desk**. See [Notification templates](./notification-templates.md).

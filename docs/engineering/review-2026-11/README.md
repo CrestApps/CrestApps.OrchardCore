@@ -91,8 +91,8 @@ Add a row per merged item (id, pull request, date, what was left). Keep this tab
 1. **Urgency of the published findings.** `01-security-findings.md` was published with this plan while its Critical and High items are still open. Decide who takes phase 1a and how soon, and whether to tell operators about interim mitigations (give every sold or self-service tenant a feature profile that excludes "MCP Local Client", MCP resources and data connectors; do not sell tenant plans to buyers you do not trust until SEC-C2 is fixed).
 2. **Rate limits and Checkout.** The plan recommends a "Payment Rate Limits" feature that depends on `OrchardCore.RateLimits`, enabled by the store recipes and flagged by a setup step, with the card-testing gate always on. The alternative is a hard dependency of Checkout on `OrchardCore.RateLimits`. See `02-payment-rate-limits.md`, section 6, for this and three smaller decisions.
 3. **Secure Capture and card data** (SEC-FE3): provider-hosted fields, or accept and document card-data scope for integrators.
-4. **Pay Later** (SEC-C5): whether goods that deliver instantly may be granted before payment, and to whom.
+4. **Pay later** (SEC-C5): whether goods that deliver instantly may be granted before payment, and to whom.
 5. **Supervisor scope for AI calls** (SEC-P7): whether queue and campaign scoping is meant to apply to AI calls.
-6. **Content Access Control** (SEC-P8): build the missing filters, or document the module as view-page protection only.
+6. **Content access control** (SEC-P8): build the missing filters, or document the module as view-page protection only.
 7. **Breaking contract changes** (CQ-3): which release adds `CancellationToken` to the extension contracts other packages implement.
 8. **Customer and Account** (DRY section 1): the 2026-11-03 audit's largest open refactor; SEC-C4 makes it more pressing.

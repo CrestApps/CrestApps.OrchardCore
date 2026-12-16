@@ -122,7 +122,7 @@ public sealed class ProductListingPartDisplayDriver : ContentPartDisplayDriver<P
             model.PagingModes =
             [
                 new SelectListItem(S["Numbered pages"], nameof(ProductListingPaging.Pages)),
-                new SelectListItem(S["A Load more button"], nameof(ProductListingPaging.LoadMore)),
+                new SelectListItem(S["A load more button"], nameof(ProductListingPaging.LoadMore)),
                 new SelectListItem(S["Infinite scroll"], nameof(ProductListingPaging.InfiniteScroll)),
             ];
             model.SortOptions = model.Sorts.Select(sort => new SelectListItem(sort.Label, sort.Key)).ToList();

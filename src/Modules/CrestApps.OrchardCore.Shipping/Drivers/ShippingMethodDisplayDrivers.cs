@@ -42,7 +42,7 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
             Initialize<ShippingMethodViewModel>("ShippingMethodFields_Edit", model => FillAsync(model, method))
                 .Location(l => l.Zone("Content", "1").Card(S["Method"], "10")),
             Initialize<ShippingMethodViewModel>("ShippingMethodFieldsCurrency_Edit", model => FillAsync(model, method))
-                .Location(l => l.Zone("Content", "2").Card(S["Currency and Tax"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Currency and tax"], "20")),
             Initialize<ShippingMethodViewModel>("ShippingMethodFieldsSurcharges_Edit", model => FillAsync(model, method))
                 .Location(l => l.Zone("Content", "3").Card(S["Surcharges"], "30")));
     }
@@ -79,7 +79,7 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["Enter the name buyers see, such as Standard."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["Enter the name buyers see, such as standard."]);
         }
 
         method.Name = model.Name?.Trim();
@@ -125,7 +125,7 @@ internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDispla
     }
 
     protected override LocalizedString CardName
-        => S["Flat Rate"];
+        => S["Flat rate"];
 
     protected override ValueTask BuildViewModelAsync(FlatRateSettingsViewModel model, FlatRateSettings settings)
     {
@@ -165,7 +165,7 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
     }
 
     protected override LocalizedString CardName
-        => S["Table Rate"];
+        => S["Table rate"];
 
     protected override async ValueTask BuildViewModelAsync(TableRateSettingsViewModel model, TableRateSettings settings)
     {
@@ -229,7 +229,7 @@ internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDi
     }
 
     protected override LocalizedString CardName
-        => S["Free Shipping"];
+        => S["Free shipping"];
 
     protected override ValueTask BuildViewModelAsync(FreeShippingSettingsViewModel model, FreeShippingSettings settings)
     {
@@ -265,7 +265,7 @@ internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsD
     }
 
     protected override LocalizedString CardName
-        => S["Local Delivery"];
+        => S["Local delivery"];
 
     protected override ValueTask BuildViewModelAsync(LocalDeliverySettingsViewModel model, LocalDeliverySettings settings)
     {
@@ -329,7 +329,7 @@ internal sealed class CarrierRateMethodDisplayDriver : ShippingMethodSettingsDis
     }
 
     protected override LocalizedString CardName
-        => S["Carrier Rates"];
+        => S["Carrier rates"];
 
     protected override async ValueTask BuildViewModelAsync(CarrierRateSettingsViewModel model, CarrierRateSettings settings)
     {

@@ -41,7 +41,7 @@ public sealed class SftpResourceDisplayDriver : SftpConnectionDisplayDriverBase<
             Initialize<SftpConnectionFieldsViewModel>("SftpResourceAuthentication_Edit", model => Populate(resource, model))
                 .Location(l => l.Zone("Content", "5.05").Card(S["Authentication"], "45")),
             Initialize<SftpConnectionFieldsViewModel>("SftpResourceConnectionOptions_Edit", model => Populate(resource, model))
-                .Location(l => l.Zone("Content", "5.2").Card(S["Connection Options"], "60")),
+                .Location(l => l.Zone("Content", "5.2").Card(S["Connection options"], "60")),
             Initialize<SftpConnectionFieldsViewModel>("SftpResourceProxy_Edit", model => Populate(resource, model))
                 .Location(l => l.Zone("Content", "5.3").Card(S["Proxy"], "70")));
     }

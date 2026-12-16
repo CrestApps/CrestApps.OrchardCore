@@ -21,5 +21,5 @@ public sealed class WorkforceTimeOffRequestedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.TimeOffRequested;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Time Off Requested"];
+    public override LocalizedString DisplayText => S["Time off requested"];
 }

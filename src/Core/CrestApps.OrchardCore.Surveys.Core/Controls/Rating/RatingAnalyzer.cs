@@ -85,9 +85,9 @@ public sealed class RatingAnalyzer : SurveyNumberAnalyzerBase
         {
             var total = nps.Promoters + nps.Passives + nps.Detractors;
 
-            yield return ReportSection.ForMetrics(S["Net Promoter Score"],
+            yield return ReportSection.ForMetrics(S["Net promoter score"],
             [
-                new ReportMetric(S["Net Promoter Score"], Format(nps.Score, context.Culture)),
+                new ReportMetric(S["Net promoter score"], Format(nps.Score, context.Culture)),
                 new ReportMetric(S["Promoters (9-10)"], ReportFormat.Percent((double)nps.Promoters / total)),
                 new ReportMetric(S["Passives (7-8)"], ReportFormat.Percent((double)nps.Passives / total)),
                 new ReportMetric(S["Detractors (0-6)"], ReportFormat.Percent((double)nps.Detractors / total)),

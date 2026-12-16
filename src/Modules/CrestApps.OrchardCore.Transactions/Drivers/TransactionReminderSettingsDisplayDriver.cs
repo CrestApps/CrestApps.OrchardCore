@@ -62,8 +62,8 @@ public sealed class TransactionReminderSettingsDisplayDriver : SiteDisplayDriver
 
         return Combine(
             Card("TransactionReminderSettingsReminders_Edit", "1", S["Reminders"], "10"),
-            Card("TransactionReminderSettingsHours_Edit", "1.1", S["Sending Hours"], "20"),
-            Card("TransactionReminderSettingsRetries_Edit", "1.2", S["Card Retries"], "30"));
+            Card("TransactionReminderSettingsHours_Edit", "1.1", S["Sending hours"], "20"),
+            Card("TransactionReminderSettingsRetries_Edit", "1.2", S["Card retries"], "30"));
     }
 
     /// <inheritdoc/>

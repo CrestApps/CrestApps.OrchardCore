@@ -246,7 +246,7 @@ internal sealed class WorkOrdersDeploymentStepDisplayDriver : DisplayDriver<Depl
         => Initialize<WorkOrdersDeploymentStepViewModel>("WorkOrdersDeploymentStep_Fields_Edit", model =>
         {
             model.IncludeAgreements = step.IncludeAgreements;
-        }).Location(l => l.Zone("Content", "1").Card(S["Work Order Settings"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Work order settings"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(WorkOrdersDeploymentStep step, UpdateEditorContext context)
     {

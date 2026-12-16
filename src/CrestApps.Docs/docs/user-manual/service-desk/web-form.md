@@ -48,6 +48,6 @@ The request then waits on the desk like any other. A guest's ticket shows the re
 <YouTube video="service-desk-web-form-and-contact-center-routing" title="Video of keeping robots out" start={171} end={205} />
 
 - Turn on **ReCaptcha** and set its keys under **Settings** → **Security** → **reCaptcha** so guests have to pass a challenge. The widget warns you until you do.
-- Turn on **Rate Limits** too, to cap how many requests one visitor can send.
+- Turn on **Rate limits** too, to cap how many requests one visitor can send.
 
 A guest's e-mail address isn't confirmed, so the e-mails they get only give the request's number, never what they wrote, and their request is never filed under an account by their e-mail's domain. Your agents' replies still reach them.

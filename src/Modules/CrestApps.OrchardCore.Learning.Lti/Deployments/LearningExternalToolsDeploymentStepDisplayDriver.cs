@@ -29,5 +29,5 @@ internal sealed class LearningExternalToolsDeploymentStepDisplayDriver : Display
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(LearningExternalToolsDeploymentStep step, BuildEditorContext context)
-        => View("LearningExternalToolsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["External Tools"], "10"));
+        => View("LearningExternalToolsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["External tools"], "10"));
 }

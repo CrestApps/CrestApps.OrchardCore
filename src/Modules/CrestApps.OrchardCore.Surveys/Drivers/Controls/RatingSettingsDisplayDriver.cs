@@ -22,5 +22,5 @@ public sealed class RatingSettingsDisplayDriver : SurveyControlSettingsDisplayDr
     protected override string ControlType => SurveyControlNames.Rating;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Rating Settings"];
+    protected override LocalizedString CardName => S["Rating settings"];
 }

@@ -103,7 +103,7 @@ internal sealed class ServiceLevelPolicyHandler : CatalogEntryHandlerBase<Servic
 
         if (!string.IsNullOrEmpty(policy.ItemId) && !UniqueId.IsValid(policy.ItemId))
         {
-            context.Result.Fail(new ValidationResult(S["The policy id is not a valid id."], [nameof(ServiceLevelPolicy.ItemId)]));
+            context.Result.Fail(new ValidationResult(S["The policy ID is not a valid ID."], [nameof(ServiceLevelPolicy.ItemId)]));
         }
 
         if (string.IsNullOrEmpty(policy.Scope))

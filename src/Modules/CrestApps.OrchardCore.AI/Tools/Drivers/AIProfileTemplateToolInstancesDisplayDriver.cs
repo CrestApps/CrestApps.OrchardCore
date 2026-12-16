@@ -36,6 +36,6 @@ internal sealed class AIProfileTemplateToolInstancesDisplayDriver : AIToolInstan
     protected override string EditorLocation => new PlacementLocationBuilder()
         .Zone("Content", "7")
         .Tab(S["Capabilities"], "8")
-        .Card(S["Agents & Tools"], "10")
+        .Card(S["Agents and tools"], "10")
         .ToString();
 }

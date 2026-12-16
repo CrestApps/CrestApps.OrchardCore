@@ -25,7 +25,7 @@ internal sealed class RecurringPlanEditDisplayDriver : DisplayDriver<RecurringPl
             Initialize<RecurringPlanEditViewModel>("RecurringPlanSchedule_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Schedule"], "10")),
             Initialize<RecurringPlanEditViewModel>("RecurringPlanBillTo_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Bill To"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Bill to"], "20")),
             Initialize<RecurringPlanEditViewModel>("RecurringPlanLines_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Lines"], "30")),
             Initialize<RecurringPlanEditViewModel>("RecurringPlanUsage_Edit", m => Populate(model, m))

@@ -1,6 +1,6 @@
 @model TimeCategoryEditViewModel
 
-<zone Name="Title"><breadcrumb name="TimeTrackerCategoriesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Category"] : T["Edit {0}", Model.Name])" /></zone>
+<zone Name="Title"><breadcrumb name="TimeTrackerCategoriesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New category"] : T["Edit {0}", Model.Name])" /></zone>
 
 <form asp-action="EditCategory" asp-route-id="@Model.Id" method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>

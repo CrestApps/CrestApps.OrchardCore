@@ -23,5 +23,5 @@ public sealed class WorkforceOutOfAdherenceEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.OutOfAdherence;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Agent Out Of Adherence"];
+    public override LocalizedString DisplayText => S["Agent out of adherence"];
 }

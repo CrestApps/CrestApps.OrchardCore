@@ -45,7 +45,7 @@ Access settings, retention and anonymity (`Survey.Access`, `Survey.Retention`) a
 
 ## Admin pages
 
-The **Surveys** menu holds **Surveys**, **Question Banks**, **Grading** and **Templates**. The site settings are under **Settings** → **Surveys**. Reports are under **Reports** → **Surveys**. The User Manual walks through the screens: [Surveys](../../user-manual/surveys/index.md).
+The **Surveys** menu holds **Surveys**, **Question banks**, **Grading** and **Templates**. The site settings are under **Settings** → **Surveys**. Reports are under **Reports** → **Surveys**. The User Manual walks through the screens: [Surveys](../../user-manual/surveys/index.md).
 
 | Route (under the admin prefix) | Page |
 | --- | --- |
@@ -142,7 +142,7 @@ Checks on one survey go through `ISurveyAuthorizationService`: the global permis
 
 ## Known gaps
 
-- The **Survey Response Matches Condition** workflow event takes its rule as JSON, and its optional formula is not evaluated yet.
+- The **Survey response matches condition** workflow event takes its rule as JSON, and its optional formula is not evaluated yet.
 - The accommodation grant form takes a user name rather than the user picker, because Surveys does not depend on the CrestApps Users module.
 - Invitations are sent by Surveys and its reminder task rather than as Outreach runs, so they don't show in Outreach's run history; they honor the same opt-outs ([collecting](./collecting.md#opt-outs-and-unsubscribes)).
 - QTI import copies every image of an item, feedback images included, into the public media library (`surveys/qti/{content hash}/{file name}`, so importing the same image again reuses the file), so anyone with an image's address can open it.

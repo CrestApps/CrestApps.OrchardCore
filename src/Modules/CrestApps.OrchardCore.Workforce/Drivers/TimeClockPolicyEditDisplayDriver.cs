@@ -28,17 +28,17 @@ internal sealed class TimeClockPolicyEditDisplayDriver : DisplayDriver<TimeClock
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyRounding_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Rounding And Grace"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Rounding and grace"], "20")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyClocking_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Clocking In"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(S["Clocking in"], "30")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyMeals_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "4").Card(S["Meals"], "40")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyOvertime_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "5").Card(S["Overtime"], "50")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyHolidays_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "6").Card(S["Holidays And Weekends"], "60")),
+                .Location(l => l.Zone("Content", "6").Card(S["Holidays and weekends"], "60")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyPoints_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "7").Card(S["Attendance Points"], "70")));
+                .Location(l => l.Zone("Content", "7").Card(S["Attendance points"], "70")));
     }
 
     /// <inheritdoc />

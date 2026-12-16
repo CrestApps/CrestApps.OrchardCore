@@ -106,7 +106,7 @@ public sealed class AIProfileTemplateApplicatorTests
         var template = new AIProfileTemplate
         {
             Name = "content-agent",
-            DisplayText = "Content Agent",
+            DisplayText = "Content agent",
         };
 
         template.Put(new ProfileTemplateMetadata

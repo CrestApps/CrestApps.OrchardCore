@@ -38,8 +38,8 @@ When it is done:
 
 1. **Connect the SMS provider.** The administrator picks the default SMS provider and fills in its settings under **Settings** → **Communication** → **SMS**. See [Phone and SMS setup](../telephony-settings.md).
 2. **Import your contacts.** Set up the contact type, then import your list under **Content** → **Import**. Contacts who should not get texts can be marked **Do not SMS**. See [Contacts](../contacts.md).
-3. **Add your texting numbers.** Add each number under **Interaction Center** → **Management** → **Omnichannel Addresses** with **Text messages (SMS)** ticked, pick its provider, and pick the **Agents who text from this number**. See [Omnichannel addresses](../channel-endpoints.md).
-4. **Set the default number.** The administrator picks the **Default SMS number** used by agents who are on no number's list, under **Settings** → **Contact Center**. See [Contact Center settings](../contact-center-settings.md).
+3. **Add your texting numbers.** Add each number under **Interaction center** → **Management** → **Omnichannel addresses** with **Text messages (SMS)** ticked, pick its provider, and pick the **Agents who text from this number**. See [Omnichannel addresses](../channel-endpoints.md).
+4. **Set the default number.** The administrator picks the **Default SMS number** used by agents who are on no number's list, under **Settings** → **Contact center**. See [Contact Center settings](../contact-center-settings.md).
 5. **Create a queue for shared inboxes (optional).** To share a number's texts across a team, create a queue for that team, such as *Support*. You send the number's texts to it in the next step. See [Queues](../queues.md).
 6. **Route incoming texts.** Add a **Text messages** entry point for each number under **Inbound entry points**: send its texts to a queue or to one agent, choose shared-pool or routed distribution, and write the auto-reply and the closed auto-reply. See [Inbound entry points and IVR menus](../entry-points-and-ivr.md).
 7. **Write templates.** Add canned responses agents insert into replies under **Messaging** → **Templates**. See [Messaging workspace](../messaging.md).

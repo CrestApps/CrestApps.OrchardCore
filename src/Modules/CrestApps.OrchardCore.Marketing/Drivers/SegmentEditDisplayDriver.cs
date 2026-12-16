@@ -23,7 +23,7 @@ internal sealed class SegmentEditDisplayDriver : DisplayDriver<SegmentEditViewMo
             Initialize<SegmentEditViewModel>("SegmentGeneral_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
             Initialize<SegmentEditViewModel>("SegmentRules_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Customers Who"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Customers who"], "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SegmentEditViewModel model, UpdateEditorContext context)

@@ -66,7 +66,7 @@ internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIPro
                 Description = agent.Description,
                 IsSelected = selectedNames.Contains(agent.Name, StringComparer.OrdinalIgnoreCase),
             }).OrderBy(entry => entry.DisplayText).ToArray();
-        }).Location(l => l.Zone("Content", "5").Tab(S["Capabilities"], "8").Card(S["Agents & Tools"], "10"))
+        }).Location(l => l.Zone("Content", "5").Tab(S["Capabilities"], "8").Card(S["Agents and tools"], "10"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

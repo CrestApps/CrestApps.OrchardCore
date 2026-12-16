@@ -29,8 +29,8 @@ public sealed class DisplayNameAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SetUserDisplayNameTool>(SetUserDisplayNameTool.TheName)
-            .WithTitle(S["Set User Display Name"])
-            .WithDescription(S["Sets a user's first, middle, last and display name. Use it after searchForUsers; it applies the required-field rules from the User Display Name settings and fails when a required part is missing."])
+            .WithTitle(S["Set user display name"])
+            .WithDescription(S["Sets a user's first, middle, last and display name. Use it after searchForUsers; it applies the required-field rules from the 'User display name' settings and fails when a required part is missing."])
             .WithCategory(S["Users"])
             .Selectable();
     }
@@ -59,7 +59,7 @@ public sealed class AvatarAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SetUserAvatarTool>(SetUserAvatarTool.TheName)
-            .WithTitle(S["Set User Avatar"])
+            .WithTitle(S["Set user avatar"])
             .WithDescription(S["Sets or clears a user's avatar from a media library path. The file must already be in the media library and have an allowed image extension; clearing fails when avatars are required."])
             .WithCategory(S["Users"])
             .Selectable();
@@ -90,7 +90,7 @@ public sealed class PartiesAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<FindPartyTool>(FindPartyTool.TheName)
-            .WithTitle(S["Find Party"])
+            .WithTitle(S["Find party"])
             .WithDescription(S["Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Use it first when the user names someone and the kind is not clear."])
             .WithCategory(S["Users"])
             .Selectable();

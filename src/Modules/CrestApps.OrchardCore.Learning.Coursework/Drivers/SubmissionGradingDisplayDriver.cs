@@ -26,7 +26,7 @@ internal sealed class SubmissionGradingDisplayDriver : DisplayDriver<SubmissionG
             return null;
         }
 
-        var title = model.Submission.Status == SubmissionStatus.Graded ? S["Grade Again"] : S["Grade"];
+        var title = model.Submission.Status == SubmissionStatus.Graded ? S["Grade again"] : S["Grade"];
 
         return Initialize<SubmissionGradingViewModel>("SubmissionGrade_Edit", m => Populate(model, m))
             .Location(l => l.Zone("Content", "1").Card(title, "10"));

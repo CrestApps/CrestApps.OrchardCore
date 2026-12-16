@@ -28,7 +28,7 @@ internal sealed class LaborRuleSetEditDisplayDriver : DisplayDriver<LaborRuleSet
             Initialize<LaborRuleSetEditViewModel>("LaborRuleSetDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
             Initialize<LaborRuleSetEditViewModel>("LaborRuleSetScope_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Applies To"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Applies to"], "20")),
             Initialize<LaborRuleSetEditViewModel>("LaborRuleSetRules_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Rules"], "30")));
     }

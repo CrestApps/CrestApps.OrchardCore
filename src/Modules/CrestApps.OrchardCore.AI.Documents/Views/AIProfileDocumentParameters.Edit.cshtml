@@ -28,14 +28,14 @@
             <option value="true" selected="@(Model.DescribeFiguresInUploads == true)">@T["Describe figures"]</option>
             <option value="false" selected="@(Model.DescribeFiguresInUploads == false)">@T["Do not describe figures"]</option>
         </select>
-        <div class="form-text">@T["Describing figures uses a vision model and is the expensive part of ingestion. It needs a deployment in the Vision slot — with none configured nothing is described, and a figure keeps its caption either way."]</div>
+        <div class="form-text">@T["Describing figures uses a vision model and is the expensive part of ingestion. It needs a deployment in the 'Vision' slot — with none configured nothing is described, and a figure keeps its caption either way."]</div>
     </div>
 </div>
 
 <div class="ocat-wrapper">
     <label asp-for="TopN" class="ocat-label">
-        @T["Document Top N"]
-        <span class="text-muted" data-bs-toggle="tooltip" title="@T["The number of top matching document chunks to include as context for the AI model. Higher values provide more context but may increase costs and response time."]" aria-label="@T["Help: Document Top N explanation"]">
+        @T["Document top N"]
+        <span class="text-muted" data-bs-toggle="tooltip" title="@T["The number of top matching document chunks to include as context for the AI model. Higher values provide more context but may increase costs and response time."]" aria-label="@T["Help: Document top N explanation"]">
             <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
         </span>
     </label>

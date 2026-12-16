@@ -22,5 +22,5 @@ public sealed class HiddenSettingsDisplayDriver : SurveyControlSettingsDisplayDr
     protected override string ControlType => SurveyControlNames.Hidden;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Hidden Value Settings"];
+    protected override LocalizedString CardName => S["Hidden value settings"];
 }

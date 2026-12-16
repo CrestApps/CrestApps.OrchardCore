@@ -40,7 +40,7 @@ public sealed class UpdateContactMemoryTaskDisplayDriver : ActivityDisplayDriver
     public override IDisplayResult Edit(UpdateContactMemoryTask activity, BuildEditorContext context)
     {
         return Initialize<UpdateContactMemoryTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Contact Memory"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Contact memory"], "10"));
     }
 
     /// <inheritdoc/>

@@ -23,7 +23,7 @@ public sealed class WorkforceContactCenterAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Workforce"], S["Workforce"].PrefixPosition("6"), workforce => workforce
-            .Add(S["Contact Center Agents"], S["Contact Center Agents"].PrefixPosition("12"), agents => agents
+            .Add(S["Contact center agents"], S["Contact center agents"].PrefixPosition("12"), agents => agents
                 .Id("workforceAgents")
                 .Action("Index", "Agents", WorkforceContactCenterConstants.Features.ContactCenter)
                 .Permission(WorkforcePermissions.ManageWorkers)

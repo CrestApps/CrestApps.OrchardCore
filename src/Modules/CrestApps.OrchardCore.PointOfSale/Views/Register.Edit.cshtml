@@ -5,7 +5,7 @@
     <div class="ocat-end">
         <input asp-for="Name" class="form-control" />
         <span asp-validation-for="Name"></span>
-        <span class="hint">@T["What staff see when they pick a register, such as Downtown till 1."]</span>
+        <span class="hint">@T["What staff see when they pick a register, such as downtown till 1."]</span>
     </div>
 </div>
 
@@ -14,7 +14,7 @@
     <div class="ocat-end">
         <select asp-for="LocationId" asp-items="Model.Locations" class="form-select"><option value="">@T["Choose a location"]</option></select>
         <span asp-validation-for="LocationId"></span>
-        <span class="hint">@T["The inventory location its sales take stock from. Add locations under Settings › Commerce › Inventory."]</span>
+        <span class="hint">@T["The inventory location its sales take stock from. Add locations under 'Settings' › 'Commerce' › 'Inventory'."]</span>
     </div>
 </div>
 

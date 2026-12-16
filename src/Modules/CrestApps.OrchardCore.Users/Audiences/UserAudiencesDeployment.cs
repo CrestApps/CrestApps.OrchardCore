@@ -77,7 +77,7 @@ internal sealed class UserAudiencesDeploymentStepDisplayDriver : DisplayDriver<D
             View("UserAudiencesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(UserAudiencesDeploymentStep step, BuildEditorContext context)
-        => View("UserAudiencesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["User Audiences"], "10"));
+        => View("UserAudiencesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["User audiences"], "10"));
 }
 
 internal sealed class UserAudiencesDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

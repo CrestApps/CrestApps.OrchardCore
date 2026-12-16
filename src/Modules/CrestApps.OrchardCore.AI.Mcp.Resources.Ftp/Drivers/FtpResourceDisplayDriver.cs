@@ -39,7 +39,7 @@ public sealed class FtpResourceDisplayDriver : FtpConnectionDisplayDriverBase<Mc
             Initialize<FtpConnectionFieldsViewModel>("FtpResourceServer_Edit", model => Populate(resource, model))
                 .Location(l => l.Zone("Content", "5").Card(S["Server"], "40")),
             Initialize<FtpConnectionFieldsViewModel>("FtpResourceConnectionOptions_Edit", model => Populate(resource, model))
-                .Location(l => l.Zone("Content", "5.2").Card(S["Connection Options"], "60")));
+                .Location(l => l.Zone("Content", "5.2").Card(S["Connection options"], "60")));
     }
 
     private static void Populate(McpResource resource, FtpConnectionFieldsViewModel model)

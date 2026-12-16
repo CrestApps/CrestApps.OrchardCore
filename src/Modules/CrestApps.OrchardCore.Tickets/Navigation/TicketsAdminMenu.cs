@@ -46,7 +46,7 @@ internal sealed class TicketsAdminMenu : AdminNavigationProvider
         var canViewTickets = httpContext is not null && (await _access.GetViewScopesAsync(httpContext.User, httpContext.RequestAborted)).Count > 0;
         var pinned = canViewTickets ? await PinnedBoardsAsync(httpContext) : [];
 
-        builder.Add(S["Service Desk"], S["Service Desk"].PrefixPosition("6"), tickets =>
+        builder.Add(S["Service desk"], S["Service desk"].PrefixPosition("6"), tickets =>
         {
             tickets
                 .AddClass("service-desk")

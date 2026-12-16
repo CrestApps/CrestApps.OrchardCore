@@ -183,7 +183,7 @@ public sealed class AIQualityReport : IReport
     private ReportDocument NothingScored()
     {
         var section = ReportSection.ForMetrics(S["Nothing scored yet"].Value, []);
-        section.EmptyMessage = S["Conversations appear here once a QA cohort, the Evaluate AI Conversation task or a test scores them."].Value;
+        section.EmptyMessage = S["Conversations appear here once a QA cohort, the 'Evaluate AI Conversation' task or a test scores them."].Value;
 
         return new ReportDocument().Add(section);
     }

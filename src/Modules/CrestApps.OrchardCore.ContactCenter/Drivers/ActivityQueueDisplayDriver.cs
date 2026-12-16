@@ -128,11 +128,11 @@ internal sealed class ActivityQueueDisplayDriver : DisplayDriver<ActivityQueue>
         return Combine(
             Initialize<QueueViewModel>("ActivityQueueGeneral_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
             Initialize<QueueViewModel>("ActivityQueueRouting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Routing"], "2")),
-            Initialize<QueueViewModel>("ActivityQueueServiceLevels_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Service Levels"], "3")),
+            Initialize<QueueViewModel>("ActivityQueueServiceLevels_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Service levels"], "3")),
             Initialize<QueueViewModel>("ActivityQueueSkills_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Skills"], "4")),
-            Initialize<QueueViewModel>("ActivityQueueHoursAndOverflow_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Hours and Overflow"], "5")),
+            Initialize<QueueViewModel>("ActivityQueueHoursAndOverflow_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Hours and overflow"], "5")),
             Initialize<QueueViewModel>("ActivityQueueLimits_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Limits"], "6")),
-            Initialize<QueueViewModel>("ActivityQueueWaiting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["While Callers Wait"], "7")),
+            Initialize<QueueViewModel>("ActivityQueueWaiting_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["While callers wait"], "7")),
             Initialize<QueueViewModel>("ActivityQueueCallback_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Callback"], "8")));
     }
 

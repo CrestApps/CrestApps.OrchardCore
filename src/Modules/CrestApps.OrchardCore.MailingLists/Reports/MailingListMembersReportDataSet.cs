@@ -83,15 +83,15 @@ public sealed class MailingListMembersReportDataSet : IndexedReportDataSet<Maili
         AddField("Email", S["E-mail"], DataFieldType.Text, record => string.IsNullOrWhiteSpace(record.Contact?.Email) ? record.NormalizedEmail : record.Contact.Email, member);
         AddField("Name", S["Name"], DataFieldType.Text, record => record.Contact?.Name, member);
         AddField(nameof(MailingListMember.Status), S["Status"], DataFieldType.Text, record => record.Status, member)
-            .Description = S["Pending (waiting for confirmation), Subscribed, Unsubscribed or Cleaned (mail bounced)."].Value;
+            .Description = S["'Pending' (waiting for confirmation), 'Subscribed', 'Unsubscribed' or 'Cleaned' (mail bounced)."].Value;
         AddField(nameof(MailingListMember.Source), S["Source"], DataFieldType.Text, record => record.Source, member)
-            .Description = S["How the person joined, such as Widget, Admin, Import or Provider."].Value;
+            .Description = S["How the person joined, such as 'Widget', 'Admin', 'Import' or 'Provider'."].Value;
         AddField(nameof(MailingListMember.SourceName), S["Signed up at"], DataFieldType.Text, record => record.SourceName, member)
             .Description = S["Where the person first signed up, such as footer or blog, when the form, the workflow or the import named it. Group by it to compare sign-ups by where they came from."].Value;
         AddField("IsVerified", S["Verified"], DataFieldType.Boolean, record => record.EmailVerifiedUtc.HasValue, member)
             .Description = S["Whether the person proved they own the address, by a confirmation link or a confirmed account."].Value;
         AddField(nameof(MailingListMember.SyncState), S["Sync state"], DataFieldType.Text, record => record.SyncState, member)
-            .Description = S["Whether the list's provider has the latest change: Synced, Pending or Failed."].Value;
+            .Description = S["Whether the list's provider has the latest change: 'Synced', 'Pending' or 'Failed'."].Value;
         AddField(nameof(MailingListMember.UserId), S["User ID"], DataFieldType.Text, record => record.UserId, member).Identifier(ReportDataReferences.User());
 
         AddField(SignedUpUtcField, S["Signed up"], DataFieldType.DateTime, record => record.CreatedUtc, dates);

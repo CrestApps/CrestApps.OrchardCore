@@ -43,7 +43,7 @@ internal sealed class OmnichannelActivityHandoffSummaryDisplayDriver : DisplayDr
             model.WrittenLocal = activity.HandoffSummaryUtc.HasValue
                 ? (await _localClock.ConvertToLocalAsync(activity.HandoffSummaryUtc.Value)).DateTime
                 : null;
-        }).Location(l => l.Zone("Content", "4").Card(S["AI Summary"], "10"))
+        }).Location(l => l.Zone("Content", "4").Card(S["AI summary"], "10"))
         .OnGroup(OmnichannelConstants.CompleteActivityGroup);
 
         // A completed activity is shown outside the completion group, and its summary still explains the call.

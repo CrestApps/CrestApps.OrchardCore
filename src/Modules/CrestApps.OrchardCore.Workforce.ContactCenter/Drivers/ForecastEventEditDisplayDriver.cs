@@ -28,7 +28,7 @@ internal sealed class ForecastEventEditDisplayDriver : DisplayDriver<ForecastEve
             Initialize<ForecastEventEditViewModel>("ForecastEventDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
             Initialize<ForecastEventEditViewModel>("ForecastEventPlanningGroups_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Planning Groups"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Planning groups"], "20")));
     }
 
     /// <inheritdoc />

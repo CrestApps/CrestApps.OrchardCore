@@ -24,7 +24,7 @@ internal sealed class WorkforceDeploymentStepDisplayDriver : DisplayDriver<Deplo
     public override IDisplayResult Edit(WorkforceDeploymentStep step, BuildEditorContext context)
     {
         return Initialize<WorkforceDeploymentStepViewModel>("WorkforceDeploymentStep_Fields_Edit", model => model.IncludeWorkers = step.IncludeWorkers)
-            .Location(l => l.Zone("Content").Card(S["Workforce Teams And Workers"], "10"));
+            .Location(l => l.Zone("Content").Card(S["Workforce teams and workers"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(WorkforceDeploymentStep step, UpdateEditorContext context)

@@ -23,7 +23,7 @@ internal sealed class PosDepartmentEditDisplayDriver : DisplayDriver<PosDepartme
             Initialize<PosDepartmentEditViewModel>("PosDepartment_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Department"], "10")),
             Initialize<PosDepartmentEditViewModel>("PosDepartmentLimits_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Key and Limits"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Key and limits"], "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(PosDepartmentEditViewModel model, UpdateEditorContext context)

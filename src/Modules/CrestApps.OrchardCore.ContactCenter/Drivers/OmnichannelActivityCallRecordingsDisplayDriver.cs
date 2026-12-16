@@ -106,7 +106,7 @@ internal sealed class OmnichannelActivityCallRecordingsDisplayDriver : DisplayDr
         var result = Initialize<ActivityCallRecordingsViewModel>("OmnichannelActivityCallRecordings_Edit", model =>
         {
             model.Items = items;
-        }).Location(l => l.Zone("Content", "4.5").Card(S["Call Recordings"], "4.5"))
+        }).Location(l => l.Zone("Content", "4.5").Card(S["Call recordings"], "4.5"))
         .OnGroup(OmnichannelConstants.CompleteActivityGroup);
 
         // A completed activity is shown outside the completion group, and its calls can still be listened to.

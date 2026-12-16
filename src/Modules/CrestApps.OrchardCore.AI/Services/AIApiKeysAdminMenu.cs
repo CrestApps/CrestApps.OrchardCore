@@ -24,8 +24,8 @@ public sealed class AIApiKeysAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["API Keys"], S["API Keys"].PrefixPosition(), keys => keys
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["API keys"], S["API keys"].PrefixPosition(), keys => keys
                     .AddClass("ai-api-keys")
                     .Id("aiApiKeys")
                     .Action("Index", "AIApiKeys", AIFeatureIds.Area)

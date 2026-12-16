@@ -40,11 +40,11 @@ public sealed class ReferralSettingsDisplayDriver : CustomerSettingsDisplayDrive
     {
         return Combine(
             Initialize<ReferralSettingsViewModel>("ReferralSettings_Edit", model => FillAsync(model, settings, includeCoupons: true))
-                .Location(l => l.Zone("Content", "1").Card(S["Referred Friend"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["Referred friend"], "10"))
                 .RenderWhen(CanManageCustomersAsync)
                 .OnGroup(SettingsGroupId),
             Initialize<ReferralSettingsViewModel>("ReferralSettingsReward_Edit", model => FillAsync(model, settings, includeCoupons: false))
-                .Location(l => l.Zone("Content", "2").Card(S["Customer Reward"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["Customer reward"], "20"))
                 .RenderWhen(CanManageCustomersAsync)
                 .OnGroup(SettingsGroupId));
     }

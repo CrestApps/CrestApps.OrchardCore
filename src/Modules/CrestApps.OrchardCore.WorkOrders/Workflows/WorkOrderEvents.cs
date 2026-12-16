@@ -28,7 +28,7 @@ public abstract class WorkOrderEventActivity : EventActivity
     protected IStringLocalizer S { get; }
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Work Orders"];
+    public override LocalizedString Category => S["Work orders"];
 
     /// <summary>
     /// Gets or sets the work order types it starts for; empty for every type.

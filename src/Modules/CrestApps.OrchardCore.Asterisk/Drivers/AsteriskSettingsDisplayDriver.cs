@@ -73,8 +73,8 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
         return Combine(
             BuildCard("AsteriskSettingsProvider_Edit", settings, S["Provider"], "10"),
             BuildCard("AsteriskSettingsVoicemail_Edit", settings, S["Voicemail"], "20"),
-            BuildCard("AsteriskSettingsBrowserAudio_Edit", settings, S["Browser Audio"], "30"),
-            BuildCard("AsteriskSettingsPjsipRealtime_Edit", settings, S["PJSIP Realtime"], "40"));
+            BuildCard("AsteriskSettingsBrowserAudio_Edit", settings, S["Browser audio"], "30"),
+            BuildCard("AsteriskSettingsPjsipRealtime_Edit", settings, S["PJSIP realtime"], "40"));
     }
 
     private ShapeResult BuildCard(string shapeType, AsteriskSettings settings, string cardName, string cardPosition)

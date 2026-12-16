@@ -25,7 +25,7 @@ internal sealed class CheckReprintDisplayDriver : DisplayDriver<CheckReprintView
             model.LayoutId = source.LayoutId;
             model.Reason = source.Reason;
             model.LayoutOptions = source.LayoutOptions;
-        }).Location(l => l.Zone("Content", "1").Card(S["Print Again"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Print again"], "10"));
 
     protected override void BuildPrefix(CheckReprintViewModel model, string htmlFieldPrefix)
     {

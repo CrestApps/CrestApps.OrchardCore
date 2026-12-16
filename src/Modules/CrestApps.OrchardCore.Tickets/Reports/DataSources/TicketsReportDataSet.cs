@@ -47,7 +47,7 @@ internal sealed class TicketsReportDataSet : IndexedReportDataSet<ContentItem, T
 
         AddField(TicketReportDataSets.TicketIdField, S["Ticket ID"], DataFieldType.Text, record => record.ContentItemId, ticket)
             .Identifier(ReportDataReferences.ContentItem(TicketsConstants.DefaultContentType))
-            .Description = S["The ticket's content item id. Custom fields of the Ticket type are in the Contents data source under the same id."].Value;
+            .Description = S["The ticket's content item ID. Custom fields of the 'Ticket' type are in the 'Contents' data source under the same ID."].Value;
         AddField(nameof(TicketPart.Number), S["Number"], DataFieldType.Text, record => Part(record).Number, ticket);
         AddField("Subject", S["Subject"], DataFieldType.Text, record => record.DisplayText, ticket);
         AddField("TicketType", S["Ticket type"], DataFieldType.Text, record => record.ContentType, ticket).Description = S["The content type of the ticket."].Value;
@@ -59,15 +59,15 @@ internal sealed class TicketsReportDataSet : IndexedReportDataSet<ContentItem, T
         AddField(nameof(TicketPart.PriorityId), S["Priority ID"], DataFieldType.Text, record => Part(record).PriorityId, ticket);
         AddField("Priority", S["Priority"], DataFieldType.Text, record => _names?.Priority(Part(record).PriorityId), ticket);
         AddField(nameof(TicketPart.CategoryId), S["Category ID"], DataFieldType.Text, record => Part(record).CategoryId, ticket).Identifier(TicketReportDataSets.Category());
-        AddField("Category", S["Category"], DataFieldType.Text, record => _names?.Category(Part(record).CategoryId)?.Name ?? Part(record).CategoryId, ticket).Description = S["The category's own name, such as Laptop."].Value;
-        AddField("CategoryPathText", S["Category path"], DataFieldType.Text, record => _names?.Category(Part(record).CategoryId)?.PathText, ticket).Description = S["The category with those above it, such as Hardware > Laptop."].Value;
-        AddField("CategoryLevel1", S["Top category"], DataFieldType.Text, record => CategoryAt(Part(record).CategoryPath, 0), ticket).Description = S["The top category, to group by, such as Hardware."].Value;
+        AddField("Category", S["Category"], DataFieldType.Text, record => _names?.Category(Part(record).CategoryId)?.Name ?? Part(record).CategoryId, ticket).Description = S["The category's own name, such as laptop."].Value;
+        AddField("CategoryPathText", S["Category path"], DataFieldType.Text, record => _names?.Category(Part(record).CategoryId)?.PathText, ticket).Description = S["The category with those above it, such as hardware > laptop."].Value;
+        AddField("CategoryLevel1", S["Top category"], DataFieldType.Text, record => CategoryAt(Part(record).CategoryPath, 0), ticket).Description = S["The top category, to group by, such as hardware."].Value;
         AddField("CategoryLevel2", S["Second-level category"], DataFieldType.Text, record => CategoryAt(Part(record).CategoryPath, 1), ticket);
         AddField(nameof(TicketPart.Channel), S["Channel"], DataFieldType.Text, record => Part(record).Channel, ticket).Description = S["Where the ticket came from, such as Agent, Portal, Api or Email."].Value;
         AddField(nameof(TicketPart.MergedIntoId), S["Merged into"], DataFieldType.Text, record => Part(record).MergedIntoId, ticket).Identifier(TicketReportDataSets.Ticket());
         AddField(nameof(TicketPart.FollowUpOfId), S["Follow-up of"], DataFieldType.Text, record => Part(record).FollowUpOfId, ticket).Identifier(TicketReportDataSets.Ticket());
 
-        AddField("Requester", S["Requester"], DataFieldType.Text, record => Part(record).Requester.IsEmpty ? null : Part(record).Requester.ToString(), people).Description = S["The requester as its kind and id, such as a user or a contact."].Value;
+        AddField("Requester", S["Requester"], DataFieldType.Text, record => Part(record).Requester.IsEmpty ? null : Part(record).Requester.ToString(), people).Description = S["The requester as its kind and ID, such as a user or a contact."].Value;
         AddField("RequesterName", S["Requester name"], DataFieldType.Text, record => Part(record).RequesterContact?.Name, people);
         AddField("RequesterEmail", S["Requester e-mail"], DataFieldType.Text, record => Part(record).RequesterContact?.Email, people);
         AddField(nameof(TicketPart.AccountId), S["Account ID"], DataFieldType.Text, record => Part(record).AccountId, people);

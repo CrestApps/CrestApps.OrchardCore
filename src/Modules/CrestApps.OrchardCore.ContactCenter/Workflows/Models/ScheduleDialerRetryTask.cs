@@ -47,7 +47,7 @@ public sealed class ScheduleDialerRetryTask : TaskActivity<ScheduleDialerRetryTa
     public override LocalizedString DisplayText => S["Schedule Dialer Retry"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the completed dialer activity to try again.

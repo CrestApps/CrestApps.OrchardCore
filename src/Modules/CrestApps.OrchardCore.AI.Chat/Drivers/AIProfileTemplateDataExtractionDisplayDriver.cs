@@ -43,7 +43,7 @@ public sealed class AIProfileTemplateDataExtractionDisplayDriver : DisplayDriver
                 IsUpdatable = e.IsUpdatable,
             })
         .ToList();
-        }).Location(l => l.Zone("Content", "5").Tab(S["Data Processing & Metrics"], "10").Card(S["Data Extraction"], "5"))
+        }).Location(l => l.Zone("Content", "5").Tab(S["Data processing and metrics"], "10").Card(S["Data extraction"], "5"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

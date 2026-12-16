@@ -78,7 +78,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             Initialize<WebMcpSettingsViewModel>("WebMcpSettingsTools_Edit", model =>
             {
                 model.ExposeAllTools = settings.ExposeAllTools;
-            }).Location(l => l.Zone("Content", "15.1").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "15.1").Card(S["Exposed tools"], "20"))
             .OnGroup(SettingsGroupId),
         };
 
@@ -87,7 +87,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
                 _toolSelection.PopulateTools(model, accessibleTools, selected);
-            }).Location(l => l.Zone("Content", "15.5").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "15.5").Card(S["Exposed tools"], "20"))
             .OnGroup(SettingsGroupId));
         }
 
@@ -96,7 +96,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             results.Add(Initialize<EditToolInstancesViewModel>("EditToolInstances_Edit", model =>
             {
                 WebMcpToolSelectionService.PopulateInstances(model, accessibleInstances, selected);
-            }).Location(l => l.Zone("Content", "15.6").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "15.6").Card(S["Exposed tools"], "20"))
             .OnGroup(SettingsGroupId));
         }
 

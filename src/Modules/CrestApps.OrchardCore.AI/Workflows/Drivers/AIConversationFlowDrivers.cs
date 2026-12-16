@@ -52,7 +52,7 @@ public sealed class AIConversationStageTaskDisplayDriver : ActivityDisplayDriver
             Initialize<AIConversationStageTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
                 .Location(l => l.Zone("Content", "1").Card(S["Stage"], "10")),
             Initialize<AIConversationStageTaskViewModel>("AIConversationStageTaskWaysOut_Fields_Edit", model => EditActivityAsync(activity, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Ways Out"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(S["Ways out"], "20")));
     }
 
     /// <inheritdoc/>

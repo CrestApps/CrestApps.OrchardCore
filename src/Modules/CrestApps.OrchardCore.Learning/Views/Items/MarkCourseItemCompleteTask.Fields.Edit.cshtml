@@ -3,18 +3,18 @@
 @model LearningTaskViewModel
 
 <div class="ocat-wrapper">
-    <label asp-for="EnrollmentId" class="ocat-label">@T["Enrollment id"]</label>
+    <label asp-for="EnrollmentId" class="ocat-label">@T["Enrollment ID"]</label>
     <div class="ocat-end">
         <input asp-for="EnrollmentId" class="form-control code" />
-        <span class="hint">@T["The id of the enrollment, a Liquid expression such as Workflow.Input.EnrollmentId between double braces."]</span>
+        <span class="hint">@T["The ID of the enrollment, a Liquid expression such as Workflow.Input.EnrollmentId between double braces."]</span>
     </div>
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="ItemId" class="ocat-label">@T["Course item id"]</label>
+    <label asp-for="ItemId" class="ocat-label">@T["Course item ID"]</label>
     <div class="ocat-end">
         <input asp-for="ItemId" class="form-control code" />
-        <span class="hint">@T["The content item id of the course item."]</span>
+        <span class="hint">@T["The content item ID of the course item."]</span>
     </div>
 </div>
 

@@ -10,8 +10,8 @@
         ? (isNew ? "ReportViewsCreate" : "ReportViewsEdit")
         : (isNew ? "ReportDesignerCreate" : "ReportDesignerEdit");
     var title = Model.IsView
-        ? (isNew ? T["New View"] : T["Edit View '{0}'", Model.Payload.DisplayText ?? string.Empty])
-        : (isNew ? T["New Report"] : T["Edit Report '{0}'", string.IsNullOrWhiteSpace(Model.Payload.DisplayText) ? T["Untitled report"].Value : Model.Payload.DisplayText]);
+        ? (isNew ? T["New view"] : T["Edit view '{0}'", Model.Payload.DisplayText ?? string.Empty])
+        : (isNew ? T["New report"] : T["Edit report '{0}'", string.IsNullOrWhiteSpace(Model.Payload.DisplayText) ? T["Untitled report"].Value : Model.Payload.DisplayText]);
     // Routes with a number take a placeholder number, which the page replaces.
     var numberPlaceholder = int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
     var realTime = !Model.IsView && ReportsRealTime.IsEnabled(Context.RequestServices);
@@ -56,11 +56,11 @@
     <breadcrumb name="@breadcrumbName" title="@title">
         @if (Model.IsView)
         {
-            <breadcrumb-item id="ReportViewsIndex" action="Index" controller="ReportViews" area="CrestApps.OrchardCore.Reports" permission="@ReportDesignerPermissions.ManageOwnReportDesigns.Name">@T["Report Views"]</breadcrumb-item>
+            <breadcrumb-item id="ReportViewsIndex" action="Index" controller="ReportViews" area="CrestApps.OrchardCore.Reports" permission="@ReportDesignerPermissions.ManageOwnReportDesigns.Name">@T["Report views"]</breadcrumb-item>
         }
         else
         {
-            <breadcrumb-item id="ReportDesignsIndex" action="Index" controller="ReportDesigns" area="CrestApps.OrchardCore.Reports">@T["Report Builder"]</breadcrumb-item>
+            <breadcrumb-item id="ReportDesignsIndex" action="Index" controller="ReportDesigns" area="CrestApps.OrchardCore.Reports">@T["Report builder"]</breadcrumb-item>
         }
     </breadcrumb>
 </zone>

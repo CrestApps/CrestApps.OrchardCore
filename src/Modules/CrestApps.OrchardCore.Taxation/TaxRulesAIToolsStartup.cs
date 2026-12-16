@@ -37,7 +37,7 @@ public sealed class TaxRulesAIToolsStartup : StartupBase
     {
         services.AddAIRecordKind<TaxRule>("taxRule", kind => kind
             .WithTitle(S["Tax rule"])
-            .WithDescription(S["a tax rule: how a tax is worked out (its calculation method: percentage, fixed amount, per unit, weight or volume, progressive, threshold or tax table), for which tax type, jurisdiction, category code and customer type, with its rate, amount or table, priority, whether it is included in the price, compounds, reverse-charges or applies to shipping, its thresholds and effective dates. Read-only here; rules are changed on Commerce › Taxation › Rules"])
+            .WithDescription(S["a tax rule: how a tax is worked out (its calculation method: percentage, fixed amount, per unit, weight or volume, progressive, threshold or tax table), for which tax type, jurisdiction, category code and customer type, with its rate, amount or table, priority, whether it is included in the price, compounds, reverse-charges or applies to shipping, its thresholds and effective dates. Read-only here; rules are changed on 'Commerce' › 'Taxation' › 'Rules'"])
             .WithPermission(TaxationPermissions.ManageTaxation)
             .FindUsing((services, id, cancellationToken) => services.GetRequiredService<INamedSourceCatalogManager<TaxRule>>().FindByIdAsync(id, cancellationToken))
             .ListUsing((services, query, cancellationToken) => services.GetRequiredService<INamedSourceCatalogManager<TaxRule>>().PageAsync(query.Page, query.PageSize, new QueryContext
@@ -77,7 +77,7 @@ public sealed class TaxRulesAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<TaxTable>("taxTable", kind => kind
             .WithTitle(S["Tax table"])
-            .WithDescription(S["a tax table that table-based tax rules look their rate up in: its effective dates and rows of minimum, maximum, rate, fixed amount and base amount. Read-only here; tables are changed on Commerce › Taxation › Tables"])
+            .WithDescription(S["a tax table that table-based tax rules look their rate up in: its effective dates and rows of minimum, maximum, rate, fixed amount and base amount. Read-only here; tables are changed on 'Commerce' › 'Taxation' › 'Tables'"])
             .WithPermission(TaxationPermissions.ManageTaxation)
             .UseCatalogManager<INamedCatalogManager<TaxTable>>()
             .WithProjection(table => new

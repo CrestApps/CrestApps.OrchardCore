@@ -23,7 +23,7 @@ internal sealed class GiftCardCreateDisplayDriver : DisplayDriver<GiftCardCreate
     {
         return Combine(
             Initialize<GiftCardCreateViewModel>("GiftCardCreateCard_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Gift Card"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Gift card"], "10")),
             Initialize<GiftCardCreateViewModel>("GiftCardCreateRecipient_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Recipient"], "20")));
     }

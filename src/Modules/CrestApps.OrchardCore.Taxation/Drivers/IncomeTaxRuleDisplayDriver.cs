@@ -63,7 +63,7 @@ internal sealed class IncomeTaxRuleDisplayDriver : DisplayDriver<IncomeTaxRule>
     {
         return Combine(
             Initialize<IncomeTaxRuleViewModel>("IncomeTaxRuleFields_Edit", model => Fill(model, rule, context))
-                .Location(l => l.Zone("Content", "1").Card(S["The Tax"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["The tax"], "10")),
             Initialize<IncomeTaxRuleViewModel>("IncomeTaxRuleWhen_Edit", model => Fill(model, rule, context))
                 .Location(l => l.Zone("Content", "20").Card(S["When"], "30")));
     }

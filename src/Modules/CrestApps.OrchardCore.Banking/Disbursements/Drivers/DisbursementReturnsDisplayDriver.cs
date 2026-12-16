@@ -20,7 +20,7 @@ internal sealed class DisbursementReturnsDisplayDriver : DisplayDriver<Disbursem
 
     public override IDisplayResult Edit(DisbursementReturnsViewModel source, BuildEditorContext context)
         => Initialize<DisbursementReturnsViewModel>("DisbursementReturns_Edit", model => model.Result = source.Result)
-            .Location(l => l.Zone("Content", "1").Card(S["Return and Change File"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Return and change file"], "10"));
 
     protected override void BuildPrefix(DisbursementReturnsViewModel model, string htmlFieldPrefix)
     {

@@ -26,7 +26,7 @@ public sealed class CommonContentImportHandler : ContentImportHandlerBase, ICont
             new ImportColumn()
             {
                 Name = nameof(ContentItem.ContentItemId),
-                Description = S["The id for the {0}", context.ContentTypeDefinition.DisplayName],
+                Description = S["The ID for the {0}", context.ContentTypeDefinition.DisplayName],
             },
             new ImportColumn()
             {
@@ -47,7 +47,7 @@ public sealed class CommonContentImportHandler : ContentImportHandlerBase, ICont
             columns.Insert(1, new ImportColumn()
             {
                 Name = nameof(ContentItem.ContentItemVersionId),
-                Description = S["The version id for the {0}. This value is exported for reference only and is ignored during import.", context.ContentTypeDefinition.DisplayName],
+                Description = S["The version ID for the {0}. This value is exported for reference only and is ignored during import.", context.ContentTypeDefinition.DisplayName],
                 Type = ImportColumnType.ExportOnly,
             });
         }

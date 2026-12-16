@@ -144,7 +144,7 @@ internal sealed class LearningPackageRuntimeStatesDeploymentStepDisplayDriver : 
             View("LearningPackageRuntimeStatesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(LearningPackageRuntimeStatesDeploymentStep step, BuildEditorContext context)
-        => View("LearningPackageRuntimeStatesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Runtime States"], "10"));
+        => View("LearningPackageRuntimeStatesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Runtime states"], "10"));
 }
 
 internal sealed class LearningPackageRuntimeStatesDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

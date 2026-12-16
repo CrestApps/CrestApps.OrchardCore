@@ -318,7 +318,7 @@ public sealed class AIChatSessionAnalyticsReport : IReport, IReportFilterMetadat
         var section = ReportSection.ForMetrics(S["Resolution and conversion"].Value, metrics);
 
         section.Description = S["Metrics based on resolution detection and goal-based conversion scoring configured per profile."].Value;
-        section.EmptyMessage = S["No resolution or conversion data available. Enable Resolution Detection and/or Conversion Metrics in your profile analytics settings to start collecting this data."].Value;
+        section.EmptyMessage = S["No resolution or conversion data available. Enable 'Resolution detection' and/or 'Conversion metrics' in your profile analytics settings to start collecting this data."].Value;
 
         return section;
     }

@@ -77,7 +77,7 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
             model.ShareMultiplier = Text(rule.ShareMultiplier);
             model.PayerMultiplier = rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
-        }).Location(l => l.Zone("Content", "5").Card(S["Share of Another Tax"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(S["Share of another tax"], "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
     {
@@ -136,7 +136,7 @@ internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDr
                     .Select(table => new SelectListItem(table.Name, table.ItemId, table.ItemId == rule.TaxTableId))];
             }).Location(l => l.Zone("Content", "5").Card(S["Table"], "20")),
             Initialize<IncomeTaxTableViewModel>("IncomeTaxTableSupplemental_Edit", model => Populate(model, rule))
-                .Location(l => l.Zone("Content", "6").Card(S["Bonuses and Commissions"], "25")));
+                .Location(l => l.Zone("Content", "6").Card(S["Bonuses and commissions"], "25")));
 
     private static void Populate(IncomeTaxTableViewModel model, IncomeTaxRule rule)
     {
@@ -263,7 +263,7 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
                     .Select(table => new SelectListItem(table.Name, table.ItemId))];
             }).Location(l => l.Zone("Content", "5").Card(_localizerFactory.Localize(method.DisplayName).Value, "20")),
             Initialize<IncomeTaxWithholdingViewModel>("IncomeTaxWithholdingSupplemental_Edit", model => Populate(model, rule, method))
-                .Location(l => l.Zone("Content", "6").Card(S["Bonuses and Commissions"], "25"))
+                .Location(l => l.Zone("Content", "6").Card(S["Bonuses and commissions"], "25"))
                 .RenderWhen(() => Task.FromResult(!method.HandlesSupplementalIncome)));
     }
 

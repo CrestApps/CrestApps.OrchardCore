@@ -298,7 +298,7 @@ public static class OmnichannelConstants
         /// <summary>
         /// Gets the permission to list contact activities.
         /// </summary>
-        public readonly static Permission ListContactActivities = new("ListContactActivities", LocalizationSource.Create("List Contact activities", typeof(Permissions)), [ListActivities]);
+        public readonly static Permission ListContactActivities = new("ListContactActivities", LocalizationSource.Create("List contact activities", typeof(Permissions)), [ListActivities]);
 
         /// <summary>
         /// Gets the permission to complete an activity.
@@ -369,7 +369,7 @@ public static class OmnichannelConstants
         /// <summary>
         /// Gets the permission to view the Omnichannel reports.
         /// </summary>
-        public readonly static Permission ViewReports = new("ViewOmnichannelReports", LocalizationSource.Create("View Omnichannel reports", typeof(Permissions)), [ManageActivities]);
+        public readonly static Permission ViewReports = new("ViewOmnichannelReports", LocalizationSource.Create("View omnichannel reports", typeof(Permissions)), [ManageActivities]);
 
         /// <summary>
         /// Gets the permission to convert a lead into a contact.

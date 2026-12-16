@@ -67,9 +67,9 @@ internal sealed class ExternalToolDisplayDriver : DisplayDriver<ExternalTool>
             Initialize<ExternalToolViewModel>("ExternalToolLaunch_Edit", async model => Populate(await source.Value, model))
                 .Location(l => l.Zone("Content", "3").Card(S["Launch"], "30")),
             Initialize<ExternalToolViewModel>("ExternalToolPrivacy_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "4").Card(S["Privacy and Services"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(S["Privacy and services"], "40")),
             Initialize<ExternalToolViewModel>("ExternalToolPlatform_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Platform Details"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(S["Platform details"], "50")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ExternalTool tool, UpdateEditorContext context)

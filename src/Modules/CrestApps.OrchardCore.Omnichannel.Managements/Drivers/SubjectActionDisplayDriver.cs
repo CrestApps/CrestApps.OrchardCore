@@ -28,7 +28,7 @@ internal sealed class SubjectActionDisplayDriver : DisplayDriver<SubjectAction>
             Initialize<SubjectActionViewModel>("SubjectActionFields_Edit", async model => await PopulateAsync(model, action))
                 .Location(l => l.Zone("Content", "1").Card(S["Disposition"], "10")),
             Initialize<SubjectActionViewModel>("SubjectActionCommunicationPreferences_Edit", async model => await PopulateAsync(model, action))
-                .Location(l => l.Zone("Content", "100").Card(S["Communication Preferences"], "90")));
+                .Location(l => l.Zone("Content", "100").Card(S["Communication preferences"], "90")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(SubjectAction action, UpdateEditorContext context)

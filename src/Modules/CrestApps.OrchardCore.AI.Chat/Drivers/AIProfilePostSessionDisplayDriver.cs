@@ -102,7 +102,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
                     .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
             }
-        }).Location(l => l.Zone("Content", "10").Tab(S["Data Processing & Metrics"], "10").Card(S["Post-Session Processing"], "10"));
+        }).Location(l => l.Zone("Content", "10").Tab(S["Data processing and metrics"], "10").Card(S["Post-session processing"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)
@@ -146,7 +146,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
                 {
                     if (task.Options.Count == 0)
                     {
-                        context.Updater.ModelState.AddModelError(Prefix, nameof(model.Tasks), S["Task '{0}' requires at least one option when using Predefined Options type.", task.Name]);
+                        context.Updater.ModelState.AddModelError(Prefix, nameof(model.Tasks), S["Task '{0}' requires at least one option when using 'Predefined options' type.", task.Name]);
                     }
 
                     // Check for duplicate option values within a task.

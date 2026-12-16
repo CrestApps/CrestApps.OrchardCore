@@ -295,7 +295,7 @@ internal sealed class LearningCredentialAwardsDeploymentStepDisplayDriver : Disp
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(LearningCredentialAwardsDeploymentStep step, BuildEditorContext context)
-        => View("LearningCredentialAwardsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Credential Awards"], "10"));
+        => View("LearningCredentialAwardsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Credential awards"], "10"));
 }
 
 /// <summary>

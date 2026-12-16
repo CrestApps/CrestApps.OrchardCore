@@ -234,7 +234,7 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
             }
             else if (!_liquidTemplateManager.Validate(model.PromptTemplate, out _))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Invalid liquid template used for Prompt template."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["Invalid Liquid template used for prompt template."]);
             }
         }
 
@@ -271,7 +271,7 @@ internal sealed class AIProfileDisplayDriver : DisplayDriver<AIProfile>
 
         if (model.ProfileType == AIProfileType.Chat && model.AddInitialPrompt && string.IsNullOrWhiteSpace(metadata.InitialPrompt))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["An opening message is required when Start the conversation automatically is enabled."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialPrompt), S["An opening message is required when 'Start the conversation automatically' is enabled."]);
         }
 
         if (model.ProfileType == AIProfileType.Chat)

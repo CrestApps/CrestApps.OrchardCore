@@ -42,7 +42,7 @@ public sealed class AIProfileSpeakingStyleDisplayDriver : DisplayDriver<AIProfil
                 ? AISpeakingStyles.Normalize(settings.Styles)
                 : [];
             model.AvailableStyles = await _templateService.ListOptionsByCategoryAsync(AISpeakingStyles.Category);
-        }).Location(l => l.Zone("Content", "1").Card(S["Speaking Style"], "4.5"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Speaking style"], "4.5"));
     }
 
     /// <inheritdoc/>

@@ -6,7 +6,7 @@ user_manual:
   - user-manual/learning/coursework
 ---
 
-**Learning Coursework** (`CrestApps.OrchardCore.Learning.Coursework`, with `Learning.Coursework.Abstractions` and `Learning.Coursework.Core`) adds the **Coursework** course item to [Learning](./learning): work a learner hands in, as typed text, files or both, which a grader scores against a rubric or out of a number of points. The grade counts in the course grade like a quiz score, and the work waits in the same **Grading** list as quiz attempts.
+**Learning coursework** (`CrestApps.OrchardCore.Learning.Coursework`, with `Learning.Coursework.Abstractions` and `Learning.Coursework.Core`) adds the **Coursework** course item to [Learning](./learning): work a learner hands in, as typed text, files or both, which a grader scores against a rubric or out of a number of points. The grade counts in the course grade like a quiz score, and the work waits in the same **Grading** list as quiz attempts.
 
 <YouTube video="learning-coursework" title="Video of Learning Coursework" />
 

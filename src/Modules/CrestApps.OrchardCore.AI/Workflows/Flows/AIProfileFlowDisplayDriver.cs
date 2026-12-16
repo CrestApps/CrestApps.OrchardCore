@@ -46,7 +46,7 @@ public sealed class AIProfileFlowDisplayDriver : DisplayDriver<AIProfile>
                 .OrderBy(type => type.Name)
                 .Select(type => new SelectListItem(type.Name, type.WorkflowTypeId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "9").Card(S["Conversation Flow"], "4.8"));
+        }).Location(l => l.Zone("Content", "9").Card(S["Conversation flow"], "4.8"));
     }
 
     /// <inheritdoc/>

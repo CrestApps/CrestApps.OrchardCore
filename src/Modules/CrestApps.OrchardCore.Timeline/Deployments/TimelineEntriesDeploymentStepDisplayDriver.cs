@@ -26,7 +26,7 @@ internal sealed class TimelineEntriesDeploymentStepDisplayDriver : DisplayDriver
         return Initialize<TimelineEntriesDeploymentStepViewModel>("TimelineEntriesDeploymentStep_Fields_Edit", model =>
         {
             model.SubjectKinds = step.SubjectKinds;
-        }).Location(l => l.Zone("Content", "1").Card(S["Timeline Entries"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Timeline entries"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TimelineEntriesDeploymentStep step, UpdateEditorContext context)

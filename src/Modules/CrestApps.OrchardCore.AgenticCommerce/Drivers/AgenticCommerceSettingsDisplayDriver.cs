@@ -44,15 +44,15 @@ public sealed class AgenticCommerceSettingsDisplayDriver : SiteDisplayDriver<Age
     {
         return Combine(
             Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettings_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["Agent Checkouts"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["Agent checkouts"], "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettingsPayments_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["How Agents Pay"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["How agents pay"], "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettingsAuthentication_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "3").Card(S["3-D Secure by Agents"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(S["3-D secure by agents"], "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
                 .OnGroup(SettingsGroupId));
     }

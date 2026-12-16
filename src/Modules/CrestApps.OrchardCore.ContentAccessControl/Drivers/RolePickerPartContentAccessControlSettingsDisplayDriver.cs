@@ -24,7 +24,7 @@ internal sealed class RolePickerPartContentAccessControlSettingsDisplayDriver : 
             var settings = contentTypePartDefinition.GetSettings<RolePickerPartContentAccessControlSettings>();
 
             model.IsContentRestricted = settings.IsContentRestricted;
-        }).Location(l => l.Zone("Content", "6").Card(S["Access Control"], "60"));
+        }).Location(l => l.Zone("Content", "6").Card(S["Access control"], "60"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)

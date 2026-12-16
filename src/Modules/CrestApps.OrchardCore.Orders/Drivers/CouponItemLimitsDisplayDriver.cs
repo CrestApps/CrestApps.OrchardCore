@@ -49,7 +49,7 @@ internal sealed class CouponItemLimitsDisplayDriver : DisplayDriver<Coupon>
             model.BuyCategoryIds = [.. coupon.BuyCategoryIds ?? []];
             model.InitialBuyProductsJson = ToJson(await _lookup.GetProductsAsync(model.BuyProductIds));
             model.InitialBuyCategoriesJson = ToJson(await _lookup.GetCategoriesAsync(model.BuyCategoryIds));
-        }).Location(l => l.Zone("Content", "10").Card(S["Item Limits"], "100"));
+        }).Location(l => l.Zone("Content", "10").Card(S["Item limits"], "100"));
 
     public override async Task<IDisplayResult> UpdateAsync(Coupon coupon, UpdateEditorContext context)
     {

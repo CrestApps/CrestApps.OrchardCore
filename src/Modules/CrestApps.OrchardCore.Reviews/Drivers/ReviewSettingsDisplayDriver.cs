@@ -38,7 +38,7 @@ public sealed class ReviewSettingsDisplayDriver : SiteDisplayDriver<ReviewSettin
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ReviewsPermissions.ManageReviews))
                 .OnGroup(SettingsGroupId),
             Initialize<ReviewSettingsViewModel>("ReviewSettingsRequests_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Review Requests"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(S["Review requests"], "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ReviewsPermissions.ManageReviews))
                 .OnGroup(SettingsGroupId));
     }

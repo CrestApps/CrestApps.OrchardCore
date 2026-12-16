@@ -21,7 +21,7 @@ internal sealed class ApprovalDecideDisplayDriver : DisplayDriver<ApprovalDecide
 
     public override IDisplayResult Edit(ApprovalDecideViewModel model, BuildEditorContext context)
         => Initialize<ApprovalDecideViewModel>("ApprovalDecide_Edit", m => m.Note = model.Note)
-            .Location(l => l.Zone("Content", "1").Card(S["Your Decision"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(S["Your decision"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(ApprovalDecideViewModel model, UpdateEditorContext context)
     {

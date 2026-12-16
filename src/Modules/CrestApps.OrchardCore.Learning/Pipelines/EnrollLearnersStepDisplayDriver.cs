@@ -37,7 +37,7 @@ internal sealed class EnrollLearnersStepDisplayDriver : DisplayDriver<DataPipeli
     {
         return Combine(
             Initialize<EnrollLearnersStepViewModel>($"{EnrollLearnersStep.StepName}_Fields_Edit", model => FillAsync(step, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Learner and Course"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Learner and course"], "10")),
             Initialize<EnrollLearnersStepViewModel>($"{EnrollLearnersStep.StepName}Dates_Fields_Edit", model => FillAsync(step, model))
                 .Location(l => l.Zone("Content", "2").Card(S["Dates"], "20")),
             Initialize<EnrollLearnersStepViewModel>($"{EnrollLearnersStep.StepName}Behavior_Fields_Edit", model => FillAsync(step, model))
@@ -52,7 +52,7 @@ internal sealed class EnrollLearnersStepDisplayDriver : DisplayDriver<DataPipeli
 
         if (string.IsNullOrWhiteSpace(model.UserIdField))
         {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.UserIdField), S["Give the field that holds the user id of the learner."]);
+            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.UserIdField), S["Give the field that holds the user ID of the learner."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.CourseId) && string.IsNullOrWhiteSpace(model.CourseIdField))

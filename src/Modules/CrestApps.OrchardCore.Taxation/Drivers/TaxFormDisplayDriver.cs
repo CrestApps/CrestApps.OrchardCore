@@ -137,18 +137,18 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
                 Populate(model, form, typed, isNew);
 
                 model.IsUsed = !isNew && !string.IsNullOrEmpty(form.Name) && await IsUsedAsync(form);
-            }).Location(l => l.Zone("Content", "1").Card(S["The Form"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(S["The form"], "10")),
             Initialize<TaxFormViewModel>("TaxFormRecipients_Edit", model => Populate(model, form, typed, isNew))
                 .Location(l => l.Zone("Content", "2").Card(S["Recipients"], "20"))
                 .RenderWhen(() => Task.FromResult(hasRecipients)),
             Initialize<TaxFormViewModel>("TaxFormFieldList_Edit", model => Populate(model, form, typed, isNew))
                 .Location(l => l.Zone("Content", "3").Card(S["Fields"], "30")),
             Initialize<TaxFormViewModel>("TaxFormValues_Edit", model => Populate(model, form, typed, isNew))
-                .Location(l => l.Zone("Content", "4").Card(S["Yearly Values"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(S["Yearly values"], "40")),
             Initialize<TaxFormViewModel>("TaxFormChecks_Edit", model => Populate(model, form, typed, isNew))
                 .Location(l => l.Zone("Content", "5").Card(S["Checks"], "50")),
             Initialize<TaxFormViewModel>("TaxFormStatement_Edit", model => Populate(model, form, typed, isNew))
-                .Location(l => l.Zone("Content", "6").Card(S["A Recipient's Statement"], "60"))
+                .Location(l => l.Zone("Content", "6").Card(S["A recipient's statement"], "60"))
                 .RenderWhen(() => Task.FromResult(hasRecipients)));
     }
 

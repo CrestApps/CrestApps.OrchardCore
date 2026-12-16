@@ -22,5 +22,5 @@ public sealed class FileUploadSettingsDisplayDriver : SurveyControlSettingsDispl
     protected override string ControlType => SurveyControlNames.FileUpload;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["File Upload Settings"];
+    protected override LocalizedString CardName => S["File upload settings"];
 }

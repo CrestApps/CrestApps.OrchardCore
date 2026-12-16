@@ -11,7 +11,7 @@ Canadian source deductions come from **Canada Income Tax** in Taxation, which fo
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **Taxation** → **Income Tax Rules**, **Payroll** → **Management** → **Employers** (**Company** without Multiple Employers), the pay profile's **Tax elections**, **Payroll** → **Liabilities and Filings** |
+| **Menu** | **Commerce** → **Taxation** → **Income tax rules**, **Payroll** → **Management** → **Employers** (**Company** without Multiple Employers), the pay profile's **Tax elections**, **Payroll** → **Liabilities and filings** |
 | **Permission** | Manage income tax rules for the rules; Manage employers; Manage pay profiles; Manage payroll filings |
 | **Feature** | Canada Income Tax and Canada Payroll Filings |
 
@@ -41,7 +41,7 @@ Here is how the rules are added and read:
 On each employer under **Payroll** → **Management** → **Employers** (**Company** without Multiple Employers), set the currency to CAD and add the tax registrations:
 
 - **CA**, agency CRA, with your business number and payroll program account (such as 123456789RP0001) as the account id. Under **Deposits**, choose your remitter type: *Monthly* for a regular remitter, *Quarterly, by the 15th (Canada)*, *Twice a month (Canada)* (accelerated threshold 1) or *Four times a month (Canada)* (accelerated threshold 2).
-- **CA-QC**, agency Revenu Québec, with your identification number (such as 1234567890TQ0001), when you pay people who work in Quebec, with its remittance frequency. Then, under **Assigned Rates**, add the **health services fund rate** Revenu Québec gives you for your total payroll from January 1; without one, the lowest rate (1.65%) is used.
+- **CA-QC**, agency Revenu Québec, with your identification number (such as 1234567890TQ0001), when you pay people who work in Quebec, with its remittance frequency. Then, under **Assigned rates**, add the **health services fund rate** Revenu Québec gives you for your total payroll from January 1; without one, the lowest rate (1.65%) is used.
 
 On the employer, under the card **Canada**, choose the **Dental benefits (T4 box 45)** code the T4's box 45 reports: the dental care you offered that employees could have had on December 31. Enter a contact name and phone on the employer too: the T4 XML file needs them.
 
@@ -73,7 +73,7 @@ Payroll works out each pay by the published formulas:
 - **Federal and provincial tax** annualize the period's pay, apply the brackets and credits, and divide back by the pay periods. Quebec tax uses Revenu Québec's formulas, and federal tax is reduced by the Quebec abatement.
 - A **bonus** or retroactive pay is taxed by the bonus method: the year's tax with the bonus, less the year's tax without it. A bonus paid on its own is added to a year of the person's regular pay (from their latest pay, or their salary). In Quebec, a lump sum is withheld at the marginal rate, or at 7% when the year's income with it is 18,952 or less.
 - The employer's **health services fund** contribution in Quebec is its assigned rate for the fund times the pay of people who work in Quebec.
-- The employer's **EI** premium is 1.4 times the employee's. A company the CRA gave a reduced rate for a qualified wage-loss plan enters it under **Assigned Rates** as a multiplier, such as 1.162.
+- The employer's **EI** premium is 1.4 times the employee's. A company the CRA gave a reduced rate for a qualified wage-loss plan enters it under **Assigned rates** as a multiplier, such as 1.162.
 
 Once a maximum is reached, nothing more is taken for that contribution for the rest of the year.
 
@@ -83,7 +83,7 @@ Here is how the withholding shows on a pay statement:
 
 ## Remit the source deductions
 
-Open **Payroll** → **Liabilities and Filings** → **Liabilities**. The CRA's row (CA) holds federal and provincial tax, CPP and EI, both shares. Revenu Québec's row (CA-QC) holds Quebec tax, QPP and QPIP, both shares, and the health services fund. Each row follows the remitter type of the registration, with its due date. After you remit, record the deposit under **Record a deposit** with the jurisdiction CA or CA-QC.
+Open **Payroll** → **Liabilities and filings** → **Liabilities**. The CRA's row (CA) holds federal and provincial tax, CPP and EI, both shares. Revenu Québec's row (CA-QC) holds Quebec tax, QPP and QPIP, both shares, and the health services fund. Each row follows the remitter type of the registration, with its due date. After you remit, record the deposit under **Record a deposit** with the jurisdiction CA or CA-QC.
 
 Here is how a deposit is recorded:
 
@@ -91,11 +91,11 @@ Here is how a deposit is recorded:
 
 ## File the T4 and RL-1 slips
 
-1. Open **Filings** and choose the employer. The year doesn't need to be closed first: the slips are worked out from the final pay statements. (Closing the year, under **Year End**, prepares them too.)
+1. Open **Filings** and choose the employer. The year doesn't need to be closed first: the slips are worked out from the final pay statements. (Closing the year, under **Year end**, prepares them too.)
 2. Prepare **T4 slips and T4 Summary**. Each person paid Canadian source deductions has a T4 with a PDF (a person employed in two provinces has one for each), and the Summary adds the employer's CPP and EI, your remittances and the balance. Box 24 stops at the year's maximum insurable earnings and box 26 at the year's additional maximum pensionable earnings.
 3. For people in Quebec, prepare **RL-1 slips and RL-1 Summary** the same way. The RL-1 Summary includes the health services fund.
 4. To file the T4 by Internet file transfer, run **Canada Payroll: T4 slips as a T4 XML file** from **Tools** → **Recipes**. Then publish the pipeline it adds, with a delivery step that keeps the file private, such as an SFTP server. Only a user who may see full tax ids gets the social insurance numbers in the file. The T4 slips data set carries them encrypted, so a preview or a CSV never shows them. The file is refused when a slip has no province of employment, a number fails its check digit, or the employer has no dental benefits code or contact.
-5. Mark each filing as filed. People then see their slips under **Tax forms** in **My Pay**.
+5. Mark each filing as filed. People then see their slips under **Tax forms** in **My pay**.
 
 Here is how the slips are prepared:
 

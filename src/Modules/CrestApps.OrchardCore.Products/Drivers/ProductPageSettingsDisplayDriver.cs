@@ -27,7 +27,7 @@ public sealed class ProductPageSettingsDisplayDriver : ContentTypePartDefinition
             model.ShowDetails = settings.ShowDetails;
             model.InquiryLabel = settings.InquiryLabel;
             model.InquiryUrl = settings.InquiryUrl;
-        }).Location(l => l.Zone("Content", "10").Card(S["Product Page"], "30"));
+        }).Location(l => l.Zone("Content", "10").Card(S["Product page"], "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)

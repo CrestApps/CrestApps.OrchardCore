@@ -57,11 +57,11 @@ internal sealed class CertificationPathDisplayDriver : DisplayDriver<Certificati
 
         return Combine(
             Initialize<CertificationPathViewModel>("CertificationPath_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "10").Card(S["Earned Through Learning"], "10")),
+                .Location(l => l.Zone("Content", "10").Card(S["Earned through learning"], "10")),
             Initialize<CertificationPathViewModel>("CertificationPathRequirements_Edit", async model => Populate(await source.Value, model))
                 .Location(l => l.Zone("Content", "11").Card(S["Requirements"], "11")),
             Initialize<CertificationPathViewModel>("CertificationPathRenewal_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "12").Card(S["Expiry and Renewal"], "12")));
+                .Location(l => l.Zone("Content", "12").Card(S["Expiry and renewal"], "12")));
     }
 
     private async Task<CertificationPathViewModel> BuildAsync(Certification certification, bool isNew)

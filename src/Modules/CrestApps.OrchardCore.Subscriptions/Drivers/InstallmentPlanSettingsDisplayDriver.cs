@@ -85,8 +85,8 @@ public sealed class InstallmentPlanSettingsDisplayDriver : SiteDisplayDriver<Ins
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("InstallmentPlanSettingsDefaults_Edit", "20", S["Installment Plans"], "10"),
-            Card("InstallmentPlanSettingsCheckout_Edit", "20.1", S["Installments at Checkout"], "20"));
+            Card("InstallmentPlanSettingsDefaults_Edit", "20", S["Installment plans"], "10"),
+            Card("InstallmentPlanSettingsCheckout_Edit", "20.1", S["Installments at checkout"], "20"));
     }
 
     /// <inheritdoc/>

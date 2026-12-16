@@ -48,7 +48,7 @@ internal sealed class AIProfileTemplateModelParametersDisplayDriver : DisplayDri
             model.Parameters = built.Parameters;
             model.CapabilitiesJson = built.CapabilitiesJson;
             model.FeaturesJson = built.FeaturesJson;
-        }).Location(l => l.Zone("Content", "1.5").Card(S["Deployments & Interactions"], "2"));
+        }).Location(l => l.Zone("Content", "1.5").Card(S["Deployments and interactions"], "2"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfileTemplate template, UpdateEditorContext context)

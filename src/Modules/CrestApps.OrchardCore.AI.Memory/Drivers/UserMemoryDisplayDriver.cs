@@ -59,7 +59,7 @@ internal sealed class UserMemoryDisplayDriver : DisplayDriver<User>
             model.IsOtherUser = isOtherUser;
             model.UserId = user.UserId;
             model.ReturnUrl = httpContext?.Request.GetEncodedPathAndQuery();
-        }).Location(l => l.Zone("Content", "10").Card(S["AI Memory"], "100"));
+        }).Location(l => l.Zone("Content", "10").Card(S["AI memory"], "100"));
     }
 
     private bool IsCurrentUser(User user)

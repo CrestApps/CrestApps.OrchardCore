@@ -95,7 +95,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             Initialize<McpServerSettingsViewModel>("McpServerSettingsTools_Edit", model =>
             {
                 model.ExposeAllTools = settings.ExposeAllTools;
-            }).Location(l => l.Zone("Content", "10.1").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "10.1").Card(S["Exposed tools"], "20"))
             .OnGroup(SettingsGroupId),
         };
 
@@ -115,7 +115,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                         Description = entry.Value.Description,
                         IsSelected = selected.Contains(entry.Key),
                     }).OrderBy(entry => entry.DisplayText).ToArray());
-            }).Location(l => l.Zone("Content", "10.5").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "10.5").Card(S["Exposed tools"], "20"))
             .OnGroup(SettingsGroupId));
         }
 
@@ -134,7 +134,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                     })
                     .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
-            }).Location(l => l.Zone("Content", "10.6").Card(S["Exposed Tools"], "20"))
+            }).Location(l => l.Zone("Content", "10.6").Card(S["Exposed tools"], "20"))
             .OnGroup(SettingsGroupId));
         }
 

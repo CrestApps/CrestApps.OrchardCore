@@ -112,12 +112,12 @@ internal sealed class McpResourceDisplayDriver : DisplayDriver<McpResource>
 
         if (string.IsNullOrWhiteSpace(model.DisplayText))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The Display Text is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DisplayText), S["The display text is required."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The Name is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["The name is required."]);
         }
 
         entry.DisplayText = model.DisplayText ?? string.Empty;

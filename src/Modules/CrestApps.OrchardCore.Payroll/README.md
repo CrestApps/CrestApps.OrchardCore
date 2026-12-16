@@ -14,7 +14,7 @@ owns pay schedules and pay codes; Workforce's time clock depends on it and Payro
   export code. Modules keep settings in `Properties`, such as Workforce's shift differential window.
 - `IPayScheduleManager`, `IPayCodeManager`, and `IPaySetupUsage` (`AddPaySetupUsage<T>()`) so a schedule or code a module
   uses is not deleted.
-- Admin: **Payroll > Management > Pay Schedules** and **Pay Codes** under `ManagePaySetup`.
+- Admin: **Payroll > Management > Pay Schedules** and **Pay codes** under `ManagePaySetup`.
 - Recipe and deployment steps `PaySchedules` and `PayCodes`.
 
 ## Pay inputs

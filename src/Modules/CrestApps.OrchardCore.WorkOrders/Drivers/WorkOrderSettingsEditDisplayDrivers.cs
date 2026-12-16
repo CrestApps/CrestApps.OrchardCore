@@ -48,17 +48,17 @@ internal sealed class WorkOrderTypeEditDisplayDriver : DisplayDriver<WorkOrderTy
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeBilling_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Billing"], "20")),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeWho_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Who Can Do It"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(S["Who can do it"], "30"))
                 .RenderWhen(() => Task.FromResult(model.SkillOptions.Count + model.CertificationOptions.Count > 0)),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeBookings_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
                 .Location(l => l.Zone("Content", "4").Card(S["Bookings"], "40"))
                 .RenderWhen(() => Task.FromResult(model.AppointmentTypeOptions.Count > 0)),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeFinishing_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Finishing the Job"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(S["Finishing the job"], "50")),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeChecklists_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
                 .Location(l => l.Zone("Content", "6").Card(S["Checklists"], "60")),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeLines_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "7").Card(S["Lines Every Work Order Starts With"], "70")));
+                .Location(l => l.Zone("Content", "7").Card(S["Lines every work order starts with"], "70")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(WorkOrderTypeEditViewModel model, UpdateEditorContext context)

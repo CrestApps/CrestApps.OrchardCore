@@ -86,7 +86,7 @@ A `CoursePrerequisite` has a `Kind` and an `Id`. An enrollment (`IEnrollmentServ
 | `Certification` | a [Skills](./skills) certification id | the learner holds a valid certificate of it today, in the site's time zone (not pending, expired, revoked or starting later) | `CertificationCoursePrerequisiteEvaluator`, while the Skills feature is on |
 | `Skill` | a [Skills](./skills) skill id | the learner holds the skill today, at any level, under any subject that names them (such as their staff profile) | `SkillCoursePrerequisiteEvaluator`, while the Skills feature is on |
 
-The course editor chooses course prerequisites on the **Course** card. While the Skills feature is on, a **Certification and Skill Prerequisites** card chooses the certifications and skills (`CourseSkillPrerequisitesDisplayDriver`); each editor keeps the kinds it does not edit, so a prerequisite imported by a recipe survives a save. With Skills off, a `Certification` or `Skill` prerequisite stays on the course and is not met. Another module answers a kind of its own by registering an `ICoursePrerequisiteEvaluator` with `TryAddEnumerable`.
+The course editor chooses course prerequisites on the **Course** card. While the Skills feature is on, a **Certification and skill prerequisites** card chooses the certifications and skills (`CourseSkillPrerequisitesDisplayDriver`); each editor keeps the kinds it does not edit, so a prerequisite imported by a recipe survives a save. With Skills off, a `Certification` or `Skill` prerequisite stays on the course and is not met. Another module answers a kind of its own by registering an `ICoursePrerequisiteEvaluator` with `TryAddEnumerable`.
 
 ### Course item part
 

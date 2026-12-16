@@ -85,7 +85,7 @@ internal sealed class DialerProfileHandler : CatalogEntryHandlerBase<DialerProfi
         if (profile.Mode.RequiresPacedDialerFeature() &&
             !await _shellFeaturesManager.IsFeatureEnabledAsync(ContactCenterConstants.Feature.DialerPaced))
         {
-            context.Result.Fail(new ValidationResult(S["Enable the Contact Center Paced Dialing feature before using Power, Progressive or Predictive dialing."], [nameof(DialerProfile.Mode)]));
+            context.Result.Fail(new ValidationResult(S["Enable the 'Contact center paced dialing' feature before using 'Power', 'Progressive' or 'Predictive' dialing."], [nameof(DialerProfile.Mode)]));
         }
 
         if (profile.Mode == DialerMode.Predictive)

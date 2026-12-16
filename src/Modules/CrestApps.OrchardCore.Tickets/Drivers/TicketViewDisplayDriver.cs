@@ -68,7 +68,7 @@ internal sealed class TicketViewDisplayDriver : TicketSettingsDisplayDriverBase<
             Initialize<TicketViewViewModel>("TicketViewFields_Edit", Populate)
                 .Location(l => l.Zone("Content", "1").Card(S["View"], "10")),
             Initialize<TicketViewViewModel>("TicketViewFilters_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Which Tickets It Lists"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(S["Which tickets it lists"], "20")));
     }
 
     /// <inheritdoc/>

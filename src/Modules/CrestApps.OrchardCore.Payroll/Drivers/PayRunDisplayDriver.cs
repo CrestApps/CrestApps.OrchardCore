@@ -80,7 +80,7 @@ internal sealed class PayRunDisplayDriver : DisplayDriver<PayRun>
             {
                 model.PayScheduleId = model.Schedules[0].Value;
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["Pay Run"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["Pay run"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(PayRun run, UpdateEditorContext context)
     {
@@ -173,7 +173,7 @@ internal sealed class PayRunEmployerDisplayDriver : DisplayDriver<PayRun>
             model.EmployerId = run.EmployerId;
             model.Employers = [.. (await _employers.ListAsync()).Where(employer => scope.Allows(employer.ItemId)).Select(employer => new SelectListItem(employer.Name, employer.ItemId, employer.ItemId == run.EmployerId))];
             model.Hint = S["The legal entity that pays the people of the run."];
-        }).Location(l => l.Zone("Content", "0").Card(S["Pay Run"], "10"));
+        }).Location(l => l.Zone("Content", "0").Card(S["Pay run"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(PayRun run, UpdateEditorContext context)
     {

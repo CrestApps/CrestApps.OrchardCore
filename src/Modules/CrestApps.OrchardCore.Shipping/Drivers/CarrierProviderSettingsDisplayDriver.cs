@@ -52,7 +52,7 @@ public sealed class CarrierProviderSettingsDisplayDriver : SiteDisplayDriver<Car
                 .OrderBy(item => item.Text)
                 .ToArray();
             model.HasProviders = _providers.Any();
-        }).Location(l => l.Zone("Content", "1").Tab(S["Providers"], "1").Card(S["Carrier Providers"], "10"))
+        }).Location(l => l.Zone("Content", "1").Tab(S["Providers"], "1").Card(S["Carrier providers"], "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ShippingPermissions.ManageShipping))
         .OnGroup(SettingsGroupId);
 

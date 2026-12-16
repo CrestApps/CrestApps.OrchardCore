@@ -22,5 +22,5 @@ public sealed class MultipleChoiceSettingsDisplayDriver : SurveyControlSettingsD
     protected override string ControlType => SurveyControlNames.MultipleChoice;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Multiple Choice Settings"];
+    protected override LocalizedString CardName => S["Multiple choice settings"];
 }

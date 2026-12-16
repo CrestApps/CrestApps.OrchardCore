@@ -67,7 +67,7 @@ public sealed class NationalDoNotCallRegistryImportOptionsDisplayDriver : Displa
                 Description = r.Description,
                 IsEnforced = settings.EnforcedRegistryKeys?.Contains(r.Key) == true,
             }).ToArray();
-        }).Location(l => l.Zone("Content", "6").Card(S["Do-Not-Call Registry"], "20"));
+        }).Location(l => l.Zone("Content", "6").Card(S["Do-not-call registry"], "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ImportContent model, UpdateEditorContext context)

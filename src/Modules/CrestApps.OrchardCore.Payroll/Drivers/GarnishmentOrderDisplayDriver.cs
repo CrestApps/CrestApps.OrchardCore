@@ -219,7 +219,7 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
         if (order.Remittances.Count > 0)
         {
             shapes.Add(Initialize<GarnishmentOrderViewModel>("GarnishmentOrderRemittances_Edit", model => Fill(model, order))
-                .Location(l => l.Zone("Content", "5").Card(S["Sent to the Payee"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(S["Sent to the payee"], "50")));
         }
 
         return Combine([.. shapes]);
@@ -308,7 +308,7 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
         {
             model.Address = address;
             model.AddressEditor = editor;
-        }).Location(l => l.Zone("Content", "3").Card(S["Payee's Mailing Address"], "40"));
+        }).Location(l => l.Zone("Content", "3").Card(S["Payee's mailing address"], "40"));
     }
 
     private static AddressEditorOptions AddressOptions(string country)

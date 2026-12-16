@@ -22,5 +22,5 @@ public sealed class MatrixSettingsDisplayDriver : SurveyControlSettingsDisplayDr
     protected override string ControlType => SurveyControlNames.Matrix;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Matrix Settings"];
+    protected override LocalizedString CardName => S["Matrix settings"];
 }

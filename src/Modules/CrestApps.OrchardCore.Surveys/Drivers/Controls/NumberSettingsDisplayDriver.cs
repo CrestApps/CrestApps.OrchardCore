@@ -22,5 +22,5 @@ public sealed class NumberSettingsDisplayDriver : SurveyControlSettingsDisplayDr
     protected override string ControlType => SurveyControlNames.Number;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Number Settings"];
+    protected override LocalizedString CardName => S["Number settings"];
 }

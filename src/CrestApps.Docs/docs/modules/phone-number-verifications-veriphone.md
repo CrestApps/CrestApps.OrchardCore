@@ -74,7 +74,7 @@ The User Manual walks administrators through these screens on [Phone Number Veri
 
 1. Create an account at [veriphone.io](https://veriphone.io) and copy the API key.
 2. Enable the **Veriphone Phone Number Verification** feature under **Tools** → **Features**.
-3. Open **Settings** → **Phone Number Verifications**, select the **Veriphone** tab, switch on **Enable this provider**, paste the key, and save.
+3. Open **Settings** → **Phone number verifications**, select the **Veriphone** tab, switch on **Enable this provider**, paste the key, and save.
 4. On the **General** tab, select **Veriphone** as the default provider.
 
 ## Troubleshooting

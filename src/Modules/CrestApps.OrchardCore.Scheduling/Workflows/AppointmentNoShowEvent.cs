@@ -20,5 +20,5 @@ public sealed class AppointmentNoShowEvent : AppointmentEventActivity
     public override string Name => nameof(AppointmentNoShowEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Appointment Marked No-Show"];
+    public override LocalizedString DisplayText => S["Appointment marked no-show"];
 }

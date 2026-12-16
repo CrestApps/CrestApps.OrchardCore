@@ -19,7 +19,7 @@ internal sealed class TimeTrackerAuditTrailEvents : IConfigureOptions<AuditTrail
 
     public void Configure(AuditTrailOptions options)
     {
-        options.For<TimeTrackerAuditTrailEvents>(CategoryName, S => S["Time Tracker"])
+        options.For<TimeTrackerAuditTrailEvents>(CategoryName, S => S["Time tracker"])
             .WithEvent(EntryCreated, S => S["Time entry recorded"], S => S["Someone clocked in, switched stage, or time was added."], enableByDefault: true)
             .WithEvent(EntryEnded, S => S["Time entry ended"], S => S["Someone switched stage or clocked out."], enableByDefault: true)
             .WithEvent(EntryEdited, S => S["Time entry changed"], S => S["Someone changed the stage, times or note of a time entry, with a reason."], enableByDefault: true)

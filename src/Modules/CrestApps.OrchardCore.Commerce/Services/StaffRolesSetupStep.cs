@@ -52,7 +52,7 @@ internal sealed class StaffRolesSetupStep : IStoreSetupStep
         return new StoreSetupStepDescription
         {
             Title = S["Add roles for your staff"],
-            Description = S["Adds the roles Store manager, Warehouse, Customer support and Marketing, each allowed what that job needs. Give staff a role under Security, Users."],
+            Description = S["Adds the roles Store manager, Warehouse, Customer support and Marketing, each allowed what that job needs. Give staff a role under 'Security', 'Users'."],
             IsDone = missing.Count == 0,
             Status = missing.Count == 0 ? S["The staff roles are there."] : null,
             IsOptional = true,
@@ -92,7 +92,7 @@ internal sealed class StaffRolesSetupStep : IStoreSetupStep
 
         return added.Count == 0
             ? StoreSetupActionResult.Success(S["The staff roles were there already."])
-            : StoreSetupActionResult.Success(S["Added the roles {0}. Give staff one under Security, Users.", string.Join(", ", added)]);
+            : StoreSetupActionResult.Success(S["Added the roles {0}. Give staff one under 'Security', 'Users'.", string.Join(", ", added)]);
     }
 }
 

@@ -22,5 +22,5 @@ public sealed class MultipleTextSettingsDisplayDriver : SurveyControlSettingsDis
     protected override string ControlType => SurveyControlNames.MultipleText;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Multiple Text Settings"];
+    protected override LocalizedString CardName => S["Multiple text settings"];
 }

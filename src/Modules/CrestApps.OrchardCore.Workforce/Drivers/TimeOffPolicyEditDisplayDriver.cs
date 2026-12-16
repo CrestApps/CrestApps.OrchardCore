@@ -32,7 +32,7 @@ internal sealed class TimeOffPolicyEditDisplayDriver : DisplayDriver<TimeOffPoli
             Initialize<TimeOffPolicyEditViewModel>("TimeOffPolicyLimits_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Limits"], "30")),
             Initialize<TimeOffPolicyEditViewModel>("TimeOffPolicyScope_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Applies To"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Applies to"], "40")));
     }
 
     /// <inheritdoc />

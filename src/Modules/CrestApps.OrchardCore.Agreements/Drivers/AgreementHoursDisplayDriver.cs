@@ -37,7 +37,7 @@ internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
             {
                 model.Balance = await _balances.GetBalanceAsync(agreement);
             }
-        }).Location(l => l.Zone("Content", "2").Card(S["Covered Hours"], "20"));
+        }).Location(l => l.Zone("Content", "2").Card(S["Covered hours"], "20"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)

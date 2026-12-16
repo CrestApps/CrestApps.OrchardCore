@@ -77,7 +77,7 @@ internal sealed class ShippingZoneDisplayDriver : DisplayDriver<ShippingZone>
                         Summary = Summarize(method),
                     })
                     .ToArray();
-            }).Location(l => l.Zone("Content", "10").Card(S["Shipping Methods"], "30"))
+            }).Location(l => l.Zone("Content", "10").Card(S["Shipping methods"], "30"))
             .RenderWhen(() => Task.FromResult(!context.IsNew)));
 
     // Every card of the page binds the same view model; only the coverage card needs the countries and their regions.

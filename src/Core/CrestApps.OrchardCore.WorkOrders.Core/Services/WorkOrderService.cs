@@ -252,7 +252,7 @@ public sealed class WorkOrderService
 
         if (status == WorkOrderStatus.Completed)
         {
-            return WorkOrderResult.Fail(S["Complete a work order with Complete, which checks it is finished."]);
+            return WorkOrderResult.Fail(S["Complete a work order with 'Complete', which checks it is finished."]);
         }
 
         if (status == WorkOrderStatus.Canceled && string.IsNullOrWhiteSpace(note))
@@ -814,9 +814,9 @@ public sealed class WorkOrderService
         switch (question.Kind)
         {
             case ChecklistQuestionKind.YesNo when value is not ("Yes" or "No"):
-                return S["Answer \"{0}\" with Yes or No.", question.Text];
+                return S["Answer \"{0}\" with 'Yes' or 'No'.", question.Text];
             case ChecklistQuestionKind.PassFailNA when value is not ("Pass" or "Fail" or "N/A"):
-                return S["Answer \"{0}\" with Pass, Fail or N/A.", question.Text];
+                return S["Answer \"{0}\" with 'Pass', 'Fail' or 'N/A'.", question.Text];
             case ChecklistQuestionKind.Number or ChecklistQuestionKind.MeterReading:
                 if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
                 {

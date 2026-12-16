@@ -39,11 +39,11 @@ internal sealed class RequiredCertificationDisplayDriver : DisplayDriver<Require
     {
         return Combine(
             Initialize<RequiredCertificationEditViewModel>("RequiredCertificationFields_Edit", model => FillAsync(model, requirement))
-                .Location(l => l.Zone("Content", "1").Card(S["Required Certification"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Required certification"], "10")),
             Initialize<RequiredCertificationEditViewModel>("RequiredCertificationPeople_Edit", model => FillAsync(model, requirement))
-                .Location(l => l.Zone("Content", "2").Card(S["Who Must Hold It"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Who must hold it"], "20")),
             Initialize<RequiredCertificationEditViewModel>("RequiredCertificationDue_Edit", model => FillAsync(model, requirement))
-                .Location(l => l.Zone("Content", "3").Card(S["When It Is Due"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(S["When it is due"], "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(RequiredCertification requirement, UpdateEditorContext context)

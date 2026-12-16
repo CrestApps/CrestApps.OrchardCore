@@ -32,7 +32,7 @@ internal sealed class CapacityPlanEditDisplayDriver : DisplayDriver<CapacityPlan
             Initialize<CapacityPlanEditViewModel>("CapacityPlanAgents_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Agents"], "30")),
             Initialize<CapacityPlanEditViewModel>("CapacityPlanHiringClasses_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Hiring Classes"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(S["Hiring classes"], "40")));
     }
 
     /// <inheritdoc />

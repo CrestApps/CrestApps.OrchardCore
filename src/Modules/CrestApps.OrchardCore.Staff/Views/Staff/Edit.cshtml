@@ -1,7 +1,7 @@
 @model StaffEditorPageViewModel
 
 <zone Name="Title">
-    <breadcrumb name="StaffEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Staff Member"] : T["Edit '{0}'", Model.DisplayName])">
+    <breadcrumb name="StaffEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New staff member"] : T["Edit '{0}'", Model.DisplayName])">
         <breadcrumb-item id="StaffIndex" action="Index" controller="Staff" area="CrestApps.OrchardCore.Staff">@T["Staff"]</breadcrumb-item>
         @if (!string.IsNullOrEmpty(Model.Id))
         {

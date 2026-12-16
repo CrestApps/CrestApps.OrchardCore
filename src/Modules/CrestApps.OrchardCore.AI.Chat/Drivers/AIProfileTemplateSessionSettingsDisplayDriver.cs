@@ -32,7 +32,7 @@ public sealed class AIProfileTemplateSessionSettingsDisplayDriver : DisplayDrive
         {
             var dataExtractionSettings = template.GetOrCreate<AIProfileDataExtractionSettings>();
             model.SessionInactivityTimeoutInMinutes = dataExtractionSettings.SessionInactivityTimeoutInMinutes;
-        }).Location(l => l.Zone("Content", "1").Tab(S["Data Processing & Metrics"], "10").Card(S["Sessions"], "1"))
+        }).Location(l => l.Zone("Content", "1").Tab(S["Data processing and metrics"], "10").Card(S["Sessions"], "1"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 
@@ -49,7 +49,7 @@ public sealed class AIProfileTemplateSessionSettingsDisplayDriver : DisplayDrive
 
         if (model.SessionInactivityTimeoutInMinutes < 1)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SessionInactivityTimeoutInMinutes), S["Session Inactivity Timeout must be at least 1 minute."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SessionInactivityTimeoutInMinutes), S["Session inactivity timeout must be at least 1 minute."]);
         }
 
         var dataExtractionSettings = template.GetOrCreate<AIProfileDataExtractionSettings>();

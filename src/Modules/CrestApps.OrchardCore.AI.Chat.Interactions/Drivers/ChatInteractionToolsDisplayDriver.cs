@@ -74,7 +74,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
                 Description = entry.Value.Description,
                 IsSelected = interaction.ToolNames?.Contains(entry.Key) ?? false,
             }).OrderBy(entry => entry.DisplayText).ToArray());
-        }).Location(l => l.Zone("Parameters", "7").Tab(S["Capabilities"], "3").Card(S["Agents & Tools"], "10"));
+        }).Location(l => l.Zone("Parameters", "7").Tab(S["Capabilities"], "3").Card(S["Agents and tools"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

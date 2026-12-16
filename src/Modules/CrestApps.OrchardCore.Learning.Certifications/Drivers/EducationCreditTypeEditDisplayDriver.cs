@@ -21,9 +21,9 @@ internal sealed class EducationCreditTypeEditDisplayDriver : DisplayDriver<Educa
     {
         return Combine(
             Initialize<EducationCreditTypeEditViewModel>("EducationCreditTypeGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Credit Type"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Credit type"], "10")),
             Initialize<EducationCreditTypeEditViewModel>("EducationCreditTypeExternalLearning_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["External Learning"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["External learning"], "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(EducationCreditTypeEditViewModel model, UpdateEditorContext context)

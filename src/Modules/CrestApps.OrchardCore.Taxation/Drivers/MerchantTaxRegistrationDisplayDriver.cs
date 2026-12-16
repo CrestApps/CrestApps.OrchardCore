@@ -86,7 +86,7 @@ internal sealed class MerchantTaxRegistrationDisplayDriver : DisplayDriver<Merch
                 }
             }).Location(l => l.Zone("Content", "1").Card(S["Registration"], "10")),
             Initialize<MerchantTaxRegistrationViewModel>("MerchantTaxRegistrationDates_Edit", model => Populate(model, registration))
-                .Location(l => l.Zone("Content", "2").Card(S["When It Applies"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["When it applies"], "20")));
 
     private static void Populate(MerchantTaxRegistrationViewModel model, MerchantTaxRegistration registration)
     {

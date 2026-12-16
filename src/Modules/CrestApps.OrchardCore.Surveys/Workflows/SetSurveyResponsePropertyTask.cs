@@ -32,7 +32,7 @@ public sealed class SetSurveyResponsePropertyTask : SurveyTaskActivity<SetSurvey
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Set Survey Response Property"];
+    public override LocalizedString DisplayText => S["Set survey response property"];
 
     /// <inheritdoc />
     protected override IEnumerable<string> OutcomeNames => ["Done", "NotFound", "Failed"];

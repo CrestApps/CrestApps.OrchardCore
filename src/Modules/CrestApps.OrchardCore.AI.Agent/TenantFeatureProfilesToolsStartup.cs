@@ -28,17 +28,17 @@ public sealed class TenantFeatureProfilesToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListTenantFeatureProfilesTool>(ListTenantFeatureProfilesTool.TheName)
-            .WithTitle(S["List Tenant Feature Profiles"])
+            .WithTitle(S["List tenant feature profiles"])
             .WithDescription(S["Lists the tenant feature profiles with their include and exclude rules and the tenants that use each one."])
-            .WithCategory(S["Tenants Management"])
+            .WithCategory(S["Tenants management"])
             .Selectable();
 
         // Emptying a profile's rules lifts the host's limits on the tenants that use it, so the save asks first
         // (review of pull request 1334, M6).
         services.AddCoreAITool<SaveTenantFeatureProfileTool>(SaveTenantFeatureProfileTool.TheName)
-            .WithTitle(S["Save Tenant Feature Profile"])
-            .WithDescription(S["Creates or updates a tenant feature profile: a name and an ordered list of rules, each with a rule name (Include or Exclude) and an expression. It limits which features the tenants using the profile can enable."])
-            .WithCategory(S["Tenants Management"])
+            .WithTitle(S["Save tenant feature profile"])
+            .WithDescription(S["Creates or updates a tenant feature profile: a name and an ordered list of rules, each with a rule name ('Include' or 'Exclude') and an expression. It limits which features the tenants using the profile can enable."])
+            .WithCategory(S["Tenants management"])
             .AsSecurity()
             .Selectable();
     }

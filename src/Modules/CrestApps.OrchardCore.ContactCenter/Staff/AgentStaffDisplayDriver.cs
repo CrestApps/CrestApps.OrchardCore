@@ -41,7 +41,7 @@ internal sealed class AgentStaffDisplayDriver : DisplayDriver<StaffMember>
             model.AllowedCampaignCount = agent?.AllowedCampaignIds?.Count ?? 0;
             model.Skills = agent?.SkillProficiencies?.Select(skill => $"{skill.SkillId} ({skill.Proficiency})").ToList() ?? [];
             model.MaxConcurrentInteractions = agent?.MaxConcurrentInteractions ?? 0;
-        }).Location(l => l.Zone("Content", "8").Card(S["Contact Center"], "8"));
+        }).Location(l => l.Zone("Content", "8").Card(S["Contact center"], "8"));
     }
 }
 

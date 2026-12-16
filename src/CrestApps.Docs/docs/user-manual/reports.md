@@ -43,7 +43,7 @@ To build your own reports with drag and drop, see [Report Builder](report-builde
 <YouTube video="contact-center-reports" title="Video of running a report and choosing the date range" start={108} end={161} />
 
 1. Open **Reports** and pick a category, then a report.
-2. Set the **Date range**. It starts on **today** (from the start to the end of the day), in the site's time zone, unless the report starts on a period of its own: the AI chat and usage reports start on **All Time**, the AI QA Dashboard on the last 7 days, and Hours by Category on this week. Pick a preset or a custom range (see [Date range choices](#date-range-choices)). A Contact Center report covers up to 400 days, and a report on agents' time up to 31 days (see [Agent time over long periods](#agent-time-over-long-periods)).
+2. Set the **Date range**. It starts on **today** (from the start to the end of the day), in the site's time zone, unless the report starts on a period of its own: the AI chat and usage reports start on **All time**, the AI QA Dashboard on the last 7 days, and Hours by Category on this week. Pick a preset or a custom range (see [Date range choices](#date-range-choices)). A Contact Center report covers up to 400 days, and a report on agents' time up to 31 days (see [Agent time over long periods](#agent-time-over-long-periods)).
 3. Set the filters the report offers, such as **Queue group**, **Queue**, **Agent**, **Channel**, **Direction**, **Campaign group**, **Campaign**, **Source**, **Status**, **Interaction type**, **Dialer profile**, **Queue state**, **Disposition**, **Activity ID** or **Reason**. Each report shows only the filters it uses. In **Disposition** you can tick several dispositions at once.
 4. Click **Show**.
 5. To keep a copy, click **Export CSV**. When the Reports (OpenXml) or Reports (PDF) feature is on, the button becomes an **Export** menu with **Export CSV**, **Export Excel (.xlsx)** and **Export PDF**. Excel puts each section of the report on its own worksheet. PDF lays the report out as it looks on screen, with its charts, and numbers the pages; a wide table turns the pages sideways.
@@ -56,19 +56,19 @@ How the filters work:
 - A filter left on *All* (for example *All queues*) does not narrow the report.
 - Filters combine: picking a queue, an agent, the Voice channel and the Inbound direction shows only what matches all four.
 - Every number, total, percentage and average is worked out again from the filtered records, so it always matches what you picked.
-- An export uses the same date range and filters as the report on screen. It keeps the detail, subtotal and grand-total rows, in the order shown. The file is named after the report and the first and last day of the period, for example `contact-center-call-insights-20260929-to-20261029.csv`; an open-ended period names the day it has (`-from-20260929` or `-to-20261029`), and **All Time** ends in `-all-time`.
+- An export uses the same date range and filters as the report on screen. It keeps the detail, subtotal and grand-total rows, in the order shown. The file is named after the report and the first and last day of the period, for example `contact-center-call-insights-20260929-to-20261029.csv`; an open-ended period names the day it has (`-from-20260929` or `-to-20261029`), and **All time** ends in `-all-time`.
 - A report can need a permission of its own to export, such as **Export AI Chat Analytics** for the AI chat reports. Without it, the export button is hidden, and a subscription can't attach the file.
 - A link in a table, such as the session of a conversation in the AI QA Dashboard, opens what it names. An export writes its text.
 - If a report needs a feature your site does not use (for example call transfers or recording), it shows the notice *Capability not enabled*, which names that feature, instead of showing zeroes. A report that still has real figures leaves out only the columns that feature would fill.
 
 <YouTube video="reports-run-and-export" title="Video of exporting a report to CSV, Excel and PDF" start={237} end={313} />
 
-Reports of the modules above can be emailed on a schedule (see [Email a report on a schedule](#email-a-report-on-a-schedule)). Reports you build yourself in the [Report Builder](report-builder/index.md) cannot be subscribed to; to email one, use the **Email Report** task in a workflow (see [Report Builder workflows](report-builder/workflows.md)).
-The reports of this page can be emailed on a schedule; see [Email a report on a schedule](#email-a-report-on-a-schedule). A report made with the [Report Builder](report-builder/index.md) cannot be subscribed to: use the **Email Report** task of a workflow instead.
+Reports of the modules above can be emailed on a schedule (see [Email a report on a schedule](#email-a-report-on-a-schedule)). Reports you build yourself in the [Report Builder](report-builder/index.md) cannot be subscribed to; to email one, use the **Email report** task in a workflow (see [Report Builder workflows](report-builder/workflows.md)).
+The reports of this page can be emailed on a schedule; see [Email a report on a schedule](#email-a-report-on-a-schedule). A report made with the [Report Builder](report-builder/index.md) cannot be subscribed to: use the **Email report** task of a workflow instead.
 =======
 <YouTube video="contact-center-reports" title="Video of exporting a report to CSV, Excel and PDF" start={257} end={289} />
 
-Any report in this list can also be emailed on a schedule, see [Email a report on a schedule](#email-a-report-on-a-schedule). Reports built with the [Report Builder](report-builder/index.md) cannot be subscribed to; to send one by email, use a workflow with the **Email Report** task.
+Any report in this list can also be emailed on a schedule, see [Email a report on a schedule](#email-a-report-on-a-schedule). Reports built with the [Report Builder](report-builder/index.md) cannot be subscribed to; to send one by email, use a workflow with the **Email report** task.
 
 ## What the main numbers mean
 
@@ -121,7 +121,7 @@ The list shows each subscription with its schedule, its recipients and when it g
 
 <YouTube video="report-subscriptions" title="Video of pausing, searching and deleting subscriptions" start={266} end={291} />
 
-Reports you build yourself in the [Report Builder](report-builder/index.md) cannot be subscribed to. To email one, use the **Email Report** task in a workflow (see [Report Builder workflows](report-builder/workflows.md)).
+Reports you build yourself in the [Report Builder](report-builder/index.md) cannot be subscribed to. To email one, use the **Email report** task in a workflow (see [Report Builder workflows](report-builder/workflows.md)).
 
 ## Show a report on the dashboard
 
@@ -158,8 +158,8 @@ With the **Orchard Core AI Agent** feature on, an AI profile can run, query, bui
 <YouTube video="report-builder-ai-tools" title="Video of running, querying, building, sharing and scheduling reports by chat" />
 
 - **Reports** tools find, describe, run and export reports, and manage report subscriptions. They need the permission of each report page, and **Manage report subscriptions** for the subscription tools.
-- **Report Builder** tools (when the Report Builder is on) read data sets, run ad hoc queries, and save, restore, share and delete designed reports, report views and report groups. They need the Report Builder permissions of the same pages.
-- The **Reports Agent** and **Report Builder Agent** carry the same tools: tick an agent on the profile instead when the assistant should hand reporting jobs to it.
+- **Report builder** tools (when the Report Builder is on) read data sets, run ad hoc queries, and save, restore, share and delete designed reports, report views and report groups. They need the Report Builder permissions of the same pages.
+- The **Reports agent** and **Report builder agent** carry the same tools: tick an agent on the profile instead when the assistant should hand reporting jobs to it.
 - Sharing a report, creating or revoking a share link, deleting, and creating, sending or deleting a subscription ask first: the chat shows **Allow this action?**, and nothing happens until you click **Allow**.
 
 Tick the tools on the profile's **Capabilities** tab with **Select All in Reports** and **Select All in Report Builder**. See [Report tools](../ai/tools.md#report-tools) for every tool.
@@ -181,13 +181,13 @@ Reports of agents' time over many days are quick because the site keeps a summar
 
 | Choice | What it covers |
 | --- | --- |
-| **Relative days** | **Today**, **Yesterday**, **Last 24 Hours**, **Last 7 Days**, **Last 30 Days**, **Last 90 Days**. |
-| **Calendar periods** | **This Week**, **Last Week**, **This Month**, **Last Month**, **This Quarter**, **Last Quarter**, **This Year**, **Last Year**. |
-| **Rolling months** | **Last 3 Months**, **Last 6 Months**, **Last 12 Months**. |
-| **Custom Range** | A start and an end date and time that you pick. Empty, they default to today from 00:00 to 23:59. |
+| **Relative days** | **Today**, **Yesterday**, **Last 24 hours**, **Last 7 days**, **Last 30 days**, **Last 90 days**. |
+| **Calendar periods** | **This week**, **Last week**, **This month**, **Last month**, **This quarter**, **Last quarter**, **This year**, **Last year**. |
+| **Rolling months** | **Last 3 months**, **Last 6 months**, **Last 12 months**. |
+| **Custom range** | A start and an end date and time that you pick. Empty, they default to today from 00:00 to 23:59. |
 | **On or before** | Everything up to a date and time, with no start. A report that starts on today reads it from today instead. |
 | **On or after** | Everything from a date and time, with no end. A report that starts on today reads it up to today instead. |
-| **All Time** | Every date. Offered by the reports that start on a period of their own, such as the AI chat reports. |
+| **All time** | Every date. Offered by the reports that start on a period of their own, such as the AI chat reports. |
 
 The button always shows the range you picked in words, for example *From Jan 1, 2026 to Jan 31, 2026*. Weeks start on the first day of the week for your language settings.
 
@@ -197,8 +197,8 @@ The button always shows the range you picked in words, for example *From Jan 1, 
 
 With **Contact Center Interval Statistics** turned on, the site keeps the numbers of every queue and agent in 15-minute intervals: how much work was offered and answered, the service level, waits and handle time, and how long each agent was signed in and in each state. Workforce planning uses them, and you can build your own reports on them.
 
-1. Go to **Interaction Center** → **Management** → **Interval Statistics** to see how far they are computed and today's totals so far. Days are UTC days. The **Progress** card shows the **Last run**, the **Last 30 days computed**, **Today computed** and how long the statistics are **Kept for**, 760 days by default. The **Today So Far** card shows today's totals.
-2. In **Reports** → **Report Builder**, add the **Queue intervals** or **Agent intervals** data set. Group by **Half hour** or **Hour** to see longer intervals.
+1. Go to **Interaction center** → **Management** → **Interval statistics** to see how far they are computed and today's totals so far. Days are UTC days. The **Progress** card shows the **Last run**, the **Last 30 days computed**, **Today computed** and how long the statistics are **Kept for**, 760 days by default. The **Today so far** card shows today's totals.
+2. In **Reports** → **Report builder**, add the **Queue intervals** or **Agent intervals** data set. Group by **Half hour** or **Hour** to see longer intervals.
 3. After changing a queue's service level threshold, enter the **First day** and **Last day** under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes. Rebuilding needs the **Manage the Contact Center** permission.
 
 :::note[New sites]

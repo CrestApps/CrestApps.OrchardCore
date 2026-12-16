@@ -59,7 +59,7 @@ public abstract class SurveyChoiceControlHandlerBase<TSettings> : SurveyControlH
         {
             if (string.IsNullOrEmpty(choice?.Id) || !ids.Add(choice.Id))
             {
-                context.AddError("choice-id", S["Every choice of question {0} needs its own id.", question.Name], question.Id);
+                context.AddError("choice-id", S["Every choice of question {0} needs its own ID.", question.Name], question.Id);
 
                 break;
             }

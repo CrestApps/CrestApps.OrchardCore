@@ -80,9 +80,9 @@ internal sealed class AIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
             Initialize<EditAIDataSourceFieldsViewModel>("AIDataSourceFields_Edit", model => PopulateFieldsEditorModelAsync(dataSource, model))
                 .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
             Initialize<EditAIDataSourceSharedViewModel>("AIDataSourceShared_Edit", model => PopulateSharedEditorModelAsync(dataSource, model))
-                .Location(l => l.Zone("Content", "100").Card(S["Search Index Profile"], "30")),
+                .Location(l => l.Zone("Content", "100").Card(S["Search index profile"], "30")),
             Initialize<EditAIDataSourceSharedViewModel>("AIDataSourceFieldMapping_Edit", model => PopulateSharedEditorModelAsync(dataSource, model))
-                .Location(l => l.Zone("Content", "101").Card(S["Field Mapping"], "40"))
+                .Location(l => l.Zone("Content", "101").Card(S["Field mapping"], "40"))
         );
     }
 

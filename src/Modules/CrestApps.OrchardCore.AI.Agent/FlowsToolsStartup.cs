@@ -35,15 +35,15 @@ public sealed class FlowsToolsStartup : StartupBase
         services.TryAddScoped<ContentItemPreparationService>();
 
         services.AddCoreAITool<SaveNestedContentItemTool>(SaveNestedContentItemTool.TheName)
-            .WithTitle(S["Save Nested Content Item"])
+            .WithTitle(S["Save nested content item"])
             .WithDescription(S["Adds, updates or moves a single widget or contained item inside a content item's Flow, Bag or widget-zone part without resending the rest of the page. Takes the parent item, the target part (and zone or parent nested item), an optional afterId (the sibling it goes after), and the nested item's content."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
             .Selectable();
 
         services.AddCoreAITool<RemoveNestedContentItemTool>(RemoveNestedContentItemTool.TheName)
-            .WithTitle(S["Remove Nested Content Item"])
+            .WithTitle(S["Remove nested content item"])
             .WithDescription(S["Deletes one widget or contained item, and everything nested inside it, from a content item's Flow, Bag or widget-zone part."])
-            .WithCategory(S["Content Management"])
+            .WithCategory(S["Content management"])
             .AsDestructive()
             .Selectable();
     }

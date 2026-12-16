@@ -56,21 +56,21 @@ public sealed class ScheduleCallbackTaskDisplayDriver : ActivityDisplayDriver<Sc
 
         if (string.IsNullOrWhiteSpace(model.Destination))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The Destination is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The destination is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.Destination, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The Destination expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The destination expression is invalid."]);
         }
 
         if (model.DelayMinutes < 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelayMinutes), S["The Delay cannot be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelayMinutes), S["The delay cannot be negative."]);
         }
 
-        ValidateOptional(context, model.CampaignId, nameof(model.CampaignId), S["The Campaign expression is invalid."]);
-        ValidateOptional(context, model.QueueId, nameof(model.QueueId), S["The Queue expression is invalid."]);
-        ValidateOptional(context, model.ContactContentItemId, nameof(model.ContactContentItemId), S["The Contact expression is invalid."]);
+        ValidateOptional(context, model.CampaignId, nameof(model.CampaignId), S["The campaign expression is invalid."]);
+        ValidateOptional(context, model.QueueId, nameof(model.QueueId), S["The queue expression is invalid."]);
+        ValidateOptional(context, model.ContactContentItemId, nameof(model.ContactContentItemId), S["The contact expression is invalid."]);
 
         activity.Destination = model.Destination?.Trim();
         activity.DelayMinutes = model.DelayMinutes;

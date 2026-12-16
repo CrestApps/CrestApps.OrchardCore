@@ -12,7 +12,7 @@ The **Skills** module keeps one skill catalog for the site. Contact Center routi
 
 - **Skills**: a name, a category, a description and an optional required certification.
 - **Skill assignments**: a person holds a skill at a proficiency from 1 to 5, optionally between two dates. A person is an Orchard Core user, or a staff member who may have no user account.
-- **Certifications** (shown as **Certification Types**): a licence that expires after a number of months, with reminder days before expiry.
+- **Certifications** (shown as **Certification types**): a licence that expires after a number of months, with reminder days before expiry.
 - **Certification records** (certificates): one person's certificate, with its number, issue and expiry dates, a private copy of the certificate, and a status (`Pending`, `Valid`, `Expired`, `Revoked`, `Rejected`).
 - **Required certifications**: a certification that the users in some roles or in a user audience must hold, with a due rule, and a compliance service (`ICertificationComplianceService`) that tells whether a person meets them and what is missing or expiring, for other modules to gate their features on.
 - A **daily check** that raises reminders, marks certificates expired, and tells other modules about assignments that start or end that day.
@@ -44,7 +44,7 @@ Anyone else signed in gets *not found* and a guest is asked to sign in. Only peo
 
 A signed-in person with **Add your own certificates for a check** (`SubmitOwnCertificates`, given to the `Authenticated` role on a new site) adds their own certificate on **My certificates** (`MyCertificatesController`, `/skills/certificates`, `SkillsConstants.MyCertificatesUrl`; in the store's account menu as **My certificates** when Commerce's account pages are on, framed like the other account pages). The form takes an enabled certification, the number, the issue and expiry dates and a copy, which is required. The record is a `User` certificate of the person, `Pending`, with `SubmittedByHolder` set, and the copy is a private attachment of it (`CertificateDocumentUploader`, which the certificate editor uses too). The page lists every certificate of the person and of the subjects an `ISkillSubjectLinkProvider` links to their user, with its status and, when it was not accepted or withdrawn, the reason.
 
-**Content** → **Certificates to Check** (`/Admin/certificates/queue`, `AssignSkills`) is the queue: an admin list of the `Pending` certificates, rendered by the same row driver as the certificate list. Each row's menu has **Mark as Checked** (`ICertificationRecordService.VerifyAsync`) and **Reject**, which opens a page (`/Admin/certificates/reject/{id}`) that takes the reason (`RejectAsync`). Both bring the reviewer back to the queue.
+**Content** → **Certificates to check** (`/Admin/certificates/queue`, `AssignSkills`) is the queue: an admin list of the `Pending` certificates, rendered by the same row driver as the certificate list. Each row's menu has **Mark as checked** (`ICertificationRecordService.VerifyAsync`) and **Reject**, which opens a page (`/Admin/certificates/reject/{id}`) that takes the reason (`RejectAsync`). Both bring the reviewer back to the queue.
 
 - `RejectAsync(id, actor, reason)` turns down only a `Pending` certificate and needs a reason. It sets `Status = Rejected`, `RejectedReason`, `RejectedBy` and `RejectedUtc`, commits, then calls `ICertificationRecordObserver.RejectedAsync`. A rejected certificate never counts; the holder adds it again.
 - `VerifyAsync` commits and calls `ICertificationRecordObserver.VerifiedAsync` when the certificate wasn't valid before.
@@ -64,7 +64,7 @@ The holder is the user of a `User` certificate, or the users an `ISkillSubjectLi
 
 ## Required certifications and compliance
 
-A `RequiredCertification` says that the users in some roles (`Roles`), the members of a [user audience](./users#user-audiences) (`AudienceName`), or both, must hold a valid certificate of a certification (`CertificationId`), such as "every coach holds a valid safeguarding certificate". Its name is unique. **Content** → **Required Certifications** (`/Admin/required-certifications`, `ManageSkills`) lists and edits them; `IRequiredCertificationManager` (an `ICatalogManager<RequiredCertification>`) is the contract, and its handler refuses a requirement without a certification, without a role or an audience, with an audience that does not exist, with a fixed due rule and no day, or with negative days. The built-in `Anonymous` and `Authenticated` roles are not offered: they name nobody in particular. A disabled requirement applies to nobody.
+A `RequiredCertification` says that the users in some roles (`Roles`), the members of a [user audience](./users#user-audiences) (`AudienceName`), or both, must hold a valid certificate of a certification (`CertificationId`), such as "every coach holds a valid safeguarding certificate". Its name is unique. **Content** → **Required certifications** (`/Admin/required-certifications`, `ManageSkills`) lists and edits them; `IRequiredCertificationManager` (an `ICatalogManager<RequiredCertification>`) is the contract, and its handler refuses a requirement without a certification, without a role or an audience, with an audience that does not exist, with a fixed due rule and no day, or with negative days. The built-in `Anonymous` and `Authenticated` roles are not offered: they name nobody in particular. A disabled requirement applies to nobody.
 
 The due rule (`DueRule`) sets the day by which a person must hold the certification:
 
@@ -103,7 +103,7 @@ if (!compliance.IsCompliant)
 
 For a `DaysAfterCovered` requirement, the day each person came under it is a `RequiredCertificationCoverage` document. It is recorded when the requirement is saved and by the daily check for people who came under it since, and removed when they no longer do (so a person given the role again gets their days again). A person the check has not seen yet counts from today. Deleting the requirement deletes them.
 
-**Who Holds It** on a requirement's row (`/Admin/required-certifications/compliance/{id}`, `ViewSkills`) lists the people it applies to with their standing, filtered by state, with how many are missing, due, expiring and holding it. A person without a certificate has **Record Certificate** (for `AssignSkills`), which opens a new certificate of that person and certification. **My certificates** shows the signed-in person the certifications required of them under **Required of You**, with their standing and due day. A user audience a requirement uses can't be deleted (`IUserAudienceUsage`).
+**Who holds it** on a requirement's row (`/Admin/required-certifications/compliance/{id}`, `ViewSkills`) lists the people it applies to with their standing, filtered by state, with how many are missing, due, expiring and holding it. A person without a certificate has **Record certificate** (for `AssignSkills`), which opens a new certificate of that person and certification. **My certificates** shows the signed-in person the certifications required of them under **Required of you**, with their standing and due day. A user audience a requirement uses can't be deleted (`IUserAudienceUsage`).
 
 Required learning can require a certification too: see the **Certification held** target of [Learning Programs](./learning-programs#required-learning).
 
@@ -190,7 +190,7 @@ The **Skills and certificates daily check** background task wakes every hour and
 
 ## Workflows
 
-With Workflows on, the module adds **Certificate Expiring** (`DaysBefore` in the input), **Certificate Expired**, **Skills Changed** and the **Assign Skill** task. The events start after the change is committed. Certificate events can be limited to some certifications; their input holds `CertificationRecordId`, `CertificationId`, `CertificationName`, `SubjectKind`, `SubjectId`, `SubjectName`, `Number` and `ExpiresOn`. **Skills Changed** holds `SubjectKind`, `SubjectId`, `SkillIds`, `ChangedSkillIds`, `RemovedSkillIds`, `EffectiveDatesOnly` and `Actor`.
+With Workflows on, the module adds **Certificate expiring** (`DaysBefore` in the input), **Certificate expired**, **Skills changed** and the **Assign Skill** task. The events start after the change is committed. Certificate events can be limited to some certifications; their input holds `CertificationRecordId`, `CertificationId`, `CertificationName`, `SubjectKind`, `SubjectId`, `SubjectName`, `Number` and `ExpiresOn`. **Skills changed** holds `SubjectKind`, `SubjectId`, `SkillIds`, `ChangedSkillIds`, `RemovedSkillIds`, `EffectiveDatesOnly` and `Actor`.
 
 ## Recipes and deployment
 
@@ -249,7 +249,7 @@ With User Audiences on, the module adds two rules to the audience editor: **Hold
 
 <YouTube video="staff-and-skills-ai-agents" title="Video of asking the Skills Agent about skills and certificates" start={223} end={273} />
 
-The module registers the **Skills Agent** (`skills-agent`) and twelve tools in the **Skills** group: List Skills, Save Skill, Delete Skill, Save Certification Type, Delete Certification Type, Get Person's Skills, Save Skill Assignment, Find Skill Holders, List Certificates, Save Certificate, Set Certificate Status and Delete Certificate. Tick the agent on the **Capabilities** tab of an AI profile and the profile has all of them; the tools of a ticked agent are hidden from the tool list, with a note that counts them. Each tool checks the permission of its Skills page for the person who asks, and the destructive ones (the deletes) ask the person to allow the action first. The tools that give a skill or record a certificate take the person as a user id, user name or e-mail, or a staff member id; a name alone is not found. A skill that requires a certification is given, but the answer says it does not count until the person holds a valid certificate; a certificate recorded by an assistant starts as **Pending check** until it is marked checked.
+The module registers the **Skills agent** (`skills-agent`) and twelve tools in the **Skills** group: List Skills, Save Skill, Delete Skill, Save Certification Type, Delete Certification Type, Get Person's Skills, Save Skill Assignment, Find Skill Holders, List Certificates, Save Certificate, Set Certificate Status and Delete Certificate. Tick the agent on the **Capabilities** tab of an AI profile and the profile has all of them; the tools of a ticked agent are hidden from the tool list, with a note that counts them. Each tool checks the permission of its Skills page for the person who asks, and the destructive ones (the deletes) ask the person to allow the action first. The tools that give a skill or record a certificate take the person as a user id, user name or e-mail, or a staff member id; a name alone is not found. A skill that requires a certification is given, but the answer says it does not count until the person holds a valid certificate; a certificate recorded by an assistant starts as **Pending check** until it is marked checked.
 
 The permission **Access AI agent - Skills Agent** lets the people of a role use the agent; **Access any AI agent** implies it.
 
@@ -259,15 +259,15 @@ With Reports on, the **Skill holders** report (`skills-skill-holders`, View skil
 
 ## Admin menu
 
-**Content** → **Skills**, **Certification Types**, **Required Certifications**, **Certificates** and **Certificates to Check** sit under Orchard's **Content** menu (id `content`, `NavigationConstants.AdminMenuContentPosition`), so they merge with the Contents module's items. A site without the Contents feature still shows **Content** with Orchard's icon: the module has a copy of Orchard's `NavigationItemText-content.Id.cshtml`, as Teams and Agreements do.
+**Content** → **Skills**, **Certification types**, **Required certifications**, **Certificates** and **Certificates to check** sit under Orchard's **Content** menu (id `content`, `NavigationConstants.AdminMenuContentPosition`), so they merge with the Contents module's items. A site without the Contents feature still shows **Content** with Orchard's icon: the module has a copy of Orchard's `NavigationItemText-content.Id.cshtml`, as Teams and Agreements do.
 
 ## Permissions
 
 | Permission | Allows |
 | --- | --- |
 | `ManageSkills` (Manage skills and certifications) | The skill, certification and required certification lists. Implies the two below. |
-| `AssignSkills` (Assign skills and record certifications) | The Skills section of the user editor, adding, checking, rejecting and withdrawing certificates, and the **Certificates to Check** queue. |
-| `ViewSkills` (View skills and certifications) | The certificate list, **Who Holds It** of a required certification, and opening the copies of certificates. A person always opens the copies of their own certificates. |
+| `AssignSkills` (Assign skills and record certifications) | The Skills section of the user editor, adding, checking, rejecting and withdrawing certificates, and the **Certificates to check** queue. |
+| `ViewSkills` (View skills and certifications) | The certificate list, **Who holds it** of a required certification, and opening the copies of certificates. A person always opens the copies of their own certificates. |
 | `SubmitOwnCertificates` (Add your own certificates for a check) | Adding your own certificates, with a copy, on My certificates. Given to `Authenticated` on a new site; on an existing site, grant it to the roles that should. Anyone signed in sees their own certificates there. |
 
 ## Contact Center

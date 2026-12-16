@@ -64,7 +64,7 @@ internal sealed class AIProfileAgentsDisplayDriver : DisplayDriver<AIProfile>
                 Description = agent.Description,
                 IsSelected = selectedNames?.Contains(agent.Name, StringComparer.OrdinalIgnoreCase) ?? false,
             }).OrderBy(entry => entry.DisplayText).ToArray();
-        }).Location(l => l.Zone("Content", "5").Tab(S["Capabilities"], "8").Card(S["Agents & Tools"], "10"));
+        }).Location(l => l.Zone("Content", "5").Tab(S["Capabilities"], "8").Card(S["Agents and tools"], "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

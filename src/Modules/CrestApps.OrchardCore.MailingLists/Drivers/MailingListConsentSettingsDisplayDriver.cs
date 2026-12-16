@@ -41,7 +41,7 @@ internal sealed class MailingListConsentSettingsDisplayDriver : SiteDisplayDrive
 
     public override IDisplayResult Edit(ISite site, MailingListConsentSettings settings, BuildEditorContext context)
         => Initialize<MailingListConsentSettingsViewModel>("MailingListConsentSettings_Edit", model => model.RemoteAddressMode = settings.RemoteAddressMode)
-            .Location(l => l.Zone("Content", "1").Card(S["Proof of Consent"], "1"))
+            .Location(l => l.Zone("Content", "1").Card(S["Proof of consent"], "1"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MailingListsPermissions.ManageMailingListSettings))
             .OnGroup(SettingsGroupId);
 

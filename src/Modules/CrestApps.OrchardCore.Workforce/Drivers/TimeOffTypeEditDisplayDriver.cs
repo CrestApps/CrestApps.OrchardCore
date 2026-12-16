@@ -33,13 +33,13 @@ internal sealed class TimeOffTypeEditDisplayDriver : DisplayDriver<TimeOffTypeEd
             Initialize<TimeOffTypeEditViewModel>("TimeOffTypePay_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Pay"], "30")),
             Initialize<TimeOffTypeEditViewModel>("TimeOffTypeRules_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Request Rules"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(S["Request rules"], "40")),
         };
 
         if (model.StageOptions is not null)
         {
             results.Add(Initialize<TimeOffTypeEditViewModel>("TimeOffTypeTimeTracker_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Time Tracker"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(S["Time tracker"], "50")));
         }
 
         return Combine([.. results]);

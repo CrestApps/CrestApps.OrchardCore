@@ -40,14 +40,14 @@ Site-wide settings live under **Settings** and **Tools**. Each screen appears wh
 | **Settings** → **Communication** → **Telephony** | The phone provider (for example Telnyx), the default provider and the soft phone options. | [Phone and SMS setup](../telephony-settings.md) |
 | **Settings** → **Communication** → **SMS** | The SMS provider (Twilio or Telnyx). | [Phone and SMS setup](../telephony-settings.md) |
 | **Settings** → **Artificial Intelligence** | AI defaults, the admin chat widget, prompt security and the knowledge indexes. | [AI Assistant](../ai/index.md) |
-| **Settings** → **DNC Registries** | The national do-not-call registries, such as the USA FTC and Canada LNNTE-DNCL registries. | [Do-not-call lists](../administration/do-not-call-lists.md) |
-| **Settings** → **Content Import** | Which do-not-call registries every contact import checks. | [Do-not-call lists](../administration/do-not-call-lists.md) |
+| **Settings** → **DNC registries** | The national do-not-call registries, such as the USA FTC and Canada LNNTE-DNCL registries. | [Do-not-call lists](../administration/do-not-call-lists.md) |
+| **Settings** → **Content import** | Which do-not-call registries every contact import checks. | [Do-not-call lists](../administration/do-not-call-lists.md) |
 | **Settings** → **Phone Number Verifications** | The phone number lookup provider. | [Phone number verification](../administration/phone-number-verification.md) |
-| **Settings** → **User Display Name**, **Settings** → **User Avatars** | How people's names and pictures are shown. | [Users](../administration/users.md) |
+| **Settings** → **User Display Name**, **Settings** → **User avatars** | How people's names and pictures are shown. | [Users](../administration/users.md) |
 | **Tools** → **Features** | Turn features on and off. | This page |
 | **Tools** → **Recipes** | Run ready-made setups. | [CrestApps Recipes](../../modules/recipes.md) |
 | **Tools** → **Time Zones** | The friendly time zone names people pick from. | [Time zones](../administration/time-zones.md) |
-| **Tools** → **Phone Verifications Queue** | The numbers waiting to be checked. | [Phone number verification](../administration/phone-number-verification.md) |
+| **Tools** → **Phone verifications queue** | The numbers waiting to be checked. | [Phone number verification](../administration/phone-number-verification.md) |
 
 Things that need a server, a configuration file or the hosting environment, such as connection strings, are set up by IT. See the [Technical Manual](../../getting-started.md).
 

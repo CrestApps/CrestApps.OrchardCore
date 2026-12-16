@@ -22,7 +22,7 @@ internal sealed class EnrollDisplayDriver : DisplayDriver<EnrollViewModel>
     {
         return Combine(
             Initialize<EnrollViewModel>("EnrollLearnerCourse_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Learner and Course"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Learner and course"], "10")),
             Initialize<EnrollViewModel>("EnrollDates_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Dates"], "20")),
             Initialize<EnrollViewModel>("EnrollPrerequisites_Edit", m => Populate(model, m))

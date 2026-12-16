@@ -28,7 +28,7 @@ internal sealed class PlanningGroupEditDisplayDriver : DisplayDriver<PlanningGro
             Initialize<PlanningGroupEditViewModel>("PlanningGroupDetails_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
             Initialize<PlanningGroupEditViewModel>("PlanningGroupServiceGoal_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Service Goal"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(S["Service goal"], "20")),
             Initialize<PlanningGroupEditViewModel>("PlanningGroupStaffing_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "3").Card(S["Staffing"], "30")));
     }

@@ -38,7 +38,7 @@ public sealed class ConfirmAppointmentTask : AppointmentTaskActivity<ConfirmAppo
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Confirm Appointment"];
+    public override LocalizedString DisplayText => S["Confirm appointment"];
 
     /// <summary>
     /// Gets or sets the appointment id field, a Liquid expression.

@@ -33,7 +33,7 @@ internal sealed class TimeOffRequestEditDisplayDriver : DisplayDriver<TimeOffReq
         if (model.Preview is not null)
         {
             results.Add(Initialize<TimeOffRequestEditViewModel>("TimeOffRequestPreview_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["What This Request Would Do"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["What this request would do"], "20")));
         }
 
         return Combine([.. results]);

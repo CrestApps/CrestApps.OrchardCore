@@ -65,7 +65,7 @@ public sealed class AICompletionFromProfileTaskDisplayDriver : ActivityDisplayDr
 
         if (string.IsNullOrEmpty(model.ProfileId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The Profile is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The profile is required."]);
         }
         else
         {
@@ -73,22 +73,22 @@ public sealed class AICompletionFromProfileTaskDisplayDriver : ActivityDisplayDr
 
             if (profile is null)
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The Profile is invalid."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ProfileId), S["The profile is invalid."]);
             }
         }
 
         if (string.IsNullOrEmpty(model.PromptTemplate))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The Prompt template is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The prompt template is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.PromptTemplate, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The Prompt template is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PromptTemplate), S["The prompt template is invalid."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.ResultPropertyName))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ResultPropertyName), S["The Property name is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ResultPropertyName), S["The property name is required."]);
         }
 
         activity.ProfileId = model.ProfileId;

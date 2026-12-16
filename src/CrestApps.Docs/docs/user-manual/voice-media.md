@@ -12,7 +12,7 @@ The **voice media** library holds the audio your phone system plays: hold music 
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Management** → **Voice Media** |
+| **Menu** | **Interaction center** → **Management** → **Voice media** |
 | **Permission** | Manage the Contact Center voice media library |
 | **Feature** | Contact Center, with the Telephony feature for the master copy and a phone provider that can host media, such as Telnyx |
 
@@ -22,14 +22,14 @@ The **voice media** library holds the audio your phone system plays: hold music 
 
 <YouTube video="contact-center-ai-voice-agent-inbound" title="Video of the two things called Voice Media: the Contact Center Voice Media feature and this library" start={205} end={245} />
 
-The **Voice Media** library on this page is not the **Contact Center Voice Media** feature. That feature (see **Tools** → **Features**) gives automated calls a live two-way audio path, which an AI voice agent needs for a live conversation. The library is part of the base Contact Center and has no feature of its own.
+The **Voice media** library on this page is not the **Contact Center Voice Media** feature. That feature (see **Tools** → **Features**) gives automated calls a live two-way audio path, which an AI voice agent needs for a live conversation. The library is part of the base Contact Center and has no feature of its own.
 <YouTube video="telephony-recording-storage" title="Video of the voice media master copy and where it is stored" start={112} end={139} />
 
 ## Add a clip
 
 <YouTube video="contact-center-voice-media" title="Video of adding a clip" start={61} end={114} />
 
-1. Open **Interaction Center** → **Management** → **Voice Media** and click **Add Voice Media**.
+1. Open **Interaction center** → **Management** → **Voice media** and click **Add voice media**.
 2. Enter a **Name** that people will recognize, such as *Main hold music*, and an optional **Description**.
 3. Under **Audio**, choose an MP3, WAV, OGG or WebM file of up to 20 MB.
 4. Click **Save**. The platform keeps the file as the clip's master copy and sends a copy to the phone provider.
@@ -44,12 +44,12 @@ The demo site is not connected to a phone provider, so the screencast shows the 
 
 ## Voice media after an export and import
 
-A clip travels in a [deployment plan](administration/import-and-export.md) as its library entry (name, description and format) but the audio does not: the **Contact Center Voice Media Library** step carries no audio. After an import on a site that does not have the file, the clip is listed with its **Master copy** badge, but the audio is not there: open the clip, choose the audio file again and save. The clip keeps its identifier, so the queues, entry points and menus that use it start playing it again. Deleting a clip deletes its master copy and every provider copy, so when two sites share one media store, deleting a clip in one removes the audio the other plays.
+A clip travels in a [deployment plan](administration/import-and-export.md) as its library entry (name, description and format) but the audio does not: the **Contact center voice media library** step carries no audio. After an import on a site that does not have the file, the clip is listed with its **Master copy** badge, but the audio is not there: open the clip, choose the audio file again and save. The clip keeps its identifier, so the queues, entry points and menus that use it start playing it again. Deleting a clip deletes its master copy and every provider copy, so when two sites share one media store, deleting a clip in one removes the audio the other plays.
 
 <YouTube video="contact-center-configuration-deployment" title="Video of re-uploading the audio of an imported voice media clip" start={207} end={256} />
 
 :::caution[Two things with similar names]
-The **Voice Media** screen under **Interaction Center** → **Management** is the library of hold music and prompts described on this page. The **Contact Center Voice Media** feature on the **Features** page is a different thing: it adds live two-way audio for calls, such as AI voice conversations. You do not need that feature for hold music and recorded prompts.
+The **Voice media** screen under **Interaction center** → **Management** is the library of hold music and prompts described on this page. The **Contact Center Voice Media** feature on the **Features** page is a different thing: it adds live two-way audio for calls, such as AI voice conversations. You do not need that feature for hold music and recorded prompts.
 :::
 
 ## What the badges mean
@@ -100,7 +100,7 @@ Deleting a clip removes its master copy and every provider's copy. Queues and IV
 
 ## Your voicemail greeting
 
-The greeting you record or upload on **My Voicemail Greeting** is kept the same way: the platform holds the master copy and sends it to whichever phone provider a caller reaches you on. A greeting recorded before master copies were kept shows a notice asking you to record or upload it again to protect it.
+The greeting you record or upload on **My voicemail greeting** is kept the same way: the platform holds the master copy and sends it to whichever phone provider a caller reaches you on. A greeting recorded before master copies were kept shows a notice asking you to record or upload it again to protect it.
 
 :::note[Moving to another site]
 Voice media entries travel in deployment plans, but the audio does not. After importing into another site that does not share this site's media storage and phone provider account, open each imported clip and upload its audio again. Because each clip keeps its identifier, the queues and IVR menus that use it start playing the new audio as soon as it is uploaded.

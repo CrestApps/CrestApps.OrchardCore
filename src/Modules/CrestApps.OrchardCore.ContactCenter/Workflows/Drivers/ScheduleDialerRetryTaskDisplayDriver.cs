@@ -53,16 +53,16 @@ public sealed class ScheduleDialerRetryTaskDisplayDriver : ActivityDisplayDriver
 
         if (string.IsNullOrWhiteSpace(model.ActivityItemId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.ActivityItemId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The Activity expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ActivityItemId), S["The activity expression is invalid."]);
         }
 
         if (!string.IsNullOrWhiteSpace(model.DelayMinutes) && !_liquidTemplateManager.Validate(model.DelayMinutes, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelayMinutes), S["The Delay expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelayMinutes), S["The delay expression is invalid."]);
         }
 
         activity.ActivityItemId = model.ActivityItemId?.Trim();

@@ -59,7 +59,7 @@ public sealed class ExchangeRateDisplayDriver : DisplayDriver<ExchangeRate>
             model.Rate = rate.Rate;
             model.Date = rate.Date == default ? DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime) : rate.Date;
             model.Source = rate.Source;
-        }).Location(l => l.Zone("Content", "1").Card(S["The Rate"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(S["The rate"], "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ExchangeRate rate, UpdateEditorContext context)

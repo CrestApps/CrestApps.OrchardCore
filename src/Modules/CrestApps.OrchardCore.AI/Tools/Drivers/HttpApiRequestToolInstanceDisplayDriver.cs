@@ -150,7 +150,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
                 if (string.IsNullOrEmpty(settings.ClientId))
                 {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["The client id is required."]);
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.ClientId), S["The client ID is required."]);
                 }
 
                 break;
@@ -216,8 +216,8 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private IEnumerable<SelectListItem> GetAuthenticationTypes() =>
     [
         new SelectListItem(S["None"], nameof(HttpApiRequestAuthenticationType.None)),
-        new SelectListItem(S["API Key"], nameof(HttpApiRequestAuthenticationType.ApiKey)),
-        new SelectListItem(S["Bearer Token"], nameof(HttpApiRequestAuthenticationType.Bearer)),
+        new SelectListItem(S["API key"], nameof(HttpApiRequestAuthenticationType.ApiKey)),
+        new SelectListItem(S["Bearer token"], nameof(HttpApiRequestAuthenticationType.Bearer)),
         new SelectListItem(S["Basic"], nameof(HttpApiRequestAuthenticationType.Basic)),
         new SelectListItem(S["OAuth 2.0"], nameof(HttpApiRequestAuthenticationType.OAuth2)),
     ];

@@ -71,7 +71,7 @@ internal sealed class ConditionalFieldSettingsDisplayDriver : ContentPartFieldDe
             {
                 viewModel.Conditions.Add(new ConditionalFieldConditionRow());
             }
-        }).Location(l => l.Zone("Content", "30").Card(S["Show This Field When"], "70"));
+        }).Location(l => l.Zone("Content", "30").Card(S["Show this field when"], "70"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentPartFieldDefinition model, UpdatePartFieldEditorContext context)

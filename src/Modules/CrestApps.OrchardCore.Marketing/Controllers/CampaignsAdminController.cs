@@ -379,7 +379,7 @@ public sealed class CampaignsAdminController : Controller
             // Only an enabled list, while the Mailing Lists feature is on, can be chosen.
             if (_mailingLists is null)
             {
-                ModelState.AddModelError(nameof(model.AudienceKind), S["Campaigns go to a mailing list only while the Mailing Lists feature is on. Choose a segment."]);
+                ModelState.AddModelError(nameof(model.AudienceKind), S["Campaigns go to a mailing list only while the 'Mailing lists' feature is on. Choose a segment."]);
             }
             else if (!await _mailingLists.CanSendAsync(User, HttpContext.RequestAborted))
             {

@@ -51,7 +51,7 @@ internal sealed class PayrollSettingsDisplayDriver : SiteDisplayDriver<PayrollSe
     public override IDisplayResult Edit(ISite site, PayrollSettings settings, BuildEditorContext context)
         => Combine(
             Initialize<PayrollSettingsViewModel>("PayrollSettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Separation of Duties"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(S["Separation of duties"], "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<PayrollSettingsViewModel>("PayrollSettingsCalculation_Edit", model => Populate(settings, model))
@@ -158,7 +158,7 @@ internal sealed class PayrollNewEmployerSettingsDisplayDriver : SiteDisplayDrive
             model.DefaultCountryPack = settings.DefaultCountryPack;
             model.DefaultCurrency = settings.DefaultCurrency;
         })
-            .Location(l => l.Zone("Content", "1").Card(S["New Employers"], "30"))
+            .Location(l => l.Zone("Content", "1").Card(S["New employers"], "30"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
             .OnGroup(SettingsGroupId);
 

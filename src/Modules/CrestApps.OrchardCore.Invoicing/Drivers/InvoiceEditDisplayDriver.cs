@@ -23,16 +23,16 @@ internal sealed class InvoiceEditDisplayDriver : DisplayDriver<InvoiceEditViewMo
     {
         return Combine(
             Initialize<InvoiceEditViewModel>("InvoiceBilledTo_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Billed To"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Billed to"], "10")),
             Initialize<InvoiceEditViewModel>("InvoiceLines_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Lines"], "20")),
             Initialize<InvoiceEditViewModel>("InvoiceSchedule_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Payment Schedule"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(S["Payment schedule"], "30"))
                 .RenderWhen(() => Task.FromResult(model.CanSchedule)),
             Initialize<InvoiceEditViewModel>("InvoicePayment_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "4").Card(S["Payment"], "40")),
             Initialize<InvoiceEditViewModel>("InvoicePrintedText_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Printed Text"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(S["Printed text"], "50")));
     }
 
     /// <inheritdoc/>

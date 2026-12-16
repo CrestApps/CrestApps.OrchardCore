@@ -29,7 +29,7 @@ internal sealed class ChildTenantEditDisplayDriver : DisplayDriver<ChildTenantEd
         if (model.IsNew)
         {
             results.Add(Initialize<ChildTenantEditViewModel>("ChildTenantRecipe_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Setup Recipe"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Setup recipe"], "20")));
         }
         else
         {

@@ -22,5 +22,5 @@ public sealed class MatchingSettingsDisplayDriver : SurveyControlSettingsDisplay
     protected override string ControlType => SurveyControlNames.Matching;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Matching Settings"];
+    protected override LocalizedString CardName => S["Matching settings"];
 }

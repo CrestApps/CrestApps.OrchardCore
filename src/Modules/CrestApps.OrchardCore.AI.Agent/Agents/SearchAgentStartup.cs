@@ -36,7 +36,7 @@ public sealed class SearchAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Search Agent"];
+            agent.DisplayText = S["Search agent"];
             agent.Description = S["Works with the site's search: lists, reads, creates, changes and deletes search index profiles, refreshes or rebuilds indexes, runs a search the way visitors do, lists and runs saved queries, and lists the step types data pipelines can use. Hand it any job about search indexes, search results, Lucene or Elasticsearch indexes, saved queries or data pipeline step types. Pass the index or query name, the search terms or query parameters, and the content types the user gave."];
             agent.Instructions = """
                 You work with the site's search indexes, saved queries and data pipeline step types.

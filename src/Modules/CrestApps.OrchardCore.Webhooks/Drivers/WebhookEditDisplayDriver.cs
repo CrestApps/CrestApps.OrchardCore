@@ -30,7 +30,7 @@ internal sealed class WebhookEditDisplayDriver : DisplayDriver<WebhookEditViewMo
         if (!model.IsNew)
         {
             results.Add(Initialize<WebhookEditViewModel>("WebhookSecret_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Signing Secret"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(S["Signing secret"], "30")));
         }
 
         return Combine([.. results]);

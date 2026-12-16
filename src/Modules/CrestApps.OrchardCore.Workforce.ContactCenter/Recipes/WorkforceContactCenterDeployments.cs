@@ -78,7 +78,7 @@ internal sealed class WorkforceAdherenceDeploymentStepDisplayDriver : DisplayDri
             View("WorkforceAdherenceDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(WorkforceAdherenceDeploymentStep step, BuildEditorContext context)
-        => View("WorkforceAdherenceDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Adherence Rule Sets"], "10"));
+        => View("WorkforceAdherenceDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Adherence rule sets"], "10"));
 }
 
 /// <summary>
@@ -158,7 +158,7 @@ internal sealed class WorkforceForecastingDeploymentStepDisplayDriver : DisplayD
             View("WorkforceForecastingDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(WorkforceForecastingDeploymentStep step, BuildEditorContext context)
-        => View("WorkforceForecastingDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Forecasting Setup"], "10"));
+        => View("WorkforceForecastingDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Forecasting setup"], "10"));
 }
 
 /// <summary>

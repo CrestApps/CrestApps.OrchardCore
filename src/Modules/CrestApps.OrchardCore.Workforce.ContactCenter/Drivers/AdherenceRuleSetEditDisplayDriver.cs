@@ -28,7 +28,7 @@ internal sealed class AdherenceRuleSetEditDisplayDriver : DisplayDriver<Adherenc
         var results = new List<IDisplayResult>
         {
             Initialize<AdherenceRuleSetEditViewModel>("AdherenceRuleSetGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Rule Set"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Rule set"], "10")),
         };
 
         for (var i = 0; i < model.Rules.Count; i++)

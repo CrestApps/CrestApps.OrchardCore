@@ -113,9 +113,9 @@ internal sealed class CheckRecordDisplayDriver : DisplayDriver<CheckRecord>
 
         return Combine(
             Initialize<CheckRecordViewModel>("CheckRecordFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["The Check"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["The check"], "10")),
             Initialize<CheckRecordViewModel>("CheckRecordPayee_Edit", Populate)
-                .Location(l => l.Zone("Content", "2").Card(S["Payee's Address"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(S["Payee's address"], "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CheckRecord check, UpdateEditorContext context)

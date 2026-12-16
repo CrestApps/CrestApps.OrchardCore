@@ -27,7 +27,7 @@ The Tickets feature makes a **Ticket** type whose title is the **Subject**. Add 
 1. Go to **Content Definition** → **Content Types** and select **Create new type**.
 2. Give it a name, such as *IT request*, and add the **Ticket** part.
 3. Add the fields it should ask for, such as a **Text** field for the laptop model. Give a text field the **TextArea** editor for answers longer than a line.
-4. Save. Agents now find it under **New Ticket**.
+4. Save. Agents now find it under **New ticket**.
 
 Tickets aren't drafted or versioned: a save changes the ticket in place.
 
@@ -57,9 +57,9 @@ Customers see the subject and only the fields you mark **Customers fill this in*
 
 <YouTube video="service-desk-ticket-types-and-categories" title="Video of fields that show only when they apply" start={260} end={311} />
 
-A ticket type's fields can show only when they apply: "Laptop model" only for laptop problems, "Who else is affected?" only when someone ticks "Is this an outage?". Edit the field in the ticket type and fill in **Show This Field When**, with a condition on the category (**is or is under** covers its sub-categories) or on another field. See [Show a field only when it applies](../administration/content-fields#show-a-field-only-when-it-applies).
+A ticket type's fields can show only when they apply: "Laptop model" only for laptop problems, "Who else is affected?" only when someone ticks "Is this an outage?". Edit the field in the ticket type and fill in **Show this field when**, with a condition on the category (**is or is under** covers its sub-categories) or on another field. See [Show a field only when it applies](../administration/content-fields#show-a-field-only-when-it-applies).
 
-The questions appear as people choose the category and answer, on the agents' **New Ticket** page, the ticket's **Details** card, in the portal and on the web form. When the ticket is sent, the site checks the conditions again and keeps nothing a hidden question received.
+The questions appear as people choose the category and answer, on the agents' **New ticket** page, the ticket's **Details** card, in the portal and on the web form. When the ticket is sent, the site checks the conditions again and keeps nothing a hidden question received.
 
 ## Sort tickets into categories
 
@@ -73,7 +73,7 @@ Categories come from a taxonomy, so you edit them like any other list of terms. 
 
 What a ticket starts with comes first from what the agent chose on the form, then from its category, then from the ticket type. A customer's request moves to the category's desk only when that desk serves customers too.
 
-When an agent changes a ticket's category later, only the category changes. If the new category sends tickets elsewhere, the ticket's panel shows **Apply the Category's Routing**, with what it would change; click it to move the ticket.
+When an agent changes a ticket's category later, only the category changes. If the new category sends tickets elsewhere, the ticket's panel shows **Apply the category's routing**, with what it would change; click it to move the ticket.
 
 The ticket list can show only the tickets of a category and the categories under it. A category that is deleted while tickets use it shows as "Removed category" on them.
 

@@ -26,7 +26,7 @@ internal sealed class DraftShiftEditDisplayDriver : DisplayDriver<DraftShiftEdit
     {
         return Combine(
             Initialize<DraftShiftEditViewModel>("DraftShiftDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Who And When"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(S["Who and when"], "10")),
             Initialize<DraftShiftEditViewModel>("DraftShiftShift_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(S["Shift"], "20")));
     }

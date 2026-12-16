@@ -20,5 +20,5 @@ public sealed class DisbursementBatchReopenedEvent : DisbursementEventActivity
     public override string Name => nameof(DisbursementBatchReopenedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Disbursement Batch Reopened"];
+    public override LocalizedString DisplayText => S["Disbursement batch reopened"];
 }
