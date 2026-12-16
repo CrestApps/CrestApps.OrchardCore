@@ -25,12 +25,6 @@ namespace CrestApps.OrchardCore.Shipping.Controllers;
 /// </remarks>
 public sealed class ShipmentLabelsAdminController : Controller
 {
-    private const string LabelLockPrefix = "SHIPMENT_LABEL_";
-
-    // The carrier sells the label while the lock is held, which can take a few seconds.
-    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
-
     private readonly IShipmentStore _shipments;
     private readonly IShipmentService _shipmentService;
     private readonly IOrderStore _orders;
@@ -148,7 +142,7 @@ public sealed class ShipmentLabelsAdminController : Controller
         }
 
         // A double click, or a second member of staff, waits here and then finds the label the first one bought.
-        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LabelLockPrefix + shipmentId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await ShipmentLabels.TryLockAsync(_distributedLock, shipmentId);
 
         if (!locked)
         {

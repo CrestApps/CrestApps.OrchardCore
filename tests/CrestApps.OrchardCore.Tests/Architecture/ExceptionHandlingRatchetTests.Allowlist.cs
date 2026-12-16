@@ -53,7 +53,6 @@ public sealed partial class ExceptionHandlingRatchetTests
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["src/Modules/CrestApps.OrchardCore.Orders/AI/IssueGiftCardTool.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Orders/AI/RefundOrderTool.cs"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Shipping/AI/BuyShipmentLabelTool.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Transactions/AI/RefundPaymentTool.cs"] = 1,
     };
 

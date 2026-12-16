@@ -361,6 +361,41 @@ public sealed class TransactionToolTests
         Assert.Empty(_refunds.Invocations);
     }
 
+    [Fact]
+    public async Task ResolveRefund_SettlesUnderTheRefundsPagesLock_AndReadsTheRefundAgainInsideIt()
+    {
+        // Arrange: the chat message's session still holds the refund as it was; the page has settled it since.
+        var loaded = new PaymentRefund { ItemId = "refund-1", Status = RefundStatus.PendingManualReview, Currency = "USD" };
+        var services = Build();
+        _refunds.SetupSequence(store => store.FindByIdAsync("refund-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(loaded)
+            .ReturnsAsync(new PaymentRefund { ItemId = "refund-1", Status = RefundStatus.Succeeded, Currency = "USD" });
+
+        // Act
+        var result = await InvokeAsync(ResolveRefundTool.TheName, services, new() { ["refundId"] = "refund-1", ["reference"] = "WIRE-1" });
+
+        // Assert
+        Assert.StartsWith("Nothing was settled: the refund is succeeded", result, StringComparison.Ordinal);
+        Assert.Equal(["PAYMENT_REFUND_refund-1"], ((FakeDistributedLock)services.GetRequiredService<IDistributedLock>()).Keys);
+        Mock.Get(services.GetRequiredService<YesSqlSession>()).Verify(session => session.Detach(loaded, It.IsAny<string>()), Times.Once);
+        _refunds.Verify(store => store.UpdateAsync(It.IsAny<PaymentRefund>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ResolveRefund_RefusesWhileTheRefundsPageIsResolvingIt()
+    {
+        // Arrange
+        var services = Build();
+        ((FakeDistributedLock)services.GetRequiredService<IDistributedLock>()).Available = false;
+
+        // Act
+        var result = await InvokeAsync(ResolveRefundTool.TheName, services, new() { ["refundId"] = "refund-1", ["reference"] = "WIRE-1" });
+
+        // Assert
+        Assert.StartsWith("Nothing was settled: this refund is being resolved right now.", result, StringComparison.Ordinal);
+        Assert.Empty(_refunds.Invocations);
+    }
+
     private static Dictionary<string, object> Payment(decimal amount, bool? entireBalance, string key)
     {
         var arguments = new Dictionary<string, object>

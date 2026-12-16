@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
-using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
@@ -199,8 +198,7 @@ public sealed class RefundsAdminController : Controller
         }
 
         // One resolution of a refund at a time: a double submit would settle it, and tell its handlers, twice.
-        var (locker, locked) = await HttpContext.RequestServices.GetRequiredService<IDistributedLock>()
-            .TryAcquireLockWithoutWaitingAsync($"PAYMENT_REFUND_{itemId}", TimeSpan.FromMinutes(1));
+        var (locker, locked) = await TransactionAdminActions.TryLockRefundAsync(HttpContext.RequestServices.GetRequiredService<IDistributedLock>(), itemId);
 
         if (!locked)
         {
