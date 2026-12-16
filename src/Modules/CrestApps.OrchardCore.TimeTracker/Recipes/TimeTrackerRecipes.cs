@@ -150,8 +150,8 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
                 UserId = await _userManager.GetUserIdAsync(user),
                 UserName = user.UserName,
                 StageId = stage.ItemId,
-                StartUtc = node["startUtc"].GetValue<DateTime>().ToUniversalTime(),
-                EndUtc = node["endUtc"].GetValue<DateTime>().ToUniversalTime(),
+                StartUtc = Utc(node, "startUtc"),
+                EndUtc = Utc(node, "endUtc"),
                 Source = Text(node, "source") ?? TimeTrackerConstants.Sources.Import,
                 Note = Text(node, "note"),
             };
@@ -191,6 +191,12 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
 
     private static string Text(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
+
+    // A recipe file holds a time as text, an export holds it as a date: read either as UTC.
+    private static DateTime Utc(JsonObject node, string name)
+        => node[name] is JsonValue value && value.TryGetValue<DateTime>(out var date)
+            ? date.ToUniversalTime()
+            : DateTime.Parse(node[name].ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
 
     private static decimal? Number(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<decimal>(out var number) ? number : null;
