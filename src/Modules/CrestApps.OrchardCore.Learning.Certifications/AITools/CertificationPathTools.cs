@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Permissions;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Learning.Certifications.AITools;
 
@@ -327,6 +328,8 @@ internal sealed class SaveCertificationPathTool : CertificationToolBase
 
         if (edit.Errors.Count > 0)
         {
+            Forget(services, existing);
+
             return "Nothing was saved: " + string.Join(" ", edit.Errors.Select(error => error.Message.Value));
         }
 
@@ -341,6 +344,8 @@ internal sealed class SaveCertificationPathTool : CertificationToolBase
 
         if (!result.Succeeded)
         {
+            Forget(services, existing);
+
             return "Nothing was saved: " + string.Join(" ", result.Errors);
         }
 
@@ -351,6 +356,15 @@ internal sealed class SaveCertificationPathTool : CertificationToolBase
                 : "The path is saved, but it does not issue certificates while it is off.",
             path = await ListCertificationPathsTool.DescribeAsync(services, edit.Path, certification, cancellationToken),
         });
+    }
+
+    // A refused change is forgotten, so a later change in the same chat message reads the path as stored.
+    private static void Forget(IServiceProvider services, CertificationPath path)
+    {
+        if (path is not null)
+        {
+            services.GetService<YesSqlSession>()?.Detach(path, CertificationsConstants.CollectionName);
+        }
     }
 
     // The rows of a requirement list; a target is found by id first, then by its exact title among the kind's targets.

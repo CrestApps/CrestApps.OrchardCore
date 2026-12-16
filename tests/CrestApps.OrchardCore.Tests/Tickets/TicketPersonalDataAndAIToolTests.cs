@@ -21,7 +21,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.ContentFields.Fields;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -229,6 +233,53 @@ public sealed class TicketPersonalDataAndAIToolTests
     [InlineData("Text", "{}", false)]
     public void TicketFieldsRequireTheDeclaredScalarType(string property, string json, bool valid)
         => Assert.Equal(valid, SaveTicketFieldsTool.Valid(property, JsonNode.Parse(json)));
+
+    [Fact]
+    public async Task SaveTicketFields_ChangesADateField_AndTheTicketShowsItsDay()
+    {
+        // Arrange
+        var ticket = Ticket("t1", "Printer", default, null);
+        ticket.Alter<ContentPart>(TicketsConstants.DefaultContentType, part => part.Weld("Due", new DateField { Value = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc) }));
+        var user = CalendarTestHarness.User("ana");
+        var access = new Mock<ITicketAccessService>();
+        access.Setup(service => service.CanAsync(user, ticket, It.IsAny<TicketOperation>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var tickets = new Mock<ITicketService>();
+        tickets.Setup(service => service.GetAsync("t1")).ReturnsAsync(ticket);
+        tickets.Setup(service => service.EditAsync("t1", It.IsAny<Func<ContentItem, Task<bool>>>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string _, Func<ContentItem, Task<bool>> edit, TicketActor _, CancellationToken _) =>
+            {
+                Assert.True(await edit(ticket));
+
+                return new TicketResult { Ticket = ticket };
+            });
+        var contents = new Mock<IContentManager>();
+        contents.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
+        var type = TicketsConstants.DefaultContentType;
+        var definitions = new Mock<IContentDefinitionManager>();
+        definitions.Setup(manager => manager.GetTypeDefinitionAsync(type)).ReturnsAsync(new ContentTypeDefinition(type, type,
+        [
+            new ContentTypePartDefinition(type, new ContentPartDefinition(type, [new ContentPartFieldDefinition(new ContentFieldDefinition("DateField"), "Due", [])], []), []),
+        ], []));
+        await using var services = new ServiceCollection()
+            .AddSingleton(tickets.Object)
+            .AddSingleton(access.Object)
+            .AddSingleton(contents.Object)
+            .AddSingleton(definitions.Object)
+            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } })
+            .BuildServiceProvider();
+
+        // Act
+        var before = JsonSerializer.SerializeToElement(await SaveTicketFieldsTool.FieldsAsync(services, ticket));
+        var saved = await new SaveTicketFieldsTool().InvokeAsync(Arguments(services, ("ticket", "t1"), ("fields", new Dictionary<string, object> { [type + ".Due"] = "2026-12-20" })), TestContext.Current.CancellationToken);
+        var after = JsonSerializer.SerializeToElement(await SaveTicketFieldsTool.FieldsAsync(services, ticket));
+        var stored = JsonSerializer.SerializeToNode(ticket)[type]["Due"].Deserialize<DateField>();
+
+        // Assert
+        Assert.Equal("Ticket fields saved.", saved.ToString());
+        Assert.Equal("2026-12-01", before.GetProperty(type + ".Due").GetProperty("value").GetString());
+        Assert.Equal("2026-12-20", after.GetProperty(type + ".Due").GetProperty("value").GetString());
+        Assert.Equal(new DateTime(2026, 12, 20), stored.Value);
+    }
 
     private static AIFunctionArguments Arguments(IServiceProvider services, params (string Name, object Value)[] values)
         => new(values.ToDictionary(value => value.Name, value => value.Value)) { Services = services };

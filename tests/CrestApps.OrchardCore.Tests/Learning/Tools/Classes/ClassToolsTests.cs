@@ -247,12 +247,15 @@ public sealed class ClassToolsTests
         var anaUser = User("ana", _learner);
         var benUser = User("ben", _learner);
 
+        await InvokeAsync(h, new SaveClassSessionTool(), User("admin", _manageClasses), new() { ["sessionId"] = session.ItemId, ["meetingUrl"] = "https://meet.example.com/x" });
+
         // Act
         var before = Parse(await InvokeAsync(h, new ListMyClassSessionsTool(), anaUser, new() { ["classItemId"] = "class1" }));
         var anaRegistered = Parse(await InvokeAsync(h, new RegisterMeForClassSessionTool(), anaUser, new() { ["classItemId"] = "class1", ["sessionId"] = session.ItemId }));
         var benWaiting = Parse(await InvokeAsync(h, new RegisterMeForClassSessionTool(), benUser, new() { ["classItemId"] = "class1", ["sessionId"] = session.ItemId }));
         var benNoOffer = await InvokeAsync(h, new AcceptMyClassPlaceTool(), benUser, new() { ["classItemId"] = "class1" });
         var anaGaveUp = Parse(await InvokeAsync(h, new CancelMyClassRegistrationTool(), anaUser, new() { ["classItemId"] = "class1" }));
+        var benOffered = Parse(await InvokeAsync(h, new ListMyClassSessionsTool(), benUser, new() { ["classItemId"] = "class1" }));
         var benAccepted = Parse(await InvokeAsync(h, new AcceptMyClassPlaceTool(), benUser, new() { ["classItemId"] = "class1" }));
         var cidNotEnrolled = await InvokeAsync(h, new RegisterMeForClassSessionTool(), User("cid", _learner), new() { ["classItemId"] = "class1", ["sessionId"] = session.ItemId });
         var cidList = await InvokeAsync(h, new ListMyClassSessionsTool(), User("cid", _learner), new() { ["courseId"] = "c1" });
@@ -268,6 +271,14 @@ public sealed class ClassToolsTests
         Assert.StartsWith("Nothing was done: You have no offered place", Assert.IsType<string>(benNoOffer), StringComparison.Ordinal);
         Assert.Equal("You gave up your place.", anaGaveUp.GetProperty("message").GetString());
         Assert.Equal("You accepted the place in the session.", benAccepted.GetProperty("message").GetString());
+
+        // As on the class page, the meeting link shows once the place is confirmed, not while it waits or is offered.
+        var offered = Assert.Single(benOffered.GetProperty("classes").EnumerateArray()).GetProperty("myPlace");
+        Assert.Equal("Offered", offered.GetProperty("state").GetString());
+        Assert.Null(MeetingUrl(offered));
+        Assert.Null(MeetingUrl(benWaiting.GetProperty("place")));
+        Assert.Equal("https://meet.example.com/x", MeetingUrl(anaRegistered.GetProperty("place")));
+        Assert.Equal("https://meet.example.com/x", MeetingUrl(benAccepted.GetProperty("place")));
         Assert.Equal(AppointmentStatus.Confirmed, benPlace.Appointment.Status);
         Assert.Equal("Nothing was done: You are not enrolled in the course of this class.", cidNotEnrolled);
         Assert.StartsWith("Nothing was found", Assert.IsType<string>(cidList), StringComparison.Ordinal);
@@ -383,6 +394,9 @@ public sealed class ClassToolsTests
 
         return result.Enrollment;
     }
+
+    private static string MeetingUrl(System.Text.Json.JsonElement place)
+        => place.TryGetProperty("meetingUrl", out var url) ? url.GetString() : null;
 
     private static Task<ClassRegistrationResult> RegisterAsync(CalendarTestHarness h, Enrollment enrollment, SchedulingSession session)
         => h.RunAsync(services => services.GetRequiredService<IClassRegistrationService>().RegisterAsync(enrollment.ItemId, "class1", session.ItemId));

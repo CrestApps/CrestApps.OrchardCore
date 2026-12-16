@@ -190,6 +190,32 @@ public sealed class CertificationToolsTests
     }
 
     [Fact]
+    public async Task SaveCertificationPath_RefusedChange_IsNotSavedByALaterChangeInTheSameMessage()
+    {
+        // Arrange
+        await using var h = await CreateAsync();
+        var path = await h.AddPathAsync();
+        var admin = User("admin", _manageSkills);
+
+        // Act: both calls run in one scope, as the tool calls of one chat message do.
+        var (refused, saved) = await h.RunAsync(async services =>
+        {
+            services.GetRequiredService<TestUserAccessor>().User = admin;
+
+            var first = await new SaveCertificationPathTool().InvokeAsync(new AIFunctionArguments { ["certification"] = path.CertificationId, ["join"] = "Any", ["referenceDate"] = "FixedDate", ["fixedMonth"] = 13, Services = services }, TestContext.Current.CancellationToken);
+            var second = await new SaveCertificationPathTool().InvokeAsync(new AIFunctionArguments { ["certification"] = path.CertificationId, ["fixedMonth"] = 6, ["gracePeriodDays"] = 7, Services = services }, TestContext.Current.CancellationToken);
+
+            return (first, second);
+        });
+        var stored = await h.RunAsync(services => services.GetRequiredService<ICertificationPathService>().FindByIdAsync(path.ItemId));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: Choose the month and day", Assert.IsType<string>(refused), StringComparison.Ordinal);
+        Assert.StartsWith("The path is saved", Parse(saved).GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal((path.Join, path.ReferenceDate, 7), (stored.Join, stored.ReferenceDate, stored.GracePeriodDays));
+    }
+
+    [Fact]
     public async Task StartAndRecheckCertificationPath_PutAPersonOnThePath_AndListCertificationPathPeopleShowsThem()
     {
         // Arrange

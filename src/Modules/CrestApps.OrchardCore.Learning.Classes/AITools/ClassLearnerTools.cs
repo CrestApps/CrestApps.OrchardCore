@@ -81,7 +81,8 @@ internal abstract class ClassLearnerToolBase : ClassToolBase
             offerHeldUntil = registration.IsOffered ? await LocalAsync(services, registration.Appointment.HoldExpiresUtc) : null,
             meetings = await MeetingsAsync(services, registration.Session),
             location = registration.Session.Location,
-            meetingUrl = registration.IsWaiting ? null : registration.Session.MeetingUrl,
+            // As on the class page, the link shows once the place is confirmed.
+            meetingUrl = registration.Appointment?.Status == AppointmentStatus.Confirmed ? registration.Session.MeetingUrl : null,
         };
     }
 }

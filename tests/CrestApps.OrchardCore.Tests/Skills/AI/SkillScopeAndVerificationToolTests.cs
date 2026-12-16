@@ -81,6 +81,37 @@ public sealed class SkillScopeAndVerificationToolTests
         Assert.Equal("Priya Shah", managed.GetProperty("subject").GetProperty("name").GetString());
     }
 
+    [Theory]
+    [InlineData(true, "Paper copy is in the office")]
+    [InlineData(false, null)]
+    public async Task GetSubjectSkills_ShowsTheNotesOnACertificate_OnlyWithViewSkills(bool viewSkills, string expected)
+    {
+        // Arrange
+        await using var harness = await CreateAsync(callerId: LuisId, viewSkills);
+        var cpr = await harness.AddCertificationAsync("CPR");
+        await harness.RunAsync(async services =>
+        {
+            var saved = await services.GetRequiredService<ICertificationRecordService>().SaveAsync(new CertificationRecord
+            {
+                SubjectKind = SkillSubjectKind.User,
+                SubjectId = LuisId,
+                CertificationId = cpr.ItemId,
+                IssuedOn = SkillsTestHarness.Today.AddDays(-1),
+                Notes = "Paper copy is in the office",
+            }, "manager");
+
+            Assert.True(saved.Succeeded, string.Join(" ", saved.Errors));
+        });
+
+        // Act
+        var own = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new GetSubjectSkillsTool(), []));
+
+        // Assert
+        var certificate = Assert.Single(own.GetProperty("certificates").EnumerateArray());
+        Assert.Equal("CPR", certificate.GetProperty("certificationName").GetString());
+        Assert.Equal(expected, certificate.TryGetProperty("notes", out var notes) ? notes.GetString() : null);
+    }
+
     [Fact]
     public async Task ListCertificates_ShowsAndFindsTheVerificationCodeOfAnIssuedCertificate()
     {

@@ -80,7 +80,7 @@ internal sealed class SaveTicketFieldsTool() : TicketAITool("""
                     var content = (JsonObject)item.Content;
                     content[field.Part] ??= new JsonObject();
                     content[field.Part][field.Name] ??= new JsonObject();
-                    content[field.Part][field.Name][field.Property == "Boolean" ? "Value" : field.Property] = value?.DeepClone();
+                    content[field.Part][field.Name][StoredIn(field.Property)] = Stored(field.Property, value);
                 }
             }
 
@@ -115,9 +115,24 @@ internal sealed class SaveTicketFieldsTool() : TicketAITool("""
         return (await DefinitionsAsync(services, item)).ToDictionary(pair => pair.Key, pair => new
         {
             type = pair.Value.Property,
-            value = content[pair.Value.Part]?[pair.Value.Name]?[pair.Value.Property == "Boolean" ? "Value" : pair.Value.Property] as JsonValue,
+            value = Shown(pair.Value.Property, content[pair.Value.Part]?[pair.Value.Name]?[StoredIn(pair.Value.Property)] as JsonValue),
         });
     }
+
+    // Date and yes/no fields keep their value in "Value", as a number field does.
+    private static string StoredIn(string property)
+        => property is "Boolean" or "Date" ? "Value" : property;
+
+    private static JsonNode Stored(string property, JsonNode value)
+        => property == "Date" && value != null
+            ? JsonValue.Create(DateTime.ParseExact(value.GetValue<string>(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
+            : value?.DeepClone();
+
+    // A date is shown as it is given: the day alone, without a time.
+    private static JsonValue Shown(string property, JsonValue value)
+        => property == "Date" && value != null && value.TryGetValue<DateTime>(out var date)
+            ? JsonValue.Create(date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
+            : value;
 
     private static async Task<Dictionary<string, (string Part, string Name, string Property)>> DefinitionsAsync(IServiceProvider services, ContentItem item)
     {

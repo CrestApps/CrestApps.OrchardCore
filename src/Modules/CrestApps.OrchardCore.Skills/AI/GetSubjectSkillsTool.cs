@@ -100,7 +100,7 @@ internal sealed class GetSubjectSkillsTool : SkillsAIToolBase
 
         foreach (var record in certificates)
         {
-            certificateResults.Add(await SkillsToolResults.CertificateAsync(services, record, certifications, names, today));
+            certificateResults.Add(await SkillsToolResults.CertificateAsync(services, record, certifications, names, today, includeNotes: canSeeEveryone));
         }
 
         return Json(new

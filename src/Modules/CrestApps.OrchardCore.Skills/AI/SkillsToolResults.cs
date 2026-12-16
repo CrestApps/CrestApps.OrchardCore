@@ -80,8 +80,9 @@ internal static class SkillsToolResults
     /// <param name="names">The subject names by <see cref="SkillSubject.Key"/>.</param>
     /// <param name="today">Today, to tell whether it counts.</param>
     /// <param name="includeVerificationCode">Whether to show the code of a certificate the site issued, which proves it on the public verification page.</param>
+    /// <param name="includeNotes">Whether to show the notes staff keep on the certificate, which its holder and their manager don't see on their pages.</param>
     /// <returns>The description.</returns>
-    public static async Task<object> CertificateAsync(IServiceProvider services, CertificationRecord record, IReadOnlyDictionary<string, Certification> certifications, IReadOnlyDictionary<string, string> names, DateOnly today, bool includeVerificationCode = false)
+    public static async Task<object> CertificateAsync(IServiceProvider services, CertificationRecord record, IReadOnlyDictionary<string, Certification> certifications, IReadOnlyDictionary<string, string> names, DateOnly today, bool includeVerificationCode = false, bool includeNotes = true)
         => new
         {
             id = record.ItemId,
@@ -105,7 +106,7 @@ internal static class SkillsToolResults
             rejectedReason = record.RejectedReason,
             rejectedBy = record.RejectedBy,
             rejectedAt = await SkillsAIToolBase.LocalAsync(services, record.RejectedUtc),
-            notes = record.Notes,
+            notes = includeNotes ? record.Notes : null,
             issuedBySite = string.IsNullOrEmpty(record.VerificationCode) ? (bool?)null : true,
             verificationCode = includeVerificationCode ? CertificateVerificationCodes.Format(record.VerificationCode) : null,
         };
