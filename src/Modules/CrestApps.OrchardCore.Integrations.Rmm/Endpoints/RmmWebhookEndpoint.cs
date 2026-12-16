@@ -54,11 +54,7 @@ internal static class RmmWebhookEndpoint
         ShellSettings shellSettings,
         ILogger<RmmWebhookReceiver> logger)
     {
-        if (context.Request.ContentLength > MaxBodyLength)
-        {
-            return TypedResults.StatusCode(StatusCodes.Status413PayloadTooLarge);
-        }
-
+        // The size is checked while the body is read, not from the Content-Length header the caller sends.
         var body = await ReadBodyAsync(context.Request, context.RequestAborted);
 
         if (body is null)

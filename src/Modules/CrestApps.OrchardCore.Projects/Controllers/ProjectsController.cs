@@ -278,10 +278,12 @@ public sealed class ProjectsController : Controller
             model.Budget = await _budgets.GetSummaryAsync(project, HttpContext.RequestAborted);
         }
 
+        // Whether the user may approve change orders doesn't depend on the tab asked for in the query string.
+        model.CanApproveChangeOrders = await _authorizationService.AuthorizeAsync(User, ProjectsPermissions.ApproveChangeOrders);
+
         if (model.Tab == "changes")
         {
             model.ChangeOrderList = new AdminListContext<ChangeOrder> { Source = await _changeOrders.ListAsync(project.ItemId, HttpContext.RequestAborted) };
-            model.CanApproveChangeOrders = await _authorizationService.AuthorizeAsync(User, ProjectsPermissions.ApproveChangeOrders);
         }
 
         return View(model);

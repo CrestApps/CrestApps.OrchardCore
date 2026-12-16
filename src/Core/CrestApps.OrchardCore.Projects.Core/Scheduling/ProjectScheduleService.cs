@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -79,7 +80,7 @@ public sealed class ProjectScheduleService : IProjectScheduleService
 
             if (!schedule.Succeeded)
             {
-                _logger.LogWarning("The schedule of the project {ProjectId} was refused: {Error} at the task {TaskId}.", projectId, schedule.Error, schedule.ErrorTaskId);
+                _logger.LogWarning("The schedule of the project {ProjectId} was refused: {Error} at the task {TaskId}.", projectId.SanitizeLogValue(), schedule.Error.SanitizeLogValue(), schedule.ErrorTaskId.SanitizeLogValue());
 
                 return new ProjectScheduleOutcome { Error = schedule.Error, ErrorTaskId = schedule.ErrorTaskId };
             }

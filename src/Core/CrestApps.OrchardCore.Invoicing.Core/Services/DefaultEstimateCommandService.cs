@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Numbering;
@@ -185,7 +186,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    _logger.LogError(ex, "The section '{SectionId}' of the accepted estimate '{EstimateId}' could not be converted; it can be converted from the estimate's page.", section.Id, estimateId);
+                    _logger.LogError(ex, "The section '{SectionId}' of the accepted estimate '{EstimateId}' could not be converted; it can be converted from the estimate's page.", section.Id.SanitizeLogValue(), estimateId.SanitizeLogValue());
                 }
             }
         }
