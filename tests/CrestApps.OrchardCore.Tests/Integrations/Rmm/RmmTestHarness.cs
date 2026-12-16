@@ -311,6 +311,9 @@ internal sealed class FakeRmmProvider : IRmmProvider
 
     public List<RmmDeviceInfo> Devices { get; } = [];
 
+    /// <summary>How long listing the devices takes, as a slow tool would.</summary>
+    public TimeSpan ListDelay { get; set; }
+
     public string Name => ProviderName;
 
     public global::OrchardCore.Localization.LocalizationSource DisplayName { get; } = global::OrchardCore.Localization.LocalizationSource.Create<FakeRmmProvider>("Fake");
@@ -322,8 +325,15 @@ internal sealed class FakeRmmProvider : IRmmProvider
     public Task<IReadOnlyList<RmmOrganizationInfo>> ListOrganizationsAsync(DataConnectorContext connection, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<RmmOrganizationInfo>>(Organizations);
 
-    public Task<IReadOnlyList<RmmDeviceInfo>> ListDevicesAsync(DataConnectorContext connection, CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<RmmDeviceInfo>>([.. Devices]);
+    public async Task<IReadOnlyList<RmmDeviceInfo>> ListDevicesAsync(DataConnectorContext connection, CancellationToken cancellationToken = default)
+    {
+        if (ListDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(ListDelay, cancellationToken);
+        }
+
+        return [.. Devices];
+    }
 
     public RmmAlertEvent ReadWebhook(string payload)
     {

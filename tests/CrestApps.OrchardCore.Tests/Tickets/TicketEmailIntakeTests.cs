@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.Tickets.Email.Models;
 using CrestApps.OrchardCore.Tickets.Email.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -220,6 +221,83 @@ public sealed class TicketEmailIntakeTests
     }
 
     [Fact]
+    public async Task AReplyToAMergedTicket_GoesToTheTicketItWasMergedInto()
+    {
+        // Arrange: ticket-1 was merged into ticket-2; the requester answers an old e-mail of ticket-1.
+        var kit = new Kit();
+        var merged = kit.Ticket("ticket-1", requester: new PartyRef(PartyKinds.Contact, "contact-ann"), requesterEmail: "ann@example.com");
+        var part = merged.GetOrCreate<TicketPart>();
+        part.MergedIntoId = "ticket-2";
+        merged.Apply(part);
+        kit.Ticket("ticket-2", requester: new PartyRef(PartyKinds.Contact, "contact-ann"), requesterEmail: "ann@example.com");
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+
+        // Act
+        var taken = await kit.Intake.ConsumeAsync(Kit.Email("CAF8@mail.example.com", "Re: Laptop", "Any news?", inReplyTo: "out-1@contoso.com"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(taken);
+        Assert.Equal("ticket-2", Assert.Single(kit.Replies).TicketId);
+        Assert.Equal("ticket-2", kit.Threads.Messages["CAF8@mail.example.com"]);
+        Assert.Empty(kit.Quarantine.Items);
+    }
+
+    [Fact]
+    public async Task AnEMailLongerThanATicketKeeps_IsCutWithANote_AndStillOpensATicket()
+    {
+        // Arrange: the channel keeps up to 50,000 characters; a ticket keeps 20,000.
+        var kit = new Kit();
+        var body = new string('x', 30_000);
+
+        // Act
+        var taken = await kit.Intake.ConsumeAsync(Kit.Email("CAF9@mail.example.com", "Logs", body), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(taken);
+        var request = Assert.Single(kit.Created);
+        Assert.Equal(TimelineConstants.MaxBodyLength, request.Body.Length);
+        Assert.EndsWith($"[The rest of the e-mail was cut: a ticket keeps up to {TimelineConstants.MaxBodyLength} characters.]", request.Body, StringComparison.Ordinal);
+        Assert.Empty(kit.Quarantine.Items);
+    }
+
+    [Fact]
+    public async Task MailTheTicketServiceRefuses_IsQuarantinedWithTheReason()
+    {
+        // Arrange
+        var kit = new Kit();
+        kit.Ticket("ticket-1", requester: new PartyRef(PartyKinds.Contact, "contact-ann"), requesterEmail: "ann@example.com");
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+        kit.Refusal = new TicketResult { Errors = ["The ticket's desk no longer exists."] };
+
+        // Act
+        var taken = await kit.Intake.ConsumeAsync(Kit.Email("CAF10@mail.example.com", "Re: Laptop", "Hello?", inReplyTo: "out-1@contoso.com"), TestContext.Current.CancellationToken);
+
+        // Assert: taken from the workspace, and held for a person with the reason instead of being lost.
+        Assert.True(taken);
+        var held = Assert.Single(kit.Quarantine.Items);
+        Assert.Equal(EmailQuarantineCauses.Refused, held.Cause);
+        Assert.Equal(TicketsEmailConstants.QuarantineHolder, held.Holder);
+        Assert.Equal("CAF10@mail.example.com", held.MessageId);
+        Assert.Contains("The ticket's desk no longer exists.", held.Detail, StringComparison.Ordinal);
+        Assert.Empty(kit.Observed);
+    }
+
+    [Fact]
+    public async Task MailRefusedBecauseTheTicketIsBusy_Throws_SoTheInboxTriesItAgain()
+    {
+        // Arrange
+        var kit = new Kit();
+        kit.Ticket("ticket-1", requester: new PartyRef(PartyKinds.Contact, "contact-ann"), requesterEmail: "ann@example.com");
+        kit.Threads.Messages["out-1@contoso.com"] = "ticket-1";
+        kit.Refusal = new TicketResult { Errors = ["Someone else is changing the ticket; try again."], IsBusy = true };
+
+        // Act and assert
+        await Assert.ThrowsAsync<TimeoutException>(() => kit.Intake.ConsumeAsync(Kit.Email("CAF11@mail.example.com", "Re: Laptop", "Hello?", inReplyTo: "out-1@contoso.com"), TestContext.Current.CancellationToken));
+        Assert.Empty(kit.Quarantine.Items);
+        Assert.False(kit.Threads.Messages.ContainsKey("CAF11@mail.example.com"));
+    }
+
+    [Fact]
     public async Task MailToAnAddressNoDeskTakes_StaysInTheWorkspace()
     {
         // Arrange
@@ -259,6 +337,17 @@ public sealed class TicketEmailIntakeTests
             tickets.Setup(service => service.CreateAsync(It.IsAny<TicketCreateRequest>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((TicketCreateRequest request, CancellationToken _) =>
                 {
+                    // The ticket service's own rules: the timeline's length limit, and whatever a test makes it refuse.
+                    if (request.Body?.Trim().Length > TimelineConstants.MaxBodyLength)
+                    {
+                        return new TicketResult { Errors = [$"The message is longer than {TimelineConstants.MaxBodyLength} characters."] };
+                    }
+
+                    if (Refusal is not null)
+                    {
+                        return Refusal;
+                    }
+
                     Created.Add(request);
                     var part = request.Ticket.GetOrCreate<TicketPart>();
                     part.AccountId = AccountOfNewTickets;
@@ -272,6 +361,23 @@ public sealed class TicketEmailIntakeTests
             tickets.Setup(service => service.ReplyAsync(It.IsAny<string>(), It.IsAny<TicketReply>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((string id, TicketReply reply, CancellationToken _) =>
                 {
+                    // The ticket service's own rules: a merged ticket takes no reply, the timeline's length limit, and
+                    // whatever a test makes it refuse.
+                    if (!string.IsNullOrEmpty(Tickets[id].GetOrCreate<TicketPart>().MergedIntoId))
+                    {
+                        return new TicketResult { Ticket = Tickets[id], Errors = ["This ticket was merged into another; reply there."] };
+                    }
+
+                    if (reply.Body?.Trim().Length > TimelineConstants.MaxBodyLength)
+                    {
+                        return new TicketResult { Ticket = Tickets[id], Errors = [$"The message is longer than {TimelineConstants.MaxBodyLength} characters."] };
+                    }
+
+                    if (Refusal is not null)
+                    {
+                        return Refusal;
+                    }
+
                     Replies.Add((id, reply));
 
                     return new TicketResult { Ticket = FollowUpFor.TryGetValue(id, out var followUp) ? Ticket(followUp) : Tickets[id] };
@@ -327,6 +433,8 @@ public sealed class TicketEmailIntakeTests
         public List<(string TicketId, TicketEmailKind Kind)> Observed { get; } = [];
 
         public string AccountOfNewTickets { get; set; }
+
+        public TicketResult Refusal { get; set; }
 
         public ContentItem Ticket(string id, PartyRef requester = default, string requesterEmail = null, TicketStatusCategory category = TicketStatusCategory.Open)
         {

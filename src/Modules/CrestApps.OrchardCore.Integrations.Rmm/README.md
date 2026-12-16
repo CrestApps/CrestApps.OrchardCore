@@ -16,6 +16,8 @@ organizations are mapped to accounts. An organization nobody mapped sends its al
   `WebhookSecret` secret. Outbound calls use the egress-guarded client `CrestApps.Rmm`.
 - **Webhooks:** `POST /rmm/webhooks/{connectionId}`, signature-checked by the provider's scheme, kept in the provider
   webhook inbox and handled after the response.
+- **Sync:** one sync of a connection at a time (a lock on the connection); each tool device id is one active device,
+  so a device is counted once for agreements.
 - **Extension points:** `IRmmProvider` (`AddRmmProvider<T>`), `IRmmObserver`, `IRmmAlertService`, `IRmmSyncService`.
 - **Integrations:** Assets (`IAssetDiscoverySource`, `AffectsAsset` ticket links), Agreements (`RmmDevices`
   quantity source), Tickets, Accounts, recipes, deployments, workflows and the RMM report data source.

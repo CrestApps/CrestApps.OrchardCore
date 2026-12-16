@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Environment.Shell;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Endpoints;
 
@@ -14,6 +15,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Endpoints;
 /// </summary>
 internal static partial class EmailPushEndpoints
 {
+    /// <summary>
+    /// The rate-limit group of the push endpoints, held per sending address by <see cref="EmailPushRateLimitsStartup"/>.
+    /// </summary>
+    internal const string RateLimitGroup = "email-push";
+
+    /// <summary>
+    /// The notifications one sending address may post in a minute: a busy mailbox fits, a flood of forged calls does not
+    /// reach the key and client-state checks or ask for reads.
+    /// </summary>
+    internal const int RequestsPerMinute = 600;
+
     // A notification is a few hundred bytes; a batch of them a few kilobytes.
     private const long MaxNotificationBytes = 256 * 1024;
 
@@ -24,6 +36,7 @@ internal static partial class EmailPushEndpoints
     {
         _ = builder.MapPost(MicrosoftGraphInboundSource.NotificationsRoute, HandleGraphAsync)
             .DisableAntiforgery()
+            .WithRateLimitGroup(RateLimitGroup)
             .AllowAnonymous();
 
         return builder;

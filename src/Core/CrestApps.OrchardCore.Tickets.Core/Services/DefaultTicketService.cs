@@ -1784,7 +1784,7 @@ public sealed partial class DefaultTicketService : ITicketService
 
                 if (!locked)
                 {
-                    return Refuse(S["Someone else is changing the ticket; try again."]);
+                    return new TicketResult { Errors = [S["Someone else is changing the ticket; try again."].Value], IsBusy = true };
                 }
 
                 lockers.Add(locker);

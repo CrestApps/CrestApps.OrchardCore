@@ -197,6 +197,48 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IA
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// QuickBooks Online voids an invoice with <c>operation=void</c> and the invoice's current <c>SyncToken</c>, read
+    /// first. An invoice deleted at QuickBooks Online no longer counts, so it needs no void.
+    /// </remarks>
+    public async Task<AccountingCallResult> VoidInvoiceAsync(string externalId, string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(externalId);
+
+        var invoice = await ReadAsync("invoice", externalId, cancellationToken);
+
+        if (invoice.Error is not null)
+        {
+            return AccountingCallResult.Failure(invoice.Error.Error, invoice.Error.CanRetry);
+        }
+
+        if (invoice.Record is null)
+        {
+            return AccountingCallResult.Success(externalId);
+        }
+
+        var body = new JsonObject
+        {
+            ["Id"] = externalId,
+            ["SyncToken"] = invoice.Record["SyncToken"]?.GetValue<string>() ?? "0",
+        };
+
+        var (connection, error) = await _api.GetConnectionAsync(DefaultBaseUrl, DefaultTokenUrl, cancellationToken);
+
+        if (connection is null)
+        {
+            return AccountingCallResult.Failure(error, canRetry: true);
+        }
+
+        var url = $"{CompanyUrl(connection)}/invoice?operation=void&minorversion={MinorVersion}&requestid={Uri.EscapeDataString(Truncate(idempotencyKey, 50))}";
+        var response = await _api.SendAsync(HttpClientName, connection, () => new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) }, cancellationToken);
+
+        return response.Succeeded
+            ? AccountingCallResult.Success(externalId, response.Body?["Invoice"]?["DocNumber"]?.GetValue<string>())
+            : AccountingCallResult.Failure(ReadFault(response), response.CanRetry);
+    }
+
+    /// <inheritdoc/>
     public Task<AccountingCallResult> CreateJournalAsync(AccountingJournal journal, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(journal);
@@ -405,7 +447,11 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IA
     }
 
     /// <summary>
-    /// Reads a payment and the invoices it was applied to.
+    /// Reads a payment and the money it applied to invoices. QuickBooks Online applies a credit memo through a payment
+    /// too: its lines link the invoices at the amount taken off them, and the credit memos at the amount used, with only
+    /// the difference received as money (a credit memo applied on its own makes a payment of zero). Only that money is a
+    /// payment, so the credit used is taken off the invoice lines, in their order; the credit itself reached the site as
+    /// the credit note it was exported from.
     /// </summary>
     internal static AccountingPayment ReadPayment(JsonNode payment)
     {
@@ -418,21 +464,45 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IA
             ReceivedDate = DateOnly.TryParseExact(payment["TxnDate"]?.GetValue<string>(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null,
         };
 
+        var invoiceLines = new List<(string InvoiceId, decimal Amount)>();
+        var credit = 0m;
+        var linkedAnything = false;
+
         foreach (var line in payment["Line"]?.AsArray() ?? [])
         {
             var amount = line?["Amount"]?.GetValue<decimal>() ?? 0m;
 
             foreach (var linked in line?["LinkedTxn"]?.AsArray() ?? [])
             {
-                if (string.Equals(linked?["TxnType"]?.GetValue<string>(), "Invoice", StringComparison.Ordinal) && linked["TxnId"]?.GetValue<string>() is { Length: > 0 } invoiceId)
+                var type = linked?["TxnType"]?.GetValue<string>();
+
+                if (string.Equals(type, "Invoice", StringComparison.Ordinal) && linked["TxnId"]?.GetValue<string>() is { Length: > 0 } invoiceId)
                 {
-                    result.Applications.Add(new AccountingPaymentApplication(invoiceId, amount));
+                    invoiceLines.Add((invoiceId, amount));
+                    linkedAnything = true;
+                }
+                else if (string.Equals(type, "CreditMemo", StringComparison.Ordinal))
+                {
+                    credit += amount;
+                    linkedAnything = true;
                 }
             }
         }
 
-        // A voided payment keeps its record with nothing applied and a zero total.
-        result.Voided = (payment["TotalAmt"]?.GetValue<decimal>() ?? 0m) == 0m && result.Applications.Count == 0;
+        foreach (var (invoiceId, amount) in invoiceLines)
+        {
+            var used = Math.Min(Math.Max(credit, 0m), amount);
+
+            credit -= used;
+
+            if (amount - used > 0m)
+            {
+                result.Applications.Add(new AccountingPaymentApplication(invoiceId, amount - used));
+            }
+        }
+
+        // A voided payment keeps its record with nothing linked and a zero total.
+        result.Voided = (payment["TotalAmt"]?.GetValue<decimal>() ?? 0m) == 0m && !linkedAnything;
 
         return result;
     }

@@ -1,6 +1,10 @@
 using CrestApps.OrchardCore.AccountingSync.Endpoints;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Endpoints;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Endpoints;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,14 +27,20 @@ namespace CrestApps.OrchardCore.Tests.Psa;
 public sealed class PsaWebhookRateLimitTests
 {
     public static TheoryData<string> Features()
-        => [global::CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.Rmm, global::CrestApps.OrchardCore.AccountingSync.AccountingSyncConstants.Features.AccountingSync];
+        =>
+        [
+            global::CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.Rmm,
+            global::CrestApps.OrchardCore.AccountingSync.AccountingSyncConstants.Features.AccountingSync,
+            EmailChannelConstants.Features.MicrosoftGraph,
+            EmailChannelConstants.Features.Gmail,
+        ];
 
     [Theory]
     [MemberData(nameof(Features))]
     public void TheFeaturesWithAWebhookEndpoint_TurnOnRateLimits(string featureId)
     {
         // Arrange
-        var assemblies = new[] { typeof(RmmWebhookEndpoint).Assembly, typeof(AccountingWebhookEndpoint).Assembly };
+        var assemblies = new[] { typeof(RmmWebhookEndpoint).Assembly, typeof(AccountingWebhookEndpoint).Assembly, typeof(GmailStartup).Assembly };
 
         // Act
         var feature = assemblies
@@ -73,6 +83,31 @@ public sealed class PsaWebhookRateLimitTests
         // Assert
         Assert.Equal([AccountingWebhookEndpoint.RateLimitGroup], groups);
         Assert.Contains(limits.GroupRateLimits, limit => limit.GroupName == AccountingWebhookEndpoint.RateLimitGroup);
+    }
+
+    [Fact]
+    public void TheEmailPushEndpoints_AreInTheirRateLimitGroup_HeldPerAddress()
+    {
+        // Arrange: the Microsoft Graph and Gmail "new mail" notifications, posted anonymously.
+        var app = App(services => services
+            .AddScoped(_ => Mock.Of<ISiteService>())
+            .AddScoped(_ => Mock.Of<IEmailSecretProtector>())
+            .AddScoped<GmailPushNotifications>(_ => null)
+            .AddScoped<MicrosoftGraphNotifications>(_ => null)
+            .AddLogging());
+
+        // Act
+        app.AddMicrosoftGraphNotificationEndpoint();
+        app.AddGmailPushEndpoint();
+        var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).ToList();
+        var limits = Limits(new EmailPushRateLimitsStartup());
+
+        // Assert: both endpoints, not only one of them, carry the group.
+        Assert.Equal(2, endpoints.Count);
+        Assert.All(endpoints, endpoint => Assert.Contains(
+            EmailPushEndpoints.RateLimitGroup,
+            endpoint.Metadata.GetOrderedMetadata<IRateLimitGroupMetadata>().SelectMany(metadata => metadata.GroupNames)));
+        Assert.Contains(limits.GroupRateLimits, limit => limit.GroupName == EmailPushEndpoints.RateLimitGroup);
     }
 
     // A host whose services answer the endpoint's parameters, so building the endpoint reads its metadata.

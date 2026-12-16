@@ -8,9 +8,11 @@ namespace CrestApps.OrchardCore.Assets.Core.Services;
 
 /// <summary>
 /// The default <see cref="IAssetDiscoveryService"/>: one asset per source and key, found through the external key
-/// index under a lock on the key, so two runs that find the same device create it once. Values kept by hand are never
-/// overwritten, and an asset whose values already match is not saved, so a second upsert of the same device changes
-/// nothing.
+/// index under a lock on the key, so two runs that find the same device create it once. A device no asset knows by its
+/// key yet is matched by its serial number to the one asset that has it and no key of the source, such as a device
+/// delivered to a customer that later gets a monitoring agent, so it doesn't become a second asset. Values kept by hand
+/// are never overwritten, and an asset whose values already match is not saved, so a second upsert of the same device
+/// changes nothing.
 /// </summary>
 public sealed class AssetDiscoveryService : IAssetDiscoveryService
 {
@@ -60,6 +62,13 @@ public sealed class AssetDiscoveryService : IAssetDiscoveryService
         await using (locker)
         {
             var asset = await _store.FindByExternalKeyAsync(source, key, cancellationToken);
+            var linked = false;
+
+            if (asset is null && await FindBySerialNumberAsync(source, key, device.SerialNumber, cancellationToken) is { } matched)
+            {
+                asset = matched;
+                linked = true;
+            }
 
             if (asset is null)
             {
@@ -86,7 +95,7 @@ public sealed class AssetDiscoveryService : IAssetDiscoveryService
                 return new AssetDiscoveryResult(AssetDiscoveryOutcome.Created, asset.ItemId, []);
             }
 
-            if (!Apply(asset, device))
+            if (!Apply(asset, device) && !linked)
             {
                 return new AssetDiscoveryResult(AssetDiscoveryOutcome.Unchanged, asset.ItemId, []);
             }
@@ -102,6 +111,25 @@ public sealed class AssetDiscoveryService : IAssetDiscoveryService
 
             return new AssetDiscoveryResult(AssetDiscoveryOutcome.Updated, asset.ItemId, []);
         }
+    }
+
+    // The one asset with the device's serial number that the source doesn't know yet takes the device's key; with none,
+    // or with several (a serial number typed twice), the device makes an asset of its own.
+    private async Task<Asset> FindBySerialNumberAsync(string source, string key, string serialNumber, CancellationToken cancellationToken)
+    {
+        var candidates = await _store.ListBySerialNumberAsync(serialNumber, 2, cancellationToken);
+
+        if (candidates.Count != 1 || candidates[0].ExternalKeys?.Any(existing => string.Equals(existing.Source, source, StringComparison.Ordinal)) == true)
+        {
+            return null;
+        }
+
+        var asset = candidates[0];
+
+        asset.ExternalKeys ??= [];
+        asset.ExternalKeys.Add(new AssetExternalKey { Source = source, Key = key });
+
+        return asset;
     }
 
     /// <summary>

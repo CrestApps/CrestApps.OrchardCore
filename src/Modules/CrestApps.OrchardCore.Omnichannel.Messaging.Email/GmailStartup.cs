@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email;
 
@@ -30,4 +31,19 @@ public sealed class GmailStartup : StartupBase
     /// <inheritdoc/>
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
         => routes.AddGmailPushEndpoint();
+}
+
+/// <summary>
+/// Holds each sending address to a number of Microsoft Graph and Gmail push notifications a minute (behind a proxy, set
+/// up Reverse Proxy so it is the sender's address, not the proxy's). Both push features depend on Rate Limits, so the
+/// limit always applies to them.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class EmailPushRateLimitsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            EmailPushEndpoints.RateLimitGroup,
+            RateLimitPartitionHelpers.CreateFixedWindowPerIpPolicy(EmailPushEndpoints.RateLimitGroup, EmailPushEndpoints.RequestsPerMinute, TimeSpan.FromMinutes(1))));
 }

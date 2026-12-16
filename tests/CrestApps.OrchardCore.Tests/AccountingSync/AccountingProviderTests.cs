@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AccountingSync.Core.Providers;
 using CrestApps.OrchardCore.AccountingSync.Endpoints;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.QuickBooksOnline;
+using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.AccountingSync.Xero;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
@@ -182,6 +183,142 @@ public sealed class AccountingProviderTests
             Assert.False(payment.Voided);
             Assert.Equal([new AccountingPaymentApplication("130", 900m), new AccountingPaymentApplication("131", 100m)], payment.Applications);
         }
+    }
+
+    [Fact]
+    public async Task QuickBooksOnline_ACreditMemoAppliedThroughAPayment_IsNotImportedAsMoney()
+    {
+        // Arrange: invoice 130 of 1,000 and credit memo 140 of 100. QuickBooks Online applies the credit memo with a
+        // payment of zero whose lines link the invoice (the 100 taken off it) and the credit memo (the 100 used); a later
+        // payment of 300 cash with 50 more credit links the invoice at 350.
+        var harness = new ProviderHarness("4620816365", (request, _) => request.RequestUri.AbsolutePath switch
+        {
+            "/oauth2/v1/tokens/bearer" => StubHttpHandler.Json(QuickBooksToken),
+            "/v3/company/4620816365/payment/170" => StubHttpHandler.Json(QuickBooksCreditMemoPayment),
+            "/v3/company/4620816365/payment/171" => StubHttpHandler.Json(QuickBooksCashAndCreditPayment),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        });
+        var provider = harness.QuickBooks();
+
+        // Act
+        var creditOnly = await provider.GetPaymentsAsync(new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Payment, "170", "1"), TestContext.Current.CancellationToken);
+        var cashAndCredit = await provider.GetPaymentsAsync(new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Payment, "171", "1"), TestContext.Current.CancellationToken);
+
+        // Assert: the credit applied alone is no payment (and not a voided one); only the 300 of money is.
+        var applied = Assert.Single(creditOnly.Payments);
+        Assert.False(applied.Voided);
+        Assert.Empty(applied.Applications);
+
+        Assert.Equal([new AccountingPaymentApplication("130", 300m)], Assert.Single(cashAndCredit.Payments).Applications);
+    }
+
+    [Fact]
+    public async Task QuickBooksOnline_VoidsAnInvoice_WithItsCurrentSyncToken()
+    {
+        // Arrange
+        var harness = new ProviderHarness("4620816365", (request, _) => (request.Method.Method, request.RequestUri.AbsolutePath) switch
+        {
+            (_, "/oauth2/v1/tokens/bearer") => StubHttpHandler.Json(QuickBooksToken),
+            ("GET", "/v3/company/4620816365/invoice/130") => StubHttpHandler.Json("""{"Invoice":{"Id":"130","SyncToken":"3","DocNumber":"INV-0001","TotalAmt":1000.00},"time":"2026-11-16T09:00:00-08:00"}"""),
+            ("POST", "/v3/company/4620816365/invoice") => StubHttpHandler.Json("""{"Invoice":{"Id":"130","SyncToken":"4","DocNumber":"INV-0001","TotalAmt":0,"PrivateNote":"Voided"},"time":"2026-11-16T09:00:00-08:00"}"""),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        });
+
+        // Act
+        var result = await ((IAccountingProvider)harness.QuickBooks()).VoidInvoiceAsync("130", "entry-void-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error);
+        var call = harness.Handler.Requests.Single(request => request.Method == HttpMethod.Post && request.Uri.AbsolutePath.EndsWith("/invoice", StringComparison.Ordinal));
+        Assert.Contains("operation=void", call.Uri.Query, StringComparison.Ordinal);
+        Assert.Contains("requestid=entry-void-1", call.Uri.Query, StringComparison.Ordinal);
+        var body = JsonNode.Parse(call.Body);
+        Assert.Equal("130", body["Id"].GetValue<string>());
+        Assert.Equal("3", body["SyncToken"].GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Xero_VoidsAnInvoice_AndAnInvoiceVoidedAlreadyCountsAsVoided()
+    {
+        // Arrange
+        var voidStatus = HttpStatusCode.OK;
+        var harness = new ProviderHarness("b1c5d6e7-0000-4000-8000-000000000001", (request, _) => (request.Method.Method, request.RequestUri.AbsolutePath) switch
+        {
+            (_, "/connect/token") => StubHttpHandler.Json(XeroToken),
+            ("POST", "/api.xro/2.0/Invoices/inv-ext-1") => voidStatus == HttpStatusCode.OK
+                ? StubHttpHandler.Json("""{"Invoices":[{"InvoiceID":"inv-ext-1","Status":"VOIDED"}]}""")
+                : StubHttpHandler.Json("""{"ErrorNumber":10,"Type":"ValidationException","Message":"A validation exception occurred","Elements":[{"ValidationErrors":[{"Message":"This document cannot be edited as it has a payment or credit note allocated to it."}]}]}""", voidStatus),
+            ("GET", "/api.xro/2.0/Invoices/inv-ext-1") => StubHttpHandler.Json("""{"Invoices":[{"InvoiceID":"inv-ext-1","Status":"PAID"}]}"""),
+            _ => new HttpResponseMessage(HttpStatusCode.NotFound),
+        });
+        IAccountingProvider provider = harness.Xero();
+
+        // Act
+        var voided = await provider.VoidInvoiceAsync("inv-ext-1", "entry-void-1", TestContext.Current.CancellationToken);
+        voidStatus = HttpStatusCode.BadRequest;
+        var paid = await provider.VoidInvoiceAsync("inv-ext-1", "entry-void-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(voided.Succeeded, voided.Error);
+        var sent = JsonNode.Parse(harness.Handler.Requests.First(request => request.Method == HttpMethod.Post && request.Uri.AbsolutePath.EndsWith("/Invoices/inv-ext-1", StringComparison.Ordinal)).Body)["Invoices"][0];
+        Assert.Equal("VOIDED", sent["Status"].GetValue<string>());
+        Assert.False(paid.Succeeded);
+        Assert.False(paid.CanRetry);
+        Assert.Contains("payment or credit note allocated", paid.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Xero_ATaxedLineWithNoTaxRateMapped_IsRefusedBeforeItIsSent()
+    {
+        // Arrange
+        var harness = new ProviderHarness("b1c5d6e7-0000-4000-8000-000000000001", (request, _) => request.RequestUri.AbsolutePath == "/connect/token"
+            ? StubHttpHandler.Json(XeroToken)
+            : StubHttpHandler.Json(XeroInvoiceCreated(110m)));
+        var document = Document();
+        document.Lines[0].TaxCodeExternalId = null;
+
+        // Act
+        var result = await harness.Xero().CreateDocumentAsync(document, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.False(result.CanRetry);
+        Assert.Contains("no Xero tax rate", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain(harness.Handler.Requests, request => request.Uri.AbsolutePath.EndsWith("/Invoices", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Xero_AnInvoiceWhoseTotalAtXeroDiffersFromTheSites_FailsTheExport()
+    {
+        // Arrange: the tax rate mapped at Xero works out another tax than the site's.
+        var harness = new ProviderHarness("b1c5d6e7-0000-4000-8000-000000000001", (request, _) => request.RequestUri.AbsolutePath == "/connect/token"
+            ? StubHttpHandler.Json(XeroToken)
+            : StubHttpHandler.Json(XeroInvoiceCreated(115m)));
+
+        // Act
+        var result = await harness.Xero().CreateDocumentAsync(Document(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.False(result.CanRetry);
+        Assert.Contains("total of 115.00", result.Error, StringComparison.Ordinal);
+        Assert.Contains("110.00", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Xero_AnInvoiceWhoseTotalAtXeroMatches_IsSent()
+    {
+        // Arrange
+        var harness = new ProviderHarness("b1c5d6e7-0000-4000-8000-000000000001", (request, _) => request.RequestUri.AbsolutePath == "/connect/token"
+            ? StubHttpHandler.Json(XeroToken)
+            : StubHttpHandler.Json(XeroInvoiceCreated(110m)));
+
+        // Act
+        var result = await harness.Xero().CreateDocumentAsync(Document(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal("inv-ext-9", result.ExternalId);
     }
 
     [Fact]
@@ -360,6 +497,21 @@ public sealed class AccountingProviderTests
     private const string QuickBooksPayment = """
         {"Payment":{"Id":"163","SyncToken":"0","TxnDate":"2026-11-15","CurrencyRef":{"value":"USD","name":"United States Dollar"},"CustomerRef":{"value":"58","name":"Acme Corporation"},"PaymentRefNum":"CHK-1001","PaymentMethodRef":{"value":"2","name":"Check"},"TotalAmt":1000.00,"UnappliedAmt":0,"Line":[{"Amount":900.00,"LinkedTxn":[{"TxnId":"130","TxnType":"Invoice"}]},{"Amount":100.00,"LinkedTxn":[{"TxnId":"131","TxnType":"Invoice"}]}]},"time":"2026-11-16T09:00:00.000-08:00"}
         """;
+
+    // A payment of zero that applies credit memo 140 to invoice 130, as QuickBooks Online records it.
+    private const string QuickBooksCreditMemoPayment = """
+        {"Payment":{"Id":"170","SyncToken":"0","TxnDate":"2026-11-17","CurrencyRef":{"value":"USD","name":"United States Dollar"},"CustomerRef":{"value":"58","name":"Acme Corporation"},"TotalAmt":0,"UnappliedAmt":0,"Line":[{"Amount":100.00,"LinkedTxn":[{"TxnId":"130","TxnType":"Invoice"}]},{"Amount":100.00,"LinkedTxn":[{"TxnId":"140","TxnType":"CreditMemo"}]}]},"time":"2026-11-17T09:00:00.000-08:00"}
+        """;
+
+    // A payment of 300 that also uses 50 of credit memo 141 on invoice 130.
+    private const string QuickBooksCashAndCreditPayment = """
+        {"Payment":{"Id":"171","SyncToken":"0","TxnDate":"2026-11-18","CurrencyRef":{"value":"USD","name":"United States Dollar"},"CustomerRef":{"value":"58","name":"Acme Corporation"},"PaymentRefNum":"CHK-1002","TotalAmt":300.00,"UnappliedAmt":0,"Line":[{"Amount":350.00,"LinkedTxn":[{"TxnId":"130","TxnType":"Invoice"}]},{"Amount":50.00,"LinkedTxn":[{"TxnId":"141","TxnType":"CreditMemo"}]}]},"time":"2026-11-18T09:00:00.000-08:00"}
+        """;
+
+    private static string XeroInvoiceCreated(decimal total)
+        => $$"""
+            {"Id":"a1b2c3d5","Status":"OK","Invoices":[{"InvoiceID":"inv-ext-9","InvoiceNumber":"INV-0001","Type":"ACCREC","Status":"AUTHORISED","SubTotal":100.00,"TotalTax":{{(total - 100m).ToString(System.Globalization.CultureInfo.InvariantCulture)}},"Total":{{total.ToString(System.Globalization.CultureInfo.InvariantCulture)}},"CurrencyCode":"USD"}]}
+            """;
 
     private const string QuickBooksWebhook = """
         {"eventNotifications":[{"realmId":"4620816365","dataChangeEvent":{"entities":[{"name":"Payment","id":"163","operation":"Create","lastUpdated":"2026-11-16T17:00:00.000Z"},{"name":"Invoice","id":"130","operation":"Update","lastUpdated":"2026-11-16T17:00:01.000Z"},{"name":"Invoice","id":"129","operation":"Delete","lastUpdated":"2026-11-16T17:00:02.000Z"},{"name":"Customer","id":"58","operation":"Update","lastUpdated":"2026-11-16T17:00:03.000Z"}]}},{"realmId":"9999999999","dataChangeEvent":{"entities":[{"name":"Payment","id":"7","operation":"Create","lastUpdated":"2026-11-16T17:00:00.000Z"}]}}]}

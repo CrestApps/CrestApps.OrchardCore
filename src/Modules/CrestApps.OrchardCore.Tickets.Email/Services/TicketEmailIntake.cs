@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Email.Models;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Timeline;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
@@ -29,7 +30,10 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 /// <c>In-Reply-To</c> and <c>References</c> headers, never by its subject; a new thread opens a ticket for the sender. A
 /// reply from an agent's own address (its sending domain authenticated) is an agent reply; one to a ticket closed past
 /// its reopen window opens a follow-up (the ticket service's rule). Copied addresses become participants only when they
-/// are people of the ticket's account. Automatic mail opens nothing and is quarantined with its cause.
+/// are people of the ticket's account. Automatic mail opens nothing and is quarantined with its cause. A reply to a
+/// merged ticket goes to the ticket it was merged into, and text longer than a ticket keeps is cut with a note. Mail the
+/// ticket service refuses is quarantined with the reason; mail refused only because the ticket was busy is tried again
+/// from the durable inbox.
 /// </summary>
 public sealed class TicketEmailIntake : IEmailInboundConsumer
 {
@@ -126,30 +130,92 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         var body = message.Content;
         var ticketId = _references.Find(body, message.GetQuotedText(), subject)
             ?? await _threads.FindTicketIdAsync(new[] { metadata.InReplyTo }.Concat((metadata.References ?? []).Reverse()), cancellationToken);
-        var ticket = string.IsNullOrEmpty(ticketId) ? null : await _tickets.GetAsync(ticketId);
+        var ticket = await FollowMergesAsync(string.IsNullOrEmpty(ticketId) ? null : await _tickets.GetAsync(ticketId));
+
+        // A ticket keeps no more text than the timeline does; the rest of a longer e-mail is cut with a note, so the
+        // e-mail still reaches its ticket.
+        body = Fit(body);
 
         // Mail that names a ticket of another desk's address is still that ticket's.
-        var result = ticket is null
+        var (made, kind, refusal) = ticket is null
             ? await OpenTicketAsync(message, mapping, endpoint, metadata, sender, subject, body, cancellationToken)
             : await ReplyAsync(message, ticket, metadata, sender, body, cancellationToken);
 
-        if (result is null)
+        if (refusal is not null)
         {
+            // Someone else was changing the ticket: the durable inbox tries the e-mail again later.
+            if (refusal.IsBusy)
+            {
+                throw new TimeoutException($"The e-mail could not reach its ticket now: {string.Join(" ", refusal.Errors)}");
+            }
+
+            // Anything else the ticket service refused waits in the quarantine with the reason, for a person to release
+            // (once the cause is fixed) or dismiss; the e-mail is never dropped with only a log line.
+            await _quarantine.QuarantineAsync(new EmailQuarantineItem
+            {
+                AddressId = endpoint.ItemId,
+                ServiceAddress = endpoint.Value,
+                Sender = sender,
+                SenderName = metadata.FromName,
+                Subject = subject,
+                MessageId = message.ProviderMessageId,
+                Cause = EmailQuarantineCauses.Refused,
+                Detail = ticket is null
+                    ? $"The e-mail could not open a ticket: {string.Join(" ", refusal.Errors)}"
+                    : $"The e-mail could not be added to its ticket: {string.Join(" ", refusal.Errors)}",
+                Source = "tickets",
+                Holder = TicketsEmailConstants.QuarantineHolder,
+            }, cancellationToken);
+
             return true;
         }
 
-        await _threads.RecordAsync(result.Value.Ticket.ContentItemId, endpoint.ItemId, message.ProviderMessageId, subject, outbound: false, cancellationToken);
-        await AddParticipantsAsync(result.Value.Ticket, metadata, sender, endpoint.Value, cancellationToken);
+        await _threads.RecordAsync(made.ContentItemId, endpoint.ItemId, message.ProviderMessageId, subject, outbound: false, cancellationToken);
+        await AddParticipantsAsync(made, metadata, sender, endpoint.Value, cancellationToken);
 
         foreach (var observer in _services.GetServices<ITicketEmailObserver>())
         {
-            await observer.ReceivedAsync(result.Value.Ticket, endpoint.ItemId, sender, result.Value.Kind, cancellationToken);
+            await observer.ReceivedAsync(made, endpoint.ItemId, sender, kind, cancellationToken);
         }
 
         return true;
     }
 
-    private async Task<(ContentItem Ticket, TicketEmailKind Kind)?> OpenTicketAsync(
+    /// <summary>
+    /// Cuts a body longer than a ticket keeps, with a note that says so.
+    /// </summary>
+    /// <param name="body">The e-mail's text.</param>
+    /// <returns>The text the ticket keeps.</returns>
+    internal static string Fit(string body)
+    {
+        if (string.IsNullOrEmpty(body) || body.Trim().Length <= TimelineConstants.MaxBodyLength)
+        {
+            return body;
+        }
+
+        var note = $"\n\n[The rest of the e-mail was cut: a ticket keeps up to {TimelineConstants.MaxBodyLength} characters.]";
+
+        return string.Concat(body.Trim().AsSpan(0, TimelineConstants.MaxBodyLength - note.Length), note);
+    }
+
+    // A reply to a ticket merged into another goes to the ticket it was merged into, as the ticket pages send people.
+    private async Task<ContentItem> FollowMergesAsync(ContentItem ticket)
+    {
+        for (var hops = 0; ticket is not null && hops < 10; hops++)
+        {
+            if (ticket.GetOrCreate<TicketPart>()?.MergedIntoId is not { Length: > 0 } targetId
+                || await _tickets.GetAsync(targetId) is not { } target)
+            {
+                return ticket;
+            }
+
+            ticket = target;
+        }
+
+        return ticket;
+    }
+
+    private async Task<(ContentItem Ticket, TicketEmailKind Kind, TicketResult Refusal)> OpenTicketAsync(
         OmnichannelMessage message,
         TicketEmailAddress mapping,
         OmnichannelChannelEndpoint endpoint,
@@ -185,13 +251,13 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
                 endpoint.ItemId.SanitizeLogValue(),
                 string.Join("; ", created.Errors).SanitizeLogValue());
 
-            return null;
+            return (null, default, created);
         }
 
-        return (created.Ticket, TicketEmailKind.NewTicket);
+        return (created.Ticket, TicketEmailKind.NewTicket, null);
     }
 
-    private async Task<(ContentItem Ticket, TicketEmailKind Kind)?> ReplyAsync(
+    private async Task<(ContentItem Ticket, TicketEmailKind Kind, TicketResult Refusal)> ReplyAsync(
         OmnichannelMessage message,
         ContentItem ticket,
         EmailMessageMetadata metadata,
@@ -213,7 +279,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         var attachmentIds = await CopyFilesAsync(message, ticket.ContentItemId, author, cancellationToken);
         var reply = new TicketReply
         {
-            Body = isNote ? $"(Unverified sender {sender}) {body}" : body,
+            Body = isNote ? Fit($"(Unverified sender {sender}) {body}") : body,
             IsInternal = isNote,
             Author = author,
             AuthorName = string.IsNullOrWhiteSpace(metadata.FromName) ? sender : metadata.FromName,
@@ -234,7 +300,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
                 ticket.ContentItemId.SanitizeLogValue(),
                 string.Join("; ", result.Errors).SanitizeLogValue());
 
-            return null;
+            return (null, default, result);
         }
 
         // A reply to a ticket closed past its reopen window opened a follow-up, which the thread continues on.
@@ -242,7 +308,7 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
             ? TicketEmailKind.FollowUp
             : isAgent ? (isNote ? TicketEmailKind.Note : TicketEmailKind.AgentReply) : TicketEmailKind.Reply;
 
-        return (result.Ticket, kind);
+        return (result.Ticket, kind, null);
     }
 
     // The requester is whoever the sender is to the site: a user, else a contact, else a new contact when the address

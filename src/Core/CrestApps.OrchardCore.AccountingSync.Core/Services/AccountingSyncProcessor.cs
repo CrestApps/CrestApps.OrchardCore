@@ -165,6 +165,7 @@ public sealed class AccountingSyncProcessor
         {
             AccountingSyncConstants.EntryKinds.Invoice => await exporter.ExportInvoiceAsync(provider, settings, entry, cancellationToken),
             AccountingSyncConstants.EntryKinds.CreditNote => await exporter.ExportCreditNoteAsync(provider, settings, entry, cancellationToken),
+            AccountingSyncConstants.EntryKinds.InvoiceVoid => await exporter.ExportInvoiceVoidAsync(provider, entry, cancellationToken),
             AccountingSyncConstants.EntryKinds.DeferredRevenueRelease => await exporter.ExportReleaseAsync(provider, settings, entry, cancellationToken),
             AccountingSyncConstants.EntryKinds.Payment => await services.GetRequiredService<AccountingPaymentImporter>().ImportAsync(provider, entry, cancellationToken),
             _ => AccountingSyncStep.Fail($"The accounting sync entry kind '{entry.Kind}' is not known.", canRetry: false),

@@ -110,6 +110,7 @@ public sealed class AccountingSyncLogController : Controller
             new(S["Every kind"], string.Empty, string.IsNullOrEmpty(kind)),
             new(S["Invoices"], AccountingSyncConstants.EntryKinds.Invoice, kind == AccountingSyncConstants.EntryKinds.Invoice),
             new(S["Credit notes"], AccountingSyncConstants.EntryKinds.CreditNote, kind == AccountingSyncConstants.EntryKinds.CreditNote),
+            new(S["Invoice voids"], AccountingSyncConstants.EntryKinds.InvoiceVoid, kind == AccountingSyncConstants.EntryKinds.InvoiceVoid),
             new(S["Payment checks"], AccountingSyncConstants.EntryKinds.Payment, kind == AccountingSyncConstants.EntryKinds.Payment),
             new(S["Prepaid releases"], AccountingSyncConstants.EntryKinds.DeferredRevenueRelease, kind == AccountingSyncConstants.EntryKinds.DeferredRevenueRelease),
         };

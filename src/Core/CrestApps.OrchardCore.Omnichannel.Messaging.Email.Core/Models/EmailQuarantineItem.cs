@@ -126,6 +126,12 @@ public static class EmailQuarantineCauses
     /// The email was sent by a machine (an out-of-office, a bulk or list mail, an auto-reply), not a person.
     /// </summary>
     public const string AutomaticMail = "AutomaticMail";
+
+    /// <summary>
+    /// The feature that takes the address's mail (an <c>IEmailInboundConsumer</c>, such as the service desk) refused the
+    /// email, such as a reply the ticket it names can no longer take; the item's detail says why.
+    /// </summary>
+    public const string Refused = "Refused";
 }
 
 /// <summary>

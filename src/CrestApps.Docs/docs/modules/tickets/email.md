@@ -29,6 +29,9 @@ The feature turns the mail of the [email channel](../../omnichannel/email.md) in
 6. **Closed beyond the window → follow-up**: the ticket service's own rule turns a requester's reply to a ticket closed, or solved past the desk's reopen window, into a follow-up ticket; the thread continues on the follow-up.
 7. **Copied addresses → participants** only when they are people of the ticket's account: one of its contacts (`IAccountContactFinder`) or a user who is a member of it (`IPartyMembershipService`). Anybody else copied is ignored.
 8. The e-mail's files are kept on the ticket through Attachments.
+9. **Merged tickets.** A reply that names a ticket merged into another one joins the ticket it was merged into (followed up to ten merges).
+10. **Long e-mails.** A body longer than a ticket entry keeps (`TimelineConstants.MaxBodyLength`, 20,000 characters, while the channel accepts more) is cut there with a note saying the rest was cut; the whole e-mail stays in the channel's inbox.
+11. **Refusals.** When the ticket service refuses the e-mail for any other reason, it is quarantined with the cause `Refused` (holder `Tickets`) and the service's reason, never dropped. A ticket that someone else is changing at that moment is not a refusal: the intake throws, and the channel's durable inbox tries the e-mail again later. The inbox handler (`EmailInboundInboxHandler`) lets any handler's failure fail the delivery, which rolls back its writes and is retried with the inbox's back-off.
 
 ## Answers from the mailbox
 

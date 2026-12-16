@@ -191,18 +191,37 @@ public sealed partial class XeroAccountingProvider : IAccountingProvider, IAccou
     {
         ArgumentNullException.ThrowIfNull(document);
 
+        // Xero works the tax out from each line's tax rate: a taxed line sent without one would go out with Xero's default
+        // rate for the account or item, often none, so the document is refused until the tax category is mapped.
+        if (FindUnmappedTax(document) is { } untaxed)
+        {
+            return AccountingCallResult.Failure(untaxed, canRetry: false);
+        }
+
         var settings = await _siteService.GetSettingsAsync<AccountingSyncSettings>();
         var isCredit = string.Equals(document.Kind, AccountingSyncConstants.EntryKinds.CreditNote, StringComparison.Ordinal);
         var body = BuildDocument(document, isCredit, settings);
 
-        if (!isCredit)
+        var (created, xeroTotal) = isCredit
+            ? await CreateRecordAsync("CreditNotes", "CreditNoteID", document.IdempotencyKey, body, cancellationToken)
+            : await CreateRecordAsync("Invoices", "InvoiceID", document.IdempotencyKey, body, cancellationToken);
+
+        if (!created.Succeeded)
         {
-            return await CreateAsync("Invoices", "InvoiceID", document.IdempotencyKey, body, cancellationToken);
+            return created;
         }
 
-        var created = await CreateAsync("CreditNotes", "CreditNoteID", document.IdempotencyKey, body, cancellationToken);
+        // The total Xero worked out must be the site's: a tax rate that doesn't match the site's tax gives another total,
+        // which would leave the package owed another amount than the customer was billed. The document stays in Xero
+        // (a create sent again gives it back), so the entry fails for a person to correct it there.
+        if (xeroTotal is { } total && total != document.Total)
+        {
+            return AccountingCallResult.Failure(
+                string.Create(CultureInfo.InvariantCulture, $"Xero created {(isCredit ? "credit note" : "invoice")} {created.ExternalName ?? created.ExternalId} with a total of {total:0.00######} {document.Currency?.ToUpperInvariant()}, but the site's total is {document.Total:0.00######}: check the tax rates mapped to the site's tax categories, then correct or void it in Xero."),
+                canRetry: false);
+        }
 
-        if (!created.Succeeded || string.IsNullOrEmpty(document.RelatedExternalId))
+        if (!isCredit || string.IsNullOrEmpty(document.RelatedExternalId))
         {
             return created;
         }
@@ -232,6 +251,44 @@ public sealed partial class XeroAccountingProvider : IAccountingProvider, IAccou
         }
 
         return created;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Xero voids an authorised invoice when its status is set to <c>VOIDED</c>. It refuses an invoice with payments
+    /// applied, which a person then reverses at Xero; an invoice voided or deleted already counts as voided.
+    /// </remarks>
+    public async Task<AccountingCallResult> VoidInvoiceAsync(string externalId, string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(externalId);
+
+        var body = new JsonObject
+        {
+            ["Invoices"] = new JsonArray(new JsonObject
+            {
+                ["InvoiceID"] = externalId,
+                ["Status"] = "VOIDED",
+            }),
+        };
+
+        var voided = await SendAsync(HttpMethod.Post, $"Invoices/{Uri.EscapeDataString(externalId)}", idempotencyKey, body, cancellationToken);
+
+        if (voided.Succeeded || voided.StatusCode == HttpStatusCode.NotFound)
+        {
+            return AccountingCallResult.Success(externalId);
+        }
+
+        if (!voided.CanRetry)
+        {
+            var invoice = await GetAsync($"Invoices/{Uri.EscapeDataString(externalId)}", cancellationToken);
+
+            if (invoice.Body?["Invoices"]?.AsArray().FirstOrDefault()?["Status"]?.GetValue<string>() is "VOIDED" or "DELETED")
+            {
+                return AccountingCallResult.Success(externalId);
+            }
+        }
+
+        return AccountingCallResult.Failure(ReadError(voided), voided.CanRetry);
     }
 
     /// <inheritdoc/>
@@ -487,22 +544,43 @@ public sealed partial class XeroAccountingProvider : IAccountingProvider, IAccou
             : $"Xero refused the call ({(int)response.StatusCode}): {string.Join(" ", messages.Distinct(StringComparer.Ordinal))}";
     }
 
+    /// <summary>
+    /// Returns why a document can't go to Xero as it is: a line that carries tax with no Xero tax rate mapped to its tax
+    /// category.
+    /// </summary>
+    internal static string FindUnmappedTax(AccountingDocument document)
+    {
+        var line = document.Lines.FirstOrDefault(line => line.TaxAmount != 0m && string.IsNullOrEmpty(line.TaxCodeExternalId));
+
+        return line is null
+            ? null
+            : $"The line '{line.Description}' of {document.Number} carries tax, but its tax category has no Xero tax rate: map the tax category to a tax rate under Accounting > Mappings, then retry.";
+    }
+
     private async Task<AccountingCallResult> CreateAsync(string resource, string idName, string idempotencyKey, JsonObject record, CancellationToken cancellationToken)
+        => (await CreateRecordAsync(resource, idName, idempotencyKey, record, cancellationToken)).Result;
+
+    private async Task<(AccountingCallResult Result, decimal? Total)> CreateRecordAsync(string resource, string idName, string idempotencyKey, JsonObject record, CancellationToken cancellationToken)
     {
         var body = new JsonObject { [resource] = new JsonArray(record) };
         var response = await SendAsync(HttpMethod.Post, resource, idempotencyKey, body, cancellationToken);
 
         if (!response.Succeeded)
         {
-            return AccountingCallResult.Failure(ReadError(response), response.CanRetry);
+            return (AccountingCallResult.Failure(ReadError(response), response.CanRetry), null);
         }
 
         var created = response.Body?[resource]?.AsArray().FirstOrDefault();
         var id = created?[idName]?.GetValue<string>();
 
-        return string.IsNullOrEmpty(id)
-            ? AccountingCallResult.Failure($"Xero answered without the record's {idName}.", canRetry: true)
-            : AccountingCallResult.Success(id, created["InvoiceNumber"]?.GetValue<string>() ?? created["CreditNoteNumber"]?.GetValue<string>() ?? created[NameField]?.GetValue<string>());
+        if (string.IsNullOrEmpty(id))
+        {
+            return (AccountingCallResult.Failure($"Xero answered without the record's {idName}.", canRetry: true), null);
+        }
+
+        var total = created["Total"] is JsonValue value && value.TryGetValue<decimal>(out var amount) ? amount : (decimal?)null;
+
+        return (AccountingCallResult.Success(id, created["InvoiceNumber"]?.GetValue<string>() ?? created["CreditNoteNumber"]?.GetValue<string>() ?? created[NameField]?.GetValue<string>()), total);
     }
 
     private async Task<AccountingApiResponse> SendAsync(HttpMethod method, string path, string idempotencyKey, JsonObject body, CancellationToken cancellationToken)

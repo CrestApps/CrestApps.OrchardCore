@@ -7,8 +7,9 @@ using OrchardCore.Environment.Shell.Scope;
 namespace CrestApps.OrchardCore.AccountingSync.Core.Services;
 
 /// <summary>
-/// Queues an invoice or a credit note for the accounting package when it is issued. The entry is queued after the
-/// request that issued the document, which may still hold the invoice's lock and its unit of work.
+/// Queues an invoice or a credit note for the accounting package when it is issued, and the void of an invoice when it
+/// is voided or replaced, so the package's copy stops counting. The entry is queued after the request that changed the
+/// document, which may still hold the invoice's lock and its unit of work.
 /// </summary>
 internal sealed class AccountingInvoiceObserver : IInvoiceObserver
 {
@@ -26,6 +27,15 @@ internal sealed class AccountingInvoiceObserver : IInvoiceObserver
         var invoiceId = invoice.ItemId;
 
         return QueueAsync(service => service.ExportInvoiceAsync(invoiceId), cancellationToken);
+    }
+
+    public Task VoidedAsync(Invoice invoice, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+
+        var invoiceId = invoice.ItemId;
+
+        return QueueAsync(service => service.ExportInvoiceVoidAsync(invoiceId), cancellationToken);
     }
 
     public Task CreditNoteIssuedAsync(CreditNote creditNote, Invoice invoice, CancellationToken cancellationToken = default)

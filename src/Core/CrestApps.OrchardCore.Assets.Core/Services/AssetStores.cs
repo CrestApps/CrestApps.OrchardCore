@@ -204,6 +204,26 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
     }
 
     /// <summary>
+    /// Lists the assets with a serial number, in the database.
+    /// </summary>
+    /// <param name="serialNumber">The serial number, matched exactly.</param>
+    /// <param name="take">The most to list.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets.</returns>
+    public async Task<IReadOnlyList<Asset>> ListBySerialNumberAsync(string serialNumber, int take, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(serialNumber) || take <= 0)
+        {
+            return [];
+        }
+
+        var serial = serialNumber.Trim();
+        var assets = await Session.Query<Asset, AssetIndex>(index => index.SerialNumber == serial, collection: CollectionName).Take(take).ListAsync(cancellationToken);
+
+        return await LoadedAsync(assets);
+    }
+
+    /// <summary>
     /// Lists an owner's assets, ordered by name, in the database.
     /// </summary>
     /// <param name="ownerKind">The kind of owner.</param>

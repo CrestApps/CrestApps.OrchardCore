@@ -123,6 +123,36 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
     }
 
     /// <inheritdoc/>
+    public async Task<AccountingSyncEntry> ExportInvoiceVoidAsync(string invoiceId, CancellationToken cancellationToken = default)
+    {
+        var settings = await _siteService.GetSettingsAsync<AccountingSyncSettings>();
+
+        if (!settings.HasProvider() || !settings.ExportInvoices || string.IsNullOrEmpty(invoiceId))
+        {
+            return null;
+        }
+
+        var invoice = await _invoices.FindByIdAsync(invoiceId, cancellationToken);
+
+        if (invoice is null || invoice.Status != InvoiceStatus.Void)
+        {
+            return null;
+        }
+
+        return await QueueAsync(new AccountingSyncEntry
+        {
+            Key = AccountingSyncKeys.Export(settings.ProviderName, AccountingSyncConstants.EntryKinds.InvoiceVoid, invoice.ItemId),
+            ProviderName = settings.ProviderName,
+            Direction = AccountingSyncDirection.Export,
+            Kind = AccountingSyncConstants.EntryKinds.InvoiceVoid,
+            LocalId = invoice.ItemId,
+            LocalNumber = invoice.Number,
+            Amount = invoice.Totals?.Total,
+            Currency = invoice.Currency,
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public async Task<AccountingSyncEntry> ImportPaymentsAsync(string providerName, AccountingWebhookChange change, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(providerName);
