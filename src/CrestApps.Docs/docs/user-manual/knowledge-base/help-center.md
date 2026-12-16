@@ -8,7 +8,7 @@ technical_manual:
 
 The help center is at `/help` on your site. It shows the articles by category, each category with its most helpful articles, and every article has its own page under `/help/`. Readers only ever see the articles they may open.
 
-On the home page, each category's heading is followed by its five most helpful articles, and an **All {n} Articles** link to the rest shows only when the category has more than five. The other headings a reader sees are **Most Helpful** (a page without categories), **Articles** (a category's page) and **Articles Found** (a search). A search that finds nothing says *No article matches. Try other words.*, and a site without articles says *There are no articles yet.*
+On the home page, each category's heading is followed by its five most helpful articles, and an **All \{n\} Articles** link to the rest shows only when the category has more than five. The other headings a reader sees are **Most Helpful** (a page without categories), **Articles** (a category's page) and **Articles Found** (a search). A search that finds nothing says *No article matches. Try other words.*, and a site without articles says *There are no articles yet.*
 
 | | |
 | --- | --- |
