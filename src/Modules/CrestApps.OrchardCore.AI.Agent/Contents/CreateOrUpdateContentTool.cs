@@ -11,6 +11,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
@@ -152,7 +153,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         var contentItemId = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentItemId));
         var requestedContentType = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentType));
 
-        var (contentItem, refused) = await LoadForUpdateAsync(arguments.Services, contentManager, contentItemId, isDraft);
+        var (contentItem, refused) = await FindForUpdateAsync(arguments.Services, contentManager, contentItemId, isDraft);
 
         if (refused)
         {
@@ -247,11 +248,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            contentItem = await PrepareUpdateAsync(arguments.Services, contentDefinition, inputNode, contentItem, cancellationToken);
-
-            await contentManager.UpdateAsync(contentItem);
-
-            var result = await contentManager.ValidateAsync(contentItem);
+            (contentItem, var result) = await UpdateDraftAsync(arguments.Services, contentManager, contentDefinition, inputNode, contentItem.ContentItemId, cancellationToken);
 
             if (!result.Succeeded)
             {
@@ -326,9 +323,46 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         => await AIToolCallerAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) &&
             (isDraft || await AIToolCallerAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem));
 
-    // Loading a draft is itself a write: it adds a draft to a published item. The caller is checked on the latest version
-    // first, and the draft is loaded only once they may edit the item. No item with the id means a new item.
-    private static async Task<(ContentItem ContentItem, bool Refused)> LoadForUpdateAsync(
+    // Merges the payload into a draft and saves it, unless it is not valid: the content manager saves an update before it can
+    // be validated, so a refused one is undone, or the draft would keep what the caller was just told is not allowed, for
+    // them to publish next.
+    private static async Task<(ContentItem ContentItem, ContentValidateResult Result)> UpdateDraftAsync(
+        IServiceProvider services,
+        IContentManager contentManager,
+        ContentTypeDefinition contentDefinition,
+        JsonObject inputNode,
+        string contentItemId,
+        CancellationToken cancellationToken)
+    {
+        // The tool calls of one chat message share this session. What earlier calls saved is written first, so a refused
+        // change undoes only itself.
+        var session = services.GetRequiredService<YSession>();
+        await session.SaveChangesAsync(cancellationToken);
+
+        // The content manager keeps the items it loaded before that, which the session no longer tracks.
+        var contentManagerSession = services.GetService<IContentManagerSession>();
+        contentManagerSession?.Clear();
+
+        var draft = await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
+        draft = await PrepareUpdateAsync(services, contentDefinition, inputNode, draft, cancellationToken);
+
+        await contentManager.UpdateAsync(draft);
+
+        var result = await contentManager.ValidateAsync(draft);
+
+        if (!result.Succeeded)
+        {
+            // Reset, not canceled: a canceled session saves nothing more, and the rest of the chat message uses it.
+            await session.ResetAsync();
+            contentManagerSession?.Clear();
+        }
+
+        return (draft, result);
+    }
+
+    // Finds the item an update is for, its latest version, once the caller may edit it. Loading its draft is itself a write
+    // (it adds one to a published item), so that waits until the payload is checked. No item with the id means a new item.
+    private static async Task<(ContentItem ContentItem, bool Refused)> FindForUpdateAsync(
         IServiceProvider services,
         IContentManager contentManager,
         string contentItemId,
@@ -348,7 +382,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             return (null, true);
         }
 
-        return (await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired), false);
+        return (latest, false);
     }
 
     private static async Task<string> AppendLinksAsync(IServiceProvider services, IContentManager contentManager, ContentItem contentItem, string response, ILogger logger)
