@@ -141,6 +141,7 @@ policy for the same group. A refused API call gets a `429` problem+json body wit
 | `b2b-punchout` | Starting an OCI punchout with an account's key (Accounts B2B) | 10 a minute per network |
 | `marketing-unsubscribe` | A campaign e-mail's unsubscribe page (Marketing) | 30 a minute per network |
 | `booking-waitlist` | Joining a departure's waitlist (Bookings) | 10 per 10 minutes per network |
+| `membership-people` | Adding and removing the people a membership covers (Memberships) | 30 a minute per user |
 
 "Per client" counts a signed-in user by their account and a guest by their network.
 
