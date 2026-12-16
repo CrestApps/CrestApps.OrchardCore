@@ -142,6 +142,7 @@ public sealed class ContactCenterSoftPhoneAwaitingAnswerTests
             store.Object,
             new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
     }
 }
