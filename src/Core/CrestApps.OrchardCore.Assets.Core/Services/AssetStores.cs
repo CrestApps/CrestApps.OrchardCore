@@ -302,6 +302,39 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
 
         return await LoadedAsync(await query.OrderBy(index => index.Name).Take(take).ListAsync(cancellationToken));
     }
+
+    /// <summary>
+    /// Finds the assets of an account, and the business's own assets, whose name, number or serial number contains a
+    /// text, ordered by name, in the database: the assets a record of the account, such as a ticket, may name. A blank
+    /// text finds the first of them by name.
+    /// </summary>
+    /// <param name="text">The text, or <see langword="null"/> for the first assets.</param>
+    /// <param name="accountId">The account, or <see langword="null"/> for the business's own assets only.</param>
+    /// <param name="take">The most assets to return.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets found.</returns>
+    public async Task<IReadOnlyList<Asset>> SearchForAccountAsync(string text, string accountId, int take, CancellationToken cancellationToken = default)
+    {
+        if (take <= 0)
+        {
+            return [];
+        }
+
+        var internalKind = nameof(AssetOwnerKind.Internal);
+        var accountKind = nameof(AssetOwnerKind.Account);
+        var query = string.IsNullOrEmpty(accountId)
+            ? Session.Query<Asset, AssetIndex>(index => index.OwnerKind == internalKind, collection: CollectionName)
+            : Session.Query<Asset, AssetIndex>(index => index.OwnerKind == internalKind || (index.OwnerKind == accountKind && index.OwnerId == accountId), collection: CollectionName);
+
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            var search = text.Trim();
+
+            query = query.Where(index => index.Name.Contains(search) || index.Number.Contains(search) || index.SerialNumber.Contains(search));
+        }
+
+        return await LoadedAsync(await query.OrderBy(index => index.Name).Take(take).ListAsync(cancellationToken));
+    }
 }
 
 /// <summary>

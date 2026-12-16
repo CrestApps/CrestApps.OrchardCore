@@ -24,7 +24,7 @@ Projects is the building block for fixed-scope work. Its contracts are in `Crest
 | `ProjectTemplate` | Catalog document | Phases, tasks that name the work role they need (never a person), dependencies and budget lines. |
 | `ChangeOrder` | Catalog document, number `CO-00001` | Draft, Submitted, Approved or Rejected, Applied. |
 
-The project life cycle is Planning → Active ⇄ OnHold → Completed → Closed, with Cancelled from Planning, Active or OnHold (`ProjectLifecycle`). A task is NotStarted, InProgress, Blocked, Completed or Cancelled; tasks of a closed or cancelled project can't be added or changed. A phase can be marked completed only when every task under it is completed or cancelled.
+The project life cycle is Planning → Active ⇄ OnHold → Completed → Closed, with Cancelled from Planning, Active or OnHold (`ProjectLifecycle`). A task is NotStarted, InProgress, Blocked, Completed or Cancelled; tasks of a closed or cancelled project can't be added or changed. A phase can be marked completed only when every task under it is completed or cancelled. A task with costs on the project, such as approved time, can't be deleted (cancel it instead); `IProjectService.DeleteAsync` deletes a project still in Planning, or Cancelled, with its tasks and change orders, unless one of its tasks has costs. A pin before the project's start is refused when the task is saved.
 
 ## Who sees what
 
@@ -50,13 +50,13 @@ The project life cycle is Planning → Active ⇄ OnHold → Completed → Close
 
 The calendar is the project's Business Hours schedule (its weekly windows, closed dates and special hours, in local wall time of its time zone), or Monday to Friday, 09:00 to 17:00 in the site's time zone. The scheduler reproduces the golden networks in `tests/fixtures/psa/projects/networks/`.
 
-`IProjectScheduleService.RecalculateAsync` runs under the project's lock (`Projects.Project.{id}`): it reads the project and its tasks again, schedules them, saves only the tasks whose dates, slack or flags changed and the phase rollups, in one session, then tells `IProjectObserver.OnTaskRescheduledAsync`. Task commands recalculate after they save. A cancelled task takes no time but keeps its links.
+`IProjectScheduleService.RecalculateAsync` runs under the project's lock (`Projects.Project.{id}`): it reads the project and its tasks fresh from the database, schedules them, saves only the tasks whose dates, slack or flags changed and the phase rollups, commits before the lock is released, then tells `IProjectObserver.OnTaskRescheduledAsync`. A task command commits its task under the same lock, so a recalculation never writes over a task someone else just changed. Task commands recalculate after they save. A cancelled task takes no time but keeps its links.
 
 ## Budgets, actuals and change orders
 
 `IProjectBudgetService.GetSummaryAsync` adds up the budget lines and the costs every `IProjectCostSource` gives (costs in another currency than the project's are counted apart). Time Tracker's Time Approval feature registers the time source: approved and posted time on the project's tasks at the cost rate of its rate snapshot, else the cost rate `IRateResolver` gives. `CheckThresholdsAsync` tells `IProjectObserver.OnBudgetThresholdReachedAsync` once per threshold (the project's percent, then 100%); it runs after a time approval is approved or posted.
 
-`IChangeOrderService` submits a draft (with Approvals on, an approval request of type `ChangeOrder`, with the amount as its condition), approves it (adding a budget line marked with the change order once, under the project's lock) or rejects it. Approving in Approvals approves the change order after the decision is saved.
+`IChangeOrderService` submits a draft (with Approvals on, an approval request of type `ChangeOrder`, with the amount as its condition), approves it (adding a budget line marked with the change order once, under the project's lock) or rejects it. Every change of a project under its lock (status, close, baseline, budget thresholds, change orders, schedule, the project editor) goes through `LockedChanges.ChangeLockedAsync` of `CrestApps.OrchardCore.YesSql.Core`: it reads the project fresh and commits before the lock is released, so two change orders approved at once both add their line. The project editor keeps a change order's budget line as stored: it is shown read-only and a form opened before the change order was approved can't drop it. Approving in Approvals approves the change order after the decision is saved.
 
 ## Extension points
 

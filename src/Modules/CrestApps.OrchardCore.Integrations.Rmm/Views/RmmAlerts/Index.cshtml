@@ -7,8 +7,6 @@
 @* The filters render in the list's toolbar and submit this form. *@
 <form asp-action="Index" method="post" id="rmm-alerts-form" class="no-multisubmit">
     <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
-    <input asp-for="Options.ConnectionId" type="hidden" />
-    <input asp-for="Options.Status" type="hidden" />
 
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">

@@ -84,10 +84,16 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
                     DurationHours = Math.Round(task.DurationMinutes / 60m, 2),
                     EstimateHours = Math.Round(task.EstimateMinutes / 60m, 2),
                     BillingTrigger = task.BillingTrigger,
-                    PredecessorId = task.Dependencies?.FirstOrDefault()?.PredecessorTaskId,
-                    DependencyType = task.Dependencies?.FirstOrDefault()?.Type ?? ProjectDependencyType.FinishToStart,
-                    LagHours = Math.Round((task.Dependencies?.FirstOrDefault()?.LagMinutes ?? 0) / 60m, 2),
                 })];
+
+                // Every predecessor of every task, one row each.
+                model.Dependencies = [.. (template.Tasks ?? []).SelectMany(task => (task.Dependencies ?? []).Select(dependency => new ProjectTemplateDependencyRow
+                {
+                    TaskId = task.Id,
+                    PredecessorId = dependency.PredecessorTaskId,
+                    Type = dependency.Type,
+                    LagHours = dependency.LagMinutes / 60m,
+                }))];
             }).Location(l => l.Zone("Content", "3").Card(S["Tasks"], "30")),
             Initialize<ProjectBudgetLinesViewModel>("ProjectBudgetLines_Edit", model =>
             {
@@ -129,6 +135,14 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
             row.Id = string.IsNullOrEmpty(row.Id) ? IdGenerator.GenerateId() : row.Id;
         }
 
+        // A task keeps every predecessor its rows name, once each; a row naming a task that is gone, or the task itself,
+        // is left out.
+        var ids = rows.Select(row => row.Id).ToHashSet(StringComparer.Ordinal);
+        var dependencies = (tasks.Dependencies ?? [])
+            .Where(row => !string.IsNullOrEmpty(row.TaskId) && !string.IsNullOrEmpty(row.PredecessorId) && row.TaskId != row.PredecessorId && ids.Contains(row.TaskId) && ids.Contains(row.PredecessorId))
+            .GroupBy(row => row.TaskId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.DistinctBy(row => row.PredecessorId, StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+
         template.Tasks = [.. rows.Select(row => new ProjectTemplateTask
         {
             Id = row.Id,
@@ -138,9 +152,12 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
             DurationMinutes = Math.Max(0, (int)Math.Round(row.DurationHours * 60m)),
             EstimateMinutes = Math.Max(0, (int)Math.Round(row.EstimateHours * 60m)),
             BillingTrigger = row.BillingTrigger,
-            Dependencies = string.IsNullOrEmpty(row.PredecessorId) || row.PredecessorId == row.Id
-                ? []
-                : [new ProjectTaskDependency { PredecessorTaskId = row.PredecessorId, Type = row.DependencyType, LagMinutes = (int)Math.Round(row.LagHours * 60m) }],
+            Dependencies = [.. dependencies.GetValueOrDefault(row.Id, []).Select(dependency => new ProjectTaskDependency
+            {
+                PredecessorTaskId = dependency.PredecessorId,
+                Type = dependency.Type,
+                LagMinutes = (int)Math.Round(dependency.LagHours * 60m),
+            })],
         })];
         template.BudgetLines = ProjectBudgetRows.To(budget.Lines);
 

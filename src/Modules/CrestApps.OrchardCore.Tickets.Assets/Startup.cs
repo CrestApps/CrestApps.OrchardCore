@@ -1,7 +1,10 @@
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Assets.Drivers;
+using CrestApps.OrchardCore.Tickets.Assets.Endpoints;
 using CrestApps.OrchardCore.Tickets.Assets.Services;
 using CrestApps.OrchardCore.Tickets.Models;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentManagement;
@@ -32,4 +35,8 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<TicketAssetsDisplayDriver>();
         services.AddDisplayDriver<Asset, AssetTicketsDisplayDriver>();
     }
+
+    /// <inheritdoc/>
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+        => routes.AddTicketAssetSearchEndpoints();
 }

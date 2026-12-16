@@ -1,9 +1,13 @@
+using System.Globalization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Projects.Core.Scheduling;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -16,11 +20,17 @@ namespace CrestApps.OrchardCore.Projects.Core.Services;
 /// </summary>
 public sealed class ProjectTaskService : IProjectTaskService
 {
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
+
     private readonly ProjectTaskStore _store;
     private readonly ICatalogManager<ProjectTask> _manager;
     private readonly ProjectStore _projects;
     private readonly IProjectScheduleService _schedule;
     private readonly INumberSeries _numbers;
+    private readonly ProjectCalendarResolver _calendars;
+    private readonly IEnumerable<IProjectCostSource> _costSources;
+    private readonly IDistributedLock _locks;
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly IEnumerable<IProjectObserver> _observers;
@@ -36,6 +46,9 @@ public sealed class ProjectTaskService : IProjectTaskService
         ProjectStore projects,
         IProjectScheduleService schedule,
         INumberSeries numbers,
+        ProjectCalendarResolver calendars,
+        IEnumerable<IProjectCostSource> costSources,
+        IDistributedLock locks,
         ISession session,
         IClock clock,
         IEnumerable<IProjectObserver> observers,
@@ -46,6 +59,9 @@ public sealed class ProjectTaskService : IProjectTaskService
         _projects = projects;
         _schedule = schedule;
         _numbers = numbers;
+        _calendars = calendars;
+        _costSources = costSources;
+        _locks = locks;
         _session = session;
         _clock = clock;
         _observers = observers;
@@ -86,7 +102,7 @@ public sealed class ProjectTaskService : IProjectTaskService
 
         task.RemainingMinutes = task.RemainingMinutes <= 0 ? task.EstimateMinutes : task.RemainingMinutes;
 
-        if (Check(project, task, siblings) is { Count: > 0 } errors)
+        if (await CheckAsync(project, task, siblings, cancellationToken) is { Count: > 0 } errors)
         {
             return ProjectResult<ProjectTask>.Failure([.. errors]);
         }
@@ -115,7 +131,7 @@ public sealed class ProjectTaskService : IProjectTaskService
 
         var siblings = await _store.ListByProjectAsync(project.ItemId, cancellationToken);
 
-        if (Check(project, task, siblings) is { Count: > 0 } errors)
+        if (await CheckAsync(project, task, siblings, cancellationToken) is { Count: > 0 } errors)
         {
             return ProjectResult<ProjectTask>.Failure([.. errors]);
         }
@@ -135,46 +151,72 @@ public sealed class ProjectTaskService : IProjectTaskService
     /// <inheritdoc/>
     public async Task<ProjectResult<ProjectTask>> SetStatusAsync(string taskId, ProjectTaskStatus status, string actor, CancellationToken cancellationToken = default)
     {
-        if (await _store.FindByIdAsync(taskId, cancellationToken) is not { } task)
+        if (await _store.FindByIdAsync(taskId, cancellationToken) is not { } found)
         {
             return ProjectResult<ProjectTask>.Failure(S["The task wasn't found."]);
         }
 
-        if (await OpenProjectAsync(task.ProjectId, cancellationToken) is not { } project)
-        {
-            return ProjectResult<ProjectTask>.Failure(S["The tasks of a closed or cancelled project can't change."]);
-        }
-
-        var previous = task.Status;
-
-        if (previous == status)
-        {
-            return ProjectResult<ProjectTask>.Success(task);
-        }
-
-        var now = _clock.UtcNow;
+        ProjectTask task = null;
+        Project project = null;
+        var previous = status;
         var achieved = false;
 
-        task.Status = status;
-
-        if (status == ProjectTaskStatus.Completed)
+        // Under the project's lock, on a fresh copy: a schedule recalculation saves tasks under the same lock.
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + found.ProjectId], _lockTimeout, _lockExpiration, async work =>
         {
-            task.CompletedUtc = now;
-            task.RemainingMinutes = 0;
+            task = await work.ReadFreshAsync(() => _store.FindByIdAsync(taskId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
 
-            if (task.IsMilestone && task.AchievedUtc is null)
+            if (task is null)
             {
-                task.AchievedUtc = now;
-                achieved = true;
+                return ProjectResult<ProjectTask>.Failure(S["The task wasn't found."]);
             }
-        }
-        else
+
+            if ((project = await OpenProjectAsync(task.ProjectId, cancellationToken)) is null)
+            {
+                return ProjectResult<ProjectTask>.Failure(S["The tasks of a closed or cancelled project can't change."]);
+            }
+
+            previous = task.Status;
+
+            if (previous == status)
+            {
+                return ProjectResult<ProjectTask>.Success(task);
+            }
+
+            var now = _clock.UtcNow;
+
+            task.Status = status;
+
+            if (status == ProjectTaskStatus.Completed)
+            {
+                task.CompletedUtc = now;
+                task.RemainingMinutes = 0;
+
+                if (task.IsMilestone && task.AchievedUtc is null)
+                {
+                    task.AchievedUtc = now;
+                    achieved = true;
+                }
+            }
+            else
+            {
+                task.CompletedUtc = null;
+            }
+
+            await _manager.UpdateAsync(task, null, cancellationToken);
+
+            return ProjectResult<ProjectTask>.Success(task);
+        }, cancellationToken);
+
+        if (!locked.Locked)
         {
-            task.CompletedUtc = null;
+            return ProjectResult<ProjectTask>.Failure(S["The project is being changed by someone else. Try again."]);
         }
 
-        await _manager.UpdateAsync(task, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        if (!locked.Value.Succeeded || previous == status)
+        {
+            return locked.Value;
+        }
 
         foreach (var observer in _observers)
         {
@@ -223,43 +265,106 @@ public sealed class ProjectTaskService : IProjectTaskService
     /// <inheritdoc/>
     public async Task<IReadOnlyList<string>> DeleteAsync(string taskId, CancellationToken cancellationToken = default)
     {
-        if (await _store.FindByIdAsync(taskId, cancellationToken) is not { } task)
+        if (await _store.FindByIdAsync(taskId, cancellationToken) is not { } found)
         {
             return [];
         }
 
-        if (await OpenProjectAsync(task.ProjectId, cancellationToken) is null)
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + found.ProjectId], _lockTimeout, _lockExpiration, async work =>
         {
-            return [S["The tasks of a closed or cancelled project can't change."]];
+            var tasks = await work.ReadFreshListAsync(() => _store.ListByProjectAsync(found.ProjectId, cancellationToken), ProjectsConstants.CollectionName);
+
+            if (tasks.FirstOrDefault(candidate => string.Equals(candidate.ItemId, taskId, StringComparison.Ordinal)) is not { } task)
+            {
+                return [];
+            }
+
+            if (await OpenProjectAsync(task.ProjectId, cancellationToken) is not { } project)
+            {
+                return [S["The tasks of a closed or cancelled project can't change."].Value];
+            }
+
+            // The costs of a task (approved time, parts) count toward the project only while the task exists.
+            if (await HasCostsAsync(_costSources, project, task.ItemId, cancellationToken))
+            {
+                return [S["The task has costs on the project, such as approved time, so it can't be deleted. Cancel it instead."].Value];
+            }
+
+            // The tasks that depend on it lose that dependency.
+            foreach (var successor in tasks)
+            {
+                if (successor.ItemId != task.ItemId
+                    && successor.Dependencies?.RemoveAll(dependency => string.Equals(dependency.PredecessorTaskId, task.ItemId, StringComparison.Ordinal)) > 0)
+                {
+                    await _store.UpdateAsync(successor, cancellationToken);
+                }
+            }
+
+            await _manager.DeleteAsync(task, cancellationToken);
+
+            return (IReadOnlyList<string>)[];
+        }, cancellationToken);
+
+        if (!locked.Locked)
+        {
+            return [S["The project is being changed by someone else. Try again."]];
         }
 
-        // The tasks that depend on it lose that dependency.
-        foreach (var successor in await _store.ListByProjectAsync(task.ProjectId, cancellationToken))
+        if (locked.Value.Count == 0)
         {
-            if (successor.ItemId != task.ItemId
-                && successor.Dependencies?.RemoveAll(dependency => string.Equals(dependency.PredecessorTaskId, task.ItemId, StringComparison.Ordinal)) > 0)
+            await _schedule.RecalculateAsync(found.ProjectId, cancellationToken);
+        }
+
+        return locked.Value;
+    }
+
+    // Whether a cost source counts a cost of the task, such as its approved time.
+    internal static async Task<bool> HasCostsAsync(IEnumerable<IProjectCostSource> sources, Project project, string taskId, CancellationToken cancellationToken)
+    {
+        foreach (var source in sources)
+        {
+            if ((await source.GetCostsAsync(project, [taskId], cancellationToken))?.Any(cost => string.Equals(cost.TaskId, taskId, StringComparison.Ordinal)) == true)
             {
-                await _store.UpdateAsync(successor, cancellationToken);
+                return true;
             }
         }
 
-        await _manager.DeleteAsync(task, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-        await _schedule.RecalculateAsync(task.ProjectId, cancellationToken);
-
-        return [];
+        return false;
     }
 
     private async Task<ProjectResult<ProjectTask>> RescheduleAsync(ProjectTask task, CancellationToken cancellationToken)
     {
-        await _session.SaveChangesAsync(cancellationToken);
+        // Committed under the project's lock, so a recalculation that is running can't save its copy of the task over
+        // this change.
+        var committed = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + task.ProjectId], _lockTimeout, _lockExpiration, _ => Task.FromResult(true), cancellationToken);
+
+        if (!committed.Locked)
+        {
+            _session.Detach(task, ProjectsConstants.CollectionName);
+
+            return ProjectResult<ProjectTask>.Failure(S["The project is being changed by someone else. Try again."]);
+        }
 
         var outcome = await _schedule.RecalculateAsync(task.ProjectId, cancellationToken);
 
         // The recalculation saved the tasks it changed; read the task again for its dates.
         var saved = await _store.FindByIdAsync(task.ItemId, cancellationToken) ?? task;
 
-        return ProjectResult<ProjectTask>.Success(saved, saved.PinConflict ? [S["The task is pinned earlier than its predecessors allow."].Value] : outcome.Succeeded ? [] : [outcome.Error]);
+        return ProjectResult<ProjectTask>.Success(saved, saved.PinConflict ? [S["The task is pinned earlier than its predecessors allow."].Value] : outcome.Succeeded ? [] : [await DescribeAsync(outcome, cancellationToken)]);
+    }
+
+    // Why the schedule couldn't be worked out, in words, naming the task when there is one.
+    private async Task<string> DescribeAsync(ProjectScheduleOutcome outcome, CancellationToken cancellationToken)
+    {
+        var title = string.IsNullOrEmpty(outcome.ErrorTaskId) ? null : (await _store.FindByIdAsync(outcome.ErrorTaskId, cancellationToken))?.Title;
+
+        return outcome.Error switch
+        {
+            ProjectsConstants.ScheduleErrors.PinBeforeProjectStart => S["The schedule can't be worked out: the task {0} is pinned before the project starts. Move its pin or the project's start.", title ?? outcome.ErrorTaskId].Value,
+            ProjectsConstants.ScheduleErrors.Cycle => S["The schedule can't be worked out: the dependencies go round in a circle at the task {0}.", title ?? outcome.ErrorTaskId].Value,
+            "locked" => S["The schedule wasn't worked out again because the project is being changed by someone else. Try again."].Value,
+            _ => S["The schedule can't be worked out: {0}.", outcome.Error].Value,
+        };
     }
 
     private async Task<Project> OpenProjectAsync(string projectId, CancellationToken cancellationToken)
@@ -267,10 +372,17 @@ public sealed class ProjectTaskService : IProjectTaskService
             ? project
             : null;
 
-    // Dependencies name tasks of the same project and never go round in a circle; the phase is one of the project's.
-    private List<string> Check(Project project, ProjectTask task, IReadOnlyList<ProjectTask> siblings)
+    // Dependencies name tasks of the same project and never go round in a circle; the phase is one of the project's; a
+    // pin is on or after the project's start, since the scheduler refuses the whole project otherwise.
+    private async Task<List<string>> CheckAsync(Project project, ProjectTask task, IReadOnlyList<ProjectTask> siblings, CancellationToken cancellationToken)
     {
         var errors = new List<string>();
+
+        if (task.PinnedStartUtc is { } pinned
+            && DateOnly.FromDateTime(ProjectCalendarResolver.ToLocal(await _calendars.GetAsync(project, cancellationToken), pinned)) < project.StartDate)
+        {
+            errors.Add(S["The task can't be pinned before the project starts on {0}.", project.StartDate.ToString("d", CultureInfo.CurrentCulture)]);
+        }
         var ids = siblings.Select(sibling => sibling.ItemId).ToHashSet(StringComparer.Ordinal);
 
         if (!string.IsNullOrEmpty(task.PhaseId) && !(project.Phases ?? []).Any(phase => string.Equals(phase.Id, task.PhaseId, StringComparison.Ordinal)))

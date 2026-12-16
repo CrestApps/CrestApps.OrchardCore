@@ -258,8 +258,9 @@ public sealed class ExpenseReportsController : Controller
     /// Shows an expense report.
     /// </summary>
     /// <param name="id">The report's id.</param>
+    /// <param name="itemId">The expense to change, when one of a report that can still be changed is opened in the editor.</param>
     [Admin("expenses/report/{id}", "ExpenseReportDisplay")]
-    public async Task<IActionResult> Report(string id)
+    public async Task<IActionResult> Report(string id, string itemId = null)
     {
         if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
         {
@@ -271,8 +272,32 @@ public sealed class ExpenseReportsController : Controller
             return Forbid();
         }
 
-        return View(await ReportModelAsync(report, await AIReceiptAsync(report)));
+        var editing = !string.IsNullOrEmpty(itemId) && await _access.CanEditAsync(User, report, HttpContext.RequestAborted)
+            ? report.Items.FirstOrDefault(item => string.Equals(item.Id, itemId, StringComparison.Ordinal))
+            : null;
+
+        return View(await ReportModelAsync(report, editing is null ? await AIReceiptAsync(report) : EditorOf(editing)));
     }
+
+    // A saved expense opened in the editor: every field the person can change, the reason for a policy exception included.
+    internal static ExpenseItemEditorViewModel EditorOf(ExpenseItem item)
+        => new()
+        {
+            Id = item.Id,
+            Date = item.Date,
+            CategoryId = item.CategoryId,
+            Description = item.Description,
+            Merchant = item.Merchant,
+            Quantity = item.Quantity,
+            Amount = item.Amount,
+            Currency = item.Currency,
+            PaymentMethod = item.PaymentMethod,
+            AccountId = item.AccountId,
+            AgreementId = item.AgreementId,
+            ProjectId = item.ProjectId,
+            Billable = item.Billable,
+            Justification = item.Justification,
+        };
 
     // An accepted AI receipt suggestion fills the expense editor; the person picks the category and saves it.
     private async Task<ExpenseItemEditorViewModel> AIReceiptAsync(ExpenseReport report)

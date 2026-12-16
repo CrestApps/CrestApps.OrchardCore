@@ -1,5 +1,6 @@
 @using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
 @model KnowledgeArticleLifecycleViewModel
+@inject global::CrestApps.OrchardCore.Records.IRecordDirectory Records
 
 <div class="ocat-wrapper">
     <span class="ocat-label">@T["State"]</span>
@@ -52,7 +53,21 @@
 <div class="ocat-wrapper">
     <label asp-for="KnownErrorTicketId" class="ocat-label">@T["Problem ticket"]</label>
     <div class="ocat-end">
-        <input asp-for="KnownErrorTicketId" class="form-control" />
-        <span class="hint">@T["The id of the problem ticket the known error belongs to, when it is one."]</span>
+        @if (Records.GetSource(global::CrestApps.OrchardCore.Tickets.TicketsConstants.RecordKind) is not null)
+        {
+            @await Component.InvokeAsync("RecordPicker", new
+            {
+                name = Html.NameFor(m => m.KnownErrorTicketId).ToString(),
+                kind = global::CrestApps.OrchardCore.Tickets.TicketsConstants.RecordKind,
+                selectedValues = string.IsNullOrEmpty(Model.KnownErrorTicketId) ? Array.Empty<string>() : new[] { Model.KnownErrorTicketId },
+                multiple = false,
+                buttonText = T["Choose the problem ticket"].Value,
+            })
+        }
+        else
+        {
+            <input asp-for="KnownErrorTicketId" class="form-control" />
+        }
+        <span class="hint">@T["The problem ticket the known error belongs to, when it is one."]</span>
     </div>
 </div>

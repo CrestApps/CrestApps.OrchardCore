@@ -31,7 +31,7 @@ The **Role Demand** card lists the work that needs a work role nobody fills yet,
 ## Book hours
 
 1. On the board, select **+** in a person's cell, or **Book Someone** beside a role demand, or **Book Hours** at the top.
-2. On the **Work** card, choose the task, ticket or visit the hours are for, or leave it empty to hold the time.
+2. On the **Work** card, choose the task, ticket or visit the hours are for (type its number or title to search all the open work you may see), or leave it empty to hold the time.
 3. On the **Person or Role** card, choose the person, or leave it empty to book a work role nobody fills yet. Turn on **Give the work to the person** to fill a role demand: the task or ticket is assigned to them.
 4. On the **Hours** card, choose the **First day** and **Last day**, and either **Hours a day** or, with **Book hours for each working day** off, the **Hours in all**, spread over the person's working days.
 5. Choose **Tentative** for hours you plan but haven't promised, or **Confirmed**.

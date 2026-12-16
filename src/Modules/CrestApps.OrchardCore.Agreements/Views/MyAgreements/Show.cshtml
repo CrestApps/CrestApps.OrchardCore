@@ -12,7 +12,7 @@
 
 <h1 class="h3 mb-1">@Model.Number @Model.Name</h1>
 <p class="text-body-secondary mb-3">
-    @Model.Status ·
+    <partial name="_AgreementStatusName" model="Model.Status" /> ·
     @if (Model.EndDate is { } end)
     {
         @T["From {0:d} to {1:d}", Model.StartDate.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue)]

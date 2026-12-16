@@ -176,6 +176,8 @@
                             <td class="text-end text-nowrap">
                                 @if (editing)
                                 {
+                                    var unexplained = (item.PolicyFlags?.Count ?? 0) > 0 && string.IsNullOrEmpty(item.Justification);
+                                    <a class="btn btn-sm @(unexplained ? "btn-warning" : "btn-primary")" role="button" href="@Url.Action("Report", new { id = report.ItemId, itemId = item.Id })#expense-item-form" data-expense-edit="@item.Id">@(unexplained ? T["Explain"] : T["Edit"])</a>
                                     <form asp-action="RemoveItem" asp-route-id="@report.ItemId" asp-route-itemId="@item.Id" method="post" class="d-inline">
                                         <button type="submit" class="btn btn-sm btn-danger" data-url-af="RemoveUrl" data-title="@T["Remove"]" data-message="@T["Remove this expense from the report?"]">@T["Remove"]</button>
                                     </form>
@@ -199,13 +201,14 @@
 @if (editing)
 {
     var newItem = Model.NewItem;
+    var changing = !string.IsNullOrEmpty(newItem.Id) && report.Items.Any(item => item.Id == newItem.Id);
 
     var accountJson = string.IsNullOrEmpty(newItem.AccountId)
         ? "[]"
         : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = newItem.AccountId, text = SubjectTitle("Account", newItem.AccountId), selected = true } });
 
     <div class="card mb-3">
-        <div class="card-header">@T["Add Expense"]</div>
+        <div class="card-header">@(changing ? T["Edit Expense"] : T["Add Expense"])</div>
         <div class="card-body">
             <form asp-action="SaveItem" asp-route-id="@report.ItemId" method="post" enctype="multipart/form-data" class="no-multisubmit" id="expense-item-form">
                 <input asp-for="NewItem.Id" type="hidden" />
@@ -334,6 +337,10 @@
                     <label asp-for="NewItem.Receipt" class="ocat-label">@T["Receipt"]</label>
                     <div class="ocat-end">
                         <input asp-for="NewItem.Receipt" type="file" class="form-control" accept="image/*,application/pdf" />
+                        @if (changing)
+                        {
+                            <span class="hint">@T["Leave it empty to keep the receipt already attached."]</span>
+                        }
                         <span asp-validation-for="NewItem.Receipt" class="text-danger"></span>
                     </div>
                 </div>
@@ -341,7 +348,8 @@
                 <div class="ocat-wrapper">
                     <label asp-for="NewItem.Justification" class="ocat-label">@T["Reason, if outside policy"]</label>
                     <div class="ocat-end">
-                        <input asp-for="NewItem.Justification" class="form-control" />
+                        <textarea asp-for="NewItem.Justification" class="form-control" rows="2"></textarea>
+                        <span class="hint">@T["Why the expense is over a limit, has no receipt or is in another currency. The approver reads it before deciding."]</span>
                     </div>
                 </div>
 
@@ -357,6 +365,10 @@
 
                 <div class="mt-3">
                     <button type="submit" class="btn btn-primary">@T["Save Expense"]</button>
+                    @if (changing)
+                    {
+                        <a class="btn btn-secondary" role="button" asp-action="Report" asp-route-id="@report.ItemId">@T["Cancel"]</a>
+                    }
                 </div>
             </form>
         </div>

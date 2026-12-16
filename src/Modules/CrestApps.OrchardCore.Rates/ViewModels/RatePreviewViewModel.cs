@@ -39,8 +39,18 @@ public class RatePreviewViewModel
     [BindNever]
     public IList<SelectListItem> Accounts { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the address the account picker searches, when Accounts is on; the first accounts are listed instead
+    /// when it is off.
+    /// </summary>
     [BindNever]
-    public IList<SelectListItem> StaffMembers { get; set; } = [];
+    public string AccountSearchUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the chosen account's name, for the picker.
+    /// </summary>
+    [BindNever]
+    public string AccountName { get; set; }
 
     [BindNever]
     public IReadOnlyList<SelectListItem> Currencies { get; set; }

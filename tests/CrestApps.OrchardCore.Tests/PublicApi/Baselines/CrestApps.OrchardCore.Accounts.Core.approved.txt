@@ -152,4 +152,11 @@ namespace CrestApps.OrchardCore.Accounts.Services
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> GetNamesAsync(System.Collections.Generic.IReadOnlyCollection<string> ids, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Parties.Models.PartyOption>> SearchAsync(string query, int count, System.Threading.CancellationToken cancellationToken = default) { }
     }
+    public sealed class AccountTeamReindexStep : CrestApps.OrchardCore.YesSql.Core.Upgrades.IResumableStep
+    {
+        public const string StepName = "Accounts.TeamReindex";
+        public AccountTeamReindexStep(YesSql.ISession session, OrchardCore.ContentManagement.Metadata.IContentDefinitionManager contentDefinitionManager) { }
+        public string Name { get; }
+        public System.Threading.Tasks.Task<bool> RunAsync(CrestApps.OrchardCore.YesSql.Core.Upgrades.ResumableStepContext context, System.Threading.CancellationToken cancellationToken = default) { }
+    }
 }

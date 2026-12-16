@@ -22,7 +22,7 @@ else
             <a class="list-group-item list-group-item-action" data-number="@estimate.Number" href="@Url.Action("Open", "MyEstimates", new { area = InvoicingConstants.Features.Area, estimateId = estimate.ItemId })">
                 <div class="d-flex justify-content-between">
                     <span class="fw-semibold">@estimate.Number</span>
-                    <span class="badge text-bg-secondary">@estimate.Status</span>
+                    <partial name="_EstimateStatusBadge" model="estimate" />
                 </div>
                 <div class="text-body-secondary small">
                     @estimate.Totals.Total.ToString("N2") @estimate.Currency

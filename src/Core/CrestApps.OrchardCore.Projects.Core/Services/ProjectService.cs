@@ -2,6 +2,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Locking.Distributed;
@@ -23,6 +24,10 @@ public sealed class ProjectService : IProjectService
     private readonly ProjectStore _store;
     private readonly ICatalogManager<Project> _manager;
     private readonly ProjectTaskStore _tasks;
+    private readonly ICatalogManager<ProjectTask> _taskManager;
+    private readonly ChangeOrderStore _changeOrders;
+    private readonly ICatalogManager<ChangeOrder> _changeOrderManager;
+    private readonly IEnumerable<IProjectCostSource> _costSources;
     private readonly INumberSeries _numbers;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
@@ -39,6 +44,10 @@ public sealed class ProjectService : IProjectService
         ProjectStore store,
         ICatalogManager<Project> manager,
         ProjectTaskStore tasks,
+        ICatalogManager<ProjectTask> taskManager,
+        ChangeOrderStore changeOrders,
+        ICatalogManager<ChangeOrder> changeOrderManager,
+        IEnumerable<IProjectCostSource> costSources,
         INumberSeries numbers,
         IDistributedLock locks,
         ISession session,
@@ -50,6 +59,10 @@ public sealed class ProjectService : IProjectService
         _store = store;
         _manager = manager;
         _tasks = tasks;
+        _taskManager = taskManager;
+        _changeOrders = changeOrders;
+        _changeOrderManager = changeOrderManager;
+        _costSources = costSources;
         _numbers = numbers;
         _locks = locks;
         _session = session;
@@ -113,43 +126,37 @@ public sealed class ProjectService : IProjectService
             return await CloseAsync(projectId, null, actor, cancellationToken);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync(ProjectsConstants.LockPrefix + projectId, _lockTimeout, _lockExpiration);
+        var previous = status;
 
-        if (!locked)
+        var (result, changed) = await ChangeAsync(projectId, async project =>
         {
-            return ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]);
-        }
-
-        await using (locker)
-        {
-            if (await _store.FindByIdAsync(projectId, cancellationToken) is not { } project)
-            {
-                return ProjectResult<Project>.Failure(S["The project wasn't found."]);
-            }
-
-            var previous = project.Status;
+            previous = project.Status;
 
             if (previous == status)
             {
-                return ProjectResult<Project>.Success(project);
+                return (ProjectResult<Project>.Success(project), false);
             }
 
             if (!ProjectLifecycle.CanMove(previous, status))
             {
-                return ProjectResult<Project>.Failure(S["A project can't go from {0} to {1}.", previous, status]);
+                return (ProjectResult<Project>.Failure(S["A project can't go from {0} to {1}.", previous, status]), false);
             }
 
             project.Status = status;
             await _manager.UpdateAsync(project, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
 
+            return (ProjectResult<Project>.Success(project), true);
+        }, cancellationToken);
+
+        if (changed)
+        {
             foreach (var observer in _observers)
             {
-                await observer.OnStatusChangedAsync(project, previous, cancellationToken);
+                await observer.OnStatusChangedAsync(result.Value, previous, cancellationToken);
             }
-
-            return ProjectResult<Project>.Success(project);
         }
+
+        return result;
     }
 
     /// <inheritdoc/>
@@ -166,28 +173,18 @@ public sealed class ProjectService : IProjectService
     /// <inheritdoc/>
     public async Task<ProjectResult<Project>> CloseAsync(string projectId, string overrideReason, string actor, CancellationToken cancellationToken = default)
     {
-        var (locker, locked) = await _locks.TryAcquireLockAsync(ProjectsConstants.LockPrefix + projectId, _lockTimeout, _lockExpiration);
+        var previous = ProjectStatus.Closed;
 
-        if (!locked)
+        var (result, changed) = await ChangeAsync(projectId, async project =>
         {
-            return ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]);
-        }
-
-        await using (locker)
-        {
-            if (await _store.FindByIdAsync(projectId, cancellationToken) is not { } project)
-            {
-                return ProjectResult<Project>.Failure(S["The project wasn't found."]);
-            }
-
             if (project.Status == ProjectStatus.Closed)
             {
-                return ProjectResult<Project>.Success(project);
+                return (ProjectResult<Project>.Success(project), false);
             }
 
             if (!ProjectLifecycle.CanMove(project.Status, ProjectStatus.Closed))
             {
-                return ProjectResult<Project>.Failure(S["Only a completed project can be closed."]);
+                return (ProjectResult<Project>.Failure(S["Only a completed project can be closed."]), false);
             }
 
             var blockers = await BlockersAsync(project, await _tasks.ListByProjectAsync(projectId, cancellationToken), cancellationToken);
@@ -195,10 +192,10 @@ public sealed class ProjectService : IProjectService
 
             if (blockers.Count > 0 && reason is null)
             {
-                return ProjectResult<Project>.Failure([.. blockers.Select(blocker => blocker.Message)]);
+                return (ProjectResult<Project>.Failure([.. blockers.Select(blocker => blocker.Message)]), false);
             }
 
-            var previous = project.Status;
+            previous = project.Status;
 
             project.Status = ProjectStatus.Closed;
             project.ClosedUtc = _clock.UtcNow;
@@ -206,44 +203,38 @@ public sealed class ProjectService : IProjectService
             project.OverriddenBlockers = [.. blockers.Select(blocker => blocker.Code)];
 
             await _manager.UpdateAsync(project, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
 
+            return (ProjectResult<Project>.Success(project), true);
+        }, cancellationToken);
+
+        if (changed)
+        {
             foreach (var observer in _observers)
             {
-                await observer.OnStatusChangedAsync(project, previous, cancellationToken);
-                await observer.OnClosedAsync(project, cancellationToken);
+                await observer.OnStatusChangedAsync(result.Value, previous, cancellationToken);
+                await observer.OnClosedAsync(result.Value, cancellationToken);
             }
-
-            return ProjectResult<Project>.Success(project);
         }
+
+        return result;
     }
 
     /// <inheritdoc/>
     public async Task<ProjectResult<Project>> CaptureBaselineAsync(string projectId, string name, string actor, CancellationToken cancellationToken = default)
     {
-        var (locker, locked) = await _locks.TryAcquireLockAsync(ProjectsConstants.LockPrefix + projectId, _lockTimeout, _lockExpiration);
+        ProjectBaseline baseline = null;
 
-        if (!locked)
+        var (result, changed) = await ChangeAsync(projectId, async project =>
         {
-            return ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]);
-        }
-
-        await using (locker)
-        {
-            if (await _store.FindByIdAsync(projectId, cancellationToken) is not { } project)
-            {
-                return ProjectResult<Project>.Failure(S["The project wasn't found."]);
-            }
-
             project.Baselines ??= [];
 
             if (project.Baselines.Count >= ProjectsConstants.MaxBaselines)
             {
-                return ProjectResult<Project>.Failure(S["A project keeps at most {0} baselines. Remove one first.", ProjectsConstants.MaxBaselines]);
+                return (ProjectResult<Project>.Failure(S["A project keeps at most {0} baselines. Remove one first.", ProjectsConstants.MaxBaselines]), false);
             }
 
             var tasks = await _tasks.ListByProjectAsync(projectId, cancellationToken);
-            var baseline = new ProjectBaseline
+            baseline = new ProjectBaseline
             {
                 Id = IdGenerator.GenerateId(),
                 Name = string.IsNullOrWhiteSpace(name) ? S["Baseline {0}", project.Baselines.Count + 1].Value : name.Trim(),
@@ -263,15 +254,80 @@ public sealed class ProjectService : IProjectService
 
             project.Baselines.Add(baseline);
             await _manager.UpdateAsync(project, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
 
+            return (ProjectResult<Project>.Success(project), true);
+        }, cancellationToken);
+
+        if (changed)
+        {
             foreach (var observer in _observers)
             {
-                await observer.OnBaselineCapturedAsync(project, baseline, cancellationToken);
+                await observer.OnBaselineCapturedAsync(result.Value, baseline, cancellationToken);
+            }
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> DeleteAsync(string projectId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(projectId))
+        {
+            return [];
+        }
+
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + projectId], _lockTimeout, _lockExpiration, async work =>
+        {
+            if (await work.ReadFreshAsync(() => _store.FindByIdAsync(projectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName) is not { } project)
+            {
+                return [];
             }
 
-            return ProjectResult<Project>.Success(project);
-        }
+            if (project.Status is not (ProjectStatus.Planning or ProjectStatus.Cancelled))
+            {
+                return [S["Only a project still in planning, or cancelled, can be deleted."].Value];
+            }
+
+            var tasks = await work.ReadFreshListAsync(() => _tasks.ListByProjectAsync(projectId, cancellationToken), ProjectsConstants.CollectionName);
+
+            foreach (var task in tasks)
+            {
+                if (await ProjectTaskService.HasCostsAsync(_costSources, project, task.ItemId, cancellationToken))
+                {
+                    return [S["The task {0} has costs on the project, such as approved time, so the project can't be deleted.", task.Title].Value];
+                }
+            }
+
+            // The tasks and change orders go with the project; a cancelled project's tasks can't be deleted one by one.
+            foreach (var task in tasks)
+            {
+                await _taskManager.DeleteAsync(task, cancellationToken);
+            }
+
+            foreach (var changeOrder in await _changeOrders.ListByProjectAsync(projectId, cancellationToken))
+            {
+                await _changeOrderManager.DeleteAsync(changeOrder, cancellationToken);
+            }
+
+            await _manager.DeleteAsync(project, cancellationToken);
+
+            return (IReadOnlyList<string>)[];
+        }, cancellationToken);
+
+        return locked.Locked ? locked.Value : [S["The project is being changed by someone else. Try again."].Value];
+    }
+
+    // Runs a change of one project under its lock, on a copy read fresh from the database, and commits it before the
+    // lock is released; observers are told by the caller, after the commit.
+    private async Task<(ProjectResult<Project> Result, bool Changed)> ChangeAsync(string projectId, Func<Project, Task<(ProjectResult<Project> Result, bool Changed)>> change, CancellationToken cancellationToken)
+    {
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + projectId], _lockTimeout, _lockExpiration, async work =>
+            await work.ReadFreshAsync(() => _store.FindByIdAsync(projectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName) is { } project
+                ? await change(project)
+                : (ProjectResult<Project>.Failure(S["The project wasn't found."]), false), cancellationToken);
+
+        return locked.Locked ? locked.Value : (ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]), false);
     }
 
     private async Task<IReadOnlyList<ProjectCloseBlocker>> BlockersAsync(Project project, IReadOnlyList<ProjectTask> tasks, CancellationToken cancellationToken)

@@ -60,21 +60,29 @@
         }
         @if (Model.CanEdit)
         {
-            if (Model.Choices.Count > 0)
+            <form asp-area="CrestApps.OrchardCore.Tickets.Assets" asp-controller="TicketAssets" asp-action="Link" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
+                <label class="form-label small mb-1">@T["Affects"]</label>
+                @await Component.InvokeAsync("ItemSelector", new
+                {
+                    id = "ticket-asset-choice",
+                    inputName = "assetId",
+                    endpoint = Url.RouteUrl("CrestApps.Tickets.AssetSearch", new { ticketId = Model.TicketId }),
+                    initialItemsJson = "[]",
+                    multiple = false,
+                    enableSearch = true,
+                    buttonText = T["Choose an asset"].Value,
+                    searchPlaceholder = T["Search by name, number or serial number"].Value,
+                    emptyResultsText = T["No assets found."].Value,
+                    noSelectionText = T["No asset chosen."].Value,
+                    selectedItemsLabel = T["Asset"].Value,
+                    availableItemsLabel = T["Assets"].Value,
+                    smallButton = true,
+                })
+                <button type="submit" class="btn btn-secondary btn-sm mt-1">@T["Add"]</button>
+            </form>
+            if (!Model.HasAccount)
             {
-                <form asp-area="CrestApps.OrchardCore.Tickets.Assets" asp-controller="TicketAssets" asp-action="Link" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
-                    <label for="ticket-asset-choice" class="form-label small mb-1">@T["Affects"]</label>
-                    <div class="input-group input-group-sm">
-                        <select id="ticket-asset-choice" name="assetId" asp-items="Model.Choices" class="form-select form-select-sm" required>
-                            <option value="">@T["Choose an asset"]</option>
-                        </select>
-                        <button type="submit" class="btn btn-secondary">@T["Add"]</button>
-                    </div>
-                </form>
-            }
-            else if (!Model.HasAccount)
-            {
-                <span class="hint d-block">@T["Set the ticket's account to link its assets."]</span>
+                <span class="hint d-block">@T["Set the ticket's account to link its assets; until then, only the business's own assets are offered."]</span>
             }
         }
     </div>

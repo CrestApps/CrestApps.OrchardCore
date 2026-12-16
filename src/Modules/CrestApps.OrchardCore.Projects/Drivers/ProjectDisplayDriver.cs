@@ -177,7 +177,14 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
             var budget = new ProjectBudgetLinesViewModel();
 
             await context.Updater.TryUpdateModelAsync(budget, Prefix);
-            project.BudgetLines = ProjectBudgetRows.To(budget.Lines);
+
+            // A change order's line belongs to the change order: it is shown, never posted, and kept as stored, so a
+            // form opened before the change order was approved can't drop or change it.
+            project.BudgetLines =
+            [
+                .. (project.BudgetLines ?? []).Where(line => !string.IsNullOrEmpty(line.ChangeOrderId)),
+                .. ProjectBudgetRows.To(budget.Lines).Where(line => string.IsNullOrEmpty(line.ChangeOrderId)),
+            ];
             project.BudgetThresholdPercent = budget.BudgetThresholdPercent;
         }
 

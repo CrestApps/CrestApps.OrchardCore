@@ -32,7 +32,7 @@ On the project's **Tasks** tab, select **Add Task** or **Add Milestone**. A task
 - **Starts after it finishes**, **Starts after it starts**, **Finishes after it finishes** or **Finishes after it starts**;
 - a **lag** in working hours, or a negative lag to let it overlap.
 
-A milestone takes no time; it marks a point, such as sign-off. Each time a task changes, the schedule is worked out again on the project's working hours. Tasks on the **critical path**, which move the end of the project if they slip, are marked **Critical**. A task can be **pinned** to a start; when its predecessors would have it start later, it keeps its pin and is marked **Pin conflict**. Dependencies that go round in a circle are refused.
+A milestone takes no time; it marks a point, such as sign-off. Each time a task changes, the schedule is worked out again on the project's working hours. Tasks on the **critical path**, which move the end of the project if they slip, are marked **Critical**. A task can be **pinned** to a start; when its predecessors would have it start later, it keeps its pin and is marked **Pin conflict**. A pin before the project's start, and dependencies that go round in a circle, are refused with a message that names the task. A task with time already approved on it can't be deleted; cancel it instead. A project still in planning, or cancelled, can be deleted with its tasks.
 
 The **Schedule** tab shows the tasks as a Gantt chart, with critical tasks in red and milestones as diamonds.
 
@@ -44,7 +44,7 @@ The **Budget** tab compares the budget with the actual cost of the approved time
 
 On the **Baselines** tab, select **Capture Baseline** to keep the schedule, effort and budget as they are, and later see which tasks finish later than planned. A project keeps up to 10 baselines.
 
-On the **Change Orders** tab, select **Add Change Order** to describe a change of scope with the hours and amount it adds. Select **Submit for Approval** from its menu. Once approved, in Approvals or by someone who may approve change orders, its line is added to the budget.
+On the **Change Orders** tab, select **Add Change Order** to describe a change of scope with the hours and amount it adds. Select **Submit for Approval** from its menu. Once approved, in Approvals or by someone who may approve change orders, its line is added to the budget. A change order's line shows read-only on the project's **Budget** card; change it with another change order.
 
 ## Status, milestone billing and closing
 
@@ -54,4 +54,4 @@ A completed project shows **Close the Project**. If tasks are still open, time i
 
 ## Templates and types
 
-Under **Projects** → **Project Templates**, a template holds phases, tasks with the work role each needs (people are chosen on each project), dependencies and a budget, each added with its card's **Add Phase**, **Add Task** or **Add Budget Line** button. Under **Projects** → **Project Types**, a type names the template its projects start from. When a quote is accepted, its labor section can become a project, from the template with the same name as the section.
+Under **Projects** → **Project Templates**, a template holds phases, tasks with the work role each needs (people are chosen on each project), dependencies and a budget, each added with its card's **Add Phase**, **Add Task** or **Add Budget Line** button. A task can depend on several others: save the template once its tasks are added, then on the **Dependencies** table select **Add Dependency** for each link (the task, the task it depends on, the type and the lag). Under **Projects** → **Project Types**, a type names the template its projects start from. When a quote is accepted, its labor section can become a project, from the template with the same name as the section.

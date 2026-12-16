@@ -114,11 +114,11 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
             .Select(row => row.ItemId)
             .ToList();
 
-        return await SummariesAsync(ids, query.People, viewer, cancellationToken);
+        return await SummariesAsync(ids, query.People, viewer, query.IncludeClosed, cancellationToken);
     }
 
     public Task<IReadOnlyList<WorkItemSummary>> GetAsync(IReadOnlyCollection<string> ids, ClaimsPrincipal viewer, CancellationToken cancellationToken = default)
-        => SummariesAsync([.. (ids ?? []).Take(ResourcePlanningConstants.MaxWorkItems)], [], viewer, cancellationToken);
+        => SummariesAsync([.. (ids ?? []).Take(ResourcePlanningConstants.MaxWorkItems)], [], viewer, includeClosed: true, cancellationToken);
 
     public async Task<IReadOnlyList<WorkItemSummary>> SearchAsync(string text, ClaimsPrincipal viewer, int take, CancellationToken cancellationToken = default)
     {
@@ -147,7 +147,7 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
             .Select(row => row.ItemId)
             .ToList();
 
-        return [.. (await SummariesAsync(ids, [], viewer, cancellationToken)).Where(item => item.CanView)];
+        return [.. (await SummariesAsync(ids, [], viewer, includeClosed: false, cancellationToken)).Where(item => item.CanView)];
     }
 
     public async Task<WorkItemAssignResult> AssignAsync(string id, WorkItemPerson person, ClaimsPrincipal actor, CancellationToken cancellationToken = default)
@@ -200,7 +200,7 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
         return ids;
     }
 
-    private async Task<IReadOnlyList<WorkItemSummary>> SummariesAsync(List<string> ids, IReadOnlyList<WorkItemPerson> people, ClaimsPrincipal viewer, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<WorkItemSummary>> SummariesAsync(List<string> ids, IReadOnlyList<WorkItemPerson> people, ClaimsPrincipal viewer, bool includeClosed, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)
         {
@@ -227,6 +227,12 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
         {
             projects.TryGetValue(task.ProjectId, out var project);
 
+            // The open tasks of a cancelled or closed project are no work anyone will do: they take nobody's capacity.
+            if (!includeClosed && project?.Status is ProjectStatus.Cancelled or ProjectStatus.Closed)
+            {
+                continue;
+            }
+
             var summary = new WorkItemSummary
             {
                 Item = new RecordRef(Kind, task.ItemId),
@@ -240,7 +246,7 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
                 WorkRoleId = task.WorkRoleId,
                 StartUtc = task.StartUtc.Value,
                 EndUtc = task.FinishUtc.Value,
-                EffortMinutes = EffortOf(task),
+                EffortMinutes = EffortOf(task, project),
                 Status = StatusOf(task, project),
                 CanView = scope?.Allows(task.ProjectId) ?? false,
             };
@@ -251,9 +257,10 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
         return summaries;
     }
 
-    // What is left of a task: its remaining effort once someone has started it, else its estimate.
-    private static int EffortOf(ProjectTask task)
-        => Math.Max(0, task.Status switch
+    // What is left of a task: its remaining effort once someone has started it, else its estimate; nothing once the task
+    // or its project is done or cancelled.
+    private static int EffortOf(ProjectTask task, Project project)
+        => project?.Status is ProjectStatus.Cancelled or ProjectStatus.Closed ? 0 : Math.Max(0, task.Status switch
         {
             ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled => 0,
             ProjectTaskStatus.NotStarted => Math.Max(task.EstimateMinutes, task.RemainingMinutes),
