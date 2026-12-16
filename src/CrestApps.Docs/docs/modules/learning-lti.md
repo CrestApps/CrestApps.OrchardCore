@@ -8,6 +8,8 @@ user_manual:
 
 **Learning External Tools** (`CrestApps.OrchardCore.Learning.Lti`, with `Learning.Lti.Abstractions` and `Learning.Lti.Core`) lets courses of [Learning](./learning) use LTI tools, with the site as the LTI platform. It implements LTI 1.3 Core, Deep Linking 2.0, Names and Role Provisioning Services 2.0 and Assignment and Grade Services 2.0. It makes no certification or conformance claim (see [Conformance](#conformance)).
 
+<YouTube video="learning-external-tools" title="Video overview of registering an LTI tool, what it learns about people and the platform details" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | External Tools | `CrestApps.OrchardCore.Learning.Lti` | Learning, OpenID Authorization Server (`OrchardCore.OpenId.Server`), OpenID Token Validation (`OrchardCore.OpenId.Validation`), Secrets (`OrchardCore.Secrets`) |
@@ -16,8 +18,10 @@ user_manual:
 
 The tools' service requests use Orchard Core's OpenID server, so configure it once:
 
-1. **Security** → **OpenID Connect** → **Settings** → **Authorization Server**: turn on the token endpoint and allow the client credentials flow. Use the `JWT` access token format, so the validation feature can read the tokens.
-2. **Security** → **OpenID Connect** → **Settings** → **Token Validation**: set the tenant to this tenant (or to the tenant whose authorization server you use).
+<YouTube video="learning-external-tools" title="Video of setting up the sign-in server for tools" start={87} end={115} />
+
+1. **Settings** → **OpenID Connect** → **Authorization Server**: turn on the token endpoint and allow the client credentials flow. Use the `JWT` access token format, so the validation feature can read the tokens.
+2. **Settings** → **OpenID Connect** → **Token Validation**: set the tenant to this tenant (or to the tenant whose authorization server you use).
 
 The feature's migration adds the five LTI service scopes to the OpenID scopes.
 
@@ -50,6 +54,8 @@ A tool never gets a user id. Each tool has a random salt, and the `sub` of a lau
 
 ## The External tool course item
 
+<YouTube video="learning-external-tool-activities" title="Video of adding an External tool item to a course" start={78} end={143} />
+
 The **External tool** course item (`ExternalToolItem`, with `ExternalToolItemPart`) names a tool, an optional target link URI and custom parameters, a line item label and a maximum score. An enrolled learner sees a **Launch** button in the player; the launch opens in a new window.
 
 ### The launch
@@ -70,7 +76,9 @@ The platform key is a key set of the shared signing keys (`SigningKeys.Abstracti
 
 ## Deep Linking 2.0
 
-A tool with a Deep Linking URL shows under **Content from external tools** on the course editor, for people who hold **Manage the courses you teach** for the course (or **Manage courses**). **Pick from** a tool sends an `LtiDeepLinkingRequest` launch to the tool, with `accept_types` `ltiResourceLink`, the return URL and a `data` value the platform signs (one hour, used once).
+<YouTube video="learning-external-tool-activities" title="Video of picking activities inside the tool" start={143} end={189} />
+
+A tool with a Deep Linking URL shows under **Content from external tools** on the course editor, for people who hold **Manage the courses you teach** for the course (or **Manage courses**). **Pick From** a tool sends an `LtiDeepLinkingRequest` launch to the tool, with `accept_types` `ltiResourceLink`, the return URL and a `data` value the platform signs (one hour, used once).
 
 The tool posts its `LtiDeepLinkingResponse` JWT to `/learning/lti/deep-linking/return`. The platform checks that it is signed by one of the tool's keys, that `iss` is the client id and `aud` the platform, `exp` and `iat`, the message type and version, the deployment id, a nonce not seen before, and that `data` is its own, unexpired, for this tool and unused. Nonces and data ids are remembered in the distributed cache at least 15 minutes and until what carries them expires (the data's hour), and each is checked and recorded under a distributed lock of its own, so two requests with the same value at once let only one through. A response that fails any check changes nothing. Each `ltiResourceLink` content item becomes an External tool item at the end of the course's last section, with its title, URL, custom parameters and line item (label and maximum score); the course gets a draft when it needs one. Other content item types are not added; the page names them. The tool's `msg` and `errormsg` are shown.
 

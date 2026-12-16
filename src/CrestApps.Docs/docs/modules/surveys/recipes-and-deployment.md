@@ -27,7 +27,15 @@ Under **Tools** → **Deployments**, open a deployment plan and select **Add Ste
 
 <YouTube video="surveys-templates" title="Video of moving templates to another site" start={263} end={317} />
 
+The video below shows the survey steps of a deployment plan, from the step picker to the options of each step.
+
+<YouTube video="surveys-permissions-and-deployment" title="Video overview of survey permissions, the survey deployment steps, the sample recipe, the audit trail and notifications" />
+
+In the step picker of a deployment plan the steps are named **Surveys**, **Survey Templates**, **Question Banks**, **Survey Responses**, **Survey Accommodations** and **Survey Invitations**; they write the recipe steps in the table above (`Surveys`, `SurveyTemplates`, `SurveyQuestionBanks`, `SurveyResponses`, `SurveyOverrides` and `SurveyInvitations`). The **Surveys** and **Survey Responses** steps have **Export all** (clear it to pick surveys in **Choose**).
+
 ## The Surveys step
+
+<YouTube video="surveys-permissions-and-deployment" title="Video of adding the survey steps to a deployment plan" start={178} end={248} />
 
 ```json
 {

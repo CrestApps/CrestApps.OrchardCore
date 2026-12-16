@@ -12,11 +12,13 @@ It stands on its own. A site can have a knowledge base without the [Service Desk
 
 | | |
 | --- | --- |
-| **Menu** | **Content** → **Content Items (articles and categories)**; **Reports** → **Knowledge Base Feedback** |
+| **Menu** | **Content** → **Content Items (articles and categories)**; **Reports** → **General** → **Knowledge Base Feedback** |
 | **Permission** | The content permissions of the Knowledge Article type to write articles; **View knowledge base feedback** for the feedback report |
 | **Feature** | Knowledge Base |
 
 <AskYourAdmin />
+
+<YouTube video="knowledge-base-articles" title="Video overview of the knowledge base: turn it on, add categories, write an article and choose who can read it" />
 
 ## Who does what
 
@@ -30,7 +32,7 @@ It stands on its own. A site can have a knowledge base without the [Service Desk
 
 ## Get started
 
-1. Run the **Knowledge Base** recipe under **Configuration** → **Recipes**. It turns on the Knowledge Base and places the help center's widgets: the search box at the top, the categories beside the page and related articles after each article. See [The help center](./help-center.md).
+1. Run the **Knowledge Base** recipe under **Tools** → **Recipes**. It turns on the Knowledge Base and places the help center's widgets: the search box at the top, the categories beside the page and related articles after each article. See [The help center](./help-center.md).
 2. Add your categories. See [Categories](./categories.md).
 3. Write your first articles. See [Write articles](./write-articles.md).
 4. Open `/help` on your site to see your help center as readers do.

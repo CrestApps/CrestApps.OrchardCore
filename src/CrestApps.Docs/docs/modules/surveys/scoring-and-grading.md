@@ -9,6 +9,10 @@ user_manual:
 
 Any survey can be scored; a quiz is a survey of kind `Quiz` with scoring on.
 
+<YouTube video="surveys-quizzes" title="Video overview of building a quiz in the admin" />
+
+<YouTube video="surveys-quiz-feedback-time-and-bands" title="Video overview of quiz feedback, review settings, time limits and score bands" />
+
 ## Scoring settings
 
 `SurveyDefinition.Scoring`: `Enabled`, `PassMarkPercent`, `DefaultPoints`, `NegativeMarking`, `ShowScoreToRespondent`, `FeedbackMode` (`Deferred` or `Immediate`), `RoundingDecimals` and `ScoreFormula` (the sum of the points when empty).

@@ -22,9 +22,15 @@ The video prepares a quarterly form, marks it as filed, amends it and prepares t
 
 ## Liabilities and deposits
 
-1. Open **Payroll** → **Liabilities and Filings** → **Liabilities**, choose the employer and the year, and choose **Show**.
+<YouTube video="payroll-liabilities-and-deposits" title="Video overview of tax liabilities and deposits" />
+
+1. Open **Payroll** → **Liabilities and Filings** → **Liabilities**, choose the year (with Multiple Employers on, the employer first), and choose **Show**.
 2. Each row is a deposit period of the agency the taxes are paid to: what the employees' and the employer's taxes owe, what you deposited, and what is left with its due date. A tax another agency collects is in that agency's row, such as a province's tax in the CRA's (CA). Withholding follows the **Deposits** schedule of the employer's registration: monthly, semi-weekly, quarterly or yearly, or for a Canadian remitter quarterly by the 15th, twice a month or four times a month. US unemployment taxes are by quarter. Backup withholding from contractors' payments is its own row, **Withholding from other payments**: record its deposits with that choice under **Taxes**.
-3. After you make a deposit, enter it under **Record a deposit**: the jurisdiction, the taxes, the period's first and last days as shown in the list, the amount, the day you paid and the confirmation number. The row shows it as paid once the deposits cover it.
+
+<YouTube video="payroll-liabilities-and-deposits" title="Video of deposit schedules" start={92} end={136} />
+3. After you make a deposit, enter it under **Record a deposit**: the jurisdiction, the taxes, the period's first and last days as shown in the list, the amount, the day you paid and the confirmation number. The row shows it as paid once the deposits cover it. A deposit counts toward a row only when its **Period from** is the row's first day. The deposits are listed under the form: choose **Delete** in a deposit's menu to remove a wrong one.
+
+<YouTube video="payroll-liabilities-and-deposits" title="Video of recording a deposit" start={188} end={252} />
 
 A deposit counted in a filed return can't be deleted; amend the return instead.
 
@@ -43,6 +49,10 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
    Here is how a filing is reviewed:
 
    <YouTube video="payroll-filings" title="Video of reviewing a filing" start={136} end={185} />
+
+   The state and local boxes of a W-2:
+
+   <YouTube video="payroll-us-state-and-local-taxes" title="Video of Form W-2, boxes 15 to 20" start={380} end={423} />
 
    Here is how the wage statements of a year look:
 

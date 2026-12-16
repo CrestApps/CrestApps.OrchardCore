@@ -8,6 +8,8 @@ user_manual:
 
 **Learning Classes** (`CrestApps.OrchardCore.Learning.Classes`, with `Learning.Classes.Abstractions` and `Learning.Classes.Core`) adds the **Class** course item to [Learning](./learning): "attend a class". A class has dated sessions, and an enrolled learner registers for one of them. The sessions, their places, the waitlist and its offers belong to [Scheduling](./scheduling); Learning keeps no seat counts, holds or waitlist of its own.
 
+<YouTube video="learning-classes" title="Video of Learning Classes" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Learning Classes | `CrestApps.OrchardCore.Learning.Classes` | Learning, [Scheduling](./scheduling) |
@@ -44,6 +46,8 @@ With the Orchard Core **Notifications** feature on, `ClassNotificationObserver` 
 The panel's forms post to `/learning/classes/{classItemId}/register`, `/accept` and `/cancel`. They act on the signed-in learner's own newest open enrollment in the class's course, found from the class item; only the class item and the session come from the form.
 
 ## Attendance
+
+<YouTube video="learning-class-registration-and-attendance" title="Video of registration and attendance" />
 
 The **Roster** page of a session lists the registered learners with their status, and the waitlist below. Staff mark each learner **Attended**, **Partly attended** with the minutes, **Absent** or **Not marked**, and save; `ISchedulingSessionService.RecordAttendanceAsync` records it, and saving the same roster again changes nothing. After the change is saved, an attendance that counts (attended, or partly attended for at least the class's minimum minutes) completes the class item for the learner through `IAppointmentObserver`.
 

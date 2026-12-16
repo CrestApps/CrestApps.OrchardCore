@@ -5,6 +5,8 @@ description: "Secrets on a ticket, such as a login a requester shares: kept encr
 user_manual: user-manual/service-desk/protected-information
 ---
 
+<YouTube video="service-desk-protected-information" title="Video of Protected Information" />
+
 A ticket can carry protected items: a label and a secret value, such as a login a requester shares. `ITicketProtectedInformation` (`DefaultTicketProtectedInformation`) keeps each one as a `TicketProtectedItemDocument` of its own, apart from the ticket's content item, with the value encrypted by ASP.NET Core Data Protection (the tenant's keys, purpose `CrestApps.OrchardCore.Tickets.ProtectedInformation`); `TicketProtectedItemIndex` holds only the item and ticket ids. Since the ticket never holds them, they never reach `TicketIndex`, the ticket list, search, reports and data sets, content exports and deployment steps, the API, webhooks and workflow payloads (`TicketApiModel` and `TicketApiEntry`), e-mails, notifications or the AI tools and assistant. Every addition, removal, reveal and wrong password is an internal `Event` entry on the ticket's timeline with the labels only. A label is up to 100 characters, a value up to 2,000, and a ticket holds up to 20.
 
 - **Permission:** `TicketOperation.ViewProtected`, the per-desk permission `View protected information in {desk}` (`ViewProtectedTicketInformation_{0}`), implied by the security-critical `ViewProtectedTicketInformation`, which the Administrator role gets by default on a new site (existing roles get it from the role editor). Adding needs the desk's Note permission.
