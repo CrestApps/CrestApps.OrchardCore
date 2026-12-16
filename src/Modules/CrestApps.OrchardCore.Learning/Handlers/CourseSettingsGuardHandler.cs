@@ -1,4 +1,6 @@
 using System.Text.Json;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
 using Microsoft.AspNetCore.Http;
@@ -11,19 +13,22 @@ namespace CrestApps.OrchardCore.Learning.Handlers;
 /// Keeps the staff and the enrollment mode of a course as they are stored when a signed-in person who may not change
 /// them saves the course, whatever saves it: the editor, the content API, an import or any other code. The values
 /// decide who gets in and who reads learner records, so <see cref="CourseSettingsPolicy"/> applies on every save, not
-/// only in the editor. A save with no signed-in person, such as a recipe at setup or a background task, is not limited.
+/// only in the editor. A save with no signed-in person, such as a recipe at setup or a background task, is not limited;
+/// a chat that goes on without its request still has its caller (<see cref="ToolCallerIdentity"/>).
 /// </summary>
 internal sealed class CourseSettingsGuardHandler : ContentPartHandler<CoursePart>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IEnumerable<IUserAccessor> _userAccessors;
     private readonly CourseSettingsPolicy _policy;
 
     // The values as read from the store, by content item, captured the first time the course is loaded in this scope.
     private readonly Dictionary<string, StoredSettings> _stored = new(StringComparer.Ordinal);
 
-    public CourseSettingsGuardHandler(IHttpContextAccessor httpContextAccessor, CourseSettingsPolicy policy)
+    public CourseSettingsGuardHandler(IHttpContextAccessor httpContextAccessor, IEnumerable<IUserAccessor> userAccessors, CourseSettingsPolicy policy)
     {
         _httpContextAccessor = httpContextAccessor;
+        _userAccessors = userAccessors;
         _policy = policy;
     }
 
@@ -49,7 +54,7 @@ internal sealed class CourseSettingsGuardHandler : ContentPartHandler<CoursePart
 
     private async Task GuardAsync(ContentItem contentItem, CoursePart part, CoursePart original)
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = ToolCallerIdentity.GetCaller(_userAccessors, _httpContextAccessor);
 
         if (user?.Identity?.IsAuthenticated != true || await _policy.CanChangeEnrollmentSettingsAsync(user, contentItem.ContentItemId))
         {

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Memberships;
 using CrestApps.OrchardCore.Memberships.Handlers;
 using CrestApps.OrchardCore.Memberships.Models;
@@ -179,7 +180,7 @@ public sealed class RoleGrantPolicyTests
         var editor = CalendarTestHarness.User("editor", CommonPermissions.EditContent.Name);
         var plan = new ContentItem { ContentItemId = "plan", ContentType = "Plan" };
         plan.Weld(new SubscriptionEntitlementPart { RoleNames = ["Member"] });
-        var handler = new SubscriptionEntitlementPartRolesHandler(Accessor(editor), CreateAuthorization(), new PassThroughStringLocalizer<SubscriptionEntitlementPartRolesHandler>());
+        var handler = new SubscriptionEntitlementPartRolesHandler(Accessor(editor), [], CreateAuthorization(), new PassThroughStringLocalizer<SubscriptionEntitlementPartRolesHandler>());
 
         await handler.LoadedAsync(new LoadContentContext(plan), plan.GetOrCreate<SubscriptionEntitlementPart>());
         plan.Alter<SubscriptionEntitlementPart>(part => part.RoleNames = ["Member", "Staff"]);
@@ -214,11 +215,27 @@ public sealed class RoleGrantPolicyTests
     }
 
     [Fact]
+    public async Task AChatThatGoesOnWithoutItsRequest_CantAddARole()
+    {
+        // Arrange: the browser disconnected, so there is no request, and the chat hub still names its caller.
+        var editor = CalendarTestHarness.User("editor", CommonPermissions.EditContent.Name);
+        var item = Product(["Gold"]);
+        var handler = new MembershipPartRolesHandler(new HttpContextAccessor(), [Mock.Of<IUserAccessor>(accessor => accessor.User == editor)], CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
+
+        // Act
+        var context = new ValidateContentContext(item);
+        await handler.ValidatingAsync(context, item.GetOrCreate<MembershipPart>());
+
+        // Assert
+        Assert.False(context.ContentValidateResult.Succeeded);
+    }
+
+    [Fact]
     public async Task ASaveWithNoSignedInUser_IsTrusted()
     {
         // Arrange: setup, a background task or a remote deployment.
         var item = Product(["Gold"]);
-        var handler = new MembershipPartRolesHandler(new HttpContextAccessor(), CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
+        var handler = new MembershipPartRolesHandler(new HttpContextAccessor(), [], CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
 
         // Act
         var context = new ValidateContentContext(item);
@@ -243,7 +260,7 @@ public sealed class RoleGrantPolicyTests
     }
 
     private static MembershipPartRolesHandler CreateMembershipHandler(ClaimsPrincipal user)
-        => new(Accessor(user), CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
+        => new(Accessor(user), [], CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
 
     private static HttpContextAccessor Accessor(ClaimsPrincipal user)
         => new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } };

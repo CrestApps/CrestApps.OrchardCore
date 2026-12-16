@@ -1,3 +1,5 @@
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Marketplace.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -13,22 +15,26 @@ namespace CrestApps.OrchardCore.Marketplace.Handlers;
 /// the same rule.
 /// </summary>
 /// <remarks>
-/// Work with no signed-in user (setup recipes, background tasks) is not checked: it is the site's own.
+/// Work with no signed-in user (setup recipes, background tasks) is not checked: it is the site's own. A chat that goes on
+/// without its request still has its caller (<see cref="ToolCallerIdentity"/>).
 /// </remarks>
 internal sealed class VendorPartHandler : ContentPartHandler<VendorPart>
 {
     private readonly Dictionary<string, string> _loadedVendors = new(StringComparer.Ordinal);
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IEnumerable<IUserAccessor> _userAccessors;
     private readonly IAuthorizationService _authorizationService;
 
     internal readonly IStringLocalizer S;
 
     public VendorPartHandler(
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IUserAccessor> userAccessors,
         IAuthorizationService authorizationService,
         IStringLocalizer<VendorPartHandler> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
+        _userAccessors = userAccessors;
         _authorizationService = authorizationService;
         S = stringLocalizer;
     }
@@ -49,7 +55,7 @@ internal sealed class VendorPartHandler : ContentPartHandler<VendorPart>
         var stored = _loadedVendors.GetValueOrDefault(context.ContentItem.ContentItemId ?? string.Empty);
 
         if (string.Equals(NullIfEmpty(part.VendorId), NullIfEmpty(stored), StringComparison.Ordinal) ||
-            _httpContextAccessor.HttpContext?.User is not { Identity.IsAuthenticated: true } user ||
+            ToolCallerIdentity.GetCaller(_userAccessors, _httpContextAccessor) is not { Identity.IsAuthenticated: true } user ||
             await _authorizationService.AuthorizeAsync(user, MarketplacePermissions.ManageMarketplace))
         {
             return;

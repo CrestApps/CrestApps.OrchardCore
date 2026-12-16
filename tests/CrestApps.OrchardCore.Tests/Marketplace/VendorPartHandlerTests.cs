@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Marketplace.Handlers;
 using CrestApps.OrchardCore.Marketplace.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -21,6 +22,24 @@ public sealed class VendorPartHandlerTests
     {
         // Arrange
         var (handler, item, part) = Create(managesMarketplace: false);
+
+        await handler.LoadedAsync(new LoadContentContext(item), part);
+        part.VendorId = "vendor-2";
+
+        var context = new ValidateContentContext(item);
+
+        // Act
+        await handler.ValidatingAsync(context, part);
+
+        // Assert
+        Assert.False(context.ContentValidateResult.Succeeded);
+    }
+
+    [Fact]
+    public async Task AChatThatGoesOnWithoutItsRequest_IsHeldToTheSameRule()
+    {
+        // Arrange: the browser disconnected, so there is no request, and the chat hub still names its caller.
+        var (handler, item, part) = Create(managesMarketplace: false, fromChat: true);
 
         await handler.LoadedAsync(new LoadContentContext(item), part);
         part.VendorId = "vendor-2";
@@ -69,15 +88,12 @@ public sealed class VendorPartHandlerTests
         Assert.True(context.ContentValidateResult.Succeeded);
     }
 
-    private static (VendorPartHandler Handler, ContentItem Item, VendorPart Part) Create(bool managesMarketplace)
+    private static (VendorPartHandler Handler, ContentItem Item, VendorPart Part) Create(bool managesMarketplace, bool fromChat = false)
     {
         var item = new ContentItem { ContentItemId = "product-1", ContentType = "Product" };
         var part = new VendorPart { VendorId = "vendor-1" };
 
-        var httpContext = new DefaultHttpContext
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")], "test")),
-        };
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")], "test"));
 
         var authorization = new Mock<IAuthorizationService>();
         authorization
@@ -85,7 +101,8 @@ public sealed class VendorPartHandlerTests
             .ReturnsAsync(managesMarketplace ? AuthorizationResult.Success() : AuthorizationResult.Failed());
 
         var handler = new VendorPartHandler(
-            new HttpContextAccessor { HttpContext = httpContext },
+            new HttpContextAccessor { HttpContext = fromChat ? null : new DefaultHttpContext { User = user } },
+            fromChat ? [Mock.Of<IUserAccessor>(accessor => accessor.User == user)] : [],
             authorization.Object,
             new PassThroughStringLocalizer<VendorPartHandler>());
 

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Users.Core.Handlers;
 using Microsoft.AspNetCore.Authorization;
@@ -17,9 +18,10 @@ internal sealed class MembershipPartRolesHandler : GrantedRolesPartHandler<Membe
 
     public MembershipPartRolesHandler(
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IUserAccessor> userAccessors,
         IAuthorizationService authorizationService,
         IStringLocalizer<MembershipPartRolesHandler> stringLocalizer)
-        : base(httpContextAccessor, authorizationService, stringLocalizer)
+        : base(httpContextAccessor, userAccessors, authorizationService, stringLocalizer)
     {
         _authorizationService = authorizationService;
     }

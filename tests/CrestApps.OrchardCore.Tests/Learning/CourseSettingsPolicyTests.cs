@@ -1,12 +1,16 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Core;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Core.Services;
+using CrestApps.OrchardCore.Learning.Handlers;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Tests.Learning;
@@ -82,6 +86,37 @@ public sealed class CourseSettingsPolicyTests
 
         // Assert
         Assert.Equal(allowed, result);
+    }
+
+    [Theory]
+    [InlineData(true, EnrollmentMode.Open)]
+    [InlineData(false, EnrollmentMode.Closed)]
+    public async Task AChatThatGoesOnWithoutItsRequest_IsHeldToTheSameRule_ButABackgroundTaskIsNot(bool hasCaller, EnrollmentMode expected)
+    {
+        // Arrange: the browser disconnected, so there is no request, and the chat hub still names its caller.
+        var (harness, courses, _) = await LearningTestHarness.CreateAsync();
+        await using var __ = harness;
+        courses.AddCourse("course1");
+        var course = Course("course1-v1", published: true, latest: true, "teacher");
+        var part = course.Get<CoursePart>(nameof(CoursePart));
+        part.EnrollmentMode = EnrollmentMode.Open;
+
+        // Act
+        await harness.RunAsync(async services =>
+        {
+            var editor = CalendarTestHarness.User("editor", CommonPermissions.EditContent.Name);
+            var handler = new CourseSettingsGuardHandler(
+                Mock.Of<IHttpContextAccessor>(),
+                hasCaller ? [Mock.Of<IUserAccessor>(accessor => accessor.User == editor)] : [],
+                services.GetRequiredService<CourseSettingsPolicy>());
+
+            await handler.LoadedAsync(new LoadContentContext(course), part);
+            part.EnrollmentMode = EnrollmentMode.Closed;
+            await handler.UpdatingAsync(new UpdateContentContext(course), part);
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(expected, part.EnrollmentMode);
     }
 
     private static ContentItem Course(string versionId, bool published, bool latest, params string[] staff)

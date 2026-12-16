@@ -1,3 +1,4 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Users.Core.Handlers;
 using Microsoft.AspNetCore.Authorization;
@@ -16,13 +17,15 @@ public sealed class SubscriptionEntitlementPartRolesHandler : GrantedRolesPartHa
     /// Initializes a new instance of the <see cref="SubscriptionEntitlementPartRolesHandler"/> class.
     /// </summary>
     /// <param name="httpContextAccessor">The HTTP context accessor, for the signed-in user saving the plan.</param>
+    /// <param name="userAccessors">The user accessors, for the caller of a chat that runs without a request.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SubscriptionEntitlementPartRolesHandler(
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IUserAccessor> userAccessors,
         IAuthorizationService authorizationService,
         IStringLocalizer<SubscriptionEntitlementPartRolesHandler> stringLocalizer)
-        : base(httpContextAccessor, authorizationService, stringLocalizer)
+        : base(httpContextAccessor, userAccessors, authorizationService, stringLocalizer)
     {
     }
 

@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
@@ -13,7 +15,8 @@ namespace CrestApps.OrchardCore.Users.Core.Handlers;
 /// on every save, not only in its editor: the content API, a content import and a recipe never run display drivers. A
 /// signed-in user who may not assign roles to users can't add a role the stored item doesn't already grant; the save
 /// fails validation and nothing is stored. Saves with no signed-in user (setup, background work, a remote deployment)
-/// are trusted, as their content comes from whoever configured them.
+/// are trusted, as their content comes from whoever configured them; a chat that goes on without its request still has
+/// its caller (<see cref="ToolCallerIdentity"/>).
 /// </summary>
 /// <typeparam name="TPart">The part that names the roles.</typeparam>
 public abstract class GrantedRolesPartHandler<TPart> : ContentPartHandler<TPart>
@@ -25,16 +28,19 @@ public abstract class GrantedRolesPartHandler<TPart> : ContentPartHandler<TPart>
     private readonly Dictionary<string, HashSet<string>> _storedRoles = new(StringComparer.Ordinal);
 
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IEnumerable<IUserAccessor> _userAccessors;
     private readonly IAuthorizationService _authorizationService;
 
     protected readonly IStringLocalizer S;
 
     protected GrantedRolesPartHandler(
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IUserAccessor> userAccessors,
         IAuthorizationService authorizationService,
         IStringLocalizer stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
+        _userAccessors = userAccessors;
         _authorizationService = authorizationService;
         S = stringLocalizer;
     }
@@ -76,7 +82,7 @@ public abstract class GrantedRolesPartHandler<TPart> : ContentPartHandler<TPart>
 
     public override async Task ValidatingAsync(ValidateContentContext context, TPart part)
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        var user = ToolCallerIdentity.GetCaller(_userAccessors, _httpContextAccessor);
 
         if (user?.Identity?.IsAuthenticated != true)
         {

@@ -32,6 +32,17 @@ public static class ToolCallerIdentity
     }
 
     /// <summary>
+    /// Gets the person a save is made for, in a handler or validator that a page, an API request and a tool call all run.
+    /// It must not read the request alone: a chat run goes on for a while after its connection closes, with its caller in
+    /// the user accessor and no request left, so a check that trusts work with no user would let it through.
+    /// </summary>
+    /// <param name="userAccessors">The registered user accessors; none when the AI building blocks are off.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    /// <returns>The caller, or <see langword="null"/> when there is none, such as at setup or in a background task.</returns>
+    public static ClaimsPrincipal GetCaller(IEnumerable<IUserAccessor> userAccessors, IHttpContextAccessor httpContextAccessor)
+        => userAccessors?.LastOrDefault()?.User ?? httpContextAccessor?.HttpContext?.User;
+
+    /// <summary>
     /// Whether the caller is signed in as someone: authenticated, and not with a key that stands for no one in particular.
     /// </summary>
     /// <param name="user">The caller.</param>
