@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
@@ -20,6 +21,7 @@ using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Navigation;
@@ -55,6 +57,9 @@ public sealed class BillingReviewController : Controller
     private readonly ILocalClock _localClock;
     private readonly ISession _session;
     private readonly INotifier _notifier;
+    private readonly IBillingReviewAccessService _access;
+    private readonly BillableItemSourceOptions _sources;
+    private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -68,6 +73,9 @@ public sealed class BillingReviewController : Controller
         ILocalClock localClock,
         ISession session,
         INotifier notifier,
+        IBillingReviewAccessService access,
+        IOptions<BillableItemSourceOptions> sources,
+        IStringLocalizerFactory localizerFactory,
         IHtmlLocalizer<BillingReviewController> htmlLocalizer,
         IStringLocalizer<BillingReviewController> stringLocalizer)
     {
@@ -79,6 +87,9 @@ public sealed class BillingReviewController : Controller
         _localClock = localClock;
         _session = session;
         _notifier = notifier;
+        _access = access;
+        _sources = sources.Value;
+        _localizerFactory = localizerFactory;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -96,7 +107,7 @@ public sealed class BillingReviewController : Controller
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ReviewBilling))
+        if (await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
         {
             return Forbid();
         }
@@ -106,11 +117,12 @@ public sealed class BillingReviewController : Controller
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var query = QueryOf(options);
+        query.AccountIds = scope.AccountIdsOrAll();
         var page = await _review.ListAsync(query, pager.Page, pager.PageSize, HttpContext.RequestAborted);
         var canPost = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.PostBilling);
         var rows = await RowsAsync(page.Items, canPost);
 
-        await BuildFiltersAsync(options);
+        await BuildFiltersAsync(options, scope);
         options.BulkActions =
         [
             new SelectListItem(S["Approve"], BillableReviewActions.Approve),
@@ -161,7 +173,7 @@ public sealed class BillingReviewController : Controller
     [Admin("commerce/billing-review", "BillingReviewIndex")]
     public async Task<IActionResult> IndexFilterPost(BillingReviewIndexOptions options, PagerParameters pagerParameters)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ReviewBilling))
+        if (await _access.GetScopeAsync(User, HttpContext.RequestAborted) is null)
         {
             return Forbid();
         }
@@ -188,12 +200,13 @@ public sealed class BillingReviewController : Controller
     {
         options ??= new BillingReviewIndexOptions();
         var ids = (itemIds ?? []).Where(id => !string.IsNullOrEmpty(id)).ToList();
-        var permission = options.BulkAction is BillableReviewActions.Post or BillableReviewActions.Reverse ? InvoicingPermissions.PostBilling : InvoicingPermissions.ReviewBilling;
-
-        if (!await _authorizationService.AuthorizeAsync(User, permission))
+        if (!await CanActAsync(options.BulkAction) || await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
         {
             return Forbid();
         }
+
+        // Only the items of the accounts the reviewer looks after are changed.
+        ids = await InScopeAsync(scope, ids);
 
         if (ids.Count > 0)
         {
@@ -212,7 +225,7 @@ public sealed class BillingReviewController : Controller
     [Admin("commerce/billing-review/item/{id}", "BillingReviewItem")]
     public async Task<IActionResult> Item(string id)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ReviewBilling))
+        if (await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
         {
             return Forbid();
         }
@@ -220,6 +233,11 @@ public sealed class BillingReviewController : Controller
         if (await _items.FindByIdAsync(id, HttpContext.RequestAborted) is not { } item)
         {
             return NotFound();
+        }
+
+        if (!scope.Includes(item))
+        {
+            return Forbid();
         }
 
         return View(await ItemModelAsync(item, null));
@@ -234,7 +252,7 @@ public sealed class BillingReviewController : Controller
     [Admin("commerce/billing-review/item/{id}", "BillingReviewItem")]
     public async Task<IActionResult> ItemAdjustPost(string id, BillingReviewItemViewModel model)
     {
-        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ReviewBilling))
+        if (await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
         {
             return Forbid();
         }
@@ -242,6 +260,11 @@ public sealed class BillingReviewController : Controller
         if (await _items.FindByIdAsync(id, HttpContext.RequestAborted) is not { } item)
         {
             return NotFound();
+        }
+
+        if (!scope.Includes(item))
+        {
+            return Forbid();
         }
 
         model ??= new BillingReviewItemViewModel();
@@ -297,9 +320,12 @@ public sealed class BillingReviewController : Controller
         // From a row of the queue, the reason is the one typed in the queue's action bar.
         reason = string.IsNullOrWhiteSpace(reason) ? listReason : reason;
 
-        var permission = act is BillableReviewActions.Post or BillableReviewActions.Reverse ? InvoicingPermissions.PostBilling : InvoicingPermissions.ReviewBilling;
+        if (!await CanActAsync(act) || await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
+        {
+            return Forbid();
+        }
 
-        if (!await _authorizationService.AuthorizeAsync(User, permission))
+        if ((await InScopeAsync(scope, [id])).Count == 0)
         {
             return Forbid();
         }
@@ -323,7 +349,7 @@ public sealed class BillingReviewController : Controller
         var settings = await _siteService.GetSettingsAsync<BillingReviewSettings>();
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
 
-        return View(await PostModelAsync(cutOffDate ?? today.AddDays(-Math.Max(0, settings.DefaultCutOffDays))));
+        return View((await PreviewAsync(cutOffDate ?? today.AddDays(-Math.Max(0, settings.DefaultCutOffDays)))).Model);
     }
 
     /// <summary>
@@ -339,7 +365,33 @@ public sealed class BillingReviewController : Controller
             return Forbid();
         }
 
-        var result = await _review.PostAsync(new BillingPostRequest { CutOffDate = model.CutOffDate, Reviewer = Reviewer }, HttpContext.RequestAborted);
+        model ??= new BillingPostViewModel();
+
+        // Posting posts exactly what the page showed: a changed day or a changed set is shown again first.
+        var (preview, itemIds) = await PreviewAsync(model.CutOffDate);
+
+        if (model.PreviewedCutOffDate != model.CutOffDate)
+        {
+            ModelState.AddModelError(nameof(model.CutOffDate), S["The day changed. Check what is posted up to the new day, then post."]);
+
+            return View(nameof(Post), preview);
+        }
+
+        if (!string.Equals(model.PreviewToken, preview.PreviewToken, StringComparison.Ordinal))
+        {
+            ModelState.AddModelError(nameof(model.CutOffDate), S["What is waiting to be posted changed since the page was shown. Check it again, then post."]);
+
+            return View(nameof(Post), preview);
+        }
+
+        if (itemIds.Count == 0)
+        {
+            await _notifier.InformationAsync(H["Nothing approved was waiting to be posted up to that day."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        var result = await _review.PostAsync(new BillingPostRequest { CutOffDate = model.CutOffDate, ItemIds = itemIds, Reviewer = Reviewer }, HttpContext.RequestAborted);
 
         await NotifyPostedAsync(result);
 
@@ -421,24 +473,68 @@ public sealed class BillingReviewController : Controller
         }
     }
 
-    private async Task<BillingPostViewModel> PostModelAsync(DateOnly cutOffDate)
+    // What posting up to a day posts: the approved items not on an invoice dated on or before it, and their fingerprint.
+    private async Task<(BillingPostViewModel Model, IReadOnlyList<string> ItemIds)> PreviewAsync(DateOnly cutOffDate)
     {
         var approved = nameof(BillableReviewState.Approved);
         var last = cutOffDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var rows = await _session.QueryIndex<BillableItemReviewIndex>(index => index.ReviewState == approved && !index.IsBilled && index.Date <= last, collection: InvoicingConstants.CollectionName)
+        var rows = (await _session.QueryIndex<BillableItemReviewIndex>(index => index.ReviewState == approved && !index.IsBilled && index.Date <= last, collection: InvoicingConstants.CollectionName)
+            .OrderBy(index => index.Date)
+            .ThenBy(index => index.Id)
             .Take(FilterRows)
-            .ListAsync(HttpContext.RequestAborted);
+            .ListAsync(HttpContext.RequestAborted)).ToList();
         var pending = nameof(BillableReviewState.Pending);
+        var itemIds = rows.Select(row => row.ItemId).ToList();
 
-        return new BillingPostViewModel
+        return (new BillingPostViewModel
         {
             CutOffDate = cutOffDate,
+            PreviewedCutOffDate = cutOffDate,
+            PreviewToken = PreviewTokenOf(cutOffDate, itemIds),
             Preview = [.. rows
                 .GroupBy(row => (row.PartyName ?? row.PartyId, row.Currency))
                 .OrderBy(group => group.Key.Item1, StringComparer.OrdinalIgnoreCase)
                 .Select(group => (group.Key.Item1, group.Key.Currency, group.Count(), group.Sum(row => row.Amount)))],
             WaitingCount = await _session.QueryIndex<BillableItemReviewIndex>(index => index.ReviewState == pending, collection: InvoicingConstants.CollectionName).CountAsync(HttpContext.RequestAborted),
-        };
+        }, itemIds);
+    }
+
+    /// <summary>
+    /// Gets the fingerprint of what a posting shows: its day and its items, in any order.
+    /// </summary>
+    /// <param name="cutOffDate">The cut-off day.</param>
+    /// <param name="itemIds">The items.</param>
+    /// <returns>The fingerprint.</returns>
+    internal static string PreviewTokenOf(DateOnly cutOffDate, IEnumerable<string> itemIds)
+    {
+        var text = cutOffDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "|" + string.Join(',', itemIds.Order(StringComparer.Ordinal));
+
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
+    }
+
+    // Post and Reverse need Post Billing; the other actions are reviewing, which the scope decides.
+    private async Task<bool> CanActAsync(string action)
+        => action is not (BillableReviewActions.Post or BillableReviewActions.Reverse)
+            || await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.PostBilling);
+
+    private async Task<List<string>> InScopeAsync(AccountScope scope, IReadOnlyList<string> ids)
+    {
+        if (scope.All)
+        {
+            return [.. ids];
+        }
+
+        var inScope = new List<string>();
+
+        foreach (var id in ids)
+        {
+            if (await _items.FindByIdAsync(id, HttpContext.RequestAborted) is { } item && scope.Includes(item))
+            {
+                inScope.Add(id);
+            }
+        }
+
+        return inScope;
     }
 
     private async Task<BillingReviewItemViewModel> ItemModelAsync(BillableItem item, BillingReviewItemViewModel posted)
@@ -514,10 +610,19 @@ public sealed class BillingReviewController : Controller
     }
 
     // The choices of the filters: the customers, agreements, projects and sources of the open items, and the last months.
-    private async Task BuildFiltersAsync(BillingReviewIndexOptions options)
+    private async Task BuildFiltersAsync(BillingReviewIndexOptions options, AccountScope scope)
     {
         var open = new[] { nameof(BillableReviewState.Pending), nameof(BillableReviewState.Approved), nameof(BillableReviewState.Deferred) };
-        var rows = (await _session.QueryIndex<BillableItemReviewIndex>(index => index.ReviewState.IsIn(open), collection: InvoicingConstants.CollectionName)
+        var search = _session.QueryIndex<BillableItemReviewIndex>(index => index.ReviewState.IsIn(open), collection: InvoicingConstants.CollectionName);
+
+        if (!scope.All)
+        {
+            var accounts = scope.AccountIds.ToArray();
+            var account = PartyKinds.Account;
+            search = search.Where(index => index.PartyKind == account && index.PartyId.IsIn(accounts));
+        }
+
+        var rows = (await search
             .OrderByDescending(index => index.Date)
             .Take(FilterRows)
             .ListAsync(HttpContext.RequestAborted)).ToList();
@@ -575,16 +680,9 @@ public sealed class BillingReviewController : Controller
         }
     }
 
+    // The name of a source its module registered (AddBillableItemSource); a source of a module now off shows its type.
     private string SourceName(string source)
-        => source switch
-        {
-            BillingReviewQuery.ManualSource => S["Entered by hand"],
-            "TimeEntry" => S["Time"],
-            "Agreement" => S["Agreements"],
-            "Expense" => S["Expenses"],
-            "WorkOrder" => S["Work orders"],
-            _ => source,
-        };
+        => _sources.Sources.TryGetValue(source, out var registered) ? _localizerFactory.Localize(registered.DisplayName).Value : source;
 
     private static void AddRouteValues(BillingReviewIndexOptions options, RouteValueDictionary values)
     {

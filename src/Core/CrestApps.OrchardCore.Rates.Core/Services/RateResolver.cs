@@ -6,12 +6,14 @@ using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Rates.Core.Services;
 
 /// <summary>
-/// Resolves the rates of work from the active rate cards (<see cref="RateCalculator"/>), Exchange Rates' rates of the
+/// Resolves the rates of work from the active rate cards (<see cref="RateCalculator"/>, walking the scopes registered with
+/// <c>AddRateScope</c> in their order), Exchange Rates' rates of the
 /// work date, the stage's Billable category and the staff member's cost of an hour (<see cref="StaffPayRates.CostOn"/>).
 /// </summary>
 internal sealed class RateResolver : IRateResolver
@@ -23,6 +25,7 @@ internal sealed class RateResolver : IRateResolver
     private readonly IStaffMemberManager _staff;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
+    private readonly RateScopeOptions _scopes;
 
     public RateResolver(
         RateCardStore cards,
@@ -31,8 +34,10 @@ internal sealed class RateResolver : IRateResolver
         ITimeCategoryManager categories,
         IStaffMemberManager staff,
         ILocalClock localClock,
-        IClock clock)
+        IClock clock,
+        IOptions<RateScopeOptions> scopes)
     {
+        _scopes = scopes.Value;
         _cards = cards;
         _exchangeRates = exchangeRates;
         _stages = stages;
@@ -74,8 +79,15 @@ internal sealed class RateResolver : IRateResolver
             StaffMemberId = request.StaffMemberId,
         };
 
-        var cards = await _cards.ListInForceAsync(RateCalculator.Walk(dated).ToArray(), date, cancellationToken);
-        var result = await RateCalculator.CalculateAsync(dated, billable, cards, (from, to, day) => ExchangeAsync(from, to, day, cancellationToken));
+        foreach (var (kind, scope) in request.Scopes)
+        {
+            dated.Scopes[kind] = scope;
+        }
+
+        // Every scope a module registered is walked, in its order; one the request has no record of is skipped.
+        var walk = _scopes.GetWalk();
+        var cards = await _cards.ListInForceAsync(RateCalculator.Walk(dated, walk).ToArray(), date, cancellationToken);
+        var result = await RateCalculator.CalculateAsync(dated, billable, cards, (from, to, day) => ExchangeAsync(from, to, day, cancellationToken), walk);
 
         if (staff is not null)
         {

@@ -58,14 +58,61 @@ public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
     /// <inheritdoc/>
     /// <remarks>
     /// People a permission rule names decide only the time of the people they manage, or anyone's when they may see
-    /// everyone's time.
+    /// everyone's time. The people the approver sources named on the request (such as the project manager of a project
+    /// task in the period) decide it too, and so does the delegate of a manager or of such a person.
     /// </remarks>
     public override async Task<bool> CanAccessAsync(ApprovalRequest request, ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return await _services.GetRequiredService<ITimeApprovalService>().FindByIdAsync(request.SubjectId, cancellationToken) is { } approval
-            && await _services.GetRequiredService<ITimeApprovalAccessService>().CanManageAsync(user, approval, cancellationToken);
+        if (await _services.GetRequiredService<ITimeApprovalService>().FindByIdAsync(request.SubjectId, cancellationToken) is not { } approval)
+        {
+            return false;
+        }
+
+        var access = _services.GetRequiredService<ITimeApprovalAccessService>();
+
+        if (await access.CanManageAsync(user, approval, cancellationToken))
+        {
+            return true;
+        }
+
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return false;
+        }
+
+        var named = NamedUserIds(request);
+
+        if (named.Contains(userId))
+        {
+            return true;
+        }
+
+        // A delegate decides for the approver who handed their approvals over: one named on the request, or the
+        // person's manager.
+        if (_services.GetService<IApprovalDelegationService>() is not { } delegations)
+        {
+            return false;
+        }
+
+        foreach (var delegation in await delegations.ListForDelegateAsync(userId, request.SubjectKind, cancellationToken))
+        {
+            if (string.IsNullOrEmpty(delegation.DelegatorUserId))
+            {
+                continue;
+            }
+
+            if (named.Contains(delegation.DelegatorUserId)
+                || (access is TimeApprovalAccessService service && await service.ManagesAsync(delegation.DelegatorUserId, approval, cancellationToken)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc/>
@@ -83,6 +130,17 @@ public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
     /// <inheritdoc/>
     public override Task<string> GetSubjectUrlAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => Task.FromResult(string.IsNullOrEmpty(request?.SubjectId) ? null : "~/Admin/time/approvals/" + request.SubjectId);
+
+    // The people a Users rule of the request's current stage names, such as those the approver sources added.
+    private static HashSet<string> NamedUserIds(ApprovalRequest request)
+    {
+        var rules = request.Stages is { Count: > 0 } || request.Approvers is { Count: > 0 } ? request.GetCurrentStage()?.Approvers ?? [] : [];
+
+        return rules
+            .Where(rule => string.Equals(rule.Kind, ApproverRuleKinds.Users, StringComparison.Ordinal) && !string.IsNullOrEmpty(rule.Value))
+            .SelectMany(rule => rule.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .ToHashSet(StringComparer.Ordinal);
+    }
 
     private Task ClosedAsync(ApprovalRequest request, CancellationToken cancellationToken)
         => _services.GetRequiredService<ITimeApprovalService>() is TimeApprovalService service

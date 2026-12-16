@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Rates.Api;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Rates;
@@ -176,6 +178,50 @@ public sealed class RateResolverTests
         Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ProblemHttpResult>(refused).StatusCode);
     }
 
+    [Fact]
+    public async Task ScopeAddedByAModule_IsWalkedInItsOrder()
+    {
+        // Arrange: a module registers a Region scope between agreements and parties; the north region's card prices
+        // 175.00, the account's 160.00 and the default 150.00.
+        var doubles = new ResolverDoubles();
+
+        await using var kit = await RatesKit.CreateAsync(services =>
+        {
+            doubles.Register(services);
+            services.AddRateScope<RegionScope>("Region", LocalizationSource.Create<RateResolverTests>("Region"), RateScopeOrders.Agreement + 50);
+        });
+        await kit.AddCardAsync(card =>
+        {
+            card.Status = RateCardStatus.Active;
+            card.DefaultRate = 150m;
+        });
+        await kit.AddCardAsync(card =>
+        {
+            card.Status = RateCardStatus.Active;
+            card.ScopeKind = RatesConstants.ScopeKinds.Party;
+            card.Scope = new RecordRef("Account", "acc-1");
+            card.DefaultRate = 160m;
+        });
+        await kit.AddCardAsync(card =>
+        {
+            card.Status = RateCardStatus.Active;
+            card.ScopeKind = "Region";
+            card.Scope = new RecordRef("Region", "north");
+            card.DefaultRate = 175m;
+        });
+
+        var request = new RateRequest { Date = new DateOnly(2026, 12, 1), Party = new RecordRef("Account", "acc-1") };
+        request.Scopes["Region"] = new RecordRef("Region", "north");
+
+        // Act
+        var inRegion = await ResolveAsync(kit, request);
+        var outside = await ResolveAsync(kit, new RateRequest { Date = new DateOnly(2026, 12, 1), Party = new RecordRef("Account", "acc-1") });
+
+        // Assert
+        Assert.Equal(new RateAmount(175m, "USD"), inRegion.BillRate);
+        Assert.Equal(new RateAmount(160m, "USD"), outside.BillRate);
+    }
+
     private static Task<RateResolution> ResolveAsync(RatesKit kit, RateRequest request)
         => kit.Harness.RunAsync(services => services.GetRequiredService<IRateResolver>().ResolveAsync(request), commit: false);
 
@@ -233,5 +279,16 @@ public sealed class RateResolverTests
             services.AddSingleton(staff.Object);
             services.AddSingleton(localClock.Object);
         }
+    }
+
+    private sealed class RegionScope : IRateScopeProvider
+    {
+        public string ScopeKind => "Region";
+
+        public Task<IReadOnlyList<RateScopeChoice>> SearchAsync(string text, int count, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<RateScopeChoice>>([new RateScopeChoice(new RecordRef("Region", "north"), "North")]);
+
+        public Task<string> GetDisplayTextAsync(RecordRef scope, CancellationToken cancellationToken = default)
+            => Task.FromResult(scope.Id == "north" ? "North" : null);
     }
 }

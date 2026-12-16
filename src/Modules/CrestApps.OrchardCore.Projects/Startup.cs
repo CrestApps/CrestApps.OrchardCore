@@ -65,7 +65,7 @@ public sealed class Startup : StartupBase
         services.AddRecordSource<ProjectRecordSource>();
         services.AddRecordSource<ProjectTaskRecordSource>();
         services.AddTimelineAccessProvider<ProjectTimelineAccess>();
-        services.AddRateScope<ProjectRateScopeProvider>(RatesConstants.ScopeKinds.Project, LocalizationSource.Create<Startup>("Project"));
+        services.AddRateScope<ProjectRateScopeProvider>(RatesConstants.ScopeKinds.Project, LocalizationSource.Create<Startup>("Project"), CrestApps.OrchardCore.Rates.Services.RateScopeOrders.Project);
     }
 }
 

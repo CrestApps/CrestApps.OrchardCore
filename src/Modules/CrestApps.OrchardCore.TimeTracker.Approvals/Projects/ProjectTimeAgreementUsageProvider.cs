@@ -1,0 +1,113 @@
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Projects;
+using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Rates.Services;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TimeTracker.Approvals.Services;
+using CrestApps.OrchardCore.TimeTracker.Models;
+using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.TimeTracker.Approvals.Projects;
+
+/// <summary>
+/// Counts the time logged on project tasks against the hours of the agreement it is charged to (plan M09, M11 J), as
+/// Tickets counts ticket time: every ended entry of a billable stage charged to the agreement, from when it is logged.
+/// Time of a stage that isn't billed counts against nothing.
+/// </summary>
+internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvider
+{
+    private readonly ITimeTrackerService _tracker;
+    private readonly TimeStageBilling _billing;
+
+    public ProjectTimeAgreementUsageProvider(ITimeTrackerService tracker, TimeStageBilling billing)
+    {
+        _tracker = tracker;
+        _billing = billing;
+    }
+
+    public string Name => "Projects";
+
+    public async Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        var entries = await _tracker.ListAsync(new TimeEntryQuery
+        {
+            Source = ProjectsConstants.TimeSource,
+            ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),
+            FromUtc = fromUtc,
+            ToUtc = toUtc,
+        }, cancellationToken);
+        var usage = new List<AgreementUsage>();
+
+        foreach (var entry in entries)
+        {
+            if (entry.EndUtc is not { } end
+                || entry.StartUtc < fromUtc
+                || entry.StartUtc >= toUtc
+                || !await _billing.IsBillableAsync(entry.StageId, cancellationToken))
+            {
+                continue;
+            }
+
+            usage.Add(new AgreementUsage
+            {
+                Source = Name,
+                SourceRef = entry.SourceRef,
+                Description = entry.Note,
+                UserId = entry.UserId,
+                UserName = entry.UserName,
+                StartUtc = entry.StartUtc,
+                Minutes = (end - entry.StartUtc).TotalMinutes,
+            });
+        }
+
+        return usage;
+    }
+}
+
+/// <summary>
+/// Prices time logged on a project task with the project's rate cards: posting puts the task's project in the rate
+/// request.
+/// </summary>
+internal sealed class ProjectTimeRateScope : ITimeEntryRateScope
+{
+    private readonly IProjectTaskService _tasks;
+
+    public ProjectTimeRateScope(IProjectTaskService tasks)
+    {
+        _tasks = tasks;
+    }
+
+    public async Task ApplyAsync(TimeEntry entry, RateRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
+            || ProjectTime.TaskIdOf(entry.SourceRef) is not { } taskId
+            || await _tasks.FindAsync(taskId, cancellationToken) is not { ProjectId.Length: > 0 } task)
+        {
+            return;
+        }
+
+        request.Project = new RecordRef(ProjectsConstants.RecordKinds.Project, task.ProjectId);
+    }
+}
+
+/// <summary>
+/// With Agreements on, project task time counts against the hours of the agreement it is charged to.
+/// </summary>
+[RequireFeatures(ProjectsConstants.Features.Projects, AgreementsConstants.Features.Agreements)]
+public sealed class ProjectAgreementsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IAgreementUsageProvider, ProjectTimeAgreementUsageProvider>();
+    }
+}

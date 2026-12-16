@@ -89,7 +89,8 @@ public interface ITimeTrackerService
 
     /// <summary>
     /// Records the invoice line that bills an ended entry to a customer, or, with <see langword="null"/>, lets it go so it
-    /// can be billed again. A billed entry can't be changed or removed.
+    /// can be billed again. A billed entry can't be changed or removed. Time submitted for approval can't be billed this
+    /// way: posting its period bills it, and posting skips time already billed here.
     /// </summary>
     /// <param name="entryId">The entry.</param>
     /// <param name="invoiceId">The invoice that bills it, or <see langword="null"/> to let it go.</param>

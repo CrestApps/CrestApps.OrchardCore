@@ -27,6 +27,23 @@ public static class TimeTrackerRegistrationExtensions
     }
 
     /// <summary>
+    /// Registers a rule that says whether the record time is logged on lets it be billed, such as a ticket marked no
+    /// charge.
+    /// </summary>
+    /// <typeparam name="TRule">The rule.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTimeEntryBillingRule<TRule>(this IServiceCollection services)
+        where TRule : class, ITimeEntryBillingRule
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryBillingRule, TRule>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers a lock on people's time, such as the approval of their periods.
     /// </summary>
     /// <typeparam name="TLock">The lock.</typeparam>

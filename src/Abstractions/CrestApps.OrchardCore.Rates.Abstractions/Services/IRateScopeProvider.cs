@@ -40,7 +40,7 @@ public interface IRateScopeProvider
 public sealed record RateScopeChoice(RecordRef Scope, string DisplayText);
 
 /// <summary>
-/// The scope kinds rate cards can have, by kind (<c>AddRateScope</c>).
+/// The scope kinds rate cards can have, by kind (<c>AddRateScope</c>), and the order the resolver walks them in.
 /// </summary>
 public sealed class RateScopeOptions
 {
@@ -48,4 +48,39 @@ public sealed class RateScopeOptions
     /// Gets the scope kinds and their names.
     /// </summary>
     public IDictionary<string, LocalizationSource> Scopes { get; } = new Dictionary<string, LocalizationSource>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets the walk order of each scope kind: lower is more specific and is walked first. The default card comes after
+    /// every scope.
+    /// </summary>
+    public IDictionary<string, int> Orders { get; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets the registered scope kinds in the order the resolver walks them, the most specific first (then by name).
+    /// </summary>
+    /// <returns>The scope kinds, without the default.</returns>
+    public IReadOnlyList<string> GetWalk()
+        => [.. Scopes.Keys
+            .Where(kind => !string.Equals(kind, RatesConstants.ScopeKinds.Default, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(kind => Orders.TryGetValue(kind, out var order) ? order : RateScopeOrders.Default)
+            .ThenBy(kind => kind, StringComparer.OrdinalIgnoreCase)];
+}
+
+/// <summary>
+/// The walk orders of the scopes Rates and the modules that own agreements and projects register; a module's own scope
+/// picks a number between them.
+/// </summary>
+public static class RateScopeOrders
+{
+    /// <summary>A project: the most specific.</summary>
+    public const int Project = 100;
+
+    /// <summary>An agreement.</summary>
+    public const int Agreement = 200;
+
+    /// <summary>A party, such as an account.</summary>
+    public const int Party = 300;
+
+    /// <summary>A scope registered without an order: after the party, before the default card.</summary>
+    public const int Default = 500;
 }

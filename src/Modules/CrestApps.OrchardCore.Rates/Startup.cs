@@ -67,7 +67,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<RateCard, RateCardDisplayDriver>();
         services.AddDisplayDriver<StaffMember, StaffWorkRoleDisplayDriver>();
         services.AddPartyDirectory();
-        services.AddRateScope<PartyRateScopeProvider>(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<Startup>("Account"));
+        services.AddRateScope<PartyRateScopeProvider>(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<Startup>("Account"), RateScopeOrders.Party);
         services.AddTimeEntryDefaultsProvider<StaffWorkRoleTimeEntryDefaults>();
         services.AddScoped<ITimeEntryWorkRoles, TimeEntryWorkRoles>();
         services.AddNavigationProvider<RatesAdminMenu>();

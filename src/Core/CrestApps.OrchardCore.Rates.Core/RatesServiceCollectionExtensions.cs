@@ -39,7 +39,11 @@ public static class RatesCoreServiceCollectionExtensions
         services.TryAddScoped<IRateResolver, RateResolver>();
 
         // The party scope is built in: every card for an account has it, whatever provider names the accounts.
-        services.Configure<RateScopeOptions>(options => options.Scopes.TryAdd(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<RateCardHandler>("Account")));
+        services.Configure<RateScopeOptions>(options =>
+        {
+            options.Scopes.TryAdd(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<RateCardHandler>("Account"));
+            options.Orders.TryAdd(RatesConstants.ScopeKinds.Party, RateScopeOrders.Party);
+        });
 
         return services;
     }

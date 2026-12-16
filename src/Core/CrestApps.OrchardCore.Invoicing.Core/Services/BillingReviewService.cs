@@ -418,7 +418,15 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
 
             if (rule.PostImmediately && outcome.Changed.Count > 0)
             {
-                await PostAsync(new BillingPostRequest { CutOffDate = cutOffDate, ItemIds = outcome.Changed }, cancellationToken);
+                // A rule posts with the permission of whoever saved it to post: without it, it only approves.
+                if (_serviceProvider.GetService<IBillingPostingRuleAuthorizer>() is { } authorizer && await authorizer.CanPostAsync(rule, cancellationToken))
+                {
+                    await PostAsync(new BillingPostRequest { CutOffDate = cutOffDate, ItemIds = outcome.Changed }, cancellationToken);
+                }
+                else
+                {
+                    _logger.LogWarning("The billing posting rule '{RuleId}' approved items but did not post them: nobody who may post billing saved it to post.", rule.ItemId);
+                }
             }
         }
 
@@ -761,6 +769,13 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
 
     private static IQuery<BillableItem, BillableItemReviewIndex> Filter(IQuery<BillableItem, BillableItemReviewIndex> search, BillingReviewQuery query)
     {
+        if (query.AccountIds is { } accountIds)
+        {
+            var accounts = accountIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
+            var account = PartyKinds.Account;
+            search = search.Where(index => index.PartyKind == account && index.PartyId.IsIn(accounts));
+        }
+
         if (!query.Party.IsEmpty)
         {
             var kind = query.Party.Kind;

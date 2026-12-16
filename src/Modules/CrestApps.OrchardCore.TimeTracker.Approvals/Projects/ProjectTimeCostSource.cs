@@ -122,5 +122,6 @@ public sealed class ProjectsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddProjectCostSource<ProjectTimeCostSource>();
+        services.AddScoped<CrestApps.OrchardCore.TimeTracker.Approvals.Services.ITimeEntryRateScope, ProjectTimeRateScope>();
     }
 }

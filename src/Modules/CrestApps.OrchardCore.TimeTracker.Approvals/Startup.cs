@@ -1,6 +1,8 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Approvals;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.TimeTracker.Approvals.PersonalData;
@@ -78,6 +80,10 @@ public sealed class Startup : StartupBase
 
         // Posting: rate snapshots, billable items with Invoicing Billing on, and the retry of failed postings.
         services.TryAddScoped<ITimeEntryPostingService, TimeEntryPostingService>();
+        services.AddBillableItemSource(
+            TimeEntryPostingService.SourceType,
+            LocalizationSource.Create<Startup>("Time"),
+            LocalizationSource.Create<Startup>("Time (approved time posted by time approval)"));
         services.AddSingleton<IBackgroundTask, TimeApprovalPostingBackgroundTask>();
     }
 }
@@ -92,6 +98,7 @@ public sealed class AgreementsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeChargeCoverageProvider, AgreementTimeCoverageProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementUsageProvider, TimeAgreementUsageProvider>());
     }
 }
 

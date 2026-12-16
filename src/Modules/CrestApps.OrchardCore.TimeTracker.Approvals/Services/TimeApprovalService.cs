@@ -479,6 +479,12 @@ internal sealed class TimeApprovalService : ITimeApprovalService
             return TimeTrackerResult.Fail(S["The entry doesn't exist."]);
         }
 
+        // Approved time is corrected by a second person: nobody reverses their own approved and billed time.
+        if (actor?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } actorId && string.Equals(actorId, entry.UserId, StringComparison.Ordinal))
+        {
+            return TimeTrackerResult.Fail(S["Your own approved time is corrected by someone else, such as your manager."]);
+        }
+
         if (await FindByIdAsync(entry.ApprovalId, cancellationToken) is not { Status: TimeApprovalStatus.Approved or TimeApprovalStatus.Posted } found)
         {
             return TimeTrackerResult.Fail(S["Only approved time is corrected by a reversal; change other time on the Time entries page."]);

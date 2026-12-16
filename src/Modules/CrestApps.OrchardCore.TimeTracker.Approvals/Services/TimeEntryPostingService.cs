@@ -50,6 +50,8 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
     private readonly IEnumerable<ITimeChargeCoverageProvider> _coverage;
     private readonly IEnumerable<ITimeEntryPartyResolver> _parties;
     private readonly IEnumerable<ITimeEntryDefaultsProvider> _defaults;
+    private readonly IEnumerable<ITimeEntryBillingRule> _billingRules;
+    private readonly IEnumerable<ITimeEntryRateScope> _rateScopes;
     private readonly IEnumerable<ITimeApprovalObserver> _observers;
     private readonly IServiceProvider _services;
     private readonly IDistributedLock _locks;
@@ -68,6 +70,8 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         IEnumerable<ITimeChargeCoverageProvider> coverage,
         IEnumerable<ITimeEntryPartyResolver> parties,
         IEnumerable<ITimeEntryDefaultsProvider> defaults,
+        IEnumerable<ITimeEntryBillingRule> billingRules,
+        IEnumerable<ITimeEntryRateScope> rateScopes,
         IEnumerable<ITimeApprovalObserver> observers,
         IServiceProvider services,
         IDistributedLock locks,
@@ -84,6 +88,8 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         _coverage = coverage;
         _parties = parties;
         _defaults = defaults;
+        _billingRules = billingRules;
+        _rateScopes = rateScopes;
         _observers = observers;
         _services = services;
         _locks = locks;
@@ -141,16 +147,25 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             var entries = await EntriesOfAsync(approval, cancellationToken);
             var postingEntries = new List<TimePostingEntry>();
             var snapshots = new Dictionary<string, RateSnapshot>(StringComparer.Ordinal);
+            var taken = new HashSet<string>(StringComparer.Ordinal);
 
-            // Rate each billable entry that is not work order labor; a snapshot already taken is kept.
+            // Rate each billable entry that is not work order labor; a snapshot already taken is kept. An entry under a
+            // minute (it rounds to none), time an invoice already bills by hand, and time on a record that isn't billed
+            // (such as a ticket marked no charge) are posted with nothing billed, and never stop the period.
             foreach (var entry in entries)
             {
                 var minutes = MinutesOf(entry);
-                var billable = await _billing.IsBillableAsync(entry.StageId, cancellationToken);
+
+                if (minutes <= 0 || !string.IsNullOrEmpty(entry.BilledInvoiceId))
+                {
+                    continue;
+                }
+
+                var billable = await _billing.IsBillableAsync(entry.StageId, cancellationToken) && await RecordBillsAsync(entry, cancellationToken);
                 var workOrder = IsWorkOrder(entry);
                 decimal rate = 0;
 
-                if (billable && !workOrder && minutes > 0)
+                if (billable && !workOrder)
                 {
                     if (!entry.TryGet<RateSnapshot>(out var snapshot))
                     {
@@ -165,6 +180,12 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
                             Agreement = string.Equals(entry.ChargedTo.Kind, AgreementsConstants.RecordKind, StringComparison.Ordinal) ? entry.ChargedTo : default,
                             StaffMemberId = approval.StaffMemberId,
                         };
+
+                        foreach (var scope in _rateScopes)
+                        {
+                            await scope.ApplyAsync(entry, request, cancellationToken);
+                        }
+
                         var resolution = await _rates.ResolveAsync(request, cancellationToken);
 
                         if (!resolution.Succeeded)
@@ -173,6 +194,10 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
                         }
 
                         snapshot = RateSnapshot.From(resolution, request, _clock.UtcNow);
+
+                        // On the entry now, so the cover of a money entitlement reads its rate; saved with the posting.
+                        entry.Put(snapshot);
+                        taken.Add(entry.ItemId);
                     }
 
                     snapshots[entry.ItemId] = snapshot;
@@ -227,9 +252,10 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
                 var posting = entry.TryGet<TimeEntryPosting>(out var saved) ? saved : new TimeEntryPosting();
                 var changed = posting.BilledMinutes != minutes || entry.ApprovalState != TimeEntryApprovalState.Posted;
 
-                if (snapshots.TryGetValue(entry.ItemId, out var snapshot) && !entry.TryGet<RateSnapshot>(out _))
+                snapshots.TryGetValue(entry.ItemId, out var snapshot);
+
+                if (taken.Contains(entry.ItemId))
                 {
-                    entry.Put(snapshot);
                     changed = true;
                 }
 
@@ -437,6 +463,20 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         }
 
         return fallback ?? default;
+    }
+
+    // Whether every billing rule lets the record the entry is logged on be billed.
+    private async Task<bool> RecordBillsAsync(TimeEntry entry, CancellationToken cancellationToken)
+    {
+        foreach (var rule in _billingRules)
+        {
+            if (!await rule.IsBillableAsync(entry, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private async Task<string> DefaultWorkRoleAsync(TimeEntry entry, CancellationToken cancellationToken)

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -29,6 +30,10 @@ public sealed class BillingStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTopUpCharger, AgreementTopUpBillableCharger>());
         services.AddEstimateConversionTarget<AgreementEstimateConversionTarget>();
         services.AddInvoiceGroupingPolicy<AgreementInvoiceGroupingPolicy>();
+        services.AddBillableItemSource(
+            AgreementBillingService.SourceType,
+            LocalizationSource.Create<BillingStartup>("Agreements"),
+            LocalizationSource.Create<BillingStartup>("Agreements (recurring lines, overage, milestones and top-ups)"));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Agreements.Core.Services.IAgreementProfitabilitySource, AgreementBillingProfitabilitySource>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementBillingBackgroundTask>());
     }

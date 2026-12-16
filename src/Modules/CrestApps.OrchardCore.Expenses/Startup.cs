@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.Expenses.Portability;
 using CrestApps.OrchardCore.Expenses.Reports;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Expenses.Workflows;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Projects;
@@ -26,6 +27,7 @@ using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -100,6 +102,10 @@ public sealed class BillingStartup : StartupBase
     {
         services.AddScoped<ExpenseBiller>();
         services.AddExpenseObserver<ExpenseBillingObserver>();
+        services.AddBillableItemSource(
+            ExpensesConstants.BillableSourceType,
+            LocalizationSource.Create<BillingStartup>("Expenses"),
+            LocalizationSource.Create<BillingStartup>("Expenses (approved rebillable expenses)"));
     }
 }
 

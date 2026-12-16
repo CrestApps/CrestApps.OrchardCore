@@ -9,8 +9,8 @@ namespace CrestApps.OrchardCore.Rates.Core.Services;
 /// Finds the bill rate of a piece of work among rate cards, by the rules of plan M05 (rules 1 to 6):
 /// <list type="number">
 /// <item>The entry's own rate beats every card; a stage that isn't billed bills zero, even then.</item>
-/// <item>The scopes are walked project, agreement, party, default; each is represented by its one card in force on the
-/// work date (the requested currency's, else the one whose currency sorts first). The first card that prices the work
+/// <item>The scopes are walked in their registered order (project, agreement, party, then any scope a module added with
+/// <c>AddRateScope</c>), then default; each is represented by its one card in force on the work date (the requested currency's, else the one whose currency sorts first). The first card that prices the work
 /// decides: a card that prices nothing is skipped.</item>
 /// <item>In that card: the role and stage line, a stage multiplier, the role line, a stage line, the default rate.</item>
 /// <item>A multiplier scales the role's rate: the role line, else the default rate, of the deciding card or the first
@@ -37,8 +37,10 @@ public static class RateCalculator
     /// <param name="billable">Whether the stage is billed.</param>
     /// <param name="cards">The candidate cards, whatever their status, scope or dates.</param>
     /// <param name="exchange">The exchange rates.</param>
+    /// <param name="scopeKinds">The scope kinds to walk, most specific first (<see cref="RateScopeOptions.GetWalk"/>);
+    /// <see langword="null"/> for project, agreement and party.</param>
     /// <returns>The result, without cost.</returns>
-    public static async ValueTask<RateResolution> CalculateAsync(RateRequest request, bool billable, IEnumerable<RateCard> cards, ExchangeRateLookup exchange)
+    public static async ValueTask<RateResolution> CalculateAsync(RateRequest request, bool billable, IEnumerable<RateCard> cards, ExchangeRateLookup exchange, IReadOnlyList<string> scopeKinds = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(cards);
@@ -62,7 +64,7 @@ public static class RateCalculator
         }
 
         var inForce = cards.Where(card => card is not null && card.IsInForceOn(date)).ToList();
-        var walk = Walk(request);
+        var walk = Walk(request, scopeKinds);
 
         for (var index = 0; index < walk.Count; index++)
         {
@@ -144,30 +146,40 @@ public static class RateCalculator
     }
 
     /// <summary>
-    /// Lists the scopes of a request in the order they are walked: project, agreement, party, default.
+    /// The scope kinds walked when the caller names none: project, agreement, party.
+    /// </summary>
+    public static IReadOnlyList<string> DefaultScopeKinds { get; } =
+    [
+        RatesConstants.ScopeKinds.Project,
+        RatesConstants.ScopeKinds.Agreement,
+        RatesConstants.ScopeKinds.Party,
+    ];
+
+    /// <summary>
+    /// Lists the scopes of a request in the order they are walked: each scope kind the request has a record of, most
+    /// specific first, then the default.
     /// </summary>
     /// <param name="request">The request.</param>
+    /// <param name="scopeKinds">The scope kinds in walk order (<see cref="RateScopeOptions.GetWalk"/>), or
+    /// <see langword="null"/> for <see cref="DefaultScopeKinds"/>.</param>
     /// <returns>The scope keys (<see cref="RateCardScopes.Key"/>).</returns>
-    public static IReadOnlyList<string> Walk(RateRequest request)
+    public static IReadOnlyList<string> Walk(RateRequest request, IReadOnlyList<string> scopeKinds = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var walk = new List<string>(4);
+        var walk = new List<string>();
 
-        Add(walk, RatesConstants.ScopeKinds.Project, request.Project);
-        Add(walk, RatesConstants.ScopeKinds.Agreement, request.Agreement);
-        Add(walk, RatesConstants.ScopeKinds.Party, request.Party);
-        walk.Add(RateCardScopes.Key(RatesConstants.ScopeKinds.Default, default));
-
-        return walk;
-
-        static void Add(List<string> walk, string kind, RecordRef scope)
+        foreach (var kind in scopeKinds ?? DefaultScopeKinds)
         {
-            if (!scope.IsEmpty)
+            if (request.ScopeOf(kind) is { IsEmpty: false } scope)
             {
                 walk.Add(RateCardScopes.Key(kind, scope));
             }
         }
+
+        walk.Add(RateCardScopes.Key(RatesConstants.ScopeKinds.Default, default));
+
+        return walk;
     }
 
     private static (RateCard Card, string Error) Pick(List<RateCard> cards, string scopeKey, string requested)

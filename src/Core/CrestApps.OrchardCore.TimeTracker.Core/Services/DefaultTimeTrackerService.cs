@@ -504,6 +504,12 @@ public sealed class DefaultTimeTrackerService : ITimeTrackerService
                 return TimeTrackerResult.Fail(S["Time still running can't be billed."]);
             }
 
+            // Submitted time is billed by its approval's posting; billing it by hand too would bill it twice.
+            if (entry.ApprovalState != TimeEntryApprovalState.Open && !string.Equals(entry.BilledInvoiceId, invoiceId, StringComparison.Ordinal))
+            {
+                return TimeTrackerResult.Fail(S["This time is submitted for approval, so it is billed when its period is posted."]);
+            }
+
             if (!string.IsNullOrEmpty(entry.BilledInvoiceId) && !string.Equals(entry.BilledInvoiceId, invoiceId, StringComparison.Ordinal))
             {
                 return TimeTrackerResult.Fail(S["This time is billed on another invoice already."]);

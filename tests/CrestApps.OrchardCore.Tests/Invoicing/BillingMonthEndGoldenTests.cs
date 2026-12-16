@@ -1,21 +1,34 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Billing;
+using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Projects.Billing;
+using CrestApps.OrchardCore.Rates.Models;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
+using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
 /// WP13-T03 against the golden fixture <c>tests/fixtures/psa/billing/month-end/</c> (WP13-T00, never edited here): the
 /// December month-end of 3 accounts, 5 agreements, 400 time entries and 20 expenses. The billable items are made from
-/// the input by the fixture's rules 1 to 3 (time through the posting calculator of time approval), all approved; billing
+/// the input by the fixture's rules 1 to 3 (time through time approval's agreement cover, which reads each agreement's
+/// kind and its balances from the real balance service, and its posting calculator), all approved; billing
 /// review then posts them with the cut-off day of 28 December, grouped by each account's policy (Agreements Billing's
 /// per agreement, Projects Billing's per project, or the combined default). The drafts must be the fixture's 7 expected
 /// invoices, line for line, with no item posted twice and the 47 later items left waiting.
@@ -121,41 +134,59 @@ public sealed class BillingMonthEndGoldenTests
         var periodStart = DateOnly.Parse((string)input["period"]["start"], CultureInfo.InvariantCulture);
         var entries = input["timeEntries"].AsArray().Select(entry => entry.AsObject()).ToList();
 
-        // Rule 2: entries charged to a fixed-price agreement give nothing; the rest are counted per agreement in start
-        // order through time approval's posting calculator.
-        var postable = entries
-            .Where(entry => (string)entry["chargedTo"] is not { } chargedTo || (string)agreements[chargedTo]["kind"] != "FixedPrice")
-            .Select(entry => new TimePostingEntry(
-                (string)entry["id"],
-                DateTime.Parse((string)entry["start"], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal),
-                (int)entry["minutes"],
-                (bool)entry["stageBillable"],
-                (string)entry["chargedTo"] is { } agreementId ? "Agreement:" + agreementId : null,
-                false,
-                decimal.Parse((string)entry["billRate"]["amount"], CultureInfo.InvariantCulture)))
-            .ToList();
+        // Rule 2, through the product: time approval's agreement cover (AgreementTimeCoverageProvider) reads each
+        // agreement's kind and its entitlement balances from the real balance service, and the posting calculator bills
+        // the uncovered minutes. Only the usage the modules report (tickets and project tasks) is stood in for.
+        var timeEntries = entries.Select(entry =>
+        {
+            var start = DateTime.Parse((string)entry["start"], CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
+            var timeEntry = new TimeEntry
+            {
+                ItemId = (string)entry["id"],
+                UserId = (string)entry["staff"],
+                StageId = (string)entry["stage"],
+                StartUtc = start,
+                EndUtc = start.AddMinutes((int)entry["minutes"]),
+                SourceRef = (string)entry["subject"],
+                ChargedTo = (string)entry["chargedTo"] is { } agreementId ? new RecordRef(AgreementsConstants.RecordKind, agreementId) : default,
+            };
+
+            timeEntry.Put(new RateSnapshot
+            {
+                BillRate = decimal.Parse((string)entry["billRate"]["amount"], CultureInfo.InvariantCulture),
+                Currency = (string)entry["billRate"]["currency"],
+            });
+
+            return (Entry: timeEntry, Billable: (bool)entry["stageBillable"]);
+        }).ToList();
+        var models = agreements.ToDictionary(pair => pair.Key, pair => AgreementOf(pair.Value), StringComparer.Ordinal);
+        var manager = new Mock<IAgreementManager>();
+        manager.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => models.GetValueOrDefault(id));
+        var balances = new AgreementBalanceService(
+            null,
+            null,
+            [new FixtureUsage(agreements, timeEntries.Where(pair => pair.Billable).Select(pair => pair.Entry).ToList())],
+            Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2027, 1, 2, 12, 0, 0, DateTimeKind.Utc)),
+            NullLogger<AgreementBalanceService>.Instance);
+        var provider = new AgreementTimeCoverageProvider(manager.Object, balances);
         var coverage = new Dictionary<string, TimeChargeCoverage>(StringComparer.Ordinal);
 
-        foreach (var (id, agreement) in agreements)
+        // As posting does: the billable entries charged to each agreement.
+        foreach (var group in timeEntries.Where(pair => pair.Billable && !pair.Entry.ChargedTo.IsEmpty).Select(pair => pair.Entry).GroupBy(entry => entry.ChargedTo.ToString(), StringComparer.Ordinal))
         {
-            var key = "Agreement:" + id;
-            var charged = postable.Where(entry => entry.ChargedTo == key).ToList();
-
-            coverage[key] = (string)agreement["entitlement"]?["kind"] switch
-            {
-                "Hours" => new TimeChargeCoverage
-                {
-                    Kind = TimeCoverageKind.Hours,
-                    CoveredMinutes = TimeEntryPostingCalculator.SplitBalance(charged, (int)agreement["entitlement"]["amount"] - (int)agreement["usedBeforeRunMinutes"], 0),
-                },
-                "Money" => new TimeChargeCoverage
-                {
-                    Kind = TimeCoverageKind.Hours,
-                    CoveredMinutes = SplitMoney(charged, decimal.Parse((string)agreement["entitlement"]["amount"], CultureInfo.InvariantCulture) - decimal.Parse((string)agreement["usedBeforeRunAmount"], CultureInfo.InvariantCulture)),
-                },
-                _ => new TimeChargeCoverage { Kind = TimeCoverageKind.None },
-            };
+            coverage[group.Key] = provider.GetCoverageAsync(group.First().ChargedTo, [.. group], TestContext.Current.CancellationToken).GetAwaiter().GetResult();
         }
+
+        var postable = timeEntries
+            .Select(pair => new TimePostingEntry(
+                pair.Entry.ItemId,
+                pair.Entry.StartUtc,
+                (int)(pair.Entry.EndUtc.Value - pair.Entry.StartUtc).TotalMinutes,
+                pair.Billable,
+                pair.Entry.ChargedTo.IsEmpty ? null : pair.Entry.ChargedTo.ToString(),
+                false,
+                pair.Entry.TryGet<RateSnapshot>(out var snapshot) ? snapshot.BillRate : 0m))
+            .ToList();
 
         var calculation = TimeEntryPostingCalculator.Calculate(postable, coverage);
 
@@ -233,20 +264,35 @@ public sealed class BillingMonthEndGoldenTests
         }
     }
 
-    // ME2: a money entitlement covers what its remaining amount buys at each entry's rate, in start order.
-    private static Dictionary<string, int> SplitMoney(IEnumerable<TimePostingEntry> entries, decimal left)
+    // An agreement of the fixture as Agreements stores it: its kind, term, time zone and entitlement.
+    private static Agreement AgreementOf(JsonObject agreement)
     {
-        var covered = new Dictionary<string, int>(StringComparer.Ordinal);
-
-        foreach (var entry in entries.Where(entry => entry.StageBillable).OrderBy(entry => entry.StartUtc).ThenBy(entry => entry.Id, StringComparer.Ordinal))
+        var model = new Agreement
         {
-            var take = left <= 0m ? 0 : (int)Math.Min(entry.Minutes, Math.Floor(left * 60m / entry.BillRate));
+            ItemId = (string)agreement["id"],
+            AccountId = (string)agreement["account"],
+            Name = (string)agreement["id"],
+            Kind = (string)agreement["kind"],
+            Currency = (string)agreement["currency"],
+            StartDate = DateOnly.Parse((string)agreement["start"], CultureInfo.InvariantCulture),
+            EndDate = (string)agreement["end"] is { } end ? DateOnly.Parse(end, CultureInfo.InvariantCulture) : null,
+            TimeZoneId = _zone.Id,
+        };
 
-            covered[entry.Id] = take;
-            left -= take * entry.BillRate / 60m;
+        if (agreement["entitlement"] is JsonObject entitlement)
+        {
+            model.Entitlements.Add(new AgreementEntitlement
+            {
+                Id = "ent-" + model.ItemId,
+                Kind = (string)entitlement["kind"] == "Money" ? EntitlementKind.Money : EntitlementKind.Hours,
+                Amount = (string)entitlement["kind"] == "Money"
+                    ? decimal.Parse((string)entitlement["amount"], CultureInfo.InvariantCulture)
+                    : (int)entitlement["amount"],
+                Period = (string)entitlement["period"] == "Month" ? EntitlementPeriod.Month : EntitlementPeriod.Term,
+            });
         }
 
-        return covered;
+        return model;
     }
 
     private static BillableItem Item(string account, string currency, DocumentLineKind kind, DateOnly date, decimal quantity, decimal unitCost, decimal markup, string agreementId, string projectId)
@@ -301,6 +347,42 @@ public sealed class BillingMonthEndGoldenTests
         }
 
         throw new DirectoryNotFoundException("tests/fixtures/psa/billing/month-end was not found above the test output folder.");
+    }
+
+    // The usage the modules time is logged on report (tickets and project tasks count billable time against hours), and
+    // the balance each agreement had used before the run, dated the day before December.
+    private sealed class FixtureUsage(IReadOnlyDictionary<string, JsonObject> agreements, IReadOnlyList<TimeEntry> billable) : IAgreementUsageProvider
+    {
+        public string Name => "Fixture";
+
+        public Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+        {
+            var source = agreements[agreement.ItemId];
+            var usage = new List<AgreementUsage>();
+            var before = new DateTime(2026, 11, 30, 17, 0, 0, DateTimeKind.Utc);
+
+            if ((int?)source["usedBeforeRunMinutes"] is > 0 and var minutes)
+            {
+                usage.Add(new AgreementUsage { SourceRef = "before-run", StartUtc = before, Minutes = minutes });
+            }
+
+            if ((string)source["usedBeforeRunAmount"] is { } amount && decimal.Parse(amount, CultureInfo.InvariantCulture) > 0m)
+            {
+                usage.Add(new AgreementUsage { SourceRef = "before-run", StartUtc = before, Unit = AgreementUsageUnit.Money, Quantity = decimal.Parse(amount, CultureInfo.InvariantCulture), Currency = agreement.Currency });
+            }
+
+            usage.AddRange(billable
+                .Where(entry => entry.ChargedTo.Id == agreement.ItemId)
+                .Select(entry => new AgreementUsage
+                {
+                    SourceRef = entry.SourceRef,
+                    UserId = entry.UserId,
+                    StartUtc = entry.StartUtc,
+                    Minutes = (entry.EndUtc.Value - entry.StartUtc).TotalMinutes,
+                }));
+
+            return Task.FromResult<IReadOnlyList<AgreementUsage>>([.. usage.Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc)]);
+        }
     }
 
     // The accounts' grouping policies, as Accounts and the account's Invoicing card would give them.

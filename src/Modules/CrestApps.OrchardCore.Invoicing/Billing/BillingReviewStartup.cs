@@ -20,6 +20,7 @@ using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Deployment;
+using OrchardCore.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -49,6 +50,14 @@ public sealed class BillingReviewStartup : StartupBase
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BillingPostingRule>, BillingPostingRuleHandler>());
         services.AddSingleton<IBackgroundTask, BillingPostingRulesBackgroundTask>();
+        services.TryAddScoped<IBillingReviewAccessService, BillingReviewAccessService>();
+        services.TryAddScoped<IBillingPostingRuleAuthorizer, BillingPostingRuleAuthorizer>();
+
+        // Charges entered by hand are always a source; the modules that make billable items add theirs.
+        services.AddBillableItemSource(
+            BillingReviewQuery.ManualSource,
+            LocalizationSource.Create<BillingReviewStartup>("Entered by hand"),
+            LocalizationSource.Create<BillingReviewStartup>("Charges entered by hand"));
     }
 }
 
@@ -87,7 +96,7 @@ public sealed class BillingReviewAdminMenu : AdminNavigationProvider
                 .Add(S["Billing Review"], S["Billing Review"].PrefixPosition("4.5"), review => review
                     .Id("billingReview")
                     .Action("Index", "BillingReview", new RouteValueDictionary { { "area", InvoicingConstants.Features.Area } })
-                    .Permission(InvoicingPermissions.ReviewBilling)
+                    .Permission(InvoicingPermissions.ReviewAccountBilling)
                     .LocalNav())
                 .Add(S["Billing Posting Rules"], S["Billing Posting Rules"].PrefixPosition("4.55"), rules => rules
                     .Id("billingPostingRules")
