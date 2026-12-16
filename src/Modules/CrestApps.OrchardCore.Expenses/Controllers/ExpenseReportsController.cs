@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Expenses.Core.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
@@ -195,7 +196,7 @@ public sealed class ExpenseReportsController : Controller
                 ? DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(decided, DateTimeKind.Utc))).DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 : null;
 
-            CsvWriter.AppendRow(builder, report.Number, report.Title, report.UserName, report.UserId, approved, report.Currency, report.Reimbursable.ToString("0.00", CultureInfo.InvariantCulture));
+            CsvWriter.AppendRow(builder, report.Number, report.Title, report.UserName, report.UserId, approved, report.Currency, CurrencyScale.Format(report.Reimbursable, report.Currency));
         }
 
         return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(builder.ToString())).ToArray(), "text/csv", "expense-reimbursements.csv");

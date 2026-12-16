@@ -57,6 +57,13 @@ public sealed class AISuggestionToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        // The tools join the AI Suggestions Agent only while Tickets is on.
+        services.AddAISuggestionsAgentTools(
+            AISuggestionTool<TicketTriageKind>.ToolName(TicketTriageKind.KindName),
+            AISuggestionTool<TicketSummaryKind>.ToolName(TicketSummaryKind.KindName),
+            AISuggestionTool<TicketResolutionKind>.ToolName(TicketResolutionKind.KindName),
+            AISuggestionTool<TicketDraftReplyKind>.ToolName(TicketDraftReplyKind.KindName));
+
         services.AddCoreAITool<AISuggestionTool<TicketTriageKind>>(AISuggestionTool<TicketTriageKind>.ToolName(TicketTriageKind.KindName))
             .WithTitle(S["Suggest ticket triage"]).WithDescription(S["Suggests a ticket's category, priority and desk as a draft the user accepts."]).WithCategory(S["Tickets"]).Selectable();
         services.AddCoreAITool<AISuggestionTool<TicketSummaryKind>>(AISuggestionTool<TicketSummaryKind>.ToolName(TicketSummaryKind.KindName))

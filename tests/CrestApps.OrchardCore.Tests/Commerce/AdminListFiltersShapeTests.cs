@@ -1,7 +1,7 @@
 using CrestApps.OrchardCore.Commerce;
-using CrestApps.OrchardCore.Commerce.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Resources.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Moq;

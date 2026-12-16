@@ -20,6 +20,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.Deployment;
+using OrchardCore.DisplayManagement;
 using OrchardCore.Modules;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
@@ -35,6 +36,9 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddResourceConfiguration<ResourceManagementOptionsConfiguration>();
+
+        // The filters at the end of an admin list's toolbar, with an alternate per list.
+        services.AddShapeTableProvider<AdminListFiltersShapeTableProvider>();
         services.AddRecordDirectory();
         services.AddPartyDirectory();
 

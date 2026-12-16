@@ -27,6 +27,7 @@ public sealed class Startup : StartupBase
         services.AddUserAudienceRuleSource<TeamAudienceRuleSource>();
         services.AddScoped<IAccessReviewSource, TeamAccessReviewSource>();
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(TeamsConstants.CollectionName));
+        services.AddDataMigration<TeamsFeatureDependenciesMigrations>();
         services.AddDataMigration<TeamsMigrations>()
             .AddIndexProvider<TeamIndexProvider>();
 

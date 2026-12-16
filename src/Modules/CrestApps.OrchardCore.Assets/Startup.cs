@@ -70,7 +70,8 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<AssetIndexProvider>()
             .AddIndexProvider<AssetMeterReadingIndexProvider>()
             .AddIndexProvider<AssetExternalKeyIndexProvider>()
-            .AddDataMigration<AssetsMigrations>();
+            .AddDataMigration<AssetsMigrations>()
+            .AddDataMigration<AssetsFeatureDependenciesMigrations>();
 
         services.AddDisplayDriver<AssetTypeRow, AssetTypeRowDisplayDriver>();
         services.AddDisplayDriver<AssetRow, AssetRowDisplayDriver>();

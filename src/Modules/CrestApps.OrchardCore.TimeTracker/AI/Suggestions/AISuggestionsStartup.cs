@@ -53,9 +53,13 @@ public sealed class AISuggestionToolsStartup : StartupBase
 
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddCoreAITool<AISuggestionTool<TimeEntrySuggestionKind>>(AISuggestionTool<TimeEntrySuggestionKind>.ToolName(TimeEntrySuggestionKind.KindName))
+    {
+        // The tool joins the AI Suggestions Agent only while this module is on.
+        services.AddAISuggestionsAgentTools(AISuggestionTool<TimeEntrySuggestionKind>.ToolName(TimeEntrySuggestionKind.KindName));
+        services.AddCoreAITool<AISuggestionTool<TimeEntrySuggestionKind>>(AISuggestionTool<TimeEntrySuggestionKind>.ToolName(TimeEntrySuggestionKind.KindName))
             .WithTitle(S["Suggest my time entries"])
             .WithDescription(S["Suggests the user's own time entries for a day from the work they did; nothing is logged until they accept."])
             .WithCategory(S["Time Tracker"])
             .Selectable();
+    }
 }

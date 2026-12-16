@@ -76,7 +76,7 @@ internal sealed class BillingAgreementUsageProvider : IAgreementUsageProvider
                 Description = item.Description,
                 StartUtc = startUtc,
                 Unit = AgreementUsageUnit.Money,
-                Quantity = Math.Round(item.Quantity * item.UnitPrice, 2, MidpointRounding.AwayFromZero),
+                Quantity = item.Amount,
                 Currency = item.Currency,
                 EntitlementId = charge.EntitlementId,
             });

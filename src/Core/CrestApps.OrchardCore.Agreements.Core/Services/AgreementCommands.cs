@@ -5,6 +5,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.StateMachines;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -239,7 +240,7 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
         })];
         renewal.Additions = [.. (copy.Additions ?? []).Select(addition =>
         {
-            addition.UnitPrice = Math.Round(addition.UnitPrice * (1 + (uplift / 100m)), 2, MidpointRounding.AwayFromZero);
+            addition.UnitPrice = CurrencyScale.Round(addition.UnitPrice * (1 + (uplift / 100m)), agreement.Currency);
             addition.Start = null;
             addition.End = null;
 

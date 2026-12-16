@@ -67,7 +67,6 @@
       the feature dependencies resolve.
     -->
     <ProjectReference Include="..\CrestApps.OrchardCore.Accounts\CrestApps.OrchardCore.Accounts.csproj" PrivateAssets="none" />
-    <ProjectReference Include="..\CrestApps.OrchardCore.Commerce\CrestApps.OrchardCore.Commerce.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.DataConnectors\CrestApps.OrchardCore.DataConnectors.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Tickets\CrestApps.OrchardCore.Tickets.csproj" PrivateAssets="none" />

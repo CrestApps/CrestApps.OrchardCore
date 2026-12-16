@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Currencies;
 
 namespace CrestApps.OrchardCore.Psa.Analytics.Kpis;
 
@@ -61,10 +62,17 @@ public sealed class PsaKpiCalculator
     public IReadOnlyList<KpiAgreement> Agreements => _data.Agreements;
 
     /// <summary>
-    /// Rounds to 2 places, halves away from zero.
+    /// Rounds a ratio, percent or count to 2 places, halves away from zero. Money goes through <see cref="Money"/>.
     /// </summary>
     public static decimal Round(decimal value)
         => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// Rounds an amount of the reporting currency to its minor unit (none for yen, three decimals for dinars), halves away
+    /// from zero.
+    /// </summary>
+    public decimal Money(decimal value)
+        => CurrencyScale.Round(value, _data.Currency);
 
     /// <summary>
     /// The percent of a numerator over a denominator, rounded; <see langword="null"/> on a zero denominator.
@@ -230,7 +238,7 @@ public sealed class PsaKpiCalculator
             .Where(line => line.Source is not null && sources.Contains(line.Source))
             .Sum(line => line.Amount);
 
-        return new RealizationResult(entries.Sum(entry => entry.Minutes), Round(standard), Round(billed), Percent(billed, standard));
+        return new RealizationResult(entries.Sum(entry => entry.Minutes), Money(standard), Money(billed), Percent(billed, standard));
     }
 
     /// <summary>
@@ -325,7 +333,7 @@ public sealed class PsaKpiCalculator
             .Where(agreement => !agreement.EndedByRenewal && IsActive(agreement, period.Start) && agreement.CancelledOn is { } cancelled && period.Contains(cancelled))
             .Sum(Monthly);
 
-        return new RecurringRevenueResult(Round(start), Round(added), Round(churned), Round(end), Round(end * 12), Percent(churned, start));
+        return new RecurringRevenueResult(Money(start), Money(added), Money(churned), Money(end), Money(end * 12), Percent(churned, start));
     }
 
     /// <summary>
@@ -354,20 +362,20 @@ public sealed class PsaKpiCalculator
 
         return new ProjectEconomicsResult(
             projectId,
-            Round(project.BudgetCost),
-            Round(actual),
-            Round(earned),
-            Round(planned),
+            Money(project.BudgetCost),
+            Money(actual),
+            Money(earned),
+            Money(planned),
             cpi is null ? null : Round(cpi.Value),
             spi is null ? null : Round(spi.Value),
-            eac is null ? null : Round(eac.Value),
-            eac is null ? null : Round(eac.Value - actual),
-            eac is null ? null : Round(project.BudgetCost - eac.Value),
-            Round(project.ContractValue),
-            margin is null ? null : Round(margin.Value),
+            eac is null ? null : Money(eac.Value),
+            eac is null ? null : Money(eac.Value - actual),
+            eac is null ? null : Money(project.BudgetCost - eac.Value),
+            Money(project.ContractValue),
+            margin is null ? null : Money(margin.Value),
             margin is null ? null : Percent(margin.Value, project.ContractValue),
-            Round(billed),
-            Round(billed - actual));
+            Money(billed),
+            Money(billed - actual));
     }
 
     /// <summary>
@@ -380,7 +388,7 @@ public sealed class PsaKpiCalculator
             .Select(item => (Age: asOf.DayNumber - item.ApprovedDate.DayNumber, item.Amount))
             .ToList();
 
-        return new UnbilledWipResult(Round(items.Sum(item => item.Amount)), items.Count, AgeBuckets(items, includeCurrent: false));
+        return new UnbilledWipResult(Money(items.Sum(item => item.Amount)), items.Count, AgeBuckets(items, includeCurrent: false));
     }
 
     /// <summary>
@@ -398,8 +406,8 @@ public sealed class PsaKpiCalculator
         var sales = _data.Invoices.Where(invoice => period.Contains(invoice.IssueDate)).Sum(invoice => invoice.Lines.Sum(line => line.Amount));
 
         return new DsoResult(
-            Round(receivables),
-            Round(sales),
+            Money(receivables),
+            Money(sales),
             period.Days,
             sales == 0 ? null : Round(receivables / sales * period.Days),
             AgeBuckets(open, includeCurrent: true));
@@ -468,7 +476,7 @@ public sealed class PsaKpiCalculator
     private static string SourceKind(string source)
         => string.IsNullOrEmpty(source) ? "Other" : source.Split(':', 2)[0];
 
-    private static List<KpiBucket> AgeBuckets(IReadOnlyCollection<(int Age, decimal Amount)> items, bool includeCurrent)
+    private List<KpiBucket> AgeBuckets(IReadOnlyCollection<(int Age, decimal Amount)> items, bool includeCurrent)
     {
         var buckets = new List<KpiBucket>();
 
@@ -489,11 +497,11 @@ public sealed class PsaKpiCalculator
         return buckets;
     }
 
-    private static KpiBucket Bucket(string name, IEnumerable<(int Age, decimal Amount)> items)
+    private KpiBucket Bucket(string name, IEnumerable<(int Age, decimal Amount)> items)
     {
         var list = items.ToList();
 
-        return new KpiBucket(name, list.Count, Round(list.Sum(item => item.Amount)));
+        return new KpiBucket(name, list.Count, Money(list.Sum(item => item.Amount)));
     }
 
     private static decimal Monthly(KpiAgreement agreement)

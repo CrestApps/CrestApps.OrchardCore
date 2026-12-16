@@ -164,6 +164,7 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
                 var billable = await _billing.IsBillableAsync(entry.StageId, cancellationToken) && await RecordBillsAsync(entry, cancellationToken);
                 var workOrder = IsWorkOrder(entry);
                 decimal rate = 0;
+                string currency = null;
 
                 if (billable && !workOrder)
                 {
@@ -202,9 +203,10 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
 
                     snapshots[entry.ItemId] = snapshot;
                     rate = snapshot.BillRate;
+                    currency = snapshot.Currency;
                 }
 
-                postingEntries.Add(new TimePostingEntry(entry.ItemId, entry.StartUtc, minutes, billable, entry.ChargedTo.IsEmpty ? null : entry.ChargedTo.ToString(), workOrder, rate));
+                postingEntries.Add(new TimePostingEntry(entry.ItemId, entry.StartUtc, minutes, billable, entry.ChargedTo.IsEmpty ? null : entry.ChargedTo.ToString(), workOrder, rate, currency));
             }
 
             // The cover of each record the billable time is charged to.

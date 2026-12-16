@@ -24,7 +24,7 @@
                 }
                 @if (request.Amount is { } amount)
                 {
-                    <p class="small mb-0">@T["Amount: {0} {1}", amount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture), request.Currency]</p>
+                    <p class="small mb-0">@T["Amount: {0} {1}", CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(amount, request.Currency), request.Currency]</p>
                 }
             </div>
         </div>

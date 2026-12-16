@@ -27,7 +27,7 @@
 }
 @if (Model.ShowAmount && entry.Amount is { } amount)
 {
-    <span class="badge ta-badge fw-normal" title="@T["Amount"]"><i class="fa-solid fa-coins text-secondary me-1" aria-hidden="true"></i>@amount.ToString("N2") @entry.Currency</span>
+    <span class="badge ta-badge fw-normal" title="@T["Amount"]"><i class="fa-solid fa-coins text-secondary me-1" aria-hidden="true"></i>@CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(amount, entry.Currency) @entry.Currency</span>
 }
 @if (entry.AttemptCount > 0)
 {

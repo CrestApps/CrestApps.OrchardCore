@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Suggestions;
-using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
@@ -20,7 +19,6 @@ using OrchardCore.Modules.Manifest;
     [
         AIFeatureIds.Area,
         AIFeatureIds.Prompting,
-        CommerceConstants.Features.Foundation,
         ResourcesConstants.Feature.Area,
     ]
 )]

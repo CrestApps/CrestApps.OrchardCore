@@ -59,7 +59,7 @@ else
                             <td class="text-end @(late > 0 ? "text-danger" : null)">@late</td>
                             @if (Model.CanViewFinancials)
                             {
-                                <td class="text-end">@baseline.BudgetAmount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture) @project.Currency</td>
+                                <td class="text-end">@CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(baseline.BudgetAmount, project.Currency) @project.Currency</td>
                             }
                         </tr>
                     }

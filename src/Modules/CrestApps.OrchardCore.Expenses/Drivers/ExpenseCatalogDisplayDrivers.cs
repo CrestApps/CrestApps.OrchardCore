@@ -1,4 +1,4 @@
-using System.Globalization;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Expenses.Core.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.ViewModels;
@@ -286,6 +286,6 @@ internal static class ExpenseFormat
 {
     public static string Amount(decimal amount, string currency)
         => string.IsNullOrEmpty(currency)
-            ? amount.ToString("N2", CultureInfo.CurrentCulture)
-            : $"{amount.ToString("N2", CultureInfo.CurrentCulture)} {currency}";
+            ? CurrencyScale.FormatForDisplay(amount, null)
+            : $"{CurrencyScale.FormatForDisplay(amount, currency)} {currency}";
 }

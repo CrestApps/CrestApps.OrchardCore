@@ -25,7 +25,7 @@ else
                     <partial name="_EstimateStatusBadge" model="estimate" />
                 </div>
                 <div class="text-body-secondary small">
-                    @estimate.Totals.Total.ToString("N2") @estimate.Currency
+                    @CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(estimate.Totals.Total, estimate.Currency) @estimate.Currency
                     @if (estimate.ExpiryDate is { } expiry)
                     {
                         <text> · </text>@T["Valid until {0:d}", expiry.ToDateTime(TimeOnly.MinValue)]

@@ -5,6 +5,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -130,7 +131,7 @@ internal sealed class ProjectEstimateConversionTarget : IEstimateConversionTarge
             Category = ProjectCostCategory.Labor,
             Description = line.Name,
             Hours = line.Quantity,
-            Amount = Math.Round(line.Quantity * (line.EstimateOptions?.UnitCost ?? 0m), 2, MidpointRounding.AwayFromZero),
+            Amount = CurrencyScale.Round(line.Quantity * (line.EstimateOptions?.UnitCost ?? 0m), estimate.Currency),
         })];
 
         // The conversion runs in Invoicing's unit of work: nothing here commits (a commit would detach the estimate it

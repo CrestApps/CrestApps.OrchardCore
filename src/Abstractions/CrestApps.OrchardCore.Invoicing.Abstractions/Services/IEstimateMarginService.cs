@@ -63,9 +63,17 @@ public sealed class EstimateMargin
         => ListPrice == 0m ? 0m : Math.Round(Discount / ListPrice * 100m, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>
-    /// Gets or sets how many lines with an amount have no cost, counted as costing nothing.
+    /// Gets or sets how many lines with an amount the customer may buy have no cost: lines in the offer and optional
+    /// lines not chosen yet. Their cost is unknown, so the margin can't be checked while any is left.
     /// </summary>
     public int LinesWithoutCost { get; set; }
+
+    /// <summary>
+    /// Gets or sets the lowest margin, in percent, the customer can reach by choosing optional lines or sections not
+    /// chosen yet; the same as <see cref="MarginPercent"/> when no choice lowers it, <see langword="null"/> when there
+    /// is no revenue.
+    /// </summary>
+    public decimal? LowestMarginPercent { get; set; }
 
     /// <summary>
     /// Gets or sets why the estimate needs approval before it is sent; empty when it does not.

@@ -3,7 +3,7 @@
 @{
     var budget = Model.Budget;
     var currency = Model.Project.Currency;
-    string Money(decimal amount) => $"{amount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)} {currency}".Trim();
+    string Money(decimal amount) => $"{CrestApps.OrchardCore.Currencies.CurrencyScale.FormatForDisplay(amount, currency)} {currency}".Trim();
     var categories = new (ProjectCostCategory Category, string Name)[]
     {
         (ProjectCostCategory.Labor, T["Labor"].Value),

@@ -27,7 +27,8 @@ public sealed record TicketCoverageProbe(string Id, string AccountId, string Des
 /// are skipped, so a second run writes nothing. It then checks every rule written reads back as the rules the terms
 /// make, compares the agreement new tickets take before (ticket terms, earliest start first) and after (the coverage
 /// service, most specific first) and reports the changes, keeps the report and logs it. Existing tickets keep their
-/// agreement, so no logged time moves.
+/// agreement, so no logged time moves. Its observers hear about a run that wrote agreements or found differences the
+/// kept report didn't have, not again about the same differences on a run after.
 /// </summary>
 public sealed class TicketAgreementCoverageStep : IResumableStep
 {
@@ -91,6 +92,7 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
     /// <returns>The report.</returns>
     public async Task<AgreementCoverageReport> RunAsync(DateOnly workDate, IReadOnlyList<TicketCoverageProbe> probes, CancellationToken cancellationToken = default)
     {
+        var previous = await _state.GetCoverageReportAsync();
         var report = new AgreementCoverageReport { Step = ReportStepName };
         var agreements = (await _agreements.GetAllAsync(cancellationToken)).OrderBy(agreement => agreement.ItemId, StringComparer.Ordinal).ToList();
 
@@ -171,13 +173,25 @@ public sealed class TicketAgreementCoverageStep : IResumableStep
             Summary = summary,
         };
 
-        foreach (var observer in _observers)
+        // The administrators hear about differences once, when they are first found, and again only when a run writes
+        // agreements.
+        if (report.WrittenIds.Count > 0 || !Differences(report).IsSubsetOf(Differences(previous)))
         {
-            await observer.ReportedAsync(result, cancellationToken);
+            foreach (var observer in _observers)
+            {
+                await observer.ReportedAsync(result, cancellationToken);
+            }
         }
 
         return report;
     }
+
+    // What a report found different: the agreements whose rules didn't read back, and the lookups that choose another
+    // agreement, with the one they choose.
+    private static HashSet<string> Differences(AgreementCoverageReport report)
+        => report is null
+            ? []
+            : [.. report.DifferentIds.Select(id => "agreement:" + id), .. report.Probes.Where(probe => probe.Changed).Select(probe => $"probe:{probe.Probe}:{probe.Before}:{probe.After}")];
 
     // Today's rule: the earliest agreement in force on the day whose ticket terms cover the desk and type.
     private async Task<string> FindByTermsAsync(TicketCoverageProbe probe, DateOnly workDate, CancellationToken cancellationToken)

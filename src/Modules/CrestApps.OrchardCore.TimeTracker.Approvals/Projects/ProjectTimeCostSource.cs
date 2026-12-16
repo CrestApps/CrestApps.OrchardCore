@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
@@ -71,7 +72,7 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
                 Category = ProjectCostCategory.Labor,
                 Date = DateOnly.FromDateTime(entry.StartUtc),
                 Minutes = minutes,
-                Amount = Math.Round(minutes / 60m * rate, 2, MidpointRounding.AwayFromZero),
+                Amount = CurrencyScale.Round(minutes / 60m * rate, currency ?? project.Currency),
                 Currency = currency ?? project.Currency,
             });
         }

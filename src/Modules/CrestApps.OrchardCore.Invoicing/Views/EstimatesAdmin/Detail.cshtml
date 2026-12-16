@@ -207,11 +207,15 @@
                     <li class="list-group-item d-flex justify-content-between"><span>@T["Revenue"]</span><span>@Money(margin.Revenue)</span></li>
                     <li class="list-group-item d-flex justify-content-between"><span>@T["Cost"]</span><span>@Money(margin.Cost)</span></li>
                     <li class="list-group-item d-flex justify-content-between"><span>@T["Margin"]</span><span>@Money(margin.Margin)@(margin.MarginPercent is { } percent ? $" ({percent:0.##}%)" : string.Empty)</span></li>
+                    @if (margin.LowestMarginPercent is { } lowest && lowest != margin.MarginPercent)
+                    {
+                        <li class="list-group-item d-flex justify-content-between"><span>@T["Lowest margin with optional lines"]</span><span>@lowest.ToString("0.##")%</span></li>
+                    }
                     <li class="list-group-item d-flex justify-content-between"><span>@T["Discount"]</span><span>@Money(margin.Discount) (@margin.DiscountPercent.ToString("0.##")%)</span></li>
                 </ul>
                 @if (margin.LinesWithoutCost > 0)
                 {
-                    <div class="card-body small text-muted">@T["Lines without a cost, counted as costing nothing: {0}", margin.LinesWithoutCost]</div>
+                    <div class="card-body small text-muted">@T["Lines without a cost, so the margin is not known: {0}", margin.LinesWithoutCost]</div>
                 }
             </div>
         }

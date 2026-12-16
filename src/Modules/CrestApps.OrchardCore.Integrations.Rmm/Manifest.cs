@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Accounts;
-using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.Integrations.Rmm;
 using CrestApps.OrchardCore.Resources;
@@ -23,7 +22,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         AccountsConstants.Feature,
-        CommerceConstants.Features.Foundation,
         DataConnectorConstants.Features.Http,
         ResourcesConstants.Feature.Area,
         TicketsConstants.Features.Tickets,

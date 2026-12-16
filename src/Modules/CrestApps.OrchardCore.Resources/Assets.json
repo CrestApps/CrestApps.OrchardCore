@@ -447,5 +447,11 @@
     "name": "crestapps-map.js",
     "source": "Assets/js/crestapps-map.js",
     "dest": "wwwroot/scripts/crestapps-map.js"
+  },
+  {
+    "action": "vite",
+    "name": "admin-list-filters.js",
+    "source": "Assets/js/admin-list-filters.js",
+    "dest": "wwwroot/scripts/admin-list-filters.js"
   }
 ]

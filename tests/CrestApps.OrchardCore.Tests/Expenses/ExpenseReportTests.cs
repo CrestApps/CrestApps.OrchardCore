@@ -138,4 +138,29 @@ public sealed class ExpenseReportTests
         Assert.True(again.Succeeded, string.Join(" ", again.Errors));
         Assert.StartsWith(report.ItemId + ":", Assert.Single(again.Report.Items).PossibleDuplicateOf, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Mileage_InYen_ConvertedToDinars_RoundsToEachCurrency()
+    {
+        // Arrange: a report in Kuwaiti dinars (three decimals); mileage at 13.7 yen (no decimals) a kilometre; one yen
+        // is worth 0.00207 dinars on the day.
+        await using var harness = await ExpensesTestHarness.CreateAsync("KWD");
+        var mileage = await harness.AddCategoryAsync("Mileage", category => category.Kind = ExpenseCategoryKind.Mileage);
+        await harness.AddMileageRateAsync("2026", rate =>
+        {
+            rate.EffectiveFrom = new DateOnly(2026, 1, 1);
+            rate.RatePerUnit = 13.7m;
+            rate.Currency = "JPY";
+        });
+        harness.Rates[("JPY", new DateOnly(2026, 11, 3))] = 0.00207m;
+        var report = await harness.CreateReportAsync(Employee);
+
+        // Act: 10.15 km is 139.055 yen.
+        var trip = await harness.AddItemAsync(report.ItemId, Employee, new ExpenseItem { Date = new DateOnly(2026, 11, 3), CategoryId = mileage.ItemId, Description = "Site visit", Quantity = 10.15m });
+
+        // Assert: 139 yen, which is 0.28773 dinars, kept to the fils.
+        Assert.True(trip.Succeeded, string.Join(" ", trip.Errors));
+        var item = Assert.Single(trip.Report.Items);
+        Assert.Equal(("JPY", 139m, "KWD", 0.288m), (item.Currency, item.Amount, trip.Report.Currency, item.ConvertedAmount));
+    }
 }

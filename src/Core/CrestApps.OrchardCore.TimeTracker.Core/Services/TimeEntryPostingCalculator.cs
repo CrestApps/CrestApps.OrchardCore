@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.TimeTracker.Services;
 
 namespace CrestApps.OrchardCore.TimeTracker.Core.Services;
@@ -12,7 +13,8 @@ namespace CrestApps.OrchardCore.TimeTracker.Core.Services;
 /// <param name="ChargedTo">The record it is charged to, as <c>Kind:Id</c>, or <see langword="null"/>.</param>
 /// <param name="IsWorkOrder">Whether it is work order labor, which Work Orders bills.</param>
 /// <param name="BillRate">Its bill rate: the rate of its snapshot, or the rate resolved now.</param>
-public sealed record TimePostingEntry(string Id, DateTime StartUtc, int Minutes, bool StageBillable, string ChargedTo, bool IsWorkOrder, decimal BillRate);
+/// <param name="Currency">The currency of its bill rate, whose minor unit its amount is rounded to.</param>
+public sealed record TimePostingEntry(string Id, DateTime StartUtc, int Minutes, bool StageBillable, string ChargedTo, bool IsWorkOrder, decimal BillRate, string Currency = null);
 
 /// <summary>
 /// What posting a period gives: the billed minutes and amount of each entry with uncovered minutes, and the rate of each
@@ -41,7 +43,8 @@ public sealed class TimePostingCalculation
 /// The rules of posting an approved period (plan M13 rule 4, M09 rules 4, 5 and 9), with no store: entries are counted
 /// in start order (then entry id); only billable-stage entries that are not work order time are rated and consume a
 /// balance; an entry charged to a record is rounded up by the record's rounding before it counts; the minutes the
-/// record doesn't cover are billed, one item per entry, at the entry's rate, rounded to cents half away from zero.
+/// record doesn't cover are billed, one item per entry, at the entry's rate, rounded to the minor unit of the rate's
+/// currency half away from zero.
 /// </summary>
 public static class TimeEntryPostingCalculator
 {
@@ -109,7 +112,7 @@ public static class TimeEntryPostingCalculator
 
             if (billed > 0)
             {
-                result.Items.Add((entry.Id, billed, Amount(billed, entry.BillRate)));
+                result.Items.Add((entry.Id, billed, Amount(billed, entry.BillRate, entry.Currency)));
             }
         }
 
@@ -153,13 +156,14 @@ public static class TimeEntryPostingCalculator
         => roundingMinutes <= 0 || minutes % roundingMinutes == 0 ? minutes : ((minutes / roundingMinutes) + 1) * roundingMinutes;
 
     /// <summary>
-    /// The amount of minutes at an hourly rate, rounded to cents half away from zero.
+    /// The amount of minutes at an hourly rate, rounded to the minor unit of the rate's currency half away from zero.
     /// </summary>
     /// <param name="minutes">The minutes.</param>
     /// <param name="hourlyRate">The rate of an hour.</param>
+    /// <param name="currency">The rate's currency; two decimals when <see langword="null"/>.</param>
     /// <returns>The amount.</returns>
-    public static decimal Amount(int minutes, decimal hourlyRate)
-        => Math.Round(minutes * hourlyRate / 60m, 2, MidpointRounding.AwayFromZero);
+    public static decimal Amount(int minutes, decimal hourlyRate, string currency = null)
+        => CurrencyScale.Round(minutes * hourlyRate / 60m, currency);
 
     private static IEnumerable<TimePostingEntry> Order(IEnumerable<TimePostingEntry> entries)
         => entries.OrderBy(entry => entry.StartUtc).ThenBy(entry => entry.Id, StringComparer.Ordinal);
