@@ -16,6 +16,8 @@ technical_manual:
 
 ## Statuses
 
+<YouTube video="service-levels-on-tickets" title="Video of pausing the service-level timers with a status" start={197} end={241} />
+
 A status is where a ticket stands, such as **Open** or **Waiting for the requester**. Go to **Service Desk** → **Statuses** and select **Add ticket status**, or a status to edit it.
 
 | Field | What it does |

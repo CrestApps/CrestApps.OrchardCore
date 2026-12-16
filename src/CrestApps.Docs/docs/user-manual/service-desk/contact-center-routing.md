@@ -16,6 +16,10 @@ A desk can hand its new tickets to a Contact Center queue, so the queue's routin
 
 <AskYourAdmin />
 
+The video offers the Support desk's tickets to a queue and shows an agent accepting one.
+
+<YouTube video="service-desk-web-form-and-contact-center-routing" title="Video of routing tickets through the Contact Center" start={227} end={272} />
+
 ## Set it up
 
 1. Turn on **Tickets for Contact Center** under **Tools** → **Features**.

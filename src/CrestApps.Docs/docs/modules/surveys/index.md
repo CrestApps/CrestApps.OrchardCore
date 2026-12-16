@@ -68,6 +68,10 @@ The **Surveys** menu holds **Surveys**, **Question Banks**, **Grading** and **Te
 
 ## Permissions
 
+The video below shows the **Surveys** section of a role, what the Administrator, Editor and Authenticated roles start with, and the deployment steps.
+
+<YouTube video="surveys-permissions-and-deployment" title="Video of the survey permissions in the role editor" start={77} end={178} />
+
 `SurveysPermissions` lives in `Surveys.Abstractions`, so consumers check it without the core library.
 
 | Permission | Name in the role editor | Implied by |

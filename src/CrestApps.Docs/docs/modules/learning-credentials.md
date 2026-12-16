@@ -8,6 +8,10 @@ user_manual:
 
 **Learning Digital Credentials** (`CrestApps.OrchardCore.Learning.Credentials`, with `Learning.Credentials.Abstractions` and `Learning.Credentials.Core`) awards digital credentials for learning done in [Learning](./learning). It implements Open Badges 3.0 (issuer) on the W3C Verifiable Credentials Data Model 2.0, with the JSON Web Token proof format and a W3C Bitstring Status List for revocation. It makes no certification or conformance claim (see [Conformance](#conformance)).
 
+<YouTube video="learning-digital-credentials" title="Video overview of defining a digital credential, choosing what awards it and the first award" />
+
+<YouTube video="learning-credential-awards-and-verification" title="Video overview of the credential awards, My Credentials and the verification page" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Digital Credentials | `CrestApps.OrchardCore.Learning.Credentials` | Learning, Secrets (`OrchardCore.Secrets`) |

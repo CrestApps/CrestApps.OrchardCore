@@ -27,6 +27,8 @@ The Contact Center uses your **business hours schedules** to know when you are o
 
 ## Create the hours
 
+<YouTube video="business-hours-schedules" title="Video of creating a schedule: name, time zone, weekly hours and lunch breaks" start={86} end={206} />
+
 Create a schedule under **Content** → **Business Hours**: a name, a time zone, the hours of each day (with a lunch break if you need one), and holidays or days with special hours. See [Business Hours Schedules](administration/business-hours-schedules.md) for every field.
 
 ## Use the hours

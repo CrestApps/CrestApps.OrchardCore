@@ -18,6 +18,8 @@ Help articles answer the questions readers ask most. Each one has a title, a sum
 
 ## Write an article
 
+<YouTube video="knowledge-base-articles" title="Video of writing and publishing a help article" start={175} end={236} />
+
 1. Go to **Content** → **Content Items**, select **New**, and choose **Knowledge Article**. To find the articles you wrote, filter the list by **Knowledge Article**.
 2. Give it a **Title**.
 3. In **Which roles can see this content**, pick who may open it. It reads **Any role** until you pick one, and then everyone can read it. Pick **Authenticated** for anyone who is signed in, or your staff roles for an article only your team should read.
@@ -28,6 +30,8 @@ Help articles answer the questions readers ask most. Each one has a title, a sum
 8. Publish it, or save a draft to finish later.
 
 ## Who can read an article
+
+<YouTube video="knowledge-base-articles" title="Video of who can read an article: a signed-in reader and a visitor" start={236} end={298} />
 
 | Roles picked | Who sees the article |
 | --- | --- |
@@ -43,9 +47,11 @@ Articles written when the editor offered *Everyone*, *People who are signed in* 
 
 ## Suggestions in tickets
 
-With the [Service Desk](../service-desk/index.md) on too, matching articles show as suggestions while people write:
+With the [Service Desk](../service-desk/index.md) on too, matching articles show as suggestions while people write. Suggestions look at the words of four letters or more in an article's title and summary, and show at most five articles:
 
-- requesters see them on the **New request** form in their account, so they may find the answer before they send;
-- agents see them under the reply box, and select one to add its link to their reply. A public reply suggests only articles the requester can open; an internal note suggests every article the agent may read.
+<YouTube video="knowledge-base-feedback-and-suggestions" title="Video of article suggestions on the New request form and under an agent's reply box" start={185} end={270} />
+
+- requesters see them on the **New request** form in their account, so they may find the answer before they send. The form reads what they write in **Describe your request**; a subject alone suggests nothing;
+- agents see them under the reply box. Selecting an article's title opens the article; the **Add the link** button adds its link to the reply. A public reply suggests only articles the requester can open; an internal note suggests every article the agent may read.
 
 See [Answer a ticket](../service-desk/answer-a-ticket.md) and [Tickets Portal](../service-desk/portal.md).
