@@ -18,7 +18,9 @@ Categories group articles about the same thing, such as *Accounts* or *Billing*.
 
 ## Add or arrange categories
 
-The categories are the terms of the **Knowledge Base Categories** taxonomy.
+The feature creates the taxonomy **Knowledge Base Categories**, and the categories are its terms.
+
+<YouTube video="knowledge-base-articles" title="Video of adding categories and nesting one under another" start={122} end={175} />
 
 1. Go to **Content** → **Content Items** and open **Knowledge Base Categories**.
 2. Add terms, such as *Accounts* and *Billing*. Drag a term under another one to make it a sub-category.
@@ -28,7 +30,9 @@ Then give each article its **Category** when you write it. See [Write articles](
 
 ## How readers see them
 
+<YouTube video="knowledge-base-help-center" title="Video of the help center's home page and a category's page as readers see them" start={70} end={124} />
+
 - The help center lists each category with its most helpful articles and a link to the rest.
 - The list of categories shows how many articles each holds, counting those of its sub-categories. It only counts the articles the reader may open, and leaves out a category with none.
-- A category's page lists its articles and those of its sub-categories, and its search box searches within it.
+- A category's page lists its articles and those of its sub-categories, and its search box, **Search** followed by the category's name, searches within it.
 - On an article's page, the article's category is picked in the list of categories.

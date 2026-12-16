@@ -131,6 +131,7 @@ public sealed class ContactCenterSoftPhoneEventHandlerAddressTests
             store,
             new SoftPhoneClientNotifier(hubContext.Object, new ShellSettings { Name = "TenantA" }),
             Mock.Of<IOmnichannelActivityStore>(),
+            Mock.Of<IContactCenterScopeExecutor>(),
             NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
     }
 }

@@ -21,7 +21,21 @@ Surveys and question banks carry their owner as `OwnerUserName`, set on the targ
 
 Survey site settings travel in Orchard Core's `Settings` step as `SurveySettings`.
 
+## Deployment plans
+
+Under **Tools** → **Deployments**, open a deployment plan and select **Add Step**. The steps **Survey Templates** and **Surveys** each export everything with **Export all**, or only the templates or surveys you pick. **Surveys** also has **Include link tokens and passwords**, left clear by default.
+
+<YouTube video="surveys-templates" title="Video of moving templates to another site" start={263} end={317} />
+
+The video below shows the survey steps of a deployment plan, from the step picker to the options of each step.
+
+<YouTube video="surveys-permissions-and-deployment" title="Video overview of survey permissions, the survey deployment steps, the sample recipe, the audit trail and notifications" />
+
+In the step picker of a deployment plan the steps are named **Surveys**, **Survey Templates**, **Question Banks**, **Survey Responses**, **Survey Accommodations** and **Survey Invitations**; they write the recipe steps in the table above (`Surveys`, `SurveyTemplates`, `SurveyQuestionBanks`, `SurveyResponses`, `SurveyOverrides` and `SurveyInvitations`). The **Surveys** and **Survey Responses** steps have **Export all** (clear it to pick surveys in **Choose**).
+
 ## The Surveys step
+
+<YouTube video="surveys-permissions-and-deployment" title="Video of adding the survey steps to a deployment plan" start={178} end={248} />
 
 ```json
 {
@@ -69,7 +83,7 @@ Survey site settings travel in Orchard Core's `Settings` step as `SurveySettings
 ```
 
 - A version number the site already has is skipped (versions are immutable); missing ones are created; `PublishedVersionNumber` is set last. A file without a published version, imported onto a survey that has one, leaves the survey on the version it already serves: there is no unpublishing.
-- Collector tokens and password hashes are exported only when the deployment step's **Include secrets** option is on, which needs Export survey responses with respondent identity; otherwise import makes new tokens.
+- Collector tokens and password hashes are exported only when the deployment step's **Include link tokens and passwords** option is on, which needs Export survey responses with respondent identity; otherwise import makes new tokens.
 - The survey's anonymity secret is never exported; import makes a new one.
 - A survey's delete mark stays on its site: it is never exported, and an import keeps the target survey's own.
 - As on the access page, a survey's anonymity can't change once it has responses other than test responses: the import keeps the anonymity the survey has and adds a recipe error. Turning a survey with only test responses anonymous clears their numbers.

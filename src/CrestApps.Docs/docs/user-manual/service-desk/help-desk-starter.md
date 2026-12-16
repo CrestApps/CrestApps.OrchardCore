@@ -8,6 +8,10 @@ technical_manual:
 
 The **Help desk starter** recipe sets up a working service desk you can try and then change to fit.
 
+Watch the short video of running the recipe, then follow the steps below.
+
+<YouTube video="service-desk-getting-started" title="Video of running the Help desk starter recipe" start={190} end={247} />
+
 | | |
 | --- | --- |
 | **Menu** | **Configuration** → **Recipes** |
@@ -22,6 +26,10 @@ The **Help desk starter** recipe sets up a working service desk you can try and 
 2. Go to **Configuration** → **Recipes**, find **Help desk starter** and select **Run**.
 
 ## What it sets up
+
+The chapter below turns a rule like the starter's second workflow into your own, and opens the two example workflows.
+
+<YouTube video="service-desk-workflows-and-automation" title="Video of following up after silence with a workflow" start={351} end={418} />
 
 - Weekday business hours.
 - A standard service level for tickets.

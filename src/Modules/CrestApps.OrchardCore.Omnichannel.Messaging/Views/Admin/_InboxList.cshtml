@@ -5,6 +5,8 @@
 @{
     var show = Model.ShowRouteValue;
     var unreadRoute = Model.UnreadRouteValue;
+    // Opening a customer keeps the list on the page it was found on, so going back returns there.
+    int? rowPage = Model.Page > 1 ? Model.Page : null;
 }
 
 @if (Model.ShowFavorites)
@@ -153,7 +155,7 @@ else
             var unread = row.UnreadCount > 0;
 
             <a class="list-group-item list-group-item-action messaging-inbox-row px-2 py-2 @(isSelected ? "active" : string.Empty) @(unread ? "messaging-unread" : string.Empty)"
-               asp-all-route-data="@Model.NarrowingRouteValues()" asp-route-action="Conversation" asp-route-id="@row.Conversation.ItemId" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute"
+               asp-all-route-data="@Model.NarrowingRouteValues()" asp-route-action="Conversation" asp-route-id="@row.Conversation.ItemId" asp-route-show="@show" asp-route-channel="@Model.ChannelFilter" asp-route-unread="@unreadRoute" asp-route-page="@rowPage"
                data-customer-key="@row.CustomerKey"
                data-conversation-id="@row.Conversation.ItemId"
                data-filter-value="@($"{row.Conversation.ContactAddress} {row.Conversation.LastMessagePreview}")">

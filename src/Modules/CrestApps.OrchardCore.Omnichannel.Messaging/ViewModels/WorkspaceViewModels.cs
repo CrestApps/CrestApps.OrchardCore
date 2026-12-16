@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
@@ -284,6 +285,38 @@ public class InboxViewModel
         if (Search is not null)
         {
             values["q"] = Search;
+        }
+
+        return values;
+    }
+
+    /// <summary>
+    /// Returns new route values for the list exactly as the agent sees it: every filter, the search and the page. The
+    /// conversation's link back to the list uses them, so going back never drops what the agent narrowed the list to.
+    /// </summary>
+    /// <returns>The route values.</returns>
+    public IDictionary<string, string> ListRouteValues()
+    {
+        var values = NarrowingRouteValues();
+
+        if (ShowRouteValue is not null)
+        {
+            values["show"] = ShowRouteValue;
+        }
+
+        if (ChannelFilter is not null)
+        {
+            values["channel"] = ChannelFilter;
+        }
+
+        if (UnreadOnly)
+        {
+            values["unread"] = "true";
+        }
+
+        if (Page > 1)
+        {
+            values["page"] = Page.ToString(CultureInfo.InvariantCulture);
         }
 
         return values;
