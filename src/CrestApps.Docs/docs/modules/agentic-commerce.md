@@ -448,7 +448,7 @@ When the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`), P
 | `getStoreProduct` | Returns one product (`id`, a product id or a variant's item id) with its description, photos and variants. |
 | `startStoreCheckout` | Starts a checkout for `items` (each an item `id` and a `quantity`) and an optional buyer `email`, and returns its total and the `checkout_url` where the buyer enters their address and pays. It never pays. |
 | `addToStoreCart` | Adds an item (`id`, `quantity` 1 by default) to the caller's own storefront cart, with the same rules as the store's add to cart button, and returns the cart. |
-| `getStoreCart` | Returns the caller's own storefront cart: each item with its item id, quantity, price and any problem, the subtotal, and `cart_url`, the cart page. |
+| `getStoreCart` | Returns the caller's own storefront cart: each item with its item id, quantity, price and any problem, the subtotal, and `cart_url`, the cart page. Neither cart tool works for a caller with an API key (a site's own server key, a browser key, the MCP server's key or the A2A host's key): every caller of a key is one user, and would share one cart. |
 
 The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` keeps its checkouts under the platform id `site-assistant` with the protocol `assistant`, and a signed-in user's checkout is theirs. Each call starts a new checkout, which counts toward **Open checkouts per platform** and expires after **Checkout lifetime**. The checkout belongs to nobody until the buyer opens `checkout_url`.
 
