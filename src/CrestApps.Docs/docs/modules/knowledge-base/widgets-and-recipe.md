@@ -7,6 +7,8 @@ user_manual: user-manual/knowledge-base/help-center
 
 The help center's page (`/help`) and an article's page share three widgets, so they look alike. The **Knowledge Base** recipe places them.
 
+<YouTube video="knowledge-base-help-center" title="Video of the help center widgets and the layer they sit on" start={203} end={260} />
+
 ## Widgets
 
 Each widget is a content type with the `Widget` stereotype and one part, defined by the Knowledge Base migration (step 7 to 8).

@@ -119,7 +119,7 @@ Learners see each file under the name it had when you uploaded it. How large a f
 
 ## The catalog
 
-People find courses by searching at */search/courses* once your administrator has run the **Learning course catalog** recipe. Only published courses are listed.
+People find courses by searching at */search/courses* once your administrator has run the **Learning course catalog** recipe. Only published courses are listed. Learners also have a catalog of their own on the learner pages: **Course Catalog**, linked from **My Learning** (*/learning/catalog*).
 
 ## Text between lessons
 

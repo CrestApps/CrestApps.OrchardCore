@@ -41,12 +41,18 @@ Only members who can take work now, and who hold the skills the ticket type asks
 
 ### Business hours and service level
 
+<YouTube video="service-levels-policies" title="Video of choosing a service level policy for tickets: the ticket type, the desk and the category" start={257} end={298} />
+
 | Field | What it does |
 | --- | --- |
 | **Business hours** | The hours the desk counts in, such as for workflows that wait a number of business hours |
 | **Service-level policy** | Used when the ticket's type names no policy. Policies are written under **Content** → **Service Levels**, for tickets. See [Service levels](../administration/service-levels.md) |
 
 ### Solved tickets
+
+The last chapter of the protected information video sets **Delete protected information after (days)**.
+
+<YouTube video="service-desk-protected-information" title="Video of cleaning up protected information" start={294} end={354} />
 
 | Field | What it does |
 | --- | --- |

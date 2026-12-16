@@ -9,6 +9,10 @@ user_manual:
 
 **Learning Certifications** (`CrestApps.OrchardCore.Learning.Certifications`, with `Learning.Certifications.Abstractions` and `Learning.Certifications.Core`) lets people earn a [Skills](./skills) certification through [Learning](./learning). It depends on Learning and on **Skills: Issued Certificates**; with [Learning Assessments](./learning-assessments) on, a passed quiz can be a requirement too.
 
+<YouTube video="learning-certification-paths" title="Narrated video of certification paths" />
+
+<YouTube video="learning-certificates-renewal-and-verification" title="Narrated video of certificates, renewal and verification" />
+
 The certification and every certificate belong to Skills. Learning adds how a certificate is earned and renewed, so a certificate earned in a course is at once a certificate everywhere: Workforce scheduling and the Dispatch candidate finder read the same records.
 
 ## Certification paths
@@ -71,6 +75,8 @@ The course completion panel (Learning's `ICourseCompletionLinkProvider`) lists e
 
 ## Education credits
 
+<YouTube video="learning-education-credits-and-external-learning" title="Narrated video of education credits and external learning" />
+
 Education credits are kept in the module too. An **education credit type** (`EducationCreditType`), such as CEU, CPD hours or PDU, has a name, a unit and whether people can record external learning of it. **Learning** → **Education Credits** lists and edits them (`ManageEducationCredits`).
 
 - The **Education Credits** part (`EducationCreditsPart`, attachable, put on the Course type by the migration) lists the credits a content item awards: a type, an amount and how many months they count. A completed course awards them once per enrollment, and only when the completion supports what is issued on it (`CompletionEvidence.SupportsIssuing`): a failed completion, one under review, or one resting on a required item's result reported by the browser (a learning package's own status, unless the item allows it) earns no credits, since credits can meet a credits requirement. With [Learning Programs](./learning-programs) on, a learning path with the part awards them once per path progress, under the same rule for its courses.
@@ -82,6 +88,8 @@ Education credits are kept in the module too. An **education credit type** (`Edu
 - The `LearningCreditTypes` recipe and deployment steps move credit types; the workflow events Education Credits Awarded and External Learning Submitted and the task Award Education Credits start or award from workflows; the data source gains the Education credits and External learning data sets; credits and external learning are exported and deleted with a person's personal data.
 
 ## Competencies
+
+<YouTube video="learning-competencies" title="Narrated video of competencies" />
 
 The **Learning Competencies** feature (`CrestApps.OrchardCore.Learning.Competencies`, in this module) maps competencies onto [Skills](./skills): a competency is a skill and a competency framework is the skill's `Category`, so Skills needed no new record. It depends on Learning and Skills only, not on certification paths.
 

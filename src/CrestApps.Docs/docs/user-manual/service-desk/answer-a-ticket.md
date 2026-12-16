@@ -22,9 +22,11 @@ Open a ticket from the list. Its thread is on the left, newest first; its values
 - Write in the composer and choose **Reply to the requester** (they are told when the desk tells requesters) or **Internal note** for the agents only. Mention a colleague with `@username` to tell them.
 - Choose **Then set the status to** to send and move the ticket in one step, such as **Waiting for the requester**.
 - Pick a **Reply template** to start from a saved answer; it can also set a status, priority or team.
-- With the Knowledge Base on, articles that match what you write show as suggestions under the reply box. Select one to add its link to your reply. A public reply suggests only articles the requester can open; an internal note suggests every article you may read. See [Write articles](../knowledge-base/write-articles.md#suggestions-in-tickets).
+- With the Knowledge Base on, articles that match what you write show as suggestions under the reply box. Select **Add the link** next to one to add its link to your reply. A public reply suggests only articles the requester can open; an internal note suggests every article you may read. See [Write articles](../knowledge-base/write-articles.md#suggestions-in-tickets).
 - Attach files by dragging them onto the reply box, pasting them, or selecting **browse**. Files you add later join the ones already there, and the × next to a file removes it.
 - With the AI assistant on the desk, **Suggest a reply** writes a draft for you. See [AI assistant](./ai-assistant.md).
+
+<YouTube video="knowledge-base-feedback-and-suggestions" title="Video of article suggestions under an agent's reply box and Add the link" start={223} end={270} />
 
 ## Read the ticket
 
@@ -65,4 +67,6 @@ While you have a ticket open, a note above it says who else has it open and who 
 - A desk closes solved tickets a number of days after they were solved. See [Desks](./desks.md).
 - A closed ticket is read only; a reply after it opens a follow-up ticket.
 
-The ticket's service-level targets show beside it with **Due soon**, **Late**, **Met** or **Missed**. A status that waits for the requester can pause the clock. See [Service levels](../administration/service-levels.md).
+The ticket's service-level targets show on its **Service Levels** card with a badge: **Met**, **Met late**, **Paused**, **Stopped**, **Past its target** or **No business hours**. A status that waits for the requester can pause the clock. See [Service levels](../administration/service-levels.md).
+
+<YouTube video="service-levels-on-tickets" title="Video of reading the service-level targets on a ticket and pausing the timers" start={124} end={197} />

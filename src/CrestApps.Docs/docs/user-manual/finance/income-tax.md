@@ -73,6 +73,12 @@ A bonus paid on its own in a period is withheld on the period's total pay less w
 
 State and local taxes are added as income tax rules. For a state that withholds by the annualized method of its withholding guide (such as Michigan, Massachusetts or Virginia), add a **State income tax (withholding certificate)** rule for the state's jurisdiction (such as US-MI) with its brackets table and amounts: the no-tax threshold, the standard and head of household deductions, the exemption amounts, and for Massachusetts the Social Security and Medicare it deducts (US-SS-EE, US-MED-EE, US-MED-ADD) up to 2,000 a year. On each pay profile, add a **Tax election** for the state from the person's state certificate: exemptions, exemptions for age or blindness, head of household, extra withholding or exempt. A city tax, such as Detroit's, is a **Flat rate** rule for the city's jurisdiction (US-MI-DETROIT) with its resident and nonresident rates as two rules in one group. The person's city comes from their home address, and where they work from their work site or the employer. The federal returns and W-2s come with **United States Payroll Filings**: see [Liabilities and filings](./payroll-filings.md).
 
+<YouTube video="payroll-us-state-and-local-taxes" title="Video of state and local taxes" />
+
+<YouTube video="payroll-us-state-and-local-taxes" title="Video of a state income tax rule" start={104} end={171} />
+
+<YouTube video="payroll-us-state-and-local-taxes" title="Video of city tax rules" start={171} end={236} />
+
 ### Canada
 
 Turn on **Canada Income Tax** and run **Canada Income Tax: 2026 rules**. It adds federal tax, the tax of every province and territory, Quebec tax, CPP and CPP2, EI, QPP, QPP2 and QPIP. See [Canadian payroll](./canada-payroll.md) for the registrations, the TD1 claims, the remittances and the T4 and RL-1 slips.

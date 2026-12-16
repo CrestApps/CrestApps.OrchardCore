@@ -16,7 +16,11 @@ A **service level policy** says how long a piece of work may take: how soon it m
 
 <AskYourAdmin />
 
+<YouTube video="service-levels-policies" title="Video overview of service level policies: create, targets, copy and choose a policy for tickets" />
+
 ## Create a policy
+
+<YouTube video="service-levels-policies" title="Video of creating a policy: general settings and the targets grid" start={97} end={218} />
 
 1. Go to **Content** → **Service Levels** and select **Add Policy**. In **Available Policy Types**, select **Add** on the kind of work the policy is for, such as **Tickets** or **Work orders**.
 2. In **General**, enter a **Name** such as *Premium support*.
@@ -36,15 +40,30 @@ Minutes count in the hours you chose: with a 09:00 to 17:00 schedule, a target o
 | **For** | The kind of work the policy is for. It sets the metrics and priorities of the targets and can't be changed. |
 | **Counted on** | The business hours the targets are counted in. Closed hours, weekends and holidays don't count. |
 | **Warn at** | How much of a target, in percent, passes before the warning. |
-| **Targets** | The minutes allowed for each metric (such as **Response** and **Resolution**) at each priority. |
+| **Targets** | The minutes allowed for each metric at each priority. For tickets the metrics are **First response**, **Next response** and **Resolution**; for work orders, **Response** and **Resolution**. |
 
 ## Edit or delete a policy
+
+<YouTube video="service-levels-policies" title="Video of copying, editing and deleting a policy" start={218} end={257} />
 
 - Select **Edit** to change a policy. Records that already have timers keep their due times until their priority or status changes.
 - Select **Delete** to remove a policy. A policy that is still used, for example by a work order type or by timers still running or paused, can't be deleted; the message names what uses it.
 
 A record that is reopened after it was resolved, such as a work order moved back from **Completed** to **In progress**, counts its resolution again from the time it had used, and its warning and breach are raised again if it runs out.
 
+## Warnings and breaches
+
+When a timer has used the **Warn at** share of its target, the target is **due soon**; when it passes the target, it is **breached**. For tickets, a person sees it in four places:
+
+- the **Service Levels** card of the ticket: the **Due** badge turns yellow at the warning point and the badge **Past its target** turns red when the target is missed;
+- a notification, **A service-level target is due soon** and then **A service-level target was missed**, to the ticket's assignee, or to the members of the team when nobody is assigned;
+- the workflow events **Ticket Service Level Warning** and **Ticket Service Level Breached**, and the task **Check Ticket Service Level**, so a workflow can escalate a ticket, add a note or tell a team lead. The Help desk starter recipe includes a workflow that escalates a ticket whose target is breached. See [Ticket workflows](../../modules/tickets/workflows.md);
+- the report **Ticket Service Level Compliance** under **Reports** → **Operations**, and the **Service levels** data set in the Report Builder. See [Ticket reports](../service-desk/reports.md).
+
+<YouTube video="service-levels-warnings-and-escalation" title="Video of warnings, notifications, the escalation workflow and the compliance report" />
+
 ## See it on a record
 
 A work order shows its **Respond by** and **Resolve by** times, with **Due soon**, **Late**, **Met** or **Missed**, on its page. See [Work Orders](../field-service/work-orders.md).
+
+A ticket shows each target on its **Service Levels** card, with **Met**, **Met late**, **Paused**, **Stopped**, **Past its target** or **No business hours**. See [Answer a ticket](../service-desk/answer-a-ticket.md).
