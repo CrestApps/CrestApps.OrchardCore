@@ -175,7 +175,7 @@ public sealed class AgreementEditorTests
             ];
             agreement.Additions = [new AgreementAddition { Id = "ws", Description = "Workstations", Quantity = 10, UnitPrice = 75m }];
             agreement.Milestones = [new AgreementMilestone { Id = "m1", Name = "Kick-off", Amount = 500m, Status = MilestoneStatus.Billed, BillableItemId = "item-1" }];
-            agreement.Put(new AgreementBillingState { RecurringPlanId = "plan-of-the-source" });
+            agreement.Put(new AgreementBillingState { PlanIds = ["plan-of-the-source"] });
         });
         using var session = await PsaAdminSession.SignInAsync(_host, tenant);
         var (_, html) = await session.GetAsync($"Admin/agreements/edit/{id}");
@@ -201,7 +201,7 @@ public sealed class AgreementEditorTests
 
         // The source keeps all of it.
         var source = await ReadAsync(tenant, id);
-        Assert.True(source.TryGet<AgreementBillingState>(out var state) && state.RecurringPlanId == "plan-of-the-source");
+        Assert.True(source.TryGet<AgreementBillingState>(out var state) && state.PlanIds.SequenceEqual(["plan-of-the-source"]));
         Assert.Equal("later", source.RenewedById);
     }
 
