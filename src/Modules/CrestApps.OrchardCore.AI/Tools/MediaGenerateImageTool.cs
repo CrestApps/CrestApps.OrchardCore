@@ -220,8 +220,7 @@ public sealed class MediaGenerateImageTool : AIFunction
         }
 
         // A caller with a key that stands for no one is counted by their network, as a visitor is: the key is shared.
-        return ToolCallerIdentity.IsSignedIn(httpContext.User) &&
-            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
+        return ToolCallerIdentity.GetSignedInCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
                 ? "user:" + userId
                 : "network:" + ClientNetworkKey.NetworkOnly(httpContext);
     }

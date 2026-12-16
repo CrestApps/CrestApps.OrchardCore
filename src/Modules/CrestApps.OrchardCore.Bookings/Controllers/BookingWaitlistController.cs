@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
-using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Parties.Models;
@@ -58,9 +57,9 @@ public sealed class BookingWaitlistController : Controller
         [FromServices] BookingAttendeeChoices attendeeChoices,
         [FromServices] IAttemptLimiter limiter)
     {
-        // Every entry makes a record and is offered freed places by e-mail, whoever's address it names, so it is held to the
-        // store's limit on checkouts started per client, as a booking request is.
-        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, ClientNetworkKey.From(HttpContext), HttpContext.RequestAborted) is { Allowed: false } refused)
+        // Every entry makes a record and is offered freed places by e-mail, whoever's address it names, so it is held to a limit
+        // per client that is always on.
+        if (await limiter.AcquireAsync(BookingsConstants.WaitlistJoinAttemptPolicy, ClientNetworkKey.From(HttpContext), HttpContext.RequestAborted) is { Allowed: false } refused)
         {
             await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
 

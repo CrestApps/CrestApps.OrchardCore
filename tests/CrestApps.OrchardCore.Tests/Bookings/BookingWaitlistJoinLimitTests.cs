@@ -1,16 +1,19 @@
+using CrestApps.OrchardCore.Bookings;
 using CrestApps.OrchardCore.Bookings.Controllers;
-using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Tests.Bookings;
 
 /// <summary>
-/// Anyone may join a waitlist with any e-mail address, so joining is held to the store's always-on limit per client, and a
-/// script can't fill a date's waitlist.
+/// Anyone may join a waitlist with any e-mail address, so joining is held to an always-on limit per client, and a script
+/// can't fill a date's waitlist. The limit is its own: counted with the checkouts a network starts, the joins of one busy
+/// day kept the next person on that network from buying.
 /// </summary>
 public sealed class BookingWaitlistJoinLimitTests
 {
@@ -19,7 +22,7 @@ public sealed class BookingWaitlistJoinLimitTests
     {
         // Arrange
         var limiter = new Mock<IAttemptLimiter>();
-        limiter.Setup(value => value.AcquireAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        limiter.Setup(value => value.AcquireAsync(BookingsConstants.WaitlistJoinAttemptPolicy, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(30)));
         var contentManager = new Mock<IContentManager>();
         var httpContext = new DefaultHttpContext();
@@ -36,5 +39,21 @@ public sealed class BookingWaitlistJoinLimitTests
         Assert.Equal(StatusCodes.Status429TooManyRequests, httpContext.Response.StatusCode);
         Assert.Equal("1800", httpContext.Response.Headers.RetryAfter);
         Assert.Empty(contentManager.Invocations);
+    }
+
+    [Fact]
+    public void TheLimit_IsRegisteredByTheBookingsFeature()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        new Startup().ConfigureServices(services);
+
+        // Assert
+        using var provider = services.BuildServiceProvider();
+        var policy = provider.GetRequiredService<IOptions<AttemptLimitOptions>>().Value.Policies[BookingsConstants.WaitlistJoinAttemptPolicy];
+
+        Assert.Equal((60, TimeSpan.FromHours(1)), (policy.PermitLimit, policy.Window));
     }
 }

@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping;
 using CrestApps.OrchardCore.Shipping.AI;
@@ -5,15 +8,18 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Entities;
 using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
-using ShipmentLabelQuotes = CrestApps.OrchardCore.Shipping.AI.ShipmentLabelQuotes;
+using OrchardCore.Settings;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Shipping.AI;
@@ -40,10 +46,14 @@ public sealed class ShippingToolTests
     private readonly Mock<ICarrierProviderResolver> _carriers = new();
     private readonly Mock<ICarrierProvider> _carrier = new();
     private readonly FakeDistributedLock _locks = new();
+    private readonly Address _shipFrom = new() { AddressLine1 = "1 Store Street", City = "Reno", Country = "US" };
+    private readonly Order _order = new() { ItemId = "order-1", ShippingAddress = new Address { AddressLine1 = "1 Main Street", City = "Reno", Country = "US" } };
 
     public ShippingToolTests()
     {
         _shipments.Setup(store => store.FindByIdAsync("shipment-1", It.IsAny<CancellationToken>())).ReturnsAsync(_shipment);
+        _orders.Setup(store => store.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(_order);
+        _carrier.SetupGet(carrier => carrier.Name).Returns("EasyPost");
     }
 
     public static TheoryData<string, string> Tools => new()
@@ -108,12 +118,7 @@ public sealed class ShippingToolTests
         // Arrange
         var services = Build();
 
-        await ShipmentLabelQuotes.KeepAsync(services, new QuotedLabel
-        {
-            QuoteId = "quote-1",
-            ShipmentId = "shipment-1",
-            Rates = [new QuotedLabelRate { RateId = "rate-1", Carrier = "UPS", Service = "Ground", Amount = 9.85m, Currency = "USD" }],
-        }, TestContext.Current.CancellationToken);
+        await KeepQuoteAsync(services);
 
         // Act
         var unquoted = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-2", "rate-1", 9.85m));
@@ -152,7 +157,7 @@ public sealed class ShippingToolTests
         var services = await BuildWithQuoteAsync();
         _shipments.SetupSequence(store => store.FindByIdAsync("shipment-1", It.IsAny<CancellationToken>()))
             .ReturnsAsync(_shipment)
-            .ReturnsAsync(new Shipment { ItemId = "shipment-1", Number = 1, Status = ShipmentStatus.Pending, LabelUrl = "https://labels.example.com/page.pdf" });
+            .ReturnsAsync(new Shipment { ItemId = "shipment-1", OrderId = "order-1", Number = 1, Status = ShipmentStatus.Pending, LabelUrl = "https://labels.example.com/page.pdf" });
 
         // Act
         var result = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
@@ -195,7 +200,47 @@ public sealed class ShippingToolTests
         _carrier.Verify(carrier => carrier.BuyLabelAsync("quote-1", "rate-1", It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    private async Task<ServiceProvider> BuildWithQuoteAsync()
+    [Theory]
+    [InlineData("shipment")]
+    [InlineData("address")]
+    [InlineData("provider")]
+    public async Task BuyShipmentLabel_RefusesAQuoteMadeForAnotherShipmentAddressOrProvider(string changed)
+    {
+        // Arrange: what the label page refuses. The shipment id alone used to be checked here.
+        var services = await BuildWithQuoteAsync(quotedFor: changed == "shipment" ? new Shipment { ItemId = "shipment-2", OrderId = "order-1" } : _shipment);
+
+        if (changed == "address")
+        {
+            _order.ShippingAddress = new Address { AddressLine1 = "2 Other Street", City = "Reno", Country = "US" };
+        }
+        else if (changed == "provider")
+        {
+            _carrier.SetupGet(carrier => carrier.Name).Returns("AnotherProvider");
+        }
+
+        // Act
+        var result = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
+
+        // Assert
+        Assert.StartsWith("Nothing was bought: that quote is not one getShipmentLabelRates gave for this shipment", result, StringComparison.Ordinal);
+        _carrier.Verify(carrier => carrier.BuyLabelAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private Task<bool> KeepQuoteAsync(IServiceProvider services, Shipment quotedFor = null)
+        => QuotedLabelCache.KeepAsync(services, new QuotedLabel
+        {
+            QuoteId = "quote-1",
+            Token = ShipmentLabelQuotes.Protect(
+                services.GetRequiredService<SignedTokenService>(),
+                quotedFor ?? _shipment,
+                _carrier.Object,
+                new CarrierQuote { QuoteId = "quote-1", Rates = [new CarrierRate { RateId = "rate-1" }] },
+                _shipFrom,
+                _order.ShippingAddress),
+            Rates = [new QuotedLabelRate { RateId = "rate-1", Carrier = "UPS", Service = "Ground", Amount = 9.85m, Currency = "USD" }],
+        }, TestContext.Current.CancellationToken);
+
+    private async Task<ServiceProvider> BuildWithQuoteAsync(Shipment quotedFor = null)
     {
         var services = Build();
 
@@ -210,14 +255,19 @@ public sealed class ShippingToolTests
             Currency = "USD",
         });
 
-        await ShipmentLabelQuotes.KeepAsync(services, new QuotedLabel
-        {
-            QuoteId = "quote-1",
-            ShipmentId = "shipment-1",
-            Rates = [new QuotedLabelRate { RateId = "rate-1", Carrier = "UPS", Service = "Ground", Amount = 9.85m, Currency = "USD" }],
-        }, TestContext.Current.CancellationToken);
+        await KeepQuoteAsync(services, quotedFor);
 
         return services;
+    }
+
+    private ISiteService CreateSiteService()
+    {
+        var site = new Mock<ISite>();
+        site.Setup(value => value.GetOrCreate<ShippingSettings>()).Returns(new ShippingSettings { ShipFrom = _shipFrom });
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
+
+        return siteService.Object;
     }
 
     private static Dictionary<string, object> Buy(string quoteId, string rateId, decimal amount, string key = null)
@@ -241,6 +291,8 @@ public sealed class ShippingToolTests
         services.AddSingleton(_carriers.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
         services.AddSingleton<IDistributedLock>(_locks);
+        services.AddSingleton(new SignedTokenService(new EphemeralDataProtectionProvider(), Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc))));
+        services.AddSingleton(CreateSiteService());
         services.AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
 
         return services.BuildServiceProvider();

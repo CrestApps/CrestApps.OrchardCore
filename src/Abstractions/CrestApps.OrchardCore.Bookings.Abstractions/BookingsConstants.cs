@@ -35,6 +35,13 @@ public static class BookingsConstants
     public const string WaitlistRateLimitGroup = "booking-waitlist";
 
     /// <summary>
+    /// The attempt policy of places asked for on a waitlist, per network, overridable in the
+    /// <c>CrestApps_Throttling:AttemptPolicies</c> configuration section. Apart from the checkouts a network starts, so
+    /// people who join the waitlists of a busy day from one shared network don't use up its purchases.
+    /// </summary>
+    public const string WaitlistJoinAttemptPolicy = "booking-waitlist-join-network";
+
+    /// <summary>
     /// The keys a booking keeps on its cart and order line.
     /// </summary>
     public static class Details

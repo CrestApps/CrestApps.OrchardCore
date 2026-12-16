@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.Commerce.Core;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.ModelBinding;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Parties;
@@ -56,6 +57,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IBookingStore, BookingStore>();
         services.AddScoped<IBookingBalanceStore, BookingBalanceStore>();
         services.AddScoped<IBookingWaitlistStore, BookingWaitlistStore>();
+        services.AddAttemptPolicy(BookingsConstants.WaitlistJoinAttemptPolicy, 60, TimeSpan.FromHours(1));
 
         // A full departure's waitlist: offers e-mailed with a signed link that books the places kept for the person.
         services.AddScoped<BookingWaitlistService>();

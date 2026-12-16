@@ -130,11 +130,7 @@ public abstract class InvoicingToolBase : AIFunction
         => JsonSerializer.Deserialize<JsonElement>(schema);
 
     protected static async Task<bool> IsAllowedAsync(IServiceProvider services, Permission permission)
-    {
-        var user = services.GetService<IUserAccessor>()?.User ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return ToolCallerIdentity.IsSignedIn(user) && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, permission);
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services) is { } user && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, permission);
 
     protected static async Task<DateOnly> TodayAsync(IServiceProvider services)
         => DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);

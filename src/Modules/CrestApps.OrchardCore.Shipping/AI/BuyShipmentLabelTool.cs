@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Api;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.Extensions.AI;
@@ -11,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
+using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
@@ -31,6 +34,8 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
     public const string TheName = "buyShipmentLabel";
 
     private const int MaxKeyLength = 128;
+
+    private const string NotQuotedMessage = "Nothing was bought: that quote is not one getShipmentLabelRates gave for this shipment, its carrier provider and its addresses in the last 30 minutes. Get the rates again.";
 
     private static readonly TimeSpan _keyLifetime = TimeSpan.FromHours(24);
 
@@ -107,11 +112,11 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
 
         var quoteId = ReadString(arguments, "quoteId");
         var rateId = ReadString(arguments, "rateId");
-        var quote = quoteId is null ? null : await ShipmentLabelQuotes.FindAsync(services, quoteId, cancellationToken);
+        var quote = quoteId is null ? null : await QuotedLabelCache.FindAsync(services, quoteId, cancellationToken);
 
-        if (quote is null || !string.Equals(quote.ShipmentId, shipment.ItemId, StringComparison.Ordinal))
+        if (quote is null)
         {
-            return "Nothing was bought: that quote is not one getShipmentLabelRates gave for this shipment in the last 30 minutes. Get the rates again.";
+            return NotQuotedMessage;
         }
 
         var rate = quote.Rates.FirstOrDefault(entry => string.Equals(entry.RateId, rateId, StringComparison.Ordinal));
@@ -170,6 +175,12 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
                 return $"Nothing was bought: shipment {shipment.Number} already has its label. Print it from the shipment.";
             }
 
+            // As the label page: only the quote made for this shipment, carrier provider and addresses, as they are now.
+            if (!await IsQuotedForAsync(services, quote, shipment, carrier, rateId, cancellationToken))
+            {
+                return NotQuotedMessage;
+            }
+
             var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{TheName}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
             var fingerprint = string.Join('|', shipment.ItemId, quoteId, rateId, amount.Value.ToString(CultureInfo.InvariantCulture), rate.Currency);
 
@@ -183,6 +194,15 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
                 _ => $"Nothing was bought: a label with the idempotency key '{key}' is still being bought. Read the shipment again with getOrderFulfillment in your next message.",
             };
         }
+    }
+
+    private static async Task<bool> IsQuotedForAsync(IServiceProvider services, QuotedLabel quote, Shipment shipment, ICarrierProvider carrier, string rateId, CancellationToken cancellationToken)
+    {
+        var siteService = services.GetRequiredService<ISiteService>();
+        var shipFrom = await ShipmentLabels.GetShipFromAsync(siteService, await siteService.GetSettingsAsync<ShippingSettings>());
+        var order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(shipment.OrderId, cancellationToken);
+
+        return ShipmentLabelQuotes.IsFor(services.GetRequiredService<SignedTokenService>(), quote.Token, shipment, carrier, quote.QuoteId, rateId, shipFrom, order?.ShippingAddress);
     }
 
     // As the label page: from the purchase to the commit, nothing stops for a canceled call. A label the carrier sold is paid

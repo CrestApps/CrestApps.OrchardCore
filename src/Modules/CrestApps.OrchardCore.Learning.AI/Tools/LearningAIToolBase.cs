@@ -40,9 +40,8 @@ public abstract class LearningAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services?.GetService<IUserAccessor>()?.User ?? services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        if (!ToolCallerIdentity.IsSignedIn(user) || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
+        if (services is null || ToolCallerIdentity.GetSignedInCaller(services) is not { } user || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
             return "This tool works only for a signed-in person.";
         }

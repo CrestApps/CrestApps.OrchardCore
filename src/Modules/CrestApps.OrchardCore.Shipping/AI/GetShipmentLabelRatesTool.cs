@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
@@ -148,10 +149,10 @@ internal sealed class GetShipmentLabelRatesTool : ShippingAIToolBase
             })
             .ToList();
 
-        var kept = await ShipmentLabelQuotes.KeepAsync(services, new QuotedLabel
+        var kept = await QuotedLabelCache.KeepAsync(services, new QuotedLabel
         {
             QuoteId = quote.QuoteId,
-            ShipmentId = shipment.ItemId,
+            Token = ShipmentLabelQuotes.Protect(services.GetRequiredService<SignedTokenService>(), shipment, carrier, quote, shipFrom, order.ShippingAddress),
             Rates = rates,
         }, cancellationToken);
 

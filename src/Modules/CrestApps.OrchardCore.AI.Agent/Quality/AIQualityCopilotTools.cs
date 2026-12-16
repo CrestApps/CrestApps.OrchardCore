@@ -140,7 +140,7 @@ public sealed class RunAITestsTool : AICopilotTool
             return "None of those test cases exist.";
         }
 
-        var user = arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = AIToolCallerAuthorization.GetCaller(arguments.Services);
         var (batchId, runs) = await arguments.Services.GetRequiredService<AITestRunner>()
             .QueueAsync(testCases, ReadInt(arguments, "repeats", 1, 5), user?.FindFirstValue(ClaimTypes.Name) ?? "AI copilot", cancellationToken);
 

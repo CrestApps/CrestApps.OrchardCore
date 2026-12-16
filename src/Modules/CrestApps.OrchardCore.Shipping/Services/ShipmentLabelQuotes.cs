@@ -9,9 +9,9 @@ using CrestApps.OrchardCore.Shipping.Models;
 namespace CrestApps.OrchardCore.Shipping.Services;
 
 /// <summary>
-/// Binds the rates quoted on a shipment's Buy label page to that shipment. The quote's id, its rates, the carrier
-/// provider and the addresses it was quoted for go back to the page in a signed token that lasts an hour, and a label is
-/// bought only for a quote and rate that the token names, for the same shipment, provider and addresses.
+/// Binds the rates quoted for a shipment's label to that shipment, for its Buy label page and the AI tools. The quote's id,
+/// its rates, the carrier provider and the addresses it was quoted for are kept in a signed token that lasts an hour, and a
+/// label is bought only for a quote and rate that the token names, for the same shipment, provider and addresses.
 /// </summary>
 /// <remarks>
 /// The quote id is the carrier account's own id, such as an EasyPost shipment id, so without the token a form could

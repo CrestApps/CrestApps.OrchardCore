@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
@@ -6,10 +7,11 @@ using OrchardCore.Environment.Shell;
 namespace CrestApps.OrchardCore.Shipping.AI;
 
 /// <summary>
-/// Keeps the carrier rates <c>getShipmentLabelRates</c> was quoted for a shipment, for 30 minutes, so
-/// <c>buyShipmentLabel</c> buys only a rate that was quoted for that shipment, at the price the person approved.
+/// Remembers for 30 minutes what <c>getShipmentLabelRates</c> was quoted, as a page does in its form: the prices the person
+/// is asked to approve, and the token of <see cref="ShipmentLabelQuotes"/> that says which shipment, carrier provider and
+/// addresses the quote is for.
 /// </summary>
-internal static class ShipmentLabelQuotes
+internal static class QuotedLabelCache
 {
     private static readonly TimeSpan _lifetime = TimeSpan.FromMinutes(30);
 
@@ -68,9 +70,10 @@ internal sealed class QuotedLabel
     public string QuoteId { get; set; }
 
     /// <summary>
-    /// Gets or sets the shipment the quote is for.
+    /// Gets or sets the token that binds the quote to its shipment, carrier provider and addresses
+    /// (<see cref="ShipmentLabelQuotes.Protect"/>).
     /// </summary>
-    public string ShipmentId { get; set; }
+    public string Token { get; set; }
 
     /// <summary>
     /// Gets or sets the rates quoted.

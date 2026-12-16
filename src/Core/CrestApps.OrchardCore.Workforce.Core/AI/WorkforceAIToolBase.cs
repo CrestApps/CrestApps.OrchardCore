@@ -35,9 +35,7 @@ public abstract class WorkforceAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IUserAccessor>()?.User ?? arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        if (!ToolCallerIdentity.IsSignedIn(user))
+        if (arguments.Services is null || ToolCallerIdentity.GetSignedInCaller(arguments.Services) is not { } user)
         {
             return "Workforce tools can only be used by a signed-in person.";
         }

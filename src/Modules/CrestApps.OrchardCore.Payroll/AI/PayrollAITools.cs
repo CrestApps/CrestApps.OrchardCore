@@ -36,9 +36,7 @@ public abstract class PayrollAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IUserAccessor>()?.User ?? arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        if (!ToolCallerIdentity.IsSignedIn(user))
+        if (arguments.Services is null || ToolCallerIdentity.GetSignedInCaller(arguments.Services) is not { } user)
         {
             return "Payroll tools can only be used by a signed-in person.";
         }
