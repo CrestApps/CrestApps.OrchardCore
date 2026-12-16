@@ -52,7 +52,7 @@ Renewal opens when the hourly **Learning certification upkeep** task next runs o
 
 <YouTube video="learning-certificates-renewal-and-verification" title="Video of revoking a certificate" start={299} end={356} />
 
-If a quiz result a completed course rested on is voided or lowered, the enrollment is flagged for review. Its review card offers **Revoke the certificate <name>**; the verification page shows it as **Revoked** at once. A certificate can also be withdrawn in **Content** → **Certificates**: its action is **Withdraw** and its row badge **Withdrawn**, while the verification page and the path say **Revoked**.
+If a quiz result a completed course rested on is voided or lowered, the enrollment is flagged for review. Its review card offers **Revoke the certificate**, followed by the certificate's name; the verification page shows it as **Revoked** at once. A certificate can also be withdrawn in **Content** → **Certificates**: its action is **Withdraw** and its row badge **Withdrawn**, while the verification page and the path say **Revoked**.
 
 ## For learners
 
