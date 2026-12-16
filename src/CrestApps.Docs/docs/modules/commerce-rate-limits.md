@@ -84,7 +84,7 @@ policy off.
 | `payment-decline-event` | 1 per event within 3 days | Stripe failure events counted, so a redelivery counts nothing |
 | `payment-status` | 120 per 5 minutes | Status polls per network of a checkout the caller owns |
 | `payment-status-network` | 600 per 5 minutes | Status polls per network, whatever checkout they name, counted before the checkout is looked up |
-| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request |
+| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request, and places on a booking waitlist |
 | `coupon-code` | 10 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes from one network |
 | `coupon-code-agent-platform` | 100 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes of all the buyers of one agent platform |
 | `agent-checkout-complete` | 30 per 5 minutes | Agent checkouts completed over MCP and A2A, per agent platform and network (Agentic Commerce); REST completions count against the request group of the same name instead, and here when the Rate Limits feature is off |

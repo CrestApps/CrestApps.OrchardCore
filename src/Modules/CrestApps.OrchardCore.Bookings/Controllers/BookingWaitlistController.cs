@@ -1,7 +1,10 @@
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -52,8 +55,18 @@ public sealed class BookingWaitlistController : Controller
         string attendee,
         string returnUrl,
         [FromServices] UserManager<IUser> userManager,
-        [FromServices] BookingAttendeeChoices attendeeChoices)
+        [FromServices] BookingAttendeeChoices attendeeChoices,
+        [FromServices] IAttemptLimiter limiter)
     {
+        // Every entry makes a record and is offered freed places by e-mail, whoever's address it names, so it is held to the
+        // store's limit on checkouts started per client, as a booking request is.
+        if (await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, ClientNetworkKey.From(HttpContext), HttpContext.RequestAborted) is { Allowed: false } refused)
+        {
+            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
+
+            return new EmptyResult();
+        }
+
         var item = string.IsNullOrEmpty(contentItemId) ? null : await _contentManager.GetAsync(contentItemId, VersionOptions.Published);
         string userId = null;
         var attendees = new List<PartyRef>();
