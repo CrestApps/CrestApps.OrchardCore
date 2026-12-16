@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.Bookings;
 using CrestApps.OrchardCore.Bookings.Controllers;
 using CrestApps.OrchardCore.Marketing;
 using CrestApps.OrchardCore.Marketing.Controllers;
+using CrestApps.OrchardCore.Memberships;
+using CrestApps.OrchardCore.Memberships.Controllers;
 using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Tests.Checkout;
@@ -22,6 +24,12 @@ public sealed class GuestTokenRouteRateLimitGroupTests
     [Fact]
     public void JoiningAWaitlist_IsInItsRequestGroup()
         => Assert.Equal(new[] { BookingsConstants.WaitlistRateLimitGroup }, GroupsOf(typeof(BookingWaitlistController), nameof(BookingWaitlistController.Join)));
+
+    [Theory]
+    [InlineData(nameof(AccountMembershipsController.AddPerson))]
+    [InlineData(nameof(AccountMembershipsController.RemovePerson))]
+    public void ChangingThePeopleOfAMembership_IsInItsRequestGroup(string action)
+        => Assert.Equal(new[] { MembershipsConstants.PeopleRateLimitGroup }, GroupsOf(typeof(AccountMembershipsController), action));
 
     [Fact]
     public void BothUnsubscribeActions_AreInTheirRequestGroup()

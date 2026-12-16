@@ -19,6 +19,8 @@ public sealed class RateLimitGroupRegistrationTests
     [InlineData(typeof(ChatSessionDocumentsRateLimitsStartup), "ai-chat-documents")]
     [InlineData(typeof(A2AHostRateLimitsStartup), "a2a-host")]
     [InlineData(typeof(CrestApps.OrchardCore.Wizard.RateLimitsStartup), "wizard")]
+    [InlineData(typeof(CrestApps.OrchardCore.Bookings.RateLimitsStartup), "booking-waitlist")]
+    [InlineData(typeof(CrestApps.OrchardCore.Memberships.RateLimitsStartup), "membership-people")]
     public void TheGroup_HasABuiltInLimit(Type startupType, string group)
     {
         var services = new ServiceCollection();
