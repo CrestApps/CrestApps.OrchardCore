@@ -48,6 +48,10 @@ Only members who can take work now, and who hold the skills the ticket type asks
 
 ### Solved tickets
 
+The last chapter of the protected information video sets **Delete protected information after (days)**.
+
+<YouTube video="service-desk-protected-information" title="Video of cleaning up protected information" start={294} end={354} />
+
 | Field | What it does |
 | --- | --- |
 | **Reopen window (days)** | A reply from the requester inside this many days after solving reopens the ticket; a later one opens a follow-up |
