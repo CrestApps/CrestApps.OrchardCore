@@ -213,7 +213,14 @@ public sealed class SaveAIApiKeyTool : AIFunction
 
         if (after.Kind != AIApiKeyKind.Browser)
         {
-            var roles = await AIApiKeyGrantRules.GetRefusedRolesAsync(services.GetRequiredService<IRoleService>(), authorizationService, caller, after.Roles, []);
+            var roleService = services.GetRequiredService<IRoleService>();
+
+            if (await AIApiKeyGrantRules.GetMissingRolesAsync(roleService, after.Roles) is { Count: > 0 } missing)
+            {
+                return $"Nothing was saved: the key acts with the role(s) {string.Join(", ", missing)}, which no longer exist on this site, so no one can turn it back on or extend its expiry as it is. Open the key at {AIApiKeyToolSupport.GetEditPath(services, after.ItemId) ?? "its page in the admin"} and save it with roles that exist.";
+            }
+
+            var roles = await AIApiKeyGrantRules.GetRefusedRolesAsync(roleService, authorizationService, caller, after.Roles, []);
 
             return roles.Count == 0
                 ? null

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -144,6 +145,7 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
             new(ClaimTypes.NameIdentifier, CallerId),
             new(ClaimTypes.Name, CallerName),
             new(ClaimTypes.AuthenticationMethod, Scheme.Name),
+            new(ToolCallerIdentity.KeyClaimType, "true"),
         };
 
         if (IsAnonymousKey)

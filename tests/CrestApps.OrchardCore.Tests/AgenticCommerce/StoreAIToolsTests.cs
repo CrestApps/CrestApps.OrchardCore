@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AgenticCommerce;
 using CrestApps.OrchardCore.AgenticCommerce.AI;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
@@ -112,14 +113,13 @@ public sealed class StoreAIToolsTests
         harness.Carts.VerifyNoOtherCalls();
     }
 
-    [Fact]
-    public async Task CartTools_RefuseACallerWithAKeyThatStandsForNoOne_WhoseUserEveryVisitorShares()
+    [Theory]
+    [InlineData(AIApiKeyKind.Server)]
+    [InlineData(AIApiKeyKind.Browser)]
+    public async Task CartTools_RefuseACallerWithAKey_WhoseUserEveryVisitorShares(AIApiKeyKind kind)
     {
-        // Arrange
-        var harness = new CartHarness
-        {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "apikey:1"), new Claim(ToolCallerIdentity.AnonymousKeyClaimType, "true")], "ApiKey")),
-        };
+        // Arrange: a server key has rights of its own, and the site's server still chats with it for all its visitors.
+        var harness = new CartHarness { User = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "1", Kind = kind }) };
 
         // Act
         var view = await harness.InvokeAsync(new GetStoreCartTool());

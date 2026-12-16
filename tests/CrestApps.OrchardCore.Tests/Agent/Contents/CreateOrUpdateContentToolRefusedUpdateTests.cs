@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.AI.Agent.PublishLater;
 using CrestApps.OrchardCore.Tests.Calendars;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -13,6 +14,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.DisplayManagement.ModelBinding;
+using OrchardCore.Modules;
 using YesSql;
 using YesSql.Sql;
 using YSession = YesSql.ISession;
@@ -63,6 +65,110 @@ public sealed class CreateOrUpdateContentToolRefusedUpdateTests
         Assert.All(stored, item => Assert.True(item.Published && item.Latest));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnotherToolsRefusedChange_LeavesTheRestOfTheMessageSaved(bool restores)
+    {
+        // Arrange: an item that held a name it can't be given any more.
+        await using var harness = await CreateAsync(versionable: true);
+        string oldVersionId = null;
+        var itemId = await harness.RunAsync(async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var item = await contentManager.NewAsync("Article");
+            item.DisplayText = "Refused";
+            await contentManager.CreateAsync(item, VersionOptions.Published);
+            oldVersionId = item.ContentItemVersionId;
+
+            return item.ContentItemId;
+        });
+
+        if (restores)
+        {
+            await harness.RunAsync(services => SaveAsync(services, $$"""{ "ContentItemId": "{{itemId}}", "ContentType": "Article", "DisplayText": "Original" }"""));
+        }
+
+        // Act
+        var refused = await harness.RunAsync(async services =>
+        {
+            await SaveAsync(services, """{ "ContentType": "Article", "DisplayText": "Earlier" }""");
+            var answer = restores
+                ? await InvokeAsync(new RestoreContentItemVersionTool(), services, new() { ["contentItemVersionId"] = oldVersionId })
+                : await InvokeAsync(new ScheduleContentItemTool(), services, new() { ["contentItemId"] = itemId, ["action"] = "archive", ["when"] = "2099-12-24T08:00" });
+            await SaveAsync(services, """{ "ContentType": "Article", "DisplayText": "Later" }""");
+
+            return answer;
+        });
+
+        // Assert
+        var stored = await StoredAsync(harness);
+
+        Assert.StartsWith(restores ? "Nothing was restored" : "Nothing was scheduled", refused, StringComparison.Ordinal);
+        Assert.Contains("It can't be called that.", refused, StringComparison.Ordinal);
+        Assert.Equal(["Earlier", "Later", restores ? "Original" : "Refused"], stored.Where(item => item.Latest && item.Published).Select(item => item.DisplayText).Order(StringComparer.Ordinal));
+        Assert.Equal(restores ? 4 : 3, stored.Count);
+    }
+
+    [Fact]
+    public async Task ARestoredVersion_IsADraft()
+    {
+        // Arrange
+        await using var harness = await CreateAsync(versionable: true);
+        string oldVersionId = null;
+        var itemId = await harness.RunAsync(async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var item = await contentManager.NewAsync("Article");
+            item.DisplayText = "Original";
+            await contentManager.CreateAsync(item, VersionOptions.Published);
+            oldVersionId = item.ContentItemVersionId;
+
+            return item.ContentItemId;
+        });
+        await harness.RunAsync(services => SaveAsync(services, $$"""{ "ContentItemId": "{{itemId}}", "ContentType": "Article", "DisplayText": "Changed" }"""));
+
+        // Act: restored and published in one chat message, though the restore has a session of its own.
+        var published = await harness.RunAsync(async services =>
+        {
+            await InvokeAsync(new RestoreContentItemVersionTool(), services, new() { ["contentItemVersionId"] = oldVersionId });
+
+            return await InvokeAsync(new PublishContentTool(), services, new() { ["contentItemId"] = itemId });
+        });
+
+        // Assert
+        Assert.Equal("Content item was successfully published", published);
+        Assert.Equal("Original", Assert.Single(await StoredAsync(harness), item => item.Published).DisplayText);
+    }
+
+    [Fact]
+    public async Task AnItemARuleOfTheSiteKeepsFromBeingPublished_IsNotSaidToBePublished()
+    {
+        // Arrange
+        await using var harness = await CreateAsync(versionable: true);
+        var itemId = await harness.RunAsync(async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var item = await contentManager.NewAsync("Article");
+            item.DisplayText = "Original";
+            await contentManager.CreateAsync(item, VersionOptions.Published);
+
+            return item.ContentItemId;
+        });
+
+        // Act
+        var saved = await harness.RunAsync(services => SaveAsync(services, $$"""{ "ContentItemId": "{{itemId}}", "ContentType": "Article", "DisplayText": "Held" }"""));
+        var published = await harness.RunAsync(services => InvokeAsync(new PublishContentTool(), services, new() { ["contentItemId"] = itemId }));
+
+        // Assert
+        var stored = await StoredAsync(harness);
+
+        Assert.Contains("was saved but not published", saved, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was published", published, StringComparison.Ordinal);
+        Assert.Equal("Original", Assert.Single(stored, item => item.Published).DisplayText);
+        Assert.Equal("Held", Assert.Single(stored, item => item.Latest).DisplayText);
+    }
+
     [Fact]
     public async Task AnAllowedUpdate_IsPublished()
     {
@@ -99,7 +205,7 @@ public sealed class CreateOrUpdateContentToolRefusedUpdateTests
 
     private static Task<CalendarTestHarness> CreateAsync(bool versionable)
     {
-        var article = new ContentTypeDefinition("Article", "Article", [], new JsonObject
+        var article = new ContentTypeDefinition("Article", "Article", [new ContentTypePartDefinition("ArchiveLaterPart", new ContentPartDefinition("ArchiveLaterPart"), [])], new JsonObject
         {
             ["ContentTypeSettings"] = new JsonObject { ["Versionable"] = versionable, ["Draftable"] = true },
         });
@@ -117,6 +223,7 @@ public sealed class CreateOrUpdateContentToolRefusedUpdateTests
                 .AddSingleton(Mock.Of<IHttpContextAccessor>())
                 .AddSingleton<IContentItemPayloadAssistanceService>(new ValidPayload())
                 .AddSingleton(definitions.Object)
+                .AddSingleton(LocalClock())
                 .AddSingleton(Mock.Of<IUpdateModelAccessor>())
                 .AddSingleton<global::OrchardCore.Entities.IIdGenerator>(ids.Object)
                 .AddSingleton<IContentItemIdGenerator, DefaultContentItemIdGenerator>()
@@ -126,6 +233,14 @@ public sealed class CreateOrUpdateContentToolRefusedUpdateTests
                 .AddScoped<ContentItemPreparationService>(),
             CreateSchemaAsync,
             [new ContentItemIndexProvider()]);
+    }
+
+    private static ILocalClock LocalClock()
+    {
+        var localClock = new Mock<ILocalClock>();
+        localClock.Setup(clock => clock.ConvertToUtcAsync(It.IsAny<DateTime>())).ReturnsAsync((DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc));
+
+        return localClock.Object;
     }
 
     private static Task CreateSchemaAsync(ISchemaBuilder schema)
@@ -151,6 +266,14 @@ public sealed class CreateOrUpdateContentToolRefusedUpdateTests
             {
                 context.Fail("It can't be called that.");
             }
+
+            return Task.CompletedTask;
+        }
+
+        // A site's own publishing rule, such as an approval.
+        public override Task PublishingAsync(PublishContentContext context)
+        {
+            context.Cancel = context.ContentItem.DisplayText == "Held";
 
             return Task.CompletedTask;
         }

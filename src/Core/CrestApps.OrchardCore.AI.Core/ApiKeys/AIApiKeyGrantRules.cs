@@ -62,6 +62,22 @@ public static class AIApiKeyGrantRules
     }
 
     /// <summary>
+    /// Gets the roles of a key that no longer exist on the site. <see cref="GetRefusedRolesAsync"/> refuses them for
+    /// everyone, so they are told apart: no one can grant them, and they have to be taken off the key.
+    /// </summary>
+    /// <param name="roleService">Lists the site's roles.</param>
+    /// <param name="roles">The key's roles.</param>
+    /// <returns>The roles that don't exist.</returns>
+    public static async Task<IReadOnlyList<string>> GetMissingRolesAsync(IRoleService roleService, IEnumerable<string> roles)
+    {
+        ArgumentNullException.ThrowIfNull(roleService);
+
+        var available = (await roleService.GetRoleNamesAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return (roles ?? []).Where(role => !string.IsNullOrWhiteSpace(role) && !available.Contains(role)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    /// <summary>
     /// Gets the profiles a person may not let a browser key chat with: those they may not chat with themselves, by the same
     /// check the completion endpoint makes, and those that do not exist.
     /// </summary>

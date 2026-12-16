@@ -157,6 +157,7 @@ public static class AIApiKeys
             new(ClaimTypes.NameIdentifier, "apikey:" + stored.ItemId),
             new(ClaimTypes.Name, stored.Name ?? stored.Prefix ?? "API key"),
             new(KeyClaimType, stored.ItemId ?? string.Empty),
+            new(ToolCallerIdentity.KeyClaimType, "true"),
         };
 
         if (stored.Kind == AIApiKeyKind.Browser)

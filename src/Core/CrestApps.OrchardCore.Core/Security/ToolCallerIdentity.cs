@@ -19,6 +19,11 @@ public static class ToolCallerIdentity
     public const string AnonymousKeyClaimType = "crestapps_anonymous_key";
 
     /// <summary>
+    /// The claim on a caller signed in with a key rather than as a person, whatever rights the key has.
+    /// </summary>
+    public const string KeyClaimType = "crestapps_key_caller";
+
+    /// <summary>
     /// Gets the person driving the tool call. The chat hubs publish the connection's caller through the user accessor,
     /// where HttpContext may be missing; otherwise it is the request's user.
     /// </summary>
@@ -51,8 +56,17 @@ public static class ToolCallerIdentity
         => user?.Identity?.IsAuthenticated == true && !IsAnonymousKey(user);
 
     /// <summary>
-    /// Whether the caller is signed in with a key that stands for no one in particular. Every caller of the key has the
+    /// Whether the caller is signed in with a key rather than as a person: a server key and the MCP server's key with
+    /// rights of their own, or one that stands for no one (<see cref="IsAnonymousKey"/>). Every caller of the key has the
     /// same user id, so nothing kept for a person, such as a cart, is theirs.
+    /// </summary>
+    /// <param name="user">The caller.</param>
+    /// <returns><see langword="true"/> for a caller with any key.</returns>
+    public static bool IsKey(ClaimsPrincipal user)
+        => user?.HasClaim(claim => claim.Type == KeyClaimType) == true || IsAnonymousKey(user);
+
+    /// <summary>
+    /// Whether the caller is signed in with a key that stands for no one in particular, and so has a visitor's rights.
     /// </summary>
     /// <param name="user">The caller.</param>
     /// <returns><see langword="true"/> for a caller with such a key.</returns>

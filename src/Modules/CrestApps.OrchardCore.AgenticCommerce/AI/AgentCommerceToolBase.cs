@@ -31,15 +31,15 @@ public abstract class AgentCommerceToolBase : AIFunction
 
     /// <summary>
     /// Returns the request of the visitor whose cart the tools use, or <see langword="null"/> when there is none: work with
-    /// no request, or a caller with a key that stands for no one (a browser key, the A2A host's key), whose user id every
-    /// caller of the key shares, so they would all share one cart.
+    /// no request, or a caller with a key (a site's own server key, the MCP server's key, a browser key, the A2A host's key),
+    /// whose user id every caller of the key shares, so they would all share one cart.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     protected static HttpContext GetVisitorContext(IServiceProvider services)
     {
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
 
-        return ToolCallerIdentity.IsAnonymousKey(httpContext?.User) ? null : httpContext;
+        return ToolCallerIdentity.IsKey(httpContext?.User) ? null : httpContext;
     }
 
     /// <summary>

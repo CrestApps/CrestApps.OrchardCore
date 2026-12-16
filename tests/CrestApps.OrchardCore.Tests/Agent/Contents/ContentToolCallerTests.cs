@@ -78,6 +78,7 @@ public sealed class ContentToolCallerTests
         // Arrange
         var draft = new ContentItem { ContentItemId = ItemId, Latest = true, Published = false };
         var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.PublishAsync(draft)).ReturnsAsync(true);
         contentManager.Setup(manager => manager.GetAsync(ItemId, It.IsAny<VersionOptions>())).ReturnsAsync(draft);
         using var services = CreateServices(contentManager.Object, authorize: (asked, _) => asked.Name == "PublishContent");
 

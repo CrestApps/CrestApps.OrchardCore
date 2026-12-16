@@ -188,6 +188,23 @@ public sealed class AIOperationsToolsTests
     }
 
     [Fact]
+    public async Task SaveAIApiKey_WhenARoleOfTheKeyNoLongerExists_SaysSo_ToSomeoneWhoMayManageRolesToo()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var key = harness.AddApiKey("server-1", AIApiKeyKind.Server, k => (k.Enabled, k.Roles) = (false, ["Editor", "Partner"]));
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = true });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the key acts with the role(s) Partner, which no longer exist on this site", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("who may manage roles", result, StringComparison.Ordinal);
+        Assert.False(key.Enabled);
+    }
+
+    [Fact]
     public async Task SaveAIApiKey_WhenTheCallerMayManageRoles_TurnsTheKeyBackOn()
     {
         // Arrange

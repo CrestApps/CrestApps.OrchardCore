@@ -11,7 +11,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
-using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
@@ -248,7 +247,11 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            (contentItem, var result) = await UpdateDraftAsync(arguments.Services, contentManager, contentDefinition, inputNode, contentItem.ContentItemId, cancellationToken);
+            (contentItem, var result) = await ContentItemChange.ApplyAsync(
+                arguments.Services,
+                contentItem.ContentItemId,
+                draft => new ValueTask<ContentItem>(PrepareUpdateAsync(arguments.Services, contentDefinition, inputNode, draft, cancellationToken)),
+                cancellationToken: cancellationToken);
 
             if (!result.Succeeded)
             {
@@ -263,21 +266,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             }
         }
 
-        string response;
-
-        if (isDraft)
-        {
-            await contentManager.SaveDraftAsync(contentItem);
-
-            response = $"A draft content item with id '{contentItem.ContentItemId}' was successfully saved.";
-        }
-
-        else
-        {
-            await contentManager.PublishAsync(contentItem);
-
-            response = $"A content item with id '{contentItem.ContentItemId}' was successfully published.";
-        }
+        var response = await SaveOrPublishAsync(contentManager, contentItem, isDraft);
 
         // Flush the changes to allow other tools to access it in the same function execution, such as a tool that generates a link to the content item after creation.
         var session = arguments.Services.GetRequiredService<YSession>();
@@ -291,6 +280,20 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         }
 
         return response;
+    }
+
+    private static async Task<string> SaveOrPublishAsync(IContentManager contentManager, ContentItem contentItem, bool isDraft)
+    {
+        if (isDraft)
+        {
+            await contentManager.SaveDraftAsync(contentItem);
+
+            return $"A draft content item with id '{contentItem.ContentItemId}' was successfully saved.";
+        }
+
+        return await contentManager.PublishAsync(contentItem)
+            ? $"A content item with id '{contentItem.ContentItemId}' was successfully published."
+            : $"The content item with id '{contentItem.ContentItemId}' was saved but not published: {ContentItemChange.NotPublishedMessage}.";
     }
 
     // The caller edits the item, and publishes it unless it stays a draft. Orchard Core decides by the item, so an
@@ -322,43 +325,6 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     private static async Task<bool> MayWriteAsync(IServiceProvider services, ContentItem contentItem, bool isDraft)
         => await AIToolCallerAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) &&
             (isDraft || await AIToolCallerAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem));
-
-    // Merges the payload into a draft and saves it, unless it is not valid: the content manager saves an update before it can
-    // be validated, so a refused one is undone, or the draft would keep what the caller was just told is not allowed, for
-    // them to publish next.
-    private static async Task<(ContentItem ContentItem, ContentValidateResult Result)> UpdateDraftAsync(
-        IServiceProvider services,
-        IContentManager contentManager,
-        ContentTypeDefinition contentDefinition,
-        JsonObject inputNode,
-        string contentItemId,
-        CancellationToken cancellationToken)
-    {
-        // The tool calls of one chat message share this session. What earlier calls saved is written first, so a refused
-        // change undoes only itself.
-        var session = services.GetRequiredService<YSession>();
-        await session.SaveChangesAsync(cancellationToken);
-
-        // The content manager keeps the items it loaded before that, which the session no longer tracks.
-        var contentManagerSession = services.GetService<IContentManagerSession>();
-        contentManagerSession?.Clear();
-
-        var draft = await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
-        draft = await PrepareUpdateAsync(services, contentDefinition, inputNode, draft, cancellationToken);
-
-        await contentManager.UpdateAsync(draft);
-
-        var result = await contentManager.ValidateAsync(draft);
-
-        if (!result.Succeeded)
-        {
-            // Reset, not canceled: a canceled session saves nothing more, and the rest of the chat message uses it.
-            await session.ResetAsync();
-            contentManagerSession?.Clear();
-        }
-
-        return (draft, result);
-    }
 
     // Finds the item an update is for, its latest version, once the caller may edit it. Loading its draft is itself a write
     // (it adds one to a published item), so that waits until the payload is checked. No item with the id means a new item.

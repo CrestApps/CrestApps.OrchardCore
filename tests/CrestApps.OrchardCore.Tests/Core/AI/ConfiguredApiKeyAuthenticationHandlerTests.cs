@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -44,6 +45,10 @@ public sealed class ConfiguredApiKeyAuthenticationHandlerTests
         Assert.True(result.Succeeded);
         Assert.Equal(McpApiKeyAuthenticationDefaults.AuthenticationScheme, result.Ticket.AuthenticationScheme);
         Assert.Equal("mcp-api-key-user", result.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
+
+        // It has rights of its own, but every caller of the key is the same user.
+        Assert.True(ToolCallerIdentity.IsKey(result.Principal));
+        Assert.True(ToolCallerIdentity.IsSignedIn(result.Principal));
     }
 
     [Fact]
