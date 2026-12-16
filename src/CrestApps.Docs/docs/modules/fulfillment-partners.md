@@ -16,6 +16,8 @@ user_manual:
 
 A **fulfillment partner** is an outside company that makes and ships a store's products for it, such as a print-on-demand service. This module is the engine: the settings page partners are connected on, line assignment, the order card, the requests list, notifications and the sender. It ships no partner. Each company is a provider module that implements `IFulfillmentProvider`, so a site adds the partners it uses, from this repository or from its own solution.
 
+<YouTube video="fulfillment-partners" title="Video of Fulfillment Partners: the settings page, sending an order and the Fulfillment Requests list" />
+
 ## Scope today
 
 The engine connects partners, sends paid orders to them and records what each one answered. Tracking numbers, cancellations and refunds do not come back from partners yet: a person types the tracking number on the reserved shipment. `IFulfillmentProvider` has only the members this needs, and it grows when those capabilities are added.
