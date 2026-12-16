@@ -7,6 +7,7 @@ import {
     createCallLegs,
     forgetLeg,
     legAfterEnd,
+    needsCallListResync,
     noteBrowserLeg,
     notePlatformLeg,
     planPlatformReport,
@@ -337,5 +338,42 @@ describe('replaceLeg', () => {
         expect(allLegs(legs)).toEqual([after]);
         expect(boundCallOf(legs, after)).toBe('customer-b');
         expect(planPlatformReport(legs, 'Disconnected', 'customer-b', gone('customer-b'))).toEqual({ action: 'hangup', leg: after });
+    });
+});
+
+describe('needsCallListResync', () => {
+    // Regression: a dialer call whose "connected" report never landed left the agent hearing the customer while the phone
+    // showed "Ready" with nothing to hang up, and with no call on screen the phone stopped reading the server's list, so
+    // only a reload brought the call back.
+    it('keeps reading the list while an answered leg has no call on screen', () => {
+        const legs = createCallLegs();
+        const joinedLeg = { name: 'dialer leg joined to a voicemail greeting', state: 'active' };
+
+        notePlatformLeg(legs, joinedLeg);
+
+        const holdsUnreportedLeg = unreportedLiveLegs(legs, (leg) => leg.state === 'active').length > 0;
+
+        expect(needsCallListResync(0, holdsUnreportedLeg)).toBe(true);
+    });
+
+    it('keeps reading the list while a call is shown', () => {
+        expect(needsCallListResync(1, false)).toBe(true);
+    });
+
+    it('stops once nothing is shown and no leg is up', () => {
+        expect(needsCallListResync(0, false)).toBe(false);
+    });
+
+    it('stops once the leg is tied to the call the server reported', () => {
+        const legs = createCallLegs();
+        const joinedLeg = { name: 'dialer leg', state: 'active' };
+
+        notePlatformLeg(legs, joinedLeg);
+        planPlatformReport(legs, 'Connected', 'customer-a', { isShown: () => true, wasShown: () => false });
+
+        const holdsUnreportedLeg = unreportedLiveLegs(legs, (leg) => leg.state === 'active').length > 0;
+
+        expect(holdsUnreportedLeg).toBe(false);
+        expect(needsCallListResync(0, holdsUnreportedLeg)).toBe(false);
     });
 });
