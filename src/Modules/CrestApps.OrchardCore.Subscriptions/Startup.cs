@@ -154,8 +154,8 @@ public sealed class RolesStartup : StartupBase
 
         services.AddDataMigration<SubscriptionEntitlementPartMigrations>()
             .AddContentPart<SubscriptionEntitlementPart>()
-            .UseDisplayDriver<SubscriptionEntitlementPartDisplayDriver>()
-            .AddHandler<SubscriptionEntitlementPartRolesHandler>();
+            .UseDisplayDriver<SubscriptionEntitlementPartDisplayDriver>();
+        services.AddProtectedPartHandler<SubscriptionEntitlementPartRolesHandler>();
     }
 }
 

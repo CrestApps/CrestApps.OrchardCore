@@ -4,6 +4,8 @@ using CrestApps.OrchardCore.Users.Core.Handlers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Handlers;
 
@@ -16,16 +18,20 @@ public sealed class SubscriptionEntitlementPartRolesHandler : GrantedRolesPartHa
     /// <summary>
     /// Initializes a new instance of the <see cref="SubscriptionEntitlementPartRolesHandler"/> class.
     /// </summary>
+    /// <param name="session">The session the content manager uses.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for the signed-in user saving the plan.</param>
     /// <param name="userAccessors">The user accessors, for the caller of a chat that runs without a request.</param>
-    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="authorizationService">The authorization service, resolved lazily.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SubscriptionEntitlementPartRolesHandler(
+        ISession session,
         IHttpContextAccessor httpContextAccessor,
         IEnumerable<IUserAccessor> userAccessors,
-        IAuthorizationService authorizationService,
+        Lazy<IAuthorizationService> authorizationService,
+        ILogger<SubscriptionEntitlementPartRolesHandler> logger,
         IStringLocalizer<SubscriptionEntitlementPartRolesHandler> stringLocalizer)
-        : base(httpContextAccessor, userAccessors, authorizationService, stringLocalizer)
+        : base(session, httpContextAccessor, userAccessors, authorizationService, logger, stringLocalizer)
     {
     }
 

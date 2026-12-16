@@ -55,8 +55,8 @@ public sealed class Startup : StartupBase
         services.AddSingleton<IBackgroundTask, MarketplaceBackgroundTask>();
 
         services.AddContentPart<VendorPart>()
-            .UseDisplayDriver<VendorPartDisplayDriver>()
-            .AddHandler<Handlers.VendorPartHandler>();
+            .UseDisplayDriver<VendorPartDisplayDriver>();
+        services.AddProtectedPartHandler<Handlers.VendorPartHandler>();
         services.AddDisplayDriver<Vendor, VendorDisplayDriver>();
         services.AddDisplayDriver<VendorEditViewModel, VendorEditDisplayDriver>();
         services.AddSiteDisplayDriver<MarketplaceSettingsDisplayDriver>();

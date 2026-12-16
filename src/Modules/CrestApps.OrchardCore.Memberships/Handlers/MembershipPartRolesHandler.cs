@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.Users.Core.Handlers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Memberships.Handlers;
 
@@ -14,14 +16,16 @@ namespace CrestApps.OrchardCore.Memberships.Handlers;
 /// </summary>
 internal sealed class MembershipPartRolesHandler : GrantedRolesPartHandler<MembershipPart>
 {
-    private readonly IAuthorizationService _authorizationService;
+    private readonly Lazy<IAuthorizationService> _authorizationService;
 
     public MembershipPartRolesHandler(
+        ISession session,
         IHttpContextAccessor httpContextAccessor,
         IEnumerable<IUserAccessor> userAccessors,
-        IAuthorizationService authorizationService,
+        Lazy<IAuthorizationService> authorizationService,
+        ILogger<MembershipPartRolesHandler> logger,
         IStringLocalizer<MembershipPartRolesHandler> stringLocalizer)
-        : base(httpContextAccessor, userAccessors, authorizationService, stringLocalizer)
+        : base(session, httpContextAccessor, userAccessors, authorizationService, logger, stringLocalizer)
     {
         _authorizationService = authorizationService;
     }
@@ -30,6 +34,6 @@ internal sealed class MembershipPartRolesHandler : GrantedRolesPartHandler<Membe
         => part.RoleNames;
 
     protected override async Task<bool> CanChooseRolesAsync(ClaimsPrincipal user)
-        => await _authorizationService.AuthorizeAsync(user, MembershipsPermissions.ManageMemberships) &&
+        => await _authorizationService.Value.AuthorizeAsync(user, MembershipsPermissions.ManageMemberships) &&
             await base.CanChooseRolesAsync(user);
 }

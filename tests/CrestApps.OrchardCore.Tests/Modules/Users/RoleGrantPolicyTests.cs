@@ -130,12 +130,12 @@ public sealed class RoleGrantPolicyTests
         var handler = CreateMembershipHandler(editor);
         var stored = Product(["Member"]);
 
-        await handler.LoadedAsync(new LoadContentContext(stored), stored.GetOrCreate<MembershipPart>());
+        await handler.LoadedAsync(new LoadContentContext(stored));
         stored.Alter<MembershipPart>(part => part.RoleNames = ["Member", "Staff"]);
 
         // Act
         var context = new ValidateContentContext(stored);
-        await handler.ValidatingAsync(context, stored.GetOrCreate<MembershipPart>());
+        await handler.ValidatingAsync(context);
 
         // Assert
         Assert.False(context.ContentValidateResult.Succeeded);
@@ -167,7 +167,7 @@ public sealed class RoleGrantPolicyTests
 
         // Act
         var context = new ValidateContentContext(item);
-        await handler.ValidatingAsync(context, item.GetOrCreate<MembershipPart>());
+        await handler.ValidatingAsync(context);
 
         // Assert
         Assert.False(context.ContentValidateResult.Succeeded);
@@ -178,37 +178,16 @@ public sealed class RoleGrantPolicyTests
     {
         // Arrange
         var editor = CalendarTestHarness.User("editor", CommonPermissions.EditContent.Name);
-        var plan = new ContentItem { ContentItemId = "plan", ContentType = "Plan" };
+        var plan = new ContentItem { Id = 1, ContentItemId = "plan", ContentType = "Plan", Latest = true };
         plan.Weld(new SubscriptionEntitlementPart { RoleNames = ["Member"] });
-        var handler = new SubscriptionEntitlementPartRolesHandler(Accessor(editor), [], CreateAuthorization(), new PassThroughStringLocalizer<SubscriptionEntitlementPartRolesHandler>());
+        var handler = new SubscriptionEntitlementPartRolesHandler(Mock.Of<global::YesSql.ISession>(), Accessor(editor), [], new Lazy<IAuthorizationService>(CreateAuthorization()), NullLogger<SubscriptionEntitlementPartRolesHandler>.Instance, new PassThroughStringLocalizer<SubscriptionEntitlementPartRolesHandler>());
 
-        await handler.LoadedAsync(new LoadContentContext(plan), plan.GetOrCreate<SubscriptionEntitlementPart>());
+        await handler.LoadedAsync(new LoadContentContext(plan));
         plan.Alter<SubscriptionEntitlementPart>(part => part.RoleNames = ["Member", "Staff"]);
 
         // Act
         var context = new ValidateContentContext(plan);
-        await handler.ValidatingAsync(context, plan.GetOrCreate<SubscriptionEntitlementPart>());
-
-        // Assert
-        Assert.False(context.ContentValidateResult.Succeeded);
-    }
-
-    [Fact]
-    public async Task AnAuditTrailRestore_ThatBringsBackARemovedRole_NeedsTheRightToAssignRoles()
-    {
-        // Round 2 (Mild): a Restore loads the old version and the current one, and the roles of every loaded version
-        // counted as already granted, so restoring an old version brought back a removed role without the right to assign it.
-        var editor = CalendarTestHarness.User("editor", CommonPermissions.EditContent.Name, MembershipsPermissions.ManageMemberships.Name);
-        var handler = CreateMembershipHandler(editor);
-        var snapshot = Product(["Member", "Staff"]);
-        var current = Product(["Member"]);
-
-        await handler.LoadedAsync(new LoadContentContext(snapshot), snapshot.GetOrCreate<MembershipPart>());
-        await handler.LoadedAsync(new LoadContentContext(current), current.GetOrCreate<MembershipPart>());
-
-        // Act
-        var context = new ValidateContentContext(snapshot);
-        await handler.ValidatingAsync(context, snapshot.GetOrCreate<MembershipPart>());
+        await handler.ValidatingAsync(context);
 
         // Assert
         Assert.False(context.ContentValidateResult.Succeeded);
@@ -220,11 +199,11 @@ public sealed class RoleGrantPolicyTests
         // Arrange: the browser disconnected, so there is no request, and the chat hub still names its caller.
         var editor = CalendarTestHarness.User("editor", CommonPermissions.EditContent.Name);
         var item = Product(["Gold"]);
-        var handler = new MembershipPartRolesHandler(new HttpContextAccessor(), [Mock.Of<IUserAccessor>(accessor => accessor.User == editor)], CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
+        var handler = CreateMembershipHandler(new HttpContextAccessor(), Mock.Of<IUserAccessor>(accessor => accessor.User == editor));
 
         // Act
         var context = new ValidateContentContext(item);
-        await handler.ValidatingAsync(context, item.GetOrCreate<MembershipPart>());
+        await handler.ValidatingAsync(context);
 
         // Assert
         Assert.False(context.ContentValidateResult.Succeeded);
@@ -235,11 +214,11 @@ public sealed class RoleGrantPolicyTests
     {
         // Arrange: setup, a background task or a remote deployment.
         var item = Product(["Gold"]);
-        var handler = new MembershipPartRolesHandler(new HttpContextAccessor(), [], CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
+        var handler = CreateMembershipHandler(new HttpContextAccessor());
 
         // Act
         var context = new ValidateContentContext(item);
-        await handler.ValidatingAsync(context, item.GetOrCreate<MembershipPart>());
+        await handler.ValidatingAsync(context);
 
         // Assert
         Assert.True(context.ContentValidateResult.Succeeded);
@@ -250,24 +229,27 @@ public sealed class RoleGrantPolicyTests
         var handler = CreateMembershipHandler(user);
         var item = Product(storedRoles);
 
-        await handler.LoadedAsync(new LoadContentContext(item), item.GetOrCreate<MembershipPart>());
+        await handler.LoadedAsync(new LoadContentContext(item));
         item.Alter<MembershipPart>(part => part.RoleNames = savedRoles);
 
         var context = new ValidateContentContext(item);
-        await handler.ValidatingAsync(context, item.GetOrCreate<MembershipPart>());
+        await handler.ValidatingAsync(context);
 
         return context.ContentValidateResult;
     }
 
     private static MembershipPartRolesHandler CreateMembershipHandler(ClaimsPrincipal user)
-        => new(Accessor(user), [], CreateAuthorization(), new PassThroughStringLocalizer<MembershipPartRolesHandler>());
+        => CreateMembershipHandler(Accessor(user));
+
+    private static MembershipPartRolesHandler CreateMembershipHandler(IHttpContextAccessor httpContextAccessor, params IUserAccessor[] userAccessors)
+        => new(Mock.Of<global::YesSql.ISession>(), httpContextAccessor, userAccessors, new Lazy<IAuthorizationService>(CreateAuthorization()), NullLogger<MembershipPartRolesHandler>.Instance, new PassThroughStringLocalizer<MembershipPartRolesHandler>());
 
     private static HttpContextAccessor Accessor(ClaimsPrincipal user)
         => new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } };
 
     private static ContentItem Product(string[] roles)
     {
-        var item = new ContentItem { ContentItemId = "product", ContentType = "Product" };
+        var item = new ContentItem { Id = 1, ContentItemId = "product", ContentType = "Product", Latest = true };
         item.Weld(new MembershipPart { RoleNames = roles, DurationDays = 30 });
 
         return item;

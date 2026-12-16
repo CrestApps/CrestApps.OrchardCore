@@ -62,8 +62,8 @@ public sealed class Startup : StartupBase
 
         // The editor keeps the roles for whoever may not choose them; the handler refuses them on every other save.
         services.AddContentPart<MembershipPart>()
-            .UseDisplayDriver<MembershipPartDisplayDriver>()
-            .AddHandler<MembershipPartRolesHandler>();
+            .UseDisplayDriver<MembershipPartDisplayDriver>();
+        services.AddProtectedPartHandler<MembershipPartRolesHandler>();
         services.AddDisplayDriver<Membership, MembershipDisplayDriver>();
 
         services.AddPermissionProvider<MembershipsPermissionProvider>();

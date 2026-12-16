@@ -100,8 +100,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<User, UserLearningDisplayDriver>();
 
         services.AddContentPart<CoursePart>()
-            .UseDisplayDriver<CoursePartDisplayDriver>()
-            .AddHandler<CourseSettingsGuardHandler>();
+            .UseDisplayDriver<CoursePartDisplayDriver>();
+        services.AddProtectedPartHandler<CourseSettingsGuardHandler>();
         services.AddContentPart<CourseOutlinePart>()
             .UseDisplayDriver<CourseOutlinePartDisplayDriver>();
         services.AddContentPart<CourseItemPart>()
