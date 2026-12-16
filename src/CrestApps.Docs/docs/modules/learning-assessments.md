@@ -9,6 +9,8 @@ user_manual:
 
 **Learning Assessments** (`CrestApps.OrchardCore.Learning.Assessments`, with `Learning.Assessments.Abstractions` and `Learning.Assessments.Core`) adds quizzes to [Learning](./learning) courses. It depends on Learning and on [Surveys](/docs/modules/surveys), which owns every question, question bank, attempt, score and grade: a quiz is a course item whose questions live in a survey the item owns.
 
+<YouTube video="learning-quizzes" title="Video of Learning Assessments quizzes" />
+
 ## Features
 
 | Feature | Id | Adds |
@@ -48,6 +50,8 @@ Grading, regrades, accommodations, score history, workflow events, webhooks, not
 
 ## The grading list
 
+<YouTube video="learning-grading" title="Video of the Grading list" start={83} end={116} />
+
 The **Grading** page (`/Admin/learning/grading`) lists all the work that waits for a grader in the courses the person grades, oldest first. Quiz responses waiting for a grader (from the Surveys grading queue, through `QuizResponseGradingQueueSource`, opening the Surveys grading page) are one source. It finds a course's quizzes from the latest version of every item the course contains (`ICourseStructureService.GetContainedItemsAsync`), so attempts of an unpublished course or quiz stay listed, looks up their surveys in one query (`ISurveyManager.ListByOwnersAsync`), and reads the attempts with at most 1,000 survey ids in each query, under SQL Server's parameter limit (`SurveyIdChunks`). It reads at most the 1,000 oldest attempts for a page, so a page past those shows nothing while the count stays the real total. Nobody grades their own work: the page passes the grader (`GradingQueueQuery.GraderUserId`) and every source leaves out the grader's own attempts and submissions. An anonymous survey follows the Surveys small-group rule (`SurveyAnonymousGroups`): none of its attempts (which belong to the course, `LearningCourse`, not to an enrollment) is listed while its completed responses are below the minimum group size, and then they are listed with no learner name, labeled with a keyed code (`SurveyAnonymity.ResponseLabel`) instead of the site-wide response number, and dated by the day only. Named attempts are read oldest first; anonymous surveys are read apart and ordered by that day, then by response id, so an anonymous attempt never sits between two named attempts by its time, and each source gives its first items in the order the list merges them by (date, then id), so a page never repeats or skips an attempt. The response queries read more than 1,000 surveys a chunk at a time and merge the chunks with the database's own tie-break (the response id). Other modules add theirs through the grading list's extension point in `Learning.Assessments.Abstractions`:
 
 ```csharp
@@ -62,6 +66,8 @@ services.AddGradingQueueSource<MyWorkGradingQueueSource>();
 A source returns the count of its waiting work and its oldest items, at most `query.Take` of them, limited to `query.CourseIds` when that is not `null`. Each `GradingQueueItem` names its kind, the record, the learner, the course, the course item with its title, a short reference, an icon, the submitted time in UTC, and the area, controller, action and route values of the page that grades it. `GradingQueue` asks every source for the items before the page and the page itself, merges them by submitted time and pages across the merged list. [Learning Coursework](./learning-coursework) adds its submissions this way.
 
 ## Gradebook
+
+<YouTube video="learning-gradebook-and-grade-scales" title="Video of the gradebook and grade scales" />
 
 The **Gradebook** page (`/Admin/learning/gradebook`, feature **Learning Gradebook**) shows, for one course, every learner with the score of each gradable item, the score of each grade category and the course grade, in percentages or on a grade scale.
 
