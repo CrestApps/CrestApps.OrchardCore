@@ -21,9 +21,16 @@ public class AgreementViewModel
     public string Name { get; set; }
 
     /// <summary>
-    /// Gets or sets where it stands.
+    /// Gets or sets where it stands. It is shown, not posted: the Lifecycle card moves it.
     /// </summary>
+    [BindNever]
     public AgreementStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the agreement is saved, so its Lifecycle card can move its status.
+    /// </summary>
+    [BindNever]
+    public bool StatusMoves { get; set; }
 
     /// <summary>
     /// Gets or sets the account.

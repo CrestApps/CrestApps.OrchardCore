@@ -46,6 +46,12 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
         S = stringLocalizer;
     }
 
+    /// <summary>
+    /// The name the card's fields are posted under. Each card of the editor has its own, as each has a list named
+    /// <c>Rows</c>.
+    /// </summary>
+    internal const string FieldPrefix = "AgreementAdditions";
+
     public override async Task<IDisplayResult> EditAsync(Agreement agreement, BuildEditorContext context)
     {
         if (!await CanSeeMoneyAsync())
@@ -53,27 +59,7 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
             return null;
         }
 
-        return Initialize<AgreementAdditionsViewModel>("AgreementAdditions_Edit", async model =>
-        {
-            model.Currency = agreement.Currency;
-            model.Rows = [.. (agreement.Additions ?? []).Select(ToRow)];
-            model.Sources = [.. _sources.Select(source => new SelectListItem(_localizerFactory.Localize(source.DisplayName).Value, source.Kind))];
-
-            // The product picker searches Products' catalog; without the Products feature the route is missing and a
-            // line keeps the product it has.
-            model.ProductSearchUrl = _httpContextAccessor.HttpContext is { } httpContext
-                ? _linkGenerator.GetPathByName(httpContext, ProductSearchRouteName)
-                : null;
-
-            var productIds = model.Rows.Select(row => row.ProductId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
-
-            if (productIds.Length > 0)
-            {
-                model.ProductNames = (await _contentManager.GetAsync(productIds, VersionOptions.Latest))
-                    .Where(product => !string.IsNullOrEmpty(product.DisplayText))
-                    .ToDictionary(product => product.ContentItemId, product => product.DisplayText, StringComparer.Ordinal);
-            }
-        }).Location(l => l.Zone("Content", "4").Card(S["Recurring Lines"], "40"));
+        return BuildEditor(agreement, []);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
@@ -86,9 +72,11 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
         var model = new AgreementAdditionsViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var rows = model.Rows ?? [];
+        var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Rows)}"), Keeps);
         var existing = (agreement.Additions ?? []).Where(addition => !string.IsNullOrEmpty(addition.Id)).ToDictionary(addition => addition.Id, StringComparer.Ordinal);
-        agreement.Additions = [.. (model.Rows ?? [])
-            .Where(row => !row.Remove && !(row.IsNew && string.IsNullOrWhiteSpace(row.Description)))
+        agreement.Additions = [.. rows
+            .Where(Keeps)
             .Select(row =>
             {
                 var addition = !string.IsNullOrEmpty(row.Id) && existing.TryGetValue(row.Id, out var found) ? found : new AgreementAddition { Id = Guid.NewGuid().ToString("n")[..12] };
@@ -107,8 +95,40 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
                 return addition;
             })];
 
-        return await EditAsync(agreement, context);
+        return BuildEditor(agreement, keys);
     }
+
+    /// <inheritdoc/>
+    protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
+        => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
+
+    // A removed row, or a new one left without a description, is dropped.
+    private static bool Keeps(AdditionRowViewModel row)
+        => !row.Remove && !(row.IsNew && string.IsNullOrWhiteSpace(row.Description));
+
+    private ShapeResult BuildEditor(Agreement agreement, IReadOnlyList<string> postedKeys)
+        => Initialize<AgreementAdditionsViewModel>("AgreementAdditions_Edit", async model =>
+        {
+            model.Currency = agreement.Currency;
+            model.Rows = [.. (agreement.Additions ?? []).Select(ToRow)];
+            model.RowKeys = postedKeys;
+            model.Sources = [.. _sources.Select(source => new SelectListItem(_localizerFactory.Localize(source.DisplayName).Value, source.Kind))];
+
+            // The product picker searches Products' catalog; without the Products feature the route is missing and a
+            // line keeps the product it has.
+            model.ProductSearchUrl = _httpContextAccessor.HttpContext is { } httpContext
+                ? _linkGenerator.GetPathByName(httpContext, ProductSearchRouteName)
+                : null;
+
+            var productIds = model.Rows.Select(row => row.ProductId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
+
+            if (productIds.Length > 0)
+            {
+                model.ProductNames = (await _contentManager.GetAsync(productIds, VersionOptions.Latest))
+                    .Where(product => !string.IsNullOrEmpty(product.DisplayText))
+                    .ToDictionary(product => product.ContentItemId, product => product.DisplayText, StringComparer.Ordinal);
+            }
+        }).Location(l => l.Zone("Content", "4").Card(S["Recurring Lines"], "40"));
 
     /// <summary>
     /// The name of Products' product search route, the one the merchant's product pickers read.

@@ -26,25 +26,14 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         S = stringLocalizer;
     }
 
+    /// <summary>
+    /// The name the card's fields are posted under. Each card of the editor has its own, as each has a list named
+    /// <c>Rows</c>.
+    /// </summary>
+    internal const string FieldPrefix = "AgreementEntitlements";
+
     public override IDisplayResult Edit(Agreement agreement, BuildEditorContext context)
-    {
-        // An agreement that still counts its earlier hours keeps the Covered Hours card until they are set to none.
-        if (IsLegacy(agreement))
-        {
-            return null;
-        }
-
-        return Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", async model =>
-        {
-            model.RoundingMinutes = agreement.Hours?.RoundingMinutes ?? 0;
-            model.Rows = [.. (agreement.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
-
-            if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
-            {
-                model.Balances = await _balances.GetEntitlementBalancesAsync(agreement);
-            }
-        }).Location(l => l.Zone("Content", "2").Card(S["Entitlements"], "20"));
-    }
+        => BuildEditor(agreement, context, []);
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {
@@ -56,14 +45,42 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         var model = new AgreementEntitlementsViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, model.Rows, _clock.UtcNow);
+        var rows = model.Rows ?? [];
+        var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(model.Rows)}"), AgreementEntitlementRows.Keeps);
+
+        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, rows, _clock.UtcNow);
         agreement.Hours ??= new AgreementHours();
         agreement.Hours.RoundingMinutes = model.RoundingMinutes;
 
-        return Edit(agreement, context);
+        return BuildEditor(agreement, context, keys);
     }
+
+    /// <inheritdoc/>
+    protected override void BuildPrefix(Agreement model, string htmlFieldPrefix)
+        => Prefix = string.IsNullOrEmpty(htmlFieldPrefix) ? FieldPrefix : $"{htmlFieldPrefix}.{FieldPrefix}";
 
     // An agreement made before entitlements, still counting its earlier hours.
     internal static bool IsLegacy(Agreement agreement)
         => agreement.Hours is { Kind: not AgreementHoursKind.None } && agreement.Entitlements is not { Count: > 0 };
+
+    private ShapeResult BuildEditor(Agreement agreement, BuildEditorContext context, IReadOnlyList<string> postedKeys)
+    {
+        // An agreement that still counts its earlier hours keeps the Covered Hours card until they are set to none.
+        if (IsLegacy(agreement))
+        {
+            return null;
+        }
+
+        return Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", async model =>
+        {
+            model.RoundingMinutes = agreement.Hours?.RoundingMinutes ?? 0;
+            model.Rows = [.. (agreement.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
+            model.RowKeys = postedKeys;
+
+            if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
+            {
+                model.Balances = await _balances.GetEntitlementBalancesAsync(agreement);
+            }
+        }).Location(l => l.Zone("Content", "2").Card(S["Entitlements"], "20"));
+    }
 }

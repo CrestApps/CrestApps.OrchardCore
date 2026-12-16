@@ -1,5 +1,4 @@
 @model AgreementAdditionsViewModel
-@using System.Globalization
 @{
     var listName = Html.NameFor(model => model.Rows).ToString();
 
@@ -20,7 +19,7 @@
     <div data-repeater-rows>
         @for (var i = 0; i < Model.Rows.Count; i++)
         {
-            @await RowAsync(i.ToString(CultureInfo.InvariantCulture), Model.Rows[i], i + 1)
+            @await RowAsync(AgreementRepeaterRows.KeyOf(Model.RowKeys, i), Model.Rows[i], i + 1)
         }
     </div>
     <template data-repeater-template>

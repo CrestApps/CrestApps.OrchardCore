@@ -79,6 +79,7 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             model.Number = agreement.Number;
             model.Name = agreement.Name;
             model.Status = agreement.Status;
+            model.StatusMoves = !context.IsNew;
             model.AccountId = agreement.AccountId;
             model.StartDate = agreement.StartDate;
             model.EndDate = agreement.EndDate;
@@ -103,11 +104,13 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        // The editor's rules, which the tools that change agreements without the editor apply too.
+        // The editor's rules, which the tools that change agreements without the editor apply too. The status is not
+        // edited here: it moves only through the Lifecycle card's buttons (IAgreementLifecycleService), which keep to
+        // the moves its state allows and tell the agreement's observers, such as billing.
         AgreementEditorRules.ApplyGeneralFields(agreement, new AgreementGeneralFields
         {
             Name = model.Name,
-            Status = model.Status,
+            Status = agreement.Status,
             AccountId = model.AccountId,
             StartDate = model.StartDate,
             EndDate = model.EndDate,

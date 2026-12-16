@@ -9,9 +9,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Accounts.Agreements;
 
 /// <summary>
-/// Lets an agreement's recurring line bill per contact of its account (plan M09 F).
+/// Lets an agreement's recurring line bill per contact of its account (plan M09 F). It counts the account's members, so
+/// it needs the Account Members feature, which registers <see cref="IAccountMemberService"/>.
 /// </summary>
-[RequireFeatures(AgreementsConstants.Features.Agreements)]
+[RequireFeatures(AgreementsConstants.Features.Agreements, AccountsConstants.MembersFeature)]
 public sealed class AgreementsStartup : StartupBase
 {
     /// <inheritdoc />

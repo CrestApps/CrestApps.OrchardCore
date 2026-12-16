@@ -57,6 +57,9 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
     }
 
     public override IDisplayResult Edit(AgreementType type, BuildEditorContext context)
+        => BuildEditor(type, []);
+
+    private CombinedResult BuildEditor(AgreementType type, IReadOnlyList<string> postedKeys)
         => Combine(
             Initialize<AgreementTypeViewModel>("AgreementTypeFields_Edit", model =>
             {
@@ -72,6 +75,7 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
             {
                 model.RoundingMinutes = type.RoundingMinutes;
                 model.Rows = [.. (type.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
+                model.RowKeys = postedKeys;
             }).Location(l => l.Zone("Content", "2").Card(S["Entitlements"], "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(AgreementType type, UpdateEditorContext context)
@@ -88,10 +92,12 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
 
         var entitlements = new AgreementEntitlementsViewModel();
         await context.Updater.TryUpdateModelAsync(entitlements, Prefix);
+        var rows = entitlements.Rows ?? [];
+        var keys = AgreementRepeaterRows.KeysOfKept(rows, await AgreementRepeaterRows.ReadPostedKeysAsync(context.Updater, $"{Prefix}.{nameof(entitlements.Rows)}"), AgreementEntitlementRows.Keeps);
         type.RoundingMinutes = entitlements.RoundingMinutes;
-        type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, entitlements.Rows, null);
+        type.Entitlements = AgreementEntitlementRows.Apply(type.Entitlements, rows, null);
 
-        return Edit(type, context);
+        return BuildEditor(type, keys);
     }
 
     private string KindName(string kind)

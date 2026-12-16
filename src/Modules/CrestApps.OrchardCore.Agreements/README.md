@@ -9,8 +9,9 @@ what they bill each period, and how they renew.
 - **Entitlements**: hours, money, incidents or unlimited work per term, month, quarter or year, with rollover (carry,
   capped carry, carried-amount expiry), purchases and automatic top-ups. Balances are computed from the usage every
   `IAgreementUsageProvider` reports, in minutes, money or incidents. Agreements made before entitlements read their
-  hours as one Hours entitlement until a resumable step has written and verified it; administrators are notified only
-  when such a step changed agreements or found differences.
+  hours as one Hours entitlement until a resumable step has written and verified it (it compares only the agreements
+  it migrated, from their start); an agreement whose entitlements were changed since reads them at once.
+  Administrators are notified only when such a step changed agreements or first found differences.
 - **Coverage**: include and exclude rules (work roles, stages, subject filters registered with
   `AddCoverageSubjectFilter`, business-hours windows, sites, rate cards); `IAgreementCoverageService` picks the covering
   agreement (most specific first, umbrellas last). Agreements are a Rates scope. The editor picks each criterion by
@@ -18,7 +19,8 @@ what they bill each period, and how they renew.
   or Edit button.
 - **Recurring lines** with quantity sources (`AddAdditionQuantitySource`), pro-rata and advance or arrears billing.
 - **Life cycle**: draft, pending signature, active, suspended, expired, cancelled and renewed; renewals with uplift,
-  amendments, top-ups, milestones; observers, workflow events and tasks.
+  amendments, top-ups, milestones; observers, workflow events and tasks. The editor shows the status and changes it
+  only through the Lifecycle card's moves; **Copy as a Draft** keeps the terms and none of the history or billing.
 - **Agreements Billing** (feature `CrestApps.OrchardCore.Agreements.Billing`): one Invoicing recurring plan per agreement
   with recurring lines, and overage, milestones and top-ups as billable items, each once.
 - The `Agreement` record source, so other modules pick an agreement with the `RecordPicker` view component; it offers
