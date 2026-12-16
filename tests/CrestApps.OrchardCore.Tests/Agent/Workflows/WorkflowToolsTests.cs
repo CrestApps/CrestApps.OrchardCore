@@ -93,6 +93,31 @@ public sealed class WorkflowToolsTests
     }
 
     [Fact]
+    public async Task EditWorkflowDraft_WithAnAICompletionTaskThatNamesToolsTheCallerMayNotUse_SavesNothing()
+    {
+        // Arrange: no access evaluator is registered, so the caller may use no tool.
+        var harness = new WorkflowToolHarness();
+        using var services = harness.Build();
+        var count = harness.Types.Count;
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new EditWorkflowDraftTool(), services, new()
+        {
+            ["name"] = "Summarize",
+            ["operations"] = JsonNode.Parse("""
+                [
+                  { "op": "addActivity", "alias": "start", "activity": "ContentPublishedEvent", "isStart": true },
+                  { "op": "addActivity", "alias": "ai", "activity": "AICompletionWithConfigTask", "properties": { "interaction": { "toolNames": ["deleteUser"], "properties": { "aiToolInstanceMetadata": { "toolInstanceNames": ["payroll-search"] } } } } }
+                ]
+                """),
+        });
+
+        // Assert: as createOrUpdateWorkflow and the workflow editor do.
+        Assert.Equal("Nothing was saved: You may not give an AI completion task these tools: deleteUser, payroll-search.", result);
+        Assert.Equal(count, harness.Types.Count);
+    }
+
+    [Fact]
     public async Task EditWorkflowDraft_WithAMisspelledSettingOrOutcome_SavesNothingAndNamesTheClosestOnes()
     {
         // Arrange

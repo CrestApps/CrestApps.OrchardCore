@@ -170,6 +170,11 @@ public sealed class EditWorkflowDraftTool : AIFunction
             return "Nothing was saved: give operations, the list of changes (addActivity, connect, addVariable, setSettings).";
         }
 
+        if (await WorkflowTaskTools.GetRefusedAsync(services, operations) is { Count: > 0 } refused)
+        {
+            return $"Nothing was saved: {WorkflowTaskTools.DescribeRefused(refused)}";
+        }
+
         var (settings, variables, activities, transitions, problems) = ReadOperations(operations);
 
         if (problems.Count > 0)
