@@ -14,7 +14,6 @@ using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -24,9 +23,6 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
 {
-    // Orchard Core's permission to manage roles; holding it means the editor may give any role.
-    private static readonly Permission _manageRoles = new("ManageRoles");
-
     private readonly IRoleService _roleService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -140,9 +136,8 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
 
         // A new key, a key turned back on, or a key given a later expiry (or none) reaches again everything it is set up
         // for, so the editor must be able to grant all of it, not only what they add.
-        var reopens = context.IsNew ||
-            (key.Enabled && !wasEnabled) ||
-            (previousExpiresUtc is { } previous && (key.ExpiresUtc is null || key.ExpiresUtc > previous));
+        var reopens = context.IsNew || AIApiKeyGrantRules.Reopens(wasEnabled, previousExpiresUtc, key);
+        var user = _httpContextAccessor.HttpContext?.User;
 
         if (key.Kind == AIApiKeyKind.Browser)
         {
@@ -150,7 +145,11 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             // each profile they add. Profiles the key already had stay, unless the edit opens the key to more: then
             // every profile is checked.
             var widens = reopens || key.AllowedOrigins.Except(previousOrigins, StringComparer.OrdinalIgnoreCase).Any();
-            var refusedProfiles = await GetRefusedProfilesAsync(widens ? key.AllowedProfileIds : key.AllowedProfileIds.Except(previousProfileIds, StringComparer.Ordinal));
+            var refusedProfiles = await AIApiKeyGrantRules.GetRefusedProfilesAsync(
+                _profileManager,
+                _authorizationService,
+                user,
+                widens ? key.AllowedProfileIds : key.AllowedProfileIds.Except(previousProfileIds, StringComparer.Ordinal));
 
             if (refusedProfiles.Count > 0)
             {
@@ -160,7 +159,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             // SEC-A3: people who chat through a browser key aren't signed in, so a tool that needs a permission refuses
             // them; the profile editor refuses the tool on a profile a browser key names, and the key refuses the profile.
             // Profiles the key already had are checked too: the profile editor keeps the tools off them.
-            foreach (var (profileName, tools) in await GetProfilesWithSignedInToolsAsync(key.AllowedProfileIds))
+            foreach (var (profileName, tools) in await AIApiKeyGrantRules.GetProfilesWithSignedInToolsAsync(_profileManager, _exposureValidator, key.AllowedProfileIds))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.AllowedProfileIds), S["A browser key can't chat with the profile '{0}': people who chat through a browser key aren't signed in, and its tool(s) {1} need a signed-in caller.", profileName, string.Join(", ", tools)]);
             }
@@ -171,13 +170,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             // roles they hold, unless they may manage roles. Roles the key already had stay, unless the edit widens the
             // key (more areas, turned back on, a later expiry): its roles then reach more, so every role is checked.
             var widens = reopens || key.Scopes.Except(previousScopes, StringComparer.Ordinal).Any();
-            var user = _httpContextAccessor.HttpContext?.User;
-            var refused = AIApiKeyRoleRules.GetRefusedRoles(
-                key.Roles,
-                widens ? [] : previousRoles,
-                await _roleService.GetRoleNamesAsync(),
-                role => user?.IsInRole(role) == true,
-                user is not null && await _authorizationService.AuthorizeAsync(user, _manageRoles));
+            var refused = await AIApiKeyGrantRules.GetRefusedRolesAsync(_roleService, _authorizationService, user, key.Roles, widens ? [] : previousRoles);
 
             if (refused.Count > 0)
             {
@@ -188,43 +181,6 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         }
 
         return Edit(key, context);
-    }
-
-    // The profiles the editor may not let a browser key chat with: those they may not chat with themselves, by the same
-    // check the completion endpoint makes, and those that do not exist.
-    private async Task<List<string>> GetRefusedProfilesAsync(IEnumerable<string> profileIds)
-    {
-        var user = _httpContextAccessor.HttpContext?.User;
-        var refused = new List<string>();
-
-        foreach (var profileId in profileIds)
-        {
-            var profile = await _profileManager.FindByIdAsync(profileId);
-
-            if (profile is null || user is null || !await _authorizationService.AuthorizeAsync(user, AIPermissions.QueryAnyAIProfile, profile))
-            {
-                refused.Add(profile?.DisplayText ?? profile?.Name ?? profileId);
-            }
-        }
-
-        return refused;
-    }
-
-    // The profiles that have tools a caller who isn't signed in may not use, with those tools.
-    private async Task<List<(string ProfileName, IReadOnlyList<string> Tools)>> GetProfilesWithSignedInToolsAsync(IEnumerable<string> profileIds)
-    {
-        var found = new List<(string ProfileName, IReadOnlyList<string> Tools)>();
-
-        foreach (var profileId in profileIds)
-        {
-            if (await _profileManager.FindByIdAsync(profileId) is { } profile &&
-                _exposureValidator.GetToolsThatNeedASignedInCaller(profile) is { Count: > 0 } tools)
-            {
-                found.Add((profile.DisplayText ?? profile.Name ?? profileId, tools));
-            }
-        }
-
-        return found;
     }
 
     private static void Populate(AIApiKey key, BuildEditorContext context, AIApiKeyViewModel model)
