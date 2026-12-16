@@ -23,6 +23,17 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 - The repository was read, not built or run. "Implemented" below means the code, tests and docs exist; production readiness was not load-tested.
 - Line counts are C# lines including blank lines and comments, used only as a rough size signal.
 
+**Built, changed and deferred (after the review of the first implementation).** Most of the plan is built. These parts are not, and are deferred to later pull requests; the module specifications below still describe them as the target:
+
+| Plan item | State |
+| --- | --- |
+| M23 (5) AI insight cards (anomalies in ticket volume, at-risk agreements) | Not built, deferred. Psa.Analytics has the KPIs, the snapshots and the reports, not the cards. |
+| M11 API `api/projects/v1` and the `project.*` webhooks | Not built, deferred. Projects has recipes, deployments, workflow events and data sets, no REST API and no webhooks yet. |
+| M16 (6) supplier price lists | Not built, deferred. A supplier has a lead time (`SupplierPart.LeadTimeDays`); purchase order lines take their cost by hand. |
+| M10 Orders as a conversion target for quotes | Not built, deferred. The conversion targets are agreement additions (Agreements Billing), a project from a template (Project Templates) and requisitions (Inventory Requisitions). |
+| D-20 and WP04-T07 two-factor sign-in | Changed: two-factor sign-in comes only from Orchard Core's role setting (`RoleLoginSettings`), and account admins are put in the Portal Administrator role, which the PSA recipe lists there. There is no per-account flag and no CrestApps two-factor handler. |
+| M03 (2) signed-in decisions | Built as planned, and now used: the approval types that move money (pay runs, purchase orders, expense reports, estimates, change orders, time) ask the approver to sign in before deciding from the e-mailed link. |
+
 **Naming.** Module identifiers follow the repository convention `CrestApps.OrchardCore.<Name>` with `<Name>.Abstractions` and `<Name>.Core` projects. The PSA product modules use `CrestApps.OrchardCore.Psa.*`.
 
 ## 1. Executive Summary
@@ -633,7 +644,7 @@ Exceptions: a failed automatic top-up records a payment issue through Checkout's
 
 **E. Domain.** `Estimate` (existing) + `Sections[] {Title, Lines[], Optional, Selected}`, line `Kind` adds `Labor`, `Recurring {Frequency, TermMonths}`, `CostSnapshot`; `Signature {Name, SignedUtc, IpHash, DocumentSha256}`; `OpportunityId`; `Conversions[] {TargetKind, TargetRef, CreatedUtc}`. Events: EstimateAccepted (existing), EstimateConverted.
 
-**F. Services.** `IEstimateConversionTarget { Kind; CanConvert; ConvertAsync(estimate, section) }` registered by Agreements.Billing, Projects, Orders and Inventory; `IEstimateMarginService`.
+**F. Services.** `IEstimateConversionTarget { Kind; CanConvert; ConvertAsync(estimate, section) }` registered by Agreements.Billing, Projects, Orders and Inventory (status: the Orders target is not built and is deferred); `IEstimateMarginService`.
 
 **G. Workflows.** Draft → (Approval if thresholds) → Sent → Viewed → Accepted → Converted; Declined, Expired, Superseded as terminals.
 
@@ -690,7 +701,7 @@ States: Project Planning → Active → OnHold → Active → Completed → Clos
 
 **I. Security.** Permissions `ManageProjects`, `ViewAllProjects`, `ViewOwnProjects` (manager or team member), `ManageProjectTemplates`, `ApproveChangeOrders`, `ViewProjectFinancials`. Scope filter in every list, data set, search index and AI tool. Portal users see projects of their parties and only fields marked customer-visible. Audit: status, budget, baseline and change-order events.
 
-**J. Integrations.** Estimates (conversion), Agreements (milestones, coverage, scope), Rates (budget pricing), Time Tracker and Expenses (actuals, `IProjectCostSource`), Tickets (task-to-ticket links; a ticket can be converted into a project), Resource Planning (demand), Calendars (project calendar type), Approvals (change orders), Webhooks (`project.*`), API `api/projects/v1` (projects, tasks, time summary).
+**J. Integrations.** Estimates (conversion), Agreements (milestones, coverage, scope), Rates (budget pricing), Time Tracker and Expenses (actuals, `IProjectCostSource`), Tickets (task-to-ticket links; a ticket can be converted into a project), Resource Planning (demand), Calendars (project calendar type), Approvals (change orders), Webhooks (`project.*`), API `api/projects/v1` (projects, tasks, time summary). Status: the webhooks and the API are not built and are deferred.
 
 **K. Persistence.** Catalog collection `Projects`: `ProjectIndex(Number, AccountId, Status, ManagerStaffId, TypeId, TargetEndDate)`, `ProjectTaskIndex(ProjectId, PhaseId, Status, AssigneeStaffId, WorkRoleId, Start, Finish)`, `ProjectDependencyIndex(PredecessorTaskId, SuccessorTaskId)`. Tasks are separate documents so two people can edit different tasks without document conflicts; schedule recalculation runs under a project lock and writes changed tasks in one session. Numbers via `INumberSeries` (`PRJ-`, `T-`).
 
@@ -903,7 +914,7 @@ stateDiagram-v2
 
 **B. Existing \[V-Repo\].** Stock per product, variant and location with history; purchase orders and receiving; Work Orders parts; Fleet vans. Today the Inventory feature depends on `CommerceConstants.Features.Area` (the storefront Commerce feature) and its module references Orders.Core, Commerce.Core, Commerce.Api.Core and Commerce webhooks; order code sits in `InventoryOrderEventHandler`, `InventoryAvailabilityProvider`, `InventoryLocationService` and `Startup`.
 
-**C–D. Decisions and requirements (D-23).** (1) The feature depends on Commerce Foundation and Products instead of the storefront; order integration (reservations on order events, availability for checkout) moves into a startup marked `[RequireFeatures(Orders)]`; API endpoints into one marked `[RequireFeatures(Commerce API)]`; webhooks into one marked `[RequireFeatures(Commerce Webhooks)]`; types the remaining code needs from Commerce.Core move to the owner's `.Abstractions` per the layering rules; (2) `PurchaseRequisition {Lines, Demand: RecordRef, Status}` aggregated into purchase orders by supplier; (3) a supplier is an Account with a supplier part (the audit's plan for Vendor); (4) serial and lot tracking on receipt and issue, creating assets from delivered serialized items; (5) reservations for a demand; (6) supplier price lists and lead times; (7) an optional `IPurchaseOrderTransmitter` seam for future distributor ordering.
+**C–D. Decisions and requirements (D-23).** (1) The feature depends on Commerce Foundation and Products instead of the storefront; order integration (reservations on order events, availability for checkout) moves into a startup marked `[RequireFeatures(Orders)]`; API endpoints into one marked `[RequireFeatures(Commerce API)]`; webhooks into one marked `[RequireFeatures(Commerce Webhooks)]`; types the remaining code needs from Commerce.Core move to the owner's `.Abstractions` per the layering rules; (2) `PurchaseRequisition {Lines, Demand: RecordRef, Status}` aggregated into purchase orders by supplier; (3) a supplier is an Account with a supplier part (the audit's plan for Vendor); (4) serial and lot tracking on receipt and issue, creating assets from delivered serialized items; (5) reservations for a demand; (6) supplier price lists and lead times (status: lead times built, price lists not built and deferred); (7) an optional `IPurchaseOrderTransmitter` seam for future distributor ordering.
 
 **I.** `ManageRequisitions`; approval type `PurchaseOrder` by amount. **N.** Needs Products, Accounts, Commerce Foundation; M10 for quote demand. WP12. **O.** Inventory runs on a tenant without the storefront Commerce feature; a quote's hardware lines become requisitions, a purchase order, a receipt with serials and assets at the customer, linked by record links.
 
@@ -941,7 +952,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M03 Approvals enhancement
 
-**A.** Approvals · Shared building block. **C–D.** (1) `Team` approver rule (members of a Teams team, optionally a minimum number) so a CAB is a team plus a policy; (2) decision by signed e-mail link (`SignedTokenService`, single use, expiry, requires the approver to be signed in for high-risk types \[Dec\]); (3) delegation (approver out of office → delegate for a date range); (4) policy simulation ("who would approve this?": given a type, amount and scope, show the policy and approvers that would apply, without creating a request). **I.** Existing built-in rules stay: requester cannot approve; nobody decides about themselves \[V-Repo\]. **O.** A two-stage CAB policy routes to the right members and records each vote. WP01.
+**A.** Approvals · Shared building block. **C–D.** (1) `Team` approver rule (members of a Teams team, optionally a minimum number) so a CAB is a team plus a policy; (2) decision by signed e-mail link (`SignedTokenService`, single use, expiry, requires the approver to be signed in for high-risk types \[Dec\]); (3) delegation (approver out of office → delegate for a date range); (4) policy simulation ("who would approve this?": given a type, amount and scope, show the policy and approvers that would apply, without creating a request). Status: built. The high-risk types that ask for sign-in are the ones that move money: pay runs, purchase orders, expense reports, estimates, change orders and time (their approval type sets `RequireSignedInDecision`). **I.** Existing built-in rules stay: requester cannot approve; nobody decides about themselves \[V-Repo\]. **O.** A two-stage CAB policy routes to the right members and records each vote. WP01.
 
 ### M04 Accounts and CRM enhancement
 
@@ -961,7 +972,7 @@ Decision D-09: the platform is the billing sub-ledger; revenue recognition (ASC 
 
 ### M23 Psa.Analytics
 
-**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
+**A.** `CrestApps.OrchardCore.Psa.Analytics` · PSA application module (crosses many blocks, so it lives in PSA). **D.** KPI definitions (section 19), data sets that join block data sets by IDs (no direct index reads of other modules: it uses their published data sets and services), nightly snapshots for trend KPIs (backlog, utilization, MRR), AI insight cards (anomalies in ticket volume, at-risk agreements) as drafts for humans. Status: the insight cards are not built and are deferred; the rest is built. **I.** Financial KPIs require `ViewPsaFinancials`; all inputs are scope-filtered. **O.** KPI values on a fixture tenant equal the golden KPI fixture. WP15.
 
 ## 13. Domain Entity and Relationship Catalog
 

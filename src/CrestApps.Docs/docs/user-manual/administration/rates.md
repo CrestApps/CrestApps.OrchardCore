@@ -27,9 +27,9 @@ To give a person a default role, open them under **Staff**, and choose it on the
 ## Add a rate card
 
 1. Go to **Content** → **Rates** → **Rate Cards** and select **Add Rate Card**.
-2. Choose who it is for: everyone (**Default**) or one account, the currency and the dates it is in force.
-3. Add a line per work role with its hourly rate. To bill a stage differently, such as after-hours work at one and a half times the rate, add a **Multiplier** line for that stage.
-4. Select **Save**. The card is a draft until you make it active.
+2. On the **Rate Card** card, enter a **Name**, and in **Applies to** choose **Everyone (the default card)** or the account, agreement or project the card is for. Choose the **Currency**, the **First day** and, if the card ends, the **Last day**. A **Default rate** prices work that no rate below prices.
+3. On the **Rates** card, each row is a work role and each column a Time Tracker stage. Enter an hourly rate in a cell, or choose **×** and enter a multiplier of the role's rate, such as 1.5 for after-hours work. Leave a cell empty when the card has no rate for it.
+4. Select **Save**. The card is a draft until you choose **Activate** in its menu on the **Rate Cards** list. **Retire** stops a card pricing work, and **Copy as Draft** starts a new card from its rates.
 
 An account's own cards are on the **Service** tab of its page, where **Add Rate Card** starts a card for that account. An account's card wins over the default card.
 

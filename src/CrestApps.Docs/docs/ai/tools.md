@@ -1342,6 +1342,25 @@ These tools act for the signed-in person using the AI, within the tickets they m
 | `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note, and can set a status with a reply. |
 | `updateTicket` | Changes a ticket's status, priority or category (edit permission) or its team or assignee (assign permission). |
 
+### AI suggestion tools
+
+**Available when:** `CrestApps.OrchardCore.AI.Suggestions` with `CrestApps.OrchardCore.AI.Agent` on, and the module that owns the record (below)
+
+Each tool asks for an [AI suggestion](./suggestions.md) on one record as the signed-in person, who must be allowed to work with that record, and refuses anonymous callers. The answer is a draft: it waits on the record's page for the person to accept, change or reject it, and nothing is applied, sent, logged or published by the tool. Each takes the record's `id`, plus the parameters listed. They are selectable on AI profiles, in the category of their module.
+
+| Function | Module (feature) | Description |
+| --- | --- | --- |
+| `suggestTicketTriage` | Tickets | Suggests a ticket's category, priority and desk. |
+| `suggestTicketSummary` | Tickets | Summarizes a ticket the user may see and says the next step. |
+| `suggestTicketResolution` | Tickets | Suggests how to resolve a ticket from the articles and solved tickets the user may read. |
+| `suggestTicketDraftReply` | Tickets | Drafts a reply to the ticket's customer, citing the articles and solved tickets it used; `tone` (`friendly` or `formal`) and `language` (an ISO 639-1 code). The draft is never sent. |
+| `suggestArticleFromTicket` | Knowledge Base Lifecycle, with Tickets | Drafts a knowledge article from a solved ticket's public thread. |
+| `suggestProjectPlan` | Projects, with Invoicing Estimates | Drafts phases and tasks (with work roles, never people) from an estimate's scope. |
+| `suggestReceiptExtraction` | Expenses | Reads an expense's merchant, date, total and tax from `receiptText`, for an expense report the user may change. |
+| `suggestTimeEntries` | Time Tracker | Suggests the user's own time entries for a day (`id` is the date as `yyyy-MM-dd`, or `today`) from the work they did, minus what they already logged. |
+
+The **AI Suggestions Agent** (`ai-suggestions-agent`) carries these tools, so a profile can hand it any job that asks to suggest, draft, summarize or triage a record. It names no tools itself: each module adds its own with `services.AddAISuggestionsAgentTools(...)` in the startup that registers the tool, so the agent carries only the tools of the modules that are on.
+
 ### Service level tools
 
 **Available when:** `CrestApps.OrchardCore.ServiceLevels` with `CrestApps.OrchardCore.AI.Agent` on

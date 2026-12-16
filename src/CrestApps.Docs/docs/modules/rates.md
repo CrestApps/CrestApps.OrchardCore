@@ -21,9 +21,11 @@ A work role is the kind of work someone does, such as **Technician** or **Senior
 A rate card is a dated list of hourly rates in one currency, under **Content > Rates > Rate Cards**:
 
 - its **currency**, picked from the currencies Products manages (a text box when Products is off or manages none);
-- its **scope**: the **Default** card for everyone, an account (**Party**), an agreement or a project; other modules add scopes through `IRateScopeProvider`;
-- the dates it is in force, and a **default rate** for work no line matches;
-- **lines**, each a fixed hourly rate for a work role, a stage or both, or a **multiplier** of the role's rate for a Time Tracker stage, such as 1.5 for after-hours work.
+- its scope, chosen in **Applies to**: **Everyone (the default card)**, or a record of a registered scope, listed by the scope's name (an account for the party scope, an agreement, a project); other modules add scopes with `AddRateScope` and an `IRateScopeProvider` (see the `crestapps-rate-scope` skill);
+- the dates it is in force (**First day**, **Last day**), and a **Default rate** for work no line matches;
+- **lines**, entered on the **Rates** card as a grid of work roles (rows, with **Any role**) by Time Tracker stages (columns, with **Any stage**): each cell is a fixed hourly rate, or, with **×**, a multiplier of the role's rate, such as 1.5 for after-hours work.
+
+The list's row menu has **Activate**, **Retire** and **Copy as Draft**.
 
 A card starts as a **Draft**. An **Active** card may not overlap another active card of the same scope and currency. A **Retired** card is kept for the work it priced and can't be made active again; only a draft that nothing used can be deleted. The account page's **Service** tab lists the account's cards, with **Add Rate Card**.
 

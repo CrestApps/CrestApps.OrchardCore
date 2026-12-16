@@ -53,11 +53,11 @@ The recipe adds roles such as **Service Desk Agent**, **Service Manager**, **Dis
 
 The recipe signs people out after 30 minutes without activity and after 12 hours in any case. New passwords need at least 10 characters, and a sixth wrong password in a row locks an account for 15 minutes. Change this under **Settings** → **Security** → **Session Policy**.
 
-The recipe also asks the people in the **Service Manager**, **Dispatcher**, **Account Manager**, **Finance**, **Executive**, **PSA Administrator** and **Portal Administrator** roles to sign in with two factors: the roles that see money, security settings or every account's tickets. Each of them sets up an authenticator app the next time they sign in. The site's administrator is not asked. Change the roles under **Settings** → **Security** → **User Login**, on the **Two-Factor Authentication** tab.
+The recipe also asks the people in the **Service Manager**, **Dispatcher**, **Account Manager**, **Finance**, **Executive**, **Project Manager**, **Resource Manager**, **PSA Administrator**, **Security Administrator** and **Portal Administrator** roles to sign in with two factors: the roles that see money, security settings or every account's tickets. Each of them sets up an authenticator app the next time they sign in. The site's administrator is not asked. Change the roles under **Settings** → **Security** → **User Login**, on the **Two-Factor Authentication** tab.
 
 ## Review who has access
 
-The recipe keeps a record of sign-ins and changes for 400 days: open **Audit Trail** in the menu to see who signed in, what they changed and when. To review access, open **Reports** → **Security**. The recipe adds three reports there, shared with **PSA Administrator**:
+The recipe keeps a record of sign-ins and changes for 400 days: open **Audit Trail** in the menu to see who signed in, what they changed and when. To review access, open **Reports** → **Security**. The recipe adds three reports there, shared with **Security Administrator**:
 
 - **User Access Review**: each person, whether they may sign in, whether they use two-factor sign-in or passkeys, when they last signed in, their roles and what gave them. Filter on the last sign-in to find accounts nobody uses.
 - **Role Permissions Review**: what each role may do. Filter on **Security critical** to review who may change money, rates and security settings.

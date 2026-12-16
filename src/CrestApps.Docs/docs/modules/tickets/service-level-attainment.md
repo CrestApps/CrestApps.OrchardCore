@@ -17,4 +17,4 @@ The **Tickets** data source has a `TicketServiceLevelAttainment` data set: one r
 
 ## Report
 
-**Reports** → **Ticket Service Level Attainment** (`tickets-service-level-attainment`, Operations, permission **View ticket reports**, the last 30 days by default) shows the period's completed targets, how many were met and the attainment, then a table by policy, target and priority with the policy's goal and whether it was reached.
+**Reports** → **Operations** → **Ticket Service Level Attainment** (`tickets-service-level-attainment`, permission **View ticket reports**, the last 30 days by default) shows the period's completed targets, how many were met and the attainment, then a table by policy, target and priority with the policy's goal and whether it was reached.
