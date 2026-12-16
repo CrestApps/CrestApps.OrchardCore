@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Agreements.Core.Services;
+
 namespace CrestApps.OrchardCore.Psa.Analytics.Kpis;
 
 /// <summary>
@@ -31,6 +33,32 @@ public sealed class PsaKpiCalculator
         _stages = data.Stages.GroupBy(stage => stage.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         _staff = data.Staff.GroupBy(staff => staff.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
     }
+
+    /// <summary>
+    /// Gets the currency of the amounts.
+    /// </summary>
+    public string Currency => _data.Currency;
+
+    /// <summary>
+    /// Gets what the KPIs leave out: data sets that couldn't be read or were cut off, and amounts with no exchange rate.
+    /// </summary>
+    public IReadOnlyList<KpiDataIssue> Issues => _data.Issues;
+
+    /// <summary>
+    /// Finds an agreement by ID; <see langword="null"/> when none is loaded.
+    /// </summary>
+    public KpiAgreement FindAgreement(string id)
+        => id is null ? null : _data.Agreements.FirstOrDefault(agreement => agreement.Id == id);
+
+    /// <summary>
+    /// Gets the projects.
+    /// </summary>
+    public IReadOnlyList<KpiProject> Projects => _data.Projects;
+
+    /// <summary>
+    /// Gets the agreements.
+    /// </summary>
+    public IReadOnlyList<KpiAgreement> Agreements => _data.Agreements;
 
     /// <summary>
     /// Rounds to 2 places, halves away from zero.
@@ -206,33 +234,55 @@ public sealed class PsaKpiCalculator
     }
 
     /// <summary>
-    /// The revenue, time, costs, effective hourly rate and margin of each agreement in the period.
+    /// The revenue, time, costs, effective hourly rate and margin of each agreement in the period, computed by the
+    /// Agreements block's <see cref="AgreementProfitabilityCalculator"/> from the invoice lines, time, expenses and parts
+    /// charged to it, all in <see cref="Currency"/>.
     /// </summary>
     public IReadOnlyList<AgreementEconomics> AgreementEconomics(KpiPeriod period)
         => [.. _data.Agreements.Select(agreement =>
         {
-            var revenue = _data.Invoices
-                .Where(invoice => period.Contains(invoice.IssueDate))
-                .SelectMany(invoice => invoice.Lines)
-                .Where(line => line.Agreement == agreement.Id)
-                .Sum(line => line.Amount);
-            var entries = _data.TimeEntries.Where(entry => entry.Agreement == agreement.Id && period.Contains(entry.Date)).ToList();
-            var minutes = entries.Sum(entry => entry.Minutes);
-            var labor = entries.Sum(entry => entry.Minutes / 60m * (_staff.GetValueOrDefault(entry.Staff)?.CostRate ?? 0));
-            var expenses = _data.Expenses.Where(cost => cost.Agreement == agreement.Id && period.Contains(cost.Date)).Sum(cost => cost.Amount);
-            var parts = _data.Parts.Where(cost => cost.Agreement == agreement.Id && period.Contains(cost.Date)).Sum(cost => cost.Amount);
-            var profit = revenue - (labor + expenses + parts);
+            var input = new AgreementProfitabilityInput
+            {
+                Currency = _data.Currency,
+                PeriodStart = period.Start,
+                PeriodEnd = period.End,
+            };
+
+            foreach (var invoice in _data.Invoices)
+            {
+                foreach (var line in invoice.Lines.Where(line => line.Agreement == agreement.Id))
+                {
+                    input.Revenue.Add(new ProfitabilityRevenue(SourceKind(line.Source), invoice.IssueDate, line.Amount, _data.Currency, true));
+                }
+            }
+
+            foreach (var entry in _data.TimeEntries.Where(entry => entry.Agreement == agreement.Id))
+            {
+                input.Time.Add(new ProfitabilityTime(entry.Date, entry.Minutes, _staff.GetValueOrDefault(entry.Staff)?.CostRate ?? 0, _data.Currency));
+            }
+
+            foreach (var cost in _data.Expenses.Where(cost => cost.Agreement == agreement.Id))
+            {
+                input.Expenses.Add(new ProfitabilityExpense(cost.Date, cost.Amount, _data.Currency));
+            }
+
+            foreach (var cost in _data.Parts.Where(cost => cost.Agreement == agreement.Id))
+            {
+                input.Parts.Add(new ProfitabilityPart(cost.Date, 1, cost.Amount, _data.Currency));
+            }
+
+            var result = AgreementProfitabilityCalculator.Calculate(input);
 
             return new AgreementEconomics(
                 agreement.Id,
-                Round(revenue),
-                minutes,
-                minutes == 0 ? null : Round(revenue / (minutes / 60m)),
-                Round(labor),
-                Round(expenses),
-                Round(parts),
-                Round(profit),
-                Percent(profit, revenue));
+                result.Revenue,
+                (long)Math.Round(result.Minutes),
+                result.EffectiveHourlyRate,
+                result.TimeCost,
+                result.ExpenseCost,
+                result.PartsCost,
+                result.GrossProfit,
+                result.MarginPercent);
         })];
 
     /// <summary>
@@ -267,11 +317,12 @@ public sealed class PsaKpiCalculator
     {
         var start = Mrr(period.Start);
         var end = Mrr(period.End);
+        // A renewal replaces the agreement it renews: it is neither new revenue nor churn.
         var added = _data.Agreements
-            .Where(agreement => agreement.Start > period.Start && agreement.Start <= period.End)
+            .Where(agreement => !agreement.IsRenewal && agreement.Start > period.Start && agreement.Start <= period.End)
             .Sum(Monthly);
         var churned = _data.Agreements
-            .Where(agreement => IsActive(agreement, period.Start) && agreement.CancelledOn is { } cancelled && period.Contains(cancelled))
+            .Where(agreement => !agreement.EndedByRenewal && IsActive(agreement, period.Start) && agreement.CancelledOn is { } cancelled && period.Contains(cancelled))
             .Sum(Monthly);
 
         return new RecurringRevenueResult(Round(start), Round(added), Round(churned), Round(end), Round(end * 12), Percent(churned, start));
@@ -412,6 +463,10 @@ public sealed class PsaKpiCalculator
     /// </summary>
     public static string Source(string kind, string id)
         => $"{kind}:{id}";
+
+    // The kind of an invoice line's source (Kind:Id), such as TimeEntry; Other for a line no source explains.
+    private static string SourceKind(string source)
+        => string.IsNullOrEmpty(source) ? "Other" : source.Split(':', 2)[0];
 
     private static List<KpiBucket> AgeBuckets(IReadOnlyCollection<(int Age, decimal Amount)> items, bool includeCurrent)
     {

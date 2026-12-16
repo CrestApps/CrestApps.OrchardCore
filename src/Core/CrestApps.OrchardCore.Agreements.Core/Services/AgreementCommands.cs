@@ -138,11 +138,19 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             agreement.SignedUtc = _clock.UtcNow;
         }
 
+        var canceledBefore = agreement.CanceledUtc;
+
+        if (agreement.Status == AgreementStatus.Canceled)
+        {
+            agreement.CanceledUtc = _clock.UtcNow;
+        }
+
         var validation = await _agreements.ValidateAsync(agreement, cancellationToken);
 
         if (!validation.Succeeded)
         {
             agreement.Status = from;
+            agreement.CanceledUtc = canceledBefore;
 
             foreach (var error in validation.Errors)
             {

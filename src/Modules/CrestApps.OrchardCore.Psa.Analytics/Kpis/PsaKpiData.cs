@@ -12,6 +12,12 @@ public sealed class PsaKpiData
     public string Currency { get; set; }
 
     /// <summary>
+    /// Gets or sets what the KPIs leave out: data sets that couldn't be read or were cut off, and amounts with no rate
+    /// to <see cref="Currency"/>.
+    /// </summary>
+    public List<KpiDataIssue> Issues { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the people whose time is counted, with their work role, cost rate and capacity in the period.
     /// </summary>
     public List<KpiStaff> Staff { get; set; } = [];
@@ -87,6 +93,23 @@ public sealed class PsaKpiData
     public List<KpiAccountSignals> AccountSignals { get; set; } = [];
 }
 
+/// <summary>What kind of records the KPIs leave out.</summary>
+public enum KpiDataIssueKind
+{
+    /// <summary>A data set couldn't be read, so none of its records are counted.</summary>
+    Unreadable,
+
+    /// <summary>A data set had more rows than are read, so only the first are counted.</summary>
+    Truncated,
+
+    /// <summary>Amounts in another currency had no exchange rate to the reporting currency, so they are left out.</summary>
+    NoExchangeRate,
+}
+
+/// <summary>Records the KPIs leave out: of a data set, and for <see cref="KpiDataIssueKind.NoExchangeRate"/> how many
+/// amounts of which currency.</summary>
+public sealed record KpiDataIssue(string Source, string DataSet, KpiDataIssueKind Kind, string Currency = null, int Count = 0);
+
 /// <summary>A person whose time is counted.</summary>
 public sealed record KpiStaff(string Id, string WorkRole, decimal CostRate, long CapacityMinutes);
 
@@ -120,7 +143,12 @@ public sealed record KpiTicket(
     public const string Open = "Open";
 }
 
-/// <summary>An agreement with its recurring amount and the minutes it grants a month.</summary>
+/// <summary>
+/// An agreement with its recurring amount and the minutes it grants a month. <paramref name="CancelledOn"/> is the
+/// first day it no longer bills: the day it was cancelled, or the day after it expired or was renewed.
+/// <paramref name="IsRenewal"/> marks a renewal of an earlier agreement and <paramref name="EndedByRenewal"/> one a
+/// renewal replaced, so a renewal is neither new nor churned revenue.
+/// </summary>
 public sealed record KpiAgreement(
     string Id,
     string Account,
@@ -129,7 +157,11 @@ public sealed record KpiAgreement(
     DateOnly? CancelledOn,
     decimal? RecurringAmount,
     KpiFrequency RecurringFrequency,
-    long? EntitlementMinutesPerMonth);
+    long? EntitlementMinutesPerMonth,
+    bool IsRenewal = false,
+    bool EndedByRenewal = false,
+    string Number = null,
+    string Name = null);
 
 /// <summary>How often a recurring amount is billed.</summary>
 public enum KpiFrequency
@@ -163,7 +195,8 @@ public sealed record KpiProject(
     decimal ContractValue,
     decimal BudgetCost,
     decimal PercentComplete,
-    decimal BaselinePlannedPercent);
+    decimal BaselinePlannedPercent,
+    string Name = null);
 
 /// <summary>A change and the day it was implemented or backed out.</summary>
 public sealed record KpiChange(string Id, DateOnly? ImplementedOn, bool BackedOut);
