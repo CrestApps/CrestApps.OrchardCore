@@ -188,8 +188,8 @@ public static class AIPermissions
         // The description is the template's text with a name filled in at run time, so it cannot be extracted.
 #pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
         return new Permission(
-            string.Format(_accessAIAgentTemplate.Name, agentName),
-            LocalizationSource.Create(string.Format(_accessAIAgentTemplate.Description?.Value, string.IsNullOrWhiteSpace(displayText) ? agentName : displayText), typeof(AIPermissions)),
+            string.Format(CultureInfo.InvariantCulture, _accessAIAgentTemplate.Name, agentName),
+            LocalizationSource.Create(string.Format(CultureInfo.InvariantCulture, _accessAIAgentTemplate.Description?.Value, string.IsNullOrWhiteSpace(displayText) ? agentName : displayText), typeof(AIPermissions)),
             _accessAIAgentTemplate.ImpliedBy ?? []);
 #pragma warning restore OCLOC103
     }
