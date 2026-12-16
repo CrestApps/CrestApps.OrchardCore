@@ -127,7 +127,7 @@ internal sealed class ControlMySoftPhoneCallTool : TelephonyToolBase
         return Json(new
         {
             requested = action,
-            note = "The request was sent to your own soft phone, which acts on the call it shows if it is open; nothing happens otherwise. The phone applies its usual checks, so a transfer the site does not allow is refused there.",
+            note = "The request was sent to your own soft phone, which acts on the call it shows if it is open; nothing happens otherwise. The phone applies its usual checks, so a transfer the site does not allow is refused there. A warm transfer is completed or canceled in the phone's transfer panel.",
         });
     }
 }

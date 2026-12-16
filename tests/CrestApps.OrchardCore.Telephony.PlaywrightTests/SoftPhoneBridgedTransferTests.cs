@@ -59,6 +59,49 @@ public sealed class SoftPhoneBridgedTransferTests : SoftPhoneBrowserTest
         await page.WaitForFunctionAsync("() => document.querySelector('[data-telephony-transfer-panel]').hidden");
     }
 
+    // Bug: a warm transfer asked for in the chat held the caller and rang the colleague, but the phone showed no way to
+    // complete or cancel it.
+    [Fact]
+    public async Task AWarmTransferAskedForInTheChat_ShowsItsConsult_AndCompletes()
+    {
+        // Arrange
+        var page = await OpenTelnyxPhoneAsync();
+        var callId = await DialAsync(page, "+17025550101");
+
+        // Act
+        await Server.RequestCallControlAsync(new { id = "request-1", action = "transfer", target = "2", isExtension = true, mode = "warm" });
+
+        // Assert
+        await WaitForAsync(() => Server.Provider.GetTransferRequestCount() == 1);
+        var transfer = Server.Provider.GetLastTransfer();
+        Assert.Equal((callId, "2", true, TransferMode.Warm), (transfer.CallId, transfer.To, transfer.IsExtension, transfer.Mode));
+        await page.Locator("[data-telephony-consult]").WaitForAsync();
+        Assert.Contains("Calling 2", await page.Locator("[data-telephony-consult-status]").InnerTextAsync());
+
+        var consultId = Server.Provider.LastConsultId;
+        Server.Provider.SetConsultStatus(consultId, TelephonyConstants.ConsultStatuses.Connected);
+        await page.WaitForFunctionAsync("() => !document.querySelector('[data-telephony-consult-complete]').disabled");
+        await page.ClickAsync("[data-telephony-consult-complete]");
+        await WaitForAsync(() => Server.Provider.ConsultCommands.Contains($"CompleteConsult:{callId}:{consultId}"));
+    }
+
+    [Fact]
+    public async Task ATransferAskedForInTheChat_ToANumberThatIsNotOne_IsRefusedInThePanel()
+    {
+        // Arrange
+        var page = await OpenTelnyxPhoneAsync();
+        await DialAsync(page, "+17025550101");
+
+        // Act
+        await Server.RequestCallControlAsync(new { id = "request-1", action = "transfer", target = "12", isExtension = false, mode = "blind" });
+
+        // Assert
+        var error = page.Locator("[data-telephony-transfer-error]");
+        await error.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible });
+        Assert.False(string.IsNullOrWhiteSpace(await error.InnerTextAsync()));
+        Assert.Equal(0, Server.Provider.GetTransferRequestCount());
+    }
+
     [Fact]
     public async Task CancellingAWarmTransfer_HangsUpTheConsult_AndTakesTheCallerOffHold()
     {

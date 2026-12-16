@@ -29,6 +29,7 @@ public sealed class CrmRecordToolTests
 {
     private readonly ManagementToolHarness _harness = new();
     private readonly Mock<IContentManager> _contentManager = new();
+    private readonly Mock<global::YesSql.ISession> _session = new();
     private readonly List<ContentItem> _published = [];
     private readonly ContentTypeDefinition _leadType;
 
@@ -75,7 +76,7 @@ public sealed class CrmRecordToolTests
             services.AddSingleton(Options.Create(new OmnichannelCrmOptions { Enabled = true }));
             services.AddSingleton<OmnichannelContentTypeProvider>();
             services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
-            services.AddSingleton(new Mock<global::YesSql.ISession>().Object);
+            services.AddSingleton(_session.Object);
             services.AddScoped<CrmRecordEditRules>();
         };
     }
@@ -142,6 +143,42 @@ public sealed class CrmRecordToolTests
 
         Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
         Assert.Empty(_published);
+    }
+
+    [Fact]
+    public async Task SaveCrmRecord_WhenAContentRuleRefusesTheChange_UndoesIt()
+    {
+        AddLead("lead-1");
+        var refused = new ContentValidateResult();
+        refused.Fail(new System.ComponentModel.DataAnnotations.ValidationResult("The company is required."));
+        _contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(refused);
+
+        var result = await AgentToolTestContext.InvokeAsync(new SaveCrmRecordTool(), _harness.Build(), new Dictionary<string, object>
+        {
+            ["contentItemId"] = "lead-1",
+            ["name"] = "Renamed",
+        });
+
+        // What earlier calls of the message saved is written before the change, so the reset takes back only this one.
+        Assert.Equal("Nothing was saved: The company is required.", result);
+        Assert.Empty(_published);
+        Assert.Equal(["SaveChangesAsync", "ResetAsync"], _session.Invocations.Select(invocation => invocation.Method.Name));
+    }
+
+    [Fact]
+    public async Task SaveCrmRecord_RefusesADraftOfAPublishedRecord_WhenItsTypeKeepsNone()
+    {
+        AddLead("lead-1");
+
+        var result = await AgentToolTestContext.InvokeAsync(new SaveCrmRecordTool(), _harness.Build(), new Dictionary<string, object>
+        {
+            ["contentItemId"] = "lead-1",
+            ["name"] = "Renamed",
+            ["draft"] = true,
+        });
+
+        Assert.StartsWith("Nothing was saved: the type 'Lead' keeps no drafts", result, StringComparison.Ordinal);
+        _contentManager.Verify(manager => manager.GetAsync(It.IsAny<string>(), It.Is<VersionOptions>(options => options.IsDraftRequired)), Times.Never);
     }
 
     private ContentItem AddLead(string id)

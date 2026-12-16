@@ -35,7 +35,7 @@ internal sealed class SetSubscriptionPlanEntitlementsTool : SubscriptionsAIToolB
             "roleNames": {
               "type": "array",
               "items": { "type": "string" },
-              "description": "Every role a subscriber holds while their subscription is current, replacing the current list; an empty list grants no role."
+              "description": "Every role a subscriber holds while their subscription is current, replacing the current list; an empty list grants no role. Never Anonymous, Authenticated or Administrator."
             },
             "publish": { "type": "boolean", "description": "{{ProductChangeService.PublishDescription}}" }
           },
@@ -83,12 +83,22 @@ internal sealed class SetSubscriptionPlanEntitlementsTool : SubscriptionsAIToolB
             return "Nothing was changed: roleNames must be a list of role names; an empty list grants no role.";
         }
 
-        var available = (await services.GetRequiredService<IRoleService>().GetRoleNamesAsync()).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        var roleService = services.GetRequiredService<IRoleService>();
+        var available = (await roleService.GetRoleNamesAsync()).Order(StringComparer.OrdinalIgnoreCase).ToArray();
         var roleNames = SubscriptionEntitlementRules.Normalize(list.EnumerateArray().Select(entry => entry.GetString()), available, out var unknown);
 
         if (unknown.Count > 0)
         {
             return $"Nothing was changed: the site has no role named {string.Join(", ", unknown.Select(name => $"'{name}'"))}. Its roles are: {string.Join(", ", available)}.";
+        }
+
+        // As a membership product: nobody buys their way into the site's own roles.
+        foreach (var roleName in roleNames)
+        {
+            if (await roleService.IsSystemRoleAsync(roleName))
+            {
+                return $"Nothing was changed: a plan can't give the role '{roleName}'. Everyone is in Anonymous and Authenticated already, and Administrator may do everything.";
+            }
         }
 
         var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>

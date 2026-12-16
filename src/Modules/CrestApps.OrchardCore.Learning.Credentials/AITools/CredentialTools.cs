@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Learning.Core.AI;
+using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Credentials.Core.OpenBadges;
 using CrestApps.OrchardCore.Learning.Credentials.Core.Services;
 using CrestApps.OrchardCore.Learning.Credentials.Models;
@@ -496,7 +497,7 @@ internal sealed class SaveCredentialDefinitionTool : CredentialToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Creates or changes a digital credential definition and publishes it: the title, description, criteria, achievement type, tags, validity in months, the Skills skill or certification it stands for, the rules that award it (a course completed, a learning path completed, a certification issued, a quiz passed) and alignments to outside frameworks. Values left out keep what the definition has; a list given replaces that list.";
+    public override string Description => "Creates or changes a digital credential definition and publishes it, unless it has other unpublished changes, when the change stays in its draft: the title, description, criteria, achievement type, tags, validity in months, the Skills skill or certification it stands for, the rules that award it (a course completed, a learning path completed, a certification issued, a quiz passed) and alignments to outside frameworks. Values left out keep what the definition has; a list given replaces that list.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -651,50 +652,75 @@ internal sealed class SaveCredentialDefinitionTool : CredentialToolBase
             return "Nothing was saved: " + string.Join(" ", errors.Select(error => error.Message.Value));
         }
 
-        var item = id is null
-            ? await contentManager.NewAsync(CredentialsConstants.ContentTypes.CredentialDefinition)
-            : await contentManager.GetAsync(id, VersionOptions.DraftRequired);
-        var part = item.GetOrCreate<CredentialDefinitionPart>();
-
-        editor.Apply(part, model);
-        item.Apply(part);
-
-        if (title is not null)
-        {
-            item.DisplayText = title;
-            item.Alter<TitlePart>(titlePart => titlePart.Title = title);
-        }
+        ContentItem item;
+        bool published;
 
         if (id is null)
         {
+            item = await contentManager.NewAsync(CredentialsConstants.ContentTypes.CredentialDefinition);
+            ApplyTo(item);
+
+            var validation = await contentManager.ValidateAsync(item);
+
+            if (!validation.Succeeded)
+            {
+                return "Nothing was saved: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
+            }
+
             if (!await contentManager.CreateAsync(item, VersionOptions.Draft))
             {
                 return "Nothing was saved: the credential definition could not be created.";
             }
+
+            published = await contentManager.PublishAsync(item);
         }
         else
         {
-            await contentManager.UpdateAsync(item);
+            var result = await services.GetRequiredService<CourseContentSaver>().SaveAsync(user, latest, saveAsDraft: false, draft =>
+            {
+                ApplyTo(draft);
+
+                return Task.FromResult<IReadOnlyList<string>>([]);
+            });
+
+            if (!result.Succeeded)
+            {
+                return "Nothing was saved: " + string.Join(" ", result.Errors);
+            }
+
+            item = result.Item;
+            published = result.Published;
         }
 
-        var validation = await contentManager.ValidateAsync(item);
-
-        if (!validation.Succeeded)
-        {
-            return "Nothing was published: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
-        }
-
-        await contentManager.PublishAsync(item);
+        var part = item.GetOrCreate<CredentialDefinitionPart>();
 
         return Json(new
         {
-            message = id is null ? "The credential definition is created and published." : "The credential definition is saved and published.",
+            message = (id is null ? "The credential definition is created" : "The credential definition is saved")
+                + (published
+                    ? " and published."
+                    : " in a draft: it has other unpublished changes or was never published, or the user may not publish it. Publish it when the draft is ready."),
+            published,
             definitionId = item.ContentItemId,
             title = item.DisplayText,
             achievementType = part.AchievementType,
             validityMonths = part.ValidityMonths,
             rules = part.Rules.Select(rule => new { kind = rule.Kind, target = rule.TargetId }),
         });
+
+        void ApplyTo(ContentItem definition)
+        {
+            var edited = definition.GetOrCreate<CredentialDefinitionPart>();
+
+            editor.Apply(edited, model);
+            definition.Apply(edited);
+
+            if (title is not null)
+            {
+                definition.DisplayText = title;
+                definition.Alter<TitlePart>(titlePart => titlePart.Title = title);
+            }
+        }
     }
 }
 

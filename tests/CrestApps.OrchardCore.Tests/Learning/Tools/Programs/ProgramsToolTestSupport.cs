@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Users;
 using static CrestApps.OrchardCore.Tests.Learning.Tools.LearningToolTestKit;
 
@@ -51,6 +52,11 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
     /// </summary>
     public List<string> DraftsOpened { get; private init; } = [];
 
+    /// <summary>
+    /// Gets the ids the tools published.
+    /// </summary>
+    public List<string> Published { get; private init; } = [];
+
     public global::CrestApps.OrchardCore.Tests.Calendars.CalendarTestHarness Harness => Programs.Inner.Harness;
 
     public static async Task<ProgramsToolHarness> CreateAsync()
@@ -63,19 +69,21 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
 
         var created = new List<ContentItem>();
         var draftsOpened = new List<string>();
+        var published = new List<string>();
 
         programs = await ProgramsHarness.CreateAsync(services =>
         {
             AddToolServices(services, people);
             services.AddScoped<RequiredLearningAdmin>();
             services.AddScoped<LearningPathAdmin>();
+            services.AddScoped<CourseContentSaver>();
             services.AddScoped<MyRequiredLearningReader>();
             services.AddScoped<TeamLearningReader>();
             services.AddSingleton<IProtectedFileStore<RequiredLearningEvidence>>(evidence);
             services.RemoveAll<LearnerUserLookup>();
             services.AddScoped<LearnerUserLookup, NamedLookup>();
             services.RemoveAll<IContentManager>();
-            services.AddSingleton(_ => ContentManager(() => programs, created, draftsOpened));
+            services.AddSingleton(_ => ContentManager(() => programs, created, draftsOpened, published));
 
             var members = new Mock<IStaffMemberManager>();
             members.Setup(manager => manager.FindByUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -93,16 +101,20 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
         people.Set("cid", "Cid Moss", "cid@contoso.com");
         people.Set("boss", "Bo Sanders", "boss@contoso.com");
 
-        return new ProgramsToolHarness(programs, people, evidence, staff, reports) { Created = created, DraftsOpened = draftsOpened };
+        return new ProgramsToolHarness(programs, people, evidence, staff, reports) { Created = created, DraftsOpened = draftsOpened, Published = published };
     }
 
     public ValueTask DisposeAsync()
         => Programs.Inner.DisposeAsync();
 
-    private static IContentManager ContentManager(Func<ProgramsHarness> programs, List<ContentItem> created, List<string> draftsOpened)
+    private static IContentManager ContentManager(Func<ProgramsHarness> programs, List<ContentItem> created, List<string> draftsOpened, List<string> published)
     {
         var manager = new Mock<IContentManager>();
 
+        manager.Setup(value => value.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
+        manager.Setup(value => value.PublishAsync(It.IsAny<ContentItem>()))
+            .Callback((ContentItem item) => published.Add(item.ContentItemId))
+            .ReturnsAsync(true);
         manager.Setup(value => value.NewAsync(It.IsAny<string>()))
             .ReturnsAsync((string type) => new ContentItem { ContentType = type, ContentItemId = "new" + (created.Count + 1) });
         manager.Setup(value => value.CreateAsync(It.IsAny<ContentItem>(), It.IsAny<VersionOptions>()))
@@ -122,7 +134,12 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
                     draftsOpened.Add(id);
                 }
 
-                return Find(programs(), id);
+                var item = Find(programs(), id);
+
+                // An item with a pending draft keeps its published version apart; one never published has none.
+                return options.IsPublished && item is { Published: false }
+                    ? Find(programs(), id + "-published")
+                    : item;
             });
         manager.Setup(value => value.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync((IEnumerable<string> ids, VersionOptions _) => ids.Select(id => Find(programs(), id)).Where(item => item is not null).ToArray());

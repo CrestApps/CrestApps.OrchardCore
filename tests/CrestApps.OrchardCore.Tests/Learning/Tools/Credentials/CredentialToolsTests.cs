@@ -16,6 +16,8 @@ using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.Contents;
 using static CrestApps.OrchardCore.Tests.Learning.Tools.LearningToolTestKit;
 using CredentialsToolsStartup = CrestApps.OrchardCore.Learning.Credentials.AIToolsStartup;
 
@@ -220,6 +222,7 @@ public sealed class CredentialToolsTests
         contentManager.Setup(manager => manager.NewAsync(CredentialsConstants.ContentTypes.CredentialDefinition)).ReturnsAsync(() => new ContentItem { ContentItemId = "new-badge", ContentType = CredentialsConstants.ContentTypes.CredentialDefinition });
         contentManager.Setup(manager => manager.CreateAsync(It.IsAny<ContentItem>(), It.IsAny<VersionOptions>())).Callback<ContentItem, VersionOptions>((item, _) => created = item).ReturnsAsync(true);
         contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
+        contentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).ReturnsAsync(true);
         await using var h = await CreateAsync(contentManager);
         var admin = User("admin", LearningCredentialsPermissions.ManageCredentialDefinitions.Name);
 
@@ -252,6 +255,54 @@ public sealed class CredentialToolsTests
         Assert.Equal("safety", Assert.Single(part.Rules).TargetId);
         Assert.Equal("ISO 45001", Assert.Single(part.Alignments).TargetName);
         contentManager.Verify(manager => manager.PublishAsync(created), Times.Once());
+        Assert.True(saved.GetProperty("published").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveCredentialDefinition_ForAnExistingOne_PublishesOnlyWhenItHasNoOtherUnpublishedChanges(bool hasPendingDraft)
+    {
+        // Arrange
+        var live = Definition("live", published: true);
+        var latest = hasPendingDraft ? Definition("draft", published: false) : live;
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.GetAsync("badge", It.IsAny<VersionOptions>())).ReturnsAsync((string _, VersionOptions options) => options.IsPublished ? live : latest);
+        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
+        contentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).ReturnsAsync(true);
+        await using var h = await CreateAsync(contentManager);
+        var admin = User("admin", LearningCredentialsPermissions.ManageCredentialDefinitions.Name, CommonPermissions.PublishContent.Name);
+
+        // Act
+        var saved = Parse(await InvokeAsync(h.Inner.Harness, new SaveCredentialDefinitionTool(), admin, new() { ["definitionId"] = "badge", ["validityMonths"] = 12 }));
+
+        // Assert
+        Assert.Equal(!hasPendingDraft, saved.GetProperty("published").GetBoolean());
+        Assert.Equal(12, latest.Get<CredentialDefinitionPart>(nameof(CredentialDefinitionPart)).ValidityMonths);
+        contentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), hasPendingDraft ? Times.Never() : Times.Once());
+        contentManager.Verify(manager => manager.SaveDraftAsync(latest), hasPendingDraft ? Times.Once() : Times.Never());
+
+        static ContentItem Definition(string versionId, bool published)
+        {
+            var item = new ContentItem
+            {
+                ContentItemId = "badge",
+                ContentItemVersionId = versionId,
+                ContentType = CredentialsConstants.ContentTypes.CredentialDefinition,
+                DisplayText = "Safety badge",
+                Published = published,
+                Latest = true,
+            };
+
+            item.Alter<CredentialDefinitionPart>(part =>
+            {
+                part.Description = "Works safely.";
+                part.Criteria = "Completed the course.";
+                part.AchievementType = "Badge";
+            });
+
+            return item;
+        }
     }
 
     [Theory]
@@ -294,6 +345,8 @@ public sealed class CredentialToolsTests
             services.AddScoped<CredentialVerificationPage>();
             services.AddScoped<LearnerCredentials>();
             services.AddScoped<CredentialDefinitionEditor>();
+            services.TryAddSingleton(Mock.Of<IContentDefinitionManager>());
+            services.AddScoped<CourseContentSaver>();
 
             if (contentManager is not null)
             {

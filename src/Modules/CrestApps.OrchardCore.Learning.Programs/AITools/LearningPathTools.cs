@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Programs.Core;
 using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
@@ -119,7 +120,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Creates a learning path (no pathId, a title) or changes one (pathId), and sets its stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Returns the path's id. Published unless publish is false or the user may not publish, when it is saved as a draft.";
+    public override string Description => "Creates a learning path (no pathId, a title) or changes one (pathId), and sets its stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Returns the path's id. Published unless publish is false, the user may not publish, or the path has unpublished changes or was never published, when it is saved as a draft.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -144,7 +145,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
               }
             },
             "allowSelfStart": { "type": "boolean", "description": "Optional. Whether people may start the path themselves." },
-            "publish": { "type": "boolean", "description": "Optional. Left out, the change is published when the user may publish, else saved as a draft. True publishes it (needs Publish content); false saves it as a draft." }
+            "publish": { "type": "boolean", "description": "Optional. Left out, the change is published when the user may publish and the path has no unpublished changes, else saved as a draft. True publishes it (needs Publish content), also a path that was never published; false saves it as a draft." }
           },
           "additionalProperties": false
         }
@@ -201,7 +202,8 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
         }
 
         // Published unless publish is false; asked to publish outright, a user who may not publish is refused, and left
-        // out, their change is saved as a draft for someone who may publish it.
+        // out, their change is saved as a draft for someone who may publish it. A draft with other unpublished changes is
+        // never published along with this one.
         var askedToPublish = ReadBool(arguments, "publish");
         var mayPublish = askedToPublish != false && await IsAllowedAsync(services, user, CommonPermissions.PublishContent, path);
 
@@ -210,7 +212,14 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
             return Denied(CommonPermissions.PublishContent);
         }
 
-        var publish = mayPublish;
+        var liveVersion = isNew || path.Published ? path : await contentManager.GetAsync(pathId, VersionOptions.Published);
+
+        if (askedToPublish == true && liveVersion is not null && liveVersion.ContentItemVersionId != path.ContentItemVersionId)
+        {
+            return "Nothing was saved: the learning path has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or leave publish out to save the change in the draft.";
+        }
+
+        var published = mayPublish;
         var draftBecauseNotAllowed = askedToPublish is null && !mayPublish;
 
         var sets = part.Sets.Select(set => new LearningPathSetEditViewModel
@@ -278,41 +287,58 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
             return "Nothing was saved: " + string.Join(" ", errors);
         }
 
-        if (!isNew)
-        {
-            path = await contentManager.GetAsync(pathId, VersionOptions.DraftRequired);
-            part = path.GetOrCreate<LearningPathPart>();
-        }
-
-        admin.ApplySets(part, sets, allowSelfStart);
-        path.Apply(part);
-
         if (isNew)
         {
-            if (!await contentManager.CreateAsync(path, publish ? VersionOptions.Published : VersionOptions.Draft))
+            admin.ApplySets(part, sets, allowSelfStart);
+            path.Apply(part);
+
+            var validation = await contentManager.ValidateAsync(path);
+
+            if (!validation.Succeeded)
+            {
+                return "Nothing was saved: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
+            }
+
+            if (!await contentManager.CreateAsync(path, published ? VersionOptions.Published : VersionOptions.Draft))
             {
                 return "Nothing was saved: the site refused to create the learning path.";
             }
         }
         else
         {
-            await contentManager.UpdateAsync(path);
-
-            if (publish)
+            var result = await services.GetRequiredService<CourseContentSaver>().SaveAsync(user, path, saveAsDraft: askedToPublish == false, item =>
             {
-                await contentManager.PublishAsync(path);
+                var edited = item.GetOrCreate<LearningPathPart>();
+                var refused = admin.ApplySets(edited, sets, allowSelfStart);
+
+                item.Apply(edited);
+
+                return Task.FromResult(refused);
+            });
+
+            if (!result.Succeeded)
+            {
+                return "Nothing was saved: " + string.Join(" ", result.Errors);
             }
+
+            path = result.Item;
+            part = path.GetOrCreate<LearningPathPart>();
+
+            // Asked to publish a path that was never published: the draft is the path, so it goes live as asked.
+            published = result.Published || (askedToPublish == true && liveVersion is null && await contentManager.PublishAsync(path));
         }
 
         return Json(new
         {
             message = (isNew ? "The learning path is created" : "The learning path is saved")
-                + (publish
+                + (published
                     ? " and published."
                     : draftBecauseNotAllowed
                         ? " as a draft, because the user may not publish learning paths; someone who may publish must publish it."
-                        : " as a draft; publish it to apply the change."),
-            published = publish,
+                        : askedToPublish == false
+                            ? " as a draft; publish it to apply the change."
+                            : " in its draft, because it has other unpublished changes or was never published; publish it when the draft is ready."),
+            published,
             pathId = path.ContentItemId,
             path = path.DisplayText,
             allowSelfStart = part.AllowSelfStart,

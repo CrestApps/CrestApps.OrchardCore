@@ -378,7 +378,7 @@ public sealed class MyTimeOffToolsStartup(IStringLocalizer<MyTimeOffToolsStartup
     {
         services.AddCoreAITool<ListMyTimeOffRequestsTool>(ListMyTimeOffRequestsTool.ToolName)
             .WithTitle(S["List my time off requests"])
-            .WithDescription(S["Lists up to 50 of your own time off requests with dates, status and id."])
+            .WithDescription(S["Lists up to 50 of your own time off requests with the kind of time off, dates, amount and its unit, status and id, and how many there are in all."])
             .WithCategory(S["Workforce"])
             .Selectable();
 

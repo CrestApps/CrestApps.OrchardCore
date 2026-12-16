@@ -83,6 +83,11 @@ public sealed class TestTelephonyHub : Hub<ITelephonyClient>
         return _provider.UnmuteAsync(call);
     }
 
+    public Task<bool> ClaimCallControl(string requestId)
+    {
+        return Task.FromResult(_provider.ClaimedCallControls.TryAdd(requestId, Context.ConnectionId));
+    }
+
     public Task<TelephonyResult> Transfer(TransferRequest request)
     {
         return _provider.TransferAsync(request);

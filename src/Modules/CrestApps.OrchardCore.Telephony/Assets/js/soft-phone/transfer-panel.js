@@ -97,9 +97,10 @@ export function createTransferPanel(container, options) {
         return state.open;
     }
 
+    // Opens the panel. Returns a promise that resolves once the directory is listed, or null when nothing can be sent.
     function open(context) {
         if (!container) {
-            return;
+            return null;
         }
 
         var supported = modes();
@@ -123,16 +124,64 @@ export function createTransferPanel(container, options) {
             renderBlocked(context || {}, blocked);
             changed();
 
-            return;
+            return null;
         }
 
         renderShell(context || {});
-        loadDirectory();
+
+        var loaded = loadDirectory();
+
         changed();
 
         if (parts.input) {
             parts.input.focus();
         }
+
+        return loaded;
+    }
+
+    // Makes a transfer asked for from outside the phone (the AI assistant) as the agent would make it here: the panel
+    // opens on the target and sends it, so the call's own route and every check of the panel apply, a refusal is shown,
+    // and a warm transfer is followed until the agent completes or cancels it. A call that cannot be transferred the way
+    // it was asked for is not sent: the panel stays open on the target, for the agent to decide.
+    //   asked - { target, isExtension, warm }.
+    // Resolves with whether the transfer was sent.
+    function request(asked, context) {
+        var loaded = isBusy() ? null : open(context);
+        var opened = state;
+
+        if (!loaded) {
+            return Promise.resolve(false);
+        }
+
+        return loaded.then(function () {
+            if (state !== opened || !state.open || !parts.input) {
+                return false;
+            }
+
+            setDialMode(asked.isExtension ? 'extension' : 'number');
+
+            if (telInput && typeof telInput.setNumber === 'function') {
+                telInput.setNumber(asked.target);
+            } else {
+                parts.input.value = asked.target;
+            }
+
+            state.query = asked.target;
+            renderResults();
+
+            var mode = asked.warm ? 'warm' : 'blind';
+
+            if (modes().indexOf(mode) === -1) {
+                return false;
+            }
+
+            state.mode = mode;
+            renderMode();
+            submit();
+
+            return true;
+        });
     }
 
     function releaseNumberInput() {
@@ -171,13 +220,13 @@ export function createTransferPanel(container, options) {
         if (!pending || typeof pending.then !== 'function') {
             renderResults();
 
-            return;
+            return Promise.resolve();
         }
 
         state.loading = true;
         renderResults();
 
-        pending.then(function (entries) {
+        return pending.then(function (entries) {
             if (!state.open) {
                 return;
             }
@@ -779,6 +828,7 @@ export function createTransferPanel(container, options) {
         close: close,
         isOpen: isOpen,
         isBusy: isBusy,
+        request: request,
         submit: submit
     };
 }

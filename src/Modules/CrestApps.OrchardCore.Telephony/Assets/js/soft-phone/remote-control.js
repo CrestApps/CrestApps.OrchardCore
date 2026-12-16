@@ -7,6 +7,10 @@
 // muting it twice changes nothing, but digits sent twice are typed twice.
 var RUN_ONCE_CONTROLS = ['digits', 'transfer', 'merge'];
 
+// How much longer each phone that is less fit to run such a control waits before it asks for it. Longer than a phone
+// needs to hear from the server, so the fitter one has it by then.
+var CLAIM_STEP_MS = 750;
+
 // The controls a request may ask for.
 export var REMOTE_CALL_CONTROLS = ['hangup', 'hold', 'resume', 'mute', 'unmute', 'digits', 'transfer', 'merge'];
 
@@ -34,9 +38,22 @@ export function readRemoteCallControl(request) {
     };
 }
 
-// Runs a request. A control that must run once runs only when claim(id), which asks the server, says this phone is the
-// first to claim it; a phone with no call never claims one. Resolves with whether a control ran.
-export function handleRemoteCallControl(request, handlers, claim) {
+// How long this phone leaves a control that must run once to the others before it asks for it, in milliseconds. The
+// phone with the call's audio asks at once, because a warm transfer rings back the phone that asked for it; with no
+// audio in a browser, the phone the agent is looking at comes first.
+//   phone - { hasAudio, visible }.
+export function remoteClaimDelay(phone) {
+    if (phone && phone.hasAudio) {
+        return 0;
+    }
+
+    return phone && phone.visible ? CLAIM_STEP_MS : CLAIM_STEP_MS * 2;
+}
+
+// Runs a request. A control that must run once runs only when claim(id), which asks the server after claimDelay
+// milliseconds, says this phone is the first to claim it; a phone with no call never claims one. Resolves with whether
+// a control ran.
+export function handleRemoteCallControl(request, handlers, claim, claimDelay) {
     var control = readRemoteCallControl(request);
 
     if (!control || !handlers || !handlers.hasCall()) {
@@ -47,7 +64,11 @@ export function handleRemoteCallControl(request, handlers, claim) {
         return Promise.resolve(runRemoteCallControl(control, handlers));
     }
 
-    return Promise.resolve(claim(request.id)).then(function (claimed) {
+    return new Promise(function (resolve) {
+        globalThis.setTimeout(resolve, claimDelay || 0);
+    }).then(function () {
+        return handlers.hasCall() && claim(request.id);
+    }).then(function (claimed) {
         return claimed === true && runRemoteCallControl(control, handlers);
     }).catch(function () {
         return false;

@@ -194,7 +194,14 @@ internal sealed class SaveCrmRecordTool : AIFunction
         }
 
         var definition = await definitionManager.GetTypeDefinitionAsync(item.ContentType);
+        var session = services.GetRequiredService<ISession>();
         List<string> errors;
+
+        // Asking for a draft of a published record whose type keeps no versions would take the record offline.
+        if (!isNew && draft && item.Published && definition?.IsVersionable() == false)
+        {
+            return $"Nothing was saved: the type '{item.ContentType}' keeps no drafts, so a change to a published record is published at once. Leave draft out to make the change.";
+        }
 
         if (!isNew)
         {
@@ -208,6 +215,12 @@ internal sealed class SaveCrmRecordTool : AIFunction
             }
 
             var wasPublished = item.Published;
+
+            // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
+            // refused below undoes only itself, and forget the items loaded before, which the session no longer tracks.
+            await session.SaveChangesAsync(cancellationToken);
+            services.GetService<IContentManagerSession>()?.Clear();
+
             item = await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
             draft = draft || !wasPublished;
         }
@@ -238,6 +251,9 @@ internal sealed class SaveCrmRecordTool : AIFunction
 
             if (!updated.Succeeded)
             {
+                await session.ResetAsync();
+                services.GetService<IContentManagerSession>()?.Clear();
+
                 return "Nothing was saved: " + string.Join(" ", updated.Errors.Select(error => error.ErrorMessage));
             }
         }
@@ -252,7 +268,7 @@ internal sealed class SaveCrmRecordTool : AIFunction
         }
 
         // Later tools of the same message read the record from the database.
-        await services.GetRequiredService<ISession>().FlushAsync(cancellationToken);
+        await session.FlushAsync(cancellationToken);
 
         return AIModuleTools.Json(new
         {

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCoreSignalRStartup = OrchardCore.SignalR.Startup;
@@ -52,6 +53,14 @@ public sealed class SoftPhoneTestServer : IAsyncDisposable
     /// Gets the Contact Center supervisor surfaces the harness serves: the live dashboard and the supervisor phone banner.
     /// </summary>
     public SupervisorHarness Supervisor => _app.Services.GetRequiredService<SupervisorHarness>();
+
+    /// <summary>
+    /// Sends a call control asked for from outside the phone to every open phone, as the AI assistant's
+    /// controlMySoftPhoneCall does.
+    /// </summary>
+    /// <param name="request">The request: its id, action and what the action needs.</param>
+    public Task RequestCallControlAsync(object request)
+        => _app.Services.GetRequiredService<IHubContext<TestTelephonyHub>>().Clients.All.SendAsync("CallControlRequested", request);
 
     public async Task StartAsync()
     {

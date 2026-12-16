@@ -36,6 +36,7 @@ public sealed class ProductMembershipAIToolsStartup : StartupBase
             .WithTitle(S["Set Product Membership"])
             .WithDescription(S["Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Publishes the change unless asked to save a draft; members who already bought keep what they got."])
             .WithCategory(S["Memberships"])
+            .AsSecurity()
             .Selectable();
 
         services.AddAIContentPartGuard(

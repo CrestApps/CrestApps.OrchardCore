@@ -3309,7 +3309,7 @@
 			return state.open;
 		}
 		function open(context) {
-			if (!container) return;
+			if (!container) return null;
 			var supported = modes();
 			stopPolling();
 			state = {
@@ -3327,12 +3327,32 @@
 			if (blocked) {
 				renderBlocked(context || {}, blocked);
 				changed();
-				return;
+				return null;
 			}
 			renderShell(context || {});
-			loadDirectory();
+			var loaded = loadDirectory();
 			changed();
 			if (parts.input) parts.input.focus();
+			return loaded;
+		}
+		function request(asked, context) {
+			var loaded = isBusy() ? null : open(context);
+			var opened = state;
+			if (!loaded) return Promise.resolve(false);
+			return loaded.then(function() {
+				if (state !== opened || !state.open || !parts.input) return false;
+				setDialMode(asked.isExtension ? "extension" : "number");
+				if (telInput && typeof telInput.setNumber === "function") telInput.setNumber(asked.target);
+				else parts.input.value = asked.target;
+				state.query = asked.target;
+				renderResults();
+				var mode = asked.warm ? "warm" : "blind";
+				if (modes().indexOf(mode) === -1) return false;
+				state.mode = mode;
+				renderMode();
+				submit();
+				return true;
+			});
 		}
 		function releaseNumberInput() {
 			if (telInput && typeof telInput.destroy === "function") try {
@@ -3358,11 +3378,11 @@
 			var pending = typeof options.loadDirectory === "function" ? options.loadDirectory() : null;
 			if (!pending || typeof pending.then !== "function") {
 				renderResults();
-				return;
+				return Promise.resolve();
 			}
 			state.loading = true;
 			renderResults();
-			pending.then(function(entries) {
+			return pending.then(function(entries) {
 				if (!state.open) return;
 				state.entries = Array.isArray(entries) ? entries : [];
 			}).catch(function() {
@@ -3705,6 +3725,7 @@
 			close,
 			isOpen,
 			isBusy,
+			request,
 			submit
 		};
 	}
@@ -4671,6 +4692,7 @@
 		"transfer",
 		"merge"
 	];
+	var CLAIM_STEP_MS = 750;
 	var REMOTE_CALL_CONTROLS = [
 		"hangup",
 		"hold",
@@ -4695,11 +4717,19 @@
 			warm: String(request.mode || "").toLowerCase() === "warm"
 		};
 	}
-	function handleRemoteCallControl(request, handlers, claim) {
+	function remoteClaimDelay(phone) {
+		if (phone && phone.hasAudio) return 0;
+		return phone && phone.visible ? CLAIM_STEP_MS : CLAIM_STEP_MS * 2;
+	}
+	function handleRemoteCallControl(request, handlers, claim, claimDelay) {
 		var control = readRemoteCallControl(request);
 		if (!control || !handlers || !handlers.hasCall()) return Promise.resolve(false);
 		if (RUN_ONCE_CONTROLS.indexOf(control.action) < 0) return Promise.resolve(runRemoteCallControl(control, handlers));
-		return Promise.resolve(claim(request.id)).then(function(claimed) {
+		return new Promise(function(resolve) {
+			globalThis.setTimeout(resolve, claimDelay || 0);
+		}).then(function() {
+			return handlers.hasCall() && claim(request.id);
+		}).then(function(claimed) {
 			return claimed === true && runRemoteCallControl(control, handlers);
 		}).catch(function() {
 			return false;
@@ -10877,10 +10907,13 @@
 							});
 						},
 						transfer: function(target, isExtension, warm) {
-							transferThroughProvider({
-								destination: target,
-								isExtension
-							}, warm ? 1 : 0, warm ? "warm" : "blind");
+							setActiveTab("keypad");
+							togglePanel(true);
+							transferPanel.request({
+								target,
+								isExtension,
+								warm
+							}, { callLabel: callDisplayLabel(currentCall) });
 						},
 						merge: function() {
 							getActiveCalls().forEach(function(call) {
@@ -10890,7 +10923,10 @@
 						}
 					}, function(requestId) {
 						return connection.invoke("ClaimCallControl", requestId);
-					});
+					}, remoteClaimDelay({
+						hasAudio: !!browserAudioSession && typeof browserAudioSession.hasLiveCalls === "function" && browserAudioSession.hasLiveCalls(),
+						visible: document.visibilityState === "visible"
+					}));
 				});
 				connection.on("CredentialsIssued", function() {});
 				if (typeof connection.onreconnecting === "function") connection.onreconnecting(function() {

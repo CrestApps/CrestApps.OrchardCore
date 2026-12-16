@@ -25,6 +25,12 @@ public sealed class InMemoryTelephonyProvider :
     ITelephonyDirectoryProvider
 {
     private readonly ConcurrentDictionary<string, TelephonyCall> _calls = new();
+
+    /// <summary>
+    /// Gets the call controls asked for from outside the phone that a phone claimed, with the connection that did.
+    /// </summary>
+    public ConcurrentDictionary<string, string> ClaimedCallControls { get; } = new();
+
     private readonly ConcurrentDictionary<string, byte> _publishedCallIds = new();
     private TelephonyCall _latestCall;
     private int _counter;

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Invitations;
 using CrestApps.OrchardCore.Surveys.Core.Runtime;
@@ -55,21 +56,9 @@ public abstract partial class SurveyDistributionToolBase : SurveysAIToolBase
             return (null, null);
         }
 
-        if (OffsetPattern().IsMatch(text) && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var instant))
-        {
-            var localClock = services.GetService<ILocalClock>();
-
-            return localClock is null
-                ? (null, $"'{text}' can't be read in the user's time zone; give the local date and time without an offset.")
-                : ((await localClock.ConvertToLocalAsync(instant.UtcDateTime)).DateTime, null);
-        }
-
-        if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var local))
-        {
-            return (DateTime.SpecifyKind(local, DateTimeKind.Unspecified), null);
-        }
-
-        return (null, $"'{text}' is not a date and time; write it as 2026-12-10T09:00 in the user's time zone.");
+        return await services.GetRequiredService<ILocalClock>().ReadTimeAsync(text) is { } time
+            ? (time.Local, null)
+            : (null, $"'{text}' is not a date and time; write it as 2026-12-10T09:00 in the user's time zone.");
     }
 
     /// <summary>
@@ -264,7 +253,4 @@ public abstract partial class SurveyDistributionToolBase : SurveysAIToolBase
 
     private static string ValueText(JsonNode node)
         => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : node?.ToJsonString() ?? string.Empty;
-
-    [GeneratedRegex(@"\d{2}:\d{2}(:\d{2}(\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})$", RegexOptions.IgnoreCase)]
-    private static partial Regex OffsetPattern();
 }

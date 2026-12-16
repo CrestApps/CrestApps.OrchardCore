@@ -36,8 +36,9 @@ public sealed class PlanEntitlementsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetSubscriptionPlanEntitlementsTool>(SetSubscriptionPlanEntitlementsTool.TheName)
             .WithTitle(S["Set Subscription Plan Entitlements"])
-            .WithDescription(S["Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has. Publishes the change unless asked to save a draft. Subscriptions that already started keep the roles they were sold."])
+            .WithDescription(S["Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has, never Anonymous, Authenticated or Administrator. Publishes the change unless asked to save a draft. Subscriptions that already started keep the roles they were sold."])
             .WithCategory(S["Subscriptions"])
+            .AsSecurity()
             .Selectable();
 
         services.AddAIContentPartGuard(

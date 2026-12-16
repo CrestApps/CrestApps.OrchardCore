@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Tests.Commerce.AI;
 /// The tools commerce group A2 added in the follow-up to PR 1334 (issue #1412: M3 product parts, M6 and M7 self-service,
 /// M8 stock alerts, M9 stock export) are registered by a startup of the feature they belong to, which requires the AI
 /// Agent feature, with a title, a description and a category, can be picked on a profile, and ask for approval as the
-/// issue's [A] marks say. The product part tools also stop the generic content tool from changing their part.
+/// issue's [A] marks say, and also when they set which roles a purchase gives. The product part tools also stop the generic content tool from changing their part.
 /// </summary>
 public sealed class CommerceFollowUpA2ToolRegistrationTests
 {
@@ -33,8 +33,8 @@ public sealed class CommerceFollowUpA2ToolRegistrationTests
         { typeof(ProductShippingAIToolsStartup), ShippingConstants.Features.Shipping, SetProductShippingDetailsTool.TheName, false },
         { typeof(ProductStockAIToolsStartup), InventoryConstants.Features.Inventory, SetProductStockTrackingTool.TheName, false },
         { typeof(ProductDownloadsAIToolsStartup), DownloadsConstants.Feature, SetProductDownloadLimitsTool.TheName, false },
-        { typeof(ProductMembershipAIToolsStartup), MembershipsConstants.Feature, SetProductMembershipTool.TheName, false },
-        { typeof(PlanEntitlementsAIToolsStartup), SubscriptionConstants.Features.Area, SetSubscriptionPlanEntitlementsTool.TheName, false },
+        { typeof(ProductMembershipAIToolsStartup), MembershipsConstants.Feature, SetProductMembershipTool.TheName, true },
+        { typeof(PlanEntitlementsAIToolsStartup), SubscriptionConstants.Features.Area, SetSubscriptionPlanEntitlementsTool.TheName, true },
         { typeof(SiteSetupAIToolsStartup), SubscriptionConstants.Features.Tenants, SetProductSiteSetupTool.TheName, false },
 
         // M6. My orders.

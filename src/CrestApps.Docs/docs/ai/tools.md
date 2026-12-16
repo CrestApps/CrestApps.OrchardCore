@@ -3497,7 +3497,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | `listCredentialAwards` | No | Lists digital credential awards filtered by recipient, credential, status (active, expired, revoked) and days of issue. |
 | `listMyCredentials` | No | Lists the signed-in learner's digital credentials with status and the public verification link. |
 | `revokeCredentialAward` | Yes | Revokes a credential award with a reason, or the credential a completed enrollment under review earned. The public status list shows it and the learner is notified. |
-| `saveCredentialDefinition` | No | Creates or changes a digital credential's definition and publishes it: what it states, its criteria, type, validity, tags, the rules that award it and its alignments. |
+| `saveCredentialDefinition` | No | Creates or changes a digital credential's definition and publishes it: what it states, its criteria, type, validity, tags, the rules that award it and its alignments. A definition with other unpublished changes keeps the change in its draft. |
 | `setMyCredentialNameVisibility` | Yes | Shows or hides the signed-in learner's name on a credential's public verification page. |
 | `verifyCredential` | No | Verifies a digital credential from its public code or link, as its public verification page does. Works for visitors too. |
 
@@ -3529,7 +3529,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | --- | --- | --- |
 | `getMyRequiredLearning` | No | For the signed-in learner: what is required of them, with due dates and states, and their learning paths with progress. |
 | `listLearningPathPeople` | No | Lists the people on a learning path by state, with the stage each is on. |
-| `saveLearningPath` | No | Creates a learning path or changes one, and sets its stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves. Published unless asked for a draft; for someone who may not publish, it is saved as a draft. |
+| `saveLearningPath` | No | Creates a learning path or changes one, and sets its stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves. Published unless asked for a draft; for someone who may not publish, or a path that has other unpublished changes or was never published, it is saved as a draft. |
 | `startLearningPathForUser` | Yes | Starts a person on a learning path, enrolling them in its first stage. |
 | `startMyLearningPath` | No | For the signed-in learner: starts a learning path that allows self-start. |
 
@@ -3612,7 +3612,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | Function | Approval | Description |
 | --- | --- | --- |
 | `listMyMemberships` | No | Lists the signed-in customer's own memberships: what each is, the roles it gives them, whether it is active, expired or ended early, and when it started and ends. Acts only for the signed-in customer. |
-| `setProductMembership` | No | Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Publishes the change unless asked to save a draft; members who already bought keep what they got. |
+| `setProductMembership` | Yes | Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Publishes the change unless asked to save a draft; members who already bought keep what they got. |
 
 ### Omnichannel.ChannelEndpoints functions
 
@@ -3838,7 +3838,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | --- | --- | --- |
 | `cancelMySubscription` | Yes | Cancels one of the signed-in customer's own subscriptions, at the end of the period already paid for (the default) or now, and stops the billing. It never refunds and can't be undone: the customer subscribes again. Acts only for the signed-in customer. |
 | `listMySubscriptions` | No | Lists the signed-in customer's own subscriptions: plan, status, whether they still have access, amount, how often it bills, the next billing date and when the paid period ends. Acts only for the signed-in customer. |
-| `setSubscriptionPlanEntitlements` | No | Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has. Publishes the change unless asked to save a draft. Subscriptions that already started keep the roles they were sold. |
+| `setSubscriptionPlanEntitlements` | Yes | Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has, never Anonymous, Authenticated or Administrator. Publishes the change unless asked to save a draft. Subscriptions that already started keep the roles they were sold. |
 
 ### Subscriptions.Tenants functions
 
@@ -3955,7 +3955,7 @@ The following functions supplement the tables above. Feature names omit the comm
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `controlMySoftPhoneCall` | Yes | Asks the calling user's own soft phone to hang up, hold, resume, mute or unmute its call, send keypad digits, transfer the call to a number or extension, or merge the open calls. Nothing happens when the soft phone is not open; the phone applies its usual checks. |
+| `controlMySoftPhoneCall` | Yes | Asks the calling user's own soft phone to hang up, hold, resume, mute or unmute its call, send keypad digits, transfer the call to a number or extension, or merge the open calls. Nothing happens when the soft phone is not open; the phone applies its usual checks. A transfer is made in the phone's own transfer panel, where a warm transfer is completed or canceled, and a Contact Center call goes through the Contact Center. With the phone open in several places, the one with the call's audio acts. |
 | `listMySoftPhoneHistory` | No | Lists the calling user's own recent soft-phone calls and voicemails, newest first, with the other party, outcome, duration, whether each voicemail was read and the unread voicemail count. |
 | `markMyVoicemailsRead` | No | Marks one of the calling user's own voicemails as read, or all of them. |
 
@@ -4123,7 +4123,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | Function | Approval | Description |
 | --- | --- | --- |
 | `cancelMyTimeOffRequest` | No | Lists your requests when id is omitted. With an id, withdraws or cancels your own request. |
-| `listMyTimeOffRequests` | No | Lists up to 50 of your own time off requests with dates, status and id. |
+| `listMyTimeOffRequests` | No | Lists up to 50 of your own time off requests with the kind of time off, dates, amount and its unit, status and id, and how many there are in all. |
 | `requestTimeOffForWorker` | No | Previews or submits a request for a managed worker. |
 | `workforceRequestTimeOff` | No | Asks for time off for the user. |
 | `workforceTimeOffBalance` | No | Gives the user's own time-off balances. |

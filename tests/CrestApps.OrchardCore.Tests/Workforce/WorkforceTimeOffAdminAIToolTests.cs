@@ -96,6 +96,24 @@ public sealed class WorkforceTimeOffAdminAIToolTests
     }
 
     [Fact]
+    public async Task MyTimeOffRequests_NameTheKindOfTimeOff_AndWhatTheAmountCounts()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+
+        await TimeOffKit.SubmitAsync(harness, setup.Ana, setup.Vacation, _tuesday);
+        await TimeOffKit.SubmitAsync(harness, setup.Ben, setup.Vacation, _tuesday);
+
+        var result = JsonElement.Parse(await harness.RunAsync(services => ListMyTimeOffRequestsTool.ListAsync(services, setup.Ana.ItemId, TestContext.Current.CancellationToken)));
+        var request = Assert.Single(result.GetProperty("requests").EnumerateArray());
+
+        Assert.Equal(setup.Vacation.Name, request.GetProperty("type").GetString());
+        Assert.Equal(setup.Vacation.Unit.ToString(), request.GetProperty("unit").GetString());
+        Assert.Equal(1, result.GetProperty("total").GetInt32());
+        Assert.False(result.GetProperty("truncated").GetBoolean());
+    }
+
+    [Fact]
     public async Task DecideTimeOffRequest_ApprovesARequest_AndReportsAnUnknownOne()
     {
         await using var harness = await CreateAsync();

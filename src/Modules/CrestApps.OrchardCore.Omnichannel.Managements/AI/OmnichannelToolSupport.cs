@@ -123,39 +123,8 @@ internal static class OmnichannelToolSupport
             return (true, null);
         }
 
-        if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var parsed))
-        {
-            return (false, null);
-        }
-
-        // An offset in the text is the model's statement of the time zone; without one the time is the user's local time.
-        if (DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var withOffset) &&
-            HasOffset(text))
-        {
-            return (true, withOffset.UtcDateTime);
-        }
-
-        var localClock = services.GetRequiredService<ILocalClock>();
-
-        return (true, await localClock.ToUtcLenientAsync(DateTime.SpecifyKind(parsed, DateTimeKind.Unspecified)));
-    }
-
-    private static bool HasOffset(string text)
-    {
-        var timeStart = text.IndexOf('T', StringComparison.Ordinal);
-
-        if (timeStart < 0)
-        {
-            timeStart = text.IndexOf(' ', StringComparison.Ordinal);
-        }
-
-        if (timeStart < 0)
-        {
-            return false;
-        }
-
-        var time = text[timeStart..];
-
-        return time.EndsWith('Z') || time.Contains('+', StringComparison.Ordinal) || time.LastIndexOf('-') > 0;
+        return await services.GetRequiredService<ILocalClock>().ReadTimeAsync(text) is { } time
+            ? (true, time.Utc)
+            : (false, null);
     }
 }

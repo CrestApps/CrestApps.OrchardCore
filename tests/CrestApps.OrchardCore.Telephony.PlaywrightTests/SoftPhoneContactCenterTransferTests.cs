@@ -63,6 +63,21 @@ public sealed class SoftPhoneContactCenterTransferTests : SoftPhoneBrowserTest
         Assert.Equal(0, await page.EvaluateAsync<int>("() => window.telephonySoftPhone.getInstance().getConnection().invoke('GetTransferRequestCount')"));
     }
 
+    // Bug: a transfer asked for in the chat went straight to the provider, so the Contact Center neither routed nor
+    // recorded it.
+    [Fact]
+    public async Task ATransferAskedForInTheChat_GoesThroughTheContactCenter_NotTheProvider()
+    {
+        var page = await OpenOnAContactCenterCallAsync("?transferService");
+
+        await Server.RequestCallControlAsync(new { id = "request-1", action = "transfer", target = "201", isExtension = true, mode = "blind" });
+
+        var transfer = await WaitForCommandAsync(page, "transfer");
+        Assert.Equal(InteractionId, transfer.GetProperty("interactionId").GetString());
+        Assert.Contains("201", transfer.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.telephonySoftPhone.getInstance().getConnection().invoke('GetTransferRequestCount')"));
+    }
+
     [Fact]
     public async Task Transfer_ToAnAgentWhoIsBusy_IsRefusedInThePanel()
     {

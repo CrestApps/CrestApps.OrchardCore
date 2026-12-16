@@ -336,6 +336,22 @@ public sealed class ProductPartToolsA2Tests
         Assert.Equal(["update", "saveDraft"], harness.Actions);
     }
 
+    [Theory]
+    [InlineData("Administrator")]
+    [InlineData("authenticated")]
+    public async Task SetSubscriptionPlanEntitlements_RefusesTheSitesOwnRoles(string role)
+    {
+        // Arrange
+        var harness = new A2ProductHarness(nameof(SubscriptionEntitlementPart));
+
+        // Act
+        var result = await InvokeAsync(SetSubscriptionPlanEntitlementsTool.TheName, Build(harness), new() { ["contentItemId"] = "gadget", ["roleNames"] = new[] { "Gold Member", role } });
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: a plan can't give the role", result, StringComparison.Ordinal);
+        Assert.Empty(harness.Actions);
+    }
+
     [Fact]
     public async Task SetProductSiteSetup_SetsTheRecipeAndProfile_AndRefusesOnesThatDoNotExist()
     {
@@ -406,6 +422,7 @@ public sealed class ProductPartToolsA2Tests
             var roles = new Mock<IRoleService>();
             string[] names = ["Administrator", "Anonymous", "Authenticated", "Editor", "Gold Member"];
             roles.Setup(value => value.GetRolesAsync()).ReturnsAsync(names.Select(name => Mock.Of<IRole>(role => role.RoleName == name)).ToList());
+            roles.Setup(value => value.IsSystemRoleAsync(It.IsAny<string>())).ReturnsAsync((string name) => name is "Administrator" or "Anonymous" or "Authenticated");
             services.AddSingleton(roles.Object);
 
             var setup = new Mock<ISetupService>();

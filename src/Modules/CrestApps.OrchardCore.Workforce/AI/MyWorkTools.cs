@@ -155,9 +155,11 @@ internal sealed class ListMyTimeOffRequestsTool : WorkforceAIToolBase
 {
     public const string ToolName = "listMyTimeOffRequests";
 
+    private const int MaxRequests = 50;
+
     public override string Name => ToolName;
 
-    public override string Description => "Lists up to 50 of your own time off requests with dates, status and id.";
+    public override string Description => "Lists up to 50 of your own time off requests with the kind of time off, dates, amount and its unit, status and id, and how many there are in all.";
 
     public override JsonElement JsonSchema { get; } = Schema("""
         {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
@@ -173,17 +175,33 @@ internal sealed class ListMyTimeOffRequestsTool : WorkforceAIToolBase
             return "Your work record is unavailable.";
         }
 
-        var requests = services.GetRequiredService<ITimeOffRequestService>();
-        var page = await requests.PageAsync(new TimeOffRequestQuery { WorkerId = worker.ItemId }, 0, 50, cancellationToken);
-        return JsonSerializer.Serialize(page.Items.Where(item => item.WorkerId == worker.ItemId).Select(item => new
+        return await ListAsync(services, worker.ItemId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Lists a worker's newest requests with the kind of time off by name and what its amount counts.
+    /// </summary>
+    internal static async Task<string> ListAsync(IServiceProvider services, string workerId, CancellationToken cancellationToken)
+    {
+        var (total, items) = await services.GetRequiredService<ITimeOffRequestService>().PageAsync(new TimeOffRequestQuery { WorkerId = workerId }, 0, MaxRequests, cancellationToken);
+        var types = (await services.GetRequiredService<ITimeOffTypeManager>().GetAllAsync(cancellationToken)).ToDictionary(type => type.ItemId, StringComparer.Ordinal);
+        var requests = items.Where(item => item.WorkerId == workerId).Select(item =>
         {
-            id = item.ItemId,
-            item.TypeId,
-            item.StartDate,
-            item.EndDate,
-            item.Amount,
-            status = item.Status.ToString(),
-        }), JsonOptions);
+            var type = types.GetValueOrDefault(item.TypeId ?? string.Empty);
+
+            return new
+            {
+                id = item.ItemId,
+                type = type?.Name,
+                item.StartDate,
+                item.EndDate,
+                item.Amount,
+                unit = type?.Unit.ToString(),
+                status = item.Status.ToString(),
+            };
+        }).ToList();
+
+        return JsonSerializer.Serialize(new { total, truncated = total > requests.Count, requests }, JsonOptions);
     }
 }
 
@@ -211,17 +229,7 @@ internal sealed class CancelMyTimeOffRequestTool : WorkforceAIToolBase
 
         if (!arguments.ContainsKey("id"))
         {
-            var requests = services.GetRequiredService<ITimeOffRequestService>();
-            var page = await requests.PageAsync(new TimeOffRequestQuery { WorkerId = worker.ItemId }, 0, 50, cancellationToken);
-            return JsonSerializer.Serialize(page.Items.Where(item => item.WorkerId == worker.ItemId).Select(item => new
-            {
-                id = item.ItemId,
-                item.TypeId,
-                item.StartDate,
-                item.EndDate,
-                item.Amount,
-                status = item.Status.ToString(),
-            }), JsonOptions);
+            return await ListMyTimeOffRequestsTool.ListAsync(services, worker.ItemId, cancellationToken);
         }
 
         var manager = services.GetRequiredService<ITimeOffRequestService>();

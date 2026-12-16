@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
     handleRemoteCallControl,
+    remoteClaimDelay,
 } from '../../../src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/remote-control.js';
 
 function phone(hasCall = true) {
@@ -54,6 +55,45 @@ describe('handleRemoteCallControl', () => {
 
         expect(idle.sendDigits).not.toHaveBeenCalled();
         expect(busy.sendDigits).toHaveBeenCalledWith('1');
+    });
+
+    it('runs on the phone with the audio, whichever asked first', async () => {
+        vi.useFakeTimers();
+
+        try {
+            const laptopAtHome = phone();
+            const office = phone();
+            const claim = server();
+            const request = { id: 'r1', action: 'transfer', target: '204', isExtension: true, mode: 'warm' };
+            const handled = [
+                handleRemoteCallControl(request, laptopAtHome, claim, remoteClaimDelay({ hasAudio: false, visible: true })),
+                handleRemoteCallControl(request, office, claim, remoteClaimDelay({ hasAudio: true, visible: false })),
+            ];
+
+            await vi.runAllTimersAsync();
+            await Promise.all(handled);
+
+            expect(office.transfer).toHaveBeenCalledWith('204', true, true);
+            expect(laptopAtHome.transfer).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('does not claim once the call is gone while it waited', async () => {
+        let hasCall = true;
+        const tab = { ...phone(), hasCall: () => hasCall };
+        const claim = server();
+        const handled = handleRemoteCallControl({ id: 'r1', action: 'digits', digits: '1' }, tab, claim, 5);
+
+        hasCall = false;
+        await handled;
+
+        expect(claim).not.toHaveBeenCalled();
+    });
+
+    it('asks a phone in view before one that is not, when no browser has the audio', () => {
+        expect(remoteClaimDelay({ hasAudio: false, visible: true })).toBeLessThan(remoteClaimDelay({ hasAudio: false, visible: false }));
     });
 
     it('holds the call in every tab without a claim', async () => {

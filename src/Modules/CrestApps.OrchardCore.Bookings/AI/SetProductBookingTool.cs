@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
 using CrestApps.OrchardCore.Bookings.ViewModels;
 using CrestApps.OrchardCore.Calendars.Services;
+using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -169,7 +170,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
         }
 
         var publish = ReadJson(arguments, "publish") is not { ValueKind: JsonValueKind.False };
-        var (saved, published, error) = await SaveAsync(services, authorizationService, caller, contentManager, type, latest, publish, part =>
+        var (saved, published, error) = await ProductChangeService.From(services).SaveAsync(caller, latest, publish, product => product.Alter<BookingPart>(part =>
         {
             BookingPartEditorRules.Apply(part, model, localizer);
 
@@ -177,7 +178,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
             {
                 part.BlockingCalendarId = calendarText.Length == 0 ? null : calendarText;
             }
-        });
+        }));
 
         if (error is not null)
         {
@@ -348,88 +349,4 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
             JsonValueKind.String => element.GetString(),
             _ => element.ValueKind == JsonValueKind.Null ? null : element.ToString(),
         };
-
-    // Saves the change as the content editor's buttons do: published unless a draft is asked for. Publishing needs
-    // PublishContent and is refused while the product has a pending draft, which it would publish too; a product never
-    // published keeps the change in its draft; a type that keeps no drafts can only be published. A change the content
-    // handlers find not valid is undone.
-    private static async Task<(ContentItem Item, bool Published, string Error)> SaveAsync(
-        IServiceProvider services,
-        IAuthorizationService authorizationService,
-        ClaimsPrincipal caller,
-        IContentManager contentManager,
-        ContentTypeDefinition type,
-        ContentItem latest,
-        bool publish,
-        Action<BookingPart> alter)
-    {
-        var published = latest.Published ? latest : await contentManager.GetAsync(latest.ContentItemId, VersionOptions.Published);
-        var hasPendingDraft = published is not null && published.ContentItemVersionId != latest.ContentItemVersionId;
-        var keepsNoDrafts = latest.Published && !type.IsVersionable();
-
-        if (keepsNoDrafts && !publish)
-        {
-            return (null, false, $"Nothing was changed: the product type '{latest.ContentType}' keeps no drafts, so a change to a published product is published at once. Pass publish: true to make the change.");
-        }
-
-        publish = publish && published is not null;
-
-        if (publish && hasPendingDraft)
-        {
-            return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or pass publish: false to save the change in the draft.");
-        }
-
-        if (publish && !await authorizationService.AuthorizeAsync(caller, CommonPermissions.PublishContent, latest))
-        {
-            return (null, false, "Nothing was changed: publishing the change needs the permission to publish this product. Pass publish: false to save it in a draft.");
-        }
-
-        // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
-        // refused below undoes only itself.
-        var session = services.GetService<ISession>();
-
-        if (session is not null)
-        {
-            await session.SaveChangesAsync();
-        }
-
-        // The content manager keeps the items it loaded before the flush; reading them again would hand back an instance
-        // the flushed session no longer tracks, and saving it would fail with "An object with the same identity is already
-        // part of this transaction". Forget them so the draft below is read from the store.
-        services.GetService<IContentManagerSession>()?.Clear();
-
-        var item = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
-
-        item.Alter<BookingPart>(alter);
-
-        await contentManager.UpdateAsync(item);
-
-        var validation = await contentManager.ValidateAsync(item);
-
-        if (!validation.Succeeded)
-        {
-            if (session is not null)
-            {
-                await session.ResetAsync();
-            }
-
-            services.GetService<IContentManagerSession>()?.Clear();
-
-            return (null, false, $"Nothing was saved: the product is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}");
-        }
-
-        if (!publish)
-        {
-            await contentManager.SaveDraftAsync(item);
-
-            return (item, false, null);
-        }
-
-        if (!await contentManager.PublishAsync(item))
-        {
-            return (null, false, "The change was saved in a draft but not published: a publishing rule of the site stopped it. Publish the product from its editor.");
-        }
-
-        return (item, true, null);
-    }
 }

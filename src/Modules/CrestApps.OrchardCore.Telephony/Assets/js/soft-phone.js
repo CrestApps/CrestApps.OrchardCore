@@ -291,7 +291,7 @@ import {
 } from './soft-phone/microphone-errors.js';
 import { offerRingStopDelayMs } from './soft-phone/offer-deadline.js';
 import { INBOUND_RING_ACTIONS, inboundRingAction, offerDeclinesRing } from './soft-phone/ring-policy.js';
-import { handleRemoteCallControl } from './soft-phone/remote-control.js';
+import { handleRemoteCallControl, remoteClaimDelay } from './soft-phone/remote-control.js';
 import {
     deleteVoicemailsInTurn,
     describeVoicemailDeleteFailures,
@@ -11345,7 +11345,11 @@ import {
                         }
                     },
                     transfer: function (target, isExtension, warm) {
-                        transferThroughProvider({ destination: target, isExtension: isExtension }, warm ? 1 : 0, warm ? 'warm' : 'blind');
+                        // The panel makes it, as the Transfer button does: a Contact Center call goes through the
+                        // Contact Center, and a warm transfer stays on screen until the agent completes or cancels it.
+                        setActiveTab('keypad');
+                        togglePanel(true);
+                        transferPanel.request({ target: target, isExtension: isExtension, warm: warm }, { callLabel: callDisplayLabel(currentCall) });
                     },
                     merge: function () {
                         getActiveCalls().forEach(function (call) {
@@ -11357,7 +11361,10 @@ import {
                     }
                 }, function (requestId) {
                     return connection.invoke('ClaimCallControl', requestId);
-                });
+                }, remoteClaimDelay({
+                    hasAudio: !!browserAudioSession && typeof browserAudioSession.hasLiveCalls === 'function' && browserAudioSession.hasLiveCalls(),
+                    visible: document.visibilityState === 'visible'
+                }));
             });
 
             connection.on('CredentialsIssued', function () { });

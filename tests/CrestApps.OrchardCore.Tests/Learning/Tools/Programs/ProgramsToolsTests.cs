@@ -232,6 +232,47 @@ public sealed class ProgramsToolsTests
         Assert.False(part.AllowSelfStart);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SaveLearningPath_KeepsTheChangeInADraftWithOtherEdits_UnlessAskedToPublishAPathThatNeverWas(bool hasPublishedVersion)
+    {
+        // Arrange
+        await using var h = await ProgramsToolHarness.CreateAsync();
+        AddPath(h, "path1", allowSelfStart: false, "c1");
+        h.Programs.Path("path1").Published = false;
+        h.Programs.Path("path1").ContentItemVersionId = "draft";
+
+        if (hasPublishedVersion)
+        {
+            AddPath(h, "path1-published", allowSelfStart: false, "c1");
+            h.Programs.Path("path1-published").ContentItemVersionId = "live";
+        }
+
+        var lead = User("lead", _edit, _publish);
+
+        // Act
+        var saved = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), lead, new() { ["pathId"] = "path1", ["allowSelfStart"] = true }));
+        var publishedByDefault = h.Published.Count;
+        var asked = await InvokeAsync(h.Harness, new SaveLearningPathTool(), lead, new() { ["pathId"] = "path1", ["allowSelfStart"] = true, ["publish"] = true });
+
+        // Assert
+        Assert.False(saved.GetProperty("published").GetBoolean());
+        Assert.StartsWith("The learning path is saved in its draft", saved.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(0, publishedByDefault);
+
+        if (hasPublishedVersion)
+        {
+            Assert.StartsWith("Nothing was saved: the learning path has unpublished changes", Assert.IsType<string>(asked), StringComparison.Ordinal);
+            Assert.Empty(h.Published);
+        }
+        else
+        {
+            Assert.True(Parse(asked).GetProperty("published").GetBoolean());
+            Assert.Equal(["path1"], h.Published);
+        }
+    }
+
     [Fact]
     public async Task SaveLearningPath_WithATitleAndNoPathId_CreatesAPublishedPath_OrADraftForSomeoneWhoMayNotPublish()
     {
