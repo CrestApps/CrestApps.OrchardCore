@@ -15,6 +15,8 @@
     var supportsMedia = attachments.IsSupported;
     var imagesOnly = attachments.ImagesOnly;
     var channelName = Model.Channel?.DisplayName ?? conversation.Channel;
+    // The workspace passes the list's filters, search and page, so going back returns to the same list.
+    var listRouteValues = ViewData["ListRouteValues"] as IDictionary<string, string> ?? new Dictionary<string, string>();
     // A text message channel's addresses are phone numbers; any other channel's (an email address) are not.
     var addressesArePhoneNumbers = ChannelResolver.Get(conversation.Channel)?.Capabilities.AddressesArePhoneNumbers == true;
     var formatNames = string.Join(", ", attachments.Formats.Select(format => format.Name));
@@ -34,7 +36,7 @@
         @* Customer header: who this is, and what can be done with the conversation. *@
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom flex-shrink-0">
             <div class="d-flex align-items-center flex-wrap column-gap-2 row-gap-1" style="min-width: 0;">
-                <a class="btn btn-sm btn-link px-1 d-md-none" asp-route-action="Index" title="@T["Back to the List"]" aria-label="@T["Back to the List"]">
+                <a class="btn btn-sm btn-link px-1 d-md-none" asp-all-route-data="@listRouteValues" asp-route-action="Index" title="@T["Back to the List"]" aria-label="@T["Back to the List"]">
                     <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
                 </a>
                 <span class="messaging-avatar rounded-circle @AvatarPalette.For(Model.CustomerKey) d-inline-flex align-items-center justify-content-center flex-shrink-0 fw-semibold" aria-hidden="true">
