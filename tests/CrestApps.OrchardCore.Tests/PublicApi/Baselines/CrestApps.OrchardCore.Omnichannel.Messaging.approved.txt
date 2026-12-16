@@ -760,6 +760,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels
         public int UnassignedCount { get; set; }
         public bool UnreadOnly { get; set; }
         public bool? UnreadRouteValue { get; }
+        public System.Collections.Generic.IDictionary<string, string> ListRouteValues() { }
         public System.Collections.Generic.IDictionary<string, string> NarrowingRouteValues() { }
     }
     public class MessageBubbleViewModel
