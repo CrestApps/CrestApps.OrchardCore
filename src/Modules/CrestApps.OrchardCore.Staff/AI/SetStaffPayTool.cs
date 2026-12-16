@@ -247,6 +247,16 @@ internal sealed class SetStaffPayTool : StaffManagementAIToolBase
 
         if (!validation.Succeeded)
         {
+            // A refused change leaves the loaded staff member's pay as it was, so a later change doesn't save it.
+            if (stored is null)
+            {
+                staff.Remove<StaffPayRates>();
+            }
+            else
+            {
+                staff.Put(stored);
+            }
+
             return "Nothing was saved: " + string.Join(" ", validation.Errors.Select(item => item.ErrorMessage).Where(message => !string.IsNullOrEmpty(message)));
         }
 

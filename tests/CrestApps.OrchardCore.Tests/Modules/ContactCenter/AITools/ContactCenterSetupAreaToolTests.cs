@@ -69,7 +69,20 @@ public sealed class ContactCenterSetupAreaToolTests
         });
 
         Assert.Equal("Nothing was saved: maria already dials out from Sales line. Remove them from that number's line first.", result);
+        Assert.False(_line.TryGet<OutboundLineSettings>(out _));
         _addresses.Verify(manager => manager.UpdateAsync(It.IsAny<OmnichannelChannelEndpoint>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SetOutboundLineAgents_KeepsTheLinesAgents_WhenTheLineRuleRefuses()
+    {
+        _line.Put(new OutboundLineSettings { UserIds = ["user-omar"] });
+        _validation = new ValidationResultDetails();
+        _validation.Fail(new ValidationResult("maria already dials out from Sales line. Remove them from that number's line first."));
+
+        await AgentToolTestContext.InvokeAsync(new SetOutboundLineAgentsTool(), _harness.Build(), new() { ["addressId"] = "line-1", ["users"] = new[] { "maria" } });
+
+        Assert.Equal(["user-omar"], CrestApps.OrchardCore.ContactCenter.Core.Services.ChannelEndpointOutboundLineResolver.GetUserIds(_line));
     }
 
     [Fact]

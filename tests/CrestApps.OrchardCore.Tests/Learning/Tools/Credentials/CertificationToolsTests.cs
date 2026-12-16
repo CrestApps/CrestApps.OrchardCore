@@ -295,6 +295,34 @@ public sealed class CertificationToolsTests
         Assert.NotNull(type);
     }
 
+    [Theory]
+    [InlineData(50, false)]
+    [InlineData(51, true)]
+    public async Task GetMyEducationCredits_SaysWhenOlderEntriesAreLeftOut(int count, bool truncated)
+    {
+        // Arrange
+        await using var h = await CreateAsync();
+        var type = await AddCreditTypeAsync(h, "CPD hours");
+
+        await h.RunAsync(async services =>
+        {
+            var credits = services.GetRequiredService<IEducationCreditService>();
+
+            for (var index = 0; index < count; index++)
+            {
+                await credits.AwardAsync(new EducationCreditAwardRequest { UserId = "ann", CreditTypeId = type.ItemId, Amount = 1, EarnedOn = new DateOnly(2026, 1, 1).AddDays(index), Source = "test", SourceId = $"award-{index}", Actor = "test" });
+            }
+        });
+
+        // Act
+        var mine = Parse(await InvokeAsync(h.Inner.Harness, new GetMyEducationCreditsTool(), User("ann")));
+
+        // Assert
+        Assert.Equal(50, mine.GetProperty("entries").GetArrayLength());
+        Assert.Equal(count, mine.GetProperty("totalEntries").GetInt32());
+        Assert.Equal(truncated, mine.GetProperty("truncated").GetBoolean());
+    }
+
     [Fact]
     public async Task ListMyCertifications_ShowsTheLearnersOwnCertificate_AndNobodyElses()
     {

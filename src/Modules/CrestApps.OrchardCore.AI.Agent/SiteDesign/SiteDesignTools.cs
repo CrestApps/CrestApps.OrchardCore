@@ -71,6 +71,12 @@ internal static class SiteDesignSteps
     public static string Text(JsonNode node, string name)
         => node?[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
+    /// <summary>
+    /// Returns whether a theme is made for the admin, which its tags say, as the Themes page reads it.
+    /// </summary>
+    public static bool IsAdminTheme(IExtensionInfo theme)
+        => theme.Manifest.Tags.Contains(Admin, StringComparer.OrdinalIgnoreCase);
+
     public static string FeatureOff(string what)
         => $"Nothing was done: the {what} feature, or Deployment, is off on this site.";
 }
@@ -133,7 +139,7 @@ public sealed class ListThemesTool : AIFunction
                 id = extension.Id,
                 name = extension.Manifest.Name,
                 description = extension.Manifest.Description,
-                isAdminTheme = extension.Manifest.Tags.Contains("admin", StringComparer.OrdinalIgnoreCase),
+                isAdminTheme = SiteDesignSteps.IsAdminTheme(extension),
                 enabled = enabled.Contains(extension.Id),
                 current = string.Equals(extension.Id, siteTheme, StringComparison.OrdinalIgnoreCase)
                     ? "site"
@@ -162,7 +168,7 @@ public sealed class SetThemeTool : AIFunction
       "type": "object",
       "properties": {
         "themeId": { "type": "string", "description": "The theme's id, from listThemes." },
-        "kind": { "type": "string", "enum": ["site", "admin"], "description": "Whether it becomes the site theme (the default) or the admin theme." }
+        "kind": { "type": "string", "enum": ["site", "admin"], "description": "Whether it becomes the site theme or the admin theme. Left out, what the theme is made for; a theme made for the other one is refused." }
       },
       "required": ["themeId"],
       "additionalProperties": false
@@ -212,6 +218,16 @@ public sealed class SetThemeTool : AIFunction
         {
             return $"Nothing was changed: there is no theme '{themeId}'. Use listThemes to find it.";
         }
+
+        // As on the Themes page, the theme itself says whether it is for the site or the admin.
+        var themeKind = SiteDesignSteps.IsAdminTheme(theme) ? SiteDesignSteps.Admin : SiteDesignSteps.Site;
+
+        if (kind != themeKind && arguments.TryGetFirstString("kind", out var asked) && !string.IsNullOrWhiteSpace(asked))
+        {
+            return $"Nothing was changed: '{theme.Manifest.Name}' is {(themeKind == SiteDesignSteps.Admin ? "an admin" : "a site")} theme, so it can't be the {kind} theme. Use listThemes to find one.";
+        }
+
+        kind = themeKind;
 
         if (!await services.GetRequiredService<IShellFeaturesManager>().IsFeatureEnabledAsync(theme.Id))
         {

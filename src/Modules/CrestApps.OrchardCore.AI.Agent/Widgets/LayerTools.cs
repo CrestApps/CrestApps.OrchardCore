@@ -47,21 +47,22 @@ internal static class LayerSupport
             .Where(type => type.StereotypeEquals("Widget"))
             .ToList();
 
-    public static async Task<List<ContentItem>> ListWidgetsAsync(IServiceProvider services)
+    public static async Task<(List<ContentItem> Widgets, bool Truncated)> ListWidgetsAsync(IServiceProvider services)
     {
         var types = (await GetWidgetTypesAsync(services)).Select(type => type.Name).ToArray();
 
         if (types.Length == 0)
         {
-            return [];
+            return ([], false);
         }
 
-        var items = await services.GetRequiredService<YSession>()
+        // One more than is listed tells whether some were left out.
+        var items = (await services.GetRequiredService<YSession>()
             .Query<ContentItem, ContentItemIndex>(index => index.Latest && index.ContentType.IsIn(types))
-            .Take(MaxWidgets)
-            .ListAsync();
+            .Take(MaxWidgets + 1)
+            .ListAsync()).ToList();
 
-        return items.Where(item => GetMetadata(item) is not null).ToList();
+        return (items.Take(MaxWidgets).Where(item => GetMetadata(item) is not null).ToList(), items.Count > MaxWidgets);
     }
 
     public static JsonObject GetMetadata(ContentItem item)
@@ -134,7 +135,7 @@ public sealed class ListLayersTool : AIFunction
             return SiteDesignSteps.FeatureOff("Layers");
         }
 
-        var widgets = (await LayerSupport.ListWidgetsAsync(services)).Select(LayerSupport.Describe).ToList();
+        var (widgets, truncated) = await LayerSupport.ListWidgetsAsync(services);
 
         return AgentToolResults.Json(new
         {
@@ -144,9 +145,11 @@ public sealed class ListLayersTool : AIFunction
                 description = SiteDesignSteps.Text(layer, "Description"),
                 rule = layer["LayerRule"]?.DeepClone(),
             }).ToList(),
-            widgets,
+            widgets = widgets.Select(LayerSupport.Describe).ToList(),
+            truncated = truncated ? true : (bool?)null,
             widgetTypes = (await LayerSupport.GetWidgetTypesAsync(services)).Select(type => type.Name).ToArray(),
-            note = "A widget shows in its zone, ordered by position, on the pages where its layer's rule is true.",
+            note = "A widget shows in its zone, ordered by position, on the pages where its layer's rule is true." +
+                (truncated ? " The site has more widgets than are listed here; the rest are on the admin's Widgets page." : string.Empty),
         });
     }
 }

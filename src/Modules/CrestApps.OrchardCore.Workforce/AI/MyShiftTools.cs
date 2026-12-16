@@ -101,6 +101,8 @@ internal sealed class RespondToShiftTradeTool : WorkforceAIToolBase
 {
     public const string ToolName = "respondToShiftTrade";
 
+    private const int MaxTrades = 100;
+
     public override string Name => ToolName;
 
     public override string Description => "Lists current trades when no id is given. With an id, accept or reject an offer or cancel your own.";
@@ -125,16 +127,18 @@ internal sealed class RespondToShiftTradeTool : WorkforceAIToolBase
         {
             if (teams.Length == 0)
             {
-                return "[]";
+                return JsonSerializer.Serialize(new { trades = Array.Empty<object>() }, JsonOptions);
             }
 
-            // Each open status is asked for on its own, so finished trades never push an open one off the page.
-            var (_, offered) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams, Status = ShiftTradeStatus.Offered }, 0, 100, cancellationToken);
-            var (_, accepted) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams, Status = ShiftTradeStatus.Accepted }, 0, 100, cancellationToken);
+            // Each open status is asked for on its own, so finished trades never push an open one off the page; the
+            // worker's own trades are too, so the team's offers never push those off.
+            var (ownOffers, own) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams, Status = ShiftTradeStatus.Offered, WorkerId = worker.ItemId }, 0, MaxTrades, cancellationToken);
+            var (offers, offered) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams, Status = ShiftTradeStatus.Offered }, 0, MaxTrades, cancellationToken);
+            var (acceptances, accepted) = await trades.PageAsync(new ShiftTradeQuery { TeamIds = teams, Status = ShiftTradeStatus.Accepted, WorkerId = worker.ItemId }, 0, MaxTrades, cancellationToken);
             var timeZones = services.GetRequiredService<IWorkerTimeZoneService>();
             var rows = new List<object>();
 
-            foreach (var item in offered.Concat(accepted).Where(item => teams.Contains(item.TeamId) &&
+            foreach (var item in own.Concat(offered).DistinctBy(item => item.ItemId).Concat(accepted).Where(item => teams.Contains(item.TeamId) &&
                 (item.OfferedByWorkerId == worker.ItemId || item.Status == ShiftTradeStatus.Offered &&
                     (item.TargetWorkerId is null || item.TargetWorkerId == worker.ItemId))))
             {
@@ -151,7 +155,7 @@ internal sealed class RespondToShiftTradeTool : WorkforceAIToolBase
                 });
             }
 
-            return JsonSerializer.Serialize(rows, JsonOptions);
+            return JsonSerializer.Serialize(new { trades = rows, truncated = ownOffers > own.Count || offers > offered.Count || acceptances > accepted.Count }, JsonOptions);
         }
 
         if (Read(arguments, "id") is not { } id || await trades.FindAsync(id, cancellationToken) is not { } trade ||

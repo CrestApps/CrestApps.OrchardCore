@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Payroll.AI;
 
@@ -47,6 +48,9 @@ internal sealed class ReleaseGarnishmentTool : PayrollAIToolBase
         var validation = await manager.ValidateAsync(order, cancellationToken);
         if (!validation.Succeeded)
         {
+            // Forgotten, so a later change in the same chat message doesn't save the release.
+            services.GetService<YesSqlSession>()?.Detach(order, PayrollConstants.CollectionName);
+
             return "The order cannot be released. Review the order on its payroll page.";
         }
 

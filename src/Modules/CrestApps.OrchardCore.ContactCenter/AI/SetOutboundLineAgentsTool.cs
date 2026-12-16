@@ -104,12 +104,24 @@ internal sealed class SetOutboundLineAgentsTool : ContactCenterSetupToolBase
             }
         }
 
+        var stored = address.TryGet<OutboundLineSettings>(out var line) ? line : null;
+
         address.Put(new OutboundLineSettings { UserIds = userIds });
 
         var validation = await manager.ValidateAsync(address, cancellationToken);
 
         if (validation is not null && !validation.Succeeded)
         {
+            // A refused change leaves the loaded address's line as it was, so a later change doesn't save it.
+            if (stored is null)
+            {
+                address.Remove<OutboundLineSettings>();
+            }
+            else
+            {
+                address.Put(stored);
+            }
+
             return "Nothing was saved: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage).Distinct(StringComparer.Ordinal));
         }
 

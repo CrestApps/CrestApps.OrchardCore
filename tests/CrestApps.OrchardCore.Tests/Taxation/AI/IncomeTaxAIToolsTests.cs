@@ -73,6 +73,32 @@ public sealed class IncomeTaxAIToolsTests
         Assert.False(afterChange.IsVerified);
     }
 
+    [Theory]
+    [InlineData("residency", "Nowhere", "give residency as Any, Resident or Nonresident.")]
+    [InlineData("rate", 500, "Nothing was saved")]
+    public async Task SaveIncomeTaxRule_RefusedChange_IsNotSavedByVerifyingTheRuleInTheSameMessage(string field, object value, string problem)
+    {
+        // Arrange
+        await using var harness = await BuildAsync();
+        var id = JsonElement.Parse(await InvokeAsync(harness, new SaveIncomeTaxRuleTool(), NewRule(), Caller(Manage))).GetProperty("rule").GetProperty("id").GetString();
+
+        // Act
+        var answers = await InvokeInOneMessageAsync(
+            harness,
+            Caller(Manage, TaxationPermissions.VerifyIncomeTaxRules.Name),
+            (new SaveIncomeTaxRuleTool(), new() { ["id"] = id, ["enabled"] = false, [field] = value }),
+            (new VerifyIncomeTaxRuleTool(), new() { ["id"] = id, ["source"] = "IRS Publication 15 (2026)" }));
+
+        // Assert
+        var stored = await FindRuleAsync(harness, id);
+
+        Assert.StartsWith("Nothing was saved", answers[0], StringComparison.Ordinal);
+        Assert.Contains(problem, answers[0], StringComparison.Ordinal);
+        Assert.True(stored.IsVerified);
+        Assert.True(stored.Enabled);
+        Assert.Equal(6.2m, stored.Rate);
+    }
+
     [Fact]
     public async Task DeleteIncomeTaxRule_DeletesTheRule()
     {

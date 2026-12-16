@@ -244,6 +244,49 @@ public sealed class TimeTrackerAIToolTests
     }
 
     [Theory]
+    [InlineData("timeStage")]
+    [InlineData("timeCategory")]
+    public async Task SaveTimeTrackerSetting_RefusedChange_IsNotSavedByALaterChangeInTheSameMessage(string kind)
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var category = await AddCategoryAsync(harness, "Regular");
+        var stage = await AddStageAsync(harness, "Work", selfService: true, category);
+        var id = kind == "timeStage" ? stage.ItemId : category.ItemId;
+        var admin = CalendarTestHarness.User("admin", TimeTrackerPermissions.ManageTimeTrackerSettings.Name);
+
+        // Act: both calls run in one scope, as the tool calls of one chat message do.
+        var (refused, saved) = await harness.RunAsync(async services =>
+        {
+            services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = admin, RequestServices = services };
+
+            var first = await new SaveTimeTrackerSettingTool().InvokeAsync(new AIFunctionArguments { ["kind"] = kind, ["id"] = id, ["enabled"] = false, ["name"] = " ", Services = services }, TestContext.Current.CancellationToken);
+            var second = await new SaveTimeTrackerSettingTool().InvokeAsync(new AIFunctionArguments { ["kind"] = kind, ["id"] = id, ["color"] = "#112233", Services = services }, TestContext.Current.CancellationToken);
+
+            return (first?.ToString(), second?.ToString());
+        });
+
+        // Assert
+        var (name, enabled, color) = await harness.RunAsync(async services =>
+        {
+            if (kind == "timeStage")
+            {
+                var stored = await services.GetRequiredService<TimeStageManager>().FindByIdAsync(id, TestContext.Current.CancellationToken);
+
+                return (stored.Name, stored.Enabled, stored.Color);
+            }
+
+            var other = await services.GetRequiredService<TimeCategoryManager>().FindByIdAsync(id, TestContext.Current.CancellationToken);
+
+            return (other.Name, other.Enabled, other.Color);
+        }, commit: false);
+
+        Assert.Equal("The name is required.", refused);
+        Assert.Contains(id, saved, StringComparison.Ordinal);
+        Assert.Equal((kind == "timeStage" ? "Work" : "Regular", true, "#112233"), (name, enabled, color));
+    }
+
+    [Theory]
     [MemberData(nameof(ToolNames))]
     public void Tool_IsRegisteredWithItsTextsAndApproval(string toolName)
     {

@@ -303,7 +303,7 @@ internal sealed class AddTimeToInvoiceTool : InvoiceAIToolBase
         "from": { "type": "string", "description": "The first day of the time to bill, as yyyy-MM-dd." },
         "through": { "type": "string", "description": "The last day of the time to bill, as yyyy-MM-dd." },
         "hourlyRate": { "type": "number", "description": "The price of an hour, in the invoice's currency." },
-        "entries": { "type": "array", "items": { "type": "string" }, "description": "The ids of the time entries to add. Left out, all of the person's unbilled time in the range." }
+        "entries": { "type": "array", "items": { "type": "string" }, "description": "The ids of the time entries to add. Left out, the person's unbilled time in the range, oldest first, up to 200 entries a call; the answer says how many are left." }
       },
       "required": ["invoice", "userId", "hourlyRate"],
       "additionalProperties": false
@@ -354,6 +354,7 @@ internal sealed class AddTimeToInvoiceTool : InvoiceAIToolBase
         }
 
         var query = new BillableQuery { UserId = userId, From = from, Through = through, HourlyRate = rate };
+        var leftOut = 0;
 
         if (ids.Count == 0)
         {
@@ -373,9 +374,10 @@ internal sealed class AddTimeToInvoiceTool : InvoiceAIToolBase
             }
 
             ids = [.. candidates.Take(MaxEntries).Select(candidate => candidate.Id)];
+            leftOut = candidates.Count - ids.Count;
         }
 
-        return await BillingToolSupport.AddAsync(services, invoice, TimeSource, ids, query, cancellationToken);
+        return await BillingToolSupport.AddAsync(services, invoice, TimeSource, ids, query, cancellationToken, leftOut);
     }
 }
 
@@ -746,8 +748,9 @@ internal static class BillingToolSupport
     /// <param name="ids">The ids of the work to add.</param>
     /// <param name="query">The source's query, such as the person and rate of tracked time.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="leftOut">How much unbilled work was left out because one call adds only so much.</param>
     /// <returns>The tool's answer.</returns>
-    public static async Task<object> AddAsync(IServiceProvider services, Invoice invoice, string source, IReadOnlyList<string> ids, BillableQuery query, CancellationToken cancellationToken)
+    public static async Task<object> AddAsync(IServiceProvider services, Invoice invoice, string source, IReadOnlyList<string> ids, BillableQuery query, CancellationToken cancellationToken, int leftOut = 0)
     {
         if (!InvoiceLifecycle.CanEdit(invoice))
         {
@@ -770,7 +773,10 @@ internal static class BillingToolSupport
             invoiceId = changed.ItemId,
             currency = changed.Currency,
             total = changed.Totals?.Total ?? 0m,
-            message = "The work was added to the draft invoice as lines.",
+            leftOut = leftOut > 0 ? leftOut : (int?)null,
+            message = leftOut > 0
+                ? $"Only part of the work was added to the draft invoice as lines: {leftOut} more unbilled entries were left out. Call again with the same arguments to add them."
+                : "The work was added to the draft invoice as lines.",
         });
     }
 }

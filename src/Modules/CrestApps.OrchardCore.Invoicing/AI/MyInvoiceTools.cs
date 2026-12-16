@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -157,10 +158,13 @@ internal sealed class ListMyInvoicesTool : MyInvoiceToolBase
         }
 
         var query = await services.GetRequiredService<IInvoiceVisibilityService>().CreateQueryAsync(userId, cancellationToken);
-        var result = await services.GetRequiredService<IInvoiceManager>().PageAsync(page ?? 1, PageSize, query, cancellationToken);
+        var manager = services.GetRequiredService<IInvoiceManager>();
+        var unpaidOnly = ReadBool(arguments, "unpaidOnly") == true;
+        var result = unpaidOnly
+            ? await PageUnpaidAsync(manager, page ?? 1, query, cancellationToken)
+            : await manager.PageAsync(page ?? 1, PageSize, query, cancellationToken);
         var invoices = result.Entries.ToList();
         var payable = await services.GetRequiredService<InvoiceLedgerAvailability>().PayableAsync(invoices, cancellationToken);
-        var unpaidOnly = ReadBool(arguments, "unpaidOnly") == true;
         var rows = new List<object>();
 
         foreach (var invoice in invoices.Where(invoice => !unpaidOnly || invoice.AmountDue > 0m))
@@ -179,6 +183,37 @@ internal sealed class ListMyInvoicesTool : MyInvoiceToolBase
             pageUrl = RoutePath(services, InvoicingConstants.RouteNames.MyInvoices, null),
             note = "Pay the ones marked payable with payMyInvoices; one with payThrough is paid on that page, its order's checkout.",
         });
+    }
+
+    // The store filters by one settlement at a time, so the unpaid and the partly paid invoices are read apart and put
+    // together newest first, as it orders them. Only open ones are asked for: a voided invoice is unpaid but owes nothing.
+    private static async Task<PageResult<Invoice>> PageUnpaidAsync(IInvoiceManager manager, int page, InvoiceQuery query, CancellationToken cancellationToken)
+    {
+        var end = page * PageSize;
+        var count = 0;
+        var found = new List<Invoice>();
+
+        query.Status = InvoiceStatus.Open;
+
+        foreach (var settlement in new[] { InvoiceSettlement.Unpaid, InvoiceSettlement.PartiallyPaid })
+        {
+            query.Settlement = settlement;
+
+            var result = await manager.PageAsync(1, end, query, cancellationToken);
+
+            count += result.Count;
+            found.AddRange(result.Entries);
+        }
+
+        return new PageResult<Invoice>
+        {
+            Count = count,
+            Entries = [.. found
+                .OrderByDescending(invoice => invoice.CreatedUtc)
+                .ThenByDescending(invoice => invoice.ItemId, StringComparer.Ordinal)
+                .Skip(end - PageSize)
+                .Take(PageSize)],
+        };
     }
 }
 

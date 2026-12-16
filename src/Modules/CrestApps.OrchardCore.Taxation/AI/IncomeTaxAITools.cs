@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Taxation.AI;
 
@@ -228,21 +229,32 @@ internal sealed class SaveIncomeTaxRuleTool : TaxationAIToolBase
             return $"Nothing was saved: a {source.Name} rule takes no {notOwned}. It takes {string.Join(", ", _calculationFields.Where(field => source.Fields.Contains(field.Field)).Select(field => field.Argument))}.";
         }
 
+        // A refused change is forgotten, so a later change in the same chat message reads the rule as stored.
+        string Refuse(string problem)
+        {
+            if (!isNew)
+            {
+                services.GetService<YesSqlSession>()?.Detach(rule, TaxationConstants.IncomeTaxCollectionName);
+            }
+
+            return $"Nothing was saved: {problem}";
+        }
+
         if ((ApplyGeneral(arguments, rule) ?? ApplyCalculation(arguments, rule)) is { } error)
         {
-            return $"Nothing was saved: {error}";
+            return Refuse(error);
         }
 
         if (Read(arguments, "tableMethod") is { } tableMethod)
         {
             if (!string.Equals(source.Name, IncomeTaxRuleSources.TaxTable, StringComparison.OrdinalIgnoreCase))
             {
-                return "Nothing was saved: only a TaxTable rule takes a tableMethod.";
+                return Refuse("only a TaxTable rule takes a tableMethod.");
             }
 
             if (_tableMethods.FirstOrDefault(method => string.Equals(method, tableMethod, StringComparison.OrdinalIgnoreCase)) is not { } known)
             {
-                return $"Nothing was saved: give tableMethod as {string.Join(", ", _tableMethods)}.";
+                return Refuse($"give tableMethod as {string.Join(", ", _tableMethods)}.");
             }
 
             rule.Method = known;
@@ -253,12 +265,12 @@ internal sealed class SaveIncomeTaxRuleTool : TaxationAIToolBase
         {
             if (rule.Tables.Keys.FirstOrDefault(key => withholding.Tables.All(table => table.Key != key)) is { } table)
             {
-                return $"Nothing was saved: the {withholding.Name} method has no table '{table}'. It reads {string.Join(", ", withholding.Tables.Select(entry => entry.Key))}.";
+                return Refuse($"the {withholding.Name} method has no table '{table}'. It reads {string.Join(", ", withholding.Tables.Select(entry => entry.Key))}.");
             }
 
             if (rule.Parameters.Keys.FirstOrDefault(key => withholding.Parameters.All(parameter => parameter.Key != key)) is { } parameter)
             {
-                return $"Nothing was saved: the {withholding.Name} method has no parameter '{parameter}'. It reads {string.Join(", ", withholding.Parameters.Select(entry => entry.Key))}.";
+                return Refuse($"the {withholding.Name} method has no parameter '{parameter}'. It reads {string.Join(", ", withholding.Parameters.Select(entry => entry.Key))}.");
             }
         }
 
@@ -269,7 +281,7 @@ internal sealed class SaveIncomeTaxRuleTool : TaxationAIToolBase
 
         if (!validation.Succeeded)
         {
-            return "Nothing was saved: " + string.Join(" ", validation.Errors.Select(problem => problem.ErrorMessage));
+            return Refuse(string.Join(" ", validation.Errors.Select(problem => problem.ErrorMessage)));
         }
 
         if (isNew)

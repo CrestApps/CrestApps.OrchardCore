@@ -101,6 +101,26 @@ internal static class TaxationToolTestContext
         });
 
     /// <summary>
+    /// Invokes several tools in one scope, as the tool calls of one chat message, and commits what they saved.
+    /// </summary>
+    public static Task<List<string>> InvokeInOneMessageAsync(CalendarTestHarness harness, ClaimsPrincipal caller, params (AIFunction Tool, Dictionary<string, object> Values)[] calls)
+        => harness.RunAsync(async services =>
+        {
+            var overlay = new Overlay(services, new Dictionary<Type, object>
+            {
+                [typeof(IUserAccessor)] = new CallerAccessor(caller),
+            });
+            var answers = new List<string>();
+
+            foreach (var (tool, values) in calls)
+            {
+                answers.Add((await tool.InvokeAsync(new AIFunctionArguments(values) { Services = overlay }, TestContext.Current.CancellationToken))?.ToString());
+            }
+
+            return answers;
+        });
+
+    /// <summary>
     /// Prepares October 2026 through the service and returns its id.
     /// </summary>
     public static async Task<string> PrepareOctoberAsync(CalendarTestHarness harness, bool ready = false)

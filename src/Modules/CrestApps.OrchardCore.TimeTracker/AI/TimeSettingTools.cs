@@ -6,6 +6,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Permissions;
 using static CrestApps.OrchardCore.TimeTracker.AI.TimeTrackerTools;
+using YesSqlSession = global::YesSql.ISession;
 
 namespace CrestApps.OrchardCore.TimeTracker.AI;
 
@@ -89,6 +90,11 @@ internal sealed class SaveTimeTrackerSettingTool : TimeTrackerToolBase
                 return "Stage unavailable.";
             }
 
+            if (arguments.ContainsKey("selfService") && ReadBool(arguments, "selfService") is null)
+            {
+                return "Supply true or false for selfService.";
+            }
+
             if (arguments.TryGetValue("categoryIds", out var input))
             {
                 string[] ids;
@@ -109,11 +115,6 @@ internal sealed class SaveTimeTrackerSettingTool : TimeTrackerToolBase
                 item.CategoryIds = [.. ids.Distinct(StringComparer.Ordinal)];
             }
 
-            if (arguments.ContainsKey("selfService") && ReadBool(arguments, "selfService") is null)
-            {
-                return "Supply true or false for selfService.";
-            }
-
             item.SelfService = ReadBool(arguments, "selfService") ?? item.SelfService;
             item.Name = arguments.ContainsKey("name") ? Read(arguments, "name") : item.Name;
             item.Code = arguments.ContainsKey("code") ? Read(arguments, "code")?.ToUpperInvariant() : item.Code;
@@ -123,6 +124,8 @@ internal sealed class SaveTimeTrackerSettingTool : TimeTrackerToolBase
             var validation = await stages.ValidateAsync(item, cancellationToken);
             if (!validation.Succeeded)
             {
+                Forget(services, item, isNew: id is null);
+
                 return string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
             }
 
@@ -164,6 +167,8 @@ internal sealed class SaveTimeTrackerSettingTool : TimeTrackerToolBase
             var validation = await categories.ValidateAsync(item, cancellationToken);
             if (!validation.Succeeded)
             {
+                Forget(services, item, isNew: id is null);
+
                 return string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
             }
 
@@ -180,5 +185,14 @@ internal sealed class SaveTimeTrackerSettingTool : TimeTrackerToolBase
         }
 
         return "Use timeStage for categoryIds and selfService, or timeCategory for factor.";
+    }
+
+    // A refused change is forgotten, so a later change in the same chat message reads the record as stored.
+    private static void Forget(IServiceProvider services, object record, bool isNew)
+    {
+        if (!isNew)
+        {
+            services.GetService<YesSqlSession>()?.Detach(record, TimeTrackerConstants.CollectionName);
+        }
     }
 }

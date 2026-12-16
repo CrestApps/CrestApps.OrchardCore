@@ -7,11 +7,16 @@ using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.Models;
+using CrestApps.OrchardCore.Workforce.Portal;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Workforce;
 
@@ -289,6 +294,44 @@ public sealed class WorkforceOpenShiftAIToolTests
         Assert.Equal("No shift trade has the ID 'missing'.", missing);
     }
 
+    [Fact]
+    public async Task RespondToShiftTrade_ListsTheWorkersOwnOffer_BehindAHundredNewerOnes_AndSaysTheListIsCut()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<YesSqlSession>();
+
+            for (var index = 0; index <= 101; index++)
+            {
+                await session.SaveAsync(new ShiftTrade
+                {
+                    ItemId = $"trade-{index}",
+                    TeamId = setup.Clinic.ItemId,
+                    Status = ShiftTradeStatus.Offered,
+                    OfferedByWorkerId = index == 0 ? setup.Ana.ItemId : setup.Ben.ItemId,
+                    ShiftStartUtc = CalendarTestHarness.Now.AddDays(3),
+                    ShiftEndUtc = CalendarTestHarness.Now.AddDays(3).AddHours(8),
+                    CreatedUtc = CalendarTestHarness.Now.AddMinutes(index),
+                }, collection: WorkforceConstants.CollectionName);
+            }
+        });
+
+        var ana = CalendarTestHarness.User(setup.Ana.UserId, WorkforcePermissions.UseWorkforcePortal.Name);
+        var lee = CalendarTestHarness.User(setup.Lee.UserId, WorkforcePermissions.UseWorkforcePortal.Name);
+        var list = JsonElement.Parse(await WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, new RespondToShiftTradeTool(), ana, new()));
+        var otherTeam = JsonElement.Parse(await WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, new RespondToShiftTradeTool(), lee, new()));
+        var mine = Assert.Single(list.GetProperty("trades").EnumerateArray(), trade => trade.GetProperty("mine").GetBoolean());
+
+        Assert.Equal("trade-0", mine.GetProperty("id").GetString());
+        Assert.Equal(101, list.GetProperty("trades").GetArrayLength());
+        Assert.True(list.GetProperty("truncated").GetBoolean());
+        Assert.Empty(otherTeam.GetProperty("trades").EnumerateArray());
+        Assert.False(otherTeam.GetProperty("truncated").GetBoolean());
+    }
+
     [Theory]
     [MemberData(nameof(ManagerToolNames))]
     [MemberData(nameof(SelfServiceToolNames))]
@@ -365,6 +408,9 @@ public sealed class WorkforceOpenShiftAIToolTests
         {
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => CalendarTestHarness.Now));
+            services.TryAddSingleton(Mock.Of<IWorkforceInbox>());
+            services.TryAddSingleton(Mock.Of<IShellFeaturesManager>());
+            services.AddScoped<MyWorkPortal>();
         });
     }
 

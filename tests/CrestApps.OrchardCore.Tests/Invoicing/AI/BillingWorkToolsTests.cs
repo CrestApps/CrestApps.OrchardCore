@@ -129,6 +129,27 @@ public sealed class BillingWorkToolsTests
         Assert.Equal(("tech-1", 80m), (time.LastQuery.UserId, time.LastQuery.HourlyRate));
     }
 
+    [Fact]
+    public async Task AddTimeToInvoice_SaysHowManyEntriesItLeftOut_AndAddsThemWhenCalledAgain()
+    {
+        // Arrange
+        var time = new FakeTimeSource { Entries = [.. Enumerable.Range(1, 260).Select(index => $"entry-{index}")] };
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IBillableSource>(_ => time));
+        var draft = await harness.CreateDraftAsync(BillToCustomer);
+        var arguments = new Dictionary<string, object> { ["invoice"] = draft.ItemId, ["userId"] = "tech-1", ["hourlyRate"] = 80m };
+
+        // Act
+        var first = JsonElement.Parse(await _context.InvokeAsync(harness, new AddTimeToInvoiceTool(), arguments));
+        var second = JsonElement.Parse(await _context.InvokeAsync(harness, new AddTimeToInvoiceTool(), arguments));
+
+        // Assert
+        Assert.Equal((200, 60), (first.GetProperty("added").GetInt32(), first.GetProperty("leftOut").GetInt32()));
+        Assert.Contains("60 more unbilled entries were left out", first.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(60, second.GetProperty("added").GetInt32());
+        Assert.False(second.TryGetProperty("leftOut", out _));
+        Assert.Equal(time.Entries, time.Billed);
+    }
+
     private static void BillToCustomer(Invoice invoice)
         => invoice.BillTo.Party = _customer;
 
@@ -152,6 +173,8 @@ public sealed class BillingWorkToolsTests
 
     private sealed class FakeTimeSource : IBillableSource
     {
+        public List<string> Entries { get; init; } = ["entry-1"];
+
         public List<string> Billed { get; } = [];
 
         public BillableQuery LastQuery { get; private set; }
@@ -162,8 +185,8 @@ public sealed class BillingWorkToolsTests
         {
             LastQuery = query;
 
-            IReadOnlyList<BillableCandidate> candidates = query.UserId == "tech-1" && query.HourlyRate is > 0m && !Billed.Contains("entry-1")
-                ? [new BillableCandidate { Source = Type, Id = "entry-1", Date = new DateOnly(2026, 11, 5), Kind = DocumentLineKind.Time, Description = "Site visit", Quantity = 2m, Unit = "hours", UnitPrice = query.HourlyRate.Value, Currency = query.Currency }]
+            IReadOnlyList<BillableCandidate> candidates = query.UserId == "tech-1" && query.HourlyRate is > 0m
+                ? [.. Entries.Except(Billed).Select(id => new BillableCandidate { Source = Type, Id = id, Date = new DateOnly(2026, 11, 5), Kind = DocumentLineKind.Time, Description = "Site visit", Quantity = 2m, Unit = "hours", UnitPrice = query.HourlyRate.Value, Currency = query.Currency })]
                 : [];
 
             return Task.FromResult(candidates);

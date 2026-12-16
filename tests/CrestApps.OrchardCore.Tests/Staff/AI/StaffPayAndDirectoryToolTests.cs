@@ -1,7 +1,11 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Handlers;
+using CrestApps.Core.Models;
 using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.AI;
 using CrestApps.OrchardCore.Staff.Models;
@@ -190,6 +194,46 @@ public sealed class StaffPayAndDirectoryToolTests
         Assert.Equal("Nothing was saved: Two rows start on the same day; keep one.", sameDay);
         Assert.StartsWith("Nothing was saved: No staff member you may see has the id", outside, StringComparison.Ordinal);
         Assert.Equal("Nothing was saved: give at least one part of the pay to change.", nothing);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetStaffPay_RefusedByTheStaffManager_IsNotSavedByALaterChangeInTheSameMessage(bool hasPay)
+    {
+        // Arrange
+        var rule = new RefuseHighCost();
+        await using var harness = await CreateAsync(configure: services => services.AddSingleton<ICatalogEntryHandler<StaffMember>>(rule));
+        var priya = await WorkforceTests.AddWorkerAsync(harness, "Priya", staff =>
+        {
+            if (hasPay)
+            {
+                staff.Put(new StaffPayRates { HourlyCost = 30m });
+            }
+        });
+        var hr = CalendarTestHarness.User("hr", StaffPermissions.ManageStaff.Name, StaffPermissions.ManageStaffPay.Name);
+
+        // Act: both changes run in one scope, as the tool calls of one chat message do.
+        var result = await harness.RunAsync(async services =>
+        {
+            services.GetRequiredService<FakeUserAccessor>().User = hr;
+
+            var answer = await AgentToolTestContext.InvokeAsync(new SetStaffPayTool(), services, new() { ["staffMemberId"] = priya.ItemId, ["hourlyCost"] = 99m });
+            var manager = services.GetRequiredService<IStaffMemberManager>();
+            var staff = await manager.FindByIdAsync(priya.ItemId, TestContext.Current.CancellationToken);
+
+            staff.JobTitle = "Lead";
+            await manager.UpdateAsync(staff, cancellationToken: TestContext.Current.CancellationToken);
+
+            return answer;
+        });
+        var stored = await harness.RunAsync(services => services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(priya.ItemId, TestContext.Current.CancellationToken).AsTask(), commit: false);
+
+        // Assert
+        Assert.Equal("Nothing was saved: That cost is too high.", result);
+        Assert.Equal("Lead", stored.JobTitle);
+        Assert.Equal(hasPay, stored.TryGet<StaffPayRates>(out var pay));
+        Assert.Equal(hasPay ? 30m : null, pay?.HourlyCost);
     }
 
     [Fact]
@@ -396,6 +440,19 @@ public sealed class StaffPayAndDirectoryToolTests
 
         public object GetService(Type serviceType)
             => serviceType == typeof(IStaffScopeService) ? _scope : _inner.GetService(serviceType);
+    }
+
+    private sealed class RefuseHighCost : CatalogEntryHandlerBase<StaffMember>
+    {
+        public override Task ValidatingAsync(ValidatingContext<StaffMember> context, CancellationToken cancellationToken = default)
+        {
+            if (context.Model.TryGet<StaffPayRates>(out var pay) && pay.HourlyCost > 50m)
+            {
+                context.Result.Fail(new ValidationResult("That cost is too high."));
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class ForbidOwnPay : IStaffOwnPayPolicy

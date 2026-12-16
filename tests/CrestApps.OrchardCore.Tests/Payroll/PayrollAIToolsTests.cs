@@ -296,6 +296,51 @@ public sealed class PayrollAIToolsTests
         Assert.Equal(JsonValueKind.Null, shown.GetProperty("garnishmentsNote").ValueKind);
     }
 
+    [Fact]
+    public async Task ReleaseGarnishment_RefusedRelease_IsNotSavedByALaterChangeInTheSameMessage()
+    {
+        // Arrange: an order that starts after today can't end today.
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddGarnishmentsCore());
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var orderId = await harness.RunAsync(async services =>
+        {
+            await services.GetRequiredService<GarnishmentPayCodeSeeder>().SeedAsync();
+
+            var manager = services.GetRequiredService<IGarnishmentOrderManager>();
+            var order = await manager.NewAsync();
+
+            order.ProfileId = (await services.GetRequiredService<IPayProfileManager>().ListByEmployersAsync([setup.EmployerId])).Single().ItemId;
+            order.Type = GarnishmentType.Creditor;
+            order.PayCodeId = (await services.GetRequiredService<IPayCodeManager>().FindByCodeAsync(GarnishmentPayCodeSeeder.Code)).ItemId;
+            order.Amount = 150;
+            order.StartDate = new DateOnly(2030, 1, 1);
+            order.PayeeName = "Fabrikam Collections";
+            order.PaymentMethod = GarnishmentPaymentMethod.Outside;
+            await manager.CreateAsync(order);
+
+            return order.ItemId;
+        });
+        var payroll = CalendarTestHarness.User("payroll", PayrollPermissions.ManageGarnishments.Name);
+
+        // Act: both changes run in one scope, as the tool calls of one chat message do.
+        var answer = await harness.RunAsync(async services =>
+        {
+            var refused = await InvokeAsync(new ReleaseGarnishmentTool(), services, payroll, ("orderId", orderId));
+            var manager = services.GetRequiredService<IGarnishmentOrderManager>();
+            var order = await manager.FindByIdAsync(orderId, TestContext.Current.CancellationToken);
+
+            order.Agency = "County Court";
+            await manager.UpdateAsync(order, cancellationToken: TestContext.Current.CancellationToken);
+
+            return refused;
+        });
+        var stored = await harness.RunAsync(services => services.GetRequiredService<IGarnishmentOrderManager>().FindByIdAsync(orderId, TestContext.Current.CancellationToken).AsTask(), commit: false);
+
+        // Assert
+        Assert.Equal("The order cannot be released. Review the order on its payroll page.", answer);
+        Assert.Equal(("County Court", GarnishmentStatus.Active, null), (stored.Agency, stored.Status, stored.EndDate));
+    }
+
     private static Task<string> InvokeAsync(AIFunction tool, IServiceProvider services, ClaimsPrincipal user, params (string Name, object Value)[] arguments)
         => InvokeAsync(tool, new UserServices(services, user), arguments);
 

@@ -203,6 +203,8 @@ internal sealed class GetMyEducationCreditsTool : CertificationToolBase
                     expiresOn = entry.Entry.ExpiresOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     note = entry.Entry.Note,
                 }),
+            totalEntries = model.Entries.Count,
+            truncated = model.Entries.Count > MaxEntries,
             externalLearning = model.Submissions.Select(item => new
             {
                 id = item.Submission.ItemId,
