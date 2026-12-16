@@ -6,6 +6,8 @@ user_manual:
   - user-manual/surveys/publish-and-versions
 ---
 
+<YouTube video="surveys-publish-and-versions" title="Video of publishing and versions" />
+
 ## Draft and versions
 
 The designer edits only the draft. **Publish** (`ISurveyPublisher.PublishAsync`) makes a new `SurveyVersion`: numbered 1, 2, 3..., immutable, with the publisher, the time, notes and a SHA-256 of the definition. The publish saves the survey with a concurrency check, so when two people publish the same survey at once, one publish fails (`ConcurrencyException`) and its version is rolled back: no two versions share a number. The survey is written before the survey observers run, so the publish that fails does so before webhooks, workflows or the audit trail hear of it. A version that a response uses is never deleted.
