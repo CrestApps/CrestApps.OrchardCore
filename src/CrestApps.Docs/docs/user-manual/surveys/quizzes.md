@@ -54,3 +54,21 @@ If respondents may change a finished response (**Navigation**), they can't see t
 <YouTube video="surveys-question-types-files-content-and-advanced" title="Video of the quiz question types: matching, fill in the blanks and choose the missing words" start={205} end={275} />
 
 The quiz types are **Matching**, **Fill in the blanks** and **Choose the missing words**. Respondents see a box in place of each blank and never see the answers; **Answers must match case** makes capital letters count. **Choose the missing words** is written the same way, but respondents pick each word from a list, and **Wrong words** adds words that fit no blank.
+
+## After the last page
+
+The ending of a quiz shows the score and a **Passed** or **Not passed** badge when the survey shows scores right after. **Review Your Answers** opens the answers again, read only, with the right answers and feedback when the review shows them.
+
+<YouTube video="surveys-answering-a-survey" title="Video of the ending, the score and the review of a quiz" start={191} end={236} />
+
+## Accommodations
+
+An accommodation gives one person, or everyone in a user audience, other terms than the survey's own: extra minutes on the time limit, extra attempts, or their own opening and closing dates. Open the survey's menu on the survey list and select **Accommodations**, or use **Accommodations** under **Analyze** in the survey's side menu, then select **Grant Accommodation**.
+
+- Under **Who**, enter the **User name** of the person, or leave it empty and pick an **Audience**. **Limited to record kind** and **Record id** narrow an accommodation to one record of another feature, such as one course enrollment; leave them empty for a survey of your own.
+- Under **Accommodation**, set **Extra minutes**, **Extra attempts**, **Opens** and **Closes**. One accommodation can combine them. **Closes** must be after **Opens**.
+- **Reason** is required: it tells your colleagues why the person has other terms.
+
+The list shows **Applies To**, the accommodation (such as the badge **5 minutes**), the reason, when it was granted and by whom. Select **Revoke** on a row and confirm to remove it: the survey's own terms apply to that person again, and the responses they already gave are kept.
+
+<YouTube video="surveys-accommodations" title="Video of granting and revoking accommodations" />
