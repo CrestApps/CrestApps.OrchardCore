@@ -2,8 +2,11 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.ContactCenter.Core;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
+using CrestApps.OrchardCore.ContactCenter.Endpoints;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -80,10 +83,14 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
         var number = reader.GetString("customerNumber");
         var calls = new List<LiveAIVoiceCall>();
 
-        foreach (var call in await LiveAIVoiceCalls.ListAsync(services.GetRequiredService<ISession>(), MaxLiveCalls, cancellationToken))
+        // The calls in scope are found by the query, as the dashboard does, so calls out of scope never use up the limit.
+        var activities = services.GetService<ISupervisorQueueAuthorizationService>() is { } queueAuthorization
+            ? await SupervisorAICallScope.ListLiveAsync(services.GetRequiredService<ISession>(), MaxLiveCalls, services.GetRequiredService<IAuthorizationService>(), queueAuthorization, user, cancellationToken)
+            : [];
+
+        foreach (var call in LiveAIVoiceCalls.Read(activities))
         {
-            if ((number is null || ContactCenterOperationsSupport.MatchesNumber(call.Activity.PreferredDestination, number)) &&
-                await LiveCallTargets.IsAICallInScopeAsync(services, user, supervisorId, call.Activity, cancellationToken))
+            if (number is null || ContactCenterOperationsSupport.MatchesNumber(call.Activity.PreferredDestination, number))
             {
                 calls.Add(call);
             }
