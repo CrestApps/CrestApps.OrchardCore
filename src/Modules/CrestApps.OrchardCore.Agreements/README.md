@@ -19,8 +19,10 @@ what they bill each period, and how they renew.
 - **Recurring lines** with quantity sources (`AddAdditionQuantitySource`), pro-rata and advance or arrears billing.
 - **Life cycle**: draft, pending signature, active, suspended, expired, cancelled and renewed; renewals with uplift,
   amendments, top-ups, milestones; observers, workflow events and tasks.
-- **Agreements Billing** (feature `CrestApps.OrchardCore.Agreements.Billing`): one Invoicing recurring plan per agreement
-  with recurring lines, and overage, milestones and top-ups as billable items, each once.
+- **Agreements Billing** (feature `CrestApps.OrchardCore.Agreements.Billing`): one Invoicing recurring plan per
+  frequency and timing of an agreement's recurring lines, owned by that agreement and kept in step with its status
+  (paused, resumed, completed or cancelled); overage (the last period's when the agreement ends), milestones and
+  top-ups as billable items, each once; a top-up is granted only once it is charged.
 - The `Agreement` record source, so other modules pick an agreement with the `RecordPicker` view component; it offers
   only the agreements of the accounts the user may see.
 - Account health signals, a profitability read model, the **Agreements** Data Pipelines source (register, types,

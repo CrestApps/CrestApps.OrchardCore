@@ -9,7 +9,8 @@ using YesSql;
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
 /// <summary>
-/// Keeps agreements current: renews the ones past their end that renew on their own and expires the others, tells
+/// Keeps agreements current: marks Renewed the ones past their end that were renewed early, renews the ones past their
+/// end that renew on their own and expires the others, tells
 /// observers once when one is within its notice of its end, once a period when its used hours (and each other
 /// entitlement) pass 80% and 100% of what the period gives, and buys the automatic top-ups that are due.
 /// </summary>
@@ -99,6 +100,20 @@ public sealed class AgreementLifecycle
 
         if (agreement.EndDate is { } end && end < today)
         {
+            // An agreement renewed before its end stayed in force until then; its renewal takes over now.
+            if (!string.IsNullOrEmpty(agreement.RenewedById))
+            {
+                agreement.Status = AgreementStatus.Renewed;
+                await _agreements.UpdateAsync(agreement, null, cancellationToken);
+
+                foreach (var observer in _observers)
+                {
+                    await observer.OnStatusChangedAsync(agreement, AgreementStatus.Active, cancellationToken);
+                }
+
+                return true;
+            }
+
             // An agreement that renews on its own becomes Renewed, with its new version active.
             if (agreement.RenewalPolicy?.AutoRenew == true
                 && _services.GetService<IAgreementRenewalService>() is { } renewals

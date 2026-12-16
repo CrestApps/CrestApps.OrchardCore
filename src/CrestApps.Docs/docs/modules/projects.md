@@ -74,7 +74,7 @@ Projects also registers record sources `Project` and `ProjectTask` (so tickets c
 
 ## Milestone billing
 
-With **Project Billing** on, achieving a milestone marked to bill, on a fixed-price project with an agreement, makes billable the agreement milestone whose `DueOn` names it (`ProjectTask:{taskId}`): one billable item with the agreement's source, under the agreement's billing lock, whose id comes from the agreement and milestone, so it is made once.
+With **Project Billing** on, achieving a milestone marked to bill, on a fixed-price project with an agreement, makes billable the agreement milestone whose `DueOn` names it (`ProjectTask:{taskId}`): one billable item with the agreement's source, under the agreement's billing lock, whose id comes from the agreement and milestone, so it is made once. If that fails (the agreement is busy or the item is refused), the close check `ProjectUnbilledCloseCheck` reports the achieved milestone as not billed and tries billing it again after the check, so the project doesn't close with the milestone unbilled.
 
 ## Recipes, deployments, workflows and reports
 

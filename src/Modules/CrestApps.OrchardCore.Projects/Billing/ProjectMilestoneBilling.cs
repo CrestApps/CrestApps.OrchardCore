@@ -115,7 +115,7 @@ public sealed class ProjectMilestoneBillingService
 
         if (!locked)
         {
-            _logger.LogWarning("The agreement {AgreementId} is being billed; the milestone {TaskId} will be billed by the next achievement retry.", project.AgreementId, taskId);
+            _logger.LogWarning("The agreement {AgreementId} is being billed; the milestone {TaskId} is billed again when someone tries to close the project.", project.AgreementId, taskId);
 
             return null;
         }
@@ -184,7 +184,7 @@ public sealed class ProjectMilestoneBillingService
     }
 
     // An agreement milestone is due on a project milestone it names as Kind:Id (ProjectTask:...), by id or by number.
-    private static bool IsDueOn(AgreementMilestone candidate, ProjectTask milestone)
+    internal static bool IsDueOn(AgreementMilestone candidate, ProjectTask milestone)
         => candidate.DueOn is { Length: > 0 } dueOn
             && (string.Equals(dueOn, ProjectTime.SourceRefOf(milestone.ItemId), StringComparison.Ordinal)
                 || string.Equals(dueOn, milestone.ItemId, StringComparison.Ordinal)
@@ -212,8 +212,9 @@ internal sealed class ProjectMilestoneBillingObserver : IProjectObserver
 }
 
 /// <summary>
-/// Keeps a project with billable work not invoiced from closing (plan M11 D rule 6): its billed milestones whose items
-/// are not on an invoice yet.
+/// Keeps a project with billable work not invoiced from closing (plan M11 D rule 6): its achieved billing milestones
+/// whose agreement milestone was not made billable (the billing failed or was busy; it is tried again after this check),
+/// and its billed milestones whose items are not on an invoice yet.
 /// </summary>
 internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
 {
@@ -237,21 +238,46 @@ internal sealed class ProjectUnbilledCloseCheck : IProjectCloseCheck
         }
 
         var unbilled = 0;
+        var notBilled = new List<string>();
+        var billsMilestones = project.BillingMethod == ProjectBillingMethod.FixedPrice;
 
         foreach (var milestone in tasks.Where(task => task.IsMilestone && task.BillingTrigger))
         {
-            foreach (var due in (agreement.Milestones ?? []).Where(candidate => candidate.Status == MilestoneStatus.Billable && !string.IsNullOrEmpty(candidate.BillableItemId) && string.Equals(candidate.DueOn, ProjectTime.SourceRefOf(milestone.ItemId), StringComparison.Ordinal)))
+            foreach (var due in (agreement.Milestones ?? []).Where(candidate => ProjectMilestoneBillingService.IsDueOn(candidate, milestone)))
             {
-                if (await _billableItems.FindByIdAsync(due.BillableItemId, cancellationToken) is { InvoiceId: null or "" })
+                if (due.Status == MilestoneStatus.Billable && !string.IsNullOrEmpty(due.BillableItemId))
                 {
-                    unbilled++;
+                    if (await _billableItems.FindByIdAsync(due.BillableItemId, cancellationToken) is { InvoiceId: null or "" })
+                    {
+                        unbilled++;
+                    }
+                }
+                else if (billsMilestones && due.Status == MilestoneStatus.Pending && milestone.AchievedUtc is not null)
+                {
+                    notBilled.Add(milestone.ItemId);
                 }
             }
         }
 
-        return unbilled == 0
-            ? []
-            : [new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnbilledItems, S["{0} billed milestones are not on an invoice yet.", unbilled], unbilled)];
+        var blockers = new List<ProjectCloseBlocker>();
+
+        if (notBilled.Count > 0)
+        {
+            // Billing the achievement failed or was busy: it is tried again once this request's work is saved.
+            foreach (var taskId in notBilled.Distinct(StringComparer.Ordinal))
+            {
+                ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<ProjectMilestoneBillingService>().PostAsync(taskId));
+            }
+
+            blockers.Add(new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnbilledItems, S["{0} achieved milestones are not billed yet. Billing them was tried again; try closing the project again in a moment.", notBilled.Count], notBilled.Count));
+        }
+
+        if (unbilled > 0)
+        {
+            blockers.Add(new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnbilledItems, S["{0} billed milestones are not on an invoice yet.", unbilled], unbilled));
+        }
+
+        return blockers;
     }
 }
 

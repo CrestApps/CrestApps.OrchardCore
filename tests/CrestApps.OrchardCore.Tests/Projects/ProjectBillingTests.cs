@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Billing;
 using CrestApps.OrchardCore.Projects.Models;
@@ -62,6 +65,48 @@ public sealed class ProjectBillingTests
         Assert.True(closed.Succeeded, string.Join(" ", closed.Errors));
         Assert.Equal(ProjectStatus.Closed, closed.Value.Status);
         Assert.Null(closed.Value.CloseOverrideReason);
+    }
+
+    [Fact]
+    public async Task Close_WithAnAchievedMilestoneNotBilled_Blocked()
+    {
+        // Arrange: a fixed-price project whose billing milestone was achieved, but whose agreement milestone is still
+        // pending (billing it failed or the agreement was busy).
+        var agreement = new Agreement
+        {
+            ItemId = "agr-1",
+            AccountId = "acme",
+            Currency = "USD",
+            Milestones = [new AgreementMilestone { Id = "am-1", Name = "Design", Amount = 5000m }],
+        };
+        var agreements = new Mock<IAgreementManager>();
+        agreements.Setup(manager => manager.FindByIdAsync("agr-1", It.IsAny<CancellationToken>())).ReturnsAsync(agreement);
+
+        await using var kit = await ProjectsKit.CreateAsync(services => services
+            .AddSingleton(agreements.Object)
+            .AddSingleton(Mock.Of<IBillableItemManager>())
+            .AddProjectCloseCheck<ProjectUnbilledCloseCheck>());
+        var project = await kit.AddProjectAsync(item =>
+        {
+            item.BillingMethod = ProjectBillingMethod.FixedPrice;
+            item.AgreementId = "agr-1";
+        });
+        var milestone = (await kit.AddTaskAsync(project.ItemId, "Design signed off", 0, task =>
+            task.BillingTrigger = true)).Value;
+        agreement.Milestones[0].DueOn = ProjectTime.SourceRefOf(milestone.ItemId);
+
+        await kit.RunAsync(services => services.GetRequiredService<IProjectTaskService>().AchieveMilestoneAsync(milestone.ItemId, "pm", TestContext.Current.CancellationToken));
+        await kit.RunAsync(services => services.GetRequiredService<IProjectService>().ChangeStatusAsync(project.ItemId, ProjectStatus.Active, "pm", TestContext.Current.CancellationToken));
+        await kit.RunAsync(services => services.GetRequiredService<IProjectService>().ChangeStatusAsync(project.ItemId, ProjectStatus.Completed, "pm", TestContext.Current.CancellationToken));
+
+        // Act
+        var blockers = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().GetCloseBlockersAsync(project.ItemId, TestContext.Current.CancellationToken));
+        var refused = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().CloseAsync(project.ItemId, null, "pm", TestContext.Current.CancellationToken));
+
+        // Assert: the project can't close while the achieved milestone is not billed.
+        var blocker = Assert.Single(blockers);
+        Assert.Equal((ProjectsConstants.CloseBlockers.UnbilledItems, 1), (blocker.Code, blocker.Count));
+        Assert.False(refused.Succeeded);
     }
 
     [Fact]

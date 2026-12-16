@@ -86,7 +86,9 @@ public sealed class AgreementWorkflowTests
         Assert.Single(topUp.Agreement.Entitlements[0].Purchases);
         Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
         Assert.Equal((2, AgreementStatus.Active, 78.75m), (renewed.Created.Version, renewed.Created.Status, renewed.Created.Additions[0].UnitPrice));
-        Assert.Equal(AgreementStatus.Renewed, renewed.Agreement.Status);
+        // Renewed before its end, it stays in force until then; the renewal starts the day after.
+        Assert.Equal((AgreementStatus.Active, renewed.Created.ItemId), (renewed.Agreement.Status, renewed.Agreement.RenewedById));
+        Assert.Equal(managed.EndDate.Value.AddDays(1), renewed.Created.StartDate);
     }
 
     [Fact]
@@ -152,7 +154,7 @@ public sealed class AgreementWorkflowTests
         Assert.True(activated.Succeeded, string.Join(" ", activated.Errors));
         Assert.Equal(1, copies);
         Assert.Equal(AgreementStatus.Active, stored.Status);
-        Assert.True(stored.TryGet<AgreementBillingState>(out var state) && !string.IsNullOrEmpty(state.RecurringPlanId));
+        Assert.True(stored.TryGet<AgreementBillingState>(out var state) && state.RecurringPlans.Count == 1);
     }
 
     [Fact]
@@ -165,7 +167,7 @@ public sealed class AgreementWorkflowTests
         // Act
         await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Activate, TestContext.Current.CancellationToken));
         var runDate = DateOnly.FromDateTime(await _host.InTenantAsync(tenant, services => Task.FromResult(services.GetRequiredService<IClock>().UtcNow)));
-        var plan = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<AgreementBillingService>().SyncAsync(await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
+        var plan = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<AgreementBillingService>().SyncAsync(await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)).Single());
         var first = await _host.InTenantAsync(tenant, services => services.GetRequiredService<AgreementBillingService>().RunAsync(agreement.ItemId, plan.NextRunDate ?? runDate, TestContext.Current.CancellationToken));
         var second = await _host.InTenantAsync(tenant, services => services.GetRequiredService<AgreementBillingService>().RunAsync(agreement.ItemId, plan.NextRunDate ?? runDate, TestContext.Current.CancellationToken));
 

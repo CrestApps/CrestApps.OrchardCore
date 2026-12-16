@@ -19,9 +19,10 @@ namespace CrestApps.OrchardCore.Agreements.Billing;
 /// releases them from deferred revenue in the accounting package.
 /// </summary>
 /// <remarks>
-/// A unit is valued at the entitlement's top-up price when it has one (the price of a unit bought), else at the
-/// agreement's recurring fee for one period over the period's allowance, when the agreement has a single prepaid
-/// entitlement. Money is valued at itself. Usage beyond what was prepaid is overage, billed on its own, and not released.
+/// Each unit is valued at what paid for it. A unit of the period's allowance (or carried from an earlier one) was paid by
+/// the recurring fee: the agreement's fee for one period over the period's allowance, when the agreement has a single
+/// prepaid entitlement. A unit of a top-up was paid by the top-up: its price over its amount. Money is valued at itself.
+/// Usage beyond what was prepaid is overage, billed on its own, and not released.
 /// </remarks>
 public sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
 {
@@ -117,7 +118,16 @@ public sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
     {
         var entitlement = balance.Entitlement;
 
-        if (entitlement is null || RateOf(agreement, entitlement) is not { } rate)
+        if (entitlement is null)
+        {
+            yield break;
+        }
+
+        // The allowance was paid by the recurring fee, a top-up by its own price.
+        var feeRate = RateOf(agreement, entitlement);
+        var topUpRate = PurchaseRateOf(entitlement);
+
+        if (feeRate is null && topUpRate is null)
         {
             yield break;
         }
@@ -129,11 +139,13 @@ public sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
                 continue;
             }
 
-            var used = period.FromAllowance + period.FromCarried + period.FromPurchases;
+            var fromFee = feeRate is null ? 0m : period.FromAllowance + period.FromCarried;
+            var fromTopUps = topUpRate is null ? 0m : period.FromPurchases;
+            var used = fromFee + fromTopUps;
 
             // What the period gave and neither used nor carried on is gone, as are the carried amounts that expired.
-            var expired = period.Expired + Math.Max(0m, (period.Allowance ?? 0m) - period.FromAllowance - period.CarriedOut);
-            var amount = Math.Round((used + expired) * rate, 2, MidpointRounding.AwayFromZero);
+            var expired = feeRate is null ? 0m : period.Expired + Math.Max(0m, (period.Allowance ?? 0m) - period.FromAllowance - period.CarriedOut);
+            var amount = Math.Round(((fromFee + expired) * (feeRate ?? 0m)) + (fromTopUps * (topUpRate ?? 0m)), 2, MidpointRounding.AwayFromZero);
 
             if (amount <= 0m)
             {
@@ -166,7 +178,20 @@ public sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
     }
 
     /// <summary>
-    /// What one unit of an entitlement was prepaid at (a minute for hours), or <see langword="null"/> when it can't be told.
+    /// What one unit of a top-up of an entitlement was prepaid at (a minute for hours): the top-up's price over its
+    /// amount, or <see langword="null"/> when it has no price.
+    /// </summary>
+    internal static decimal? PurchaseRateOf(AgreementEntitlement entitlement)
+        => entitlement.Kind switch
+        {
+            EntitlementKind.Money => 1m,
+            EntitlementKind.Hours or EntitlementKind.Incidents when entitlement.TopUp is { Price: > 0m, Amount: > 0m } topUp => topUp.Price / topUp.Amount,
+            _ => null,
+        };
+
+    /// <summary>
+    /// What one unit of an entitlement's allowance was prepaid at by the recurring fee (a minute for hours), or
+    /// <see langword="null"/> when it can't be told.
     /// </summary>
     internal static decimal? RateOf(Agreement agreement, AgreementEntitlement entitlement)
     {
@@ -178,11 +203,6 @@ public sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
                 break;
             default:
                 return null;
-        }
-
-        if (entitlement.TopUp is { Price: > 0m, Amount: > 0m } topUp)
-        {
-            return topUp.Price / topUp.Amount;
         }
 
         // The recurring fee prepays the allowance only when it is the agreement's one prepaid entitlement.

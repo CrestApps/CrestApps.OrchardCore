@@ -84,7 +84,9 @@ The **Entitlements** card lists what the agreement gives:
 
 For each one, choose what happens to an unused amount at the end of a period: it expires, it carries into the next period, or it carries up to a share of the allowance. Carried amounts can expire after a number of periods. Carried amounts are used first, oldest first, then the period's allowance, then purchases; what is left over is billable overage.
 
-To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, how many months it stays valid and its price. A top-up is bought at most once per period.
+For hours, **Overage rate** is the price of an hour past what a period gives; with Agreements Billing on, the overage is billed when the period closes, the last period's when the agreement ends. Leave it empty to bill no overage.
+
+To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, how many months it stays valid and its price. A top-up is bought at most once per period. A top-up whose price can't be charged adds nothing; an automatic one is not tried again that period, and finance or the account manager is told.
 
 An agreement made before entitlements keeps its **Covered Hours** card until you set its hours to **None**; then the Entitlements card appears.
 
@@ -102,8 +104,8 @@ People who may see agreement money see the **Recurring Lines** card: what is bil
 
 ## Life cycle and renewals
 
-The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for Signature**, **Mark as Signed**, **Suspend**, **Resume** and **Cancel Agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift; this one becomes Renewed. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day, or, with Projects on, when the project milestone chosen under **Or when achieved** is done. Amendments made to the agreement are listed with their reason and changes.
+The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for Signature**, **Mark as Signed**, **Suspend**, **Resume** and **Cancel Agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day, or, with Projects on, when the project milestone chosen under **Or when achieved** is done. Amendments made to the agreement are listed with their reason and changes.
 
 ## Agreements Billing
 
-With the **Agreements Billing** feature on, an active agreement with recurring lines gets one recurring invoice plan, and its overage, due milestones and top-ups become billable items, each made once.
+With the **Agreements Billing** feature on, an active agreement with recurring lines gets a recurring invoice plan for each billing frequency and timing it uses, so monthly lines are invoiced every month, quarterly lines once a quarter and yearly lines once a year. The plans follow the agreement: suspending pauses them and resuming carries on from the next period, cancelling stops them, an expired or renewed agreement makes its last invoices and stops, and a renewal or a copy gets plans of its own. Its overage, due milestones and top-ups become billable items, each made once. An agreement converted from a quote keeps each recurring line's discount in its price, as the quote's recurring totals showed it.
