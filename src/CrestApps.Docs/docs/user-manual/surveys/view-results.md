@@ -46,6 +46,12 @@ Filter by survey, version, link, test responses and more. The dates you pick mat
 
 **Survey Responses** lists completed responses unless you pick another **Status**, and shows 100 rows at a time: use **Page** to see the next ones, or export the report to get them all. Scores below the pass mark show in red, failed responses get a red **Passed** cell, and Net Promoter Score answers are red from 0 to 6, amber at 7 and 8 and green at 9 and 10. A note lists the questions left out because their question type is turned off.
 
+### Follow up on responses
+
+Workflows can follow up on responses: send an invitation, grant an extra attempt after a failed quiz, void a response and more. The technical page [Survey workflows](../../modules/surveys/workflows.md) lists every survey event and task, and the video below shows them and builds one workflow.
+
+<YouTube video="surveys-workflows" title="Video overview of survey workflows: every survey event and task, the fields that limit an event, and one workflow built and run" />
+
 ### Who you see
 
 - On an identified survey, anyone who may see a survey's responses, or grade them, sees who gave each one: their name, **Guest** when they didn't sign in, or **Deleted user** when the account is gone.
