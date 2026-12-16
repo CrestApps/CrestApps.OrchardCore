@@ -165,7 +165,7 @@ Entitlements step (`step: "AgreementEntitlementsFromHours"`):
 | `written`, `writtenIds` | Agreements that received an entitlement (Hours kind Block or MonthlyAllowance, `Entitlements` empty). |
 | `skippedNoHours`, `skippedNoHoursIds` | Hours kind `None`: nothing written. |
 | `skippedAlreadyMigrated`, `skippedAlreadyMigratedIds` | `Entitlements` already non-empty: left untouched. |
-| `balanceChecks` | Number of balance comparisons. |
+| `balanceChecks` | Number of balance comparisons: only the agreements the step migrated (their one entitlement is still the copy of their hours, written now or on an earlier run), only on days from their start. Agreements without hours (`agr-m08`, `agr-m09`) and agreements made with, or changed to, other entitlements are not compared. |
 | `mismatches` | Comparisons whose before and after differ; must be 0. |
 | `balances[]` | `{agreement, date, before, after, match}`; `before` is today's `GetBalanceAsync(agreement, date)` reading `Hours`, `after` the new balance service reading `Entitlements`; each `{periodStart, periodEnd (null = open block), coveredMinutes, usedMinutes, leftMinutes, overageMinutes}` or null when the agreement covers no hours. |
 

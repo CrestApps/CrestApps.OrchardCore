@@ -37,4 +37,29 @@ public static class AgreementEntitlementMapping
             Purchases = [],
         };
     }
+
+    /// <summary>
+    /// Tells whether an agreement's entitlements are only its earlier hours written as an entitlement, as the
+    /// entitlements step writes them, and nobody has changed them since: the one entitlement gives the same hours over
+    /// the same period, with no rollover, top-up or purchase. Such an agreement reads the same either way; one whose
+    /// entitlements were changed, or that was made with entitlements, reads its entitlements.
+    /// </summary>
+    /// <param name="agreement">The agreement.</param>
+    /// <returns><see langword="true"/> when its entitlements are its hours' copy.</returns>
+    public static bool IsHoursCopy(Agreement agreement)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        if (agreement.Entitlements is not [{ } entitlement] || FromHours(agreement.Hours) is not { } expected)
+        {
+            return false;
+        }
+
+        return entitlement.Kind == expected.Kind
+            && entitlement.Amount == expected.Amount
+            && entitlement.Period == expected.Period
+            && (entitlement.Rollover?.Mode ?? RolloverMode.None) == RolloverMode.None
+            && entitlement.TopUp is null
+            && entitlement.Purchases is not { Count: > 0 };
+    }
 }

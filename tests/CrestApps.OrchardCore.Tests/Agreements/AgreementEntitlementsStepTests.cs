@@ -15,7 +15,8 @@ namespace CrestApps.OrchardCore.Tests.Agreements;
 /// <summary>
 /// The step that writes entitlements from agreements' earlier hours (WP06-T03, recipe R7), against the golden migration
 /// fixture: it writes what <c>expected-records.json</c> lists, its report matches <c>expected-report.json</c>, a second
-/// run writes nothing, and an agreement that has both shapes reads its hours until the step is verified.
+/// run writes nothing; it compares only the agreements it migrated, from their start, so it verifies on normal data, and
+/// tells the administrators once; an agreement whose entitlements were changed reads them at once.
 /// </summary>
 public sealed class AgreementEntitlementsStepTests
 {
@@ -77,9 +78,10 @@ public sealed class AgreementEntitlementsStepTests
     }
 
     [Fact]
-    public async Task AnAgreementWithBothShapes_ReadsItsHours_UntilTheStepIsVerified()
+    public async Task AMigratedAgreementWhoseEntitlementsWereChanged_ReadsTheChangedEntitlements_BeforeTheStepIsVerified()
     {
-        // Arrange (10 hours of earlier hours, and an entitlement of 20 hours written beside them)
+        // Arrange (10 hours of earlier hours; the editor, which shows only the entitlements, changed the step's copy to
+        // 20 hours; the step has not verified yet)
         var state = new InMemoryShapeState();
         var agreement = new Agreement
         {
@@ -92,13 +94,101 @@ public sealed class AgreementEntitlementsStepTests
         var service = new AgreementBalanceService(null, null, [], Mock.Of<IClock>(value => value.UtcNow == AgreementsTests.Noon), Microsoft.Extensions.Logging.Abstractions.NullLogger<AgreementBalanceService>.Instance, state);
 
         // Act
-        var before = await service.GetBalanceAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);
-        await state.SaveEntitlementsReportAsync(new AgreementEntitlementsReport());
-        var after = await service.GetBalanceAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);
+        var balance = await service.GetBalanceAsync(agreement, cancellationToken: TestContext.Current.CancellationToken);
 
-        // Assert
-        Assert.Equal(600, before.CoveredMinutes);
-        Assert.Equal(1200, after.CoveredMinutes);
+        // Assert: the 20 hours the editor saved, not the earlier 10.
+        Assert.False(await state.EntitlementsVerifiedAsync());
+        Assert.Equal(1200, balance.CoveredMinutes);
+    }
+
+    [Fact]
+    public async Task TheStep_VerifiesOnNormalData_EntitlementsOnly_FutureStart_AndAnAllowanceStartedAfterTheFifteenth()
+    {
+        // Arrange (now is 2026-12-03): an agreement made from a type with an hours entitlement and no earlier hours; a
+        // block of hours that starts next month; and a monthly allowance that started on 2026-11-20, after the 15th of
+        // last month, the day the step also checks for an allowance.
+        var (notifier, sent) = AgreementShapeReportNotifierTests.Create();
+        await using var harness = await CreateHarnessAsync(
+            [
+                new Agreement
+                {
+                    ItemId = "from-type",
+                    Name = "From a type",
+                    Status = AgreementStatus.Active,
+                    StartDate = new DateOnly(2026, 10, 1),
+                    Kind = AgreementKinds.RecurringService,
+                    Hours = new AgreementHours { Kind = AgreementHoursKind.None },
+                    Entitlements = [new AgreementEntitlement { Id = "e", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month }],
+                },
+                new Agreement
+                {
+                    ItemId = "future",
+                    Name = "Starts next month",
+                    Status = AgreementStatus.Active,
+                    StartDate = new DateOnly(2027, 1, 1),
+                    Hours = new AgreementHours { Kind = AgreementHoursKind.Block, Hours = 20 },
+                },
+                new Agreement
+                {
+                    ItemId = "late-allowance",
+                    Name = "Started after the 15th",
+                    Status = AgreementStatus.Active,
+                    StartDate = new DateOnly(2026, 11, 20),
+                    Hours = new AgreementHours { Kind = AgreementHoursKind.MonthlyAllowance, Hours = 10 },
+                },
+            ],
+            notifier);
+
+        // Act
+        var first = await RunAsync(harness, []);
+        var second = await RunAsync(harness, []);
+        var verified = await harness.RunAsync(services => services.GetRequiredService<IAgreementShapeState>().EntitlementsVerifiedAsync(), commit: false);
+
+        // Assert: only the two agreements the step migrated are compared, each from its start; all match.
+        Assert.Equal(["future", "late-allowance"], first.WrittenIds);
+        Assert.Equal(["from-type"], first.SkippedAlreadyMigratedIds);
+        Assert.DoesNotContain(first.Balances, check => check.AgreementId == "from-type");
+        Assert.DoesNotContain(first.Balances, check => check.AgreementId == "future");
+        Assert.Equal([new DateOnly(2026, 12, 3)], first.Balances.Where(check => check.AgreementId == "late-allowance").Select(check => check.Date));
+        Assert.True(first.Verified);
+        Assert.True(second.Verified);
+        Assert.True(verified);
+
+        // The administrators heard once, that two agreements were upgraded; the rerun told nobody.
+        var message = Assert.Single(sent);
+        Assert.Equal("2 agreements were upgraded", message.Subject);
+    }
+
+    [Fact]
+    public async Task AnUnverifiedStep_TellsTheAdministratorsOnce_ThoughItRunsAgainEveryMinute()
+    {
+        // Arrange: a usage provider whose answer changes between the two reads of each check, so the balances differ.
+        var (notifier, sent) = AgreementShapeReportNotifierTests.Create();
+        await using var harness = await CreateHarnessAsync(
+            [
+                new Agreement
+                {
+                    ItemId = "block",
+                    Name = "Block",
+                    Status = AgreementStatus.Active,
+                    StartDate = new DateOnly(2026, 1, 1),
+                    Hours = new AgreementHours { Kind = AgreementHoursKind.Block, Hours = 10 },
+                },
+            ],
+            notifier);
+        var flipping = new FlippingUsageProvider();
+
+        // Act
+        var runs = new List<AgreementEntitlementsReport>();
+
+        for (var run = 0; run < 3; run++)
+        {
+            runs.Add(await RunAsync(harness, [flipping]));
+        }
+
+        // Assert: every run found the difference and stays unverified; the administrators heard about it once.
+        Assert.All(runs, report => Assert.False(report.Verified));
+        Assert.Single(sent);
     }
 
     private static string Line(string agreementId, string date, System.Text.Json.Nodes.JsonNode after)
@@ -112,9 +202,15 @@ public sealed class AgreementEntitlementsStepTests
             : $"{agreementId} {date} {after.PeriodStart:yyyy-MM-dd} {after.PeriodEnd:yyyy-MM-dd} {after.CoveredMinutes} {after.UsedMinutes} {after.LeftMinutes} {after.OverageMinutes}";
 
     private static Task<AgreementEntitlementsReport> RunAsync(CalendarTestHarness harness)
-        => harness.RunAsync(services => services.GetRequiredService<AgreementEntitlementsStep>().RunAsync(AgreementFixtures.MigrationNow, providers: [AgreementFixtures.MigrationUsageProvider()], cancellationToken: TestContext.Current.CancellationToken));
+        => RunAsync(harness, [AgreementFixtures.MigrationUsageProvider()]);
 
-    private static async Task<CalendarTestHarness> CreateHarnessAsync()
+    private static Task<AgreementEntitlementsReport> RunAsync(CalendarTestHarness harness, IEnumerable<IAgreementUsageProvider> providers)
+        => harness.RunAsync(services => services.GetRequiredService<AgreementEntitlementsStep>().RunAsync(AgreementFixtures.MigrationNow, providers: providers, cancellationToken: TestContext.Current.CancellationToken));
+
+    private static Task<CalendarTestHarness> CreateHarnessAsync()
+        => CreateHarnessAsync(AgreementFixtures.MigrationAgreements(), observer: null);
+
+    private static async Task<CalendarTestHarness> CreateHarnessAsync(IEnumerable<Agreement> agreements, IAgreementShapeReportObserver observer)
     {
         var harness = await CalendarTestHarness.CreateAsync(
             services =>
@@ -125,6 +221,11 @@ public sealed class AgreementEntitlementsStepTests
                 services.AddSingleton(Mock.Of<IClock>(value => value.UtcNow == AgreementFixtures.MigrationNow));
                 services.AddSingleton<IAgreementShapeState, InMemoryShapeState>();
                 services.AddScoped<AgreementEntitlementsStep>();
+
+                if (observer is not null)
+                {
+                    services.AddSingleton(observer);
+                }
             },
             AgreementsIndexSchema.CreateAsync,
             [new AgreementIndexProvider()],
@@ -134,13 +235,27 @@ public sealed class AgreementEntitlementsStepTests
         {
             var store = services.GetRequiredService<ICatalog<Agreement>>();
 
-            foreach (var agreement in AgreementFixtures.MigrationAgreements())
+            foreach (var agreement in agreements)
             {
                 await store.CreateAsync(agreement, TestContext.Current.CancellationToken);
             }
         });
 
         return harness;
+    }
+
+    // Reports an hour of time on the first read of each pair and none on the second, so the hours and the entitlements
+    // read different usage.
+    private sealed class FlippingUsageProvider : IAgreementUsageProvider
+    {
+        private int _reads;
+
+        public string Name => "Flipping";
+
+        public Task<IReadOnlyList<AgreementUsage>> ListAsync(Agreement agreement, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<AgreementUsage>>(_reads++ % 2 == 0
+                ? [new AgreementUsage { Source = Name, SourceRef = "entry", StartUtc = new DateTime(2026, 2, 2, 10, 0, 0, DateTimeKind.Utc), Minutes = 60 }]
+                : []);
     }
 
     internal sealed class InMemoryShapeState : IAgreementShapeState

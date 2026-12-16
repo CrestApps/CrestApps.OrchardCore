@@ -100,7 +100,7 @@ public sealed class AgreementShapeReportNotifierTests
         Assert.Contains("site log", message.TextBody, StringComparison.Ordinal);
     }
 
-    private static (AgreementShapeReportNotifier Notifier, List<NotificationMessage> Sent) Create()
+    internal static (AgreementShapeReportNotifier Notifier, List<NotificationMessage> Sent) Create()
     {
         var admin = Mock.Of<IUser>();
         var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
