@@ -49,7 +49,7 @@ internal sealed class AgreementEstimateConversionTarget : IEstimateConversionTar
             ProductId = line.ProductId,
             Description = line.Name,
             Quantity = line.Quantity,
-            UnitPrice = line.UnitPrice,
+            UnitPrice = DiscountedUnitPrice(line),
             UnitCost = line.EstimateOptions?.UnitCost ?? 0m,
             Frequency = line.EstimateOptions?.Recurrence?.Frequency switch
             {
@@ -70,6 +70,25 @@ internal sealed class AgreementEstimateConversionTarget : IEstimateConversionTar
         await _agreements.CreateAsync(agreement, cancellationToken);
 
         return AgreementsConstants.RecordKind + ":" + agreement.ItemId;
+    }
+
+    /// <summary>
+    /// The price of one unit of an estimate line as the customer accepted it: less the line's own discount, so the
+    /// agreement bills what was quoted.
+    /// </summary>
+    internal static decimal DiscountedUnitPrice(DocumentLine line)
+    {
+        if (line.Quantity == 0m)
+        {
+            return line.UnitPrice;
+        }
+
+        var gross = line.Quantity * line.UnitPrice;
+        var lineDiscount = line.DiscountAmount ?? (line.DiscountPercent is { } percent ? gross * percent / 100m : 0m);
+
+        // Only the line's own discount: the estimate's discounts and charges apply to its one-time lines, and its
+        // recurring totals (what the customer accepted each period) are worked out without them.
+        return Math.Round((gross - lineDiscount) / line.Quantity, 6, MidpointRounding.AwayFromZero);
     }
 
     internal static List<DocumentLine> RecurringLines(EstimateSection section)

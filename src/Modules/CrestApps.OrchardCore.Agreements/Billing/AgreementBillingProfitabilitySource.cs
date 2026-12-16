@@ -26,21 +26,29 @@ internal sealed class AgreementBillingProfitabilitySource : IAgreementProfitabil
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(input);
 
-        if (!agreement.TryGet<AgreementBillingState>(out var state) || string.IsNullOrEmpty(state.RecurringPlanId)
-            || await _plans.FindByIdAsync(state.RecurringPlanId, cancellationToken) is not { } plan)
+        if (!agreement.TryGet<AgreementBillingState>(out var state))
         {
             return;
         }
 
-        foreach (var run in plan.Runs ?? [])
+        // Every plan the agreement has had, and only its own: a copy or a renewal may still carry another's ids.
+        foreach (var planId in (state.PlanIds ?? []).Concat((IEnumerable<string>)state.RecurringPlans?.Values ?? []).Distinct(StringComparer.Ordinal))
         {
-            if (string.IsNullOrEmpty(run.InvoiceId) || await _invoices.FindByIdAsync(run.InvoiceId, cancellationToken) is not { } invoice)
+            if (await _plans.FindByIdAsync(planId, cancellationToken) is not { } plan || !AgreementBillingService.IsOwnPlan(plan, agreement.ItemId))
             {
                 continue;
             }
 
-            var billed = invoice.Status is not InvoiceStatus.Draft;
-            input.Revenue.Add(new ProfitabilityRevenue("Addition", run.Occurrence, invoice.Totals.Subtotal - invoice.Totals.DiscountTotal, invoice.Currency, billed));
+            foreach (var run in plan.Runs ?? [])
+            {
+                if (string.IsNullOrEmpty(run.InvoiceId) || await _invoices.FindByIdAsync(run.InvoiceId, cancellationToken) is not { } invoice)
+                {
+                    continue;
+                }
+
+                var billed = invoice.Status is not InvoiceStatus.Draft;
+                input.Revenue.Add(new ProfitabilityRevenue("Addition", run.Occurrence, invoice.Totals.Subtotal - invoice.Totals.DiscountTotal, invoice.Currency, billed));
+            }
         }
     }
 }

@@ -28,6 +28,7 @@ internal static class AgreementEntitlementRows
             TopUpAmount = (entitlement.TopUp?.Amount ?? 0) / scale,
             TopUpValidMonths = entitlement.TopUp?.ValidMonths ?? 1,
             TopUpPrice = entitlement.TopUp?.Price ?? 0,
+            OverageRate = entitlement.OverageRate,
             Purchases = entitlement.Purchases ?? [],
         };
     }
@@ -74,6 +75,7 @@ internal static class AgreementEntitlementRows
                     Price = row.TopUpPrice,
                 }
                 : null;
+            entitlement.OverageRate = kind == EntitlementKind.Hours && row.OverageRate is > 0m ? row.OverageRate : null;
             entitlement.Purchases ??= [];
 
             if (purchasedUtc is not null && row.PurchaseAmount is { } amount && amount != 0 && row.PurchaseFrom is { } from && row.PurchaseTo is { } to)

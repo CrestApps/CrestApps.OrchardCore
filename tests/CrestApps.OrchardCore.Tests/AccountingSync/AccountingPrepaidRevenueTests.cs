@@ -78,7 +78,27 @@ public sealed class AccountingPrepaidRevenueTests
     }
 
     [Fact]
-    public void PrepaidUsage_IsValuedAtTheTopUpPrice_AndMoneyAtItself()
+    public void PrepaidUsage_AllowanceAtTheFee_TopUpsAtTheirPrice()
+    {
+        // Arrange: 10 hours a month for 1,500.00 (2.50 a minute) and top-ups of 5 hours for 900.00 (3.00 a minute).
+        // October used 8 hours of the allowance and 1 hour of a top-up, and let 2 hours of the allowance lapse.
+        var agreement = BlockOfHours();
+        agreement.Entitlements[0].TopUp = new EntitlementTopUp { Amount = 300m, Price = 900m };
+
+        // Act
+        var usage = AgreementPrepaidRevenueSource.UsageOf(agreement, new EntitlementBalance
+        {
+            Entitlement = agreement.Entitlements[0],
+            Periods = [new EntitlementPeriodBalance { Start = new DateOnly(2026, 10, 1), End = new DateOnly(2026, 10, 31), Allowance = 600m, Used = 540m, FromAllowance = 480m, FromPurchases = 60m }],
+        }, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 15)).Single();
+
+        // Assert: 600 minutes of the allowance at 2.50, 60 of the top-up at 3.00.
+        Assert.Equal(1500m + 180m, usage.Amount);
+        Assert.Equal((9m, 2m), (usage.Used, usage.Expired));
+    }
+
+    [Fact]
+    public void ATopUpUnit_IsValuedAtTheTopUpPrice_AndMoneyAtItself()
     {
         // Arrange
         var hours = BlockOfHours();
@@ -94,7 +114,7 @@ public sealed class AccountingPrepaidRevenueTests
         };
 
         // Act
-        var hourRate = AgreementPrepaidRevenueSource.RateOf(hours, hours.Entitlements[0]);
+        var hourRate = AgreementPrepaidRevenueSource.PurchaseRateOf(hours.Entitlements[0]);
         var money = AgreementPrepaidRevenueSource.UsageOf(retainer, new EntitlementBalance
         {
             Entitlement = retainer.Entitlements[0],

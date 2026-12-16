@@ -83,7 +83,9 @@ public sealed class AgreementCommandResult
 
 /// <summary>
 /// Renews agreements (plan M09 D rule 7): a renewal is a new version linked to the old one, starting the day after it
-/// ends, with the recurring lines' prices raised by the uplift; the old version becomes Renewed.
+/// ends, with the recurring lines' prices raised by the uplift; the old version becomes Renewed. An active agreement
+/// renewed before its end stays active (in force) until its end and becomes Renewed the day after; an agreement is
+/// renewed once.
 /// </summary>
 public interface IAgreementRenewalService
 {

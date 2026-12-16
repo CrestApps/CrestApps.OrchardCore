@@ -81,7 +81,7 @@ public sealed class RecurringBillingW8Tests
 
             Assert.True(agreement.Status == AgreementStatus.Active, $"The agreement is {agreement.Status}: {await page.Locator("body").InnerTextAsync()}");
 
-            return agreement.TryGet<AgreementBillingState>(out var state) ? state.RecurringPlanId : null;
+            return agreement.TryGet<AgreementBillingState>(out var state) ? state.RecurringPlans.Values.FirstOrDefault() : null;
         });
 
         Assert.False(string.IsNullOrEmpty(planId), "Activating the agreement made no recurring plan.");

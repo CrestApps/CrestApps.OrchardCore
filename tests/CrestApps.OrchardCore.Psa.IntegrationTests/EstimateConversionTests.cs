@@ -50,11 +50,33 @@ public sealed class EstimateConversionTests
         Assert.Equal(AdditionFrequency.Year, agreement.Additions[1].Frequency);
     }
 
+    [Fact]
+    public async Task Convert_KeepsTheQuotesDiscounts()
+    {
+        // Arrange: workstation support at 10% off the line, and 5% off the whole quote.
+        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, AgreementsConstants.Features.Billing);
+        var estimateId = await AcceptedQuoteAsync(_host, tenant, conversionTarget: null, estimate =>
+        {
+            estimate.Lines.Single(line => line.Id == "ws").DiscountPercent = 10m;
+            estimate.Charges = [new DocumentCharge { Id = "loyalty", Kind = DocumentChargeKind.Discount, Name = "Loyalty", Percent = 5m }];
+        });
+
+        // Act
+        var converted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "recurring", AgreementsConstants.RecordKind, TestContext.Current.CancellationToken));
+        var agreement = Assert.Single(await AgreementsOfAsync(_host, tenant));
+
+        // Assert: 75.00 less 10% is 67.50 a workstation, as the quote's monthly total showed it; the quote's discount
+        // is taken off its one-time lines only, as its recurring totals are worked out without it.
+        Assert.True(converted.Succeeded, string.Join(" ", converted.Errors));
+        Assert.Equal(67.5m, agreement.Additions[0].UnitPrice);
+        Assert.Equal(1200m, agreement.Additions[1].UnitPrice);
+    }
+
     /// <summary>
     /// Creates, sends and accepts a quote for the account <c>acc-msp</c> with one-time hardware and a recurring section
     /// <c>recurring</c> of workstation support (10 x 75.00 a month, costing 40.00) and backup (1,200.00 a year).
     /// </summary>
-    internal static async Task<string> AcceptedQuoteAsync(PsaTestHost host, PsaTenant tenant, string conversionTarget)
+    internal static async Task<string> AcceptedQuoteAsync(PsaTestHost host, PsaTenant tenant, string conversionTarget, Action<Estimate> configure = null)
     {
         var estimateId = await host.InTenantAsync(tenant, async services =>
         {
@@ -70,6 +92,7 @@ public sealed class EstimateConversionTests
                 new DocumentLine { Id = "ws", Kind = DocumentLineKind.Recurring, Name = "Workstation support", Quantity = 10m, UnitPrice = 75m, EstimateOptions = new EstimateLineOptions { UnitCost = 40m, Recurrence = new EstimateRecurrence { Frequency = EstimateRecurringFrequency.Month, TermMonths = 12 } } },
                 new DocumentLine { Id = "backup", Kind = DocumentLineKind.Recurring, Name = "Backup", Quantity = 1m, UnitPrice = 1200m, EstimateOptions = new EstimateLineOptions { Recurrence = new EstimateRecurrence { Frequency = EstimateRecurringFrequency.Year } } },
             ];
+            configure?.Invoke(estimate);
 
             await manager.CreateAsync(estimate, TestContext.Current.CancellationToken);
 

@@ -50,7 +50,7 @@ On the **Change Orders** tab, select **Add Change Order** to describe a change o
 
 Use **Change Status** to move the project from **Planning** to **Active**, **On hold**, **Completed** or **Cancelled**. When a milestone marked **Bill when achieved** is achieved on a fixed-price project, the agreement's milestone that names it becomes billable.
 
-A completed project shows **Close the Project**. If tasks are still open, time is not approved or a billed milestone is not invoiced yet, you can close it only with a reason, which is kept with the project.
+A completed project shows **Close the Project**. If tasks are still open, time is not approved, an achieved milestone is not billed yet or a billed milestone is not invoiced yet, you can close it only with a reason, which is kept with the project. An achieved milestone that wasn't billed is billed again when you try to close; try again a moment later.
 
 ## Templates and types
 

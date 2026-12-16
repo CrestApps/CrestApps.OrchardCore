@@ -20,15 +20,25 @@ namespace CrestApps.OrchardCore.Agreements.Billing;
 public sealed class AgreementBillingState
 {
     /// <summary>
-    /// Gets or sets the agreement's recurring plan.
+    /// Gets or sets the recurring plan of each kind of recurring line the agreement bills, by the line's frequency and
+    /// timing (<c>Month:Advance</c>, <c>Year:Arrears</c>...): a plan runs on its own schedule, so a yearly line is
+    /// invoiced once a year, a quarterly one once a quarter.
     /// </summary>
-    public string RecurringPlanId { get; set; }
+    public Dictionary<string, string> RecurringPlans { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets every recurring plan the agreement has had, the current ones included, so the invoices of a plan
+    /// that was replaced still count for the agreement.
+    /// </summary>
+    public List<string> PlanIds { get; set; } = [];
 }
 
 /// <summary>
-/// The Agreements Billing bridge (plan M09 J): one Invoicing recurring plan per agreement with recurring lines, kept in
-/// step with the agreement; each run reads the lines' quantities on the run day and freezes them on the invoice; overage
-/// and due milestones become billable items keyed by their source, so each is billed once.
+/// The Agreements Billing bridge (plan M09 J): one Invoicing recurring plan per frequency and timing of an agreement's
+/// recurring lines, kept in step with the agreement's state; each run reads the lines' quantities on the run day and
+/// freezes them on the invoice; overage and due milestones become billable items keyed by their source, so each is
+/// billed once. A plan belongs to the agreement that made it (its source); a copy or a renewal that carries another
+/// agreement's plan ids never uses them.
 /// </summary>
 public sealed class AgreementBillingService
 {
@@ -79,116 +89,251 @@ public sealed class AgreementBillingService
     }
 
     /// <summary>
-    /// Keeps the agreement's recurring plan in step with it: an active agreement with recurring lines has exactly one
-    /// active plan with those lines; any other agreement's plan is paused.
+    /// Gives the key of the plan that bills a recurring line: its frequency and timing.
+    /// </summary>
+    /// <param name="addition">The line.</param>
+    /// <returns>The key, such as <c>Month:Advance</c>.</returns>
+    public static string PlanKeyOf(AgreementAddition addition)
+    {
+        ArgumentNullException.ThrowIfNull(addition);
+
+        return addition.Frequency + ":" + addition.Timing;
+    }
+
+    /// <summary>
+    /// Tells whether a recurring plan is the agreement's own: made by the bridge for that agreement.
+    /// </summary>
+    /// <param name="plan">The plan.</param>
+    /// <param name="agreementId">The agreement.</param>
+    /// <returns>Whether it is.</returns>
+    public static bool IsOwnPlan(RecurringPlan plan, string agreementId)
+        => plan is not null
+            && string.Equals(plan.SourceType, SourceType, StringComparison.Ordinal)
+            && string.Equals(plan.SourceId, agreementId, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Keeps the agreement's recurring plans in step with it. An active agreement has one active plan per frequency and
+    /// timing of its recurring lines (a paused plan is resumed; a plan that ended is replaced by a new one); a suspended
+    /// or draft agreement's plans are paused; an expired or renewed agreement's plans make the invoices due within its
+    /// term and then complete; a cancelled agreement's plans are cancelled; a plan whose lines were all removed is
+    /// cancelled.
     /// </summary>
     /// <param name="agreement">The agreement.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The plan, or <see langword="null"/> when the agreement bills nothing.</returns>
-    public async Task<RecurringPlan> SyncAsync(Agreement agreement, CancellationToken cancellationToken = default)
+    /// <returns>The agreement's current plans.</returns>
+    public async Task<IReadOnlyList<RecurringPlan>> SyncAsync(Agreement agreement, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        await using var locker = await _locks.AcquireLockAsync("Agreements.Billing." + agreement.ItemId, TimeSpan.FromMinutes(1));
+        await using var locker = await _locks.AcquireLockAsync(LockOf(agreement.ItemId), TimeSpan.FromMinutes(1));
 
-        var state = agreement.TryGet<AgreementBillingState>(out var found) ? found : new AgreementBillingState();
-        var plan = string.IsNullOrEmpty(state.RecurringPlanId) ? null : await _plans.FindByIdAsync(state.RecurringPlanId, cancellationToken);
-        var bills = agreement.Status == AgreementStatus.Active && agreement.Additions is { Count: > 0 } && !string.IsNullOrEmpty(agreement.AccountId);
+        // Read again inside the lock, from the database.
+        _session.Detach(agreement, AgreementsConstants.CollectionName);
 
-        if (!bills)
+        if (await _agreements.FindByIdAsync(agreement.ItemId, cancellationToken) is not { } current)
         {
-            if (plan is { Status: RecurringPlanStatus.Active })
+            return [];
+        }
+
+        agreement = current;
+
+        var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
+        var stored = agreement.TryGet<AgreementBillingState>(out var found) ? found : new AgreementBillingState();
+        var state = new AgreementBillingState();
+        var plans = new Dictionary<string, RecurringPlan>(StringComparer.Ordinal);
+
+        // Only the agreement's own plans: a copy or a renewal carries the plan ids of the agreement it came from.
+        foreach (var (key, planId) in stored.RecurringPlans ?? [])
+        {
+            if (await FindOwnPlanAsync(planId, agreement.ItemId, cancellationToken) is { } plan)
             {
-                await _planService.PauseAsync(plan.ItemId, cancellationToken);
+                plans[key] = plan;
+            }
+        }
+
+        foreach (var planId in stored.PlanIds ?? [])
+        {
+            if (await FindOwnPlanAsync(planId, agreement.ItemId, cancellationToken) is not null && !state.PlanIds.Contains(planId))
+            {
+                state.PlanIds.Add(planId);
+            }
+        }
+
+        var bills = agreement.Status == AgreementStatus.Active && agreement.Additions is { Count: > 0 } && !string.IsNullOrEmpty(agreement.AccountId);
+        var groups = bills
+            ? agreement.Additions.GroupBy(PlanKeyOf, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal)
+            : [];
+        var stop = new List<(string Key, RecurringPlan Plan)>();
+
+        foreach (var (key, plan) in plans)
+        {
+            if (groups.ContainsKey(key))
+            {
+                continue;
             }
 
-            return plan;
+            stop.Add((key, plan));
+
+            // A plan whose lines are gone is let go; one of an agreement that bills nothing now is kept to resume.
+            if (!bills)
+            {
+                state.RecurringPlans[key] = plan.ItemId;
+            }
         }
 
-        var first = agreement.Additions[0];
-        var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
+        var start = new List<RecurringPlan>();
+        var stateChanged = false;
 
-        if (plan is null)
+        foreach (var (key, lines) in groups)
         {
-            plan = await _plans.NewAsync(cancellationToken: cancellationToken);
-            plan.Name = $"{agreement.Number} {agreement.Name}".Trim();
-            plan.Mode = RecurringPlanMode.Issue;
-            plan.SourceType = SourceType;
-            plan.SourceId = agreement.ItemId;
-            plan.StartDate = AgreementAdditionCalculator.BillingDay(first, agreement.StartDate > today ? agreement.StartDate : today);
+            var plan = plans.GetValueOrDefault(key);
+            var previous = plan;
+
+            // A plan that ended can't run again: a new one bills from the next period it hasn't billed.
+            if (plan is { Status: RecurringPlanStatus.Completed or RecurringPlanStatus.Canceled })
+            {
+                plan = null;
+            }
+
+            var first = lines[0];
+
+            if (plan is null)
+            {
+                var from = AgreementAdditionCalculator.BillingDay(first, agreement.StartDate > today ? agreement.StartDate : today);
+
+                if (previous?.Runs?.Any(run => run.Occurrence >= from) == true)
+                {
+                    from = AgreementAdditionCalculator.BillingDay(first, AgreementAdditionCalculator.PeriodOf(first.Frequency, from).End.AddDays(1));
+                }
+
+                plan = await _plans.NewAsync(cancellationToken: cancellationToken);
+                plan.Name = $"{agreement.Number} {agreement.Name}".Trim();
+                plan.Mode = RecurringPlanMode.Issue;
+                plan.SourceType = SourceType;
+                plan.SourceId = agreement.ItemId;
+                plan.StartDate = from;
+            }
+
+            plan.Rule = RuleOf(first.Frequency, first.Timing);
+            plan.EndDate = agreement.EndDate;
+            plan.Currency = agreement.Currency ?? plan.Currency;
+            plan.BillTo ??= new DocumentParty();
+            plan.BillTo.Party = new PartyRef(PartyKinds.Account, agreement.AccountId);
+            plan.Lines = [.. await LinesAsync(agreement, lines, today, plan.NextRunDate ?? plan.StartDate, cancellationToken)];
+
+            if (!ReferenceEquals(plan, previous))
+            {
+                await _plans.CreateAsync(plan, cancellationToken);
+                stateChanged = true;
+            }
+            else
+            {
+                await _plans.UpdateAsync(plan, null, cancellationToken);
+            }
+
+            state.RecurringPlans[key] = plan.ItemId;
+
+            if (!state.PlanIds.Contains(plan.ItemId))
+            {
+                state.PlanIds.Add(plan.ItemId);
+            }
+
+            start.Add(plan);
         }
 
-        plan.Rule = RuleOf(first);
-        plan.EndDate = agreement.EndDate;
-        plan.Currency = agreement.Currency ?? plan.Currency;
-        plan.BillTo ??= new DocumentParty();
-        plan.BillTo.Party = new PartyRef(PartyKinds.Account, agreement.AccountId);
-        plan.Lines = [.. await LinesAsync(agreement, plan.StartDate, plan.StartDate, cancellationToken)];
-
-        if (string.IsNullOrEmpty(state.RecurringPlanId))
+        if (stateChanged || !SameState(stored, state))
         {
-            await _plans.CreateAsync(plan, cancellationToken);
-            state.RecurringPlanId = plan.ItemId;
             agreement.Put(state);
             await _agreements.UpdateAsync(agreement, null, cancellationToken);
-        }
-        else
-        {
-            await _plans.UpdateAsync(plan, null, cancellationToken);
         }
 
         await _session.SaveChangesAsync(cancellationToken);
 
-        if (plan.Status != RecurringPlanStatus.Active)
+        foreach (var (key, plan) in stop)
         {
-            var result = await _planService.ActivateAsync(plan.ItemId, cancellationToken);
-
-            if (!result.Succeeded && _logger.IsEnabled(LogLevel.Warning))
-            {
-                _logger.LogWarning("The recurring plan of the agreement {AgreementId} couldn't be activated: {Errors}", agreement.ItemId, string.Join(" ", result.Errors));
-            }
+            await StopAsync(agreement, key, plan, today, cancellationToken);
         }
 
-        return plan;
+        var result = new List<RecurringPlan>();
+
+        foreach (var plan in start)
+        {
+            var started = plan.Status switch
+            {
+                RecurringPlanStatus.Draft => await _planService.ActivateAsync(plan.ItemId, cancellationToken),
+                RecurringPlanStatus.Paused => await _planService.ResumeAsync(plan.ItemId, today, cancellationToken),
+                _ => null,
+            };
+
+            if (started is { Succeeded: false } && _logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("The recurring plan {PlanId} of the agreement {AgreementId} couldn't be started: {Errors}", plan.ItemId, agreement.ItemId, string.Join(" ", started.Errors));
+            }
+
+            result.Add(started?.Plan ?? plan);
+        }
+
+        return result;
     }
 
     /// <summary>
-    /// Runs the agreement's recurring plan for a day: the lines' quantities are read on that day and frozen on the
-    /// invoice; the plan makes one invoice per occurrence, so running a day twice invoices once.
+    /// Runs the agreement's recurring plans for a day: the lines' quantities are read on that day and frozen on the
+    /// invoice; a plan makes one invoice per occurrence, so running a day twice invoices once.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="runDate">The run day.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The plan's result, or <see langword="null"/> when the agreement has no plan.</returns>
+    /// <returns>The plans' result, or <see langword="null"/> when the agreement has no plan.</returns>
     public async Task<RecurringPlanResult> RunAsync(string agreementId, DateOnly runDate, CancellationToken cancellationToken = default)
     {
+        await using var locker = await _locks.AcquireLockAsync(LockOf(agreementId), TimeSpan.FromMinutes(1));
+
         if (await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement
             || !agreement.TryGet<AgreementBillingState>(out var state)
-            || string.IsNullOrEmpty(state.RecurringPlanId)
-            || await _plans.FindByIdAsync(state.RecurringPlanId, cancellationToken) is not { } plan)
+            || state.RecurringPlans is not { Count: > 0 })
         {
             return null;
         }
 
-        await using var locker = await _locks.AcquireLockAsync("Agreements.Billing." + agreement.ItemId, TimeSpan.FromMinutes(1));
+        RecurringPlanResult result = null;
 
-        plan.Lines = [.. await LinesAsync(agreement, runDate, plan.NextRunDate ?? runDate, cancellationToken)];
-        await _plans.UpdateAsync(plan, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        foreach (var (key, planId) in state.RecurringPlans)
+        {
+            if (await FindOwnPlanAsync(planId, agreement.ItemId, cancellationToken) is not { Status: RecurringPlanStatus.Active } plan)
+            {
+                continue;
+            }
 
-        return await _planService.RunAsync(plan.ItemId, runDate, cancellationToken);
+            var run = await RunPlanAsync(agreement, key, plan, runDate, cancellationToken);
+
+            result ??= new RecurringPlanResult();
+            result.Plan ??= run.Plan;
+
+            foreach (var invoice in run.Invoices)
+            {
+                result.Invoices.Add(invoice);
+            }
+
+            foreach (var error in run.Errors)
+            {
+                result.Errors.Add(error);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
     /// Posts the overage of every closed period of the agreement's hours entitlements that names an overage rate, and the
-    /// milestones due, as billable items keyed by their source: posting twice makes each once.
+    /// milestones due, as billable items keyed by their source: posting twice makes each once. Once the agreement has
+    /// ended (expired, renewed or cancelled), its last period counts as closed, so its overage is billed too.
     /// </summary>
     /// <param name="agreementId">The agreement.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>How many billable items were made.</returns>
     public async Task<int> PostBillableAsync(string agreementId, CancellationToken cancellationToken = default)
     {
-        await using var locker = await _locks.AcquireLockAsync("Agreements.Billing." + agreementId, TimeSpan.FromMinutes(1));
+        await using var locker = await _locks.AcquireLockAsync(LockOf(agreementId), TimeSpan.FromMinutes(1));
 
         if (await _agreements.FindByIdAsync(agreementId, cancellationToken) is not { } agreement || string.IsNullOrEmpty(agreement.AccountId))
         {
@@ -197,12 +342,16 @@ public sealed class AgreementBillingService
 
         var made = 0;
         var today = AgreementPeriods.DayOf(agreement, _clock.UtcNow);
+        var ended = agreement.Status is AgreementStatus.Expired or AgreementStatus.Renewed or AgreementStatus.Canceled;
 
-        // Today's periods, and the period before each periodic entitlement's current one, which may have just closed.
-        var days = new List<DateOnly> { today };
+        // An agreement past its end is read on its last day, so its last period is found.
+        var asOf = agreement.EndDate is { } end && end < today ? end : today;
+
+        // The periods on the day, and the period before each periodic entitlement's current one, which may have just closed.
+        var days = new List<DateOnly> { asOf };
         days.AddRange((agreement.Entitlements ?? [])
             .Where(entitlement => entitlement.Kind == EntitlementKind.Hours && entitlement.OverageRate is not null && entitlement.Period != EntitlementPeriod.Term)
-            .Select(entitlement => EntitlementCalculator.CalendarPeriodOf(entitlement.Period, today).Start.AddDays(-1))
+            .Select(entitlement => EntitlementCalculator.CalendarPeriodOf(entitlement.Period, asOf).Start.AddDays(-1))
             .Where(day => day >= agreement.StartDate)
             .Distinct());
         var closed = new List<(AgreementEntitlement Entitlement, EntitlementPeriodBalance Period)>();
@@ -213,16 +362,17 @@ public sealed class AgreementBillingService
             {
                 if (balance.Entitlement.Kind == EntitlementKind.Hours && balance.Entitlement.OverageRate is not null)
                 {
-                    closed.AddRange(balance.Periods.Where(period => period.Overage > 0 && period.End is { } end && end < today).Select(period => (balance.Entitlement, period)));
+                    closed.AddRange(balance.Periods.Where(period => period.Overage > 0 && (ended || period.End is { } periodEnd && periodEnd < today)).Select(period => (balance.Entitlement, period)));
                 }
             }
         }
 
-        foreach (var (entitlement, period) in closed)
+        foreach (var (entitlement, period) in closed.DistinctBy(item => (item.Entitlement.Id, item.Period.Start)))
         {
             var key = $"overage:{agreement.ItemId}:{entitlement.Id}:{period.Start:yyyy-MM-dd}";
+            var last = period.End is { } periodLast && periodLast <= asOf ? periodLast : asOf;
 
-            if (await MakeOnceAsync(key, agreement, DocumentLineKind.Time, $"{agreement.Number} overage {period.Start:yyyy-MM-dd} to {period.End:yyyy-MM-dd}", Math.Round(period.Overage / 60m, 4), "h", entitlement.OverageRate.Value, period.End.Value, cancellationToken, period.Start, period.End))
+            if (await MakeOnceAsync(key, agreement, DocumentLineKind.Time, $"{agreement.Number} overage {period.Start:yyyy-MM-dd} to {last:yyyy-MM-dd}", Math.Round(period.Overage / 60m, 4), "h", entitlement.OverageRate.Value, last, cancellationToken, period.Start, last))
             {
                 made++;
             }
@@ -271,6 +421,93 @@ public sealed class AgreementBillingService
         return id.ToString();
     }
 
+    /// <summary>
+    /// Gives the schedule of the plan that bills lines of a frequency and timing: the first day of each calendar month,
+    /// quarter or year in advance, the last day in arrears.
+    /// </summary>
+    /// <param name="frequency">The lines' frequency.</param>
+    /// <param name="timing">The lines' timing.</param>
+    /// <returns>The recurrence rule.</returns>
+    public static string RuleOf(AdditionFrequency frequency, AdditionTiming timing)
+    {
+        var arrears = timing == AdditionTiming.Arrears;
+        var day = arrears ? "-1" : "1";
+
+        return frequency switch
+        {
+            AdditionFrequency.Quarter => "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=" + day,
+            AdditionFrequency.Year => "FREQ=YEARLY;BYMONTH=" + (arrears ? "12" : "1") + ";BYMONTHDAY=" + day,
+            _ => "FREQ=MONTHLY;BYMONTHDAY=" + day,
+        };
+    }
+
+    // A plan stops as the agreement's state says: paused while suspended or not yet active (to resume), the invoices due
+    // within the term made once it expired or was renewed (the plan's end date completes it), cancelled when the
+    // agreement is cancelled or the plan's lines were removed.
+    private async Task StopAsync(Agreement agreement, string key, RecurringPlan plan, DateOnly today, CancellationToken cancellationToken)
+    {
+        RecurringPlanResult result = null;
+
+        switch (agreement.Status)
+        {
+            case AgreementStatus.Expired or AgreementStatus.Renewed:
+                if (plan.Status == RecurringPlanStatus.Active)
+                {
+                    var last = agreement.EndDate is { } end && end < today ? end : today;
+                    result = await RunPlanAsync(agreement, key, plan, last, cancellationToken);
+                }
+
+                break;
+
+            case AgreementStatus.Canceled or AgreementStatus.Active:
+                if (plan.Status is not (RecurringPlanStatus.Canceled or RecurringPlanStatus.Completed))
+                {
+                    result = await _planService.CancelAsync(plan.ItemId, cancellationToken);
+                }
+
+                break;
+
+            default:
+                if (plan.Status == RecurringPlanStatus.Active)
+                {
+                    result = await _planService.PauseAsync(plan.ItemId, cancellationToken);
+                }
+
+                break;
+        }
+
+        if (result is { Succeeded: false } && _logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("The recurring plan {PlanId} of the agreement {AgreementId} couldn't follow its {Status} state: {Errors}", plan.ItemId, agreement.ItemId, agreement.Status, string.Join(" ", result.Errors));
+        }
+    }
+
+    // Refreshes a plan's lines (the agreement's lines of its frequency and timing) with the quantities of the run day and
+    // runs it.
+    private async Task<RecurringPlanResult> RunPlanAsync(Agreement agreement, string key, RecurringPlan plan, DateOnly runDate, CancellationToken cancellationToken)
+    {
+        var lines = (agreement.Additions ?? []).Where(addition => string.Equals(PlanKeyOf(addition), key, StringComparison.Ordinal)).ToList();
+
+        plan.Lines = [.. await LinesAsync(agreement, lines, runDate, plan.NextRunDate ?? runDate, cancellationToken)];
+        await _plans.UpdateAsync(plan, null, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+
+        return await _planService.RunAsync(plan.ItemId, runDate, cancellationToken);
+    }
+
+    private async Task<RecurringPlan> FindOwnPlanAsync(string planId, string agreementId, CancellationToken cancellationToken)
+        => string.IsNullOrEmpty(planId) || await _plans.FindByIdAsync(planId, cancellationToken) is not { } plan || !IsOwnPlan(plan, agreementId)
+            ? null
+            : plan;
+
+    private static bool SameState(AgreementBillingState left, AgreementBillingState right)
+        => (left.RecurringPlans?.Count ?? 0) == right.RecurringPlans.Count
+            && right.RecurringPlans.All(pair => left.RecurringPlans.TryGetValue(pair.Key, out var id) && id == pair.Value)
+            && (left.PlanIds ?? []).SequenceEqual(right.PlanIds, StringComparer.Ordinal);
+
+    private static string LockOf(string agreementId)
+        => "Agreements.Billing." + agreementId;
+
     // An overage item names its period: billing review decides there whether the period's time is billed by the total or
     // by the entries time posting billed one by one, so an hour is billed once (plan M17).
     private async Task<bool> MakeOnceAsync(string key, Agreement agreement, DocumentLineKind kind, string description, decimal quantity, string unit, decimal unitPrice, DateOnly date, CancellationToken cancellationToken, DateOnly? periodStart = null, DateOnly? periodEnd = null)
@@ -316,13 +553,13 @@ public sealed class AgreementBillingService
         return true;
     }
 
-    // The plan's lines on a run day: each recurring line with its quantity read that day; a line whose source can't tell
+    // A plan's lines on a run day: each recurring line with its quantity read that day; a line whose source can't tell
     // is left out of the run (only that line) and reported.
-    private async Task<List<DocumentLine>> LinesAsync(Agreement agreement, DateOnly runDate, DateOnly periodDay, CancellationToken cancellationToken)
+    private async Task<List<DocumentLine>> LinesAsync(Agreement agreement, IEnumerable<AgreementAddition> additions, DateOnly runDate, DateOnly periodDay, CancellationToken cancellationToken)
     {
         var lines = new List<DocumentLine>();
 
-        foreach (var addition in agreement.Additions ?? [])
+        foreach (var addition in additions)
         {
             var quantity = await AgreementAdditionCalculator.ReadQuantityAsync(agreement, addition, runDate, _sources, cancellationToken);
 
@@ -359,17 +596,5 @@ public sealed class AgreementBillingService
         }
 
         return lines;
-    }
-
-    private static string RuleOf(AgreementAddition addition)
-    {
-        var day = addition.Timing == AdditionTiming.Arrears ? "-1" : "1";
-
-        return addition.Frequency switch
-        {
-            AdditionFrequency.Quarter => "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=" + day,
-            AdditionFrequency.Year => "FREQ=YEARLY;BYMONTHDAY=" + day,
-            _ => "FREQ=MONTHLY;BYMONTHDAY=" + day,
-        };
     }
 }

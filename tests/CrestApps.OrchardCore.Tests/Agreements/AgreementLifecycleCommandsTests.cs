@@ -132,4 +132,73 @@ public sealed class AgreementLifecycleCommandsTests
         Assert.Equal("h:90:2026-11-01", purchase.TopUpKey);
     }
 
+    [Fact]
+    public async Task EarlyRenewal_KeepsTheAgreementInForceUntilItsEnd()
+    {
+        // Arrange (a year to 30 November 2026, renewed by hand on 16 November)
+        await using var kit = await AgreementsTests.Kit.CreateAsync();
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Managed services";
+            item.Status = AgreementStatus.Active;
+            item.AccountId = "contoso";
+            item.StartDate = new DateOnly(2025, 12, 1);
+            item.EndDate = new DateOnly(2026, 11, 30);
+            item.Kind = AgreementKinds.RecurringService;
+        });
+
+        // Act: renew, look at the account on the 20th, then run the lifecycle on 2 December and look again.
+        var renewed = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+        var again = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreement.ItemId));
+        var before = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementBalanceService>().ListInForceAsync("contoso", new DateOnly(2026, 11, 20)), commit: false);
+        kit.Now = AgreementsTests.Noon.AddDays(16);
+        await kit.RunLifecycleAsync();
+        var after = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementBalanceService>().ListInForceAsync("contoso", new DateOnly(2026, 12, 2)), commit: false);
+        var old = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId).AsTask(), commit: false);
+
+        // Assert: in force until its end, then Renewed with the renewal in force; renewed once.
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+        Assert.False(again.Succeeded);
+        Assert.Equal([agreement.ItemId], before.Select(item => item.ItemId));
+        Assert.Equal([renewed.Created.ItemId], after.Select(item => item.ItemId));
+        Assert.Equal((AgreementStatus.Renewed, renewed.Created.ItemId), (old.Status, old.RenewedById));
+    }
+
+    [Fact]
+    public async Task AFailedTopUpCharge_GrantsNothing_AndIsTriedOncePerPeriod()
+    {
+        // Arrange (600 minutes a month, top up 120 for 300.00 at 90%; 560 minutes used; the charge is declined)
+        var failures = new List<string>();
+        var charger = new Mock<IAgreementTopUpCharger>();
+        charger.Setup(value => value.ChargeAsync(It.IsAny<Agreement>(), It.IsAny<AgreementEntitlement>(), It.IsAny<EntitlementPurchase>(), It.IsAny<decimal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("The card was declined.");
+        var observer = new Mock<IAgreementObserver>();
+        observer.Setup(value => value.OnTopUpFailedAsync(It.IsAny<Agreement>(), It.IsAny<AgreementEntitlement>(), It.IsAny<EntitlementPurchase>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((Agreement _, AgreementEntitlement _, EntitlementPurchase _, string reason, CancellationToken _) => failures.Add(reason))
+            .Returns(Task.CompletedTask);
+
+        await using var kit = await AgreementsTests.Kit.CreateAsync(services => services
+            .AddSingleton(charger.Object)
+            .AddSingleton(observer.Object));
+        var agreement = await kit.CreateAsync(item =>
+        {
+            item.Name = "Block";
+            item.Status = AgreementStatus.Active;
+            item.StartDate = new DateOnly(2026, 1, 1);
+            item.Entitlements = [new AgreementEntitlement { Id = "h", Kind = EntitlementKind.Hours, Amount = 600, Period = EntitlementPeriod.Month, TopUp = new EntitlementTopUp { ThresholdPercent = 90, Amount = 120, ValidMonths = 1, Price = 300m } }];
+        });
+        kit.Usage.Add((agreement.ItemId, AgreementsTests.Noon.AddDays(-2), 560));
+
+        // Act: a manual top-up, then the automatic one twice.
+        var manual = await kit.Harness.RunAsync(services => services.GetRequiredService<IAgreementTopUpService>().TopUpAsync(agreement.ItemId, "h"));
+        var first = await kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpDueAsync(await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId)));
+        var second = await kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementTopUpService>().TopUpDueAsync(await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId)));
+        var stored = await kit.Harness.RunAsync(async services => await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreement.ItemId), commit: false);
+
+        // Assert: nothing granted; the automatic top-up failed once and isn't tried again this period.
+        Assert.False(manual.Succeeded);
+        Assert.Equal((0, 0), (first, second));
+        Assert.Empty(stored.Entitlements[0].Purchases);
+        Assert.Equal(["The card was declined.", "The card was declined."], failures);
+    }
 }

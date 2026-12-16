@@ -306,8 +306,11 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
                 TaxTreatmentReason = line.TaxTreatmentReason,
                 ServiceStart = occurrence,
                 ServiceEnd = periodEnd,
-                SourceType = InvoicingConstants.RecurringPlanReferenceType,
-                SourceId = plan.ItemId,
+
+                // A line that names its own source, such as an agreement's recurring line, keeps it, so what reads the
+                // invoice (prepaid revenue, profitability) finds where it came from; other lines come from the plan.
+                SourceType = string.IsNullOrEmpty(line.SourceType) ? InvoicingConstants.RecurringPlanReferenceType : line.SourceType,
+                SourceId = string.IsNullOrEmpty(line.SourceType) ? plan.ItemId : line.SourceId,
             });
         }
 

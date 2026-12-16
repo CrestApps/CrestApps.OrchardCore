@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
@@ -40,10 +41,11 @@ public sealed class BillingStartup : StartupBase
 }
 
 /// <summary>
-/// Keeps an agreement's recurring plan in step when its state changes, it is renewed, or an active agreement's lines
-/// change. The sync runs after the request's work is saved, on the agreement read again: it saves the agreement and
-/// commits, and doing that inside the lifecycle's own unit of work would detach the agreement the lifecycle saves next,
-/// which then stores it twice.
+/// Keeps an agreement's recurring plans in step whenever it is saved, its state changes or it is renewed, whatever moved
+/// it: the plans follow the state the agreement was saved with. When an active agreement ends, the overage of its last
+/// period and its due milestones are posted too. The sync runs after the request's work is saved, on the agreement read
+/// again: it saves the agreement and commits, and doing that inside the lifecycle's own unit of work would detach the
+/// agreement the lifecycle saves next, which then stores it twice.
 /// </summary>
 internal sealed class AgreementBillingObserver : IAgreementObserver
 {
@@ -57,7 +59,10 @@ internal sealed class AgreementBillingObserver : IAgreementObserver
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        AgreementBillingSync.Defer(agreement.ItemId);
+        // An agreement that just ended bills the overage of its last period, which no later run reads.
+        var ended = from == AgreementStatus.Active && agreement.Status is AgreementStatus.Expired or AgreementStatus.Renewed or AgreementStatus.Canceled;
+
+        AgreementBillingSync.Defer(agreement.ItemId, ended);
 
         return Task.CompletedTask;
     }
@@ -75,7 +80,9 @@ internal sealed class AgreementBillingObserver : IAgreementObserver
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        if (agreement.Status == AgreementStatus.Active && agreement.Additions is { Count: > 0 })
+        // Any save may change the state or the lines: an agreement that bills, or has plans to follow its state, is synced.
+        if (agreement.Status == AgreementStatus.Active && agreement.Additions is { Count: > 0 }
+            || agreement.TryGet<AgreementBillingState>(out var state) && state.RecurringPlans is { Count: > 0 })
         {
             AgreementBillingSync.Defer(agreement.ItemId);
         }
@@ -89,12 +96,19 @@ internal sealed class AgreementBillingObserver : IAgreementObserver
 /// </summary>
 internal static class AgreementBillingSync
 {
-    public static void Defer(string agreementId)
+    public static void Defer(string agreementId, bool postBillable = false)
         => ShellScope.AddDeferredTask(async scope =>
         {
+            var billing = scope.ServiceProvider.GetRequiredService<AgreementBillingService>();
+
             if (await scope.ServiceProvider.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId) is { } agreement)
             {
-                await scope.ServiceProvider.GetRequiredService<AgreementBillingService>().SyncAsync(agreement);
+                await billing.SyncAsync(agreement);
+            }
+
+            if (postBillable)
+            {
+                await billing.PostBillableAsync(agreementId);
             }
         });
 }

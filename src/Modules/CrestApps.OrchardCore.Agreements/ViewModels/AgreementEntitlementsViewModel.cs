@@ -103,6 +103,11 @@ public class EntitlementRowViewModel
     public decimal TopUpPrice { get; set; }
 
     /// <summary>
+    /// Gets or sets the price of an hour past what an Hours entitlement gives; empty bills no overage.
+    /// </summary>
+    public decimal? OverageRate { get; set; }
+
+    /// <summary>
     /// Gets or sets the amount of a purchase to add, in the row's unit.
     /// </summary>
     public decimal? PurchaseAmount { get; set; }

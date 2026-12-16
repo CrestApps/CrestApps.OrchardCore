@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -63,6 +64,18 @@ public static class AgreementStates
             AgreementAction.Resume => from == AgreementStatus.Paused,
             _ => Moves.CanMove(from, TargetOf(action)),
         };
+}
+
+/// <summary>
+/// What the top-ups keep on an agreement (in its <c>Properties</c>): the automatic top-ups whose charge failed, so each
+/// is tried once a period and finance follows the failure.
+/// </summary>
+public sealed class AgreementTopUpState
+{
+    /// <summary>
+    /// Gets or sets the keys of the automatic top-ups that couldn't be charged.
+    /// </summary>
+    public List<string> FailedKeys { get; set; } = [];
 }
 
 /// <summary>
@@ -187,6 +200,11 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             return result.Fail("An agreement without an end date runs on; it can't be renewed.");
         }
 
+        if (!string.IsNullOrEmpty(agreement.RenewedById))
+        {
+            return result.Fail("The agreement was renewed already.");
+        }
+
         var uplift = upliftPercent ?? agreement.RenewalPolicy?.UpliftPercent ?? 0;
         var months = agreement.RenewalPolicy?.TermMonths;
         var renewal = await _agreements.NewAsync(cancellationToken: cancellationToken);
@@ -242,8 +260,16 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
 
         await _agreements.CreateAsync(renewal, cancellationToken);
 
+        // Renewed before its end, the agreement stays in force until then: the lifecycle marks it Renewed the day after
+        // its end, when the renewal starts, so the account is never without an agreement in between.
         var from = agreement.Status;
-        agreement.Status = AgreementStatus.Renewed;
+        var early = from == AgreementStatus.Active && AgreementPeriods.DayOf(agreement, _clock.UtcNow) <= end;
+
+        if (!early)
+        {
+            agreement.Status = AgreementStatus.Renewed;
+        }
+
         agreement.RenewedById = renewal.ItemId;
         await _agreements.UpdateAsync(agreement, null, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
@@ -252,7 +278,11 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
 
         foreach (var observer in _observers)
         {
-            await observer.OnStatusChangedAsync(agreement, from, cancellationToken);
+            if (!early)
+            {
+                await observer.OnStatusChangedAsync(agreement, from, cancellationToken);
+            }
+
             await observer.OnRenewedAsync(agreement, renewal, cancellationToken);
         }
 
@@ -272,6 +302,7 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
         foreach (var id in ids)
         {
             if (await _agreements.FindByIdAsync(id, cancellationToken) is not { RenewalPolicy.AutoRenew: true, EndDate: { } end } agreement
+                || !string.IsNullOrEmpty(agreement.RenewedById)
                 || AgreementPeriods.DayOf(agreement, _clock.UtcNow) <= end)
             {
                 continue;
@@ -399,7 +430,9 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             var share = (period.FromCarried + period.FromAllowance + period.Overage) / (allowance + period.CarriedIn) * 100;
             var key = $"{balance.Entitlement.Id}:{topUp.ThresholdPercent}:{period.Start:yyyy-MM-dd}";
 
-            if (share < topUp.ThresholdPercent || (balance.Entitlement.Purchases ?? []).Any(purchase => string.Equals(purchase.TopUpKey, key, StringComparison.Ordinal)))
+            if (share < topUp.ThresholdPercent
+                || (balance.Entitlement.Purchases ?? []).Any(purchase => string.Equals(purchase.TopUpKey, key, StringComparison.Ordinal))
+                || current.TryGet<AgreementTopUpState>(out var attempts) && attempts.FailedKeys?.Contains(key, StringComparer.Ordinal) == true)
             {
                 continue;
             }
@@ -455,13 +488,9 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
             CreatedUtc = _clock.UtcNow,
         };
 
-        entitlement.Purchases ??= [];
-        entitlement.Purchases.Add(purchase);
-        await _agreements.UpdateAsync(agreement, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
-
         var price = entitlement.TopUp?.Price ?? 0;
 
+        // Charged before it is granted: a top-up that couldn't be charged gives nothing.
         foreach (var charger in _chargers)
         {
             string failure;
@@ -476,14 +505,34 @@ public sealed class AgreementCommandService : IAgreementLifecycleService, IAgree
                 failure = exception.Message;
             }
 
-            if (failure is not null)
+            if (failure is null)
             {
-                foreach (var observer in _observers)
-                {
-                    await observer.OnTopUpFailedAsync(agreement, entitlement, purchase, failure, cancellationToken);
-                }
+                continue;
             }
+
+            // An automatic top-up that failed is not tried again in the same period: finance follows the failure.
+            if (key is not null)
+            {
+                var attempts = agreement.TryGet<AgreementTopUpState>(out var found) ? found : new AgreementTopUpState();
+                attempts.FailedKeys ??= [];
+                attempts.FailedKeys.Add(key);
+                agreement.Put(attempts);
+                await _agreements.UpdateAsync(agreement, null, cancellationToken);
+                await _session.SaveChangesAsync(cancellationToken);
+            }
+
+            foreach (var observer in _observers)
+            {
+                await observer.OnTopUpFailedAsync(agreement, entitlement, purchase, failure, cancellationToken);
+            }
+
+            return result.Fail("The top-up couldn't be charged, so it wasn't added: " + failure);
         }
+
+        entitlement.Purchases ??= [];
+        entitlement.Purchases.Add(purchase);
+        await _agreements.UpdateAsync(agreement, null, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
 
         foreach (var observer in _observers)
         {
