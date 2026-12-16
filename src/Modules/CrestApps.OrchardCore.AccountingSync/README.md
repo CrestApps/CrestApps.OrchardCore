@@ -9,10 +9,14 @@ The site stays the system of record for billing; the package keeps the books.
 - **What goes out:** an invoice when it is issued, a credit note when it is issued (linked to its invoice), customers
   and items the documents need, and, with **Prepaid Revenue** set, the release of prepaid revenue per period (a journal
   from the deferred revenue account to revenue). Nothing issued before **Send documents issued from** (the day the package was chosen) is sent.
+  An invoice the site voids or replaces is voided at the package once (an `InvoiceVoid` entry, after the invoice's own
+  export; nothing is voided for an invoice that was never sent). Xero refuses a taxed line whose tax category has no
+  Xero tax rate mapped, and an export whose total at Xero differs from the site's fails for a person to check.
 - **What comes in:** payments. The package's webhook (`POST /accounting-sync/webhooks/{provider}`, signature checked)
   says a payment or an invoice changed; the sync reads the payment and records it on the invoice it was applied to,
-  once, with the reference `accounting:{provider}:{payment id}`. A payment on an invoice the sync did not send is left
-  alone. Nothing else the package changes comes back: an issued document is never edited in either direction.
+  once, with the reference `accounting:{provider}:{payment id}`. Only money is recorded: the share of a QuickBooks
+  Online payment that applies a credit memo is not. A payment on an invoice the sync did not send is left alone.
+  Nothing else the package changes comes back: an issued document is never edited in either direction, only voided.
 - **Exactly once.** Every document, payment check and release is one entry of the sync log, a leased work queue keyed
   by what it is (`{provider}:{kind}:{local id}`), so asking twice or at the same time queues it once; the package gets
   the entry id as its idempotency key; a payment is recorded under a lock after checking the ledger for its reference.

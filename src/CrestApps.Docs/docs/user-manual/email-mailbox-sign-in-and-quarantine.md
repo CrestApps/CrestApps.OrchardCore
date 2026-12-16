@@ -39,5 +39,6 @@ Under **Sender limit**, enter how many emails one sender may send the address in
 
 - **Sender over the limit**: the sender sent more than the address's limit.
 - **Automatic mail**: an out-of-office or other machine-sent email to an address that opens tickets.
+- **Refused**: an email the address's ticket desk could not take, with the reason shown (for example, a ticket type that is not set up). Fix the cause, then release it.
 
 Choose **Release** to take the email in as if it had just arrived, or **Dismiss** to drop it. Filter the list by status and cause; held emails are shown first. Quarantined emails are deleted after 30 days.

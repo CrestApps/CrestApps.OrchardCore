@@ -77,6 +77,12 @@ public static class AccountingSyncConstants
         public const string CreditNote = "CreditNote";
 
         /// <summary>
+        /// The void of an invoice the sync sent, such as one replaced by another invoice: the package's copy is voided
+        /// once, so it no longer counts in receivables and revenue.
+        /// </summary>
+        public const string InvoiceVoid = "InvoiceVoid";
+
+        /// <summary>
         /// A check of the payments the accounting package recorded against a payment or an invoice; each payment found is
         /// recorded in the ledger once.
         /// </summary>

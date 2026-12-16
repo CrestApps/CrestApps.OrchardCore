@@ -5,19 +5,27 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 
 /// <summary>
 /// Syncs a connection's devices through its provider: a device record each, mapped to its organization's account; the
 /// devices the tool no longer lists are kept as inactive. Each organization nobody mapped opens one ticket on the
-/// connection's triage desk (an alert keyed by the organization), which clears once someone maps it.
+/// connection's triage desk (an alert keyed by the organization), which clears once someone maps it. A sync holds a
+/// lock named by its connection, reads the devices after taking it and commits them before letting it go, so two syncs
+/// of a connection at once (a click during the scheduled run) never store a device twice; a device stored twice before
+/// is kept once, the copies set inactive so they are no longer counted.
 /// </summary>
 public sealed class DefaultRmmSyncService : IRmmSyncService
 {
     /// <summary>The prefix of the alert key that asks for an organization's mapping.</summary>
     public const string UnmappedAlertPrefix = "unmapped-organization:";
+
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(15);
 
     private readonly IEnumerable<IRmmProvider> _providers;
     private readonly RmmDeviceStore _devices;
@@ -26,6 +34,8 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
     private readonly IRmmAlertService _alerts;
     private readonly IEnumerable<IRmmObserver> _observers;
     private readonly IServiceProvider _services;
+    private readonly IDistributedLock _distributedLock;
+    private readonly ISession _session;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -42,6 +52,8 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
         IRmmAlertService alerts,
         IEnumerable<IRmmObserver> observers,
         IServiceProvider services,
+        IDistributedLock distributedLock,
+        ISession session,
         IClock clock,
         ILogger<DefaultRmmSyncService> logger,
         IStringLocalizer<DefaultRmmSyncService> stringLocalizer)
@@ -53,6 +65,8 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
         _alerts = alerts;
         _observers = observers;
         _services = services;
+        _distributedLock = distributedLock;
+        _session = session;
         _clock = clock;
         _logger = logger;
         S = stringLocalizer;
@@ -63,15 +77,30 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
     {
         ArgumentNullException.ThrowIfNull(connection);
 
-        var result = await ReadAsync(connection, cancellationToken);
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync($"rmm-sync:{connection.ItemId}", _lockTimeout, _lockExpiration);
 
-        // Opening or clearing a mapping ticket commits the session, which forgets the connection it read: saving that
-        // copy would insert the connection again, so it is read anew.
-        var current = await _connections.FindByIdAsync(connection.ItemId, cancellationToken) ?? connection;
+        if (!locked)
+        {
+            return new RmmSyncResult([], 0, S["Another sync of the connection is running; try again when it is done."]);
+        }
 
-        connection.LastSyncUtc = current.LastSyncUtc = _clock.UtcNow;
-        connection.LastSyncError = current.LastSyncError = result.Error;
-        await _connections.UpdateAsync(current, cancellationToken);
+        RmmSyncResult result;
+
+        await using (locker)
+        {
+            result = await ReadAsync(connection, cancellationToken);
+
+            // Opening or clearing a mapping ticket commits the session, which forgets the connection it read: saving that
+            // copy would insert the connection again, so it is read anew.
+            var current = await _connections.FindByIdAsync(connection.ItemId, cancellationToken) ?? connection;
+
+            connection.LastSyncUtc = current.LastSyncUtc = _clock.UtcNow;
+            connection.LastSyncError = current.LastSyncError = result.Error;
+            await _connections.UpdateAsync(current, cancellationToken);
+
+            // Committed while the lock is held, so the next sync of the connection reads the devices this one stored.
+            await _session.SaveChangesAsync(cancellationToken);
+        }
 
         foreach (var observer in _observers)
         {
@@ -136,13 +165,23 @@ public sealed class DefaultRmmSyncService : IRmmSyncService
         var mappings = (await _mappings.ListByConnectionAsync(connection.ItemId, cancellationToken))
             .GroupBy(mapping => mapping.ExternalOrganizationId, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        var known = (await _devices.ListByConnectionAsync(connection.ItemId, cancellationToken))
+        var stored = (await _devices.ListByConnectionAsync(connection.ItemId, cancellationToken))
+            .Where(device => !string.IsNullOrEmpty(device.ExternalId))
             .GroupBy(device => device.ExternalId, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+            .ToList();
+        var known = stored.ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+        // A device stored twice by syncs that once ran at the same time is kept once: the copies are no longer counted.
+        foreach (var copy in stored.SelectMany(group => group.Skip(1)).Where(device => device.Active))
+        {
+            copy.Active = false;
+            await _devices.UpdateAsync(copy, cancellationToken);
+        }
+
         var synced = new List<RmmDevice>();
         var unmapped = new Dictionary<string, int>(StringComparer.Ordinal);
 
-        foreach (var info in listed.Where(info => !string.IsNullOrWhiteSpace(info.ExternalId)))
+        foreach (var info in listed.Where(info => !string.IsNullOrWhiteSpace(info.ExternalId)).DistinctBy(info => info.ExternalId, StringComparer.Ordinal))
         {
             var isNew = !known.TryGetValue(info.ExternalId, out var device);
             device ??= new RmmDevice { ItemId = IdGenerator.GenerateId(), ConnectionId = connection.ItemId, ExternalId = info.ExternalId };

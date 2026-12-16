@@ -757,6 +757,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models
     public static class EmailQuarantineCauses
     {
         public const string AutomaticMail = "AutomaticMail";
+        public const string Refused = "Refused";
         public const string SenderThrottled = "SenderThrottled";
     }
     public static class EmailQuarantineHolders

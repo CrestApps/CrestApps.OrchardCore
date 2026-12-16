@@ -26,6 +26,15 @@ public interface IAccountingSyncService
     Task<AccountingSyncEntry> ExportCreditNoteAsync(string creditNoteId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Queues the void of an invoice the site voided (or replaced), unless it has a void entry already. The void waits
+    /// for the invoice's own export; an invoice that was never sent has nothing to void.
+    /// </summary>
+    /// <param name="invoiceId">The invoice's id.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The entry, or <see langword="null"/> when no provider is chosen or the invoice is not void.</returns>
+    Task<AccountingSyncEntry> ExportInvoiceVoidAsync(string invoiceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Queues a check of the payments the accounting package recorded for a change, unless the same change is queued
     /// already. Each payment found is recorded on its invoice once, whatever how many checks find it.
     /// </summary>

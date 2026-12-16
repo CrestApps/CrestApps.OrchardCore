@@ -94,7 +94,7 @@ The Software Licenses feature keeps `SoftwareLicense` records in the `Assets` co
 
 The Asset Discovery feature keeps assets up to date from other systems. A module registers an `IAssetDiscoverySource` (`Name`, `DisplayName`, `DiscoverAsync`) with `services.AddAssetDiscoverySource<TSource>()`; the **Asset discovery** background task asks each source hourly and calls `IAssetDiscoveryService.UpsertAsync(source, device)` for each `DiscoveredAsset` (`Key`, `AssetTypeId`, `Name`, `SerialNumber`, `Manufacturer`, `Model`, `OwnerKind`/`OwnerId`, `Status`, `LifecycleState`, `Attributes`):
 
-- The device is matched by the source's name and its key, under a lock on the key, so two runs create it once. A new device needs an asset type; it gets the key as its external key.
+- The device is matched by the source's name and its key, under a lock on the key, so two runs create it once. With no asset of that key, a device with a serial number is matched to the one asset with that serial number that has no key from the source (an asset delivered before its monitoring agent was installed), and that asset gets the key: the device is not made a second asset and counted twice. Two or more assets with the serial number match none. A new device needs an asset type; it gets the key as its external key.
 - A value left `null` is not reported. A field in `ManualFields` is never written.
 - An asset whose values already match is not saved: a second upsert of the same device returns `Unchanged`.
 

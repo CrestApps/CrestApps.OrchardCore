@@ -6,6 +6,7 @@
     {
         EmailQuarantineCauses.SenderThrottled => ("fa-solid fa-gauge-high text-warning", T["Sender over the limit"].Value),
         EmailQuarantineCauses.AutomaticMail => ("fa-solid fa-robot text-secondary", T["Automatic mail"].Value),
+        EmailQuarantineCauses.Refused => ("fa-solid fa-ban text-danger", T["Refused"].Value),
         _ => ("fa-solid fa-shield-halved text-secondary", item.Cause),
     };
     var (statusClass, status) = item.Status switch

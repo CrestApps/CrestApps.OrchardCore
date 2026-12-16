@@ -50,6 +50,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         EmailChannelConstants.Features.OAuth,
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]
 
@@ -61,5 +62,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         EmailChannelConstants.Features.OAuth,
+        OrchardCoreFeatureIds.RateLimits,
     ]
 )]

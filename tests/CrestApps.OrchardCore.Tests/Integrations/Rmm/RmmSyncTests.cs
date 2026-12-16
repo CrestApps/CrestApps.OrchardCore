@@ -91,6 +91,68 @@ public sealed class RmmSyncTests
     }
 
     [Fact]
+    public async Task TwoSyncsAtOnce_StoreEachDeviceOnce_AndCountItOnce()
+    {
+        // Arrange: a click on Sync while the scheduled sync runs; the tool is slow to list.
+        await using var harness = await RmmTestHarness.CreateAsync();
+        await harness.AddConnectionAsync();
+        await harness.MapAsync("org-1", "acc-1");
+        harness.Provider.ListDelay = TimeSpan.FromMilliseconds(200);
+        harness.Provider.Devices.AddRange(
+        [
+            new RmmDeviceInfo { ExternalId = "dev-1", ExternalOrganizationId = "org-1", Name = "PC-1" },
+            new RmmDeviceInfo { ExternalId = "dev-2", ExternalOrganizationId = "org-1", Name = "PC-2" },
+        ]);
+
+        // Act
+        var results = await Task.WhenAll(Task.Run(harness.SyncAsync), Task.Run(harness.SyncAsync));
+
+        // Assert
+        Assert.All(results, result => Assert.True(result.Succeeded, result.Error));
+        var devices = await harness.DevicesAsync();
+        Assert.Equal(["dev-1", "dev-2"], devices.Select(device => device.ExternalId).Order(StringComparer.Ordinal));
+
+        var quantity = await harness.InScopeAsync(services => new RmmDeviceQuantitySource(services.GetRequiredService<RmmDeviceStore>())
+            .GetQuantityAsync(new Agreement { AccountId = "acc-1" }, new DateOnly(2026, 12, 14), TestContext.Current.CancellationToken));
+
+        Assert.Equal(2m, quantity);
+    }
+
+    [Fact]
+    public async Task ADeviceStoredTwiceBefore_IsCountedOnce_AfterTheNextSync()
+    {
+        // Arrange: two copies of dev-1, as syncs that ran at the same time stored them before the lock.
+        await using var harness = await RmmTestHarness.CreateAsync();
+        await harness.AddConnectionAsync();
+        await harness.MapAsync("org-1", "acc-1");
+        await harness.InScopeAsync(async services =>
+        {
+            var store = services.GetRequiredService<RmmDeviceStore>();
+
+            foreach (var id in new[] { "copy-1", "copy-2" })
+            {
+                await store.CreateAsync(new RmmDevice { ItemId = id, ConnectionId = "conn-1", ExternalId = "dev-1", ExternalOrganizationId = "org-1", AccountId = "acc-1", Active = true }, TestContext.Current.CancellationToken);
+            }
+
+            return true;
+        });
+        harness.Provider.Devices.Add(new RmmDeviceInfo { ExternalId = "dev-1", ExternalOrganizationId = "org-1", Name = "PC-1" });
+
+        // Act
+        await harness.SyncAsync();
+
+        // Assert
+        var devices = await harness.DevicesAsync();
+        Assert.Equal(2, devices.Count);
+        Assert.Single(devices, device => device.Active);
+
+        var quantity = await harness.InScopeAsync(services => new RmmDeviceQuantitySource(services.GetRequiredService<RmmDeviceStore>())
+            .GetQuantityAsync(new Agreement { AccountId = "acc-1" }, new DateOnly(2026, 12, 14), TestContext.Current.CancellationToken));
+
+        Assert.Equal(1m, quantity);
+    }
+
+    [Fact]
     public async Task QuantitySource_HasNoQuantityWithoutAnAccount()
     {
         await using var harness = await RmmTestHarness.CreateAsync();

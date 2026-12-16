@@ -6,8 +6,8 @@ namespace CrestApps.OrchardCore.AccountingSync.Services;
 /// An accounting package the site can keep in step with its billing. A package's feature registers one with
 /// <c>AddAccountingProvider</c>; Settings &gt; Integrations &gt; Accounting chooses which one the site uses. The sync
 /// calls it from its leased work queue, one call per record, and passes a key with every create so that a call sent twice
-/// after a lost answer creates nothing more. A provider never changes a document it created: an issued invoice is only
-/// ever created once, and a correction goes as a credit note.
+/// after a lost answer creates nothing more. A provider never edits a document it created: an issued invoice is only
+/// ever created once, a correction goes as a credit note, and an invoice the site voids or replaces is voided.
 /// </summary>
 public interface IAccountingProvider
 {
@@ -62,6 +62,18 @@ public interface IAccountingProvider
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The document's id and number at the package, or why it failed.</returns>
     Task<AccountingCallResult> CreateDocumentAsync(AccountingDocument document, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Voids an invoice the sync created at the package, such as one the site voided or replaced, so it no longer counts
+    /// in the package's receivables and revenue. Voiding an invoice voided already succeeds. A package that can't void
+    /// keeps the default, which refuses, so the sync log shows the invoice to void by hand.
+    /// </summary>
+    /// <param name="externalId">The invoice's id at the package.</param>
+    /// <param name="idempotencyKey">The key that makes the call safe to send twice: the sync log entry's id.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The invoice's id at the package, or why it was not voided.</returns>
+    Task<AccountingCallResult> VoidInvoiceAsync(string externalId, string idempotencyKey, CancellationToken cancellationToken = default)
+        => Task.FromResult(AccountingCallResult.Failure($"{DisplayName} invoices can't be voided by the sync: void invoice {externalId} in {DisplayName}.", canRetry: false));
 
     /// <summary>
     /// Creates a journal entry at the package, once for its <see cref="AccountingJournal.IdempotencyKey"/>.

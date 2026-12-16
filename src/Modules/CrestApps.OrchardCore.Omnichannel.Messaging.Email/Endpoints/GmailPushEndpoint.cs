@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
+using OrchardCore.RateLimits;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Endpoints;
@@ -21,6 +22,7 @@ internal static partial class EmailPushEndpoints
     {
         _ = builder.MapPost(GmailInboundSource.PushRoute, HandleGmailAsync)
             .DisableAntiforgery()
+            .WithRateLimitGroup(RateLimitGroup)
             .AllowAnonymous();
 
         return builder;

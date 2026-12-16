@@ -270,6 +270,8 @@ internal sealed class FakeAccountingProvider : IAccountingProvider
 
     public ConcurrentQueue<AccountingJournal> Journals { get; } = new();
 
+    public ConcurrentQueue<(string ExternalId, string IdempotencyKey)> Voids { get; } = new();
+
     public ConcurrentDictionary<string, AccountingPayment> Payments { get; } = new(StringComparer.Ordinal);
 
     public int PaymentReads;
@@ -301,6 +303,18 @@ internal sealed class FakeAccountingProvider : IAccountingProvider
         });
 
         return Task.FromResult(AccountingCallResult.Success(externalId, $"EXT-{document.Number}"));
+    }
+
+    public Task<AccountingCallResult> VoidInvoiceAsync(string externalId, string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        if (Down() is { } down)
+        {
+            return Task.FromResult(down);
+        }
+
+        Voids.Enqueue((externalId, idempotencyKey));
+
+        return Task.FromResult(AccountingCallResult.Success(externalId));
     }
 
     public Task<AccountingCallResult> CreateJournalAsync(AccountingJournal journal, CancellationToken cancellationToken = default)

@@ -94,6 +94,58 @@ public sealed class GmailInboundSourceTests
     }
 
     [Fact]
+    public async Task ADeletedMessage_IsSkipped_AndTheOtherMailIsReceived()
+    {
+        // Arrange: three messages were added; the second was deleted for good before the read, so Gmail answers 404 for it.
+        var kit = Kit(out var source, out _, out var state);
+        kit.Http.Answer(History("9876"), """{"history":[{"id":"9877","messagesAdded":[{"message":{"id":"m1"}}]},{"id":"9878","messagesAdded":[{"message":{"id":"m2"}}]},{"id":"9879","messagesAdded":[{"message":{"id":"m3"}}]}],"historyId":"9880"}""");
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m1?format=raw", Raw(EmailPushSourceKit.Mime("m1@mail.example.com", "First")));
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m2?format=raw", """{"error":{"code":404,"message":"Requested entity was not found.","status":"NOT_FOUND"}}""", HttpStatusCode.NotFound);
+        kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m3?format=raw", Raw(EmailPushSourceKit.Mime("m3@mail.example.com", "Third")));
+
+        // Act
+        var result = await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal(["First", "Third"], kit.Received.Select(received => received.Email.Subject));
+        Assert.Equal("9880", state.Cursor);
+        Assert.Equal(0, state.ConsecutiveFailures);
+    }
+
+    [Fact]
+    public async Task ABacklogLongerThanOneRead_MovesTheCursorToTheLastRecordRead_AndTheNextReadGoesOn()
+    {
+        // Arrange: more history pages than one read takes. Each page holds one record with one message.
+        var kit = Kit(out var source, out _, out var state);
+
+        for (var page = 0; page < 7; page++)
+        {
+            var url = History("9876") + (page == 0 ? string.Empty : $"&pageToken=p{page}");
+            var next = page < 6 ? $",\"nextPageToken\":\"p{page + 1}\"" : string.Empty;
+
+            kit.Http.Answer(url, $$$"""{"history":[{"id":"{{{9877 + page}}}","messagesAdded":[{"message":{"id":"m{{{page}}}"}}]}],"historyId":"9990"{{{next}}}}""");
+            kit.Http.Answer($"{GmailInboundSource.GmailRoot}/messages/m{page}?format=raw", Raw(EmailPushSourceKit.Mime($"m{page}@mail.example.com", $"Message {page}")));
+        }
+
+        // The read after the first goes on from the last record the first one read (9881, the fifth page's).
+        kit.Http.Answer(History("9881"), """{"history":[{"id":"9882","messagesAdded":[{"message":{"id":"m5"}}]},{"id":"9883","messagesAdded":[{"message":{"id":"m6"}}]}],"historyId":"9990"}""");
+
+        // Act
+        var first = await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+        var cursorAfterFirst = state.Cursor;
+        var second = await source.ReadAsync(kit.Address, kit.Settings, state, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(first.HasMore);
+        Assert.Equal("9881", cursorAfterFirst);
+        Assert.True(second.Succeeded, second.Error);
+        Assert.False(second.HasMore);
+        Assert.Equal("9990", state.Cursor);
+        Assert.Equal(Enumerable.Range(0, 7).Select(page => $"Message {page}"), kit.Received.Select(received => received.Email.Subject));
+    }
+
+    [Fact]
     public async Task TheFirstRead_OnlyLearnsWhereTheMailboxIs()
     {
         // Arrange

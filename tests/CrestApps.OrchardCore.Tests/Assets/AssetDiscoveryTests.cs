@@ -75,6 +75,46 @@ public sealed class AssetDiscoveryTests
     }
 
     [Fact]
+    public async Task ADeliveredDevice_ThatLaterGetsAnAgent_IsMatchedBySerialNumber_NotMadeASecondAsset()
+    {
+        // Arrange: an asset delivered to the customer (no discovery key), then its RMM agent reports it.
+        await using var harness = await CreateAsync();
+        var type = await AddCountedTypeAsync(harness, "Workstation", counts: true);
+        var delivered = await AddOwnedAsync(harness, type, "Delivered laptop", "acct-1", asset => asset.SerialNumber = "SN-123");
+
+        // Act
+        var result = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId), TestContext.Current.CancellationToken));
+        var again = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId), TestContext.Current.CancellationToken));
+        var assets = await harness.RunAsync(services => services.GetRequiredService<AssetStore>().SearchAsync(null, 10, TestContext.Current.CancellationToken), commit: false);
+        var quantity = await harness.RunAsync(services => new AccountAssetsQuantitySource(services.GetRequiredService<AssetStore>(), services.GetRequiredService<AssetTypeStore>())
+            .GetQuantityAsync(new Agreement { AccountId = "acct-1" }, new DateOnly(2026, 11, 16), TestContext.Current.CancellationToken), commit: false);
+
+        // Assert: one asset, which now carries the device's key, so it is counted once.
+        Assert.Equal(AssetDiscoveryOutcome.Updated, result.Outcome);
+        Assert.Equal(delivered.ItemId, result.AssetId);
+        Assert.Equal(AssetDiscoveryOutcome.Unchanged, again.Outcome);
+        var asset = Assert.Single(assets);
+        Assert.Equal("dev-1", Assert.Single(asset.ExternalKeys).Key);
+        Assert.Equal(1m, quantity);
+    }
+
+    [Fact]
+    public async Task ASerialNumberTwoAssetsShare_MatchesNeither()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var type = await AddCountedTypeAsync(harness, "Workstation", counts: true);
+        await AddOwnedAsync(harness, type, "Laptop A", "acct-1", asset => asset.SerialNumber = "SN-123");
+        await AddOwnedAsync(harness, type, "Laptop B", "acct-1", asset => asset.SerialNumber = "SN-123");
+
+        // Act
+        var result = await harness.RunAsync(services => Discovery(services).UpsertAsync(Source, Device(type.ItemId), TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(AssetDiscoveryOutcome.Created, result.Outcome);
+    }
+
+    [Fact]
     public async Task Quantity_ActiveOfTypes()
     {
         // Arrange: the account's workstations and servers count; its printer type doesn't; another account's don't.

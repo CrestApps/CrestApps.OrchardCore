@@ -58,6 +58,62 @@ public sealed class AccountingSyncTests
     }
 
     [Fact]
+    public async Task AVoidedOrReplacedInvoice_IsVoidedAtThePackage_Once()
+    {
+        // Arrange: invoice INV-0010 of 1,000 was sent, then replaced by another invoice, which voids it.
+        await using var harness = await AccountingSyncHarness.CreateAsync();
+        var invoice = harness.AddIssuedInvoice("inv-10", "INV-0010", 1000m);
+        await harness.RunAsync(services => services.GetRequiredService<IAccountingSyncService>().ExportInvoiceAsync("inv-10", TestContext.Current.CancellationToken));
+        await harness.RunDueAsync();
+        invoice.Status = InvoiceStatus.Void;
+        invoice.VoidReason = "Replaced by INV-0011.";
+
+        // Act: the invoicing observers hear the void (twice, as a retried request would).
+        for (var i = 0; i < 2; i++)
+        {
+            await harness.RunAsync(async services =>
+            {
+                foreach (var observer in services.GetServices<IInvoiceObserver>())
+                {
+                    await observer.VoidedAsync(invoice, TestContext.Current.CancellationToken);
+                }
+
+                return true;
+            });
+        }
+
+        await harness.RunDueAsync();
+
+        // Assert
+        var (externalId, idempotencyKey) = Assert.Single(harness.Provider.Voids);
+        Assert.Equal("ext-1", externalId);
+
+        var entries = await harness.ListEntriesAsync();
+        var voidEntry = Assert.Single(entries, entry => entry.Kind == AccountingSyncConstants.EntryKinds.InvoiceVoid);
+        Assert.Equal(LeasedWorkItemStatus.Completed, voidEntry.Status);
+        Assert.Equal(voidEntry.ItemId, idempotencyKey);
+        Assert.Equal("ext-1", voidEntry.ExternalId);
+    }
+
+    [Fact]
+    public async Task AVoidedInvoiceThatWasNeverSent_HasNothingToVoid()
+    {
+        // Arrange: the sync was off when the invoice was issued; it is voided once the sync is on.
+        await using var harness = await AccountingSyncHarness.CreateAsync();
+        var invoice = harness.AddIssuedInvoice("inv-11", "INV-0011", 500m);
+        invoice.Status = InvoiceStatus.Void;
+
+        // Act
+        var queued = await harness.RunAsync(services => services.GetRequiredService<IAccountingSyncService>().ExportInvoiceVoidAsync("inv-11", TestContext.Current.CancellationToken));
+        await harness.RunDueAsync();
+
+        // Assert
+        Assert.NotNull(queued);
+        Assert.Empty(harness.Provider.Voids);
+        Assert.Equal(LeasedWorkItemStatus.Completed, Assert.Single(await harness.ListEntriesAsync()).Status);
+    }
+
+    [Fact]
     public async Task IssuedInvoice_AskedForConcurrently_IsQueuedAndSentOnce()
     {
         // Arrange

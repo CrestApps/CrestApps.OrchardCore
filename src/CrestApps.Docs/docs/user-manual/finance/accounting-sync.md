@@ -29,8 +29,10 @@ The accounting sync sends each invoice and credit note to your accounting packag
 ## What is sent and what comes back
 
 - **Send issued invoices** and **Send issued credit notes**: each goes out once, as it was issued. A credit note goes after the invoice it credits.
-- **Bring back payments**: a payment you record in the package on an invoice the site sent is recorded on that invoice, once.
-- Nothing else comes back, and a document is never changed in the package after it is sent. To correct an invoice, issue a credit note.
+- **Bring back payments**: a payment you record in the package on an invoice the site sent is recorded on that invoice, once. Only money counts: when QuickBooks Online applies a credit memo to an invoice, the credit is not recorded as a payment (the site has it already as the credit note it sent).
+- **Voided invoices**: when you void an invoice the site sent, or replace it with another invoice, the sync voids it in the package too, so the package doesn't count it twice. Xero won't void an invoice that has payments; the entry then fails with Xero's reason, and you reverse the payment in Xero and click **Retry**.
+- Nothing else comes back, and a document is never edited in the package after it is sent. To correct an invoice, issue a credit note.
+- **Tax in Xero**: Xero works the tax out from each line's tax rate, so map each tax category you use to a Xero tax rate. A document with a taxed line whose category isn't mapped is not sent: its entry fails and says which line; map the category and click **Retry**. If Xero works out another total than the site's, the entry fails with both totals, for you to correct the document in Xero.
 
 ## Map customers and items
 

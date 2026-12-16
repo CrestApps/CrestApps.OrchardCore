@@ -103,6 +103,7 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var messageIds = new List<string>();
             string latest = null;
+            string lastRecord = null;
             string pageToken = null;
 
             for (var page = 0; page < MaxPagesPerRead; page++)
@@ -112,6 +113,7 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
                 var answer = await SendJsonAsync(address, HttpMethod.Get, url, null, cancellationToken);
 
                 latest = HistoryId(answer) ?? latest;
+                lastRecord = LastHistoryRecordId(answer) ?? lastRecord;
 
                 foreach (var id in AddedMessageIds(answer))
                 {
@@ -133,7 +135,18 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
 
             foreach (var id in messageIds)
             {
-                var message = await SendJsonAsync(address, HttpMethod.Get, $"{GmailRoot}/messages/{Uri.EscapeDataString(id)}?format=raw", null, cancellationToken);
+                JsonElement message;
+
+                try
+                {
+                    message = await SendJsonAsync(address, HttpMethod.Get, $"{GmailRoot}/messages/{Uri.EscapeDataString(id)}?format=raw", null, cancellationToken);
+                }
+                catch (EmailPushSourceException ex) when (ex.Status == 404)
+                {
+                    // A message deleted since it was added is gone; there is nothing to receive, and the rest of the
+                    // history is still read.
+                    continue;
+                }
 
                 if (Text(message, "raw") is not { Length: > 0 } raw)
                 {
@@ -151,11 +164,14 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
                 }
             }
 
-            // Every message is committed, so the history id moves past them. A read that stopped at its page limit keeps
-            // the id it started from; the next read lists the same history again and the inbox absorbs what it took.
-            if (!result.HasMore && latest is not null)
+            // Every message is committed, so the history id moves past them: to the mailbox's history id when every page
+            // was read, and to the last history record read when the read stopped at its page limit, so the next read
+            // goes on after it instead of listing the same pages again.
+            var next = result.HasMore ? lastRecord : latest;
+
+            if (next is not null)
             {
-                state.Cursor = latest;
+                state.Cursor = next;
             }
 
             RecordSuccess(state, _clock.UtcNow);
@@ -258,6 +274,28 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Reads the id of the last history record of a history page.
+    /// </summary>
+    /// <param name="page">The history page.</param>
+    /// <returns>The id, or <see langword="null"/> when the page has no records.</returns>
+    internal static string LastHistoryRecordId(JsonElement page)
+    {
+        if (!page.TryGetProperty("history", out var history) || history.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        string last = null;
+
+        foreach (var record in history.EnumerateArray())
+        {
+            last = Text(record, "id") ?? last;
+        }
+
+        return last;
     }
 
     // Gmail writes history ids as strings in some answers and as numbers in others.

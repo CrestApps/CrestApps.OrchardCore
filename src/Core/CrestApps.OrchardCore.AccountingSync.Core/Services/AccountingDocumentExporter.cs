@@ -9,8 +9,8 @@ namespace CrestApps.OrchardCore.AccountingSync.Core.Services;
 
 /// <summary>
 /// Sends issued invoices, issued credit notes and releases of prepaid revenue to the accounting package. A document goes
-/// out once, as it was issued: the package's copy is never changed afterwards, and changes made in the package are never
-/// brought back.
+/// out once, as it was issued: the package's copy is never edited afterwards, only voided when the site voids or replaces
+/// the invoice, and changes made in the package are never brought back.
 /// </summary>
 public sealed class AccountingDocumentExporter
 {
@@ -76,6 +76,35 @@ public sealed class AccountingDocumentExporter
         }
 
         return await CreateAsync(provider, document, cancellationToken);
+    }
+
+    /// <summary>
+    /// Voids at the package an invoice the site voided or replaced. The void follows the invoice's own export: it waits
+    /// while the invoice is being sent, and has nothing to do when the invoice was never sent.
+    /// </summary>
+    /// <param name="provider">The accounting package.</param>
+    /// <param name="entry">The entry.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What the try came to.</returns>
+    public async Task<AccountingSyncStep> ExportInvoiceVoidAsync(IAccountingProvider provider, AccountingSyncEntry entry, CancellationToken cancellationToken)
+    {
+        var invoiceEntry = await _entries.FindByKeyAsync(AccountingSyncKeys.Export(provider.Name, AccountingSyncConstants.EntryKinds.Invoice, entry.LocalId), cancellationToken);
+
+        if (invoiceEntry is { Status: LeasedWorkItemStatus.Pending or LeasedWorkItemStatus.Claimed })
+        {
+            return AccountingSyncStep.Wait($"The void waits for invoice {entry.LocalNumber} to be sent.");
+        }
+
+        if (invoiceEntry is not { Status: LeasedWorkItemStatus.Completed } || string.IsNullOrEmpty(invoiceEntry.ExternalId))
+        {
+            return AccountingSyncStep.Done($"Invoice {entry.LocalNumber} was not sent to {provider.DisplayName}, so there is nothing to void.");
+        }
+
+        var result = await provider.VoidInvoiceAsync(invoiceEntry.ExternalId, entry.ItemId, cancellationToken);
+
+        return result is { Succeeded: true }
+            ? AccountingSyncStep.Done($"Voided in {provider.DisplayName}.", invoiceEntry.ExternalId, invoiceEntry.ExternalNumber)
+            : AccountingSyncStep.Fail(result);
     }
 
     /// <summary>

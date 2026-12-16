@@ -103,6 +103,31 @@ public sealed class EmailInboundInboxHandlerTests
         await Assert.ThrowsAnyAsync<Exception>(() => handler.HandleAsync("null", TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task HandleAsync_AHandlerThatFails_FailsTheDelivery_SoTheDurableInboxTriesItAgain()
+    {
+        // Arrange: the service desk (an IEmailInboundConsumer behind the messaging event handler) throws on the email.
+        var handler = new EmailInboundInboxHandler([new FailingOmnichannelEventHandler()], Mock.Of<ISession>(), NullLogger<EmailInboundInboxHandler>.Instance);
+        var message = new OmnichannelMessage
+        {
+            Id = "msg-3",
+            ProviderMessageId = "fail@example.com",
+            Channel = OmnichannelConstants.Channels.Email,
+            Content = "Hello",
+            IsInbound = true,
+        };
+
+        // Act & Assert: the exception reaches the inbox, which cancels the delivery's session and retries the email.
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(JsonSerializer.Serialize(message), TestContext.Current.CancellationToken));
+        Assert.Equal("The ticket store is down.", exception.Message);
+    }
+
+    private sealed class FailingOmnichannelEventHandler : IOmnichannelEventHandler
+    {
+        public Task HandleAsync(OmnichannelEvent omnichannelEvent, CancellationToken cancellationToken = default)
+            => throw new InvalidOperationException("The ticket store is down.");
+    }
+
     private sealed class RecordingOmnichannelEventHandler : IOmnichannelEventHandler
     {
         public List<OmnichannelEvent> Events { get; } = [];

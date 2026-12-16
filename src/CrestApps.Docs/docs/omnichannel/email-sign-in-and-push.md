@@ -73,6 +73,10 @@ Both are `IEmailInboundSource` implementations, read by the same `IEmailMailboxP
 
 - **Watch.** On the first read, and again a day before its seven days end, the site calls `users.watch` on the Inbox with the address's **Gmail Pub/Sub topic** (`EmailGmailSettings.TopicName`). Allow `gmail-api-push@system.gserviceaccount.com` to publish to the topic, and give it a push subscription to `api/omnichannel/email/gmail/push?key=…`, shown on the address with the site's inbound webhook key.
 - **Push.** The call must carry the webhook key (or the endpoint answers `401`); the message's data names the mailbox, which must be the signed-in account of an address that receives from Gmail.
-- **Read.** The first read only records the mailbox's current history id. Later reads list `history?historyTypes=messageAdded&labelId=INBOX` from the stored id, fetch each added message with `format=raw`, and store the newest history id once all are committed. An id Gmail no longer keeps (`404`) starts again from now.
+- **Read.** The first read only records the mailbox's current history id. Later reads list `history?historyTypes=messageAdded&labelId=INBOX` from the stored id, fetch each added message with `format=raw`, and store the newest history id once all are committed. A message deleted before it is fetched (`404` on the message) is skipped and the rest of the mail is read. A read takes at most a few pages of history; with more waiting, it stores the id of the last history record it read, and the next read goes on from there. A history id Gmail no longer keeps (`404` on the history list) starts again from now.
+
+### Rate limit
+
+Both notification endpoints are in the Rate Limits group `email-push` (`EmailPushEndpoints.RateLimitGroup`): each sending address may post 600 notifications a minute, and more are answered `429` before the key, client state or body is checked. Both features depend on Orchard Core's Rate Limits feature, so the limit always applies; behind a proxy, set up Reverse Proxy so the address is the sender's, not the proxy's. A tenant can add its own policy on the group under **Security > Rate Limits**.
 
 Both are built on the providers' documented contracts and tested against recorded payloads; they were not exercised against live tenants.

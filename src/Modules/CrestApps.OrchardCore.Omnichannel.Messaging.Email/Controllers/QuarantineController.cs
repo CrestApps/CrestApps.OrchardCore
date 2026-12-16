@@ -132,6 +132,7 @@ public sealed class QuarantineController : Controller
                 new SelectListItem(S["Every cause"], string.Empty, string.IsNullOrWhiteSpace(cause)),
                 new SelectListItem(S["Sender over the limit"], EmailQuarantineCauses.SenderThrottled, string.Equals(cause, EmailQuarantineCauses.SenderThrottled, StringComparison.Ordinal)),
                 new SelectListItem(S["Automatic mail"], EmailQuarantineCauses.AutomaticMail, string.Equals(cause, EmailQuarantineCauses.AutomaticMail, StringComparison.Ordinal)),
+                new SelectListItem(S["Refused"], EmailQuarantineCauses.Refused, string.Equals(cause, EmailQuarantineCauses.Refused, StringComparison.Ordinal)),
             ];
         });
 
