@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.RateLimits;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Bookings.Controllers;
@@ -41,6 +42,7 @@ public sealed class BookingWaitlistController : Controller
     }
 
     [HttpPost("bookings/waitlist", Name = "BookingWaitlistJoin")]
+    [RateLimitGroup(BookingsConstants.WaitlistRateLimitGroup)]
     public async Task<IActionResult> Join(
         string contentItemId,
         string date,
