@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 public sealed class InvoicingCreditRecordKindTests
 {
     [Theory]
-    [InlineData(InvoicingRecordKinds.EstimateKind, false, "ManageEstimates", "ViewInvoices")]
+    [InlineData(InvoicingRecordKinds.EstimateKind, false, "ManageEstimates", "ViewEstimates")]
     [InlineData(InvoicingRecordKinds.RecurringPlanKind, false, "ManageRecurringInvoices", "ViewInvoices")]
     [InlineData(InvoicingRecordKinds.UsageMeterKind, true, "ManageInvoices", null)]
     [InlineData(InvoicingRecordKinds.BillableItemKind, true, "ManageInvoices", null)]

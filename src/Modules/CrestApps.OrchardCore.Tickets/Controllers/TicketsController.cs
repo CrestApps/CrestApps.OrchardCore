@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Tickets.TimeTracker;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -702,6 +703,7 @@ public sealed class TicketsController : Controller
     /// <returns>The other viewers and the version.</returns>
     [HttpPost]
     [Admin("ticket/{id}/presence", "TicketsPresence")]
+    [NotUserActivity]
     public async Task<IActionResult> Presence(string id, bool writing = false, bool leaving = false)
     {
         var cancellationToken = HttpContext.RequestAborted;

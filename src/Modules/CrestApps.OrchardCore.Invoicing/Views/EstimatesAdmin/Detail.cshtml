@@ -20,7 +20,7 @@
 
 <zone Name="Title">
     <breadcrumb name="EstimatesDetail" title="@(string.IsNullOrEmpty(estimate.Number) ? T["Draft Estimate"] : T["Estimate {0}", estimate.Number])">
-        <breadcrumb-item id="EstimatesIndex" action="Index" controller="EstimatesAdmin" area="@InvoicingConstants.Features.Area" permission="@InvoicingPermissions.ViewInvoices.Name">@T["Estimates"]</breadcrumb-item>
+        <breadcrumb-item id="EstimatesIndex" action="Index" controller="EstimatesAdmin" area="@InvoicingConstants.Features.Area" permission="@InvoicingPermissions.ViewEstimates.Name">@T["Estimates"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

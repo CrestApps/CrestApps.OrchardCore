@@ -128,7 +128,7 @@ public sealed class SessionPolicyTests
         // left out so a new site can be signed in to with a password.
         Assert.True(settings.RequireTwoFactorAuthenticationForSpecificRoles);
         Assert.Equal(
-            ["Account Manager", "Dispatcher", "Executive", FinanceRole, "Portal Administrator", "PSA Administrator", "Service Manager"],
+            ["Account Manager", "Dispatcher", "Executive", FinanceRole, "Portal Administrator", "Project Manager", "PSA Administrator", "Resource Manager", "Security Administrator", "Service Manager"],
             settings.Roles.Order(StringComparer.OrdinalIgnoreCase));
         Assert.True(finance);
         Assert.False(agent);

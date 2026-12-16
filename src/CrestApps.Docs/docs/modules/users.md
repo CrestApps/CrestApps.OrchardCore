@@ -260,7 +260,7 @@ Adds **Email me a sign-in code** to the login form (`EmailCodeLoginFormDisplayDr
 | **Feature Name** | Session Policy |
 | **Feature ID** | `CrestApps.OrchardCore.Users.SessionPolicy` |
 
-Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission. It depends on Orchard Core Users.
+Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission (security critical). It depends on Orchard Core Users.
 
 | Setting | What it does |
 | --- | --- |
@@ -270,6 +270,8 @@ Ends sessions that sit idle or last too long, and sets the password length and t
 | **Failed sign-ins before a lockout**, **Lockout minutes** | After this many wrong passwords in a row, the next one locks the account for this long. 0 keeps Identity's default (5 tries, 5 minutes). |
 
 Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued.
+
+A request a page makes on its own, such as the ticket page's presence check-in every 15 seconds, is not the person's activity: put `[NotUserActivity]` (`CrestApps.OrchardCore.Users.NotUserActivityAttribute`, in `Users.Abstractions`) on its controller action, or add the attribute to a minimal API endpoint's metadata. The policy still ends such a session when it sat idle or lasted too long, but does not record the request as its last use, so a page left open does not keep an idle session alive.
 
 The policy does not decide who signs in with two factors: Orchard Core does. With its **Two-Factor Authentication** feature (`OrchardCore.Users.2FA`) and a method such as **Authenticator App** on, open **Settings > Security > User Login**, **Two-Factor Authentication** tab, and require a second factor of every user or of chosen roles (`TwoFactorLoginSettings` and `RoleLoginSettings`). A person it applies to who has no second factor yet is sent to the security page to set one up before going on.
 
@@ -302,7 +304,7 @@ The `Settings` recipe step sets the policy:
 | **Feature Name** | Access Review |
 | **Feature ID** | `CrestApps.OrchardCore.Users.AccessReview` |
 
-Gives a reviewer what an access review needs, as the **Access review** data source of the Reports building block: build a report or a data pipeline on it in the Report Builder, export it to CSV, Excel or PDF, or have a subscription e-mail it each quarter. Every data set needs the `ViewAccessReview` permission (stereotype Administrator); without it the data source does not show. It depends on Orchard Core Users, Roles and Data Pipelines Core.
+Gives a reviewer what an access review needs, as the **Access review** data source of the Reports building block: build a report or a data pipeline on it in the Report Builder, export it to CSV, Excel or PDF, or have a subscription e-mail it each quarter. Every data set needs the `ViewAccessReview` permission (security critical, stereotype Administrator); without it the data source does not show. It depends on Orchard Core Users, Roles and Data Pipelines Core.
 
 | Data set | One row per | What it holds |
 | --- | --- | --- |
@@ -314,7 +316,7 @@ It never holds a password hash, a security stamp, an authenticator key or any ot
 
 ### Access review reports
 
-The **Reports: access review reports** recipe (`AccessReviewReportBuilderReports`, in the module's `Recipes` folder) turns on the Access Review and the Report Builder and adds three designed reports, pinned to the admin menu under **Reports** → **Security**: **User Access Review** (`access-review-users`, the **Users to review** data set), **Role Permissions Review** (`access-review-role-permissions`, **Role permissions**) and **Membership Review** (`access-review-memberships`, **Memberships**). The person who runs the recipe owns them, and they read with the owner's access, so run it as someone who holds `ViewAccessReview`. The PSA setup recipe ships the same reports, owned by the super user and shared with the **PSA Administrator** role. **Last sign-in** comes from the Audit Trail's sign-in events (turn on Orchard Core's **Users Audit Trail**); without the Audit Trail it stays empty.
+The **Reports: access review reports** recipe (`AccessReviewReportBuilderReports`, in the module's `Recipes` folder) turns on the Access Review and the Report Builder and adds three designed reports, pinned to the admin menu under **Reports** → **Security**: **User Access Review** (`access-review-users`, the **Users to review** data set), **Role Permissions Review** (`access-review-role-permissions`, **Role permissions**) and **Membership Review** (`access-review-memberships`, **Memberships**). The person who runs the recipe owns them, and they read with the owner's access, so run it as someone who holds `ViewAccessReview`. The PSA setup recipe ships the same reports, owned by the super user and shared with the **Security Administrator** role. **Last sign-in** comes from the Audit Trail's sign-in events (turn on Orchard Core's **Users Audit Trail**); without the Audit Trail it stays empty.
 
 With the Access Review and Orchard Core's Audit Trail on, a **Security configuration** Audit Trail category records roles added, changed (with the permissions they grant) and removed, features turned on and off, and each valid save of a group of site settings, as the person who did it. Orchard Core's own Audit Trail features record content and user events only. Settings a recipe or code writes outside the settings editor are not recorded.
 

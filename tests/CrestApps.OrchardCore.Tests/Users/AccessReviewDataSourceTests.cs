@@ -281,7 +281,7 @@ public sealed class AccessReviewDataSourceTests
         Assert.True((bool)psa["OwnedBySuperUser"]);
         Assert.Equal(shipped.Count, psaReports.Count);
         Assert.All(shipped.Zip(psaReports), pair => Assert.True(JsonNode.DeepEquals(pair.First, pair.Second), $"{pair.First["itemId"]} differs from the Users recipe."));
-        Assert.All(sharedRoles, roles => Assert.Equal("PSA Administrator", roles));
+        Assert.All(sharedRoles, roles => Assert.Equal("Security Administrator", roles));
     }
 
     private const string AccessReviewRecipe = "access-review-report-builder-reports.recipe.json";

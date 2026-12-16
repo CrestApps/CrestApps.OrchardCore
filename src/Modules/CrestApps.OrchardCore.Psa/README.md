@@ -5,8 +5,11 @@ module holds no logic another product could need; it adds no admin menu group.
 
 - The **Psa** setup recipe (`Recipes/psa.recipe.json`): a Service Desk desk with an impact and urgency priority matrix,
   Incident, Service Request and Problem ticket types, business hours, Gold, Silver and Bronze service levels, Time
-  Tracker stages with Billable and Payable categories, work roles, a default rate card, 13 role templates and the
-  session policy.
+  Tracker stages with Billable and Payable categories, work roles, a default rate card, 14 role templates (service
+  administration in PSA Administrator, users and roles in Security Administrator) and the session policy.
+- The PSA feature names **Portal Administrator** as the site role of account admins
+  (`AccountMembersOptions.AdministratorRoleName`), so Accounts puts every account admin in it and the recipe's
+  two-factor role setting reaches them.
 - **Settings > PSA** (`ManagePsaSettings`): the **Time Approval** card (the default time approval period), the
   **Default Stage per Desk** card (the default Time Tracker stage per desk), both kept in `PsaSettings`, and, with
   Invoicing Billing, the **Billing** card (the default invoice grouping of billing review).

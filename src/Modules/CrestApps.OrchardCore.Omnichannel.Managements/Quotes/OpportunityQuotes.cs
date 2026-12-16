@@ -66,7 +66,7 @@ internal sealed class OpportunityQuotesDisplayDriver : ContentPartDisplayDriver<
             model.CanCreate = await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates);
         })
         .Location(l => l.Zone("Parts", "20").Card(S["Quotes"], "20"))
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ViewInvoices));
+        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ViewEstimates));
     }
 }
 

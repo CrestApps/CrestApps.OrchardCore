@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Psa.Drivers;
 using CrestApps.OrchardCore.Psa.Navigation;
@@ -23,6 +24,10 @@ public sealed class Startup : StartupBase
         services.AddSiteDisplayDriver<PsaSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(PsaConstants.SettingsGroupId, PsaPermissions.ManagePsaSettings);
         services.AddNavigationProvider<PsaSettingsAdminMenu>();
+
+        // The admins of the customer accounts are put in the recipe's Portal Administrator role, which its two-factor
+        // setting names, unless the tenant's configuration names another role (or none).
+        services.PostConfigure<AccountMembersOptions>(options => options.AdministratorRoleName ??= PsaConstants.Roles.PortalAdministrator);
 
         services.AddScoped<PsaChecklist>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, CompanyProfileChecklistStep>());

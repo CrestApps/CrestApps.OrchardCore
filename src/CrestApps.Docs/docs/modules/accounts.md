@@ -216,6 +216,18 @@ it to the `Account` type at position 4; another account type can be given the pa
 - **Contacts.** When an account is saved, each member is linked to the account's contact with their email, through the
   registered `IAccountContactFinder`s. The CRM registers one that matches a contact's primary email among the contacts
   in the account. A member with no match, or more than one, has no contact.
+- **Admins' site role.** `AccountMembersOptions.AdministratorRoleName` (configuration `CrestApps:Accounts:Members`,
+  empty by default; the PSA module names its **Portal Administrator** role) is a site role every admin of a published
+  account is put in, so Orchard Core's own settings reach the people who manage an account, such as **Require two-factor
+  authentication for specific roles**. Whatever saves an account's members (the Account Membership card, an accepted
+  invitation, the members page, the `Accounts` recipe step, an import, the `setAccountMembers` tool) runs the members
+  part handler, which notes the account's members before the save and, after it, has `AccountAdministratorRoles` set
+  the role of each of them and of each member now. The role is granted through `IRoleGrantService` with the account as
+  its source (`Account`, the account's content item id), so a user leaves it when no account makes them an admin any
+  more, and keeps it if they held it before any account granted it. Saving a user also sets it, so an admin whose role
+  was taken off on the user editor gets it back, and an admin made before the role was configured gets it the next time
+  their user is saved. The role must exist (it is not created); give it no permissions, since what an admin may do comes
+  with the account.
 
 A module keeps its own settings for a member by user id, in a part of its own. Accounts B2B keeps each buyer's order
 limit that way:
@@ -244,7 +256,12 @@ carries the absolute link `/account/invitations/{token}` (on the site's base URL
 that sent it when no base URL is set) and the expiry in the site's time zone.
 
 **Account members** in the storefront account menu (`/account/members`) lists the members of the signed-in user's
-account; an account admin also sees the pending invitations, invites someone with a role and takes an invitation back.
+account; an account admin also sees the pending invitations, invites someone with a role, takes an invitation back,
+changes a member's role (`POST account/members/{userId}/role`) and removes a member (`POST
+account/members/{userId}/remove`). Both changes go through the service of the Account Membership card, so the account's
+published version and its draft change together and the admins' site role follows; neither may leave the account
+without an admin. With Orchard Core's Rate Limits on, sending invitations is held to 30 an hour per user (rate-limit
+group `account-invitations`, `AccountsConstants.InvitationsRateLimitGroup`).
 The menu offers the page only to the members of an account, and the page is not found for anyone else. The invitation page asks the person to sign in or
 register with the invited e-mail and to accept. Workflows get the **Account Invitation Sent** and **Account Invitation
 Accepted** events and the **Invite to Account** task, and the personal-data contributor exports and deletes a person's
@@ -407,3 +424,5 @@ accounts alone. Choosing an account's members also needs `ManageAccountMembers`.
 ## Account Team
 
 The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`). Other modules notify the account manager or the team through `IAccountTeamResolver`, which turns the owner or the team into the user ids of those staff members. `IAccountScopeService` (in `Accounts.Abstractions`) gives the other way round: the published accounts a user looks after, as owner or team member, read from `AccountTeamIndex` (one row per account and staff member). Agreements and Invoicing use it for "my accounts" (`ViewAccountAgreements`, `ViewAccountInvoices`).
+
+Because being on the team opens an account's records to those permissions, the team editor shows and saves only for a user with **Choose the owner and team of accounts** (`ManageAccountTeams`, security critical, given to the Administrator role); editing the account (`EditContent`) is not enough, and the posted team of anyone else is ignored. The `setAccountTeam` AI tool needs the same permission. The `Accounts` recipe step and imports set the team as before.

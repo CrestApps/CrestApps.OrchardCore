@@ -150,7 +150,10 @@
           "Account Manager",
           "Finance",
           "Executive",
+          "Project Manager",
+          "Resource Manager",
           "PSA Administrator",
+          "Security Administrator",
           "Portal Administrator"
         ]
       }
@@ -560,8 +563,13 @@
         },
         {
           "Name": "PSA Administrator",
-          "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates and staff.",
-          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ViewAccessReview", "ManageProjectTemplates", "ManageExpensePolicies", "ManageAdminDashboard" ]
+          "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates, staff and account teams. Users and roles are the Security Administrator's.",
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ManageAccountTeams", "ViewAllTickets", "ManageProjectTemplates", "ManageExpensePolicies", "ManageAdminDashboard" ]
+        },
+        {
+          "Name": "Security Administrator",
+          "Description": "Keeps who may sign in and what they may do: users, roles, sign-in and two-factor settings, the session policy and the access review.",
+          "Permissions": [ "AccessAdminPanel", "ManageUsers", "ManageRoles", "AssignRoleToUsers", "ManageSessionPolicy", "ViewAccessReview", "ViewAuditTrail", "AccessAdminDashboard" ]
         },
         {
           "Name": "Portal User",
@@ -585,7 +593,7 @@
           "description": "Every user: whether they may sign in, their sign-in factors, their roles and what gave them, and when they last signed in. Review it each period to certify who has access.",
           "group": "Security",
           "showInAdminMenu": true,
-          "sharedRoles": [ "PSA Administrator" ],
+          "sharedRoles": [ "Security Administrator" ],
           "query": {
             "dataSets": [
               { "alias": "u", "source": "AccessReview", "dataSet": "AccessReviewUsers", "displayName": "Users to review" }
@@ -617,7 +625,7 @@
           "description": "What each role grants: one row per permission, with the permissions that let someone change security marked, and the roles that grant every permission.",
           "group": "Security",
           "showInAdminMenu": true,
-          "sharedRoles": [ "PSA Administrator" ],
+          "sharedRoles": [ "Security Administrator" ],
           "query": {
             "dataSets": [
               { "alias": "p", "source": "AccessReview", "dataSet": "AccessReviewRolePermissions", "displayName": "Role permissions" }
@@ -646,7 +654,7 @@
           "description": "The teams, accounts, projects and other records each user belongs to, with their role in each: what widens what a user sees beyond their roles.",
           "group": "Security",
           "showInAdminMenu": true,
-          "sharedRoles": [ "PSA Administrator" ],
+          "sharedRoles": [ "Security Administrator" ],
           "query": {
             "dataSets": [
               { "alias": "m", "source": "AccessReview", "dataSet": "AccessReviewMemberships", "displayName": "Memberships" }

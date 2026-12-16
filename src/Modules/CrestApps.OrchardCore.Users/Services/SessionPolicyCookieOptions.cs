@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Users.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -13,7 +14,8 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// <summary>
 /// Applies the session policy to the sign-in cookie: it stamps when the person signed in, records the session's last
 /// activity, and rejects a session that sat idle or lasted longer than the policy allows, so the person signs in again.
-/// The cookie's own events, such as the security stamp check, run first.
+/// The cookie's own events, such as the security stamp check, run first. A request to an endpoint marked
+/// <see cref="NotUserActivityAttribute"/> is still checked but is not recorded as activity.
 /// </summary>
 internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieAuthenticationOptions>
 {
@@ -86,6 +88,11 @@ internal sealed class SessionPolicyCookieOptions : IPostConfigureOptions<CookieA
 
                     context.RejectPrincipal();
                     await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                    break;
+
+                // A request the page made on its own, such as a presence check-in, is not the person's activity: it
+                // must not keep an idle session open, so it leaves the last activity as it is.
+                case SessionPolicyDecision.Touch when context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<NotUserActivityAttribute>() is not null:
                     break;
 
                 case SessionPolicyDecision.Touch:
