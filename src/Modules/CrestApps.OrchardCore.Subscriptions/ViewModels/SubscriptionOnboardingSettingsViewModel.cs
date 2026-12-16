@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CrestApps.OrchardCore.Subscriptions.ViewModels;
@@ -32,4 +33,26 @@ public class SubscriptionOnboardingSettingsViewModel
     /// Gets or sets the database providers this installation can create a site on.
     /// </summary>
     public IEnumerable<SelectListItem> DatabaseProviders { get; set; }
+
+    public bool AllowCustomPrefix { get; set; }
+
+    public bool AllowCustomDomains { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a sold site may answer on a prefix of this store's own address.
+    /// </summary>
+    public bool AllowPrefixOnStoreHost { get; set; }
+
+    public string ReservedPrefixes { get; set; }
+
+    public string ReservedHosts { get; set; }
+
+    public string BaseDomain { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the stored settings give a sold site whose buyer names no domain somewhere
+    /// to answer. The editor warns when they don't. Shown only, never bound.
+    /// </summary>
+    [BindNever]
+    public bool GivesSoldSitesAnAddress { get; set; }
 }

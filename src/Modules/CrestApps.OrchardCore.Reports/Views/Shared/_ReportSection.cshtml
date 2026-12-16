@@ -100,7 +100,7 @@
                             <tr class="report-header-group">
                                 @foreach (var headerCell in headerRow.Cells)
                                 {
-                                    <th colspan="@Math.Max(1, headerCell.Span)" class="text-center@(string.IsNullOrEmpty(headerCell.Label) ? " border-0" : null)">@headerCell.Label</th>
+                                    <th scope="col" colspan="@Math.Max(1, headerCell.Span)" class="text-center@(string.IsNullOrEmpty(headerCell.Label) ? " border-0" : null)">@headerCell.Label</th>
                                 }
                             </tr>
                         }
@@ -112,7 +112,7 @@
 
                                 if (string.IsNullOrEmpty(headerColumn.SortKey))
                                 {
-                                    <th class="@alignClasses[i]" style="@headerStyle">@headerColumn.Label</th>
+                                    <th scope="col" class="@alignClasses[i]" style="@headerStyle">@headerColumn.Label</th>
                                 }
                                 else
                                 {
@@ -129,7 +129,7 @@
                                         _ => T["Click to sort ascending."],
                                     };
 
-                                    <th class="@alignClasses[i] report-sortable" style="@headerStyle" aria-sort="@(headerColumn.Sort switch { ReportColumnSort.Ascending => "ascending", ReportColumnSort.Descending => "descending", _ => "none" })">
+                                    <th scope="col" class="@alignClasses[i] report-sortable" style="@headerStyle" aria-sort="@(headerColumn.Sort switch { ReportColumnSort.Ascending => "ascending", ReportColumnSort.Descending => "descending", _ => "none" })">
                                         <button type="button" class="btn btn-link btn-sm p-0 text-reset text-decoration-none fw-semibold report-sort" data-report-sort-key="@headerColumn.SortKey" data-report-sort="@headerColumn.Sort" title="@sortTitle">
                                             @headerColumn.Label <i class="fa-solid @sortIcon ms-1" aria-hidden="true"></i>
                                         </button>

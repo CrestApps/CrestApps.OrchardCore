@@ -1,3 +1,5 @@
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -128,11 +130,7 @@ public abstract class InvoicingToolBase : AIFunction
         => JsonSerializer.Deserialize<JsonElement>(schema);
 
     protected static async Task<bool> IsAllowedAsync(IServiceProvider services, Permission permission)
-    {
-        var user = services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, permission);
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services) is { } user && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, permission);
 
     protected static async Task<DateOnly> TodayAsync(IServiceProvider services)
         => DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);

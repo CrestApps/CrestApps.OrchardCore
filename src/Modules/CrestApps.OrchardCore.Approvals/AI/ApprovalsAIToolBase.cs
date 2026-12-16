@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,13 +92,7 @@ internal abstract class ApprovalsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        var user = services.GetService<IUserAccessor>()?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services);
 
     /// <summary>
     /// Checks a permission for the caller.

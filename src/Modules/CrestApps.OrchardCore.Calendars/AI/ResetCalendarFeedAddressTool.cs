@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -60,16 +62,19 @@ internal sealed class ResetCalendarFeedAddressTool : CalendarAIToolBase
             return "Only someone who manages the calendar can change its subscription address.";
         }
 
-        var previous = calendar.FeedToken;
+        var (previousToken, previousHash, previousProtected) = (calendar.FeedToken, calendar.FeedTokenHash, calendar.ProtectedFeedToken);
+        var hadAddress = !string.IsNullOrEmpty(CalendarFeedTokens.GetHash(calendar));
         var remove = action == "remove";
 
-        CalendarFeedAddress.Reset(calendar, remove);
+        CalendarFeedAddress.Reset(calendar, remove, services.GetRequiredService<IDataProtectionProvider>());
 
         var result = await services.GetRequiredService<ICalendarService>().UpdateAsync(calendar, new CalendarChangeOptions { Actor = CalendarUser.GetId(user) }, cancellationToken);
 
         if (!result.Succeeded)
         {
-            calendar.FeedToken = previous;
+            calendar.FeedToken = previousToken;
+            calendar.FeedTokenHash = previousHash;
+            calendar.ProtectedFeedToken = previousProtected;
 
             return "The subscription address was not changed: " + CalendarToolSupport.Describe(result.Errors);
         }
@@ -82,7 +87,7 @@ internal sealed class ResetCalendarFeedAddressTool : CalendarAIToolBase
             addressPage = CalendarToolSupport.GetAdminPath(services, "CalendarFeeds", "Feed", new { id = calendar.ItemId }),
             note = remove
                 ? "The subscription address has been removed. Anyone subscribed stops receiving the calendar."
-                : string.IsNullOrEmpty(previous)
+                : !hadAddress
                     ? "A subscription address has been made. Copy it from the address page."
                     : "A new subscription address has been made. The old one no longer works; copy the new one from the address page.",
         });

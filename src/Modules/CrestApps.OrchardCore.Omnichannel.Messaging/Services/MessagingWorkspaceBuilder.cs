@@ -305,21 +305,9 @@ public sealed partial class MessagingWorkspaceBuilder
 
         var groups = InboxRowGrouping.Group(conversations).ToList();
 
-        // Opening a conversation marks it read, which would drop it out of an unread-only list while the agent is
-        // still answering it; the open customer keeps their row until the agent moves on.
-        if (viewModel.UnreadOnly &&
-            !string.IsNullOrEmpty(selectedCustomerKey) &&
-            !groups.Any(group => string.Equals(group.CustomerKey, selectedCustomerKey, StringComparison.Ordinal)))
+        if (viewModel.UnreadOnly && !string.IsNullOrEmpty(selectedCustomerKey))
         {
-            var selectedGroup = await FindSelectedGroupAsync(user, selectedCustomerKey, viewModel.ChannelFilter, cancellationToken);
-
-            if (selectedGroup is not null)
-            {
-                var selectedUtc = selectedGroup.Latest.LastMessageUtc ?? selectedGroup.Latest.CreatedUtc;
-                var index = groups.FindIndex(group => (group.Latest.LastMessageUtc ?? group.Latest.CreatedUtc) < selectedUtc);
-
-                groups.Insert(index < 0 ? groups.Count : index, selectedGroup);
-            }
+            await KeepSelectedGroupAsync(groups, user, selectedCustomerKey, BuildQuery(filter, 0, pageSize), cancellationToken);
         }
 
         foreach (var group in groups)

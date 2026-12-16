@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
@@ -34,6 +35,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
     private readonly IClock _clock;
     private readonly ILogger _logger;
     private readonly IEnumerable<ISubscriptionLifecycleHandler> _handlers;
+    private readonly ICheckoutPaymentProviderResolver _providerResolver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultSubscriptionLifecycleService"/> class.
@@ -44,14 +46,17 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
     /// <param name="clock">The clock.</param>
     /// <param name="handlers">The handlers notified after a transition.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="providerResolver">The payment providers, which tell an agreement billed here from one a gateway bills.</param>
     public DefaultSubscriptionLifecycleService(
         ISubscriptionManager subscriptionManager,
         IDistributedLock distributedLock,
         ISiteService siteService,
         IClock clock,
         IEnumerable<ISubscriptionLifecycleHandler> handlers,
-        ILogger<DefaultSubscriptionLifecycleService> logger)
+        ILogger<DefaultSubscriptionLifecycleService> logger,
+        ICheckoutPaymentProviderResolver providerResolver)
     {
+        _providerResolver = providerResolver;
         _subscriptionManager = subscriptionManager;
         _distributedLock = distributedLock;
         _siteService = siteService;
@@ -123,11 +128,10 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             }
 
             var now = _clock.UtcNow;
-            var settings = await _siteService.GetSettingsAsync<SubscriptionSettings>();
 
             subscription.Status = SubscriptionStatus.PastDue;
             subscription.PastDueSinceUtc = now;
-            subscription.GraceEndsUtc = now.AddDays(Math.Max(0, settings.DunningGraceDays));
+            subscription.GraceEndsUtc = await GetGraceEndAsync(now);
 
             subscription.Events.Add(new SubscriptionEvent
             {
@@ -141,7 +145,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
     /// <inheritdoc/>
     public Task<Subscription> CancelAsync(string subscriptionId, bool atPeriodEnd, string reason, string source = null, CancellationToken cancellationToken = default)
-        => MutateAsync(SubscriptionsTelemetry.OperationCancel, subscriptionId, subscription =>
+        => MutateAsync(SubscriptionsTelemetry.OperationCancel, subscriptionId, async subscription =>
         {
             if (subscription.Status is SubscriptionStatus.Expired)
             {
@@ -154,6 +158,28 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             }
 
             var now = _clock.UtcNow;
+
+            // A suspended agreement has no access left to run to. Canceling it "at period end" made it current again
+            // until then, which gave the subscriber back, by pressing Cancel, everything an operator had suspended. One still
+            // waiting for its first payment was never paid for, so it has no paid period either, and canceling it at period
+            // end handed over a whole cycle unpaid.
+            if (subscription.Status is SubscriptionStatus.Paused or SubscriptionStatus.Incomplete)
+            {
+                atPeriodEnd = false;
+            }
+
+            // A past-due agreement is current only through its grace window; the period it has not paid for is not its to
+            // run to. One a provider sync made past due before any failed payment was recorded here has no grace end yet, so
+            // its grace window is counted from when it became past due, or from now.
+            if (atPeriodEnd && subscription.Status == SubscriptionStatus.PastDue)
+            {
+                var graceEnds = subscription.GraceEndsUtc ?? await GetGraceEndAsync(subscription.PastDueSinceUtc ?? now);
+
+                if (graceEnds < subscription.CurrentPeriodEndUtc)
+                {
+                    subscription.CurrentPeriodEndUtc = graceEnds < now ? now : graceEnds;
+                }
+            }
 
             subscription.Status = SubscriptionStatus.Canceled;
             subscription.CancelAtPeriodEnd = atPeriodEnd;
@@ -186,12 +212,41 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
     public Task<Subscription> ResumeAsync(string subscriptionId, CancellationToken cancellationToken = default)
         => MutateAsync(SubscriptionsTelemetry.OperationResume, subscriptionId, subscription =>
         {
-            if (subscription.Status is not (SubscriptionStatus.PastDue or SubscriptionStatus.Paused))
+            // An expired offline agreement can be restored, for example once its overdue invoice was paid after the grace
+            // window. One a gateway billed is not: the gateway owns that schedule, and an agreement active here that the
+            // gateway no longer bills would be access given away.
+            var restorable = subscription.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Paused or SubscriptionStatus.Incomplete ||
+                (subscription.Status == SubscriptionStatus.Expired &&
+                    OfflineSubscriptionBilling.IsOffline(subscription, _providerResolver) &&
+                    subscription.CanceledUtc is null &&
+                    !subscription.CancelAtPeriodEnd);
+
+            if (!restorable)
             {
                 return SubscriptionTransition.NoChange;
             }
 
             var now = _clock.UtcNow;
+
+            // One bought with a promise to pay starts when its first payment arrives, and its first period starts then too:
+            // the period set when it was made may be mostly or wholly over by the time a buyer on payment terms pays for it.
+            if (subscription.Status == SubscriptionStatus.Incomplete)
+            {
+                subscription.Status = SubscriptionStatus.Active;
+                subscription.CurrentPeriodStartUtc = now;
+                subscription.CurrentPeriodEndUtc = subscription.Advance(now);
+                subscription.NextBillingUtc = subscription.CancelAtPeriodEnd || subscription.BillingCycleLimit == 1
+                    ? null
+                    : subscription.CurrentPeriodEndUtc;
+                subscription.Events.Add(new SubscriptionEvent
+                {
+                    CreatedUtc = now,
+                    Type = SubscriptionEventType.Resumed,
+                    Message = "The first payment was received, so the subscription is active.",
+                });
+
+                return SubscriptionTransition.Changed;
+            }
 
             subscription.Status = SubscriptionStatus.Active;
             subscription.PastDueSinceUtc = null;
@@ -212,7 +267,9 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
     public Task<Subscription> PauseAsync(string subscriptionId, string reason, CancellationToken cancellationToken = default)
         => MutateAsync(SubscriptionsTelemetry.OperationPause, subscriptionId, subscription =>
         {
-            if (subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired or SubscriptionStatus.Paused)
+            // One waiting for its first payment has nothing to suspend, and pausing it turned it into one Resume starts: the
+            // plan then granted what it grants without the payment.
+            if (subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired or SubscriptionStatus.Paused or SubscriptionStatus.Incomplete)
             {
                 return SubscriptionTransition.NoChange;
             }
@@ -234,6 +291,10 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
     /// <inheritdoc/>
     public Task<Subscription> ExpireAsync(string subscriptionId, string reason, CancellationToken cancellationToken = default)
+        => ExpireAsync(subscriptionId, reason, source: null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<Subscription> ExpireAsync(string subscriptionId, string reason, string source, CancellationToken cancellationToken = default)
         => MutateAsync(SubscriptionsTelemetry.OperationExpire, subscriptionId, subscription =>
         {
             if (subscription.Status == SubscriptionStatus.Expired)
@@ -256,11 +317,12 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             {
                 CreatedUtc = now,
                 Type = SubscriptionEventType.Expired,
+                Source = source,
                 Message = reason,
             });
 
             return SubscriptionTransition.Changed;
-        }, cancellationToken);
+        }, cancellationToken, source);
 
     /// <inheritdoc/>
     public Task<Subscription> SyncFromProviderAsync(string subscriptionId, SubscriptionProviderSyncContext context, CancellationToken cancellationToken = default)
@@ -271,7 +333,14 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
         {
             var changed = false;
 
-            if (context.CurrentPeriodEndUtc.HasValue && context.CurrentPeriodEndUtc.Value != subscription.CurrentPeriodEndUtc)
+            // A subscription canceled here keeps the end its cancellation gave it. A past-due one canceled at period end runs
+            // only to its grace end, while the gateway, asked to cancel at its own period end, reports the whole unpaid cycle:
+            // taking that date made it current, sold site and roles included, for a cycle nobody paid for. The provider may
+            // still end it sooner.
+            var keepsLocalEnd = subscription.Status == SubscriptionStatus.Canceled &&
+                context.CurrentPeriodEndUtc > subscription.CurrentPeriodEndUtc;
+
+            if (context.CurrentPeriodEndUtc.HasValue && context.CurrentPeriodEndUtc.Value != subscription.CurrentPeriodEndUtc && !keepsLocalEnd)
             {
                 subscription.CurrentPeriodEndUtc = context.CurrentPeriodEndUtc.Value;
 
@@ -330,6 +399,13 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
             return SubscriptionTransition.Changed;
         }, cancellationToken, context.Source);
+    }
+
+    private async Task<DateTime> GetGraceEndAsync(DateTime pastDueSinceUtc)
+    {
+        var settings = await _siteService.GetSettingsAsync<SubscriptionSettings>();
+
+        return pastDueSinceUtc.AddDays(Math.Max(0, settings.DunningGraceDays));
     }
 
     private Task<Subscription> MutateAsync(string operation, string subscriptionId, Func<Subscription, SubscriptionTransition> mutate, CancellationToken cancellationToken, string source = null)

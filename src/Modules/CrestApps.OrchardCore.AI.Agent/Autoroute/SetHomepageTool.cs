@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,6 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Routing;
 using OrchardCore.Contents;
 using OrchardCore.Settings;
-using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AI.Agent.Autoroute;
 
@@ -131,18 +131,14 @@ public sealed class SetHomepageTool : AIFunction
 
         // The steps of the content editor: a draft of the content item with the flag set, then publish. The Autoroute
         // feature writes the home route when the content item is published and clears the flag.
-        var contentItem = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
-
-        contentItem.Alter<AutoroutePart>(part => part.SetHomepage = true);
-
-        await contentManager.UpdateAsync(contentItem);
-
-        var result = await contentManager.ValidateAsync(contentItem);
+        var (contentItem, result) = await ContentItemChange.ApplyAsync(
+            services,
+            latest.ContentItemId,
+            item => ValueTask.FromResult(item.Alter<AutoroutePart>(part => part.SetHomepage = true)),
+            cancellationToken: cancellationToken);
 
         if (!result.Succeeded)
         {
-            await services.GetRequiredService<YSession>().CancelAsync();
-
             return $"Nothing was changed: the content item is not valid. {string.Join(" ", result.Errors.Select(error => error.ErrorMessage))}".TrimEnd();
         }
 

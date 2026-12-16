@@ -39,6 +39,24 @@ internal static class TimeClockAdminTools
     }
 
     /// <summary>
+    /// Finds a timesheet the user may decide or change, as the Timesheets pages do: of a team they manage, and not their
+    /// own unless they may approve their own records.
+    /// </summary>
+    public static async Task<(Timesheet Timesheet, string Error)> FindTimesheetToDecideAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    {
+        var (timesheet, error) = await FindTimesheetAsync(services, user, id, cancellationToken);
+
+        if (error is not null)
+        {
+            return (null, error);
+        }
+
+        return await WorkforceAdminTools.CanDecideForAsync(services, user, [timesheet.WorkerId], cancellationToken)
+            ? (timesheet, null)
+            : (null, WorkforceAdminTools.OwnRecord);
+    }
+
+    /// <summary>
     /// Returns the time zone a timesheet's days and punches are in (the worker's), as the timesheet page uses it.
     /// </summary>
     public static async Task<string> ZoneOfAsync(IServiceProvider services, Timesheet timesheet, CancellationToken cancellationToken)

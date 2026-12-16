@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Carts.Core.Services;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -55,7 +55,7 @@ public sealed class AddToStoreCartTool : AgentCommerceToolBase
 
         var quantity = int.TryParse(Read(arguments, "quantity"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? Math.Max(1, value) : 1;
         var services = arguments.Services;
-        var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
+        var httpContext = GetVisitorContext(services);
 
         if (httpContext is null)
         {
@@ -73,7 +73,7 @@ public sealed class AddToStoreCartTool : AgentCommerceToolBase
 
         // A guest's first item starts their cart and gives them its cookie. A request whose response has started, such
         // as a chat connection, can't send one, and the cart would belong to nobody.
-        if (httpContext.User?.Identity?.IsAuthenticated != true &&
+        if (!ToolCallerIdentity.IsSignedIn(httpContext.User) &&
             httpContext.Response.HasStarted &&
             await carts.GetCurrentAsync(cancellationToken) is null)
         {

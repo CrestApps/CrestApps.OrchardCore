@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Settings;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,6 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Contents;
 using OrchardCore.Modules;
-using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AI.Agent.PublishLater;
 
@@ -190,24 +190,20 @@ public sealed class ScheduleContentItemTool : AIFunction
         }
 
         // As the editor does: the item is edited as a draft, then saved as a draft (publish later) or published (archive later).
-        var draft = await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
-
-        draft.Merge(new JsonObject
-        {
-            [partName] = new JsonObject
+        var (draft, result) = await ContentItemChange.ApplyAsync(
+            services,
+            contentItemId,
+            item => ValueTask.FromResult(item.Merge(new JsonObject
             {
-                [propertyName] = scheduledUtc,
-            },
-        }, _mergeNulls);
-
-        await contentManager.UpdateAsync(draft);
-
-        var result = await contentManager.ValidateAsync(draft);
+                [partName] = new JsonObject
+                {
+                    [propertyName] = scheduledUtc,
+                },
+            }, _mergeNulls)),
+            cancellationToken: cancellationToken);
 
         if (!result.Succeeded)
         {
-            await services.GetRequiredService<YSession>().CancelAsync();
-
             return $"Nothing was scheduled: the content item is not valid. {string.Join(" ", result.Errors.Select(error => error.ErrorMessage))}".TrimEnd();
         }
 
@@ -215,9 +211,9 @@ public sealed class ScheduleContentItemTool : AIFunction
         {
             await contentManager.SaveDraftAsync(draft);
         }
-        else
+        else if (!await contentManager.PublishAsync(draft))
         {
-            await contentManager.PublishAsync(draft);
+            return $"The {(cancel ? "scheduled archiving was not removed" : "archiving was not scheduled")}: {ContentItemChange.NotPublishedMessage}.";
         }
 
         return AgentToolResults.Json(new

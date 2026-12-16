@@ -346,6 +346,60 @@ public sealed class CheckoutReconciliationServiceTests
         Assert.Empty(metadata.Payments);
     }
 
+    [Fact]
+    public async Task ReconcileAsync_WhenAnEndedAttemptHasANewerOpenAttempt_LeavesObligationOutstanding()
+    {
+        // Arrange: a payment canceled after too many declined cards, then paid again with a newer attempt still waiting
+        // on the bank. The ended attempt must not fail the checkout while the newer one can still succeed.
+        var canceled = NewAttempt("obligation-1", PaymentAttemptState.Failed);
+        var retry = NewAttempt("obligation-1", PaymentAttemptState.Pending);
+        retry.ItemId = "attempt-retry";
+
+        var store = new InMemoryPaymentAttemptStore(canceled, retry);
+
+        var provider = new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult
+        {
+            Status = PaymentStatus.Unknown,
+        });
+
+        var service = CreateService(store, provider);
+        var session = NewSession();
+
+        // Act
+        var result = await service.ReconcileAsync(session, ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsFullySettled);
+        Assert.Empty(result.FailedObligationIds);
+        Assert.Contains("obligation-1", result.OutstandingObligationIds);
+    }
+
+    /// <summary>
+    /// Round 4: an off-session charge on a saved card (a staff charge, an installment autopay) that came back processing
+    /// and failed later is found by the sweep. It has no card tester behind it, so it is never counted as a decline.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task ReconcileAsync_WhenAPendingPaymentFails_CountsTheDeclineOnlyForAPayerPresent(bool offSession, int expectedDeclines)
+    {
+        // Arrange
+        var attempt = NewAttempt("obligation-1", PaymentAttemptState.Pending);
+        attempt.IsOffSession = offSession;
+
+        var store = new InMemoryPaymentAttemptStore(attempt);
+        var provider = new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult { Status = PaymentStatus.Failed });
+        var declines = new Moq.Mock<IPaymentDeclineRecorder>();
+        var service = new CheckoutReconciliationService(store, new CheckoutPaymentProviderResolver([provider]), NullLogger<CheckoutReconciliationService>.Instance, declines.Object);
+
+        // Act
+        await service.ReconcileAsync(NewSession(), ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(PaymentAttemptState.Failed, attempt.State);
+        declines.Verify(recorder => recorder.RecordAsync(Moq.It.IsAny<CheckoutSession>(), attempt, Moq.It.IsAny<CancellationToken>()), Moq.Times.Exactly(expectedDeclines));
+    }
+
     private static CheckoutReconciliationService CreateService(
         IPaymentAttemptStore store,
         params ICheckoutPaymentProvider[] providers)

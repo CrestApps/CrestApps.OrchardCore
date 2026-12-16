@@ -34,15 +34,23 @@ User Manual: [Restrict Content by Role](../user-manual/administration/content-ac
 The feature registers `RoleBasedContentItemAuthorizationHandler`, an `IAuthorizationHandler` for
 `PermissionRequirement`:
 
-- It acts on every permission that reads a `ContentItem` resource: view, view own, preview, preview own and list,
-  in general or for a securable type (such as `ViewContent_Handbook`), matched by name. A securable type is checked
-  with its own permissions, so without this a restricted item would leak through them. Edit, publish and delete
-  checks are not affected.
+- It acts on every permission that reads or changes a `ContentItem` resource: view, view own, preview, preview own,
+  list, clone, clone own, edit, edit own, publish, publish own, delete and delete own, in general or for a securable
+  type (such as `ViewContent_Handbook`), matched by name. A preview, a clone or the editor shows everything the item
+  holds, and a securable type is checked with its own permissions, so without this a restricted item would leak through
+  them. An editor outside an item's roles can't open it for editing, publish it or delete it, whatever content
+  permission they hold; add editors to one of its roles (or give them the administrator role) to let them change it.
 - It collects the role names from every `RolePickerPart` on the content type (named or unnamed) whose settings have
   `IsContentRestricted` set to `true`.
 - If the user is in any of those roles, a view permission (`ViewContent` or the type's `ViewContent_{Type}`)
-  succeeds; listing and previewing still need their own permission. If roles were collected and the user is in none
-  of them, the handler fails every reading permission. If no roles were picked, the item is not restricted.
+  succeeds; listing, previewing, cloning, editing, publishing and deleting still need their own permission, which this
+  handler never grants. If
+  roles were collected and the user is in none of them, the handler fails every reading permission. If no roles were
+  picked, the item is not restricted.
+- An older version (an audit trail snapshot, say) and a draft are also checked against the roles of the item's
+  current published and latest versions, so opening or restoring a version can't remove or widen the restriction.
+  Viewing the live (published) version meets only its own roles: a role change saved in a draft takes effect on the
+  live page when the draft is published.
 - **Authenticated** stands for anyone signed in and **Anonymous** for a visitor, though Orchard Core never puts
   either role in a user's claims: an item restricted to Authenticated opens for every signed-in user, one restricted
   to Anonymous only for visitors, and one restricted to both for everyone. `ContentAccessRoles` (in
@@ -52,20 +60,141 @@ The feature registers `RoleBasedContentItemAuthorizationHandler`, an `IAuthoriza
   who has **View content**, anonymous visitors included: a restricted item is refused to whoever isn't in its roles.
   Users in the Administrator role see every item.
 
+## Where restricted items are left out
+
+Beyond the item's own page, a restricted item is kept out of the other places that show content. Lists are filtered
+in their query with `ContentAccessRoleIndex` (see [Filtering lists and searches in SQL](#filtering-lists-and-searches-in-sql)),
+so a page of a list is still a full page and its pager and item count only count what the reader can open:
+
+| Surface | How | Needs |
+| --- | --- | --- |
+| List parts (a blog's posts, any `ListPart`) | `ContentAccessContainerService` wraps Orchard Core's `IContainerService`: a list of published items keeps, in its query, to what the reader may open, for both the newer/older pager and the numbered pager with its item count. The admin's lists of latest, draft and own items go to Orchard Core's service unchanged. | Lists (`OrchardCore.Lists`) |
+| `list_items` and `list_count` Liquid filters | Replaced by filters with Orchard Core's names and queries, kept to what the reader may open. | Lists (`OrchardCore.Lists`) |
+| Taxonomy term pages | `ContentAccessTaxonomyListFilter` (`IContentsTaxonomyListFilter`) keeps a term's items to what the reader may open, in the query, so the term's pager counts only those. | Taxonomies (`OrchardCore.Taxonomies`) |
+| Queries (the Liquid `query` filter, the Razor `QueryAsync` and `ContentQueryAsync` helpers, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from a query's results each restricted item whose roles leave the reader out, and each raw row (a SQL query returning columns, a search query returning documents) whose `ContentItemId` names such an item. A query run outside a request (a workflow, a background task, an AI tool in a background session) is filtered as an anonymous visitor's. Items of types that aren't restricted come back as Orchard Core returns them; see [Queries and their own paging](#queries-and-their-own-paging) for rows that name no item. A query owns its paging, so a page can come back short: see [Queries and their own paging](#queries-and-their-own-paging). | Queries Core (`OrchardCore.Queries.Core`) |
+| GraphQL content type list queries | `ContentAccessGraphQLFilter` (an `IGraphQLFilter<ContentItem>`) keeps the query to what the reader may open, so `first` and `skip` page through what the reader can see; Orchard Core still checks `ViewContent` on every item it returns. | GraphQL (`OrchardCore.Apis.GraphQL`) |
+| GraphQL `contentItem` | Orchard Core checks `ViewContent` on the item, so this handler refuses a restricted one. | GraphQL |
+| GraphQL `listPart { contentItems }` | `ContentAccessListItemsResolver` replaces the field's resolver with the same query of the list's published items, kept to what the reader may open, so `first` and `skip` page through what the reader can see; each item is still checked. | Lists and GraphQL |
+| Content picker fields (displayed) | Orchard Core's template loads the picked items by their ids with no check. `RestrictedContentPickerShapeEvents` (an `IShapeDisplayEvents`) checks the field's ids against `ContentAccessRoleIndex` in one query before the field renders (a published item of a restricted type whose roles aren't indexed yet is left out for everyone but administrators) and hands the template a copy of the field holding only the allowed ids, in the order picked. The item itself isn't changed, and the editor still shows every pick. | Content Fields (`OrchardCore.ContentFields`) |
+| `content_item_id` Liquid filter (how templates load a picker's items, or an item by its id) | Replaced by a filter with Orchard Core's name that checks the ids against the role index before loading and checks each item against its roles: a restricted item the reader may not open is left out of a list, in the order given, and a single one comes back empty. Other items come back as Orchard Core returns them. | Contents (`OrchardCore.Contents`) |
+| Liquid `Content` object: `Content.ContentItemId[id]`, `Content.ContentItemVersionId[versionId]`, `Content.Latest[handle]` and handles (`Content["alias:about"]`, `Content["slug:blog/post"]`) | Every member of Orchard Core's `Content` object that loads an item is registered again over Orchard Core's with the same checks: a restricted item, or a version of one (a draft included, as `ContentItemVersionId` and `Latest` return), that the reader may not open comes back empty. A version must be open to the reader both by its own roles and by those of the item's published version. | Contents (`OrchardCore.Contents`) |
+| `ContentItem` shape by handle (`{% shape "ContentItem", handle: "alias:members-area" %}`, `<shape type="ContentItem" handle="..." />`) | Orchard Core's shape loads and renders the item its `Handle` or `Alias` names. `RestrictedContentItemShapeEvents` resolves the handle before the shape is processed (`ContentItem` in any case, and its alternates such as `ContentItem__Teaser`) and clears it when the reader may not open the item or the check fails, so the shape renders nothing. A content picker field whose check fails is shown empty. | Contents (`OrchardCore.Contents`) |
+| GraphQL content picker fields (`contentItems`, `contentItemIds`) | The fields' resolvers are wrapped: the picked ids are checked against the role index first, so their paging arguments page through what the reader can open. | Content Fields and GraphQL |
+| Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
+| RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
+| Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full, the index has no more, or the request has read `MaxScannedHits` hits from the page's first one (3,000 by default; see [Configuration](#configuration)). Past the limit the page shows the hits found so far; Orchard's search page offers a next page only after a full one, so the searcher refines the terms to see past it. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
+| Search index | `ContentAccessIndexHandler` adds each role of a restricted item to its document as the keyword field `Content.ContentAccessControl.RoleNames`, so a query, an AI data source or a custom search page can filter by the reader's roles. | Indexing (`OrchardCore.Indexing`) |
+| Preview and clone | The handler refuses `PreviewContent` and `CloneContent` on a restricted item. | |
+| Edit, publish and delete | The handler refuses `EditContent`, `PublishContent` and `DeleteContent` (and their own and per-type forms) on a restricted item to whoever isn't in its roles. | |
+
+Members of an item's roles, users in the Administrator role and items of types that are not restricted are listed as
+before. A list, a search or a query run with no request (a background task, a workflow) is filtered as an anonymous
+visitor's: only restricted items are left out, others come back as Orchard Core returns them.
+
+### Rebuild the indexes
+
+- **Search indexes:** the role field is written when an item is next indexed, so documents indexed before the feature
+  was enabled carry no roles until the index is rebuilt (**Search > Indexes > Rebuild**).
+- **The role index (`ContentAccessRoleIndex`):** filled when the feature is first enabled and kept up to date as items
+  are saved. `ContentAccessDefinitionManager` wraps the content definition manager, so whenever a content type is
+  stored with a different restriction (**Restrict content?** turned on or off, or a restricting role picker added or
+  removed) the type's published items are indexed again once the definition is saved, however the type was changed:
+  the type editor, a recipe or deployment's content definition step, or code in a migration. While that runs, a
+  published item of a type just restricted is left out of lists for everyone but administrators (it fails closed).
+  Just before a batch is written, the items deleted, unpublished or replaced since they were read are left alone, and
+  the others are saved with a concurrency check: a batch an editor saved meanwhile is read again, and on the last try
+  each item is saved on its own, skipping one that still conflicts (it is indexed when next saved). A delete or a
+  discarded draft in the instant between that check and the write can still be overwritten, as Orchard Core saves
+  those without a concurrency check. Each item indexed again is queued for the search indexes, so the AI knowledge
+  bases built from them copy it again with its new visibility.
+- **Upgrading to role names longer than 255 characters:** such a role name used to get no row, so an item restricted
+  only to such roles counted as open to everyone (in an AI knowledge base copy too). On upgrade, the items that have
+  a role name that long are indexed again and queued for the search indexes as above, whether or not the role is
+  still defined (the restricted items are read once; only those are written). The work runs once, after the upgrade:
+  if the site stops before it ends, re-save those items or rebuild the AI knowledge bases built from content.
+
+### Known gaps
+
+- **Search engines can't skip an item:** Orchard Core's indexing has no hook that leaves an item out of an index, so a
+  restricted item is still indexed (with its roles). Anything that queries the index directly (the Lucene or
+  Elasticsearch query APIs) must filter on `Content.ContentAccessControl.RoleNames` itself.
+- **Orchard's Razor list helpers can't be filtered:** `Orchard.QueryListItemsAsync`, `Orchard.QueryListItemsCountAsync`,
+  `Orchard.QueryCategorizedContentItemsAsync` and `Orchard.QueryContentItemsAsync` are static extension methods that
+  query the request's YesSql session themselves and hand the items straight to the template: no service, filter or
+  event runs between the query and the template, so a module can neither add to their query nor filter what they
+  return. A Razor template that lists items for readers who may not see all of them uses the filtered services
+  instead: inject `IContainerService` and call `QueryContainedItemsAsync` and `GetItemCountAsync` for a list's items
+  and their count, `IContentsTaxonomyListQueryService.QueryAsync` for a term's items, or render the list part's shape.
+  `Orchard.GetTaxonomyTermAsync` and `Orchard.GetInheritedTermsAsync` return taxonomy terms, which live in the taxonomy
+  and are not restricted.
+- **Items loaded by id in code:** a Razor template that loads items itself (`Orchard.GetContentItemsByIdAsync`, which
+  is a static helper like the list helpers above, or `IContentManager.GetAsync`) gets them unchecked; it checks
+  `ViewContent` before showing one. A taxonomy field holds terms, which live in the taxonomy and are not restricted.
+  A localization set content picker shows the item of the reader's culture for each picked set, unchecked.
+- **Query rows without a `ContentItemId`:** a saved query that returns raw rows naming no item (columns, aggregates)
+  comes back unfiltered: see **Raw rows** in [Queries and their own paging](#queries-and-their-own-paging).
+- **Role names compare in SQL:** the list filters match role names in the database, so a role saved with a casing
+  other than the role's own name matches only on a case-insensitive collation (SQL Server's default; not SQLite or
+  PostgreSQL). The picker saves the roles' own names.
+- **The editor's live preview** (`PreviewController.Draft`) builds an item from the posted editor and checks the
+  permission without the item; it is reached only from an editor the user could already open.
+
+## Configuration
+
+The search page's limit is read from the tenant's configuration (`appsettings.json`, in the `OrchardCore` section of
+the host or the tenant), described in the module's `ConfigurationSchema.json`:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "ContentAccessControl": {
+        "Search": {
+          "MaxScannedHits": 3000
+        }
+      }
+    }
+  }
+}
+```
+
+`MaxScannedHits` is the most hits one search request reads, from the first hit of the page asked for, to fill a page
+whose hits the searcher may not view. A higher limit fills more pages behind long runs of restricted hits; each read
+is one search and one query of the role index.
+
+## Queries and their own paging
+
+A query (SQL, Lucene or Elasticsearch) owns its paging: its `LIMIT`, `size` or `from` is in its own text. Its results
+are filtered after it ran, so a query that asks for ten rows returns fewer to a reader outside the roles of some of
+them, never a restricted item, and the same rows to members and administrators. The feature doesn't add the role
+filter to a query's text: a SQL query is free-form (joins, unions, subqueries, raw columns), so a condition can't be
+added to it safely, and the search queries are each engine's own JSON. A template that must show a full page asks
+for more rows than it shows and takes the first ones, or lists the items with a filtered surface instead (a list
+part, a term page, the `list_items` Liquid filter, or the search page).
+
+**Raw rows.** A query that returns rows rather than content items (a SQL query returning columns such as
+`DisplayText`, a Lucene or Elasticsearch query with **Return content items** off) can't be checked like an item. A row
+that carries a `ContentItemId` column or field (SQL rows selecting it, search documents) is left out when that item is
+restricted from the reader, failing closed for a published item of a restricted type whose roles aren't indexed yet.
+**A row without a `ContentItemId` is returned as it is, whatever it holds:** a query that selects a restricted type's
+columns or aggregates must select `ContentItemId` too, or be run only by roles that may see every item (its
+`ExecuteApi_` permission, and templates shown only to them).
+
 ## Filtering lists and searches in SQL
 
 Authorizing each item is fine for one page, but a list or a search of a restricted type would have to load every
 item to drop the ones its reader can't open. The feature keeps `ContentAccessRoleIndex` (in
 `CrestApps.OrchardCore.Roles.Core.Indexes`) for that: a row for each role allowed to read each published item of a
-restricted type (`ContentItemId`, `ContentType`, `RoleName`). An item with no role picked is open to everyone, so it
+restricted type (`ContentItemId`, `ContentType`, `RoleName`). A role name longer than the column (255 characters) is kept as its first characters, a `~` and a hash of the whole name (`ContentAccessRoleIndex.ToIndexedRoleName`), so query with the reader's roles in that form (`ContentAccessRoles.GetIndexedReaderRoles`). An item with no role picked is open to everyone, so it
 gets two rows, `Anonymous` and `Authenticated`. Drafts and items of types that are not restricted get no row. When
-the feature is first enabled, a deferred task indexes the published items that were restricted before.
+the feature is first enabled, a deferred task indexes the published items that were restricted before. The list
+parts, taxonomy term pages, list Liquid filters, GraphQL lists and the search page above all filter with it.
 
 Keep a query of published items to what its reader may open with a subquery on the index, matched on the content
 item id against the reader's roles:
 
 ```csharp
-var roles = ContentAccessRoles.GetReaderRoles(User).ToArray();
+var roles = ContentAccessRoles.GetIndexedReaderRoles(User);
 var query = session.QueryIndex<MyArticleIndex>();
 
 if (!ContentAccessRoles.SeesEverything(User))
@@ -77,8 +206,10 @@ if (!ContentAccessRoles.SeesEverything(User))
 ```
 
 Only use it for a content type that has a restricted `RolePickerPart`: items of other types have no row and would
-never be found. The [Knowledge Base](knowledge-base.md) filters the help center, its search and its suggestions this
-way. A module that depends on the index declares the `CrestApps.OrchardCore.ContentAccessControl` feature
+never be found. A query that mixes types also lets through the items of the types that are not restricted, as the
+feature's own list filters do (`index.ContentType.IsNotIn(restrictedTypes) || ...`). The
+[Knowledge Base](knowledge-base.md) filters the help center, its search and its suggestions this way. A module that
+depends on the index declares the `CrestApps.OrchardCore.ContentAccessControl` feature
 (`ContentAccessControlConstants.Feature`) as a dependency.
 
 ## AI knowledge bases

@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -84,14 +85,7 @@ internal abstract class MessagingAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     internal static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services);
 
     /// <summary>
     /// Parses a JSON schema.

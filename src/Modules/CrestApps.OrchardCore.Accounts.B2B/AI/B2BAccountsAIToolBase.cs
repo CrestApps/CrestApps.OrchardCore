@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -105,14 +106,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services);
 
     /// <summary>
     /// Checks a permission for the caller.

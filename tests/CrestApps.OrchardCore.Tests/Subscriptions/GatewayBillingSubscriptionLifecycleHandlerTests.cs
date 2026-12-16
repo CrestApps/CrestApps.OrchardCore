@@ -97,6 +97,24 @@ public sealed class GatewayBillingSubscriptionLifecycleHandlerTests
     }
 
     /// <summary>
+    /// Round 4 (High): a past-due agreement canceled at period end runs here only to its grace end. Asking the gateway to
+    /// cancel at its own period end kept it retrying the unpaid cycle, and its update webhook brought that cycle's end back.
+    /// </summary>
+    [Fact]
+    public async Task ChangedAsync_CancelingAPastDueSubscriptionAtPeriodEnd_CancelsAtTheGatewayNow()
+    {
+        var provider = new RecordingRecurringProvider();
+        var handler = CreateHandler(provider);
+
+        await handler.ChangedAsync(new SubscriptionLifecycleContext(
+            CreateSubscription(SubscriptionStatus.Canceled, cancelAtPeriodEnd: true),
+            SubscriptionStatus.PastDue,
+            source: "customer"));
+
+        Assert.False(Assert.Single(provider.Canceled).AtPeriodEnd);
+    }
+
+    /// <summary>
     /// The gateway reported the cancellation. Sending it back would ask Stripe to cancel an agreement it has
     /// already canceled.
     /// </summary>

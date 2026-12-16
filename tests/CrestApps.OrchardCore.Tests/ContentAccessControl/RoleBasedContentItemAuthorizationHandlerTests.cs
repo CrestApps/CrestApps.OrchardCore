@@ -154,18 +154,122 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
         Assert.False(context.HasFailed);
     }
 
+    // C8 (review 11): the editor shows every field, and publishing or deleting changes the item, so they are refused too.
     [Theory]
     [InlineData("EditContent")]
     [InlineData("EditContent_Handbook")]
     [InlineData("PublishContent_Handbook")]
     [InlineData("DeleteOwnContent")]
-    public async Task ARestriction_LeavesPermissionsThatDoNotReadTheItemAlone(string permission)
+    public async Task ARestriction_RefusesChangingTheItem_ToWhoeverIsntInItsRoles(string permission)
     {
         // Arrange
         var item = Item("Member");
 
         // Act
-        var context = await AuthorizeAsync(SignedIn(), item, permission: Permission(permission));
+        var outsider = await AuthorizeAsync(SignedIn(), item, permission: Permission(permission));
+        var member = await AuthorizeAsync(SignedIn("Member"), item, permission: Permission(permission));
+
+        // Assert: a member isn't refused, and isn't granted the change either.
+        Assert.True(outsider.HasFailed);
+        Assert.False(member.HasFailed);
+        Assert.False(member.HasSucceeded);
+    }
+
+    /// <summary>
+    /// Round 2, #12: an audit trail snapshot of an item from before it was restricted was checked against its own roles,
+    /// so a user outside the item's current roles could open it, or restore it and remove the restriction.
+    /// </summary>
+    [Theory]
+    [InlineData("ViewContent")]
+    [InlineData("EditContent")]
+    [InlineData("PublishContent")]
+    public async Task AnOlderVersion_IsCheckedAgainstTheItemsCurrentRestrictionToo(string permission)
+    {
+        // Arrange: the snapshot isn't restricted; the item now is, to Member.
+        var snapshot = Item();
+        snapshot.ContentItemVersionId = "version-1";
+
+        var current = Item("Member");
+        current.ContentItemVersionId = "version-2";
+
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.GetAsync("handbook", It.IsAny<VersionOptions>())).ReturnsAsync(current);
+
+        // Act
+        var outsider = await AuthorizeAsync(SignedIn(), snapshot, permission: Permission(permission), contentManager: contentManager.Object);
+        var member = await AuthorizeAsync(SignedIn("Member"), snapshot, permission: Permission(permission), contentManager: contentManager.Object);
+
+        // Assert
+        Assert.True(outsider.HasFailed);
+        Assert.False(member.HasFailed);
+    }
+
+    /// <summary>
+    /// Round 3: the current roles were cached once a request without the version checked first, so checking the
+    /// published version and then the draft dropped the published version's roles from the draft's check.
+    /// </summary>
+    [Fact]
+    public async Task ADraft_IsCheckedAgainstThePublishedRoles_WhicheverVersionWasCheckedFirst()
+    {
+        // Arrange: the live page is restricted to Member; the draft widens it to Authenticated.
+        var published = Item("Member");
+        published.ContentItemVersionId = "version-1";
+        published.Latest = false;
+
+        var draft = Item("Authenticated");
+        draft.ContentItemVersionId = "version-2";
+        draft.Published = false;
+
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.GetAsync("handbook", It.Is<VersionOptions>(options => options.IsPublished))).ReturnsAsync(published);
+        contentManager.Setup(manager => manager.GetAsync("handbook", It.Is<VersionOptions>(options => options.IsLatest))).ReturnsAsync(draft);
+
+        var handler = new RoleBasedContentItemAuthorizationHandler(Services(contentManager: contentManager.Object));
+        var user = SignedIn();
+
+        // Act: the same handler (one a request) checks the live version first, then the draft.
+        await HandleAsync(handler, user, published, CommonPermissions.EditContent);
+        var context = await HandleAsync(handler, user, draft, CommonPermissions.EditContent);
+
+        // Assert
+        Assert.True(context.HasFailed);
+    }
+
+    /// <summary>
+    /// Round 3: a draft that restricts the item to a role refused the live page to everyone outside it before the draft
+    /// was published.
+    /// </summary>
+    [Fact]
+    public async Task ADraftsRestriction_DoesNotApplyToTheLivePage_UntilItIsPublished()
+    {
+        // Arrange: the live page is open to everyone signed in; the draft restricts it to Member.
+        var published = Item("Authenticated");
+        published.ContentItemVersionId = "version-1";
+        published.Latest = false;
+
+        var draft = Item("Member");
+        draft.ContentItemVersionId = "version-2";
+        draft.Published = false;
+
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.GetAsync("handbook", It.Is<VersionOptions>(options => options.IsPublished))).ReturnsAsync(published);
+        contentManager.Setup(manager => manager.GetAsync("handbook", It.Is<VersionOptions>(options => options.IsLatest))).ReturnsAsync(draft);
+
+        // Act
+        var viewing = await AuthorizeAsync(SignedIn(), published, contentManager: contentManager.Object);
+        var editing = await AuthorizeAsync(SignedIn(), published, permission: CommonPermissions.EditContent, contentManager: contentManager.Object);
+
+        // Assert: viewing the live page is allowed; changing the item still meets the draft's restriction.
+        Assert.True(viewing.HasSucceeded);
+        Assert.False(viewing.HasFailed);
+        Assert.True(editing.HasFailed);
+    }
+
+    [Fact]
+    public async Task ARestriction_LeavesPermissionsThatAreNotAboutTheItemAlone()
+    {
+        // Act
+        var context = await AuthorizeAsync(SignedIn(), Item("Member"), permission: Permission("ViewContentTypes"));
 
         // Assert
         Assert.False(context.HasFailed);
@@ -179,12 +283,13 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
     [InlineData("PreviewContent", true)]
     [InlineData("PreviewOwnContent_KnowledgeArticle", true)]
     [InlineData("ListContent", true)]
-    [InlineData("EditContent", false)]
-    [InlineData("PublishContent_KnowledgeArticle", false)]
+    [InlineData("EditContent", true)]
+    [InlineData("PublishContent_KnowledgeArticle", true)]
+    [InlineData("DeleteOwnContent", true)]
     [InlineData("ViewContentTypes", false)]
     [InlineData(null, false)]
-    public void ReadingPermissions_AreMatchedByName_InGeneralOrForAType(string permission, bool reading)
-        => Assert.Equal(reading, RoleBasedContentItemAuthorizationHandler.IsReading(permission));
+    public void RestrictedPermissions_AreMatchedByName_InGeneralOrForAType(string permission, bool restricted)
+        => Assert.Equal(restricted, RoleBasedContentItemAuthorizationHandler.IsRestricted(permission));
 
     private static global::OrchardCore.Security.Permissions.Permission Permission(string name)
         => new(name, global::OrchardCore.Localization.LocalizationSource.Create<RoleBasedContentItemAuthorizationHandlerTests>("Test permission"));
@@ -204,7 +309,7 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
         return item;
     }
 
-    internal static IServiceProvider Services(bool restricted = true)
+    internal static IServiceProvider Services(bool restricted = true, IContentManager contentManager = null)
     {
         var settings = new JsonObject
         {
@@ -215,10 +320,17 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
 
         definitions.Setup(manager => manager.GetTypeDefinitionAsync(ContentType)).ReturnsAsync(type);
 
-        return new ServiceCollection().AddSingleton(definitions.Object).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton(definitions.Object);
+
+        if (contentManager is not null)
+        {
+            services.AddSingleton(contentManager);
+        }
+
+        return services.BuildServiceProvider();
     }
 
-    internal static async Task<AuthorizationHandlerContext> AuthorizeAsync(ClaimsPrincipal user, ContentItem item, bool succeededBefore = false, global::OrchardCore.Security.Permissions.Permission permission = null)
+    internal static async Task<AuthorizationHandlerContext> AuthorizeAsync(ClaimsPrincipal user, ContentItem item, bool succeededBefore = false, global::OrchardCore.Security.Permissions.Permission permission = null, IContentManager contentManager = null)
     {
         var requirement = new PermissionRequirement(permission ?? CommonPermissions.ViewContent);
         var context = new AuthorizationHandlerContext([requirement], user, item);
@@ -228,7 +340,16 @@ public sealed class RoleBasedContentItemAuthorizationHandlerTests
             context.Succeed(requirement);
         }
 
-        await new RoleBasedContentItemAuthorizationHandler(Services()).HandleAsync(context);
+        await new RoleBasedContentItemAuthorizationHandler(Services(contentManager: contentManager)).HandleAsync(context);
+
+        return context;
+    }
+
+    private static async Task<AuthorizationHandlerContext> HandleAsync(RoleBasedContentItemAuthorizationHandler handler, ClaimsPrincipal user, ContentItem item, global::OrchardCore.Security.Permissions.Permission permission)
+    {
+        var context = new AuthorizationHandlerContext([new PermissionRequirement(permission)], user, item);
+
+        await handler.HandleAsync(context);
 
         return context;
     }

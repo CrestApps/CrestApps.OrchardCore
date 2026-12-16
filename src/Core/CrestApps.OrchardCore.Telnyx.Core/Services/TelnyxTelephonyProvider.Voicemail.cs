@@ -172,8 +172,10 @@ public sealed partial class TelnyxTelephonyProvider
         {
             throw;
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Telnyx could not be asked whether call {CallId} is already live; it is treated as not live.", callId.SanitizeLogValue());
+
             return false;
         }
     }

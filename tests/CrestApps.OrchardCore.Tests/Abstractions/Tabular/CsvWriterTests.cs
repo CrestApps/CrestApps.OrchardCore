@@ -90,6 +90,22 @@ public sealed class CsvWriterTests
     }
 
     [Fact]
+    public void AppendRowAndWriteRow_WithoutTheGuard_EscapeButKeepFormulaValues()
+    {
+        // Arrange
+        var builder = new StringBuilder();
+        using var writer = new StringWriter();
+
+        // Act
+        CsvWriter.AppendRow(builder, guardFormula: false, "=1", "- a, b", null);
+        CsvWriter.WriteRow(writer, guardFormula: false, "=1", "- a, b", null);
+
+        // Assert
+        Assert.Equal("=1,\"- a, b\",\r\n", builder.ToString());
+        Assert.Equal(builder.ToString(), writer.ToString());
+    }
+
+    [Fact]
     public void WhatTheWriterWrites_TheReaderReadsBack()
     {
         // Arrange

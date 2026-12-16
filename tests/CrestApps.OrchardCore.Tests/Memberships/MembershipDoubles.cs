@@ -3,6 +3,8 @@ using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Users;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Memberships;
 
@@ -45,4 +47,23 @@ internal sealed class InMemoryMembershipVisitStore : InMemoryCatalog<MembershipV
 
     public Task<MembershipVisit> FindLatestByCardAsync(string cardNumber, DateTime sinceUtc, CancellationToken cancellationToken = default)
         => Task.FromResult(Entries.Where(entry => entry.CardNumber == cardNumber && entry.CheckedInUtc >= sinceUtc).OrderByDescending(entry => entry.CheckedInUtc).FirstOrDefault());
+}
+
+/// <summary>
+/// What a membership service needs besides its store.
+/// </summary>
+internal static class MembershipDoubles
+{
+    /// <summary>
+    /// A role policy where the tenant's administrator role keeps its default name and no role holds a security-critical
+    /// permission.
+    /// </summary>
+    public static IRoleGrantPolicy RoleGrantPolicy()
+    {
+        var policy = new Mock<IRoleGrantPolicy>();
+        policy.Setup(p => p.IsGrantableAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string role, CancellationToken _) => RoleGrantRules.IsGrantable(role));
+        policy.Setup(p => p.IsSecurityCriticalAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        return policy.Object;
+    }
 }

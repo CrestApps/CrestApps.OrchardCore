@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Deployment;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Agent.ContentTypes;
 
@@ -18,6 +19,12 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
 
     public override string Name => TheName;
 
+    // A recipe runs every step it carries, so the narrower permission is held to the content definition steps: without
+    // the list, EditContentTypes would import a Roles, Users or settings step too.
+    private static readonly string[] _allowedSteps = ["ContentDefinition", "ReplaceContentDefinition"];
+
+    protected override Permission RequiredPermission => OrchardCorePermissions.EditContentTypes;
+
     public override string Description => "Creates or updates a content type or part definition based on the provided JSON recipe.";
 
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
@@ -26,8 +33,8 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         // Recipe import gate (review of PR 1334, F1 and F5): the same check as importOrchardCoreRecipe, applySiteSettings
-        // and createOrUpdateWorkflow, because the recipe can hold steps other than content definitions.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.EditContentTypes) ||
+        // and createOrUpdateWorkflow. The steps are held to content definitions below as well.
+        if (!await IsCallerAuthorizedAsync(arguments.Services) ||
             !await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, DeploymentPermissions.Import))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
@@ -47,7 +54,7 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
             return MissingArgument();
         }
 
-        var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
+        var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, _allowedSteps, cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {

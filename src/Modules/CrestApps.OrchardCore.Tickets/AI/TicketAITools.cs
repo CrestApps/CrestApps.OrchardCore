@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Security;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -12,7 +13,6 @@ using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -43,7 +43,8 @@ public abstract class TicketAITool : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        if (arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User is not { Identity.IsAuthenticated: true } user)
+        // A caller signed in with a key that stands for no one (a browser key, the A2A host's key) is not a user.
+        if (ToolCallerIdentity.GetSignedInCaller(arguments.Services) is not { } user)
         {
             return "Only a signed-in user can work with tickets.";
         }

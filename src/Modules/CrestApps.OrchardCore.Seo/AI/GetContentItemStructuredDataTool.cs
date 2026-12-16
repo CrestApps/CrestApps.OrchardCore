@@ -2,10 +2,9 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Seo.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -133,14 +132,7 @@ internal sealed class GetContentItemStructuredDataTool : AIFunction
     }
 
     private static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services);
 
     private static string ReadText(object value)
         => value switch

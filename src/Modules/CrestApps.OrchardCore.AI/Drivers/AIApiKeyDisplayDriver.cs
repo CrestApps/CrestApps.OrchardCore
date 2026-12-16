@@ -1,7 +1,11 @@
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Calendars;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -20,8 +24,11 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
 {
     private readonly IRoleService _roleService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IAuthorizationService _authorizationService;
     private readonly IAIProfileManager _profileManager;
     private readonly ILocalClock _localClock;
+    private readonly AIProfileToolExposureValidator _exposureValidator;
 
     internal readonly IStringLocalizer S;
 
@@ -31,16 +38,25 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     /// <param name="roleService">Lists the roles a server key may act with.</param>
     /// <param name="profileManager">Lists the profiles a browser key may chat with.</param>
     /// <param name="localClock">Shows and reads the expiry in the site's time zone.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor, for the editor.</param>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="exposureValidator">Finds the tools of a profile that refuse callers who aren't signed in.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIApiKeyDisplayDriver(
         IRoleService roleService,
         IAIProfileManager profileManager,
         ILocalClock localClock,
+        IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService,
+        AIProfileToolExposureValidator exposureValidator,
         IStringLocalizer<AIApiKeyDisplayDriver> stringLocalizer)
     {
         _roleService = roleService;
+        _httpContextAccessor = httpContextAccessor;
+        _authorizationService = authorizationService;
         _profileManager = profileManager;
         _localClock = localClock;
+        _exposureValidator = exposureValidator;
         S = stringLocalizer;
     }
 
@@ -95,6 +111,13 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
             key.Kind = model.Kind;
         }
 
+        var wasEnabled = key.Enabled;
+        var previousExpiresUtc = key.ExpiresUtc;
+        var previousOrigins = key.AllowedOrigins ?? [];
+        var previousProfileIds = key.AllowedProfileIds ?? [];
+        var previousScopes = key.Scopes ?? [];
+        var previousRoles = key.Roles;
+
         var errors = AIApiKeyValidator.Apply(key, new AIApiKeyValues
         {
             Name = model.Name,
@@ -109,6 +132,52 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         foreach (var error in errors)
         {
             context.Updater.ModelState.AddModelError(Prefix, error.MemberNames.First(), error.ErrorMessage);
+        }
+
+        // A new key, a key turned back on, or a key given a later expiry (or none) reaches again everything it is set up
+        // for, so the editor must be able to grant all of it, not only what they add.
+        var reopens = context.IsNew || AIApiKeyGrantRules.Reopens(wasEnabled, previousExpiresUtc, key);
+        var user = _httpContextAccessor.HttpContext?.User;
+
+        if (key.Kind == AIApiKeyKind.Browser)
+        {
+            // A browser key lets anyone on its web sites chat with its profiles, so its editor must be able to chat with
+            // each profile they add. Profiles the key already had stay, unless the edit opens the key to more: then
+            // every profile is checked.
+            var widens = reopens || key.AllowedOrigins.Except(previousOrigins, StringComparer.OrdinalIgnoreCase).Any();
+            var refusedProfiles = await AIApiKeyGrantRules.GetRefusedProfilesAsync(
+                _profileManager,
+                _authorizationService,
+                user,
+                widens ? key.AllowedProfileIds : key.AllowedProfileIds.Except(previousProfileIds, StringComparer.Ordinal));
+
+            if (refusedProfiles.Count > 0)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.AllowedProfileIds), S["You can't let a key chat with the profile(s) {0}: you may only choose profiles you may chat with.", string.Join(", ", refusedProfiles)]);
+            }
+
+            // SEC-A3: people who chat through a browser key aren't signed in, so a tool that needs a permission refuses
+            // them; the profile editor refuses the tool on a profile a browser key names, and the key refuses the profile.
+            // Profiles the key already had are checked too: the profile editor keeps the tools off them.
+            foreach (var (profileName, tools) in await AIApiKeyGrantRules.GetProfilesWithSignedInToolsAsync(_profileManager, _exposureValidator, key.AllowedProfileIds))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.AllowedProfileIds), S["A browser key can't chat with the profile '{0}': people who chat through a browser key aren't signed in, and its tool(s) {1} need a signed-in caller.", profileName, string.Join(", ", tools)]);
+            }
+        }
+        else
+        {
+            // A key acts with its roles' permissions, so giving it a role is granting that role: an editor may give only
+            // roles they hold, unless they may manage roles. Roles the key already had stay, unless the edit widens the
+            // key (more areas, turned back on, a later expiry): its roles then reach more, so every role is checked.
+            var widens = reopens || key.Scopes.Except(previousScopes, StringComparer.Ordinal).Any();
+            var refused = await AIApiKeyGrantRules.GetRefusedRolesAsync(_roleService, _authorizationService, user, key.Roles, widens ? [] : previousRoles);
+
+            if (refused.Count > 0)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Roles), widens && !context.IsNew
+                    ? S["You can't widen a key that acts with the role(s) {0}: adding areas, turning it back on or extending its expiry needs roles you hold.", string.Join(", ", refused)]
+                    : S["You can't give a key the role(s) {0}: you may only give roles you hold.", string.Join(", ", refused)]);
+            }
         }
 
         return Edit(key, context);

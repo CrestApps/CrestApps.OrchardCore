@@ -115,6 +115,40 @@ public sealed class ContentAccessRoleIndexTests
         Assert.Equal(["Authenticated"], rows.Select(row => row.RoleName));
     }
 
+    [Fact]
+    public void ARoleNameLongerThanTheColumn_IsIndexedInAShortStableForm_ThatTellsLongNamesApart()
+    {
+        // Arrange
+        var prefix = new string('a', 300);
+        var name = prefix + "1";
+
+        // Act
+        var indexed = ContentAccessRoleIndex.ToIndexedRoleName(name);
+
+        // Assert
+        Assert.Equal(ContentAccessRoleIndex.MaxRoleNameLength, indexed.Length);
+        Assert.Equal(indexed, ContentAccessRoleIndex.ToIndexedRoleName(name));
+        Assert.Equal(indexed, ContentAccessRoleIndex.ToIndexedRoleName(name.ToUpperInvariant()), StringComparer.OrdinalIgnoreCase);
+        Assert.NotEqual(indexed, ContentAccessRoleIndex.ToIndexedRoleName(prefix + "2"));
+        Assert.Equal("Member", ContentAccessRoleIndex.ToIndexedRoleName("Member"));
+    }
+
+    [Fact]
+    public void ALongRoleNameIsNeverCutInsideASurrogatePair()
+    {
+        // Arrange: an emoji (two UTF-16 characters) right where the short form cuts the name.
+        var cut = ContentAccessRoleIndex.MaxRoleNameLength - 33;
+        var name = new string('a', cut - 1) + "\U0001F600" + new string('b', 100);
+
+        // Act
+        var indexed = ContentAccessRoleIndex.ToIndexedRoleName(name);
+
+        // Assert: strict UTF-8 (as PostgreSQL's driver uses) encodes it.
+        _ = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetBytes(indexed);
+        Assert.InRange(indexed.Length, 1, ContentAccessRoleIndex.MaxRoleNameLength);
+        Assert.Equal(new string('a', cut - 1) + "~", indexed[..cut]);
+    }
+
     internal static IServiceProvider DefinitionServices(params string[] restrictedTypes)
     {
         var definitions = new Mock<IContentDefinitionManager>();

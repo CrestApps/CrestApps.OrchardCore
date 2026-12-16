@@ -3,12 +3,11 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,11 +88,10 @@ internal abstract class SkillsAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = ToolCallerIdentity.GetSignedInCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (user?.Identity?.IsAuthenticated != true ||
+        if (user is null ||
             authorizationService is null ||
             !await authorizationService.AuthorizeAsync(user, RequiredPermission))
         {

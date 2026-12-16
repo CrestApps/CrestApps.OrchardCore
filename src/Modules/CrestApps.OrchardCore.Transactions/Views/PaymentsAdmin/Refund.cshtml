@@ -5,20 +5,23 @@
     var attempt = Model.Attempt;
 }
 
+@* The buttons below ask with data-confirm (the crestapps-browser helpers), which lets the browser check the fields first. *@
+<script asp-name="crestapps-browser" at="Foot"></script>
+
 <zone Name="Title">
     <breadcrumb name="TransactionsPaymentsRefund" title="@T["Refund Payment"]">
         <breadcrumb-item id="TransactionsPayments" action="Index" controller="PaymentsAdmin" area="CrestApps.OrchardCore.Transactions" permission="@TransactionsPermissions.ManageRefunds.Name">@T["Payments"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
-<form asp-action="Refund" asp-route-itemId="@attempt.ItemId" method="post">
+<form asp-action="Refund" asp-route-itemId="@attempt.ItemId" method="post" class="no-multisubmit">
     <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
     @await DisplayAsync(Model.Editor)
 
     <div class="action-bar-bottom">
         <button type="submit" class="btn btn-primary"
-                data-url-af="RemoveUrl" data-title="@T["Refund the Customer"]" data-message="@T["Send this refund to the customer's original payment method? It cannot be undone."]" data-ok-text="@T["Refund"]" data-cancel-text="@T["Cancel"]">
+                data-confirm-title="@T["Refund the Customer"]" data-confirm="@T["Send this refund to the customer's original payment method? It cannot be undone."]" data-confirm-ok="@T["Refund"]" data-confirm-cancel="@T["Cancel"]">
             @T["Refund"]
         </button>
         <a class="btn btn-secondary" asp-action="Index">@T["Cancel"]</a>

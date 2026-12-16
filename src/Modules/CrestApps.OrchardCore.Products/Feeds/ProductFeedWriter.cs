@@ -72,7 +72,8 @@ public static class ProductFeedWriter
                 .GroupBy(attribute => attribute.Name)
                 .ToDictionary(group => group.Key, group => string.Join(',', group.Select(attribute => attribute.Value)));
 
-            csv.AppendJoin(',', columns.Select(column => Quote(values.GetValueOrDefault(column)))).Append(CsvWriter.RecordSeparator);
+            // A feed is read by a machine, not a spreadsheet, so its values carry no formula guard.
+            CsvWriter.AppendRow(csv, guardFormula: false, columns.Select(column => Flatten(values.GetValueOrDefault(column))));
         }
 
         return csv.ToString();
@@ -181,6 +182,6 @@ public static class ProductFeedWriter
     private static string Measure(decimal value, string unit)
         => value.ToString("0.###", CultureInfo.InvariantCulture) + " " + unit;
 
-    private static string Quote(string value)
-        => CsvWriter.Escape(value?.Replace('\n', ' ').Replace('\r', ' '), guardFormula: false);
+    private static string Flatten(string value)
+        => value?.Replace('\n', ' ').Replace('\r', ' ');
 }

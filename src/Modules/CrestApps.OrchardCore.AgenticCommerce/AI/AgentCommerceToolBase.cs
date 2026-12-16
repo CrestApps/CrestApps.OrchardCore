@@ -1,5 +1,8 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
 
@@ -25,6 +28,19 @@ public abstract class AgentCommerceToolBase : AIFunction
 
     /// <inheritdoc />
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object> { ["Strict"] = false };
+
+    /// <summary>
+    /// Returns the request of the visitor whose cart the tools use, or <see langword="null"/> when there is none: work with
+    /// no request, or a caller with a key (a site's own server key, the MCP server's key, a browser key, the A2A host's key),
+    /// whose user id every caller of the key shares, so they would all share one cart.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    protected static HttpContext GetVisitorContext(IServiceProvider services)
+    {
+        var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
+
+        return ToolCallerIdentity.IsKey(httpContext?.User) ? null : httpContext;
+    }
 
     /// <summary>
     /// Returns a string argument, or <see langword="null"/>.

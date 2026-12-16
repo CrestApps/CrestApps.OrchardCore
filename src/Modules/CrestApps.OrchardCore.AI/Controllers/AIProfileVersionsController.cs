@@ -158,7 +158,7 @@ public sealed class AIProfileVersionsController : Controller
     /// <param name="id">The version to restore.</param>
     [HttpPost]
     [Admin("ai/profiles/versions/{id}/restore", "AIProfileVersionsRestore")]
-    public async Task<IActionResult> Restore(string id)
+    public async Task<IActionResult> Restore(string id, [FromServices] AIProfileToolExposureValidator exposureValidator)
     {
         if (!await _authorizationService.AuthorizeAsync(User, AIPermissions.ManageAIProfiles))
         {
@@ -171,6 +171,22 @@ public sealed class AIProfileVersionsController : Controller
         if (profile is null || version.Snapshot is null)
         {
             return NotFound();
+        }
+
+        // SEC-A3: the version was valid when it was saved, but who can use the profile may have changed since. It is
+        // checked on a copy, so a refused restore leaves the profile as it is.
+        var candidate = profile.Clone();
+        AIProfileVersionRestorer.Restore(candidate, version.Snapshot);
+        var exposureErrors = await exposureValidator.GetErrorsAsync(candidate);
+
+        if (exposureErrors.Count > 0)
+        {
+            foreach (var error in exposureErrors)
+            {
+                await _notifier.ErrorAsync(H["Version {0} can't be restored: {1}", version.Version, error]);
+            }
+
+            return RedirectToAction(nameof(Index), new { profileId = profile.ItemId });
         }
 
         AIProfileVersionRestorer.Restore(profile, version.Snapshot);

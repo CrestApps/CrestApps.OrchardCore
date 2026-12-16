@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -116,10 +117,10 @@ internal sealed class GetAgreementBalanceTool : AIFunction
         var services = arguments.Services;
 
         // The chat hubs publish the caller through IUserAccessor for the whole invocation.
-        var user = services?.GetService<IUserAccessor>()?.User;
+        var user = services is null ? null : ToolCallerIdentity.GetSignedInCaller(services);
 
         // Refused before the permission check, so a permission granted to the Anonymous role never opens the tool.
-        if (user?.Identity?.IsAuthenticated != true)
+        if (user is null)
         {
             return SignInRequired;
         }

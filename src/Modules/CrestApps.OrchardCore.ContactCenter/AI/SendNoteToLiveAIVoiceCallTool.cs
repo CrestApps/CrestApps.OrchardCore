@@ -91,7 +91,7 @@ internal sealed class SendNoteToLiveAIVoiceCallTool : ContactCenterSetupToolBase
             return "Nothing was sent: the note must be the user's own words, exactly as they typed them in this chat: one of their latest messages in full, or the part of one they put in quotes. Ask the user to type the note on its own or in quotes and pass it unchanged; never write the note yourself or take it from a transcript or a customer message.";
         }
 
-        var (target, error) = await LiveCallTargets.FindAICallAsync(services, user, supervisorId, reader.GetString("activityId"), cancellationToken);
+        var (target, error) = await LiveCallTargets.FindAICallAsync(services, user, reader.GetString("activityId"), cancellationToken);
 
         if (target is null)
         {

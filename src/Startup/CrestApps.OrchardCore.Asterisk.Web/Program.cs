@@ -8,10 +8,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 AsteriskWebSecurity.EnsureDevelopmentOnly(builder.Environment.EnvironmentName);
 
+// SignalR's browser client sends the page's key as the access_token query string on its WebSocket, and the hosting log
+// writes every request's full URL at Information: it is kept to warnings, so the key never reaches the log.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+builder.Logging.AddFilter("Microsoft.AspNetCore.Http.Connections", LogLevel.Warning);
+
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<AsteriskWebApiKey>();
 builder.Services.Configure<AsteriskWebOptions>(builder.Configuration.GetSection("AsteriskWeb"));
 builder.Services.AddSingleton<OrchardSignInClient>();
 builder.Services.AddSingleton<AsteriskInboundSimulationCoordinator>();
@@ -23,6 +29,22 @@ builder.Services.AddHostedService(static serviceProvider => serviceProvider.GetR
 builder.Services.AddHostedService<AsteriskStasisEventForwarderService>();
 
 var app = builder.Build();
+
+// Only this machine, addressed as this machine, and the API and the dashboard hub only with the dashboard page's key:
+// the sample drives real calls on the developer's Asterisk and streams live caller numbers.
+var apiKey = app.Services.GetRequiredService<AsteriskWebApiKey>().Value;
+
+app.Use(async (context, next) =>
+{
+    if (!AsteriskWebSecurity.IsAllowedRequest(context, apiKey))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+
+        return;
+    }
+
+    await next(context);
+});
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();

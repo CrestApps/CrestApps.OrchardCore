@@ -152,20 +152,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         var contentItemId = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentItemId));
         var requestedContentType = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentType));
 
-        // An existing item is checked on its latest version before its draft is asked for: asking for a required draft
-        // already queues a new version to be saved, which a refusal must not leave behind.
-        var existing = string.IsNullOrWhiteSpace(contentItemId)
-            ? null
-            : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
+        var (contentItem, refused) = await FindForUpdateAsync(arguments.Services, contentManager, contentItemId, isDraft);
 
-        if (existing is not null && !await IsAllowedAsync(arguments.Services, existing, isDraft))
+        if (refused)
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
-        var contentItem = existing is null
-            ? null
-            : await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
         var resolvedContentType = contentItem?.ContentType ?? requestedContentType;
 
         if (contentItem is null)
@@ -190,7 +183,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         // A new item is checked as the Create page checks it: on an item of that type owned by the caller, so the
         // permissions for the caller's own content count.
-        if (contentItem is null && !await IsAllowedAsync(arguments.Services, new ContentItem { ContentType = contentDefinition.Name, Owner = caller.FindFirstValue(ClaimTypes.NameIdentifier) }, isDraft))
+        if (contentItem is null && !await MayWriteAsync(arguments.Services, new ContentItem { ContentType = contentDefinition.Name, Owner = caller.FindFirstValue(ClaimTypes.NameIdentifier) }, isDraft))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
@@ -230,6 +223,11 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             // so that contentItem.Owner is set correctly.
             await TrySetOwnerAsync(arguments, contentItem);
 
+            if (!await MayWriteAsync(arguments.Services, contentItem, isDraft))
+            {
+                return AIToolCallerAuthorization.NotAllowedMessage;
+            }
+
             var result = await contentManager.ValidateAsync(contentItem);
 
             if (!result.Succeeded)
@@ -249,16 +247,11 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         else
         {
-            var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
-            contentItem = await contentItemPreparationService.PrepareAsync(
-                contentDefinition,
-                inputNode,
-                contentItem,
-                cancellationToken);
-
-            await contentManager.UpdateAsync(contentItem);
-
-            var result = await contentManager.ValidateAsync(contentItem);
+            (contentItem, var result) = await ContentItemChange.ApplyAsync(
+                arguments.Services,
+                contentItem.ContentItemId,
+                draft => new ValueTask<ContentItem>(PrepareUpdateAsync(arguments.Services, contentDefinition, inputNode, draft, cancellationToken)),
+                cancellationToken: cancellationToken);
 
             if (!result.Succeeded)
             {
@@ -273,55 +266,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             }
         }
 
-        string response;
-
-        if (isDraft)
-        {
-            await contentManager.SaveDraftAsync(contentItem);
-
-            response = $"A draft content item with id '{contentItem.ContentItemId}' was successfully saved.";
-        }
-
-        else
-        {
-            await contentManager.PublishAsync(contentItem);
-
-            response = $"A content item with id '{contentItem.ContentItemId}' was successfully published.";
-        }
+        var response = await SaveOrPublishAsync(contentManager, contentItem, isDraft);
 
         // Flush the changes to allow other tools to access it in the same function execution, such as a tool that generates a link to the content item after creation.
         var session = arguments.Services.GetRequiredService<YSession>();
         await session.FlushAsync(cancellationToken);
 
-        // HttpContext may be null when invoked from a background task (e.g., post-session processing).
-        var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();
-        var httpContext = httpContextAccessor.HttpContext;
-
-        if (httpContext is not null)
-        {
-            var linkGenerator = arguments.Services.GetRequiredService<LinkGenerator>();
-            var metadata = await contentManager.PopulateAspectAsync<ContentItemMetadata>(contentItem);
-
-            if (metadata.AdminRouteValues is not null)
-            {
-                response = $"""
-                {response}
-                The edit URI is: {linkGenerator.GetUriByRouteValues(httpContext, null, metadata.AdminRouteValues)}
-                """;
-            }
-
-            if (metadata.DisplayRouteValues is not null)
-            {
-                response = $"""
-                {response}
-                The view URI is: {linkGenerator.GetUriByRouteValues(httpContext, null, metadata.DisplayRouteValues)}
-                """;
-            }
-        }
-        else if (logger.IsEnabled(LogLevel.Debug))
-        {
-            logger.LogDebug("AI tool '{ToolName}': HttpContext is null (likely running in a background task). Skipping URI generation.", TheName);
-        }
+        response = await AppendLinksAsync(arguments.Services, contentManager, contentItem, response, logger);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
@@ -331,10 +282,111 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         return response;
     }
 
-    // As the editor of the Content Items page: saving needs the permission to edit, and publishing the one to publish.
-    private static async Task<bool> IsAllowedAsync(IServiceProvider services, ContentItem contentItem, bool isDraft)
-        => await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) &&
-            (isDraft || await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem));
+    private static async Task<string> SaveOrPublishAsync(IContentManager contentManager, ContentItem contentItem, bool isDraft)
+    {
+        if (isDraft)
+        {
+            await contentManager.SaveDraftAsync(contentItem);
+
+            return $"A draft content item with id '{contentItem.ContentItemId}' was successfully saved.";
+        }
+
+        return await contentManager.PublishAsync(contentItem)
+            ? $"A content item with id '{contentItem.ContentItemId}' was successfully published."
+            : $"The content item with id '{contentItem.ContentItemId}' was saved but not published: {ContentItemChange.NotPublishedMessage}.";
+    }
+
+    // The caller edits the item, and publishes it unless it stays a draft. Orchard Core decides by the item, so an
+    // author edits only their own content and a content type with its own permissions is honored.
+    // The caller was authorized for the item as it is owned now, so the payload never changes who owns it: the merge would
+    // otherwise take an Owner or Author from it.
+    private static async Task<ContentItem> PrepareUpdateAsync(
+        IServiceProvider services,
+        ContentTypeDefinition contentDefinition,
+        JsonObject inputNode,
+        ContentItem contentItem,
+        CancellationToken cancellationToken)
+    {
+        var owner = contentItem.Owner;
+        var author = contentItem.Author;
+
+        var prepared = await services.GetRequiredService<ContentItemPreparationService>().PrepareAsync(
+            contentDefinition,
+            inputNode,
+            contentItem,
+            cancellationToken);
+
+        prepared.Owner = owner;
+        prepared.Author = author;
+
+        return prepared;
+    }
+
+    private static async Task<bool> MayWriteAsync(IServiceProvider services, ContentItem contentItem, bool isDraft)
+        => await AIToolCallerAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) &&
+            (isDraft || await AIToolCallerAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem));
+
+    // Finds the item an update is for, its latest version, once the caller may edit it. Loading its draft is itself a write
+    // (it adds one to a published item), so that waits until the payload is checked. No item with the id means a new item.
+    private static async Task<(ContentItem ContentItem, bool Refused)> FindForUpdateAsync(
+        IServiceProvider services,
+        IContentManager contentManager,
+        string contentItemId,
+        bool isDraft)
+    {
+        var latest = string.IsNullOrWhiteSpace(contentItemId)
+            ? null
+            : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
+
+        if (latest is null)
+        {
+            return (null, false);
+        }
+
+        if (!await MayWriteAsync(services, latest, isDraft))
+        {
+            return (null, true);
+        }
+
+        return (latest, false);
+    }
+
+    private static async Task<string> AppendLinksAsync(IServiceProvider services, IContentManager contentManager, ContentItem contentItem, string response, ILogger logger)
+    {
+        // HttpContext may be null when invoked from a background task (e.g., post-session processing).
+        var httpContext = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+
+        if (httpContext is null)
+        {
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug("AI tool '{ToolName}': HttpContext is null (likely running in a background task). Skipping URI generation.", TheName);
+            }
+
+            return response;
+        }
+
+        var linkGenerator = services.GetRequiredService<LinkGenerator>();
+        var metadata = await contentManager.PopulateAspectAsync<ContentItemMetadata>(contentItem);
+
+        if (metadata.AdminRouteValues is not null)
+        {
+            response = $"""
+            {response}
+            The edit URI is: {linkGenerator.GetUriByRouteValues(httpContext, null, metadata.AdminRouteValues)}
+            """;
+        }
+
+        if (metadata.DisplayRouteValues is not null)
+        {
+            response = $"""
+            {response}
+            The view URI is: {linkGenerator.GetUriByRouteValues(httpContext, null, metadata.DisplayRouteValues)}
+            """;
+        }
+
+        return response;
+    }
 
     private static string GetStringPropertyValue(JsonObject jsonObject, string propertyName)
     {
@@ -357,12 +409,17 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     /// </summary>
     private static async Task TrySetOwnerAsync(AIFunctionArguments arguments, ContentItem contentItem)
     {
-        var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();
-        var principal = httpContextAccessor.HttpContext?.User;
+        // The caller the authorization check reads, so the owner set here is the person that check is made for.
+        var principal = AIToolCallerAuthorization.GetCaller(arguments.Services);
 
-        // If a user is already authenticated, the content handlers will set the owner automatically.
-        if (principal?.Identity?.IsAuthenticated == true)
+        // A signed-in caller owns what they create, as in Orchard Core's editor, which sets the owner before it checks
+        // that the caller may edit the new item.
+        // The owner the payload names is never kept, so a caller can't create an item in someone else's name.
+        if (AIToolCallerAuthorization.IsSignedIn(principal))
         {
+            contentItem.Owner = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            contentItem.Author = principal.Identity?.Name;
+
             return;
         }
 

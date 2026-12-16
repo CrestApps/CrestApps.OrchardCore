@@ -69,7 +69,7 @@ internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolB
         }
 
         var reader = new ContactCenterToolArguments(arguments);
-        var (target, error) = await LiveCallTargets.FindAICallAsync(services, user, supervisorId, reader.GetString("activityId"), cancellationToken);
+        var (target, error) = await LiveCallTargets.FindAICallAsync(services, user, reader.GetString("activityId"), cancellationToken);
 
         if (target is null)
         {

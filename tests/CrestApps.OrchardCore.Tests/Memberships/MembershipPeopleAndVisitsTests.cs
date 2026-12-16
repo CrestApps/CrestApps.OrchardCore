@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Users;
 using Moq;
 using OrchardCore.Modules;
@@ -242,6 +243,25 @@ public sealed class MembershipPeopleAndVisitsTests
     public void CardNumbers_AreReadWhateverTheCaseSpacesOrDashes(string typed, string expected)
         => Assert.Equal(expected, MembershipCards.Normalize(typed));
 
+    /// <summary>
+    /// A recipe can store a membership with roles no purchase may grant; a person added to it must not get them.
+    /// </summary>
+    [Fact]
+    public async Task AddMember_GivesOnlyTheRolesAPurchaseMayGrant()
+    {
+        // Arrange
+        var membership = await BuyAsync(new MembershipPart { RoleNames = ["Member"], MaxPeople = 3 });
+        membership.RoleNames = ["Member", "Administrator"];
+
+        // Act
+        var member = await Service().AddMemberAsync(membership, "Ben", new PartyRef(PartyKinds.User, "user-2"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(member);
+        _grants.Verify(grants => grants.GrantAsync("user-2", "Member", It.IsAny<string>(), membership.ItemId), Times.Once);
+        _grants.Verify(grants => grants.GrantAsync(It.IsAny<string>(), "Administrator", It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
     private async Task<Membership> BuyAsync(MembershipPart part, int quantity = 1, string contentItemId = "family", string orderId = "order-1")
     {
         var line = new OrderLine { LineId = "line-" + orderId, ContentItemId = contentItemId, Title = "Family membership", Quantity = quantity };
@@ -260,7 +280,7 @@ public sealed class MembershipPeopleAndVisitsTests
         _grants.Setup(grants => grants.GrantAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(true);
         _grants.Setup(grants => grants.RevokeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(true);
 
-        return new MembershipService(_store, users.Object, _grants.Object, Clock(), [_observer.Object]);
+        return new MembershipService(_store, users.Object, _grants.Object, MembershipDoubles.RoleGrantPolicy(), SiteServiceFactory.Create(new MembershipSettings()), Clock(), [_observer.Object]);
     }
 
     private MembershipCheckInService CheckIn()

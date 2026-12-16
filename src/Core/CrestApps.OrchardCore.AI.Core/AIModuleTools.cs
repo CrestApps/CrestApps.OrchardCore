@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -51,16 +52,7 @@ public static class AIModuleTools
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     public static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
-    }
+        => ToolCallerIdentity.GetSignedInCaller(services);
 
     /// <summary>
     /// Whether the signed-in caller holds the permission, on the resource when one is given.

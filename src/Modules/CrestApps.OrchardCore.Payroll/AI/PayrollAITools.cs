@@ -1,3 +1,5 @@
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -34,9 +36,7 @@ public abstract class PayrollAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        if (user?.Identity?.IsAuthenticated != true)
+        if (arguments.Services is null || ToolCallerIdentity.GetSignedInCaller(arguments.Services) is not { } user)
         {
             return "Payroll tools can only be used by a signed-in person.";
         }

@@ -405,6 +405,7 @@ public sealed class BookingAIToolTests
             _balances.Object,
             _bookings.Object,
             _transactions.Object,
+            locks,
             clock.Object,
             NullLogger<BookingBalanceCharger>.Instance,
             new PassThroughStringLocalizer<BookingBalanceCharger>(),

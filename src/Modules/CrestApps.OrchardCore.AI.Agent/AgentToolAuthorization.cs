@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Permissions;
 
@@ -24,12 +24,7 @@ internal static class AgentToolAuthorization
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        var user = services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true
-            ? user
-            : null;
+        return ToolCallerIdentity.GetSignedInCaller(services);
     }
 
     /// <summary>

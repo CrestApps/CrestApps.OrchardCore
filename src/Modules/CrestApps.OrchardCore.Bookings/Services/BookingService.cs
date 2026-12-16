@@ -617,8 +617,8 @@ public sealed class BookingService
 
             refunded = done;
 
-            // A refund commits what it changed, which detaches what was read before it: the bookings are read again, so
-            // they're updated rather than stored twice.
+            // A refund commits what it changed, which detaches what was read before it: the bookings and the order are
+            // read again, so they're updated rather than stored twice, and the order keeps the refund and its note.
             var reread = new List<Booking>();
 
             foreach (var booking in bookings)
@@ -628,6 +628,7 @@ public sealed class BookingService
 
             bookings = reread;
             first = bookings.MinBy(booking => booking.StartsUtc);
+            order = await _orders.FindByIdAsync(first.OrderId, cancellationToken) ?? order;
         }
 
         // What's still owed on them isn't any more: all of it when nothing else on the order is still booked, otherwise

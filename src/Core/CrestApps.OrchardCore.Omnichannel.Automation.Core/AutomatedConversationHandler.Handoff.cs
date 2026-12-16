@@ -49,7 +49,8 @@ public sealed partial class AutomatedConversationHandler
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogError(ex, "The handoff of automated Activity {ActivityId} threw; the conversation stays with the automated agent.", activity.ItemId.SanitizeLogValue());
-            result = OmnichannelHandoffResult.Failure(ex.Message);
+            // The exception is logged above; its text never travels in the result, which callers may show.
+            result = OmnichannelHandoffResult.Failure("The handoff service failed.");
         }
 
         if (!result.Succeeded)

@@ -104,13 +104,53 @@ Both connectors share the remote folder fields:
 | **Files per listing** | host default | The most files one listing will take on. |
 
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
-*accept any certificate* switch, connect and read timeouts in milliseconds, and a retry count.
+*accept any certificate* switch, connect and read timeouts in milliseconds, and a retry count. Accepting any
+certificate, and a user name sent without TLS (an encryption mode other than Explicit or Implicit), are refused unless
+the host allows them with `CrestApps_AI:FileTransfer:AllowAnyFtpCertificate` and
+`CrestApps_AI:FileTransfer:AllowUnencryptedFtp` in the tenant's configuration; the FTP client checks the same settings
+when it connects.
 
-**SFTP** adds the host, port, username, and either a password or a private key with an optional passphrase,
-plus optional proxy settings, a connection timeout, and a keep-alive interval.
+**SFTP** adds the host, port, username, the server's **host key fingerprint**, and either a password or a private
+key with an optional passphrase, plus optional proxy settings, a connection timeout, and a keep-alive interval. The
+fingerprint is the server's host key fingerprint as `ssh-keygen -lf` prints it (`SHA256:...`, or the older `MD5:...`
+form), and several can be given separated by commas, such as while a key is being replaced; the connection
+trusts the server only when it shows that key, and a connection without one is refused. An SFTP source saved before
+the fingerprint existed fails to connect until one is added.
+
+An FTP or SFTP server, and an SFTP proxy, can't be on the site's own network: a private, loopback, link-local or
+shared address, `localhost`, or a name that resolves to one is refused when the source is saved (in the editor, through
+the API or a recipe) and again before every connection. A name that doesn't resolve is refused too. An FTP data
+connection takes only *EPSV* or *PASVEX*, the passive modes that keep the data channel on the server the connection
+names: every other mode, the default *AutoPassive* included, can connect wherever the server's passive answer says. The
+value is read the way the FTP client reads it, so `07` or `EPSV,PORT` is refused like *PassiveAllowUnroutable*. An empty
+value is saved as *PASVEX*, and a connection saved before this rule is held to *PASVEX* when it connects. A host whose file servers are internal on purpose sets
+`CrestApps_AI:FileTransfer:AllowPrivateNetwork` to `true` in the tenant's configuration; link-local addresses and the
+cloud metadata services are refused even then. The same rules apply to the FTP and SFTP MCP resources.
+
+The connection then goes to the address that was checked, not to whatever the name resolves to a moment later, so a
+name that answers with a public address first and an internal one second can't reach an internal server. An SFTP server
+and proxy are connected to by address: the server is verified by its host key, not by its name. So is an FTP server
+over plain FTP (anonymous or not), with the *Auto* encryption mode, or with **Accept any certificate**, where the name
+proves nothing.
+
+:::warning[Known limit: an FTP server held to its TLS certificate keeps its name]
+
+With the *Explicit* or *Implicit* encryption mode and the certificate checked, the FTP client checks the certificate
+against the name it connects with and takes no separate name for the check, so connecting by address would fail every
+valid certificate. That connection keeps the name, which the client resolves again. A name that answers differently the
+second time reaches no service: the server must present a valid certificate for the name before it receives the
+credentials or a command. The TCP connection and the TLS handshake are still made, so keep egress rules on the network
+too, refusing private, loopback, link-local and cloud metadata addresses.
+
+:::
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
-save keeps the stored value; type a new one to replace it.
+save keeps the stored value while the connection signs in to the same account on the same server; type a new one to
+replace it. Changing the host, the port or the user name, or for SFTP the host key fingerprint, drops the stored
+password, private key and passphrase, so they must be entered again: a user who may edit the source but never saw them
+can't send them to a server of their own, or sign in with the key somewhere else. The SFTP proxy password is kept while
+the proxy's type, host, port and user name are the same. The `FileSources` recipe step and the `file-sources` API apply
+the same rule.
 
 Both feed the same ingestion pipeline as the local connector, so the shared fields above behave identically.
 
@@ -196,7 +236,7 @@ The `FileSources` recipe step creates or updates file sources. A file source is 
 }
 ```
 
-The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out, the stored secret is kept; after importing a new FTP or SFTP file source, open it and enter its password or key.
+The **File sources** deployment step (Artificial Intelligence category) exports every file source. Passwords, private keys, passphrases, tokens and other secrets are never exported: they are protected with the keys of the site that stored them. When a recipe updates a file source and leaves a secret out, the stored secret is kept, unless the same update changes the connection's host, port, user name or host key fingerprint; after importing a new FTP or SFTP file source, open it and enter its password or key.
 
 ## Related
 

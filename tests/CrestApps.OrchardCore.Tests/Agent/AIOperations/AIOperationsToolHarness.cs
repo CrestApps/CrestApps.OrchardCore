@@ -16,6 +16,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using Microsoft.AspNetCore.Authorization;
@@ -95,6 +96,7 @@ internal sealed class AIOperationsToolHarness
         services.AddSingleton<IAuthorizationService>(new HarnessAuthorizationService(this));
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
         services.AddSingleton<IAIProfileManager>(Profiles);
+        services.AddScoped<AIProfileToolExposureValidator>();
         services.AddSingleton(CreateClock());
         services.AddSingleton(CreateApiKeyStore());
         services.AddSingleton(CreateRoleService());

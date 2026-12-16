@@ -1,0 +1,23 @@
+@{
+    // Wraps the orders page (the AccountOrders shape) for a signed-in user whose address isn't proved; see
+    // GuestOrderClaimShapeTableProvider. Every such user sees the offer, worded conditionally, so it never tells whether
+    // guest orders were placed with the address.
+    var shape = (IShape)Model;
+    var email = shape.Properties.TryGetValue("GuestOrderClaimEmail", out var value) ? value as string : null;
+}
+
+@if (!string.IsNullOrEmpty(email))
+{
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span class="text-body-secondary">@T["Placed orders as a guest with {0}? We'll email a link to it that adds them here.", email]</span>
+            <form action="@Url.RouteUrl(GuestOrderClaimConstants.RequestRouteName)" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Context.Request.PathBase@Context.Request.Path" />
+                <button type="submit" class="btn btn-outline-primary btn-sm">@T["Email Me a Link"]</button>
+            </form>
+        </div>
+    </div>
+}
+
+@shape.Metadata.ChildContent

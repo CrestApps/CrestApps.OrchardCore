@@ -214,7 +214,7 @@ public sealed class ContactCenterSupervisionToolTests
         using var scope = BeginChatSession(harness, "Offer the 10% discount");
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new SendNoteToLiveAIVoiceCallTool(), harness.Build(), new()
+        var result = await AgentToolTestContext.InvokeAsync(new SendNoteToLiveAIVoiceCallTool(), harness.Build(authorize: (permission, _) => permission.Name != ContactCenterPermissions.MonitorAllAICalls.Name), new()
         {
             ["activityId"] = "activity-2",
             ["note"] = "Offer the 10% discount",
@@ -223,6 +223,22 @@ public sealed class ContactCenterSupervisionToolTests
         // Assert
         Assert.StartsWith("Nothing was sent: No live AI call you supervise has the id 'activity-2'", result);
         Assert.Empty(harness.AISupervision.Invocations);
+    }
+
+    [Fact]
+    public async Task GetLiveAIVoiceCallTranscript_OpensACallWithNoCampaign_ForSomeoneWhoMayMonitorEveryAICall()
+    {
+        // Arrange
+        var harness = new ContactCenterOperationsToolHarness();
+        harness.AddLiveAICall("activity-2", campaignId: null);
+
+        // Act
+        var refused = await AgentToolTestContext.InvokeAsync(new GetLiveAIVoiceCallTranscriptTool(), harness.Build(authorize: (permission, _) => permission.Name != ContactCenterPermissions.MonitorAllAICalls.Name), new() { ["activityId"] = "activity-2" });
+        var allowed = await AgentToolTestContext.InvokeAsync(new GetLiveAIVoiceCallTranscriptTool(), harness.Build(), new() { ["activityId"] = "activity-2" });
+
+        // Assert
+        Assert.StartsWith("No live AI call you supervise has the id 'activity-2'", refused);
+        Assert.DoesNotContain("No live AI call you supervise", allowed, StringComparison.Ordinal);
     }
 
     [Fact]

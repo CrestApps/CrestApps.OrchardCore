@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -76,7 +77,7 @@ internal abstract class InvoiceAIToolBase : InvoicingToolBase
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => services.GetService<IUserAccessor>()?.User is { Identity.IsAuthenticated: true } user ? user : null;
+        => ToolCallerIdentity.GetSignedInCaller(services);
 
     /// <summary>
     /// Whether the caller holds a permission.

@@ -62,6 +62,11 @@ internal sealed class DeleteAdherenceExceptionTool : ContactCenterWorkforceToolB
             return $"The user doesn't manage {worker.DisplayName}, so the exception was not deleted.";
         }
 
+        if (!await services.GetRequiredService<IWorkforceScopeService>().CanDecideForWorkerAsync(user, exception.WorkerId, cancellationToken))
+        {
+            return "Nothing was deleted: the user can't change the exceptions on their own adherence. Someone else has to.";
+        }
+
         adherence.RemoveException(exception);
         await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
 

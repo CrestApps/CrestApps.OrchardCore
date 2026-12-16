@@ -31,7 +31,7 @@ namespace CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
     Description = "Regularly check for imported files and process them, and resume imports that a restart interrupted.",
     LockTimeout = 3_000,
     LockExpiration = 30_000)]
-public sealed class ImportFilesBackgroundTask : IBackgroundTask
+public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 {
     private static readonly TimeSpan _importLockTimeout = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _importLockExpiration = TimeSpan.FromMinutes(30);
@@ -564,17 +564,11 @@ public sealed class ImportFilesBackgroundTask : IBackgroundTask
                 format,
                 cancellationToken);
         }
-        catch (Exception) when (cancellationToken.IsCancellationRequested)
-        {
-            // The host is stopping, or the watchdog gave up on this run and another may already have taken over. This
-            // run records nothing; the entry stays in Processing and the next run resumes it from its saved row.
-            return ImportEntryRunOutcome.Stop;
-        }
         catch (Exception ex)
         {
-            // The session that ran the import is unusable after a failed save, and saving the failure through it
-            // fails too, which left the entry in Processing with no error and the same rows retried every run.
-            return await RecordImportFailureAsync(serviceProvider, entry.EntryId, ex, localizer, cancellationToken);
+            // The host is stopping or the watchdog gave up on this run, or the batch failed. Nothing of the batch may be
+            // committed, and the failure is recorded in a scope of its own.
+            return await HandleFailedRunAsync(serviceProvider, session, entry.EntryId, ex, localizer, logger, cancellationToken);
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -769,26 +763,9 @@ public sealed class ImportFilesBackgroundTask : IBackgroundTask
             progressPart.TotalProcessed++;
             progressPart.CurrentRow = rowIndex;
 
-            // A row that stopped one run after another would otherwise hold the import at the same place forever.
-            if (ShouldSkipStalledRow(progressPart, rowIndex))
+            // A row that stopped one run after another, or whose save failed part way, is skipped with its error.
+            if (SkipRow(progressPart, rowIndex, entry.EntryId, logger, localizer, runTelemetry))
             {
-                AddRowError(
-                    progressPart,
-                    rowIndex,
-                    localizer["Importing this row stopped responding {0} times, so it was skipped.", progressPart.StalledRowAttempts],
-                    localizer["Stopped responding"]);
-
-                runTelemetry.AddRow(ContentTransferDiagnostics.ResultSkippedStalled);
-
-                if (logger.IsEnabled(LogLevel.Warning))
-                {
-                    logger.LogWarning(
-                        "Row {RowIndex} of the import of entry '{EntryId}' was skipped because importing it stopped responding {Attempts} times.",
-                        rowIndex,
-                        entry.EntryId,
-                        progressPart.StalledRowAttempts);
-                }
-
                 rowIndex++;
                 continue;
             }
@@ -1152,60 +1129,28 @@ public sealed class ImportFilesBackgroundTask : IBackgroundTask
             return definition;
         }
 
-        if (existingRows.Count > 0)
-        {
-            var existingContentItems = (await contentManager.GetAsync(existingRows.Keys, VersionOptions.DraftRequired))
-                .ToDictionary(x => x.ContentItemId);
+        // A row that names an item is checked against the type its own row names before the item is changed, and
+        // against the uploader's own permissions when the site checks each item.
+        var importOptions = serviceProvider.GetService<IOptions<ContentImportOptions>>()?.Value;
+        var mayChangeAsync = await ImportItemAuthorization.CreateAsync(serviceProvider, entry, importOptions);
 
-            foreach (var existingRow in existingRows)
-            {
-                monitor.BeginRow(existingRow.Value.Key);
+        // An import that publishes checks that its uploader may publish what each row saves, new rows included.
+        var mayPublishAsync = await ImportItemAuthorization.CreatePublishCheckAsync(serviceProvider, entry, importOptions);
 
-                try
-                {
-                    var rowDefinition = await RowDefinitionAsync(existingRow.Value.Key, existingRow.Value.Value);
-
-                    if (rowDefinition is null)
-                    {
-                        continue;
-                    }
-
-                    var isNew = false;
-
-                    if (!existingContentItems.TryGetValue(existingRow.Key, out var contentItem))
-                    {
-                        contentItem = await contentManager.NewAsync(rowDefinition.Name);
-                        isNew = true;
-                    }
-                    else if (!string.Equals(contentItem.ContentType, rowDefinition.Name, StringComparison.Ordinal))
-                    {
-                        // The handlers of one type would write their parts onto an item of another.
-                        AddRowError(progressPart, existingRow.Value.Key, localizer["The content item '{0}' is a '{1}', not a '{2}'.", existingRow.Key, contentItem.ContentType, rowDefinition.Name], localizer["Did not pass validation"]);
-                        runTelemetry.AddError(ContentTransferDiagnostics.ReasonValidation);
-
-                        continue;
-                    }
-
-                    await ProcessRowAsync(
-                        entry,
-                        contentItem,
-                        existingRow.Value.Key,
-                        existingRow.Value.Value,
-                        dataTable.Columns,
-                        rowDefinition,
-                        contentManager,
-                        contentImportManager,
-                        progressPart,
-                        localizer,
-                        runTelemetry,
-                        isNew);
-                }
-                finally
-                {
-                    monitor.EndRow();
-                }
-            }
-        }
+        await ImportExistingRowsAsync(
+            entry,
+            dataTable,
+            existingRows,
+            contentTypeDefinition,
+            contentManager,
+            contentImportManager,
+            progressPart,
+            monitor,
+            localizer,
+            runTelemetry,
+            RowDefinitionAsync,
+            mayChangeAsync,
+            mayPublishAsync);
 
         foreach (var record in newRecords)
         {
@@ -1232,7 +1177,8 @@ public sealed class ImportFilesBackgroundTask : IBackgroundTask
                     progressPart,
                     localizer,
                     runTelemetry,
-                    true);
+                    isNew: true,
+                    mayPublishAsync: mayPublishAsync);
             }
             finally
             {
@@ -1377,95 +1323,37 @@ public sealed class ImportFilesBackgroundTask : IBackgroundTask
             ? null
             : value;
 
+    /// <summary>
+    /// Whether an existing item an import row names is of the content type the import is for.
+    /// </summary>
+    internal static bool IsSameContentType(ContentItem contentItem, ContentTransferEntry entry)
+        => string.Equals(contentItem?.ContentType, entry?.ContentType, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether an existing item an import row names is of the content type that row is imported as.
+    /// </summary>
+    internal static bool IsSameContentType(ContentItem contentItem, string contentType)
+        => string.Equals(contentItem?.ContentType, contentType, StringComparison.Ordinal);
+
+    /// <summary>
+    /// A new item belongs to the uploader. An item that already exists keeps its owner and author: an import that
+    /// updates it must not take it over.
+    /// </summary>
+    internal static void ApplyOwnership(ContentItem contentItem, ContentTransferEntry entry, bool isNew)
+    {
+        if (!isNew)
+        {
+            return;
+        }
+
+        contentItem.Owner = entry.Owner;
+        contentItem.Author = entry.Author;
+    }
+
     internal static string GetImportContentItemId(DataRow dataRow, int indexOfKeyColumn)
         => indexOfKeyColumn > -1
             ? dataRow[indexOfKeyColumn]?.ToString()?.Trim()
             : null;
-
-    internal static async Task ProcessRowAsync(
-        ContentTransferEntry entry,
-        ContentItem contentItem,
-        int rowIndex,
-        DataRow row,
-        DataColumnCollection columns,
-        ContentTypeDefinition contentTypeDefinition,
-        IContentManager contentManager,
-        IContentImportManager contentImportManager,
-        ImportFileProcessStatsPart progressPart,
-        IStringLocalizer localizer,
-        ImportRunTelemetry runTelemetry,
-        bool isNew)
-    {
-        try
-        {
-            var importOptions = entry.GetOrCreate<ImportContentOptionsPart>();
-            var mapContext = new ContentImportContext()
-            {
-                ContentItem = contentItem,
-                ContentTypeDefinition = contentTypeDefinition,
-                Entry = entry,
-                Columns = columns,
-                Row = row,
-            };
-
-            await contentImportManager.ImportAsync(mapContext);
-
-            // A handler that cannot import the row says why, and nothing is saved.
-            if (mapContext.Errors.Count > 0)
-            {
-                AddRowError(progressPart, rowIndex, string.Join(" ", mapContext.Errors), mapContext.ErrorCategory ?? localizer["Could not be imported"]);
-                runTelemetry.AddError(ContentTransferDiagnostics.ReasonValidation);
-
-                return;
-            }
-
-            var validationResult = await contentManager.ValidateAsync(mapContext.ContentItem);
-
-            if (!validationResult.Succeeded)
-            {
-                AddRowError(progressPart, rowIndex, FormatValidationErrors(validationResult), localizer["Did not pass validation"]);
-                runTelemetry.AddError(ContentTransferDiagnostics.ReasonValidation);
-
-                return;
-            }
-
-            mapContext.ContentItem.Owner = entry.Owner;
-            mapContext.ContentItem.Author = entry.Author;
-
-            if (isNew)
-            {
-                await contentManager.CreateAsync(mapContext.ContentItem, VersionOptions.DraftRequired);
-
-                if (importOptions.PublishImportedContent)
-                {
-                    await contentManager.PublishAsync(mapContext.ContentItem);
-                }
-            }
-            else
-            {
-                await contentManager.UpdateAsync(mapContext.ContentItem);
-
-                if (importOptions.PublishImportedContent)
-                {
-                    await contentManager.PublishAsync(mapContext.ContentItem);
-                }
-                else
-                {
-                    await contentManager.SaveDraftAsync(mapContext.ContentItem);
-                }
-            }
-
-            progressPart.ImportedCount++;
-            runTelemetry.AddRow(ContentTransferDiagnostics.ResultImported);
-
-            RemoveRowError(progressPart, rowIndex);
-        }
-        catch (Exception ex)
-        {
-            AddRowError(progressPart, rowIndex, ex.Message, localizer["Could not be imported"]);
-            runTelemetry.AddRowException(rowIndex, ex);
-        }
-    }
 
     /// <summary>
     /// Records a failed row. Every failed row keeps its <paramref name="category"/>, so the rows that failed for each

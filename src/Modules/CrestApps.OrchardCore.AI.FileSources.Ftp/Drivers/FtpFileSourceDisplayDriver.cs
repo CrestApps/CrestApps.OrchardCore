@@ -6,7 +6,9 @@ using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.ViewModels;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Mvc.ModelBinding;
@@ -27,10 +29,14 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
     /// </summary>
     /// <param name="dataProtectionProvider">The data protection provider the password is encrypted with.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="hostOptions">What the host's operator allows.</param>
+    /// <param name="egressPolicy">Keeps the server off the site's own network.</param>
     public FtpFileSourceDisplayDriver(
         IDataProtectionProvider dataProtectionProvider,
-        IStringLocalizer<FtpFileSourceDisplayDriver> stringLocalizer)
-        : base(dataProtectionProvider, stringLocalizer)
+        IStringLocalizer<FtpFileSourceDisplayDriver> stringLocalizer,
+        IOptions<FileTransferHostOptions> hostOptions,
+        FileTransferEgressPolicy egressPolicy = null)
+        : base(dataProtectionProvider, stringLocalizer, hostOptions, egressPolicy)
     {
     }
 

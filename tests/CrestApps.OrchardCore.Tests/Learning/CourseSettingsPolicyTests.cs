@@ -1,12 +1,18 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Core;
 using CrestApps.OrchardCore.Learning.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Core.Services;
+using CrestApps.OrchardCore.Learning.Handlers;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Tests.Learning;
@@ -82,6 +88,43 @@ public sealed class CourseSettingsPolicyTests
 
         // Assert
         Assert.Equal(allowed, result);
+    }
+
+    [Theory]
+    [InlineData(true, EnrollmentMode.Open)]
+    [InlineData(false, EnrollmentMode.Closed)]
+    public async Task AChatThatGoesOnWithoutItsRequest_IsHeldToTheSameRule_ButABackgroundTaskIsNot(bool hasCaller, EnrollmentMode expected)
+    {
+        // Arrange: the browser disconnected, so there is no request, and the chat hub still names its caller.
+        var (harness, courses, _) = await LearningTestHarness.CreateAsync();
+        await using var __ = harness;
+        courses.AddCourse("course1");
+        var course = Course("course1-v1", published: true, latest: true, "teacher");
+        var part = course.Get<CoursePart>(nameof(CoursePart));
+        part.EnrollmentMode = EnrollmentMode.Open;
+
+        course.Id = 1;
+
+        // Act
+        await harness.RunAsync(async services =>
+        {
+            var editor = CalendarTestHarness.User("editor", CommonPermissions.EditContent.Name);
+            var handler = new CourseSettingsGuardHandler(
+                services.GetRequiredService<global::YesSql.ISession>(),
+                Mock.Of<IHttpContextAccessor>(),
+                hasCaller ? [Mock.Of<IUserAccessor>(accessor => accessor.User == editor)] : [],
+                services.GetRequiredService<Lazy<CourseSettingsPolicy>>(),
+                NullLogger<CourseSettingsGuardHandler>.Instance,
+                new PassThroughStringLocalizer<CourseSettingsGuardHandler>());
+
+            await handler.LoadedAsync(new LoadContentContext(course));
+            part.EnrollmentMode = EnrollmentMode.Closed;
+            part.Apply();
+            await handler.UpdatingAsync(new UpdateContentContext(course));
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(expected, course.Get<CoursePart>(nameof(CoursePart)).EnrollmentMode);
     }
 
     private static ContentItem Course(string versionId, bool published, bool latest, params string[] staff)
