@@ -54,6 +54,13 @@ public sealed class DialerProfile : CatalogItem, INameAwareModel, IModifiedUtcAw
     public DialerAnsweringMachineDetection AnsweringMachineDetection { get; set; }
 
     /// <summary>
+    /// Gets or sets the most seconds the provider may take to tell a person from an answering machine. The person who
+    /// answers hears silence until it decides, so the agent is connected when the time is up even if it is still unsure.
+    /// Zero means <see cref="DialerAbandonment.DefaultAnsweringMachineDetectionSeconds"/>.
+    /// </summary>
+    public int AnsweringMachineDetectionSeconds { get; set; } = DialerAbandonment.DefaultAnsweringMachineDetectionSeconds;
+
+    /// <summary>
     /// Gets or sets how many seconds an automated call rings before it is given up as unanswered. Automated dialing
     /// never rings for less than <see cref="DialerAbandonment.MinimumRingTimeoutSeconds"/>, whatever is stored here,
     /// because the common abandoned-call rules expect an unanswered call to ring for at least fifteen seconds.

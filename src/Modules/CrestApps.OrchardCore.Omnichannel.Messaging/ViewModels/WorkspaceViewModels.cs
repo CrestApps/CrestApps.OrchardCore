@@ -235,6 +235,17 @@ public class InboxViewModel
     public IReadOnlyList<InboxFilterOption> Campaigns { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the text typed in the search box, or <see langword="null"/>.
+    /// </summary>
+    public string Search { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the rows were found by the search on the server, so the page keeps every
+    /// row it was sent rather than narrowing them again. A term too short to search is left to the page.
+    /// </summary>
+    public bool SearchApplied { get; set; }
+
+    /// <summary>
     /// Gets a value indicating whether the list is narrowed to a person, a queue or a campaign.
     /// </summary>
     public bool IsNarrowed => AgentFilter is not null || QueueFilter is not null || CampaignFilter is not null;
@@ -245,7 +256,7 @@ public class InboxViewModel
     public bool HasNarrowingOptions => Agents.Count > 0 || Queues.Count > 0 || Campaigns.Count > 0;
 
     /// <summary>
-    /// Returns new route values that keep the person, queue and campaign filters, for a link to start from. Every call
+    /// Returns new route values that keep the person, queue and campaign filters and the search, for a link to start from. Every call
     /// returns its own dictionary, since a link's <c>asp-route-*</c> values are added to it.
     /// </summary>
     /// <returns>The route values.</returns>
@@ -266,6 +277,13 @@ public class InboxViewModel
         if (CampaignFilter is not null)
         {
             values["campaign"] = CampaignFilter;
+        }
+
+        // The search travels with the filters, so opening a customer found on a later page, or paging through the
+        // matches, keeps the list on what the agent searched for.
+        if (Search is not null)
+        {
+            values["q"] = Search;
         }
 
         return values;
