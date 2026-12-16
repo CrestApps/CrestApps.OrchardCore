@@ -8,6 +8,10 @@ technical_manual:
 
 A **ticket type** is a kind of ticket, such as a general **Ticket** or an **IT request**. Each type asks for its own things: its subject and its fields, such as the laptop model. **Categories** say what a ticket is about, such as Hardware > Laptop, and can send it to the right desk and team.
 
+Watch the short video of making a ticket type and its categories, then follow the steps below.
+
+<YouTube video="service-desk-ticket-types-and-categories" title="Narrated video of ticket types, their fields and categories" />
+
 | | |
 | --- | --- |
 | **Menu** | **Design** → **Content Definition** → **Content Types**; **Content** → **Taxonomies for categories** |
@@ -23,11 +27,13 @@ The Tickets feature makes a **Ticket** type whose title is the **Subject**. Add 
 1. Go to **Content Definition** → **Content Types** and select **Create new type**.
 2. Give it a name, such as *IT request*, and add the **Ticket** part.
 3. Add the fields it should ask for, such as a **Text** field for the laptop model. Give a text field the **TextArea** editor for answers longer than a line.
-4. Save. Agents now find it under **New ticket**.
+4. Save. Agents now find it under **New Ticket**.
 
 Tickets aren't drafted or versioned: a save changes the ticket in place.
 
 ## The Ticket part's settings
+
+<YouTube video="service-desk-ticket-types-and-categories" title="Video of the Ticket part's settings" start={134} end={200} />
 
 Edit the type and open its **Ticket** part to say what a new ticket of the type starts with and who may send it:
 
@@ -37,10 +43,10 @@ Edit the type and open its **Ticket** part to say what a new ticket of the type 
 | **Team** | The team, before the desk's default team |
 | **Priority** | The priority a new ticket starts with |
 | **Service-level policy** | Used before the desk's policy |
-| **Required skills** | With Skills on, the skills an assignee must hold |
-| **Categories** | The taxonomy its categories come from (see below), with **A category is required** and **Only the most specific category** |
+| **Required skills** | Only with the Skills feature on: the skills an assignee must hold. It follows **Service-level policy** |
 | **Customers can submit it** | With Tickets Portal on, customers see this type under **New request** in their account, on the desks that serve customers |
 | **Description for customers** | What customers read about the type, so they can tell types apart |
+| **Categories** | The taxonomy its categories come from (see below), with **A category is required** and **Only the most specific category** |
 | **Approval** | With Ticket Approvals on, the approval steps. See [Approvals](./approvals.md) |
 
 ## Choose what customers fill in
@@ -49,11 +55,15 @@ Customers see the subject and only the fields you mark **Customers fill this in*
 
 ## Ask the questions that apply
 
-A ticket type's fields can show only when they apply: "Laptop model" only for laptop problems, "Who else is affected?" only when someone ticks "Is this an outage?". Edit the field in the ticket type and fill in **Show this field when**, with a condition on the category (**is or is under** covers its sub-categories) or on another field. See [Show a field only when it applies](../administration/content-fields#show-a-field-only-when-it-applies).
+<YouTube video="service-desk-ticket-types-and-categories" title="Video of fields that show only when they apply" start={260} end={311} />
 
-The questions appear as people choose the category and answer, on the agents' **New ticket** page, the ticket's **Details** card, in the portal and on the web form. When the ticket is sent, the site checks the conditions again and keeps nothing a hidden question received.
+A ticket type's fields can show only when they apply: "Laptop model" only for laptop problems, "Who else is affected?" only when someone ticks "Is this an outage?". Edit the field in the ticket type and fill in **Show This Field When**, with a condition on the category (**is or is under** covers its sub-categories) or on another field. See [Show a field only when it applies](../administration/content-fields#show-a-field-only-when-it-applies).
+
+The questions appear as people choose the category and answer, on the agents' **New Ticket** page, the ticket's **Details** card, in the portal and on the web form. When the ticket is sent, the site checks the conditions again and keeps nothing a hidden question received.
 
 ## Sort tickets into categories
+
+<YouTube video="service-desk-ticket-types-and-categories" title="Video of sorting tickets into categories" start={200} end={260} />
 
 Categories come from a taxonomy, so you edit them like any other list of terms. People choose one when they open a ticket, one level at a time, and the category can send the ticket to the right desk and team with the right priority and service level.
 
@@ -63,7 +73,7 @@ Categories come from a taxonomy, so you edit them like any other list of terms. 
 
 What a ticket starts with comes first from what the agent chose on the form, then from its category, then from the ticket type. A customer's request moves to the category's desk only when that desk serves customers too.
 
-When an agent changes a ticket's category later, only the category changes. If the new category sends tickets elsewhere, the ticket's panel shows **Apply the category's routing**, with what it would change; click it to move the ticket.
+When an agent changes a ticket's category later, only the category changes. If the new category sends tickets elsewhere, the ticket's panel shows **Apply the Category's Routing**, with what it would change; click it to move the ticket.
 
 The ticket list can show only the tickets of a category and the categories under it. A category that is deleted while tickets use it shows as "Removed category" on them.
 

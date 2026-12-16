@@ -8,6 +8,10 @@ technical_manual:
 
 The **Help desk starter** recipe sets up a working service desk you can try and then change to fit.
 
+Watch the short video of running the recipe, then follow the steps below.
+
+<YouTube video="service-desk-getting-started" title="Video of running the Help desk starter recipe" start={190} end={247} />
+
 | | |
 | --- | --- |
 | **Menu** | **Configuration** → **Recipes** |
