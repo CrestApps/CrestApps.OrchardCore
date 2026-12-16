@@ -1,3 +1,4 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +18,7 @@ namespace CrestApps.OrchardCore.Workforce.Core.Services;
 internal sealed class PublishedShiftChangesPublishValidator : ISchedulePublishValidator
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IUserAccessor _userAccessor;
     private readonly IWorkforceScopeService _scopeService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IClock _clock;
@@ -25,12 +27,14 @@ internal sealed class PublishedShiftChangesPublishValidator : ISchedulePublishVa
 
     public PublishedShiftChangesPublishValidator(
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IUserAccessor> userAccessors,
         IWorkforceScopeService scopeService,
         IAuthorizationService authorizationService,
         IClock clock,
         IStringLocalizer<PublishedShiftChangesPublishValidator> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
+        _userAccessor = userAccessors.LastOrDefault();
         _scopeService = scopeService;
         _authorizationService = authorizationService;
         _clock = clock;
@@ -41,7 +45,9 @@ internal sealed class PublishedShiftChangesPublishValidator : ISchedulePublishVa
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var user = _httpContextAccessor.HttpContext?.User;
+        // A schedule published from a chat runs where there may be no request: the chat hubs publish the caller through the
+        // user accessor, and without it the rule below would be skipped.
+        var user = _userAccessor?.User ?? _httpContextAccessor.HttpContext?.User;
 
         if (user?.Identity?.IsAuthenticated != true || context.Changes.Count == 0)
         {

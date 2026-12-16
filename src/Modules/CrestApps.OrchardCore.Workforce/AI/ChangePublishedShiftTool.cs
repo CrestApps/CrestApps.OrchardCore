@@ -7,8 +7,10 @@ using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
@@ -70,6 +72,11 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
             return "This shift isn't on the published schedule. Change it with saveDraftShift and publish the schedule.";
         }
 
+        if (await RefuseAsync(services, user, published.Event, published.Data.WorkerId, cancellationToken) is { } refusal)
+        {
+            return refusal;
+        }
+
         var operation = WorkforceAdminTools.Read(arguments, "operation");
         var shifts = services.GetRequiredService<IShiftService>();
         var initiator = WorkforceAdminTools.ReadBool(arguments, "workerAsked") == true ? ScheduleChangeInitiator.Worker : ScheduleChangeInitiator.Employer;
@@ -98,6 +105,11 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
             if (workerError is not null)
             {
                 return workerError;
+            }
+
+            if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [worker.ItemId], cancellationToken))
+            {
+                return "A manager doesn't give a published shift to themselves. " + WorkforceAdminTools.OwnRecord;
             }
 
             result = await shifts.ReassignAsync(published.Event.ItemId, worker.ItemId, initiator, reason, actor, cancellationToken);
@@ -135,5 +147,23 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
             initiatedBy = initiator.ToString(),
             note = "The worker was notified; a late change made by the employer can record predictability pay.",
         });
+    }
+
+    // As the schedule page: a manager doesn't change their own shift, and a shift that started or ended is changed only
+    // with its own permission, so a day's adherence can't be rewritten before it is saved.
+    private static async Task<string> RefuseAsync(IServiceProvider services, ClaimsPrincipal user, CalendarEvent shift, string workerId, CancellationToken cancellationToken)
+    {
+        if (!await WorkforceAdminTools.CanDecideForAsync(services, user, [workerId], cancellationToken))
+        {
+            return WorkforceAdminTools.OwnRecord;
+        }
+
+        if (shift.StartUtc > services.GetRequiredService<IClock>().UtcNow ||
+            await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkforcePermissions.ChangeStartedShifts))
+        {
+            return null;
+        }
+
+        return "This shift has started or ended. " + NotAllowed(WorkforcePermissions.ChangeStartedShifts);
     }
 }

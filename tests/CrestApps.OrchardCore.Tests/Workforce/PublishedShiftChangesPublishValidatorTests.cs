@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Core.Services;
@@ -67,6 +68,19 @@ public sealed class PublishedShiftChangesPublishValidatorTests
     }
 
     [Fact]
+    public async Task APublishFromAChatWithNoRequest_IsCheckedForTheChatsCaller()
+    {
+        // Arrange
+        var context = Context(new SchedulePublishChange { Kind = ScheduleChangeKind.Removed, ShiftKey = "shift-1", WorkerId = "worker-maya", BeforeStartUtc = _now.AddHours(1) });
+
+        // Act
+        await Validator(ownWorkerId: "worker-maya", changesStarted: true, fromChat: true).ValidateAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Single(context.Violations);
+    }
+
+    [Fact]
     public async Task APublishWithNoSignedInUser_IsNotChecked()
     {
         // Arrange
@@ -82,7 +96,7 @@ public sealed class PublishedShiftChangesPublishValidatorTests
     private static SchedulePublishValidationContext Context(params SchedulePublishChange[] changes)
         => new() { Period = new SchedulePeriod { ItemId = "period-1", TeamId = "team-1" }, Changes = changes };
 
-    private static PublishedShiftChangesPublishValidator Validator(string ownWorkerId, bool changesStarted, bool signedIn = true)
+    private static PublishedShiftChangesPublishValidator Validator(string ownWorkerId, bool changesStarted, bool signedIn = true, bool fromChat = false)
     {
         var user = signedIn
             ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-maya")], "Test"))
@@ -100,7 +114,8 @@ public sealed class PublishedShiftChangesPublishValidatorTests
         clock.Setup(c => c.UtcNow).Returns(_now);
 
         return new PublishedShiftChangesPublishValidator(
-            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } },
+            new HttpContextAccessor { HttpContext = fromChat ? null : new DefaultHttpContext { User = user } },
+            fromChat ? [Mock.Of<IUserAccessor>(accessor => accessor.User == user)] : [],
             scopes.Object,
             authorization.Object,
             clock.Object,
