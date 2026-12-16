@@ -12,7 +12,9 @@ What an hour of work is charged and what it costs.
   then active, then retired; active cards of one scope and currency never overlap in dates. Copy a card to start the
   next one.
 - **`IRateResolver`** finds the bill rate of an hour of work: the entry's own rate, else the first card in force on the
-  work's local date in the walk project, agreement, party, default that prices it (role and stage line, stage
+  work's local date in the walk of the registered scopes (project, agreement, party, then any scope a module added with
+  `AddRateScope`, in its `RateScopeOrders` order; a request names its record of such a scope in `RateRequest.Scopes`),
+  then the default card, that prices it (role and stage line, stage
   multiplier, role line, stage line, default rate), converted at Exchange Rates' rate of that date and rounded once. A
   stage outside Time Tracker's Billable category bills zero. The cost of the person's hour comes from Staff
   (`StaffPayRates.CostOn`); strip it with `RateResolution.WithoutCost()` for callers without `ViewCostRates`.

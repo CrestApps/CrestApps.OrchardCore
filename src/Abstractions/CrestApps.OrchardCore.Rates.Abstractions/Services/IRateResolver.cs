@@ -71,6 +71,26 @@ public sealed class RateRequest
     public RecordRef Project { get; set; }
 
     /// <summary>
+    /// Gets the records of the other scopes the work is in, by scope kind, for a scope a module registered with
+    /// <c>AddRateScope</c>; the project, agreement and party have their own properties.
+    /// </summary>
+    public IDictionary<string, RecordRef> Scopes { get; } = new Dictionary<string, RecordRef>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets the record of a scope kind the work is in.
+    /// </summary>
+    /// <param name="scopeKind">The scope kind.</param>
+    /// <returns>The record, or an empty reference.</returns>
+    public RecordRef ScopeOf(string scopeKind)
+        => scopeKind switch
+        {
+            _ when string.Equals(scopeKind, RatesConstants.ScopeKinds.Project, StringComparison.OrdinalIgnoreCase) => Project,
+            _ when string.Equals(scopeKind, RatesConstants.ScopeKinds.Agreement, StringComparison.OrdinalIgnoreCase) => Agreement,
+            _ when string.Equals(scopeKind, RatesConstants.ScopeKinds.Party, StringComparison.OrdinalIgnoreCase) => Party,
+            _ => scopeKind is not null && Scopes.TryGetValue(scopeKind, out var scope) ? scope : default,
+        };
+
+    /// <summary>
     /// Gets or sets the currency to answer in; empty for the deciding card's.
     /// </summary>
     public string Currency { get; set; }

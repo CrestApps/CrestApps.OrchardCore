@@ -5,13 +5,16 @@ using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.BackgroundTasks;
@@ -21,7 +24,9 @@ using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
+using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
@@ -130,10 +135,24 @@ public sealed class BillingPostingRulesController : CatalogAdminController<Billi
 /// </summary>
 public sealed class BillingPostingRuleDisplayDriver : DisplayDriver<BillingPostingRule>
 {
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly BillableItemSourceOptions _sources;
+    private readonly IStringLocalizerFactory _localizerFactory;
+
     internal readonly IStringLocalizer S;
 
-    public BillingPostingRuleDisplayDriver(IStringLocalizer<BillingPostingRuleDisplayDriver> stringLocalizer)
+    public BillingPostingRuleDisplayDriver(
+        IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService,
+        IOptions<BillableItemSourceOptions> sources,
+        IStringLocalizerFactory localizerFactory,
+        IStringLocalizer<BillingPostingRuleDisplayDriver> stringLocalizer)
     {
+        _httpContextAccessor = httpContextAccessor;
+        _authorizationService = authorizationService;
+        _sources = sources.Value;
+        _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
 
@@ -186,21 +205,30 @@ public sealed class BillingPostingRuleDisplayDriver : DisplayDriver<BillingPosti
         rule.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
         rule.SourceType = model.SourceType?.Trim();
         rule.MaximumAmount = model.MaximumAmount;
-        rule.PostImmediately = model.PostImmediately;
         rule.Enabled = model.Enabled;
+
+        // A rule that posts posts with its author's permission: only someone allowed to post billing saves one.
+        var user = _httpContextAccessor.HttpContext?.User;
+
+        if (model.PostImmediately && !await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.PostBilling))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PostImmediately), S["Only someone allowed to post billing can save a rule that posts at once."]);
+        }
+        else
+        {
+            rule.PostImmediately = model.PostImmediately;
+            rule.PostingAuthorizedByUserId = model.PostImmediately ? user?.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        }
 
         return Edit(rule, context);
     }
 
     private List<SelectListItem> Sources(string selected)
     {
-        var sources = new List<SelectListItem>
-        {
-            new(S["Agreements (recurring lines, overage, milestones and top-ups)"], "Agreement"),
-            new(S["Time (approved time posted by time approval)"], "TimeEntry"),
-            new(S["Expenses (approved rebillable expenses)"], "Expense"),
-            new(S["Charges entered by hand"], BillingReviewQuery.ManualSource),
-        };
+        var sources = _sources.Sources
+            .Select(source => new SelectListItem(_localizerFactory.Localize(source.Value.Description ?? source.Value.DisplayName).Value, source.Key))
+            .OrderBy(source => source.Text, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
 
         if (!string.IsNullOrEmpty(selected) && !sources.Any(source => source.Value == selected))
         {

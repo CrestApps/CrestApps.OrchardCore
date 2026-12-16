@@ -531,7 +531,7 @@
         {
           "Name": "Project Manager",
           "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewBilling", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewPsaAnalytics" ]
         },
         {
           "Name": "Resource Manager",
@@ -541,7 +541,7 @@
         {
           "Name": "Account Manager",
           "Description": "Looks after accounts: their records, tickets and rates.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
         },
         {
           "Name": "Sales",

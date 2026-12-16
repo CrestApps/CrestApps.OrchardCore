@@ -96,13 +96,24 @@ public static class InvoicingPermissions
         isSecurityCritical: true);
 
     /// <summary>
-    /// See the billing review queue and approve, adjust (quantity and description), mark non-billable or defer billable
-    /// work, and manage the posting rules (plan M17). Implied by posting and by adjusting rates.
+    /// See the billing review queue of every customer and approve, adjust (quantity and description), mark non-billable or
+    /// defer billable work, and manage the posting rules (plan M17); a rule that posts needs <see cref="PostBilling"/>.
+    /// Implied by posting and by adjusting rates.
     /// </summary>
     public static readonly Permission ReviewBilling = new(
         "ReviewBilling",
         LocalizationSource.Create("Review billing", typeof(InvoicingPermissions)),
         [PostBilling, AdjustBillableRates]);
+
+    /// <summary>
+    /// See the billing review queue of the accounts the user looks after (their account team names them, plan 16.2,
+    /// "my accounts") and approve, adjust, mark non-billable or defer their billable work. <see cref="ReviewBilling"/>
+    /// implies it for every customer.
+    /// </summary>
+    public static readonly Permission ReviewAccountBilling = new(
+        "ReviewAccountBilling",
+        LocalizationSource.Create("Review billing of the accounts one looks after", typeof(InvoicingPermissions)),
+        [ReviewBilling]);
 
     /// <summary>
     /// Change the invoicing settings.
@@ -151,6 +162,7 @@ public static class InvoicingPermissions
         ApproveInvoices,
         ApproveEstimateMargins,
         ReviewBilling,
+        ReviewAccountBilling,
         PostBilling,
         AdjustBillableRates,
         ManageInvoicingSettings,

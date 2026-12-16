@@ -193,7 +193,7 @@ public sealed class RatesStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddRateScope<AgreementRateScopeProvider>(CrestApps.OrchardCore.Rates.RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"));
+        services.AddRateScope<AgreementRateScopeProvider>(CrestApps.OrchardCore.Rates.RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"), CrestApps.OrchardCore.Rates.Services.RateScopeOrders.Agreement);
         services.AddRateUsage<AgreementCoverageRateUsage>();
     }
 }

@@ -82,7 +82,8 @@ public sealed class TimeBillingStartup : StartupBase
 
 /// <summary>
 /// Ended Time Tracker entries nobody billed yet, of one person in a period, at an hourly rate. The entry records the
-/// invoice line that bills it, so there is no second record of the time.
+/// invoice line that bills it, so there is no second record of the time. Only time whose period is still open is
+/// offered: submitted, approved and posted time is billed by time approval's posting, which skips time billed here.
 /// </summary>
 public sealed class TimeTrackerBillableSource : IBillableSource
 {
@@ -122,8 +123,9 @@ public sealed class TimeTrackerBillableSource : IBillableSource
         var stages = (await _stages.GetAllAsync(cancellationToken)).ToDictionary(stage => stage.ItemId, stage => stage.Name, StringComparer.Ordinal);
         var candidates = new List<BillableCandidate>();
 
-        // Time posted by Time Approval is billed through its billable items, never offered here again (PSA lane wp08).
-        foreach (var entry in entries.Where(entry => entry.EndUtc is not null && string.IsNullOrEmpty(entry.BilledInvoiceId) && entry.ApprovalState != TimeEntryApprovalState.Posted).OrderBy(entry => entry.StartUtc))
+        // Time submitted for approval is billed by posting, through its billable items, so only time still open is offered:
+        // the same minutes are never on an invoice twice.
+        foreach (var entry in entries.Where(entry => entry.EndUtc is not null && string.IsNullOrEmpty(entry.BilledInvoiceId) && entry.ApprovalState == TimeEntryApprovalState.Open).OrderBy(entry => entry.StartUtc))
         {
             var hours = Math.Round((decimal)(entry.EndUtc.Value - entry.StartUtc).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
 

@@ -92,6 +92,21 @@ internal sealed class TimeApprovalAccessService : ITimeApprovalAccessService
         return !string.IsNullOrEmpty(approval.StaffMemberId) && managed.Contains(approval.StaffMemberId, StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// Gets whether a user manages the person of an approval through the reporting line.
+    /// </summary>
+    /// <param name="userId">The user.</param>
+    /// <param name="approval">The approval.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when they do.</returns>
+    public async Task<bool> ManagesAsync(string userId, TimeApproval approval, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(approval);
+
+        return !string.IsNullOrEmpty(approval.StaffMemberId)
+            && (await ManagedAsync(userId, cancellationToken)).Contains(approval.StaffMemberId, StringComparer.Ordinal);
+    }
+
     // The staff records of the people a person manages, directly or through their managers.
     private async Task<IReadOnlyCollection<string>> ManagedAsync(string userId, CancellationToken cancellationToken)
     {

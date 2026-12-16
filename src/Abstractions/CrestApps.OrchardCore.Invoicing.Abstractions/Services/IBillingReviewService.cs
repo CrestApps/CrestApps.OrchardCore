@@ -182,6 +182,12 @@ public sealed class BillingReviewQuery
     public string Search { get; set; }
 
     /// <summary>
+    /// Gets or sets the only accounts whose items to list, for someone who reviews the billing of the accounts they look
+    /// after; <see langword="null"/> for every customer.
+    /// </summary>
+    public IReadOnlyCollection<string> AccountIds { get; set; }
+
+    /// <summary>
     /// The source type that stands for the charges staff entered by hand, which have none.
     /// </summary>
     public const string ManualSource = "Manual";
@@ -361,4 +367,19 @@ public interface IBillingReviewObserver
     /// <returns>A task.</returns>
     Task OnPostedAsync(BillingPostResult result, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
+}
+
+/// <summary>
+/// Decides whether an automatic posting rule may post what it approves: a rule posts with the permission of the person
+/// who saved it, only while they may still post billing. With no authorizer, rules only approve.
+/// </summary>
+public interface IBillingPostingRuleAuthorizer
+{
+    /// <summary>
+    /// Gets whether a rule may post the items it approves.
+    /// </summary>
+    /// <param name="rule">The rule.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the person who saved it may still post billing.</returns>
+    Task<bool> CanPostAsync(BillingPostingRule rule, CancellationToken cancellationToken = default);
 }

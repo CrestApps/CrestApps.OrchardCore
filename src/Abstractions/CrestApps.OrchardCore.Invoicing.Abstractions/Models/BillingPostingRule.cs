@@ -32,9 +32,17 @@ public sealed class BillingPostingRule : CatalogItem
     public decimal? MaximumAmount { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the items it approves are posted at once, rather than at the next posting.
+    /// Gets or sets whether the items it approves are posted at once, rather than at the next posting. Only someone
+    /// allowed to post billing saves a rule that posts, and the rule posts only while they still are
+    /// (<see cref="PostingAuthorizedByUserId"/>); otherwise it approves.
     /// </summary>
     public bool PostImmediately { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user allowed to post billing who last saved the rule with <see cref="PostImmediately"/>, whose
+    /// permission the rule posts with; <see langword="null"/> when nobody did, and the rule then only approves.
+    /// </summary>
+    public string PostingAuthorizedByUserId { get; set; }
 
     /// <summary>
     /// Gets or sets whether the rule runs.

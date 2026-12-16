@@ -46,9 +46,9 @@ The recipe adds these roles, each holding only permissions that exist. Change th
 | Service Manager | Running the service desk: every ticket, assignment, boards, service levels and business hours. |
 | Dispatcher | Assigning tickets. |
 | Field Technician | Working the tickets assigned to them. |
-| Project Manager | Running projects with their team's tickets and time. |
+| Project Manager | Running projects with their team's tickets and time, and reviewing the billing of the accounts they look after. |
 | Resource Manager | Staff and their time. |
-| Account Manager | Accounts, their tickets and rates. |
+| Account Manager | Accounts, their tickets and rates, and reviewing the billing of the accounts they look after. |
 | Sales | Winning and growing accounts. |
 | Finance | Rates, costs, exchange rates, time and pay. |
 | Executive | Seeing how the business is doing. |

@@ -3,12 +3,14 @@
 
 <zone Name="Title">
     <breadcrumb name="BillingReviewPost" title="@T["Post to Invoices"]">
-        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewBilling.Name">@T["Billing Review"]</breadcrumb-item>
+        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewAccountBilling.Name">@T["Billing Review"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
 <form asp-action="Post" method="post" class="no-multisubmit">
     @Html.ValidationSummary()
+    <input type="hidden" name="@Html.NameFor(model => model.PreviewedCutOffDate)" value="@Model.CutOffDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="@Html.NameFor(model => model.PreviewToken)" value="@Model.PreviewToken" />
 
     <div class="card mb-3">
         <div class="card-header">@T["Cut-Off"]</div>
@@ -17,7 +19,7 @@
                 <label asp-for="CutOffDate" class="ocat-label">@T["Post work up to"]</label>
                 <div class="ocat-limited">
                     <input asp-for="CutOffDate" type="date" class="form-control" required />
-                    <span class="hint">@T["Approved items dated on or before this day are put on draft invoices, grouped by customer, currency and each customer's invoice grouping. Later items wait for the next posting."]</span>
+                    <span class="hint">@T["Approved items dated on or before this day are put on draft invoices, grouped by customer, currency and each customer's invoice grouping. Later items wait for the next posting. After changing the day, show what is posted again: only the items shown below are posted."]</span>
                 </div>
             </div>
         </div>
