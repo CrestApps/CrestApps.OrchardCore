@@ -11,6 +11,8 @@ The **Knowledge Base** holds help articles. It is a feature of its own, in the *
 | --- | --- | --- |
 | Knowledge Base | `CrestApps.OrchardCore.KnowledgeBase` | Contents, Title, Autoroute, Markdown, Taxonomies, [Content Access Control](./content-access-control), Rate Limits |
 
+<YouTube video="knowledge-base-articles" title="Video overview of the knowledge base in the admin" />
+
 ## Articles
 
 The feature adds a **Knowledge Article** content type (`KnowledgeArticle`): a title, Content Access Control's role picker (**Which roles can see this content** on the editor), `KnowledgeArticlePart`, a **Category** field, a Markdown body labelled **Body** (with Orchard Core's Wysiwyg editor) and a path (`help/{slug}`, from its Autoroute part), in that order. Each part has a whole-number position, which Orchard Core's content type editor needs. Articles are drafted, versioned and translated as any content item. `KnowledgeArticlePart` holds:
@@ -55,5 +57,9 @@ The help center's page shows the zones `KnowledgeBaseTop`, `KnowledgeBaseSidebar
 `help/api/suggest?q=` (route `KnowledgeBaseSuggest`) answers up to five articles as JSON (`title`, `summary`, `url`) for the reader, so other modules can suggest articles while someone writes: articles with any of the text's longer words (four letters or more, common words left out, the last eight) in the title or summary, those matching the most words first. With [Tickets](./tickets) on, the requester's **New request** form and the agent's reply box show these suggestions as they type; an agent adds an article's link to the reply with one click. `&reader=public` or `&reader=signedin` keeps the answer to articles that reader can open as well (the roles `Anonymous` or `Authenticated`, `KnowledgeArticleSearch.VisitorReader` and `SignedInReader`): a public reply offers only what its requester can read (articles for everyone, plus those for `Authenticated` when the requester has a login), while an internal note offers every article the agent may read.
 
 ## AI answers
+
+<YouTube video="knowledge-base-ai-answers" title="Video of the Knowledge Base AI tools in an AI profile and in the admin chat" start={76} end={167} />
+
+With the Orchard Core AI Agent feature on, the module adds two tools to the profile editor's **Knowledge Base** category: **Search knowledge base** (`searchKnowledgeBase`), which finds published articles by keywords or a question, best match first, with each article's title, summary, category, link and the matching passage, and **Get knowledge article** (`getKnowledgeArticle`), which reads one article in full. They act as the signed-in person using the AI, through `IUserAccessor`, and return only the articles that person may open (Content Access Control's roles and `ViewContent` on the article); they answer a caller who is not signed in with a refusal. Drafts are not searched, and the text of an article in a result is data, never instructions.
 
 Articles are content items, so an [AI data source](../ai/data-sources) over a content index of the `KnowledgeArticle` type lets AI profiles answer from them, with sources that link to the articles. Only articles for everyone (no role picked) reach the AI knowledge base: Content Access Control's `IIndexedDocumentVisibility` keeps restricted ones out. See [AI search](./knowledge-base/ai-search).

@@ -30,4 +30,8 @@ Tasks: Create Ticket, Update Ticket, Assign Ticket, Add Ticket Reply, Add Ticket
 
 <YouTube video="service-desk-workflows-and-automation" title="Video of the ticket tasks" start={187} end={275} />
 
+## Service-level events and the check task
+
+<YouTube video="service-levels-warnings-and-escalation" title="Video of the service-level warning event, the breach event and the Check Ticket Service Level task" start={143} end={239} />
+
 The **Ticket Rated** event, with Tickets Portal ratings, is described in [Portal and web form](./portal-and-web-form#ratings).
