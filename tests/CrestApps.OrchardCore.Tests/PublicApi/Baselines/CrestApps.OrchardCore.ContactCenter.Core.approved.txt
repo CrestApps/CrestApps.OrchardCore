@@ -1905,15 +1905,19 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Models
     public static class DialerAbandonment
     {
         public const string CompanyToken = "{company}";
+        public const int DefaultAnsweringMachineDetectionSeconds = 4;
         public const string DefaultMessage = "Sorry we missed you. This call was from {company}. To be removed from our list or" +
             " to reach us, please call {number}. Goodbye.";
         public const int DefaultRingTimeoutSeconds = 30;
+        public const int MaximumAnsweringMachineDetectionSeconds = 30;
         public const int MaximumRingTimeoutSeconds = 120;
+        public const int MinimumAnsweringMachineDetectionSeconds = 2;
         public const int MinimumRingTimeoutSeconds = 15;
         public const string NumberToken = "{number}";
         public static readonly System.TimeSpan ConnectThreshold;
         public static string FormatNumberForSpeech(string number) { }
         public static string Render(string template, string company, string number) { }
+        public static int ResolveAnsweringMachineDetectionSeconds(CrestApps.OrchardCore.ContactCenter.Core.Models.DialerProfile profile) { }
         public static int ResolveRingTimeoutSeconds(CrestApps.OrchardCore.ContactCenter.Core.Models.DialerProfile profile) { }
         public static class Reasons
         {
@@ -2121,6 +2125,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Models
         public int AnswerRateSampleFloor { get; set; }
         public int AnswerRateWindowMinutes { get; set; }
         public CrestApps.OrchardCore.ContactCenter.Core.Models.DialerAnsweringMachineDetection AnsweringMachineDetection { get; set; }
+        public int AnsweringMachineDetectionSeconds { get; set; }
         public string CallerId { get; set; }
         public string CallingCalendarId { get; set; }
         public int CallsPerAgent { get; set; }

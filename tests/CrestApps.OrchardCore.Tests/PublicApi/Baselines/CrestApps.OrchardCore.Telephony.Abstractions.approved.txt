@@ -327,6 +327,7 @@ namespace CrestApps.OrchardCore.Telephony
         public static class RequestMetadata
         {
             public const string AnsweringMachineDetection = "answeringMachineDetection";
+            public const string AnsweringMachineDetectionTimeoutSeconds = "answeringMachineDetectionTimeoutSeconds";
             public const string ConferenceEnd = "conferenceEnd";
             public const string ConferenceLeave = "conferenceLeave";
             public const string ConferenceParticipant = "conferenceParticipant";
