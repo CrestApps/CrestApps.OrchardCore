@@ -46,6 +46,7 @@ With the **Orchard Core AI Agent** feature on, the **Tools** section of the **Ca
 | **Design** / **Deployment** | Admin color schemes; deployment plans |
 | **AI Models** / **AI Tool Instances** | AI deployments, voices and pricing; tool instances |
 | **System** | List time zones |
+| **Time Tracker** | My time status, clock my time, list time entries, get time totals, save time entry and delete time entry: see [Time Tracker tools](../../ai/tools.md#time-tracker-tools) |
 
 The list grows with the features on: a category only appears while its feature is on.
 
@@ -156,6 +157,10 @@ Each of these agents looks after one part of the site and carries at most 20 too
 | **CRM and contact center** | CRM, Omnichannel Setup, Customer Service, Contact Center Setup, Contact Center Supervisor, Contact Center Workspace and Visitor Help |
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
 | **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
+
+The workforce agents are named on screen **Workforce Scheduling Agent**, **Workforce Requests Agent**, **Time and Attendance Agent** and **My Work Agent**. They show with **Workforce** and **Orchard Core AI Agent** on, and the timesheet and attendance tools of the Time and Attendance Agent only with **Workforce Time Clock**. This video gives an assistant the Time and Attendance Agent and asks it about timesheets:
+
+<YouTube video="workforce-time-and-attendance-agent" title="Video of the Time and Attendance Agent answering questions about timesheets" start={116} end={179} />
 
 The five **AI** agents each look after one part of the AI setup: **AI Profiles** makes, changes and checks profiles, **AI Models** works with deployments and their prices, **AI Integrations** adds MCP connections, **AI Operations** reads conversations and the chat figures, and **AI Knowledge** works with data sources. **AI Knowledge** needs a search service for the knowledge base index, such as Elasticsearch or Azure AI Search.
 

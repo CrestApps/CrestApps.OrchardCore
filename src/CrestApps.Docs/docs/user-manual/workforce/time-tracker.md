@@ -73,3 +73,9 @@ With Workforce Time Off on, every day of approved time off is kept here once the
 In a deployment plan, the step **Time stages, categories and entries** exports the time categories and stages and, with **Include the time entries** ticked, the entries of the last **Days back**.
 
 <YouTube video="time-tracker-other-clocks" title="Video of moving the time stages and categories to another site" start={192} end={214} />
+
+## Ask the assistant
+
+With **AI** and **Orchard Core AI Agent** on, six **Time Tracker** tools can be ticked on an AI profile's **Capabilities** tab. **My time status** and **Clock my time** work on the signed-in person's own time and need **Track one's own time**. **List time entries** and **Get time totals** need **View anyone's time and the time report**, and **Save time entry** and **Delete time entry** need **Edit anyone's time**. A correction needs a reason, which is kept in the entry's history, and deleting an entry asks you to **Allow** it first. Who may use each tool is set with the permission **Access AI tool** followed by its name, and **Query AI profile** for the profile, in the role editor. See [Time Tracker tools](../../ai/tools.md#time-tracker-tools) for what each one does.
+
+<YouTube video="time-tracker-ai-tools" title="Video overview of the Time Tracker AI tools: clock in, totals and corrections in a chat" />
