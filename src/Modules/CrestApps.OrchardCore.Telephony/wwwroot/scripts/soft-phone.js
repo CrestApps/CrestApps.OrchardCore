@@ -2395,6 +2395,9 @@
 			return !!leg && !boundCallOf(legs, leg) && live(leg);
 		});
 	}
+	function needsCallListResync(shownCallCount, holdsUnreportedLeg) {
+		return shownCallCount > 0 || !!holdsUnreportedLeg;
+	}
 	function replaceLeg(legs, oldLeg, newLeg) {
 		if (!legs || !oldLeg || !newLeg || oldLeg === newLeg) return;
 		["platformLegs", "browserLegs"].forEach(function(key) {
@@ -7637,6 +7640,7 @@
 							onProviderCallEnded: renewBrowserAudioIfNeeded,
 							onPlatformLegAnswered: function() {
 								if (localAudioStream) localAudioStream.getAudioTracks().forEach(matchMicrophoneToCalls);
+								scheduleActiveCallsRefresh();
 							},
 							reviveCapture: reviveSendCapture,
 							isOutboundSuppressed: isOutboundAudioSuppressed,
@@ -9555,9 +9559,12 @@
 				window.clearTimeout(activeCallsRefreshTimer);
 				activeCallsRefreshTimer = null;
 			}
+			function holdsUnreportedLiveLeg() {
+				return !!browserAudioSession && typeof browserAudioSession.holdsUnreportedLiveLeg === "function" && browserAudioSession.holdsUnreportedLiveLeg();
+			}
 			function scheduleActiveCallsRefresh() {
 				clearActiveCallsRefresh();
-				if (!connection || !getActiveCalls().length) return;
+				if (!connection || !needsCallListResync(getActiveCalls().length, holdsUnreportedLiveLeg())) return;
 				activeCallsRefreshTimer = window.setTimeout(function() {
 					activeCallsRefreshTimer = null;
 					refreshActiveCalls().catch(function(error) {
@@ -10856,8 +10863,7 @@
 							reloadActiveListTab();
 							refreshVoicemailBadge();
 						}, 2e3);
-						if (!getActiveCalls().length) clearActiveCallsRefresh();
-						else scheduleActiveCallsRefresh();
+						scheduleActiveCallsRefresh();
 						return;
 					}
 					var plan = planServerCallReport(call);

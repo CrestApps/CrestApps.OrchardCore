@@ -9,6 +9,10 @@ technical_manual:
 
 A **desk** keeps its own tickets, such as Support, IT or HR. Who may see and work them is decided by desk permissions, so each team keeps its tickets to itself.
 
+Watch the short video of adding a desk and setting its routing, hours, solved tickets and priority matrix, then follow the steps below.
+
+<YouTube video="service-desk-desks" title="Narrated video of setting up a desk" />
+
 | | |
 | --- | --- |
 | **Menu** | **Service Desk** → **Desks** |
@@ -19,7 +23,7 @@ A **desk** keeps its own tickets, such as Support, IT or HR. Who may see and wor
 
 ## Add or edit a desk
 
-Go to **Service Desk** → **Desks** and select **Add desk**, or a desk's name to edit it. The editor groups its fields in cards.
+Go to **Service Desk** → **Desks** and select **Add Desk**, or a desk's name to edit it. The editor groups its fields in cards.
 
 ### Desk
 
@@ -31,6 +35,8 @@ Go to **Service Desk** → **Desks** and select **Add desk**, or a desk's name t
 
 ### Routing
 
+<YouTube video="service-desk-desks" title="Video of how a desk routes new tickets" start={123} end={159} />
+
 | Field | What it does |
 | --- | --- |
 | **Default team** | New tickets go to this team when their type names none, and are assigned to its members |
@@ -41,15 +47,17 @@ Only members who can take work now, and who hold the skills the ticket type asks
 
 ### Business hours and service level
 
+The card is titled **Business Hours and Service Level**.
 <YouTube video="service-levels-policies" title="Video of choosing a service level policy for tickets: the ticket type, the desk and the category" start={257} end={298} />
 
 | Field | What it does |
 | --- | --- |
-| **Business hours** | The hours the desk counts in, such as for workflows that wait a number of business hours |
+| **Business hours** | The hours the desk counts in, such as for workflows that wait a number of business hours. The empty choice, **Around the clock**, counts every hour |
 | **Service-level policy** | Used when the ticket's type names no policy. Policies are written under **Content** → **Service Levels**, for tickets. See [Service levels](../administration/service-levels.md) |
 
 ### Solved tickets
 
+<YouTube video="service-desk-desks" title="Video of what happens to solved tickets" start={185} end={218} />
 The last chapter of the protected information video sets **Delete protected information after (days)**.
 
 <YouTube video="service-desk-protected-information" title="Video of cleaning up protected information" start={294} end={354} />
@@ -70,6 +78,8 @@ The last chapter of the protected information video sets **Delete protected info
 
 ### Priority matrix
 
+<YouTube video="service-desk-desks" title="Video of the priority matrix" start={249} end={284} />
+
 The priority a ticket gets for each impact and urgency. When an agent sets a ticket's impact and urgency, it gets the priority of their cell, unless they choose a priority themselves. A new ticket with both gets it too. Leave a cell empty to leave the priority alone. See [Statuses and priorities](./statuses-and-priorities.md#the-priority-matrix).
 
 ### Time on tickets
@@ -87,13 +97,15 @@ See [Time on tickets](./time-on-tickets.md).
 
 ### AI assistant
 
-With AI on, choose the **AI profile** the desk's tickets use (the service desk's profile, another one, or **No AI assistant on this desk**) and whether **A triage sets the priority it suggests**. See [AI assistant](./ai-assistant.md).
+With AI on, the **AI Assistant** card lets you choose the **AI profile** the desk's tickets use (the service desk's profile, another one, or **No AI assistant on this desk**) and whether **A triage sets the priority it suggests**. See [AI assistant](./ai-assistant.md).
 
 ### Contact Center queue
 
 With Tickets for Contact Center on, choose the queue the desk's new tickets are offered to. See [Contact Center routing](./contact-center-routing.md).
 
 Select **Save** when you're done.
+
+In the list of desks, a desk's **Actions** menu also has **Copy**, which makes another desk with the same settings, and **Delete**. A desk that still has tickets can't be deleted.
 
 ## Who sees a desk's tickets
 

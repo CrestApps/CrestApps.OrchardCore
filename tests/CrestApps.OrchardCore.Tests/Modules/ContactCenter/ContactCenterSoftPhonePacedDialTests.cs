@@ -230,6 +230,7 @@ public sealed class ContactCenterSoftPhonePacedDialTests
                 Store.Object,
                 new SoftPhoneClientNotifier(hubContext.Object, _shellSettings),
                 activityStore.Object,
+                Mock.Of<IContactCenterScopeExecutor>(),
                 NullLogger<ContactCenterSoftPhoneEventHandler>.Instance);
         }
 

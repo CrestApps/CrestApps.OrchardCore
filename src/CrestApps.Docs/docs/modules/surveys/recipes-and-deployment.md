@@ -21,6 +21,12 @@ Surveys and question banks carry their owner as `OwnerUserName`, set on the targ
 
 Survey site settings travel in Orchard Core's `Settings` step as `SurveySettings`.
 
+## Deployment plans
+
+Under **Tools** → **Deployments**, open a deployment plan and select **Add Step**. The steps **Survey Templates** and **Surveys** each export everything with **Export all**, or only the templates or surveys you pick. **Surveys** also has **Include link tokens and passwords**, left clear by default.
+
+<YouTube video="surveys-templates" title="Video of moving templates to another site" start={263} end={317} />
+
 The video below shows the survey steps of a deployment plan, from the step picker to the options of each step.
 
 <YouTube video="surveys-permissions-and-deployment" title="Video overview of survey permissions, the survey deployment steps, the sample recipe, the audit trail and notifications" />

@@ -8,6 +8,10 @@ technical_manual:
 
 The **Service Desk** is where your team answers requests. Each request is a **ticket**: a customer who can't sign in, an employee who needs a laptop. Each ticket belongs to a **desk**, such as Support, IT or HR, which decides who may see it. Agents reply to the requester, write internal notes for each other, and move the ticket through its statuses until it is solved. Customers send requests from their account on your site or a form on a page, and find answers on their own in the help center.
 
+Watch the short video of how the Service Desk fits together, then use the pages below.
+
+<YouTube video="service-desk-getting-started" title="Narrated video of the Service Desk: desks, tickets, the menu, the features to turn on and the help desk recipe" />
+
 | | |
 | --- | --- |
 | **Menu** | **Service Desk**: Tickets, Boards and the boards you pinned, and for those who manage the service desk, Desks, Statuses, Priorities and Views; **Settings** → **Service Desk** for the notification templates and the AI profile for replies |

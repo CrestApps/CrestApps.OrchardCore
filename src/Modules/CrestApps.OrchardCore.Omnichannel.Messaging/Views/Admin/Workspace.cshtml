@@ -263,7 +263,8 @@
         }
         else
         {
-            @await Html.PartialAsync("_Thread", thread)
+            @* The thread's link back to the list keeps every filter, the search and the page the agent was on. *@
+            @await Html.PartialAsync("_Thread", thread, new ViewDataDictionary(ViewData) { ["ListRouteValues"] = inbox.ListRouteValues() })
         }
     </section>
 </div>

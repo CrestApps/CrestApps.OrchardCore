@@ -6,6 +6,8 @@ user_manual:
   - user-manual/surveys/export
 ---
 
+<YouTube video="surveys-responses-report-and-export" title="Video of the Surveys data source" start={297} end={347} />
+
 With Data Pipelines Core on, the **Surveys** data source (`Surveys`) offers these data sets to pipelines and the Report Builder. Data set and field names never change once shipped.
 
 | Data set | Rows | Fields |

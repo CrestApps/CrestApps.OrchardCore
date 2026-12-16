@@ -186,6 +186,7 @@ import {
     createCallLegs,
     forgetLeg,
     legAfterEnd,
+    needsCallListResync,
     noteBrowserLeg,
     notePlatformLeg,
     planPlatformReport,
@@ -5532,6 +5533,9 @@ import {
                             if (localAudioStream) {
                                 localAudioStream.getAudioTracks().forEach(matchMicrophoneToCalls);
                             }
+
+                            // Its call's report is on its way; should it never land, the list read finds the call.
+                            scheduleActiveCallsRefresh();
                         },
                         // Nothing is leaving a connected call: the caller cannot hear the agent. See send-audio.js.
                         reviveCapture: reviveSendCapture,
@@ -8978,10 +8982,19 @@ import {
             activeCallsRefreshTimer = null;
         }
 
+        // Whether the media session holds an answered leg of a platform call that no reported call accounts for: a dialer
+        // leg parked or just joined to its customer, whose report is on its way -- or was missed.
+        function holdsUnreportedLiveLeg() {
+            return !!browserAudioSession && typeof browserAudioSession.holdsUnreportedLiveLeg === 'function' &&
+                browserAudioSession.holdsUnreportedLiveLeg();
+        }
+
         function scheduleActiveCallsRefresh() {
             clearActiveCallsRefresh();
 
-            if (!connection || !getActiveCalls().length) {
+            // A live leg with nothing on screen keeps the list read too, so a call whose report was missed comes back
+            // on its own, with its buttons, instead of after a reload (see soft-phone/call-legs.js).
+            if (!connection || !needsCallListResync(getActiveCalls().length, holdsUnreportedLiveLeg())) {
                 return;
             }
 
@@ -11261,11 +11274,8 @@ import {
                     // The provider registration outlives the call: releasing it here left an Available agent with
                     // nothing registered, so the next offer's leg was refused (SIP 480) and the agent's Answer had to
                     // register from scratch first.
-                    if (!getActiveCalls().length) {
-                        clearActiveCallsRefresh();
-                    } else {
-                        scheduleActiveCallsRefresh();
-                    }
+                    // The list stays read while a call is shown, or while a leg the agent is on has no call on screen.
+                    scheduleActiveCallsRefresh();
 
                     return;
                 }
