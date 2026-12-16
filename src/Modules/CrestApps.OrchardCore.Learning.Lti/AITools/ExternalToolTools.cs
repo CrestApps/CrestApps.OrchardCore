@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Learning.Lti.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Permissions;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Learning.Lti.AITools;
 
@@ -20,19 +21,33 @@ internal abstract class ExternalToolToolBase : LearningToolBase
     protected override Permission Permission => LearningLtiPermissions.ManageExternalTools;
 
     /// <summary>
-    /// Finds a tool by its id or its name.
+    /// Finds a tool by its id or its name, or says why it can't: none has it, or several share the name.
     /// </summary>
-    protected static async Task<ExternalTool> FindToolAsync(IServiceProvider services, string idOrName, CancellationToken cancellationToken)
+    protected static async Task<(ExternalTool Tool, string Problem)> FindToolAsync(IServiceProvider services, string idOrName, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(idOrName))
+        if (!string.IsNullOrWhiteSpace(idOrName))
         {
-            return null;
+            var manager = services.GetRequiredService<IExternalToolManager>();
+
+            if (await manager.FindByIdAsync(idOrName, cancellationToken) is { } found)
+            {
+                return (found, null);
+            }
+
+            var named = (await manager.GetAllAsync(cancellationToken)).Where(tool => string.Equals(tool.Name, idOrName, StringComparison.OrdinalIgnoreCase)).ToArray();
+
+            if (named.Length > 1)
+            {
+                return (null, $"{named.Length} external tools are named '{idOrName}'. Ask which one is meant and give its id: {string.Join("; ", named.Select(tool => $"{tool.ItemId} (client id {tool.ClientId})"))}.");
+            }
+
+            if (named.Length == 1)
+            {
+                return (named[0], null);
+            }
         }
 
-        var manager = services.GetRequiredService<IExternalToolManager>();
-
-        return await manager.FindByIdAsync(idOrName, cancellationToken)
-            ?? (await manager.GetAllAsync(cancellationToken)).SingleOrDefault(tool => string.Equals(tool.Name, idOrName, StringComparison.OrdinalIgnoreCase));
+        return (null, $"no external tool has the id or name '{idOrName}'.");
     }
 
     /// <summary>
@@ -154,11 +169,11 @@ internal sealed class SaveExternalToolTool : ExternalToolToolBase
         var manager = services.GetRequiredService<IExternalToolManager>();
         var clients = services.GetRequiredService<ExternalToolClients>();
         var key = Read(arguments, "tool");
-        var tool = key is null ? await manager.NewAsync(cancellationToken: cancellationToken) : await FindToolAsync(services, key, cancellationToken);
+        var (tool, notFound) = key is null ? (await manager.NewAsync(cancellationToken: cancellationToken), null) : await FindToolAsync(services, key, cancellationToken);
 
         if (tool is null)
         {
-            return $"Nothing was saved: no external tool has the id or name '{key}'.";
+            return $"Nothing was saved: {notFound}";
         }
 
         var isNew = key is null;
@@ -204,6 +219,12 @@ internal sealed class SaveExternalToolTool : ExternalToolToolBase
 
         if (errors.Count > 0)
         {
+            // A refused change is forgotten, so a later change in the same chat message reads the tool as stored.
+            if (!isNew)
+            {
+                services.GetService<YesSqlSession>()?.Detach(tool, LtiConstants.CollectionName);
+            }
+
             return "Nothing was saved: " + string.Join(" ", errors);
         }
 
@@ -257,11 +278,11 @@ internal sealed class DeleteExternalToolTool : ExternalToolToolBase
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var key = Read(arguments, "tool");
-        var tool = await FindToolAsync(services, key, cancellationToken);
+        var (tool, notFound) = await FindToolAsync(services, key, cancellationToken);
 
         if (tool is null)
         {
-            return $"Nothing was deleted: no external tool has the id or name '{key}'.";
+            return $"Nothing was deleted: {notFound}";
         }
 
         if (!await services.GetRequiredService<IExternalToolManager>().DeleteAsync(tool, cancellationToken))
