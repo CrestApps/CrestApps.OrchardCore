@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -17,10 +18,12 @@ using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 using OrchardCore.Users;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Projects.Controllers;
 
@@ -32,6 +35,9 @@ namespace CrestApps.OrchardCore.Projects.Controllers;
 public sealed class ProjectsController : Controller
 {
     private const int PageSize = 50;
+
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
 
     private readonly IProjectService _projects;
     private readonly IProjectTaskService _tasks;
@@ -51,6 +57,8 @@ public sealed class ProjectsController : Controller
     private readonly INotifier _notifier;
     private readonly IShapeFactory _shapeFactory;
     private readonly ILocalClock _localClock;
+    private readonly IDistributedLock _locks;
+    private readonly ISession _session;
     private readonly PagerOptions _pagerOptions;
 
     internal readonly IHtmlLocalizer H;
@@ -78,6 +86,8 @@ public sealed class ProjectsController : Controller
         INotifier notifier,
         IShapeFactory shapeFactory,
         ILocalClock localClock,
+        IDistributedLock locks,
+        ISession session,
         IOptions<PagerOptions> pagerOptions,
         IHtmlLocalizer<ProjectsController> htmlLocalizer,
         IStringLocalizer<ProjectsController> stringLocalizer)
@@ -100,6 +110,8 @@ public sealed class ProjectsController : Controller
         _notifier = notifier;
         _shapeFactory = shapeFactory;
         _localClock = localClock;
+        _locks = locks;
+        _session = session;
         _pagerOptions = pagerOptions.Value;
         H = htmlLocalizer;
         S = stringLocalizer;
@@ -317,21 +329,63 @@ public sealed class ProjectsController : Controller
     [Admin("projects/detail/{id}/edit", "ProjectsEdit")]
     public async Task<IActionResult> EditPost(string id)
     {
-        if (await EditableAsync(id) is not { } project)
+        if (await EditableAsync(id) is null)
         {
             return Forbid();
         }
 
-        var editor = await _displayManager.UpdateEditorAsync(project, _updateModelAccessor.ModelUpdater, isNew: false);
+        Project project = null;
+        IShape editor = null;
+        var saved = false;
 
-        // The project's rules are checked here, on what the editor bound, so they show on their fields.
-        var rulesPassed = await CatalogEntryValidation.ValidateAsync(_manager, project, _updateModelAccessor.ModelUpdater, nameof(Project), HttpContext.RequestAborted);
-
-        if (rulesPassed && ModelState.IsValid)
+        // The form is applied to the project as it is stored now, under its lock, and committed before the lock is
+        // released: a change order approved while the form was open keeps its budget line, and a recalculation or
+        // another command can't write an older copy over this save.
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + id], _lockTimeout, _lockExpiration, async work =>
         {
-            await _manager.UpdateAsync(project, null, HttpContext.RequestAborted);
-            await _schedule.RecalculateAsync(project.ItemId, HttpContext.RequestAborted);
+            project = await work.ReadFreshAsync(() => _manager.FindByIdAsync(id, HttpContext.RequestAborted).AsTask(), ProjectsConstants.CollectionName);
+
+            if (project is null)
+            {
+                return false;
+            }
+
+            editor = await _displayManager.UpdateEditorAsync(project, _updateModelAccessor.ModelUpdater, isNew: false);
+
+            // The project's rules are checked here, on what the editor bound, so they show on their fields.
+            var rulesPassed = await CatalogEntryValidation.ValidateAsync(_manager, project, _updateModelAccessor.ModelUpdater, nameof(Project), HttpContext.RequestAborted);
+
+            if (rulesPassed && ModelState.IsValid)
+            {
+                await _manager.UpdateAsync(project, null, HttpContext.RequestAborted);
+                saved = true;
+            }
+
+            return true;
+        }, HttpContext.RequestAborted);
+
+        if (!locked.Locked)
+        {
+            await _notifier.ErrorAsync(H["The project is being changed by someone else. Try again."]);
+
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        if (project is null)
+        {
+            return NotFound();
+        }
+
+        if (saved)
+        {
+            var outcome = await _schedule.RecalculateAsync(project.ItemId, HttpContext.RequestAborted);
+
             await _notifier.SuccessAsync(H["The project has been updated."]);
+
+            if (!outcome.Succeeded)
+            {
+                await _notifier.WarningAsync(await ScheduleErrorAsync(outcome));
+            }
 
             return RedirectToAction(nameof(Display), new { id });
         }
@@ -398,9 +452,7 @@ public sealed class ProjectsController : Controller
 
         if (!outcome.Succeeded)
         {
-            await _notifier.ErrorAsync(outcome.Error == ProjectsConstants.ScheduleErrors.Cycle
-                ? H["The schedule can't be worked out: the dependencies go round in a circle."]
-                : H["The schedule can't be worked out: {0}.", outcome.Error]);
+            await _notifier.ErrorAsync(await ScheduleErrorAsync(outcome));
         }
         else
         {
@@ -451,19 +503,36 @@ public sealed class ProjectsController : Controller
             return RedirectToAction(nameof(Display), new { id });
         }
 
-        foreach (var task in await _tasks.ListAsync(id, HttpContext.RequestAborted))
-        {
-            await _tasks.DeleteAsync(task.ItemId, HttpContext.RequestAborted);
-        }
+        // The project goes with its tasks and change orders; a cancelled project's tasks can't be deleted one by one.
+        var errors = await _projects.DeleteAsync(id, HttpContext.RequestAborted);
 
-        if (await _manager.FindByIdAsync(id, HttpContext.RequestAborted) is { } stored)
+        if (errors.Count > 0)
         {
-            await _manager.DeleteAsync(stored, HttpContext.RequestAborted);
+            foreach (var error in errors)
+            {
+                await _notifier.ErrorAsync(H["{0}", error]);
+            }
+
+            return RedirectToAction(nameof(Display), new { id });
         }
 
         await _notifier.SuccessAsync(H["The project has been deleted."]);
 
         return RedirectToAction(nameof(Index));
+    }
+
+    // Why the schedule couldn't be worked out, in words, naming the task when there is one.
+    private async Task<LocalizedHtmlString> ScheduleErrorAsync(ProjectScheduleOutcome outcome)
+    {
+        var task = string.IsNullOrEmpty(outcome.ErrorTaskId) ? null : (await _tasks.FindAsync(outcome.ErrorTaskId, HttpContext.RequestAborted))?.Title ?? outcome.ErrorTaskId;
+
+        return outcome.Error switch
+        {
+            ProjectsConstants.ScheduleErrors.Cycle => H["The schedule can't be worked out: the dependencies go round in a circle at the task {0}.", task],
+            ProjectsConstants.ScheduleErrors.PinBeforeProjectStart => H["The schedule can't be worked out: the task {0} is pinned before the project starts. Move its pin or the project's start.", task],
+            "locked" => H["The schedule wasn't worked out again because the project is being changed by someone else. Try again."],
+            _ => H["The schedule can't be worked out: {0}.", outcome.Error],
+        };
     }
 
     private async Task<Project> EditableAsync(string id)

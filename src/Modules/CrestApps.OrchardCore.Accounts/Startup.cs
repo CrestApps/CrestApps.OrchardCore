@@ -21,6 +21,7 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -255,6 +256,7 @@ public sealed class TeamStartup : StartupBase
         services.AddIndexProvider<AccountTeamIndexProvider>();
         services.TryAddScoped<IAccountScopeService, AccountScopeService>();
 
+        services.AddResumableStep<AccountTeamReindexStep>();
         services.AddDataMigration<AccountTeamMigrations>();
     }
 }

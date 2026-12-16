@@ -1,23 +1,25 @@
 using System.Globalization;
 using System.Security.Claims;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Locking;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.ResourcePlanning.Core.Services;
 
 /// <summary>
 /// Books, changes and releases allocations (recipe R11): each command takes the lock of every person it touches (in a
-/// fixed order), re-reads the allocation inside it, checks a hard booking against the person's capacity counting only
-/// confirmed hours, saves once, and tells the observers after the save. A booking with an idempotency key that was
+/// fixed order), re-reads the allocation from the database inside it, checks a hard booking against the person's capacity
+/// counting only confirmed hours, commits before the lock is released (<see cref="LockedChanges"/>), and tells the
+/// observers after the save. A booking with an idempotency key that was
 /// already booked returns the first booking.
 /// </summary>
 public sealed class DefaultAllocationService : IAllocationService
@@ -34,6 +36,7 @@ public sealed class DefaultAllocationService : IAllocationService
     private readonly IWorkItemDirectory _workItems;
     private readonly IStaffDirectory _staff;
     private readonly IDistributedLock _locks;
+    private readonly ISession _session;
     private readonly IEnumerable<IResourcePlanningObserver> _observers;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -52,6 +55,7 @@ public sealed class DefaultAllocationService : IAllocationService
         IWorkItemDirectory workItems,
         IStaffDirectory staff,
         IDistributedLock locks,
+        ISession session,
         IEnumerable<IResourcePlanningObserver> observers,
         IClock clock,
         ILogger<DefaultAllocationService> logger,
@@ -65,6 +69,7 @@ public sealed class DefaultAllocationService : IAllocationService
         _workItems = workItems;
         _staff = staff;
         _locks = locks;
+        _session = session;
         _observers = observers;
         _clock = clock;
         _logger = logger;
@@ -85,36 +90,43 @@ public sealed class DefaultAllocationService : IAllocationService
             return Refused(S["You may not book this person's time."]);
         }
 
-        Allocation allocation;
-        IReadOnlyList<DateOnly> overallocated;
-
-        await using (var locker = await _locks.LockAllAsync([LockOf(request.StaffMemberId, request.WorkRoleId)], _lockTimeout, _lockExpiration))
+        // The booking is committed before the lock is released, so the next planner's capacity check counts it.
+        var locked = await _session.ChangeLockedAsync(_locks, [LockOf(request.StaffMemberId, request.WorkRoleId)], _lockTimeout, _lockExpiration, async _ =>
         {
-            if (locker is null)
-            {
-                return Refused(S["Someone else is changing this person's plan; try again."]);
-            }
-
             if (await _store.FindByIdempotencyKeyAsync(request.IdempotencyKey, cancellationToken) is { } booked)
             {
-                return new AllocationResult { Allocation = booked };
+                return (Result: new AllocationResult { Allocation = booked }, Created: false);
             }
 
-            allocation = await _manager.NewAsync(cancellationToken: cancellationToken);
-            Apply(allocation, request);
-            allocation.Status = AllocationStatus.Active;
-            allocation.IdempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey.Trim();
+            var created = await _manager.NewAsync(cancellationToken: cancellationToken);
+            Apply(created, request);
+            created.Status = AllocationStatus.Active;
+            created.IdempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey.Trim();
 
-            var check = await CheckAsync(allocation, actor, cancellationToken);
+            var check = await CheckAsync(created, actor, cancellationToken);
 
             if (check is { Succeeded: false })
             {
-                return check;
+                return (Result: check, Created: false);
             }
 
-            overallocated = check.OverallocatedDates;
-            await _manager.CreateAsync(allocation, cancellationToken);
+            await _manager.CreateAsync(created, cancellationToken);
+
+            return (Result: new AllocationResult { Allocation = created, OverallocatedDates = check.OverallocatedDates }, Created: true);
+        }, cancellationToken);
+
+        if (!locked.Locked)
+        {
+            return Refused(S["Someone else is changing this person's plan; try again."]);
         }
+
+        if (!locked.Value.Created)
+        {
+            return locked.Value.Result;
+        }
+
+        var allocation = locked.Value.Result.Allocation;
+        var overallocated = locked.Value.Result.OverallocatedDates;
 
         foreach (var observer in _observers)
         {
@@ -147,45 +159,51 @@ public sealed class DefaultAllocationService : IAllocationService
             return Refused(S["You may not change this person's plan."]);
         }
 
-        Allocation allocation;
-        Allocation previous;
-        IReadOnlyList<DateOnly> overallocated;
+        Allocation previous = null;
 
-        await using (var locker = await _locks.LockAllAsync([LockOf(existing.StaffMemberId, existing.WorkRoleId), LockOf(change.StaffMemberId, change.WorkRoleId)], _lockTimeout, _lockExpiration))
+        var locked = await _session.ChangeLockedAsync(_locks, [LockOf(existing.StaffMemberId, existing.WorkRoleId), LockOf(change.StaffMemberId, change.WorkRoleId)], _lockTimeout, _lockExpiration, async work =>
         {
-            if (locker is null)
-            {
-                return Refused(S["Someone else is changing this person's plan; try again."]);
-            }
+            // Read again inside the lock, from the database: another change may have come first.
+            var current = await work.ReadFreshAsync(() => _manager.FindByIdAsync(allocationId, cancellationToken).AsTask(), ResourcePlanningConstants.CollectionName);
 
-            // Read again inside the lock: another change may have come first.
-            allocation = await _manager.FindByIdAsync(allocationId, cancellationToken);
-
-            if (allocation is null || allocation.Status == AllocationStatus.Released)
+            if (current is null || current.Status == AllocationStatus.Released)
             {
                 return Refused(S["A released allocation can't be changed."]);
             }
 
-            previous = Copy(allocation);
-            Apply(allocation, change);
+            previous = Copy(current);
+            Apply(current, change);
 
-            var check = await CheckAsync(allocation, actor, cancellationToken);
+            var check = await CheckAsync(current, actor, cancellationToken);
 
             if (check is { Succeeded: false })
             {
                 return check;
             }
 
-            overallocated = check.OverallocatedDates;
-
-            if (allocation.Kind != AllocationKind.Hard || overallocated.Count == 0)
+            if (current.Kind != AllocationKind.Hard || check.OverallocatedDates.Count == 0)
             {
-                allocation.Conflict = false;
-                allocation.ConflictUtc = null;
+                current.Conflict = false;
+                current.ConflictUtc = null;
             }
 
-            await _manager.UpdateAsync(allocation, cancellationToken: cancellationToken);
+            await _manager.UpdateAsync(current, cancellationToken: cancellationToken);
+
+            return new AllocationResult { Allocation = current, OverallocatedDates = check.OverallocatedDates };
+        }, cancellationToken);
+
+        if (!locked.Locked)
+        {
+            return Refused(S["Someone else is changing this person's plan; try again."]);
         }
+
+        if (!locked.Value.Succeeded)
+        {
+            return locked.Value;
+        }
+
+        var allocation = locked.Value.Allocation;
+        var overallocated = locked.Value.OverallocatedDates;
 
         foreach (var observer in _observers)
         {
@@ -247,31 +265,25 @@ public sealed class DefaultAllocationService : IAllocationService
         }
 
         var affected = new List<Allocation>();
-        IReadOnlyList<DateOnly> over;
 
-        await using (var locker = await _locks.LockAllAsync([LockOf(staffMemberId, null)], _lockTimeout, _lockExpiration))
+        var locked = await _session.ChangeLockedAsync(_locks, [LockOf(staffMemberId, null)], _lockTimeout, _lockExpiration, async work =>
         {
-            if (locker is null)
-            {
-                return [];
-            }
-
-            var allocations = (await _store.ListActiveAsync([staffMemberId], from, to, cancellationToken))
+            var allocations = (await work.ReadFreshListAsync(() => _store.ListActiveAsync([staffMemberId], from, to, cancellationToken), ResourcePlanningConstants.CollectionName))
                 .Where(allocation => allocation.Kind == AllocationKind.Hard)
                 .ToList();
 
             if (allocations.Count == 0)
             {
-                return [];
+                return (IReadOnlyList<DateOnly>)[];
             }
 
             var person = (await _capacity.GetCapacityAsync([staffMemberId], from, to, new CapacityOptions { DemandKinds = _hard }, cancellationToken)).SingleOrDefault();
 
-            over = person?.Result is { Failed: false } result ? [.. result.OverallocatedDates] : [];
+            IReadOnlyList<DateOnly> dates = person?.Result is { Failed: false } result ? [.. result.OverallocatedDates] : [];
 
             foreach (var allocation in allocations)
             {
-                var conflict = over.Any(date => date >= allocation.StartDate && date <= allocation.EndDate);
+                var conflict = dates.Any(date => date >= allocation.StartDate && date <= allocation.EndDate);
 
                 if (conflict)
                 {
@@ -285,7 +297,11 @@ public sealed class DefaultAllocationService : IAllocationService
                     await _manager.UpdateAsync(allocation, cancellationToken: cancellationToken);
                 }
             }
-        }
+
+            return dates;
+        }, cancellationToken);
+
+        var over = locked.Value ?? [];
 
         if (over.Count > 0)
         {
@@ -307,29 +323,36 @@ public sealed class DefaultAllocationService : IAllocationService
             return (null, false);
         }
 
-        Allocation allocation;
-
-        await using (var locker = await _locks.LockAllAsync([LockOf(existing.StaffMemberId, existing.WorkRoleId)], _lockTimeout, _lockExpiration))
+        var locked = await _session.ChangeLockedAsync(_locks, [LockOf(existing.StaffMemberId, existing.WorkRoleId)], _lockTimeout, _lockExpiration, async work =>
         {
-            if (locker is null)
+            var current = await work.ReadFreshAsync(() => _manager.FindByIdAsync(allocationId, cancellationToken).AsTask(), ResourcePlanningConstants.CollectionName);
+
+            if (current is null || current.Status == AllocationStatus.Released)
             {
-                return (null, false);
+                return (Allocation: current ?? existing, Released: false);
             }
 
-            allocation = await _manager.FindByIdAsync(allocationId, cancellationToken);
+            current.Status = AllocationStatus.Released;
+            current.ReleasedUtc = _clock.UtcNow;
+            current.ReleasedBy = actor;
+            current.ReleaseReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+            current.Conflict = false;
+            await _manager.UpdateAsync(current, cancellationToken: cancellationToken);
 
-            if (allocation.Status == AllocationStatus.Released)
-            {
-                return (allocation, false);
-            }
+            return (Allocation: current, Released: true);
+        }, cancellationToken);
 
-            allocation.Status = AllocationStatus.Released;
-            allocation.ReleasedUtc = _clock.UtcNow;
-            allocation.ReleasedBy = actor;
-            allocation.ReleaseReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
-            allocation.Conflict = false;
-            await _manager.UpdateAsync(allocation, cancellationToken: cancellationToken);
+        if (!locked.Locked)
+        {
+            return (null, false);
         }
+
+        if (!locked.Value.Released)
+        {
+            return locked.Value;
+        }
+
+        var allocation = locked.Value.Allocation;
 
         foreach (var observer in _observers)
         {

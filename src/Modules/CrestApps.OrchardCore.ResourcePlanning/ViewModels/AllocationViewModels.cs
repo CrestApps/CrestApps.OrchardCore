@@ -43,9 +43,9 @@ public class AllocationWorkViewModel
     /// <summary>Gets or sets a note.</summary>
     public string Notes { get; set; }
 
-    /// <summary>Gets or sets the work the user may choose.</summary>
+    /// <summary>Gets or sets the chosen work's name, for the picker.</summary>
     [BindNever]
-    public List<SelectListItem> WorkItems { get; set; } = [];
+    public string WorkItemText { get; set; }
 }
 
 /// <summary>

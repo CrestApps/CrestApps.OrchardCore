@@ -99,6 +99,40 @@ public sealed class ResourcePlanningWorkflowTests
         Assert.Equal(AllocationStatus.Released, allocation.Status);
     }
 
+    [Fact]
+    public async Task TwoPlanners_BookTheSameHoursAtOnce_OnlyOneIsConfirmed()
+    {
+        // Arrange (recipe R11/R16): a technician who can work eight hours on Monday, and two planners each confirming
+        // five of them at the same moment, each still holding its unit of work open for a moment after booking, as a
+        // request does while its page is drawn.
+        var tenant = await _host.CreateTenantAsync(ResourcePlanningConstants.Features.ResourcePlanning);
+        var (staffMemberId, _) = await TechnicianAsync(tenant);
+        var (_, start) = await RoleDemandAsync(tenant);
+
+        // Act
+        var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(planner => Task.Run(() => _host.InTenantAsync(tenant, async services =>
+        {
+            var booked = await services.GetRequiredService<IAllocationService>().BookAsync(new AllocationRequest
+            {
+                StaffMemberId = staffMemberId,
+                StartDate = start,
+                EndDate = start,
+                MinutesPerDay = 300,
+                Kind = AllocationKind.Hard,
+                Notes = $"Planner {planner}",
+            }, await AdministratorAsync(services), TestContext.Current.CancellationToken);
+
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+
+            return booked;
+        }), TestContext.Current.CancellationToken)));
+        var capacity = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ICapacityService>().GetCapacityAsync([staffMemberId], start, start, new CapacityOptions(), TestContext.Current.CancellationToken));
+
+        // Assert: one is confirmed; the other is told the technician is full, and the day holds five hours, not ten.
+        Assert.Single(results, result => result.Succeeded);
+        Assert.Single(results, result => !result.Succeeded && result.RequiresOverride);
+        Assert.Equal(300, Assert.Single(Assert.Single(capacity).Result.Cells).DemandMinutes);
+    }
     private Task<(string StaffMemberId, string UserId)> TechnicianAsync(PsaTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {

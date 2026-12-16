@@ -24,7 +24,7 @@ An **expense report** gathers what you spent for work: taxis, hotels, meals, mil
 5. Attach the **Receipt** (a photo or a PDF) and click **Save Expense**.
 6. When the report is complete, click **Submit for Approval**.
 
-An expense in another currency is converted at the rate of its own day. An expense that breaks a policy, such as a meal over the daily limit or a missing receipt, is marked, such as **Over the daily limit** or **Receipt missing**: enter the **Reason, if outside policy** to save it. An expense that looks like one you already claimed (same amount, currency and merchant on a nearby day) is marked **Possible duplicate**; check it before you submit.
+An expense in another currency is converted at the rate of its own day. An expense that breaks a policy, such as a meal over the daily limit or a missing receipt, is marked, such as **Over the daily limit** or **Receipt missing**: explain it in **Reason, if outside policy**. While the report is a draft (or was rejected), select **Edit** next to a saved expense to change it, or **Explain** next to one outside policy without a reason; leave **Receipt** empty to keep the receipt already attached. An expense that looks like one you already claimed (same amount, currency and merchant on a nearby day) is marked **Possible duplicate**; check it before you submit.
 
 You can change a report while it is a draft, or after it is rejected and before you submit it again.
 

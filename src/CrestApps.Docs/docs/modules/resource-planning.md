@@ -34,7 +34,7 @@ A source may also assign its work (`AssignAsync`, used when a role demand is fil
 | `TicketWorkItemSource` | Tickets | `Ticket` | Open tickets assigned to people with a planned start (`EstimatedStartUtc`), taking their estimate from it. The ticket index has `EstimatedStartUtc` and `EstimatedEndUtc` columns for it. | `TicketScopeFilter` of the viewer's ticket scope |
 | `ServiceVisitWorkItemSource` | Dispatch | `ServiceVisit` | Scheduled visits of the workers, their job and travel time. Dispatch keeps its own minute-level assignment. | `ViewDispatch` |
 
-Each of these modules also releases the allocations of work that no longer needs anyone (`IAllocationService.ReleaseForWorkItemAsync`): a task completed, cancelled or deleted and every task of a cancelled or closed project; a ticket solved, closed, merged or deleted; a visit completed, ended incomplete or canceled.
+Each of these modules also releases the allocations of work that no longer needs anyone (`IAllocationService.ReleaseForWorkItemAsync`): a task completed, cancelled or deleted and every task of a cancelled or closed project (whose open tasks also take nobody's capacity: the project task source leaves them off the board and counts no effort for them); a ticket solved, closed, merged or deleted; a visit completed, ended incomplete or canceled.
 
 ## Capacity
 
@@ -66,7 +66,7 @@ Demand is the person's active allocations and, with `CapacityOptions.IncludeWork
 
 `Allocation` is a catalog record in the `ResourcePlanning` collection: the work (`RecordRef`, or none to hold time), the staff member or the work role, the first and last date, minutes per day or total minutes, `Kind` (`Soft`, `Hard`), `Status` (`Active`, `Released`), the override reason, the conflict flag and an idempotency key. `AllocationIndex` keeps the staff member, work role, work item, dates, kind, status, conflict and key.
 
-`IAllocationService` books, changes and releases allocations under the lock of each person (or work role) it touches, in a fixed order, and re-reads inside it:
+`IAllocationService` books, changes and releases allocations under the lock of each person (or work role) it touches, in a fixed order, through `LockedChanges.ChangeLockedAsync` of `CrestApps.OrchardCore.YesSql.Core`: it reads the allocations fresh inside the lock and commits before the lock is released, so two planners booking the same hours at once can't both be confirmed:
 
 - a **hard** booking or change that takes the person over capacity on any of its dates (counting only confirmed hours) needs `OverrideOverallocation` and a reason, else it is refused with `RequiresOverride`;
 - booking again with the same idempotency key returns the first booking;

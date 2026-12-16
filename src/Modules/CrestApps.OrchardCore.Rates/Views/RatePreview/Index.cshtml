@@ -32,7 +32,29 @@
             </div>
             <div class="col-sm-6 col-lg-2">
                 <label asp-for="AccountId" class="form-label">@T["Account"]</label>
-                <select asp-for="AccountId" asp-items="Model.Accounts" class="form-select"><option value="">@T["None"]</option></select>
+                @if (!string.IsNullOrEmpty(Model.AccountSearchUrl))
+                {
+                    @await Component.InvokeAsync("ItemSelector", new
+                    {
+                        id = "rate-preview-account",
+                        inputName = Html.NameFor(m => m.AccountId).ToString(),
+                        endpoint = Model.AccountSearchUrl,
+                        initialItemsJson = string.IsNullOrEmpty(Model.AccountId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountName, selected = true } }),
+                        multiple = false,
+                        enableSearch = true,
+                        buttonText = T["None"].Value,
+                        searchPlaceholder = T["Search accounts"].Value,
+                        emptyResultsText = T["No accounts found."].Value,
+                        noSelectionText = T["None"].Value,
+                        selectedItemsLabel = T["Account"].Value,
+                        availableItemsLabel = T["Accounts"].Value,
+                        smallButton = false,
+                    })
+                }
+                else
+                {
+                    <select asp-for="AccountId" asp-items="Model.Accounts" class="form-select"><option value="">@T["None"]</option></select>
+                }
             </div>
             <div class="col-sm-6 col-lg-2">
                 <label asp-for="Currency" class="form-label">@T["Currency"]</label>
@@ -49,7 +71,13 @@
             {
                 <div class="col-sm-6 col-lg-2">
                     <label asp-for="StaffMemberId" class="form-label">@T["Person"]</label>
-                    <select asp-for="StaffMemberId" asp-items="Model.StaffMembers" class="form-select"><option value="">@T["None"]</option></select>
+                    @await Component.InvokeAsync("StaffPicker", new
+                    {
+                        name = Html.NameFor(m => m.StaffMemberId).ToString(),
+                        selectedValues = string.IsNullOrEmpty(Model.StaffMemberId) ? Array.Empty<string>() : new[] { Model.StaffMemberId },
+                        multiple = false,
+                        buttonText = T["None"].Value,
+                    })
                 </div>
             }
             <div class="col-auto">

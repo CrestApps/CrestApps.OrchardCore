@@ -20,7 +20,8 @@ capacity, allocations of hours, and a planning board under **Workforce**.
   default day, published Workforce shifts, less Business Hours holidays, approved Workforce time off and calendar
   absences, each read through an `ICapacityInputSource`.
 - **Records:** `CapacityProfile` and `Allocation` (soft or hard, by the day or in all, of a person or a work role), in
-  the `ResourcePlanning` collection. `IAllocationService` books, changes and releases them under the person's lock; a
+  the `ResourcePlanning` collection. `IAllocationService` books, changes and releases them under the person's lock and
+  commits before releasing it (`LockedChanges.ChangeLockedAsync`); a
   hard booking over capacity needs `OverrideOverallocation` and a reason; approving time off looks again at the
   person's confirmed hours.
 - **Scope:** `IResourcePlanningAccessService` (everybody with `ViewAllResourcePlans`; one's own plan and the people one

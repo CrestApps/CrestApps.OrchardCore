@@ -17,7 +17,9 @@ board, and milestone billing through the project's agreement.
 - **Scope:** `IProjectAccessService` (every project with `ViewAllProjects`; the projects one manages or is on the team of
   with `ViewOwnProjects`); money with `ViewProjectFinancials`.
 - **Scheduler:** the pure `IProjectScheduler` (FS, SS, FF, SF, lags, pins, phase rollups, cycle refusal) and
-  `IProjectScheduleService`, which recalculates under the project's lock and saves only the tasks that changed.
+  `IProjectScheduleService`, which recalculates under the project's lock, on fresh copies, and saves only the tasks
+  that changed before the lock is released. Every change of a project under its lock goes through the shared
+  `LockedChanges.ChangeLockedAsync` of `CrestApps.OrchardCore.YesSql.Core`.
 - **Extension points:** `IProjectCostSource`, `IProjectCloseCheck`, `IProjectObserver`.
 - **Integrations:** Boards (task board), Time Tracker (time on tasks, charge resolver, cost of approved time, project
   manager approver rule), Agreements (charging and milestone billing), Rates (project scope), Approvals (change orders),

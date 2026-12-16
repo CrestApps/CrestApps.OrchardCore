@@ -2,6 +2,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
@@ -59,21 +60,21 @@ public sealed class ProjectScheduleService : IProjectScheduleService
     {
         ArgumentException.ThrowIfNullOrEmpty(projectId);
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync(ProjectsConstants.LockPrefix + projectId, _lockTimeout, _lockExpiration);
+        Project project = null;
+        var rescheduled = new List<ProjectTask>();
 
-        if (!locked)
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + projectId], _lockTimeout, _lockExpiration, async work =>
         {
-            return new ProjectScheduleOutcome { Error = "locked" };
-        }
+            // Fresh copies: a task or the project this session loaded earlier may have been changed by someone else since,
+            // and saving that copy would write their change back.
+            project = await work.ReadFreshAsync(() => _projects.FindByIdAsync(projectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
 
-        await using (locker)
-        {
-            if (await _projects.FindByIdAsync(projectId, cancellationToken) is not { } project)
+            if (project is null)
             {
                 return new ProjectScheduleOutcome { Error = "not-found" };
             }
 
-            var tasks = await _tasks.ListByProjectAsync(projectId, cancellationToken);
+            var tasks = await work.ReadFreshListAsync(() => _tasks.ListByProjectAsync(projectId, cancellationToken), ProjectsConstants.CollectionName);
             var calendar = await _calendars.GetAsync(project, cancellationToken);
             var network = Build(project, tasks, calendar);
             var schedule = _scheduler.Schedule(network);
@@ -86,7 +87,6 @@ public sealed class ProjectScheduleService : IProjectScheduleService
             }
 
             var changed = 0;
-            var rescheduled = new List<ProjectTask>();
 
             for (var i = 0; i < tasks.Count; i++)
             {
@@ -132,22 +132,28 @@ public sealed class ProjectScheduleService : IProjectScheduleService
             project.ScheduledUtc = _clock.UtcNow;
 
             await _projects.UpdateAsync(project, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
-
-            foreach (var task in rescheduled)
-            {
-                foreach (var observer in _observers)
-                {
-                    await observer.OnTaskRescheduledAsync(project, task, cancellationToken);
-                }
-            }
 
             return new ProjectScheduleOutcome
             {
                 ChangedTasks = changed,
                 PinConflicts = [.. tasks.Where(task => task.PinConflict).Select(task => task.ItemId)],
             };
+        }, cancellationToken);
+
+        if (!locked.Locked)
+        {
+            return new ProjectScheduleOutcome { Error = "locked" };
         }
+
+        foreach (var task in rescheduled)
+        {
+            foreach (var observer in _observers)
+            {
+                await observer.OnTaskRescheduledAsync(project, task, cancellationToken);
+            }
+        }
+
+        return locked.Value;
     }
 
     /// <inheritdoc/>

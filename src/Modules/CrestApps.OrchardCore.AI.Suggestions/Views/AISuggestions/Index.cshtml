@@ -7,8 +7,6 @@
 @* The filters render in the list's toolbar and submit this form. *@
 <form asp-action="Index" method="post" id="ai-suggestions-form" class="no-multisubmit">
     <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
-    <input asp-for="Options.Kind" type="hidden" />
-    <input asp-for="Options.Status" type="hidden" />
 
     <admin-list name="AISuggestions" context="Model.List"
                 empty-message="@T["<strong>Nothing here!</strong> No AI suggestion matches the current filter."]">

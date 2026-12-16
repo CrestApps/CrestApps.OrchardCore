@@ -117,7 +117,20 @@
             <div class="ocat-wrapper">
                 <label asp-for="SubjectStaffMemberId" class="ocat-label">@T["Staff member"]</label>
                 <div class="ocat-end">
-                    <input asp-for="SubjectStaffMemberId" class="form-control code" />
+                    @if (ViewComponentSelector.SelectComponent("StaffPicker") is not null)
+                    {
+                        @await Component.InvokeAsync("StaffPicker", new
+                        {
+                            name = Html.NameFor(m => m.SubjectStaffMemberId).ToString(),
+                            selectedValues = string.IsNullOrEmpty(Model.SubjectStaffMemberId) ? Array.Empty<string>() : new[] { Model.SubjectStaffMemberId },
+                            multiple = false,
+                            buttonText = T["Choose a staff member"].Value,
+                        })
+                    }
+                    else
+                    {
+                        <input asp-for="SubjectStaffMemberId" class="form-control code" placeholder="@T["Staff member id"]" />
+                    }
                     <span class="hint">@T["The staff member the request would be about, for rules such as the staff member's manager."]</span>
                 </div>
             </div>

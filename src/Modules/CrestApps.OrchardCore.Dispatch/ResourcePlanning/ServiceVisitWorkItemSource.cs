@@ -180,7 +180,8 @@ internal sealed class VisitAllocationReleaser : IVisitObserver
 
 /// <summary>
 /// With Resource Planning on, scheduled visits are demand on the planning board.
-/// </summary>[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
+/// </summary>
+[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
 public sealed class ResourcePlanningStartup : StartupBase
 {
     /// <inheritdoc/>

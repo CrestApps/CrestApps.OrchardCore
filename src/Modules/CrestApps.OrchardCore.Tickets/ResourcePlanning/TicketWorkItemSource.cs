@@ -218,7 +218,8 @@ internal sealed class TicketAllocationReleaser : ITicketObserver
 
 /// <summary>
 /// With Resource Planning on, tickets with planned dates are demand on the planning board.
-/// </summary>[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
+/// </summary>
+[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
 public sealed class ResourcePlanningStartup : StartupBase
 {
     /// <inheritdoc/>

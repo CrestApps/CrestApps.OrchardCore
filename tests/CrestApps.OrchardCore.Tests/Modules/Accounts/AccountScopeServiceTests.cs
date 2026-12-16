@@ -4,7 +4,9 @@ using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Moq;
 using OrchardCore.ContentManagement;
 using YesSql;
@@ -100,7 +102,7 @@ public sealed class AccountScopeServiceTests
 
         await using var session = store.CreateSession();
         var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
-        await new AccountTeamMigrations(new InMemoryContentDefinitionManager())
+        await new AccountTeamMigrations(new InMemoryContentDefinitionManager(), new ResumableSteps(new InMemoryDocumentManager<ResumableStepsDocument>()))
         {
             SchemaBuilder = new SchemaBuilder(store.Configuration, transaction),
         }.CreateAsync();

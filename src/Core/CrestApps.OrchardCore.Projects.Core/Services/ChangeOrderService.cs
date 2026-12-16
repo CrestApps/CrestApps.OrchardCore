@@ -3,6 +3,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Locking.Distributed;
@@ -153,7 +154,8 @@ public sealed class ChangeOrderService : IChangeOrderService
             return Task.CompletedTask;
         }, cancellationToken);
 
-    // Each move runs under the project's lock, reads the change order and its project again, and saves both at once.
+    // Each move runs under the project's lock, reads the change order and its project again from the database (the
+    // session may track copies loaded before the lock), and commits both before the lock is released.
     private async Task<ProjectResult<ChangeOrder>> MoveAsync(string changeOrderId, ChangeOrderStatus from, Func<Project, ChangeOrder, Task> move, CancellationToken cancellationToken)
     {
         if (await _store.FindByIdAsync(changeOrderId, cancellationToken) is not { } found)
@@ -161,16 +163,17 @@ public sealed class ChangeOrderService : IChangeOrderService
             return ProjectResult<ChangeOrder>.Failure(S["The change order wasn't found."]);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync(ProjectsConstants.LockPrefix + found.ProjectId, _lockTimeout, _lockExpiration);
+        Project project = null;
+        var moved = false;
 
-        if (!locked)
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + found.ProjectId], _lockTimeout, _lockExpiration, async work =>
         {
-            return ProjectResult<ChangeOrder>.Failure(S["The project is being changed by someone else. Try again."]);
-        }
+            var changeOrder = await work.ReadFreshAsync(() => _store.FindByIdAsync(changeOrderId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
 
-        await using (locker)
-        {
-            var changeOrder = await _store.FindByIdAsync(changeOrderId, cancellationToken);
+            if (changeOrder is null)
+            {
+                return ProjectResult<ChangeOrder>.Failure(S["The change order wasn't found."]);
+            }
 
             if (changeOrder.Status != from)
             {
@@ -179,21 +182,33 @@ public sealed class ChangeOrderService : IChangeOrderService
                     : ProjectResult<ChangeOrder>.Failure(S["The change order is {0}, so it can't move that way.", changeOrder.Status]);
             }
 
-            if (await _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken) is not { } project || !ProjectLifecycle.IsOpen(project.Status))
+            project = await work.ReadFreshAsync(() => _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
+
+            if (project is null || !ProjectLifecycle.IsOpen(project.Status))
             {
                 return ProjectResult<ChangeOrder>.Failure(S["The change orders of a closed or cancelled project can't move."]);
             }
 
             await move(project, changeOrder);
             await _manager.UpdateAsync(changeOrder, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
-
-            foreach (var observer in _observers)
-            {
-                await observer.OnChangeOrderChangedAsync(project, changeOrder, cancellationToken);
-            }
+            moved = true;
 
             return ProjectResult<ChangeOrder>.Success(changeOrder);
+        }, cancellationToken);
+
+        if (!locked.Locked)
+        {
+            return ProjectResult<ChangeOrder>.Failure(S["The project is being changed by someone else. Try again."]);
         }
+
+        if (moved)
+        {
+            foreach (var observer in _observers)
+            {
+                await observer.OnChangeOrderChangedAsync(project, locked.Value.Value, cancellationToken);
+            }
+        }
+
+        return locked.Value;
     }
 }

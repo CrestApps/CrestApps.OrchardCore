@@ -1,12 +1,9 @@
 using CrestApps.OrchardCore.Assets;
-using CrestApps.OrchardCore.Assets.Core.Services;
-using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Tickets.Assets.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -24,12 +21,9 @@ namespace CrestApps.OrchardCore.Tickets.Assets.Drivers;
 /// </summary>
 internal sealed class TicketAssetsDisplayDriver : ContentPartDisplayDriver<TicketPart>
 {
-    private const int MaxChoices = 200;
-
     private readonly TicketAssetPanel _panel;
     private readonly ITicketAccessService _access;
     private readonly IAuthorizationService _authorizationService;
-    private readonly AssetStore _assets;
     private readonly ILocalClock _localClock;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -37,14 +31,12 @@ internal sealed class TicketAssetsDisplayDriver : ContentPartDisplayDriver<Ticke
         TicketAssetPanel panel,
         ITicketAccessService access,
         IAuthorizationService authorizationService,
-        AssetStore assets,
         ILocalClock localClock,
         IHttpContextAccessor httpContextAccessor)
     {
         _panel = panel;
         _access = access;
         _authorizationService = authorizationService;
-        _assets = assets;
         _localClock = localClock;
         _httpContextAccessor = httpContextAccessor;
     }
@@ -64,8 +56,6 @@ internal sealed class TicketAssetsDisplayDriver : ContentPartDisplayDriver<Ticke
         var items = await _panel.ListAsync(part.ContentItem, user, cancellationToken);
         var canEdit = await _access.CanAsync(user, part.ContentItem, TicketOperation.Edit, cancellationToken);
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        var linked = items.Select(item => item.Asset.ItemId).ToHashSet(StringComparer.Ordinal);
-        var choices = canEdit ? await ChoicesAsync(part.AccountId, cancellationToken) : [];
 
         return Initialize<TicketAssetsViewModel>("TicketPart_Assets", model =>
         {
@@ -74,18 +64,7 @@ internal sealed class TicketAssetsDisplayDriver : ContentPartDisplayDriver<Ticke
             model.CanEdit = canEdit;
             model.HasAccount = !string.IsNullOrEmpty(part.AccountId);
             model.Today = today;
-            model.Choices = [.. choices.Where(asset => !linked.Contains(asset.ItemId)).Select(asset => new SelectListItem($"{asset.Name} ({asset.Number})", asset.ItemId))];
         }).Location(TicketsConstants.DisplayTypes.DetailAdmin, "Sidebar:1.7");
-    }
-
-    // The account's own assets, then the business's own, by name, for the picker: a ticket never links to another
-    // account's assets.
-    private async Task<IReadOnlyList<Asset>> ChoicesAsync(string accountId, CancellationToken cancellationToken)
-    {
-        var account = string.IsNullOrEmpty(accountId) ? [] : await _assets.ListByOwnerAsync(AssetOwnerKind.Account, accountId, MaxChoices, cancellationToken);
-        var internalAssets = await _assets.ListByOwnerAsync(AssetOwnerKind.Internal, null, MaxChoices, cancellationToken);
-
-        return [.. account, .. internalAssets];
     }
 }
 
@@ -146,10 +125,6 @@ public class TicketAssetsViewModel
     /// </summary>
     public bool HasAccount { get; set; }
 
-    /// <summary>
-    /// Gets or sets the account's assets not linked yet.
-    /// </summary>
-    public IReadOnlyList<SelectListItem> Choices { get; set; } = [];
 
     /// <summary>
     /// Gets or sets today, in the site's time zone, for the warranty.

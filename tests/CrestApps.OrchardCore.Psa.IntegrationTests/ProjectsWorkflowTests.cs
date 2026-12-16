@@ -294,6 +294,74 @@ public sealed class ProjectsWorkflowTests
         Assert.Equal(network.Critical, critical);
     }
 
+    [Fact]
+    public async Task ChangeOrders_ApprovedAtOnce_EachAddsItsLineOnce()
+    {
+        // Arrange (recipe R11/R16): a project with three submitted change orders.
+        var tenant = await _host.CreateTenantAsync();
+        var projectId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var project = await services.GetRequiredService<ICatalogManager<Project>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            project.Name = "Office move";
+            project.StartDate = new DateOnly(2027, 1, 4);
+            project.Currency = "USD";
+            project.BudgetLines = [new ProjectBudgetLine { Category = ProjectCostCategory.Labor, Hours = 10, Amount = 900 }];
+
+            var result = await services.GetRequiredService<IProjectService>().CreateAsync(project, TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return result.Value.ItemId;
+        });
+        var changeOrderIds = new List<string>();
+
+        foreach (var amount in new[] { 100m, 200m, 300m })
+        {
+            changeOrderIds.Add(await _host.InTenantAsync(tenant, async services =>
+            {
+                var changeOrders = services.GetRequiredService<IChangeOrderService>();
+                var changeOrder = await services.GetRequiredService<ICatalogManager<ChangeOrder>>().NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+                changeOrder.ProjectId = projectId;
+                changeOrder.Title = $"Extra {amount}";
+                changeOrder.Category = ProjectCostCategory.Labor;
+                changeOrder.EffortDeltaMinutes = 60;
+                changeOrder.AmountDelta = amount;
+
+                var created = await changeOrders.CreateAsync(changeOrder, TestContext.Current.CancellationToken);
+
+                Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+                return created.Value.ItemId;
+            }));
+        }
+
+        foreach (var changeOrderId in changeOrderIds)
+        {
+            await _host.InTenantAsync(tenant, async services =>
+            {
+                var submitted = await services.GetRequiredService<IChangeOrderService>().SubmitAsync(changeOrderId, null, TestContext.Current.CancellationToken);
+
+                Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+            });
+        }
+
+        // Act: every change order approved at the same moment, twice, each unit of work reading the project first as the
+        // page does.
+        var approvals = await Task.WhenAll(changeOrderIds.Concat(changeOrderIds).Select(changeOrderId => Task.Run(() => _host.InTenantAsync(tenant, async services =>
+        {
+            await services.GetRequiredService<IProjectService>().FindAsync(projectId, TestContext.Current.CancellationToken);
+
+            return await services.GetRequiredService<IChangeOrderService>().ApproveAsync(changeOrderId, "sponsor", null, TestContext.Current.CancellationToken);
+        }), TestContext.Current.CancellationToken)));
+        var stored = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IProjectService>().FindAsync(projectId, TestContext.Current.CancellationToken));
+
+        // Assert: each change order's line is on the budget once.
+        Assert.All(approvals, approval => Assert.True(approval.Succeeded, string.Join(" ", approval.Errors)));
+        Assert.Equal(changeOrderIds.Order(StringComparer.Ordinal), stored.BudgetLines.Where(line => line.ChangeOrderId is not null).Select(line => line.ChangeOrderId).Order(StringComparer.Ordinal));
+        Assert.Equal(1500m, stored.BudgetLines.Sum(line => line.Amount));
+    }
     private Task ChangeStatusAsync(PsaTenant tenant, string projectId, ProjectStatus status)
         => _host.InTenantAsync(tenant, async services =>
         {

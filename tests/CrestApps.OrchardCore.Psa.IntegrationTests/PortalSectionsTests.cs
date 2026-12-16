@@ -125,6 +125,10 @@ public sealed class PortalSectionsTests
         Assert.Contains(a.EstimateNumber, quotesPage.Body, StringComparison.Ordinal);
         Assert.DoesNotContain(b.EstimateNumber, quotesPage.Body, StringComparison.Ordinal);
 
+        // The customer reads the status's name, not the stored value.
+        Assert.Contains(">Awaiting answer<", quotesPage.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Sent<", quotesPage.Body, StringComparison.Ordinal);
+
         if (!string.IsNullOrEmpty(a.DraftEstimateNumber))
         {
             Assert.DoesNotContain(a.DraftEstimateNumber, quotesPage.Body, StringComparison.Ordinal);

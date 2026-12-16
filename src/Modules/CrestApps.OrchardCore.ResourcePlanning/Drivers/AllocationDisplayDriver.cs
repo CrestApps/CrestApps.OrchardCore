@@ -19,7 +19,6 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
 /// </summary>
 internal sealed class AllocationDisplayDriver : DisplayDriver<Allocation>
 {
-    private const int WorkItemChoices = 100;
 
     private readonly ResourcePlanningLabels _labels;
     private readonly AllocationEditorState _state;
@@ -92,18 +91,11 @@ internal sealed class AllocationDisplayDriver : DisplayDriver<Allocation>
                 model.WorkItem = allocation.WorkItem.IsEmpty ? null : allocation.WorkItem.ToString();
                 model.Notes = allocation.Notes;
 
-                var choices = (await _workItems.SearchAsync(null, null, viewer, WorkItemChoices)).ToList();
-
-                if (!allocation.WorkItem.IsEmpty && choices.All(item => item.Item != allocation.WorkItem)
-                    && (await _workItems.GetAsync([allocation.WorkItem], viewer)).TryGetValue(allocation.WorkItem, out var current))
+                // The picker searches every open work item the user may see; only the chosen one is named here.
+                if (!allocation.WorkItem.IsEmpty && (await _workItems.GetAsync([allocation.WorkItem], viewer)).TryGetValue(allocation.WorkItem, out var current))
                 {
-                    choices.Insert(0, current);
+                    model.WorkItemText = current.CanView ? $"{current.Number} {current.Title}".Trim() : S["Busy"].Value;
                 }
-
-                model.WorkItems = [.. choices.Select(item => new SelectListItem(
-                    item.CanView ? $"{item.Number} {item.Title}".Trim() : S["Busy"].Value,
-                    item.Item.ToString(),
-                    item.Item == allocation.WorkItem))];
             }).Location(l => l.Zone("Content", "1").Card(S["Work"], "10")),
             Initialize<AllocationPersonViewModel>("AllocationPerson_Edit", async model =>
             {

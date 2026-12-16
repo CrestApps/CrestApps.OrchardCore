@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.ResourcePlanning.Core.Indexes;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Services;
 using CrestApps.OrchardCore.ResourcePlanning.Deployments;
 using CrestApps.OrchardCore.ResourcePlanning.Drivers;
+using CrestApps.OrchardCore.ResourcePlanning.Endpoints;
 using CrestApps.OrchardCore.ResourcePlanning.Migrations;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Navigation;
@@ -16,6 +17,8 @@ using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.ResourcePlanning.Workflows;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Data;
@@ -64,6 +67,10 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(ResourcePlanningConstants.SettingsGroupId, ResourcePlanningPermissions.ManageCapacityProfiles);
         services.AddNavigationProvider<ResourcePlanningAdminMenu>();
     }
+
+    /// <inheritdoc/>
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+        => routes.AddWorkItemSearchEndpoints();
 }
 
 /// <summary>

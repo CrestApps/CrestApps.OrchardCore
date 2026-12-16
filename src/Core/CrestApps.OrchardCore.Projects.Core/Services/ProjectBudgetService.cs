@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using OrchardCore.Locking.Distributed;
 using YesSql;
 
@@ -91,21 +92,19 @@ public sealed class ProjectBudgetService : IProjectBudgetService
     /// <inheritdoc/>
     public async Task<IReadOnlyList<int>> CheckThresholdsAsync(string projectId, CancellationToken cancellationToken = default)
     {
-        var (locker, locked) = await _locks.TryAcquireLockAsync(ProjectsConstants.LockPrefix + projectId, _lockTimeout, _lockExpiration);
+        Project project = null;
+        ProjectBudgetSummary summary = null;
 
-        if (!locked)
+        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + projectId], _lockTimeout, _lockExpiration, async work =>
         {
-            return [];
-        }
+            project = await work.ReadFreshAsync(() => _projects.FindByIdAsync(projectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName);
 
-        await using (locker)
-        {
-            if (await _projects.FindByIdAsync(projectId, cancellationToken) is not { } project || project.BudgetThresholdPercent <= 0)
+            if (project is null || project.BudgetThresholdPercent <= 0)
             {
                 return [];
             }
 
-            var summary = await GetSummaryAsync(project, cancellationToken);
+            summary = await GetSummaryAsync(project, cancellationToken);
 
             if (summary.PercentUsed is not { } used)
             {
@@ -124,23 +123,24 @@ public sealed class ProjectBudgetService : IProjectBudgetService
                 reached.Add(percent);
             }
 
-            if (reached.Count == 0)
+            if (reached.Count > 0)
             {
-                return [];
+                await _manager.UpdateAsync(project, null, cancellationToken);
             }
 
-            await _manager.UpdateAsync(project, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
+            return (IReadOnlyList<int>)reached;
+        }, cancellationToken);
 
-            foreach (var percent in reached)
+        var told = locked.Value ?? [];
+
+        foreach (var percent in told)
+        {
+            foreach (var observer in _observers)
             {
-                foreach (var observer in _observers)
-                {
-                    await observer.OnBudgetThresholdReachedAsync(project, percent, summary, cancellationToken);
-                }
+                await observer.OnBudgetThresholdReachedAsync(project, percent, summary, cancellationToken);
             }
-
-            return reached;
         }
+
+        return told;
     }
 }

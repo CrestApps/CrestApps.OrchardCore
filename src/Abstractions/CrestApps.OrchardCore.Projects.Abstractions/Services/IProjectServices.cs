@@ -71,6 +71,15 @@ public interface IProjectService
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The project, or why it was refused.</returns>
     Task<ProjectResult<Project>> CaptureBaselineAsync(string projectId, string name, string actor, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes a project still in planning, or cancelled, with its tasks and change orders, under the project's lock. A
+    /// project whose tasks have costs, such as approved time, is kept.
+    /// </summary>
+    /// <param name="projectId">The project.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Why it was refused, empty when it was deleted.</returns>
+    Task<IReadOnlyList<string>> DeleteAsync(string projectId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
