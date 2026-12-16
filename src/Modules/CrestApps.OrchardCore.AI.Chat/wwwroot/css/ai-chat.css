@@ -142,6 +142,20 @@
     color: var(--bs-body-color, #212529);
 }
 
+/* Buttons on a finished call, such as Clear highlight. Unlike an approval, they leave the message's own buttons shown. */
+.ai-chat-agui-actions {
+    display: flex;
+    gap: 0.375rem;
+    padding: 0.375rem 0.5rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+/* Clear highlight shows only while something on the page has the outline the page tools draw, so it goes away
+   whether the user clicked it, the agent cleared the outline, or the page was opened again. */
+body:not(:has([data-webmcp-highlight])) .ai-chat-agui-actions:has([data-agui-clear-highlights]) {
+    display: none;
+}
+
 .ai-chat-agui-approval span {
     margin-inline-end: auto;
 }
@@ -154,6 +168,72 @@
     opacity: 0;
     pointer-events: none;
 }
+/* A code block in an answer: its language, a copy button and the code. */
+.ai-chat-messages .ai-code-block {
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    margin: 0.75rem 0;
+    background: var(--bs-body-bg, #fff);
+}
+
+.ai-chat-messages .ai-code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    min-height: 2rem;
+}
+
+.ai-chat-messages .ai-code-lang {
+    font-weight: 600;
+    color: var(--bs-body-color, #212529);
+    text-transform: capitalize;
+}
+
+.ai-chat-messages .ai-code-lang i {
+    color: var(--bs-secondary-color, #6c757d);
+    margin-right: 0.25rem;
+}
+
+.ai-chat-messages .ai-code-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem;
+    font-size: 0.8rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--bs-secondary-color, #6c757d);
+    transition: color 0.15s;
+    white-space: nowrap;
+}
+
+.ai-chat-messages .ai-code-copy-btn:hover {
+    color: var(--bs-body-color, #212529);
+}
+
+.ai-chat-messages .ai-code-block pre {
+    margin: 0;
+    /* The chat widget frames every other <pre>. */
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.ai-chat-messages .ai-code-block pre code.hljs {
+    background: transparent !important;
+    padding: 0.75rem 1rem 1rem;
+}
+
+.ai-chat-messages pre code.hljs {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    border-radius: 0.375rem;
+}
+
 .ai-chat-message-heading {
     font-size: 0.75rem;
     margin-bottom: 0.35rem;
@@ -391,69 +471,6 @@
 .ai-chat-messages pre {
     position: relative;
     margin: 0;
-}
-
-.ai-chat-messages .ai-code-block {
-    border: 1px solid var(--bs-border-color, #dee2e6);
-    border-radius: 0.5rem;
-    overflow: hidden;
-    margin: 0.75rem 0;
-    background: var(--bs-body-bg, #fff);
-}
-
-.ai-chat-messages .ai-code-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.5rem 1rem;
-    font-size: 0.8rem;
-    min-height: 2rem;
-}
-
-.ai-chat-messages .ai-code-lang {
-    font-weight: 600;
-    color: var(--bs-body-color, #212529);
-    text-transform: capitalize;
-}
-
-.ai-chat-messages .ai-code-lang i {
-    color: var(--bs-secondary-color, #6c757d);
-    margin-right: 0.25rem;
-}
-
-.ai-chat-messages .ai-code-copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem;
-    font-size: 0.8rem;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: var(--bs-secondary-color, #6c757d);
-    transition: color 0.15s;
-    white-space: nowrap;
-}
-
-.ai-chat-messages .ai-code-copy-btn:hover {
-    color: var(--bs-body-color, #212529);
-}
-
-.ai-chat-messages .ai-code-block pre {
-    margin: 0;
-    background: transparent !important;
-}
-
-.ai-chat-messages .ai-code-block pre code.hljs {
-    background: transparent !important;
-    padding: 0.75rem 1rem 1rem;
-}
-
-.ai-chat-messages pre code.hljs {
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    border-radius: 0.375rem;
 }
 
 .ai-chat-doc-bar {

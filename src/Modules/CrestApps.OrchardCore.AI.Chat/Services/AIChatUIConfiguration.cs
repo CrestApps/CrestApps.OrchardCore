@@ -80,6 +80,7 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiDeniedLabel", S["Denied"]);
         Set(chatConfig, "aguiWaitingLabel", S["Waiting for your answer"]);
         Set(chatConfig, "aguiRunningLabel", S["Running"]);
+        Set(chatConfig, "aguiClearHighlightLabel", S["Clear Highlight"]);
         Set(chatConfig, "aguiCurrentPageLabel", S["Current page"]);
         Set(chatConfig, "aguiSelectedTextLabel", S["Text the user selected on the page"]);
 
@@ -99,6 +100,10 @@ public sealed class AIChatUIConfiguration
             ["page_navigate"] = S["Opening a page"].Value,
             ["page_list_form_fields"] = S["Reading the form"].Value,
             ["page_set_form_field"] = S["Filling in a field"].Value,
+            ["page_set_live_field"] = S["Changing a setting"].Value,
+            ["page_highlight_field"] = S["Highlighting a field"].Value,
+            ["page_highlight_element"] = S["Highlighting on the page"].Value,
+            ["page_clear_highlights"] = S["Clearing the highlights"].Value,
             ["update_shared_state"] = S["Updating what you share"].Value,
         };
 

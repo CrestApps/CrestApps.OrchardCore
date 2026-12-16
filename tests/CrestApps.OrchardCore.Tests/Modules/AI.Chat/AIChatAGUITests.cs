@@ -100,11 +100,16 @@ public sealed class AIChatAGUITests
         Assert.Equal("Yes, do it", json["aguiAllowLabel"]!.GetValue<string>());
         Assert.Equal("Deny", json["aguiDenyLabel"]!.GetValue<string>());
         Assert.Equal("Current page", json["aguiCurrentPageLabel"]!.GetValue<string>());
+        Assert.Equal("Clear Highlight", json["aguiClearHighlightLabel"]!.GetValue<string>());
 
         var labels = json["aguiToolLabels"]!.AsObject();
         Assert.Equal("Delete Content Item", labels["deleteContent"]!.GetValue<string>());
         Assert.Equal("Opening a page", labels["page_navigate"]!.GetValue<string>());
         Assert.Equal("Reading the page's content", labels["page_read_content"]!.GetValue<string>());
+        Assert.Equal("Changing a setting", labels["page_set_live_field"]!.GetValue<string>());
+        Assert.Equal("Highlighting a field", labels["page_highlight_field"]!.GetValue<string>());
+        Assert.Equal("Highlighting on the page", labels["page_highlight_element"]!.GetValue<string>());
+        Assert.Equal("Clearing the highlights", labels["page_clear_highlights"]!.GetValue<string>());
     }
 
     [Fact]

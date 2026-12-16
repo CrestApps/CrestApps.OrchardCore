@@ -451,8 +451,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "chat-markers.min.js",
                 AIChatUiCdn.DistUrl + "chat-markers.js")
             .SetCdnIntegrity(
-                "sha384-hj84uR02gCSzAK5a5xwYuZ1SgOjROrXHeeLGUeN0Xf/dbSli16917sEBnNoav10O",
-                "sha384-4pF6SoeskTt5V7oIKdCQyTZgUBUTlP4+gKFacz4n7VCnX8Nvx1i3JCk6Es5XJN/q")
+                "sha384-k1u5zrh28UEZqlbjgAxoso3xSs58oiQr7Vc9BWnJeYimTS/9rAtn6q7t+BkI/gS4",
+                "sha384-+02OibGhGnXCpqc+8zJ63kBU/03FMdsWhOEaWiZjrU2c3pw8aYWrVDAymUHasY5O")
             .SetDependencies("chart.js")
             .SetVersion("2.0.0");
 
