@@ -242,7 +242,7 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
 /// </summary>
 public sealed class TimeTrackerDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time Tracker");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time tracker");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimeTrackerDeploymentStep>("Time stages, categories and entries");
 
     /// <inheritdoc/>
@@ -352,6 +352,8 @@ public class TimeTrackerDeploymentStepViewModel
 
 internal sealed class TimeTrackerDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TimeTrackerDeploymentStep>
 {
+    private static readonly LocalizationSource _timeTrackerSource = LocalizationSource.Create<TimeTrackerDeploymentStepDisplayDriver>("Time tracker");
+
     internal readonly IStringLocalizer S;
 
     public TimeTrackerDeploymentStepDisplayDriver(IStringLocalizer<TimeTrackerDeploymentStepDisplayDriver> stringLocalizer)
@@ -369,7 +371,7 @@ internal sealed class TimeTrackerDeploymentStepDisplayDriver : DisplayDriver<Dep
         {
             model.IncludeEntries = step.IncludeEntries;
             model.Days = step.Days;
-        }).Location(l => l.Zone("Content").Card(S["Time Tracker"], "10"));
+        }).Location(l => l.Zone("Content").Card(_timeTrackerSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(TimeTrackerDeploymentStep step, UpdateEditorContext context)
     {

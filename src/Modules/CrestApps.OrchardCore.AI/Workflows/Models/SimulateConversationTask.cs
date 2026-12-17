@@ -56,7 +56,7 @@ public sealed class SimulateConversationTask : TaskActivity<SimulateConversation
     public override LocalizedString DisplayText => S["Simulate AI Conversation"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the AI profile under test.

@@ -32,7 +32,7 @@ public sealed class SubjectInventoryReportProvider : ContactCenterReportBase, IR
     public static string Name => "contact-center-subject-inventory";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SubjectInventoryReportProvider>("Subject Inventory");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SubjectInventoryReportProvider>("Subject inventory");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SubjectInventoryReportProvider>("Per-subject completed-versus-pending progress across the activity inventory.");

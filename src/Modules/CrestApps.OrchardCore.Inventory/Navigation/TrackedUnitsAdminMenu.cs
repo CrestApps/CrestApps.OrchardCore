@@ -30,7 +30,7 @@ public sealed class TrackedUnitsAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Serial Numbers"], S["Serial Numbers"].PrefixPosition("0.302"), units => units
+                .Add(S["Serial numbers"], S["Serial numbers"].PrefixPosition("0.302"), units => units
                     .Id("trackedUnits")
                     .Action(_routeValues)
                     .Permission(InventoryPermissions.ViewInventory)

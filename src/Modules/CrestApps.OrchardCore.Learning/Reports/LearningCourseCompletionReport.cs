@@ -30,7 +30,7 @@ internal sealed class LearningCourseCompletionReport : IReport
 
     public static string Name => "learning-course-completion";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningCourseCompletionReport>("Course Completion");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningCourseCompletionReport>("Course completion");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<LearningCourseCompletionReport>("For each course, the people who enrolled in the period, how many completed it and their average grade.");
 

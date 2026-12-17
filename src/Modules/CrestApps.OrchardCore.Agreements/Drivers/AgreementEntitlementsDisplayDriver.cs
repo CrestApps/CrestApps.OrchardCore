@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _entitlementsSource = LocalizationSource.Create<AgreementEntitlementsDisplayDriver>("Entitlements");
+
     private readonly IAgreementBalanceService _balances;
     private readonly IClock _clock;
 
@@ -81,6 +84,6 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
             {
                 model.Balances = await _balances.GetEntitlementBalancesAsync(agreement);
             }
-        }).Location(l => l.Zone("Content", "2").Card(S["Entitlements"], "20"));
+        }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20"));
     }
 }

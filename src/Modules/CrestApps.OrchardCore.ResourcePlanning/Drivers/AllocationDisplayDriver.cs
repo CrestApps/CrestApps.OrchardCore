@@ -10,6 +10,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
 
@@ -19,6 +20,10 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
 /// </summary>
 internal sealed class AllocationDisplayDriver : DisplayDriver<Allocation>
 {
+    private static readonly LocalizationSource _workSource = LocalizationSource.Create<AllocationDisplayDriver>("Work");
+    private static readonly LocalizationSource _personOrRoleSource = LocalizationSource.Create<AllocationDisplayDriver>("Person or role");
+    private static readonly LocalizationSource _hoursSource = LocalizationSource.Create<AllocationDisplayDriver>("Hours");
+
 
     private readonly ResourcePlanningLabels _labels;
     private readonly AllocationEditorState _state;
@@ -96,7 +101,7 @@ internal sealed class AllocationDisplayDriver : DisplayDriver<Allocation>
                 {
                     model.WorkItemText = current.CanView ? $"{current.Number} {current.Title}".Trim() : S["Busy"].Value;
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["Work"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_workSource, "10")),
             Initialize<AllocationPersonViewModel>("AllocationPerson_Edit", async model =>
             {
                 model.StaffMemberId = allocation.StaffMemberId;
@@ -105,7 +110,7 @@ internal sealed class AllocationDisplayDriver : DisplayDriver<Allocation>
                 model.WorkRoles = [.. (await _labels.RolesAsync())
                     .OrderBy(role => role.Value, StringComparer.CurrentCultureIgnoreCase)
                     .Select(role => new SelectListItem(role.Value, role.Key, role.Key == allocation.WorkRoleId))];
-            }).Location(l => l.Zone("Content", "1").Card(S["Person or Role"], "20")),
+            }).Location(l => l.Zone("Content", "1").Card(_personOrRoleSource, "20")),
             Initialize<AllocationHoursViewModel>("AllocationHours_Edit", async model =>
             {
                 model.StartDate = allocation.StartDate == default ? null : allocation.StartDate;
@@ -116,7 +121,7 @@ internal sealed class AllocationDisplayDriver : DisplayDriver<Allocation>
                 model.Kind = allocation.Kind;
                 model.OverrideReason = allocation.OverrideReason;
                 model.CanOverride = await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ResourcePlanningPermissions.OverrideOverallocation);
-            }).Location(l => l.Zone("Content", "1").Card(S["Hours"], "30")));
+            }).Location(l => l.Zone("Content", "1").Card(_hoursSource, "30")));
 
     public override async Task<IDisplayResult> UpdateAsync(Allocation allocation, UpdateEditorContext context)
     {

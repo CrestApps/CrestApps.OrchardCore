@@ -1,7 +1,7 @@
 @model ReportDesignsIndexViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ReportDesignsIndex" title="@(Model.CanDesign ? T["Report Builder"] : T["Shared Reports"])" />
+    <breadcrumb name="ReportDesignsIndex" title="@(Model.CanDesign ? T["Report builder"] : T["Shared reports"])" />
 </zone>
 
 <form method="get" asp-action="Index">
@@ -22,7 +22,7 @@
                 @if (Model.CanDesign)
                 {
                     <div class="col-auto">
-                        <a class="btn btn-secondary create" asp-route="ReportDesignerCreate">@T["New Report"]</a>
+                        <a class="btn btn-secondary create" asp-route="ReportDesignerCreate">@T["New report"]</a>
                     </div>
                 }
             </div>
@@ -36,7 +36,7 @@
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Report"]" />
             <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
-            <admin-list-column name="Author" position="40" title="@T["Designed By"]" width="auto" />
+            <admin-list-column name="Author" position="40" title="@T["Designed by"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>

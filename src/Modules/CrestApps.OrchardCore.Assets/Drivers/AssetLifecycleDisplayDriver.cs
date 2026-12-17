@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Assets.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using Asset = CrestApps.OrchardCore.Assets.Models.Asset;
 
 namespace CrestApps.OrchardCore.Assets.Drivers;
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.Assets.Drivers;
 /// </summary>
 internal sealed class AssetLifecycleDisplayDriver : DisplayDriver<Asset>
 {
+    private static readonly LocalizationSource _lifeCycleSource = LocalizationSource.Create<AssetLifecycleDisplayDriver>("Life cycle");
+
     internal readonly IStringLocalizer S;
 
     public AssetLifecycleDisplayDriver(IStringLocalizer<AssetLifecycleDisplayDriver> stringLocalizer)
@@ -26,7 +29,7 @@ internal sealed class AssetLifecycleDisplayDriver : DisplayDriver<Asset>
             model.ExternalKeys = [.. asset.ExternalKeys ?? []];
             model.ManualFields = [.. asset.ManualFields ?? []];
             model.KeptFields = [.. asset.ManualFields ?? []];
-        }).Location(l => l.Zone("Content", "5").Card(S["Life Cycle"], "45"));
+        }).Location(l => l.Zone("Content", "5").Card(_lifeCycleSource, "45"));
 
     public override async Task<IDisplayResult> UpdateAsync(Asset asset, UpdateEditorContext context)
     {

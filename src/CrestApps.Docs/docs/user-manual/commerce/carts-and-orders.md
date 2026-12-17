@@ -10,7 +10,7 @@ When products are sold online, visitors can add them to a **cart** from your pro
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **Orders** for you, and **Commerce** → **My Orders** for your customers. The cart has no menu: buyers reach it from the cart link in your site's navigation bar, or from **View cart** in the message shown when they add a product. |
+| **Menu** | **Commerce** → **Orders** for you, and **Commerce** → **My orders** for your customers. The cart has no menu: buyers reach it from the cart link in your site's navigation bar, or from **View cart** in the message shown when they add a product. |
 | **Permission** | **Manage orders** to see every order. **View own orders** for customers to see theirs; signed-in users have it by default. |
 | **Feature** | Carts to show **Add to cart** and the cart. Orders, plus a [payment provider](payment-providers.md), to check out. |
 
@@ -64,7 +64,7 @@ Open an order to see what was bought, the quantities and prices, any discount su
 
 When a [gift card](gift-cards.md), [store credit or points](store-credit-and-rewards.md) paid part of the order, a line under the total says so, such as *Paid with Gift card ending 4F2K* and the amount; the rest was charged to the card or the other payment method. The invoice and the confirmation email show the same lines.
 
-Signed-in customers see their own orders under **Commerce** → **My Orders**, and can open each one from the link on their order confirmation.
+Signed-in customers see their own orders under **Commerce** → **My orders**, and can open each one from the link on their order confirmation.
 
 An order paid offline, by bank transfer, cash on delivery or Pay Later, reads **Payment due** in the list, on its page and in the buyer's account until you record the payment.
 
@@ -185,7 +185,7 @@ Sending a quote needs your site's email to be set up.
 
 With Orchard Core's **Workflows** on, the store tells your workflows what happens, so you can email someone, call another system or add a note without code. Start a workflow from **Order Paid**, **Order Canceled** or **Order Refunded**. Orders also adds two ready-made workflows under **Tools** → **Recipes**: **Automation: thank-you email** (turned on) and **Automation: canceled order alert** (turned off until you set the address it goes to).
 
-The other parts of the store add events of their own: **Subscription Started**, **Renewed**, **Past Due**, **Canceled** and **Expired**; **Stripe Payment Received**, **Payment Failed**, **Payment Refunded** and **Dispute Created**, among others; and the setup wizard's **Wizard Started**, **Step Displayed**, **Completed** and **Failed**. To send the same news to another system as soon as it happens, without a workflow, use [Webhooks](webhooks.md). The technical guides list every event with what it carries: [Orders](../../modules/carts-and-orders.md#workflow-events), [Subscriptions](../../modules/subscriptions.md) and [Payments](../../modules/payments.md#workflow-events).
+The other parts of the store add events of their own: **Subscription started**, **Renewed**, **Past Due**, **Canceled** and **Expired**; **Stripe payment received**, **Payment Failed**, **Payment Refunded** and **Dispute Created**, among others; and the setup wizard's **Wizard Started**, **Step Displayed**, **Completed** and **Failed**. To send the same news to another system as soon as it happens, without a workflow, use [Webhooks](webhooks.md). The technical guides list every event with what it carries: [Orders](../../modules/carts-and-orders.md#workflow-events), [Subscriptions](../../modules/subscriptions.md) and [Payments](../../modules/payments.md#workflow-events).
 
 ## Write your own emails
 
@@ -207,23 +207,23 @@ With the **Reports** feature on, **Reports** → **Commerce** answers what the s
 | Report | Shows |
 | --- | --- |
 | **Sales** | The orders paid in the period: how many, the average order value, items per order, what the items came to, discounts, shipping, tax, the total charged, what was refunded and what you kept, day by day with a chart. |
-| **Sales by Product** | How many of each product and variant sold, and for how much before discounts, and the same for goods, digital products and services. |
-| **Sales by Category** | What each category sold. A product in two categories counts in both. |
+| **Sales by product** | How many of each product and variant sold, and for how much before discounts, and the same for goods, digital products and services. |
+| **Sales by category** | What each category sold. A product in two categories counts in both. |
 | **Customers** | Who bought: first-time and returning buyers, how many have bought more than once, what buyers have spent in all on average, and your top buyers. |
-| **Cohorts and Retention** | Buyers grouped by the month of their first order, and how many of each month's buyers came back in each of the six months after. |
+| **Cohorts and retention** | Buyers grouped by the month of their first order, and how many of each month's buyers came back in each of the six months after. |
 | **Checkouts** | The checkouts buyers started and how they ended: paid, payment failed, left or expired, or still open, with the share that were paid. |
-| **Sales by Country** | Orders and totals for each country they ship to. |
-| **Tax on Orders** | The tax orders charged, day by day. |
-| **VAT One-Stop Shop (OSS)** | The VAT charged on orders to other EU countries, by country and rate, refunds taken off: the figures of the EU one-stop-shop return. See [Taxes](taxes.md#vat-one-stop-shop-oss-report). |
-| **Discounts on Orders** | How many orders used each promotion code, and what it took off. |
+| **Sales by country** | Orders and totals for each country they ship to. |
+| **Tax on orders** | The tax orders charged, day by day. |
+| **VAT one-stop shop (OSS)** | The VAT charged on orders to other EU countries, by country and rate, refunds taken off: the figures of the EU one-stop-shop return. See [Taxes](taxes.md#vat-one-stop-shop-oss-report). |
+| **Discounts on orders** | How many orders used each promotion code, and what it took off. |
 | **Refunds** | Each refund given in the period, with its order and reason. |
 | **Disputes** | The payments buyers disputed with their bank in the period, open ones first: why, their status, and how many were won and lost. |
-| **Orders to Ship** | Paid orders that haven't shipped in full, oldest first, and how many days each has waited. |
-| **Stock on Hand** | With Inventory on: every counted item's stock, out of stock and low first. |
-| **Stock Movements** | With Inventory on: what each item received, sold, got back and was corrected by, and how many days its stock lasts at the rate it sold. |
-| **Shipping Times** | With Shipping on: how long orders waited from payment to shipping, how long deliveries took, by carrier, and the slowest shipments. |
+| **Orders to ship** | Paid orders that haven't shipped in full, oldest first, and how many days each has waited. |
+| **Stock on hand** | With Inventory on: every counted item's stock, out of stock and low first. |
+| **Stock movements** | With Inventory on: what each item received, sold, got back and was corrected by, and how many days its stock lasts at the rate it sold. |
+| **Shipping times** | With Shipping on: how long orders waited from payment to shipping, how long deliveries took, by carrier, and the slowest shipments. |
 | **Downloads** | With Digital Downloads on: the download links buyers got, and how many were used, never used, used up, expired or taken back. |
-| **Product Reviews** | With Product Reviews on: the reviews written, how many wait for approval, the stars given, and each product's rating. |
+| **Product reviews** | With Product Reviews on: the reviews written, how many wait for approval, the stars given, and each product's rating. |
 
 Amounts in different currencies are never added together: each currency gets its own summary. Days follow your site's time zone, and a period longer than two months is shown by month. Reports count orders by the day they were paid, including orders canceled since, so a refund shows as a refund rather than making a sale disappear.
 
@@ -231,11 +231,11 @@ Amounts in different currencies are never added together: each currency gets its
 
 <YouTube video="commerce-reports-dashboard" title="Reports on the dashboard" start={235} end={298} />
 
-With the **Admin Dashboard** feature on, open **Manage Dashboard** → **Add Widget**. Each report above has a ready-made widget, such as **Sales Overview**, **Sales Trend**, **Top Selling Products**, **Orders to Ship**, **Refunds**, **Payment Disputes** and **Low Stock**, and the **Report** widget shows any report you may view. Set the widget's **Period** (last 30 days moves with the clock), what to **Show** (figures, tables or charts), how many **Rows per table**, and **Keep for (minutes)**, how long it keeps what it shows. A person sees a widget only when they may view its report.
+With the **Admin Dashboard** feature on, open **Manage dashboard** → **Add widget**. Each report above has a ready-made widget, such as **Sales Overview**, **Sales Trend**, **Top Selling Products**, **Orders to ship**, **Refunds**, **Payment Disputes** and **Low Stock**, and the **Report** widget shows any report you may view. Set the widget's **Period** (last 30 days moves with the clock), what to **Show** (figures, tables or charts), how many **Rows per table**, and **Keep for (minutes)**, how long it keeps what it shows. A person sees a widget only when they may view its report.
 
 The **Sales Summary** widget shows your sales today, over the last 7 and 30 days, and the orders to ship.
 
-To build your own report, run the **Reports: store reports to adapt** recipe under **Tools** → **Recipes**. It adds the order reports to **Reports** → **Report Builder**, in the **Store** group, where you can run, change and save them as your own.
+To build your own report, run the **Reports: store reports to adapt** recipe under **Tools** → **Recipes**. It adds the order reports to **Reports** → **Report builder**, in the **Store** group, where you can run, change and save them as your own.
 
 ## Wishlists
 
@@ -252,7 +252,7 @@ A signed-in buyer opens **Account** from the user menu, on your site's pages or 
 | **Orders** | Their orders, newest first, with the status and total. Each opens the order's page, with an **Invoice** to print; an order awaiting payment has **Pay now**, and with Returns on, a paid order has **Return items**. | Orders |
 | **Downloads** | The files of their paid orders, with the downloads left and the date each link expires, and why a link stopped working. | Digital Downloads |
 | **Subscriptions** | Their subscriptions, with **Cancel** at the end of the period. | Subscriptions |
-| **Balances and invoices** | What they owe and their invoices and receipts. With Invoicing on, **Invoices** takes its place, and its **Balance and Receipts** button opens this page. | Transactions |
+| **Balances and invoices** | What they owe and their invoices and receipts. With Invoicing on, **Invoices** takes its place, and its **Balance and receipts** button opens this page. | Transactions |
 | **Addresses** | Their address book: add, edit, delete, and pick the default billing and shipping addresses. | Customers |
 | **Account details** | Whether they buy for themselves or a business, their name, phone and marketing consent, and a link to change their password. | Customers |
 | **Payment methods** | The cards they saved at checkout, to remove one, and the cards kept for automatic payments such as installments, to pick the default one or remove one. | Stripe |
@@ -281,7 +281,7 @@ A guest has no account to sign in to, so they reach their order through a **link
 - The confirmation page and the confirmation email give a guest a link that opens their order: what they bought, the total, the billing address, and a **Pay now** button when something is still owed. A link works for 60 days. A changed or expired link shows *This order link no longer works* and nothing about any order.
 - **Track your order** (`/orders/track` on your site) asks for the order number and the email the order was placed with, and opens the paid order's page, with its shipments and where each parcel is. Both must match, and tries are limited, so a number alone shows nothing. **Find my order** links to it.
 - **Find my order** (`/orders/find` on your site) asks for an email and emails a link to each order placed with it in the last year. It always answers the same way, whether or not there are orders, so it never tells anyone who has bought from you. It is limited to a few requests per visitor and per email.
-- A guest's order page ends with *Create an account with the same email to see this order and future ones in your account*, with a **Create an account** link, when your site lets visitors register. When a guest later creates an account with the same email and confirms it, their guest orders join the account and appear under **My Orders**. See [Customers](customers.md#guests-who-create-an-account).
+- A guest's order page ends with *Create an account with the same email to see this order and future ones in your account*, with a **Create an account** link, when your site lets visitors register. When a guest later creates an account with the same email and confirms it, their guest orders join the account and appear under **My orders**. See [Customers](customers.md#guests-who-create-an-account).
 
 <YouTube video="buyer-account-guest-orders" title="Video of turning a guest order into an account" start={248} end={281} />
 
@@ -302,9 +302,9 @@ With **Workflows** on, the moments of your store start workflows, which can send
 | **Order Refunded** | Money is given back for an order. | Orders |
 | **Low Stock** | A product or variant runs low or sells out. | Inventory |
 | **Shipment Created**, **Shipped**, **Delivered**, **Returned** | A shipment of an order changes. | Shipping |
-| **Stripe** events, such as **Stripe Payment Failed** and **Stripe Dispute Created** | Stripe tells your site. | Stripe |
+| **Stripe** events, such as **Stripe payment failed** and **Stripe dispute created** | Stripe tells your site. | Stripe |
 
-In a workflow's editor (**Design** → **Workflows**), **Add Event** shows them under **Commerce** and **Stripe**. Each event's details, such as the order number, total, customer email and the reason, are there for its tasks.
+In a workflow's editor (**Design** → **Workflows**), **Add event** shows them under **Commerce** and **Stripe**. Each event's details, such as the order number, total, customer email and the reason, are there for its tasks.
 
 Three recipes under **Tools** → **Recipes** add workflows to start from: **Automation: thank-you email** (on), **Automation: canceled order alert** and **Automation: low stock alert** (both added off). Run one, then open the workflow, set the address it goes to, and turn it on under **Properties** with **Enabled**. **Delete successfully completed workflows** keeps your list tidy; untick it to keep every run under the workflow's **Instances**.
 

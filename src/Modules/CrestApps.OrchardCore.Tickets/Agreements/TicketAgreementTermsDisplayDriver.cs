@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.Agreements;
@@ -23,6 +24,8 @@ namespace CrestApps.OrchardCore.Tickets.Agreements;
 [RequireFeatures(AgreementsConstants.Features.Agreements)]
 internal sealed class TicketAgreementTermsDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _ticketsSource = LocalizationSource.Create<TicketAgreementTermsDisplayDriver>("Tickets");
+
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IServiceLevelPolicyManager _policies;
     private readonly IContentDefinitionManager _contentDefinitionManager;
@@ -63,7 +66,7 @@ internal sealed class TicketAgreementTermsDisplayDriver : DisplayDriver<Agreemen
                 .Select(type => new SelectListItem(type.DisplayName, type.Name, model.TicketTypes.Contains(type.Name, StringComparer.OrdinalIgnoreCase)))];
             model.Policies = [.. (await _policies.ListByScopeAsync(TicketsConstants.ServiceLevelScope))
                 .Select(policy => new SelectListItem(policy.Name, policy.ItemId, policy.ItemId == model.ServiceLevelPolicyId))];
-        }).Location(l => l.Zone("Content", "3").Card(S["Tickets"], "35"));
+        }).Location(l => l.Zone("Content", "3").Card(_ticketsSource, "35"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)

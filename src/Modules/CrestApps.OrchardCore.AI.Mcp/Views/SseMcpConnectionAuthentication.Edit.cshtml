@@ -13,13 +13,13 @@
     <label asp-for="AuthenticationType" class="ocat-label">@T["Authentication"]</label>
     <div class="ocat-end">
         <select asp-for="AuthenticationType" class="form-select">
-            <option value="@McpClientAuthenticationType.Anonymous">@T["Anonymous (No Authentication)"]</option>
-            <option value="@McpClientAuthenticationType.ApiKey">@T["API Key"]</option>
-            <option value="@McpClientAuthenticationType.Basic">@T["Basic Authentication"]</option>
-            <option value="@McpClientAuthenticationType.OAuth2ClientCredentials">@T["OAuth 2.0 Client Credentials"]</option>
-            <option value="@McpClientAuthenticationType.OAuth2PrivateKeyJwt">@T["OAuth 2.0 + Private Key JWT"]</option>
-            <option value="@McpClientAuthenticationType.OAuth2Mtls">@T["OAuth 2.0 + Mutual TLS (mTLS)"]</option>
-            <option value="@McpClientAuthenticationType.CustomHeaders">@T["Custom Headers (Advanced)"]</option>
+            <option value="@McpClientAuthenticationType.Anonymous">@T["Anonymous (No authentication)"]</option>
+            <option value="@McpClientAuthenticationType.ApiKey">@T["API key"]</option>
+            <option value="@McpClientAuthenticationType.Basic">@T["Basic authentication"]</option>
+            <option value="@McpClientAuthenticationType.OAuth2ClientCredentials">@T["OAuth 2.0 client credentials"]</option>
+            <option value="@McpClientAuthenticationType.OAuth2PrivateKeyJwt">@T["OAuth 2.0 + private key JWT"]</option>
+            <option value="@McpClientAuthenticationType.OAuth2Mtls">@T["OAuth 2.0 + mutual TLS (mTLS)"]</option>
+            <option value="@McpClientAuthenticationType.CustomHeaders">@T["Custom headers (Advanced)"]</option>
         </select>
         <span class="hint">@T["Select the authentication method to use when connecting to the MCP server."]</span>
     </div>
@@ -28,7 +28,7 @@
 @* API Key Fields *@
 <div class="d-none authentication-type-dependent authentication-type-dependent-@McpClientAuthenticationType.ApiKey">
     <div class="ocat-wrapper">
-        <label asp-for="ApiKeyHeaderName" class="ocat-label">@T["Header Name"]</label>
+        <label asp-for="ApiKeyHeaderName" class="ocat-label">@T["Header name"]</label>
         <div class="ocat-end">
             <input type="text" asp-for="ApiKeyHeaderName" class="form-control" placeholder="Authorization" />
             <span class="hint">@T["The HTTP header name. Defaults to 'Authorization' if left empty."]</span>
@@ -36,7 +36,7 @@
     </div>
 
     <div class="ocat-wrapper">
-        <label asp-for="ApiKeyPrefix" class="ocat-label">@T["Key Prefix"]</label>
+        <label asp-for="ApiKeyPrefix" class="ocat-label">@T["Key prefix"]</label>
         <div class="ocat-end">
             <input type="text" asp-for="ApiKeyPrefix" class="form-control" placeholder="Bearer" />
             <span class="hint">@T["Optional prefix prepended to the key (e.g., 'Bearer', 'ApiKey')."]</span>
@@ -44,7 +44,7 @@
     </div>
 
     <div class="ocat-wrapper">
-        <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API Key"]</label>
+        <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API key"]</label>
         <div class="ocat-end">
             <input type="password" asp-for="ApiKey" class="form-control" autocomplete="new-password" placeholder="@(Model.HasApiKey? securedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
             <span asp-validation-for="ApiKey" class="text-danger"></span>
@@ -74,7 +74,7 @@
 @* OAuth 2.0 Shared Fields *@
 <div class="d-none authentication-type-dependent authentication-type-dependent-@McpClientAuthenticationType.OAuth2ClientCredentials authentication-type-dependent-@McpClientAuthenticationType.OAuth2PrivateKeyJwt authentication-type-dependent-@McpClientAuthenticationType.OAuth2Mtls">
     <div class="ocat-wrapper">
-        <label asp-for="OAuth2TokenEndpoint" class="ocat-label ocat-label-required">@T["Token Endpoint"]</label>
+        <label asp-for="OAuth2TokenEndpoint" class="ocat-label ocat-label-required">@T["Token endpoint"]</label>
         <div class="ocat-end">
             <input type="url" asp-for="OAuth2TokenEndpoint" class="form-control" placeholder="https://auth.example.com/oauth2/token" />
             <span asp-validation-for="OAuth2TokenEndpoint" class="text-danger"></span>
@@ -102,7 +102,7 @@
 @* OAuth 2.0 Client Credentials Fields *@
 <div class="d-none authentication-type-dependent authentication-type-dependent-@McpClientAuthenticationType.OAuth2ClientCredentials">
     <div class="ocat-wrapper">
-        <label asp-for="OAuth2ClientSecret" class="ocat-label @(!Model.HasOAuth2ClientSecret ? "ocat-label-required" : "")">@T["Client Secret"]</label>
+        <label asp-for="OAuth2ClientSecret" class="ocat-label @(!Model.HasOAuth2ClientSecret ? "ocat-label-required" : "")">@T["Client secret"]</label>
         <div class="ocat-end">
             <input type="password" asp-for="OAuth2ClientSecret" class="form-control" autocomplete="new-password" placeholder="@(Model.HasOAuth2ClientSecret? securedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
             <span asp-validation-for="OAuth2ClientSecret" class="text-danger"></span>
@@ -113,7 +113,7 @@
 @* OAuth 2.0 Private Key JWT Fields *@
 <div class="d-none authentication-type-dependent authentication-type-dependent-@McpClientAuthenticationType.OAuth2PrivateKeyJwt">
     <div class="ocat-wrapper">
-        <label asp-for="OAuth2PrivateKey" class="ocat-label @(!Model.HasOAuth2PrivateKey ? "ocat-label-required" : "")">@T["Private Key (PEM)"]</label>
+        <label asp-for="OAuth2PrivateKey" class="ocat-label @(!Model.HasOAuth2PrivateKey ? "ocat-label-required" : "")">@T["Private key (PEM)"]</label>
         <div class="ocat-end">
             <textarea asp-for="OAuth2PrivateKey" class="form-control" rows="4" autocomplete="off" placeholder="@(Model.HasOAuth2PrivateKey? securedPlaceholder : T["-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----"])"></textarea>
             <span asp-validation-for="OAuth2PrivateKey" class="text-danger"></span>
@@ -133,7 +133,7 @@
 @* OAuth 2.0 Mutual TLS (mTLS) Fields *@
 <div class="d-none authentication-type-dependent authentication-type-dependent-@McpClientAuthenticationType.OAuth2Mtls">
     <div class="ocat-wrapper">
-        <label asp-for="OAuth2ClientCertificate" class="ocat-label @(!Model.HasOAuth2ClientCertificate ? "ocat-label-required" : "")">@T["Client Certificate (Base64 PFX)"]</label>
+        <label asp-for="OAuth2ClientCertificate" class="ocat-label @(!Model.HasOAuth2ClientCertificate ? "ocat-label-required" : "")">@T["Client certificate (Base64 PFX)"]</label>
         <div class="ocat-end">
             <textarea asp-for="OAuth2ClientCertificate" class="form-control" rows="4" autocomplete="off" placeholder="@(Model.HasOAuth2ClientCertificate? securedPlaceholder : string.Empty)"></textarea>
             <span asp-validation-for="OAuth2ClientCertificate" class="text-danger"></span>
@@ -142,7 +142,7 @@
     </div>
 
     <div class="ocat-wrapper">
-        <label asp-for="OAuth2ClientCertificatePassword" class="ocat-label">@T["Certificate Password"]</label>
+        <label asp-for="OAuth2ClientCertificatePassword" class="ocat-label">@T["Certificate password"]</label>
         <div class="ocat-end">
             <input type="password" asp-for="OAuth2ClientCertificatePassword" class="form-control" autocomplete="new-password" placeholder="@(Model.HasOAuth2ClientCertificatePassword? securedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
             <span asp-validation-for="OAuth2ClientCertificatePassword" class="text-danger"></span>

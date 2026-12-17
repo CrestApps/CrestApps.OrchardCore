@@ -78,6 +78,11 @@ public class DialerProfileViewModel
     public DialerAnsweringMachineDetection AnsweringMachineDetection { get; set; }
 
     /// <summary>
+    /// Gets or sets the most seconds the provider may take to tell a person from an answering machine.
+    /// </summary>
+    public int AnsweringMachineDetectionSeconds { get; set; } = DialerAbandonment.DefaultAnsweringMachineDetectionSeconds;
+
+    /// <summary>
     /// Gets or sets how many seconds an automated call rings before it is given up as unanswered. Validated by the
     /// profile handler, and only for the automated modes the field is shown for.
     /// </summary>

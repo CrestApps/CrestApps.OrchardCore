@@ -46,7 +46,7 @@ public sealed class GiftCardIssueRulesTests
                 ("Currency", "Enter the three-letter currency code, such as USD."),
                 ("Code", "A code is 8 to 32 letters and digits. Leave it blank to have one made up."),
                 ("Expires", "The expiry date must be in the future."),
-                ("RecipientEmail", "Enter the email to send the card to, or clear Email the card."),
+                ("RecipientEmail", "Enter the email to send the card to, or clear 'Email the card'."),
             ],
             errors.Select(error => (error.Field, error.Message.Value)));
     }

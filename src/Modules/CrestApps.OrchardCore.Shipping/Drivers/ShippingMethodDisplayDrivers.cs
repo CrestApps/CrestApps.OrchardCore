@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -16,6 +18,10 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 /// </summary>
 internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod>
 {
+    private static readonly LocalizationSource _methodSource = LocalizationSource.Create<ShippingMethodDisplayDriver>("Method");
+    private static readonly LocalizationSource _currencyAndTaxSource = LocalizationSource.Create<ShippingMethodDisplayDriver>("Currency and tax");
+    private static readonly LocalizationSource _surchargesSource = LocalizationSource.Create<ShippingMethodDisplayDriver>("Surcharges");
+
     private const decimal MaxAmount = 1_000_000;
 
     private readonly IEnumerable<IShippingRateProvider> _providers;
@@ -40,11 +46,11 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
     {
         return Combine(
             Initialize<ShippingMethodViewModel>("ShippingMethodFields_Edit", model => FillAsync(model, method))
-                .Location(l => l.Zone("Content", "1").Card(S["Method"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_methodSource, "10")),
             Initialize<ShippingMethodViewModel>("ShippingMethodFieldsCurrency_Edit", model => FillAsync(model, method))
-                .Location(l => l.Zone("Content", "2").Card(S["Currency and Tax"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_currencyAndTaxSource, "20")),
             Initialize<ShippingMethodViewModel>("ShippingMethodFieldsSurcharges_Edit", model => FillAsync(model, method))
-                .Location(l => l.Zone("Content", "3").Card(S["Surcharges"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_surchargesSource, "30")));
     }
 
     private async ValueTask FillAsync(ShippingMethodViewModel model, ShippingMethod method)
@@ -79,7 +85,7 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 
         if (string.IsNullOrWhiteSpace(model.Name))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["Enter the name buyers see, such as Standard."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["Enter the name buyers see, such as standard."]);
         }
 
         method.Name = model.Name?.Trim();
@@ -116,6 +122,8 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 /// </summary>
 internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<FlatRateSettings, FlatRateSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<FlatRateMethodDisplayDriver>("Flat rate");
+
     internal readonly IStringLocalizer S;
 
     public FlatRateMethodDisplayDriver(IStringLocalizer<FlatRateMethodDisplayDriver> stringLocalizer)
@@ -124,8 +132,8 @@ internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDispla
         S = stringLocalizer;
     }
 
-    protected override LocalizedString CardName
-        => S["Flat Rate"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override ValueTask BuildViewModelAsync(FlatRateSettingsViewModel model, FlatRateSettings settings)
     {
@@ -151,6 +159,8 @@ internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDispla
 /// </summary>
 internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<TableRateSettings, TableRateSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<TableRateMethodDisplayDriver>("Table rate");
+
     private const int BlankRows = 3;
 
     private readonly ISiteService _siteService;
@@ -164,8 +174,8 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
         S = stringLocalizer;
     }
 
-    protected override LocalizedString CardName
-        => S["Table Rate"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override async ValueTask BuildViewModelAsync(TableRateSettingsViewModel model, TableRateSettings settings)
     {
@@ -220,6 +230,8 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
 /// </summary>
 internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<FreeShippingSettings, FreeShippingSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<FreeShippingMethodDisplayDriver>("Free shipping");
+
     internal readonly IStringLocalizer S;
 
     public FreeShippingMethodDisplayDriver(IStringLocalizer<FreeShippingMethodDisplayDriver> stringLocalizer)
@@ -228,8 +240,8 @@ internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDi
         S = stringLocalizer;
     }
 
-    protected override LocalizedString CardName
-        => S["Free Shipping"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override ValueTask BuildViewModelAsync(FreeShippingSettingsViewModel model, FreeShippingSettings settings)
     {
@@ -254,6 +266,8 @@ internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDi
 /// </summary>
 internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<LocalDeliverySettings, LocalDeliverySettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<LocalDeliveryMethodDisplayDriver>("Local delivery");
+
     private const int MaxPostalCodes = 1000;
 
     internal readonly IStringLocalizer S;
@@ -264,8 +278,8 @@ internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsD
         S = stringLocalizer;
     }
 
-    protected override LocalizedString CardName
-        => S["Local Delivery"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override ValueTask BuildViewModelAsync(LocalDeliverySettingsViewModel model, LocalDeliverySettings settings)
     {
@@ -315,6 +329,8 @@ internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsD
 /// </summary>
 internal sealed class CarrierRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<CarrierRateSettings, CarrierRateSettingsViewModel>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<CarrierRateMethodDisplayDriver>("Carrier rates");
+
     private const int MaxCarriers = 20;
 
     private readonly ICarrierProviderResolver _carriers;
@@ -328,8 +344,8 @@ internal sealed class CarrierRateMethodDisplayDriver : ShippingMethodSettingsDis
         S = stringLocalizer;
     }
 
-    protected override LocalizedString CardName
-        => S["Carrier Rates"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     protected override async ValueTask BuildViewModelAsync(CarrierRateSettingsViewModel model, CarrierRateSettings settings)
     {

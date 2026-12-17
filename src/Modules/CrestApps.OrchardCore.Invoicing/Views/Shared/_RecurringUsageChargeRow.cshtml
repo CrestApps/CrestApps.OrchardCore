@@ -10,7 +10,7 @@
 <div class="border rounded p-3 mb-3" data-repeater-row>
     <input type="hidden" name="UsageCharges.Index" value="@i" />
     <div class="d-flex align-items-center gap-2 mb-2">
-        <div class="fw-semibold flex-grow-1">@(Model.Number == 0 ? T["New Usage Charge"] : T["Usage Charge {0}", Model.Number])</div>
+        <div class="fw-semibold flex-grow-1">@(Model.Number == 0 ? T["New usage charge"] : T["Usage charge {0}", Model.Number])</div>
         <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
     </div>
     <div class="ocat-wrapper">
@@ -68,6 +68,6 @@
         <template data-repeater-template>
             @await Html.PartialAsync("_RecurringUsageTierRow", new RecurringUsageTierRow(i, Model.TierToken, new UsageTierEditViewModel()))
         </template>
-        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Tier"]</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add tier"]</button>
     </div>
 </div>

@@ -897,7 +897,7 @@ public sealed class SalesTaxFormHandler : CatalogEntryHandlerBase<TaxForm>
 
         if (!form.Fields.Any(field => field.Level == TaxFormFieldLevel.Filing && string.Equals(field.Number?.Trim(), amountDue, StringComparison.Ordinal)))
         {
-            context.Result.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(S["A return's amount due is read from field {0}: add it as a filing field, or name another field on the Sales tax return card.", amountDue], [nameof(TaxForm.Fields)]));
+            context.Result.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(S["A return's amount due is read from field {0}: add it as a filing field, or name another field on the 'Sales tax return' card.", amountDue], [nameof(TaxForm.Fields)]));
         }
 
         return Task.CompletedTask;

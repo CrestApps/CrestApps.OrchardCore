@@ -700,7 +700,7 @@ public sealed class AdminController : Controller, IUpdateModel
             await _session.SaveChangesAsync();
             TriggerExportProcessing(entry.EntryId);
 
-            await _notifier.InformationAsync(H["The export has been queued for background processing. You can download it from Bulk Export when it is ready."]);
+            await _notifier.InformationAsync(H["The export has been queued for background processing. You can download it from 'Bulk export' when it is ready."]);
 
             return RedirectToAction(nameof(Export));
         }

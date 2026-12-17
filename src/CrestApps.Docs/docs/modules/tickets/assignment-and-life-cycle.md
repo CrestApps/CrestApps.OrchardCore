@@ -8,6 +8,12 @@ user_manual:
   - user-manual/service-desk/desks
 ---
 
+<YouTube video="service-desk-desks" title="Narrated video of setting up a desk, its routing and solved tickets" />
+
+<YouTube video="service-desk-answer-a-ticket" title="Narrated video of the ticket page: reading, replying, internal notes and changing the ticket" />
+
+<YouTube video="service-desk-plan-link-and-merge-tickets" title="Narrated video of linking tickets, problems and incidents, and merging a duplicate" />
+
 ## The ticket service
 
 `TicketPart` keeps the number, desk, status and its category, priority, requester (a [party](../parties) with a contact snapshot for a guest), account, team, assignee, channel, participants, links (`RecordRef` and a relation), the ticket it was merged into or follows up, and the times and counters reports need: first response, assigned, solved, closed, last customer and agent activity, replies, reopens, reassignments and escalation level. `TicketIndex` serves the list, the views, the reports and the API.

@@ -20,5 +20,5 @@ public sealed class SurveyResponseFailedEvent : SurveyResponseEventActivity
     public override string Name => nameof(SurveyResponseFailedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Response Failed"];
+    public override LocalizedString DisplayText => S["Survey response failed"];
 }

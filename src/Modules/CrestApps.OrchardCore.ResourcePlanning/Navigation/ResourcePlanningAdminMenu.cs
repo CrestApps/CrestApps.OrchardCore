@@ -20,7 +20,7 @@ internal sealed class ResourcePlanningAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Workforce"], workforce => workforce
-            .Add(S["Resource Planning"], S["Resource Planning"].PrefixPosition("39"), board => board
+            .Add(S["Resource planning"], S["Resource planning"].PrefixPosition("39"), board => board
                 .Id("resourcePlanningBoard")
                 .Action("Index", "ResourcePlanning", ResourcePlanningConstants.Features.ResourcePlanning)
                 .Permission(ResourcePlanningPermissions.ViewResourcePlans)
@@ -30,14 +30,14 @@ internal sealed class ResourcePlanningAdminMenu : AdminNavigationProvider
                 .Action("Index", "Allocations", ResourcePlanningConstants.Features.ResourcePlanning)
                 .Permission(ResourcePlanningPermissions.ViewResourcePlans)
                 .LocalNav())
-            .Add(S["Capacity Profiles"], S["Capacity Profiles"].PrefixPosition("41"), profiles => profiles
+            .Add(S["Capacity profiles"], S["Capacity profiles"].PrefixPosition("41"), profiles => profiles
                 .Id("resourcePlanningCapacityProfiles")
                 .Action("Index", "CapacityProfiles", ResourcePlanningConstants.Features.ResourcePlanning)
                 .Permission(ResourcePlanningPermissions.ManageCapacityProfiles)
                 .LocalNav()));
 
         builder.Add(S["Settings"], settings => settings
-            .Add(S["Resource Planning"], S["Resource Planning"].PrefixPosition(), planning => planning
+            .Add(S["Resource planning"], S["Resource planning"].PrefixPosition(), planning => planning
                 .Id("resourcePlanningSettings")
                 .Action("Index", "Admin", new RouteValueDictionary { { "area", "OrchardCore.Settings" }, { "groupId", ResourcePlanningConstants.SettingsGroupId } })
                 .Permission(ResourcePlanningPermissions.ManageCapacityProfiles)

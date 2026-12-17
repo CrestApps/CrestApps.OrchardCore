@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.Recurring;
@@ -22,6 +23,11 @@ namespace CrestApps.OrchardCore.Tickets.Recurring;
 [Feature(TicketsConstants.Features.Recurring)]
 internal sealed class RecurringTicketScheduleDisplayDriver : TicketSettingsDisplayDriverBase<RecurringTicketSchedule>
 {
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<RecurringTicketScheduleDisplayDriver>("General");
+    private static readonly LocalizationSource _scheduleSource = LocalizationSource.Create<RecurringTicketScheduleDisplayDriver>("Schedule");
+    private static readonly LocalizationSource _ticketsSource = LocalizationSource.Create<RecurringTicketScheduleDisplayDriver>("Tickets");
+    private static readonly LocalizationSource _rulesSource = LocalizationSource.Create<RecurringTicketScheduleDisplayDriver>("Rules");
+
     private const int PreviewCount = 5;
 
     private readonly ITicketTemplateService _templates;
@@ -55,13 +61,13 @@ internal sealed class RecurringTicketScheduleDisplayDriver : TicketSettingsDispl
     public override IDisplayResult Edit(RecurringTicketSchedule schedule, BuildEditorContext context)
         => Combine(
             Initialize<RecurringTicketScheduleViewModel>("RecurringTicketScheduleFields_Edit", model => PopulateAsync(schedule, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<RecurringTicketScheduleViewModel>("RecurringTicketScheduleRepeat_Edit", model => PopulateAsync(schedule, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Schedule"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_scheduleSource, "20")),
             Initialize<RecurringTicketScheduleViewModel>("RecurringTicketScheduleTickets_Edit", model => PopulateAsync(schedule, model))
-                .Location(l => l.Zone("Content", "3").Card(S["Tickets"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_ticketsSource, "30")),
             Initialize<RecurringTicketScheduleViewModel>("RecurringTicketScheduleRules_Edit", model => PopulateAsync(schedule, model))
-                .Location(l => l.Zone("Content", "4").Card(S["Rules"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_rulesSource, "40")));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(RecurringTicketSchedule schedule, UpdateEditorContext context)

@@ -1,6 +1,6 @@
 @model MailchimpSettingsViewModel
 
-<p class="text-muted">@T["Mailing lists whose provider is Mailchimp keep their members in a Mailchimp audience. Create an API key in Mailchimp (Profile > Extras > API keys) and save it as an Orchard text secret; Mailchimp API keys never expire and give full access to the account, so keep the secret to the people who need it."]</p>
+<p class="text-muted">@T["Mailing lists whose provider is Mailchimp keep their members in a Mailchimp audience. Create an API key in Mailchimp ('Profile' > 'Extras' > 'API keys') and save it as an Orchard text secret; Mailchimp API keys never expire and give full access to the account, so keep the secret to the people who need it."]</p>
 
 <div class="ocat-wrapper" asp-validation-class-for="SecretName">
     <label asp-for="SecretName" class="ocat-label">@T["API key secret"]</label>
@@ -9,7 +9,7 @@
             <option value="">@T["Choose a secret"]</option>
         </select>
         <span asp-validation-for="SecretName" class="text-danger"></span>
-        <span class="hint">@T["The Orchard secret (a text secret, for example named {0}) that holds the Mailchimp API key. The key is never kept in these settings. Add or change it under", MailchimpConstants.DefaultSecretName] <a href="@Url.Action("Index", "Admin", new { area = OrchardCoreFeatureIds.Secrets })">@T["Security > Secrets"]</a>. @T["Leave it empty to turn Mailchimp off."]</span>
+        <span class="hint">@T["The Orchard secret (a text secret, for example named {0}) that holds the Mailchimp API key. The key is never kept in these settings. Add or change it under", MailchimpConstants.DefaultSecretName] <a href="@Url.Action("Index", "Admin", new { area = OrchardCoreFeatureIds.Secrets })">@T["Security > secrets"]</a>. @T["Leave it empty to turn Mailchimp off."]</span>
     </div>
 </div>
 
@@ -26,7 +26,7 @@
 {
     <div class="ocat-wrapper">
         <div class="ocat-end-offset">
-            <button class="btn btn-secondary" type="submit" formaction="@Url.Action("TestConnection", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp })">@T["Test the Connection"]</button>
+            <button class="btn btn-secondary" type="submit" formaction="@Url.Action("TestConnection", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp })">@T["Test the connection"]</button>
             <span class="hint">@T["Asks Mailchimp to answer with the saved settings. Save your changes first."]</span>
         </div>
     </div>

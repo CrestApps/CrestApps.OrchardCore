@@ -31,9 +31,9 @@ public sealed class ShiftTipsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<DeclareShiftTipsTool>(DeclareShiftTipsTool.TheName)
-            .WithTitle(S["Declare Shift Tips"])
-            .WithDescription(S["Declares or corrects the card and cash tips of a closed register shift until payroll took them; with Payroll on, card tips are paid on the next pay run."])
-            .WithCategory(S["Point of Sale"])
+            .WithTitle(S["Declare shift tips"])
+            .WithDescription(S["Declares or corrects the card and cash tips of a closed register shift until payroll took them; with 'Payroll' on, card tips are paid on the next pay run."])
+            .WithCategory(S["Point of sale"])
             .AsExternal()
             .Selectable();
     }

@@ -32,7 +32,7 @@ public sealed class ContactCenterSettingsAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["Contact Center"], S["Contact Center"].PrefixPosition(), contactCenter => contactCenter
+                .Add(S["Contact center"], S["Contact center"].PrefixPosition(), contactCenter => contactCenter
                     .Action("Index", "Admin", _routeValues)
                     .Permission(ContactCenterPermissions.ManageContactCenter)
                     .LocalNav()));

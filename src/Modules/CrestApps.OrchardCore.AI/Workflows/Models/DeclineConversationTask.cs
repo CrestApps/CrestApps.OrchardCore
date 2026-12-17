@@ -34,7 +34,7 @@ public sealed class DeclineConversationTask : TaskActivity<DeclineConversationTa
     public override LocalizedString DisplayText => S["Decline Conversation"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets why the conversation is declined, as a Liquid template, kept on the record.

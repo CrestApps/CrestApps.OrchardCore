@@ -44,7 +44,7 @@ Large sites can take a while to finish. The progress and any differences are wri
 
 ## Permission changes
 
-Check your own roles under **Access Control** → **Roles** after the upgrade. The roles of the PSA recipe already have these changes.
+Check your own roles under **Access control** → **Roles** after the upgrade. The roles of the PSA recipe already have these changes.
 
 - **View estimates** is new. Managing estimates and approving estimate margins include it, but they no longer include **View invoices**: someone who only quotes no longer sees every customer's invoices. Give **View invoices** to the roles that need both.
 - **Review billing of the accounts one looks after** is new. It shows the billing review queue only for the accounts the person is on the team of. **Review billing** still shows every account.
@@ -54,7 +54,7 @@ Check your own roles under **Access Control** → **Roles** after the upgrade. T
 
 ## Behavior changes
 
-- **Billing posting rules from a recipe or deployment no longer post on their own.** A rule set to post at once posts only after someone allowed to post billing saves it, and only while that person may still post. Until then it approves the items and the hourly task logs a warning. Open each such rule under **Commerce** → **Billing Posting Rules** and save it.
+- **Billing posting rules from a recipe or deployment no longer post on their own.** A rule set to post at once posts only after someone allowed to post billing saves it, and only while that person may still post. Until then it approves the items and the hourly task logs a warning. Open each such rule under **Commerce** → **Billing posting rules** and save it.
 - **Ticket e-mail from an unchecked sender** is no longer filed as the customer's. When the receiving mail system did not confirm the sender's domain, the new ticket keeps only the sender's name and address, is marked as from an unverified requester, and its **Requester** card warns you. An e-mail from an agent's address that fails the check becomes an internal note, not a reply.
 - **The e-mailed approval decision link needs sign-in for money.** Decisions on pay runs, purchase orders, expense reports, estimates, change orders and time ask the approver to sign in first. Other decisions still work from the link, and are marked as made from an e-mailed link.
 - **An agreement's status** changes only through its **Lifecycle** buttons, not on the **General** card, so billing always follows it.
@@ -62,7 +62,7 @@ Check your own roles under **Access Control** → **Roles** after the upgrade. T
 
 ## Two-factor sign-in
 
-Two-factor sign-in comes from Orchard Core's own setting, by role: **Settings** → **Security** → **User Login**, on the **Two-Factor Authentication** tab. The PSA recipe asks the roles that see money, security settings or every account's tickets to use it. On an existing site, choose the roles there yourself: the upgrade doesn't change that setting.
+Two-factor sign-in comes from Orchard Core's own setting, by role: **Settings** → **Security** → **User login**, on the **Two-factor authentication** tab. The PSA recipe asks the roles that see money, security settings or every account's tickets to use it. On an existing site, choose the roles there yourself: the upgrade doesn't change that setting.
 
 With the **PSA** feature on, the administrators of a customer account, who manage the account's people in the client portal, are put in the **Portal Administrator** role, and taken out when no account makes them an administrator. Add that role to the two-factor roles to ask them for a second factor too.
 

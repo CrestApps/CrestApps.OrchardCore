@@ -120,7 +120,7 @@ public sealed class TaxTypesController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["Tax Type"],
+            DisplayName = S["Tax type"],
             Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 
@@ -141,7 +141,7 @@ public sealed class TaxTypesController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["Tax Type"],
+            DisplayName = S["Tax type"],
             Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 

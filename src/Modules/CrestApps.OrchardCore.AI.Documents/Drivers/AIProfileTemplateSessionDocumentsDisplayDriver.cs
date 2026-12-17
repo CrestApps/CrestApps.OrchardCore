@@ -6,12 +6,16 @@ using CrestApps.OrchardCore.AI.Documents.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 
 internal sealed class AIProfileTemplateSessionDocumentsDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AIProfileTemplateSessionDocumentsDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<AIProfileTemplateSessionDocumentsDisplayDriver>("Documents");
+
     private readonly ISiteService _siteService;
 
     internal readonly IStringLocalizer S;
@@ -39,7 +43,7 @@ internal sealed class AIProfileTemplateSessionDocumentsDisplayDriver : DisplayDr
 
             var settings = await _siteService.GetSettingsAsync<InteractionDocumentSettings>();
             model.HasIndexProfile = !string.IsNullOrEmpty(settings.IndexProfileName);
-        }).Location(l => l.Zone("Content", "2").Tab(S["Knowledge"], "2").Card(S["Documents"], "20"))
+        }).Location(l => l.Zone("Content", "2").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

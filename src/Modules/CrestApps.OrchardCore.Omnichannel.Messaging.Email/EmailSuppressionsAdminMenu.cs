@@ -20,19 +20,19 @@ internal sealed class EmailSuppressionsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Email Suppressions"], S["Email Suppressions"].PrefixPosition(), suppressions => suppressions
+                    .Add(S["Email suppressions"], S["Email suppressions"].PrefixPosition(), suppressions => suppressions
                         .AddClass("email-suppressions")
                         .Id("emailSuppressions")
                         .Action("Index", "Suppressions", "CrestApps.OrchardCore.Omnichannel.Messaging.Email")
                         .Permission(OmnichannelConstants.Permissions.ManageChannelEndpoints)
                         .LocalNav())
-                    .Add(S["Email Quarantine"], S["Email Quarantine"].PrefixPosition(), quarantine => quarantine
+                    .Add(S["Email quarantine"], S["Email quarantine"].PrefixPosition(), quarantine => quarantine
                         .AddClass("email-quarantine")
                         .Id("emailQuarantine")
                         .Action("Index", "Quarantine", "CrestApps.OrchardCore.Omnichannel.Messaging.Email")

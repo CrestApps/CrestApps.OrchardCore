@@ -64,6 +64,8 @@ internal sealed class UserAudiencesDeploymentSource : DeploymentSourceBase<UserA
 
 internal sealed class UserAudiencesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, UserAudiencesDeploymentStep>
 {
+    private static readonly LocalizationSource _userAudiencesSource = LocalizationSource.Create<UserAudiencesDeploymentStepDisplayDriver>("User audiences");
+
     internal readonly IStringLocalizer S;
 
     public UserAudiencesDeploymentStepDisplayDriver(IStringLocalizer<UserAudiencesDeploymentStepDisplayDriver> stringLocalizer)
@@ -77,7 +79,7 @@ internal sealed class UserAudiencesDeploymentStepDisplayDriver : DisplayDriver<D
             View("UserAudiencesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(UserAudiencesDeploymentStep step, BuildEditorContext context)
-        => View("UserAudiencesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["User Audiences"], "10"));
+        => View("UserAudiencesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_userAudiencesSource, "10"));
 }
 
 internal sealed class UserAudiencesDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

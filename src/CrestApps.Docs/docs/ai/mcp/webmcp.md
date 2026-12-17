@@ -19,7 +19,7 @@ The module is a thin Orchard Core layer over [CrestApps.Core's WebMCP](https://c
 
 | Part | What it does |
 | --- | --- |
-| [Site tools](#site-tools) | Gives the AI tools and [tool instances](../tool-instances.md) you select on the **Exposed Tools** card of the WebMCP settings to every page a signed-in user opens (admin pages by default). |
+| [Site tools](#site-tools) | Gives the AI tools and [tool instances](../tool-instances.md) you select on the **Exposed tools** card of the WebMCP settings to every page a signed-in user opens (admin pages by default). |
 | [Storefront tools](#storefront-tools) | Off by default. Gives visitors who are not signed in the selected tools that are marked safe for anyone, such as searching products and using their own cart. |
 | [Content item tools](#content-item-tools) | The **WebMCP tools** content part: attach it to a content type, and each content item picks the tools its own page exposes. |
 | [Page tools](#page-tools) | Tools that work on the page itself: page info, links, opening a page, and reading and filling forms. On by default; the **Add page tools** setting turns them off. |
@@ -42,7 +42,7 @@ WebMCP is experimental. Chrome and Edge are trialling it natively. In the other 
 | Who calls the tools | A remote MCP client | An agent in the user's browser |
 | Transport | Streamable HTTP at `/mcp` | `document.modelContext` in the page, and two same-origin endpoints |
 | Authentication | API key, OpenID Connect or none | The signed-in user's cookie, plus the antiforgery token on calls |
-| Tool selection | **MCP Server** settings card | **Exposed Tools** card (WebMCP) |
+| Tool selection | **MCP server** settings card | **Exposed tools** card (WebMCP) |
 | Per-user tool permission | No | Yes: every tool also needs **Access AI tool** for that user |
 
 Both features read the same tool catalog: tools registered with `AddCoreAITool<T>()` that are selectable (neither system tools nor hidden) and the configured tool instances. WebMCP adds no tools of its own to that catalog.
@@ -148,14 +148,14 @@ OrchardCore__CrestApps__AI__WebMcp__EnableOnFrontEndPages=false
 OrchardCore__CrestApps__AI__WebMcp__Tools__0=listTimeZones
 ```
 
-Saving the WebMCP settings cards (**Availability** and **Exposed Tools**) releases the tenant, so the new selection takes effect on the next request. While **Expose all tools** is checked, the card hides the tool lists, because they are ignored.
+Saving the WebMCP settings cards (**Availability** and **Exposed tools**) releases the tenant, so the new selection takes effect on the next request. While **Expose all tools** is checked, the card hides the tool lists, because they are ignored.
 
 ## Storefront tools
 
 A shop's visitors usually aren't signed in. **Offer storefront tools to visitors** (`EnableStorefrontTools`, off by default) gives their browser agents a small set of tools on the site's front-end pages. It gives them only the tools that are both:
 
 - **marked safe for anyone** by the module that registers them, and
-- **selected** on the **Exposed Tools** card (or offered by **Expose all tools**).
+- **selected** on the **Exposed tools** card (or offered by **Expose all tools**).
 
 Tool instances, unmarked tools and the page tools are never given. Admin pages never get storefront tools.
 
@@ -168,7 +168,7 @@ Who gets them: visitors who are not signed in, and signed-in users who don't get
 
 The server checks the setting, the mark and the selection on every list and every call, so a direct call can't reach any other tool. Tools run as the caller: a guest, or the signed-in user. There is no per-tool permission check, because a marked tool is one anyone may run.
 
-When Orchard Core's **Rate Limits** feature is on, each visitor (by IP address) may call the storefront endpoints 60 times a minute (`WebMcpConstants.StorefrontRequestsPerMinute`, rate-limit group `webmcp-storefront`). Turn it on for public sites.
+When Orchard Core's **Rate limits** feature is on, each visitor (by IP address) may call the storefront endpoints 60 times a minute (`WebMcpConstants.StorefrontRequestsPerMinute`, rate-limit group `webmcp-storefront`). Turn it on for public sites.
 
 Pages with storefront tools carry an antiforgery token, so browsers and proxies don't cache them.
 

@@ -58,17 +58,17 @@ public sealed class ProcurementWorkflowTests
         var editor = await page.GotoAsync($"Admin/requisitions/{requisitionId}");
         Assert.True(editor?.Ok, $"The requisition page answered {editor?.Status}.");
         await page.Locator("input[name='Lines[0].Supplier']").FillAsync("Northwind Traders");
-        await page.Locator("button:has-text('Create Purchase Orders')").ClickAsync();
+        await page.Locator("button:has-text('Create purchase orders')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         // The purchase order: mark it ordered, then receive the routers with their serial numbers.
         await page.Locator("a[href*='/purchase-orders/']").First.ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await page.Locator("button:has-text('Mark as Ordered')").ClickAsync();
+        await page.Locator("button:has-text('Mark as ordered')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await page.Locator("input[name='Lines[0].Receive']").FillAsync("2");
         await page.Locator("textarea[name='Lines[0].SerialNumbers']").FillAsync(string.Join('\n', serials));
-        await page.Locator("button:has-text('Receive What Arrived')").ClickAsync();
+        await page.Locator("button:has-text('Receive what arrived')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var orderText = await page.Locator("body").InnerTextAsync();
 

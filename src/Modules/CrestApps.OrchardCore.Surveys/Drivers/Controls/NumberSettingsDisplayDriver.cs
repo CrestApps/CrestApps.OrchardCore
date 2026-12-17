@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.Number;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class NumberSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<NumberSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<NumberSettingsDisplayDriver>("Number settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="NumberSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class NumberSettingsDisplayDriver : SurveyControlSettingsDisplayDr
     protected override string ControlType => SurveyControlNames.Number;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Number Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

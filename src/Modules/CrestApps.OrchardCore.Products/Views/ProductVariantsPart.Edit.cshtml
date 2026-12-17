@@ -7,7 +7,7 @@
 
     @if (Model.Options.Count == 0)
     {
-        <p class="hint">@T["This product type has no options yet. Add options such as Size or Color in the Variants part settings of the content type."]</p>
+        <p class="hint">@T["This product type has no options yet. Add options such as size or color in the 'Variants' part settings of the content type."]</p>
     }
     else
     {
@@ -76,7 +76,7 @@
                     </tbody>
                 </table>
             </div>
-            <span class="hint">@T["An empty SKU or price uses the product's. A variant's image is one of the product's own photos: add every photo to the product, save, then pick the one each variant shows. Untick Sold to stop selling a variant without losing it."]</span>
+            <span class="hint">@T["An empty SKU or price uses the product's. A variant's image is one of the product's own photos: add every photo to the product, save, then pick the one each variant shows. Untick 'Sold' to stop selling a variant without losing it."]</span>
         }
     }
     <span asp-validation-for="Variants"></span>

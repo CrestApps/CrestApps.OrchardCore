@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -141,6 +142,8 @@ public sealed class LicensePoolRunningLowEventDisplayDriver : ActivityDisplayDri
 
 public sealed class GiveSeatTaskDisplayDriver : ActivityDisplayDriver<GiveSeatTask, GiveSeatTaskViewModel>
 {
+    private static readonly LocalizationSource _taskSource = LocalizationSource.Create<GiveSeatTaskDisplayDriver>("Task");
+
     internal readonly IStringLocalizer S;
 
     public GiveSeatTaskDisplayDriver(IStringLocalizer<GiveSeatTaskDisplayDriver> stringLocalizer)
@@ -151,7 +154,7 @@ public sealed class GiveSeatTaskDisplayDriver : ActivityDisplayDriver<GiveSeatTa
     public override IDisplayResult Edit(GiveSeatTask activity, BuildEditorContext context)
     {
         return Initialize<GiveSeatTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Task"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_taskSource, "10"));
     }
 
     protected override void EditActivity(GiveSeatTask activity, GiveSeatTaskViewModel model)

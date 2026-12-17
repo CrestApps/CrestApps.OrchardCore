@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 public sealed class EstimateApprovalSettingsDisplayDriver : SiteDisplayDriver<EstimateApprovalSettings>
 {
+    private static readonly LocalizationSource _estimateApprovalSource = LocalizationSource.Create<EstimateApprovalSettingsDisplayDriver>("Estimate approval");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -49,7 +52,7 @@ public sealed class EstimateApprovalSettingsDisplayDriver : SiteDisplayDriver<Es
         {
             model.MinimumMarginPercent = settings.MinimumMarginPercent;
             model.MaximumDiscountPercent = settings.MaximumDiscountPercent;
-        }).Location(l => l.Zone("Content", "5").Card(S["Estimate Approval"], "25"))
+        }).Location(l => l.Zone("Content", "5").Card(_estimateApprovalSource, "25"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ManageInvoicingSettings))
         .OnGroup(SettingsGroupId);
 

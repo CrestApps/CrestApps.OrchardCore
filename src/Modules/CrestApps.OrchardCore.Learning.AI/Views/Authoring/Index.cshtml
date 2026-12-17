@@ -5,14 +5,14 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="LearningAIAuthoring" title="@T["Authoring Assistant"]" />
+    <breadcrumb name="LearningAIAuthoring" title="@T["Authoring assistant"]" />
 </zone>
 
 <p class="text-secondary">@T["Each prompt asks the site's AI model for a draft and saves it unpublished. Review and change every draft before you publish it; learners never see a draft."]</p>
 
 @if (disabled)
 {
-    <div class="alert alert-warning" role="alert">@T["No AI model is set up for this site, so the assistant cannot draft anything. An administrator sets up an AI connection and a default or utility deployment under Artificial Intelligence first."]</div>
+    <div class="alert alert-warning" role="alert">@T["No AI model is set up for this site, so the assistant cannot draft anything. An administrator sets up an AI connection and a default or utility deployment under 'Artificial intelligence' first."]</div>
 }
 
 <div class="card mb-3">
@@ -41,7 +41,7 @@
             </div>
             <div class="ocat-wrapper">
                 <div class="ocat-end-offset">
-                    <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the Outline"]</button>
+                    <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the outline"]</button>
                 </div>
             </div>
         </form>
@@ -53,7 +53,7 @@
     <div class="card-body">
         @if (!Model.CanDraftQuestions)
         {
-            <p class="text-secondary mb-0">@T["Drafting questions needs Learning Assessments and the Manage question banks permission."]</p>
+            <p class="text-secondary mb-0">@T["Drafting questions needs 'Learning assessments' and the 'Manage question banks' permission."]</p>
         }
         else
         {
@@ -84,7 +84,7 @@
                 </div>
                 <div class="ocat-wrapper">
                     <div class="ocat-end-offset">
-                        <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the Questions"]</button>
+                        <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the questions"]</button>
                     </div>
                 </div>
             </form>
@@ -97,7 +97,7 @@
     <div class="card-body">
         @if (!Model.CanDraftRubrics)
         {
-            <p class="text-secondary mb-0">@T["Drafting rubrics needs Learning Coursework."]</p>
+            <p class="text-secondary mb-0">@T["Drafting rubrics needs 'Learning coursework'."]</p>
         }
         else
         {
@@ -117,7 +117,7 @@
                 </div>
                 <div class="ocat-wrapper">
                     <div class="ocat-end-offset">
-                        <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the Rubric"]</button>
+                        <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the rubric"]</button>
                     </div>
                 </div>
             </form>
@@ -147,7 +147,7 @@
             </div>
             <div class="ocat-wrapper">
                 <div class="ocat-end-offset">
-                    <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the Translation"]</button>
+                    <button type="submit" class="btn btn-primary" disabled="@disabled">@T["Draft the translation"]</button>
                 </div>
             </div>
         </form>

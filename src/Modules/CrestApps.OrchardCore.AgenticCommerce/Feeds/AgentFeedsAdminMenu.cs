@@ -20,7 +20,7 @@ internal sealed class AgentFeedsAdminMenu : AdminNavigationProvider
         builder
             .Add(S["Settings"], settings => settings
                 .Add(S["Commerce"], S["Commerce"].PrefixPosition(), commerce => commerce
-                    .Add(S["Agent Feeds"], S["Agent Feeds"].PrefixPosition(), feeds => feeds
+                    .Add(S["Agent feeds"], S["Agent feeds"].PrefixPosition(), feeds => feeds
                         .Id("agentFeedsSettings")
                         .Action("Index", "Admin", new { area = "OrchardCore.Settings", groupId = AgentFeedSettingsDisplayDriver.GroupId })
                         .Permission(AgentFeedPermissions.ManageAgentFeeds)

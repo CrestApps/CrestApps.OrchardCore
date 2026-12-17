@@ -315,7 +315,7 @@ public sealed class TemplatedEmailOutbox : ITemplatedEmailOutbox
     {
         if (_emailService is null)
         {
-            return S["The site can't send e-mail; turn on the Email feature and set it up."];
+            return S["The site can't send e-mail; turn on the 'Email' feature and set it up."];
         }
 
         try

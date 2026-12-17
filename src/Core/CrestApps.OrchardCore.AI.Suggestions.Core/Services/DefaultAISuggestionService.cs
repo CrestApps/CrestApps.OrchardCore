@@ -66,7 +66,7 @@ public sealed class DefaultAISuggestionService : IAISuggestionService
 
         if (!await _model.IsAvailableAsync(cancellationToken))
         {
-            return AISuggestionResult.Fail(S["No AI model is set up. An administrator sets one under Artificial Intelligence."]);
+            return AISuggestionResult.Fail(S["No AI model is set up. An administrator sets one under 'Artificial intelligence'."]);
         }
 
         var templates = _services.GetService<ITemplateService>();

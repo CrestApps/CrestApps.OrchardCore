@@ -51,7 +51,7 @@ Parameters:
 
 The picker is backed by the shared user-search endpoint (`Admin/api/crestapps/users/search`, which returns the top 50 enabled matches) and renders through the shared **`ItemSelector`** component, so the **CrestApps Resources** feature must be enabled wherever the picker is used.
 
-The endpoint answers only users who hold the **Search users in user pickers** permission (`SearchUsers`, `UserSearchPermissions.SearchUsers` in `CrestApps.OrchardCore.Users.Abstractions`). `AccessAdminPanel` implies it, so every role that can open the admin panel keeps its pickers, while a signed-in storefront customer gets `403 Forbidden`. An access that a handler grants only for one request, such as the worker access to the **My Work** pages, does not include it.
+The endpoint answers only users who hold the **Search users in user pickers** permission (`SearchUsers`, `UserSearchPermissions.SearchUsers` in `CrestApps.OrchardCore.Users.Abstractions`). `AccessAdminPanel` implies it, so every role that can open the admin panel keeps its pickers, while a signed-in storefront customer gets `403 Forbidden`. An access that a handler grants only for one request, such as the worker access to the **My work** pages, does not include it.
 
 Modules that look up users for their own pickers use the same search through `IUserSearchService` (`CrestApps.OrchardCore.Users.Abstractions`): `SearchAsync(UserSearchQuery)` finds enabled users by user name (and e-mail when `MatchEmail` is set), optionally in some roles, ordered by user name; `GetAsync(userIds)` resolves the users behind stored ids. Register it with `services.AddUserSearchService()` from `CrestApps.OrchardCore.Users.Core`; the service does not authorize, so the endpoint that exposes it checks `SearchUsers` or its own permission first. Calendars, Assets and the report designer use it.
 
@@ -69,7 +69,7 @@ Grants are kept on the user's account (`UserRoleGrants`), so no table is added. 
 
 ## User Audiences
 
-The **User Audiences** feature (`CrestApps.OrchardCore.Users.Audiences`) lets administrators define audiences, groups of people chosen by rules, that other features target, such as required learning. **Content** → **User Audiences** lists them beside the audiences modules register in code (`IUserAudienceProvider`, such as `Staff`), shows the people in each one, and edits the ones administrators define. Its permission is `ManageUserAudiences`.
+The **User audiences** feature (`CrestApps.OrchardCore.Users.Audiences`) lets administrators define audiences, groups of people chosen by rules, that other features target, such as required learning. **Content** → **User audiences** lists them beside the audiences modules register in code (`IUserAudienceProvider`, such as `Staff`), shows the people in each one, and edits the ones administrators define. Its permission is `ManageUserAudiences`.
 
 <YouTube video="staff-user-audiences" title="Video of adding a user audience" start={79} end={119} />
 
@@ -149,7 +149,7 @@ The `UserCohorts` recipe step creates or updates cohorts, matched by id and then
 
 ## My account
 
-The **My Account** feature (`CrestApps.OrchardCore.Users.Account`, turned on by the modules that need it, such as Commerce and Tickets) is the site's "my account" area: `/account` (route `CommerceAccount`, signed-in users only), a **My account** link in Orchard Core's user menu, and the `commerce-account` navigation menu that modules add their pages to with a `NamedNavigationProvider` (`UsersConstants.Account.MenuName`). Each page renders the `CommerceAccountPage` shape (`UsersConstants.Account.PageShape`), which frames it with the `CommerceAccountNavigation` menu; the home page shows a tile per page (`AccountOverview` shape). Both list the items in order of their positions (`AccountMenuItems.Arrange`, with Orchard Core's `FlatPositionComparer`), since Orchard Core's navigation manager leaves a named menu in the order its providers were registered. The names come from when the area belonged to Commerce and are kept, so themes and modules that use them keep working.
+The **My account** feature (`CrestApps.OrchardCore.Users.Account`, turned on by the modules that need it, such as Commerce and Tickets) is the site's "my account" area: `/account` (route `CommerceAccount`, signed-in users only), a **My account** link in Orchard Core's user menu, and the `commerce-account` navigation menu that modules add their pages to with a `NamedNavigationProvider` (`UsersConstants.Account.MenuName`). Each page renders the `CommerceAccountPage` shape (`UsersConstants.Account.PageShape`), which frames it with the `CommerceAccountNavigation` menu; the home page shows a tile per page (`AccountOverview` shape). Both list the items in order of their positions (`AccountMenuItems.Arrange`, with Orchard Core's `FlatPositionComparer`), since Orchard Core's navigation manager leaves a named menu in the order its providers were registered. The names come from when the area belonged to Commerce and are kept, so themes and modules that use them keep working.
 
 Orchard Core's **Profile** item of the user menu opens the user's editor in the admin. On the site's pages (the `Detail` display type) the module's `UserMenuItems-Profile.Detail` template shows it only to people who may open the admin (`AccessAdminPanel`), so a customer or portal user is never sent to an admin page they cannot open; they use **Account**. The admin's user menu keeps Orchard Core's item.
 
@@ -176,7 +176,7 @@ The **Notification preferences** page (`/notifications/preferences`, route `User
 | **Feature ID** | `CrestApps.OrchardCore.Users.DisplayName` |
 
 Provides a way to display a user's display name, built from a display name, first, middle and last name
-stored on the user (`UserFullNamePart`), according to the site setting under **Settings** → **User Display Name**
+stored on the user (`UserFullNamePart`), according to the site setting under **Settings** → **User display name**
 (`DisplayNameSettings`). The setting page requires the `ManageDisplaySettings` permission (*Manage the user display
 name settings*), which is granted to the **Administrator** role by default. The name boxes on the user editor are
 shown only to users who hold `EditUsers` for that user.
@@ -238,7 +238,7 @@ The `includeDisabledUsers` parameter within the `indexUsers` step is optional an
 
 Provides a way to display a user's avatar.
 
-Avatar settings live under **Settings** → **User Avatars** (`UserAvatarOptions`: `Required`, `UseDefaultStyle`) and
+Avatar settings live under **Settings** → **User avatars** (`UserAvatarOptions`: `Required`, `UseDefaultStyle`) and
 require the `ManageAvatarSettings` permission (*Manage the avatar settings*), granted to the **Administrator** role by
 default. The avatar box on the user editor accepts only image extensions allowed by the media options and is shown
 only to users who hold the Orchard Core `ManageMedia` permission. See the
@@ -260,7 +260,7 @@ Adds **Email me a sign-in code** to the login form (`EmailCodeLoginFormDisplayDr
 | **Feature Name** | Session Policy |
 | **Feature ID** | `CrestApps.OrchardCore.Users.SessionPolicy` |
 
-Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission (security critical). It depends on Orchard Core Users.
+Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session policy**, with the `ManageSessionPolicy` permission (security critical). It depends on Orchard Core Users.
 
 | Setting | What it does |
 | --- | --- |
@@ -273,7 +273,7 @@ Identity reads the password and lockout rules once per tenant, so saving a chang
 
 A request a page makes on its own, such as the ticket page's presence check-in every 15 seconds, is not the person's activity: put `[NotUserActivity]` (`CrestApps.OrchardCore.Users.NotUserActivityAttribute`, in `Users.Abstractions`) on its controller action, or add the attribute to a minimal API endpoint's metadata. The policy still ends such a session when it sat idle or lasted too long, but does not record the request as its last use, so a page left open does not keep an idle session alive.
 
-The policy does not decide who signs in with two factors: Orchard Core does. With its **Two-Factor Authentication** feature (`OrchardCore.Users.2FA`) and a method such as **Authenticator App** on, open **Settings > Security > User Login**, **Two-Factor Authentication** tab, and require a second factor of every user or of chosen roles (`TwoFactorLoginSettings` and `RoleLoginSettings`). A person it applies to who has no second factor yet is sent to the security page to set one up before going on.
+The policy does not decide who signs in with two factors: Orchard Core does. With its **Two-factor authentication** feature (`OrchardCore.Users.2FA`) and a method such as **Authenticator App** on, open **Settings > Security > User login**, **Two-factor authentication** tab, and require a second factor of every user or of chosen roles (`TwoFactorLoginSettings` and `RoleLoginSettings`). A person it applies to who has no second factor yet is sent to the security page to set one up before going on.
 
 The `Settings` recipe step sets the policy:
 

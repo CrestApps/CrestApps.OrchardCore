@@ -26,7 +26,7 @@ public sealed class ContactCenterConfigurationDeploymentStartup : StartupBase
     {
         services.AddDeployment<ContactCenterVoiceMediaDeploymentSource, ContactCenterVoiceMediaDeploymentStep>();
         services.AddSiteSettingsPropertyDeploymentStep<ContactCenterExternalTransferSettings, ContactCenterConfigurationDeploymentStartup>(
-            S => S["Contact Center External Transfer Settings"],
+            S => S["Contact center external transfer settings"],
             S => S["Exports the approved external transfer destinations and whether agents may dial unlisted numbers."]);
     }
 }
@@ -55,7 +55,7 @@ public sealed class RecordingDeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<ContactCenterRecordingSettings, RecordingDeploymentStartup>(
-            S => S["Contact Center Recording Settings"],
+            S => S["Contact center recording settings"],
             S => S["Exports the call recording, consent, retention and secure pause settings."]);
     }
 }
@@ -71,7 +71,7 @@ public sealed class SecureCaptureDeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<SecureCaptureSettings, SecureCaptureDeploymentStartup>(
-            S => S["Contact Center Secure Capture Settings"],
+            S => S["Contact center secure capture settings"],
             S => S["Exports the secure capture settings."]);
     }
 }

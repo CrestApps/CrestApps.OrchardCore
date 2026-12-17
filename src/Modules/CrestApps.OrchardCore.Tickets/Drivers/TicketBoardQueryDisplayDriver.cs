@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketBoardQueryDisplayDriver : DisplayDriver<Board>
 {
+    private static readonly LocalizationSource _whichTicketsItShowsSource = LocalizationSource.Create<TicketBoardQueryDisplayDriver>("Which tickets it shows");
+
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IContentDefinitionManager _contentDefinitionManager;
 
@@ -63,7 +66,7 @@ internal sealed class TicketBoardQueryDisplayDriver : DisplayDriver<Board>
             model.Sort = query.Sort;
             model.Desks = [.. desks.Select(desk => new SelectListItem(desk.Name, desk.ItemId, model.DeskIds.Contains(desk.ItemId)))];
             model.Types = [.. types.Select(type => new SelectListItem(type.DisplayName, type.Name, model.ContentTypes.Contains(type.Name)))];
-        }).Location(l => l.Zone("Content", "1").Card(S["Which Tickets It Shows"], "30"));
+        }).Location(l => l.Zone("Content", "1").Card(_whichTicketsItShowsSource, "30"));
     }
 
     /// <inheritdoc/>

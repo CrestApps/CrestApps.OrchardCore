@@ -37,7 +37,7 @@ remain deliberately undone: the ledger relocation and the pricing rework (5.1 to
 | 2.3 `ISubscriptionLifecycleService` (locked, idempotent transitions) | Done |
 | 2.4 Provider to lifecycle bridge (`IPaymentEvent`) | Done |
 | 2.5 Pay Later renewals | Done |
-| 2.6 Customer portal (**My Plans**, self-service cancel) | Done, verified in the browser |
+| 2.6 Customer portal (**My plans**, self-service cancel) | Done, verified in the browser |
 | 2.7 Admin actions (**Agreements**: cancel, pause, resume) | Done, verified in the browser |
 | 2.8 Subscription workflow events | Done |
 | 2.9 Reports rebased on the ledger | Done, verified in the browser |
@@ -130,7 +130,7 @@ provisioning sweep building the tenant. What that proved:
 - A paid checkout records a durable provisioning job, and the sweep builds the site from it.
 - The site is created with the recipe the plan names, titled as the buyer asked, reachable at its prefix,
   with its own database and an administrator the buyer chose — signed into to confirm it.
-- The customer's **My Sites** screen shows the site as Ready with a link, and an operator's **Site
+- The customer's **My sites** screen shows the site as Ready with a link, and an operator's **Site
   provisioning** screen shows attempts, the last error, and a **Retry now** action that works.
 - Breaking the database configuration on purpose, watching two attempts fail for the *real* reason, fixing
   it and retrying, produced the site — the whole operator recovery story.
@@ -409,7 +409,7 @@ shipped one. Statements that are currently false or misleading:
 | `checkout.md` | "Built-in payment providers … Pay Later … Stripe … so *any* checkout can collect and refund a card payment" | No checkout uses them (C-01). |
 | `checkout.md` | "Create a session with `ICheckoutSessionStore.NewAsync` … and drive the `CheckoutFlow`" | No component renders or drives a `CheckoutFlow`. |
 | `subscriptions.md` | "a consumer of the checkout framework" / "Depends on `CrestApps.OrchardCore.Checkout`" | Feature dependency only; runtime pipeline is separate (S-01). |
-| `pay-later.md` | "The customer sees it on their **My Transactions** statement and can **pay it online** later" | Subscriptions Pay Later creates no transaction (S-05); online pay is a dead end (C-02). |
+| `pay-later.md` | "The customer sees it on their **My transactions** statement and can **pay it online** later" | Subscriptions Pay Later creates no transaction (S-05); online pay is a dead end (C-02). |
 | `transactions.md` | Online settlement described end to end | Unreachable (C-02). |
 | `subscriptions.md` | Admin filter documents `Suspended`; admin can "manage subscriptions" | Nothing sets `Suspended`; admin is read-only (S-09). |
 | `ecommerce-plan.md` inventory | "Pay Later … checkout handler now creates idempotent outstanding Transactions entries"; "Subscriptions remains a recurring-billing consumer [of Checkout]" | True only for the unused generic path. |

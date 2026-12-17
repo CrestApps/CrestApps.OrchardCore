@@ -2,7 +2,7 @@
 @model CohortEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="CohortsEdit" title="@(string.IsNullOrEmpty(Model.CohortId) ? T["New Cohort"] : T["Edit '{0}' Cohort", Model.Name ?? string.Empty])">
+    <breadcrumb name="CohortsEdit" title="@(string.IsNullOrEmpty(Model.CohortId) ? T["New cohort"] : T["Edit '{0}' cohort", Model.Name ?? string.Empty])">
         <breadcrumb-item id="Cohorts" action="Index" controller="Cohorts" area="CrestApps.OrchardCore.Users">@T["Cohorts"]</breadcrumb-item>
     </breadcrumb>
 </zone>

@@ -34,7 +34,7 @@ public sealed class MediaAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Media Agent"];
+            agent.DisplayText = S["Media agent"];
             agent.Description = S["Works with the media library: lists folders and files, reads a file's details or text, imports a file from a web link, moves, renames, copies and deletes files, and lists the shortcodes that can be used in HTML or Markdown bodies. Hand it any job about images, documents and other files in the media library. Pass the file paths or names, the folder, and any web link the user gave."];
             agent.Instructions = """
                 You work with the site's media library.

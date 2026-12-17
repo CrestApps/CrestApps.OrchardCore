@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Staff.Drivers;
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.Staff.Drivers;
 /// </summary>
 public sealed class StaffSettingsDisplayDriver : SiteDisplayDriver<StaffSettings>
 {
+    private static readonly LocalizationSource _peoplePickersSource = LocalizationSource.Create<StaffSettingsDisplayDriver>("People pickers");
+    private static readonly LocalizationSource _staffEditorSource = LocalizationSource.Create<StaffSettingsDisplayDriver>("Staff editor");
+
     /// <summary>
     /// The settings group.
     /// </summary>
@@ -56,11 +60,11 @@ public sealed class StaffSettingsDisplayDriver : SiteDisplayDriver<StaffSettings
 
         return Combine(
             Initialize<StaffSettingsViewModel>("StaffSettings_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["People Pickers"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_peoplePickersSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StaffPermissions.ManageStaff))
                 .OnGroup(SettingsGroupId),
             Initialize<StaffSettingsViewModel>("StaffSettingsEditor_Edit", Populate)
-                .Location(l => l.Zone("Content", "2").Card(S["Staff Editor"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_staffEditorSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StaffPermissions.ManageStaff))
                 .OnGroup(SettingsGroupId));
     }

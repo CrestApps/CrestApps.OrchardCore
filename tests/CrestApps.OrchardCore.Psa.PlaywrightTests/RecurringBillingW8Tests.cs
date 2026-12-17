@@ -88,7 +88,7 @@ public sealed class RecurringBillingW8Tests
 
         // Act 2: run what is due on the plan: this month's invoice is made and issued.
         await page.GotoAsync($"Admin/recurring-invoices/Detail/{planId}");
-        await page.Locator("button:has-text('Run What Is Due Now')").ClickAsync();
+        await page.Locator("button:has-text('Run what is due now')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var ran = await page.Locator("body").InnerTextAsync();
 

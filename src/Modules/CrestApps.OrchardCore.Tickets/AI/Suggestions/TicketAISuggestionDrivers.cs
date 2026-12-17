@@ -9,6 +9,7 @@ using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 
@@ -50,6 +51,8 @@ internal sealed class TicketAISuggestionsPanelDisplayDriver : ContentPartDisplay
 /// </summary>
 internal sealed class TicketDeskTriageDisplayDriver : DisplayDriver<TicketDesk>
 {
+    private static readonly LocalizationSource _aiTriageSource = LocalizationSource.Create<TicketDeskTriageDisplayDriver>("AI triage");
+
     internal readonly IStringLocalizer S;
 
     public TicketDeskTriageDisplayDriver(IStringLocalizer<TicketDeskTriageDisplayDriver> stringLocalizer)
@@ -64,7 +67,7 @@ internal sealed class TicketDeskTriageDisplayDriver : DisplayDriver<TicketDesk>
 
             model.AutoApply = settings.AutoApplyConfidence is not null;
             model.AutoApplyPercent = settings.AutoApplyConfidence is { } confidence ? (int)Math.Round(confidence * 100) : 90;
-        }).Location(l => l.Zone("Content", "7").Card(S["AI Triage"], "81"));
+        }).Location(l => l.Zone("Content", "7").Card(_aiTriageSource, "81"));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketDesk desk, UpdateEditorContext context)
     {

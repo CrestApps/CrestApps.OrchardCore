@@ -29,21 +29,21 @@ public sealed class AIPersonasToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIPersonasTool>(ListAIPersonasTool.TheName)
-            .WithTitle(S["List AI Personas"])
+            .WithTitle(S["List AI personas"])
             .WithDescription(S["Lists personas with name, title, assistant name, language, voice and the profiles that link to each. Pass name to also get that persona's full instructions."])
-            .WithCategory(S["AI Personas"])
+            .WithCategory(S["AI personas"])
             .Selectable();
 
         services.AddCoreAITool<SaveAIPersonaTool>(SaveAIPersonaTool.TheName)
-            .WithTitle(S["Save AI Persona"])
-            .WithDescription(S["Creates a persona or updates one by id. The change reaches every linked profile from its next message, so a persona linked to the running assistant cannot be changed. The technical name cannot change."])
-            .WithCategory(S["AI Personas"])
+            .WithTitle(S["Save AI persona"])
+            .WithDescription(S["Creates a persona or updates one by ID. The change reaches every linked profile from its next message, so a persona linked to the running assistant cannot be changed. The technical name cannot change."])
+            .WithCategory(S["AI personas"])
             .Selectable();
 
         services.AddCoreAITool<DeleteAIPersonaTool>(DeleteAIPersonaTool.TheName)
-            .WithTitle(S["Delete AI Personas"])
-            .WithDescription(S["Deletes personas by id. Profiles that linked to a deleted persona then run without a persona; the result says how many."])
-            .WithCategory(S["AI Personas"])
+            .WithTitle(S["Delete AI personas"])
+            .WithDescription(S["Deletes personas by ID. Profiles that linked to a deleted persona then run without a persona; the result says how many."])
+            .WithCategory(S["AI personas"])
             .AsDestructive()
             .Selectable();
     }

@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Assets.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using YesSql;
 using Asset = CrestApps.OrchardCore.Assets.Models.Asset;
 using Microsoft.Extensions.Localization;
@@ -23,6 +24,14 @@ namespace CrestApps.OrchardCore.Assets.Drivers;
 /// </summary>
 internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<AssetDisplayDriver>("Details");
+    private static readonly LocalizationSource _ownerAndPlaceSource = LocalizationSource.Create<AssetDisplayDriver>("Owner and place");
+    private static readonly LocalizationSource _installationAndWarrantySource = LocalizationSource.Create<AssetDisplayDriver>("Installation and warranty");
+    private static readonly LocalizationSource _typeDetailsSource = LocalizationSource.Create<AssetDisplayDriver>("Type details");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<AssetDisplayDriver>("Documents");
+    private static readonly LocalizationSource _vehicleSource = LocalizationSource.Create<AssetDisplayDriver>("Vehicle");
+    private static readonly LocalizationSource _fleetSource = LocalizationSource.Create<AssetDisplayDriver>("Fleet");
+
     private static readonly AssetCategory[] _fleetCategories = [AssetCategory.Vehicle, AssetCategory.Equipment, AssetCategory.Tool];
 
     private static readonly AddressEditorOptions _locationOptions = new() { ShowName = false, ShowCompany = false };
@@ -62,33 +71,33 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
             {
                 FillValues(model, asset, context);
                 await FillTypeAsync(model);
-            }).Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<AssetEditViewModel>("AssetOwner_Edit", async model =>
             {
                 FillValues(model, asset, context);
                 await FillOwnerAsync(model);
 
                 model.Location = await _addressEditor.BuildAsync(asset.Location, _locationOptions);
-            }).Location(l => l.Zone("Content", "2").Card(S["Owner and Place"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(_ownerAndPlaceSource, "20")),
             Initialize<AssetEditViewModel>("AssetWarranty_Edit", model => FillValues(model, asset, context))
-                .Location(l => l.Zone("Content", "3").Card(S["Installation and Warranty"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_installationAndWarrantySource, "30")),
             Initialize<AssetEditViewModel>("AssetAttributes_Edit", async model =>
             {
                 FillValues(model, asset, context);
                 await FillTypeAsync(model);
-            }).Location(l => l.Zone("Content", "4").Card(S["Type Details"], "40")),
+            }).Location(l => l.Zone("Content", "4").Card(_typeDetailsSource, "40")),
             Initialize<AssetEditViewModel>("AssetDocuments_Edit", model => FillValues(model, asset, context))
-                .Location(l => l.Zone("Content", "5").Card(S["Documents"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_documentsSource, "50")),
             Initialize<AssetEditViewModel>("AssetVehicle_Edit", async model =>
             {
                 FillValues(model, asset, context);
                 await FillTypeAsync(model);
-            }).Location(l => l.Zone("Content", "6").Card(S["Vehicle"], "55")),
+            }).Location(l => l.Zone("Content", "6").Card(_vehicleSource, "55")),
             Initialize<AssetEditViewModel>("AssetFleet_Edit", async model =>
             {
                 FillValues(model, asset, context);
                 await FillTypeAsync(model);
-            }).Location(l => l.Zone("Content", "6").Card(S["Fleet"], "60")));
+            }).Location(l => l.Zone("Content", "6").Card(_fleetSource, "60")));
     }
 
     private static void FillValues(AssetEditViewModel model, Asset asset, BuildEditorContext context)

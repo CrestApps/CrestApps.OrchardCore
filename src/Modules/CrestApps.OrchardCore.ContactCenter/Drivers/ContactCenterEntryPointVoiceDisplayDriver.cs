@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ContactCenter.Drivers;
@@ -19,6 +20,11 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 /// </summary>
 internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<ContactCenterEntryPoint>
 {
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Routing");
+    private static readonly LocalizationSource _hoursSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Hours");
+    private static readonly LocalizationSource _welcomeAndIVRMenuSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Welcome and IVR menu");
+    private static readonly LocalizationSource _voicemailSource = LocalizationSource.Create<ContactCenterEntryPointVoiceDisplayDriver>("Voicemail");
+
     private static readonly JsonSerializerOptions _ivrDisplayOptions = new(CatalogDeploymentSerializer.Options)
     {
         WriteIndented = true,
@@ -106,11 +112,11 @@ internal sealed class ContactCenterEntryPointVoiceDisplayDriver : DisplayDriver<
         }
 
         return Combine(
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointAgentRing_Edit", Populate).Location(l => l.Zone("Content", "2").Card(S["Routing"], "2")),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointPriority_Edit", Populate).Location(l => l.Zone("Content", "3").Card(S["Routing"], "2")),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointClosedCalls_Edit", Populate).Location(l => l.Zone("Content", "2").Card(S["Hours"], "3")),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointMenu_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Welcome and IVR Menu"], "4")),
-            Initialize<EntryPointViewModel>("ContactCenterEntryPointVoicemail_Edit", Populate).Location(l => l.Zone("Content", "1").Card(S["Voicemail"], "5")));
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointAgentRing_Edit", Populate).Location(l => l.Zone("Content", "2").Card(_routingSource, "2")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointPriority_Edit", Populate).Location(l => l.Zone("Content", "3").Card(_routingSource, "2")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointClosedCalls_Edit", Populate).Location(l => l.Zone("Content", "2").Card(_hoursSource, "3")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointMenu_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_welcomeAndIVRMenuSource, "4")),
+            Initialize<EntryPointViewModel>("ContactCenterEntryPointVoicemail_Edit", Populate).Location(l => l.Zone("Content", "1").Card(_voicemailSource, "5")));
     }
 
     /// <inheritdoc/>

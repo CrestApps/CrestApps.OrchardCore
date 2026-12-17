@@ -34,7 +34,7 @@ public sealed class StaffAdminMenu : AdminNavigationProvider
             .AddClass("icon-class-fa-solid")
             .AddClass("icon-class-fa-id-card-clip")
             .Id("staff")
-            .Add(S["All Staff"], S["All Staff"].PrefixPosition("10"), all =>
+            .Add(S["All staff"], S["All staff"].PrefixPosition("10"), all =>
             {
                 all.Id("staffAll")
                     .Action("Index", "Staff", StaffConstants.Features.Staff)
@@ -53,7 +53,7 @@ public sealed class StaffAdminMenu : AdminNavigationProvider
                 .Action("Index", "StaffCapabilities", StaffConstants.Features.Staff)
                 .Permission(StaffPermissions.ManageStaff)
                 .LocalNav())
-            .Add(S["My Profile"], S["My Profile"].PrefixPosition("05"), me => me
+            .Add(S["My profile"], S["My profile"].PrefixPosition("05"), me => me
                 .Id("staffMe")
                 .Action("Me", "Staff", StaffConstants.Features.Staff)
                 .Permission(StaffPermissions.ViewOwnStaffProfile)
@@ -90,7 +90,7 @@ public sealed class StaffOrgChartAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Staff"], staff => staff
-            .Add(S["Organization Chart"], S["Organization Chart"].PrefixPosition("20"), chart => chart
+            .Add(S["Organization chart"], S["Organization chart"].PrefixPosition("20"), chart => chart
                 .Id("staffOrgChart")
                 .Action("OrgChart", "Staff", StaffConstants.Features.Staff)
                 .Permission(StaffPermissions.ViewStaff)

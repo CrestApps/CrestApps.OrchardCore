@@ -14,14 +14,14 @@ public static class LearningXapiPermissions
     /// </summary>
     public static readonly Permission WriteLearningStatements = new(
         "WriteLearningStatements",
-        LocalizationSource.Create("Write learning statements to the Learning Record Store", typeof(LearningXapiPermissions)));
+        LocalizationSource.Create("Write learning statements to the learning record store", typeof(LearningXapiPermissions)));
 
     /// <summary>
     /// Read every statement of the LRS, and see them in the admin.
     /// </summary>
     public static readonly Permission ReadAllLearningStatements = new(
         "ReadAllLearningStatements",
-        LocalizationSource.Create("Read all learning statements of the Learning Record Store", typeof(LearningXapiPermissions)));
+        LocalizationSource.Create("Read all learning statements of the learning record store", typeof(LearningXapiPermissions)));
 
     /// <summary>
     /// Read the statements the client stored itself.
@@ -37,5 +37,5 @@ public static class LearningXapiPermissions
     /// </summary>
     public static readonly Permission ManageLearningDocuments = new(
         "ManageLearningDocuments",
-        LocalizationSource.Create("Manage the documents of the Learning Record Store", typeof(LearningXapiPermissions)));
+        LocalizationSource.Create("Manage the documents of the learning record store", typeof(LearningXapiPermissions)));
 }

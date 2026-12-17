@@ -28,9 +28,9 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetContentItemStructuredDataTool>(GetContentItemStructuredDataTool.TheName)
-            .WithTitle(S["Get Content Item Structured Data"])
+            .WithTitle(S["Get content item structured data"])
             .WithDescription(S["Returns the JSON-LD a content item's page publishes, built by the same engine as the page, or says that its content type publishes none. Use it to check the result after configuring schema.org or to answer \"what do search engines see for this item\"."])
-            .WithCategory(S["Search Engine Optimization"])
+            .WithCategory(S["Search engine optimization"])
             .Selectable();
     }
 }

@@ -8,10 +8,10 @@
 <div class="card mb-3">
     <div class="card-body">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <h2 class="h6 mb-0 me-auto">@T["Rate Cards"] <span class="badge text-bg-secondary fw-normal">@Model.Cards.Count</span></h2>
+            <h2 class="h6 mb-0 me-auto">@T["Rate cards"] <span class="badge text-bg-secondary fw-normal">@Model.Cards.Count</span></h2>
             @if (Model.CanManage)
             {
-                <a class="btn btn-sm btn-primary" asp-area="CrestApps.OrchardCore.Rates" asp-controller="RateCards" asp-action="Create" asp-route-accountId="@Model.AccountId">@T["Add Rate Card"]</a>
+                <a class="btn btn-sm btn-primary" asp-area="CrestApps.OrchardCore.Rates" asp-controller="RateCards" asp-action="Create" asp-route-accountId="@Model.AccountId">@T["Add rate card"]</a>
             }
         </div>
         @if (Model.Cards.Count == 0)

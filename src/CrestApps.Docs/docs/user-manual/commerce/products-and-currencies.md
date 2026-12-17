@@ -29,7 +29,7 @@ This video walks through the product screens, from currencies and a first produc
 
 ### Add a currency
 
-1. Open **Commerce** → **Currencies** and click **Add Currency**.
+1. Open **Commerce** → **Currencies** and click **Add currency**.
 2. Enter the **Currency code** and the **Display name**.
 3. Click **Save**. The message *A new currency has been created successfully.* confirms it.
 
@@ -67,7 +67,7 @@ You add the **Product** part to the content type that describes what you sell, f
 
 | Field | What it does |
 | --- | --- |
-| **Product Type** | What kind of thing this is: **Undefined**, **Good**, **Service** or **Digital**. |
+| **Product type** | What kind of thing this is: **Undefined**, **Good**, **Service** or **Digital**. |
 | **Default currency** | The currency used by items of this type that do not pick their own. Choose from your [managed currencies](#manage-currencies). Without a default and without a currency on the item, the item cannot be sold. |
 | **Sales mode** | Whether items of this type can be bought online: **Purchasable** (every item can, the default), **Listing only** (items are listed on your site but never sold online, such as homes) or **Per item** (each item has a **Sell online** box). A listed item is still shown, filtered and opened in [product listings](product-listings.md); it just cannot be checked out. |
 | **Price display** | How the price is shown to visitors: **Show the price**, **Show on request** (a label such as *Call for price* instead of the price) or **Hide the price**. |
@@ -196,7 +196,7 @@ Its stock is what its parts in stock can make: with 4 caps left and 2 in each ki
 
 <YouTube video="product-import-and-feeds" title="Import and export products" start={133} end={169} />
 
-Products import and export like any other content, with the **Content Transfer** feature (**Content** → **Bulk Import** and **Bulk Export**), in a CSV file or, with its OpenXml feature, an Excel workbook.
+Products import and export like any other content, with the **Content Transfer** feature (**Content** → **Bulk import** and **Bulk export**), in a CSV file or, with its OpenXml feature, an Excel workbook.
 
 Each product is a row, and its product details are columns: the price, compare-at and sale prices with the sale's dates, SKU, currency, the address of a product sold elsewhere, quantity rules, the options and variants, the category and brand by name, and the stock. Download a template from the import page to see them all. An export has the same columns, so you can change prices in a spreadsheet and import the file back.
 

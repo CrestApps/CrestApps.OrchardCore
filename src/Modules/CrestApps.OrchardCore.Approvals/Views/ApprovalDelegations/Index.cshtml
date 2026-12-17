@@ -1,7 +1,7 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<ApprovalDelegation>>
 
 <zone Name="Title">
-    <breadcrumb name="ApprovalDelegations" title="@T["Approval Delegations"]">
+    <breadcrumb name="ApprovalDelegations" title="@T["Approval delegations"]">
         <breadcrumb-item id="ApprovalRequests" action="Index" controller="ApprovalRequests" area="CrestApps.OrchardCore.Approvals" permission="@ApprovalsPermissions.ViewApprovalRequests.Name">@T["Approvals"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -18,7 +18,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a asp-action="Create" class="btn btn-secondary create" role="button">@T["Add Delegation"]</a>
+                    <a asp-action="Create" class="btn btn-secondary create" role="button">@T["Add delegation"]</a>
                 </div>
             </div>
         </div>

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.DataSources.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 
 internal sealed class AIProfileTemplateDataSourceDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AIProfileTemplateDataSourceDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _dataSourceSource = LocalizationSource.Create<AIProfileTemplateDataSourceDisplayDriver>("Data source");
+
     private readonly ISiteService _siteService;
     private readonly IODataValidator _oDataValidator;
     private readonly IAIDataSourceStore _dataSourceStore;
@@ -45,19 +49,19 @@ internal sealed class AIProfileTemplateDataSourceDisplayDriver : DisplayDriver<A
         var dataSourceResult = Initialize<EditProfileDataSourcesViewModel>("AIProfileDataSources_Edit", async model =>
         {
             await PopulateViewModelAsync(template, model);
-        }).Location(l => l.Zone("Content", "4").Tab(S["Knowledge"], "2").Card(S["Data Source"], "10"))
+        }).Location(l => l.Zone("Content", "4").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
 
         var parametersResult = Initialize<EditProfileDataSourcesViewModel>("AIProfileDataSourceParameters_Edit", async model =>
         {
             await PopulateViewModelAsync(template, model);
-        }).Location(l => l.Zone("Content", "5").Tab(S["Knowledge"], "2").Card(S["Data Source"], "10"))
+        }).Location(l => l.Zone("Content", "5").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
 
         var retrievalParametersResult = Initialize<EditProfileDataSourcesViewModel>("AIProfileDataSourceRetrieval_Edit", async model =>
         {
             await PopulateViewModelAsync(template, model);
-        }).Location(l => l.Zone("Content", "6").Tab(S["Knowledge"], "2").Card(S["Data Source"], "10"))
+        }).Location(l => l.Zone("Content", "6").Tab(_knowledgeSource, "2").Card(_dataSourceSource, "10"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
 
         return Combine(dataSourceResult, parametersResult, retrievalParametersResult);

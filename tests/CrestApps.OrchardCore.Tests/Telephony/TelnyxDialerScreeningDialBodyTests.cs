@@ -58,6 +58,55 @@ public sealed class TelnyxDialerScreeningDialBodyTests
         Assert.False(body.RootElement.TryGetProperty("answering_machine_detection", out _));
     }
 
+    // Left to itself Telnyx listens for up to thirty seconds while the person who answered hears silence.
+    [Theory]
+    [InlineData("premium", "4", 4000)]
+    [InlineData("standard", "3", 3000)]
+    [InlineData("premium", "600", 60000)]
+    public async Task DialAsync_WhenTheDialerBoundsScreening_SendsTheAnalysisTime(string requested, string seconds, int expectedMilliseconds)
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(HttpStatusCode.OK, "{\"data\":{\"call_control_id\":\"customer-1\"}}");
+        var provider = CreateTelephonyProvider(handler);
+        var request = DialerDial(requested);
+        request.Metadata[TelephonyConstants.RequestMetadata.AnsweringMachineDetectionTimeoutSeconds] = seconds;
+
+        // Act
+        var result = await provider.DialAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        using var body = JsonDocument.Parse(handler.LastRequestBody);
+        Assert.Equal(
+            expectedMilliseconds,
+            body.RootElement.GetProperty("answering_machine_detection_config").GetProperty("total_analysis_time_millis").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("premium", null)]
+    [InlineData("premium", "abc")]
+    [InlineData(null, "4")]
+    public async Task DialAsync_WithoutABoundOrWithoutScreening_SendsNoAnalysisTime(string requested, string seconds)
+    {
+        // Arrange
+        var handler = new StubHttpMessageHandler(HttpStatusCode.OK, "{\"data\":{\"call_control_id\":\"customer-1\"}}");
+        var provider = CreateTelephonyProvider(handler);
+        var request = DialerDial(requested);
+
+        if (seconds is not null)
+        {
+            request.Metadata[TelephonyConstants.RequestMetadata.AnsweringMachineDetectionTimeoutSeconds] = seconds;
+        }
+
+        // Act
+        var result = await provider.DialAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        using var body = JsonDocument.Parse(handler.LastRequestBody);
+        Assert.False(body.RootElement.TryGetProperty("answering_machine_detection_config", out _));
+    }
+
     [Theory]
     [InlineData("standard", true)]
     [InlineData("premium", true)]

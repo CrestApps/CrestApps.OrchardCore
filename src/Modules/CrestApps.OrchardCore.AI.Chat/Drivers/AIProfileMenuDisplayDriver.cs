@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Chat.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 
@@ -35,7 +36,7 @@ public sealed class AIProfileMenuDisplayDriver : DisplayDriver<AIProfile>
             {
                 model.IsOnAdminMenu = profile.Type == AIProfileType.Chat && context.IsNew;
             }
-        }).Location(l => l.Zone("Content", "7").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "7").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

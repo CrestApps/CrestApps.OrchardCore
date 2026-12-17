@@ -6,6 +6,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
 
@@ -15,6 +16,10 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
 /// </summary>
 internal sealed class CapacityProfileDisplayDriver : DisplayDriver<CapacityProfile>
 {
+    private static readonly LocalizationSource _personSource = LocalizationSource.Create<CapacityProfileDisplayDriver>("Person");
+    private static readonly LocalizationSource _workingTimeSource = LocalizationSource.Create<CapacityProfileDisplayDriver>("Working time");
+    private static readonly LocalizationSource _holidaysAndTargetSource = LocalizationSource.Create<CapacityProfileDisplayDriver>("Holidays and target");
+
     private readonly IStaffDirectory _staff;
 
     internal readonly IStringLocalizer S;
@@ -54,7 +59,7 @@ internal sealed class CapacityProfileDisplayDriver : DisplayDriver<CapacityProfi
     public override IDisplayResult Edit(CapacityProfile profile, BuildEditorContext context)
         => Combine(
             Initialize<CapacityProfilePersonViewModel>("CapacityProfilePerson_Edit", model => model.StaffMemberId = profile.StaffMemberId)
-                .Location(l => l.Zone("Content", "1").Card(S["Person"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_personSource, "10")),
             Initialize<CapacityProfileWorkingTimeViewModel>("CapacityProfileWorkingTime_Edit", async model =>
             {
                 model.Source = profile.Source;
@@ -68,12 +73,12 @@ internal sealed class CapacityProfileDisplayDriver : DisplayDriver<CapacityProfi
                 {
                     model.StaffContractedHours = member.ContractedHoursPerWeek;
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["Working Time"], "20")),
+            }).Location(l => l.Zone("Content", "1").Card(_workingTimeSource, "20")),
             Initialize<CapacityProfileTargetsViewModel>("CapacityProfileTargets_Edit", model =>
             {
                 model.HolidayScheduleId = profile.HolidayScheduleId;
                 model.UtilizationTargetPercent = profile.UtilizationTargetPercent;
-            }).Location(l => l.Zone("Content", "1").Card(S["Holidays and Target"], "30")));
+            }).Location(l => l.Zone("Content", "1").Card(_holidaysAndTargetSource, "30")));
 
     public override async Task<IDisplayResult> UpdateAsync(CapacityProfile profile, UpdateEditorContext context)
     {

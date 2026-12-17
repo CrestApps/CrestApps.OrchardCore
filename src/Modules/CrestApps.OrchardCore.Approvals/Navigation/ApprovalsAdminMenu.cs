@@ -49,7 +49,7 @@ public sealed class ApprovalsAdminMenu : AdminNavigationProvider
                 .Action("Index", "ApprovalDelegations", ApprovalsConstants.Features.Approvals)
                 .Permission(ApprovalsPermissions.ManageApprovalDelegations)
                 .LocalNav())
-            .Add(S["Policy Simulation"], S["Policy Simulation"].PrefixPosition("40"), simulation => simulation
+            .Add(S["Policy simulation"], S["Policy simulation"].PrefixPosition("40"), simulation => simulation
                 .Id("approvalSimulation")
                 .Action("Index", "ApprovalSimulation", ApprovalsConstants.Features.Approvals)
                 .Permission(ApprovalsPermissions.ManageApprovalPolicies)

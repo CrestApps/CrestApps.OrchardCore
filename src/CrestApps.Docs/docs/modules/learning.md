@@ -14,6 +14,10 @@ The admin screens and learner pages are described in the User Manual: [Courses](
 
 <YouTube video="learning-setup" title="Video of turning Learning on and how it is organized" />
 
+The video below shows how enrollments work, from enrolling a learner to following their progress.
+
+<YouTube video="learning-enrollments" title="Video overview of enrollments" />
+
 ## Features
 
 | Feature | Id | Depends on |
@@ -36,7 +40,7 @@ It works with other features when they are on:
 | Audit Trail | Changes people make to enrollments by hand, with their reason, and every export of learner records. |
 | Webhooks | `learning.enrollment.created` and `learning.course.completed`. |
 | Staff | The Instructor capability, a **Learning** section on the staff profile and **My learning** on a staff member's page. |
-| Users (My Account) | **My learning** and **My transcript** in the account menu of the Users **My Account** area (`/account`, feature `CrestApps.OrchardCore.Users.Account`, registered by Learner Pages through `LearningAccountMenu`). No store is needed: without the account area, the learner pages stand alone. |
+| Users (My Account) | **My learning** and **My transcript** in the account menu of the Users **My account** area (`/account`, feature `CrestApps.OrchardCore.Users.Account`, registered by Learner Pages through `LearningAccountMenu`). No store is needed: without the account area, the learner pages stand alone. |
 | Personal Data | Export and erasure of a person's enrollments and progress. Learning records belong to user accounts, so a request that knows only an e-mail address (such as erasing a customer added by hand on the **Customers** page) reaches the records of the account with that address. |
 | Recipes, Deployment | The `LearningEnrollments` recipe step and deployment step, with their schemas. |
 
@@ -82,7 +86,7 @@ A `CoursePrerequisite` has a `Kind` and an `Id`. An enrollment (`IEnrollmentServ
 | `Certification` | a [Skills](./skills) certification id | the learner holds a valid certificate of it today, in the site's time zone (not pending, expired, revoked or starting later) | `CertificationCoursePrerequisiteEvaluator`, while the Skills feature is on |
 | `Skill` | a [Skills](./skills) skill id | the learner holds the skill today, at any level, under any subject that names them (such as their staff profile) | `SkillCoursePrerequisiteEvaluator`, while the Skills feature is on |
 
-The course editor chooses course prerequisites on the **Course** card. While the Skills feature is on, a **Certification and Skill Prerequisites** card chooses the certifications and skills (`CourseSkillPrerequisitesDisplayDriver`); each editor keeps the kinds it does not edit, so a prerequisite imported by a recipe survives a save. With Skills off, a `Certification` or `Skill` prerequisite stays on the course and is not met. Another module answers a kind of its own by registering an `ICoursePrerequisiteEvaluator` with `TryAddEnumerable`.
+The course editor chooses course prerequisites on the **Course** card. While the Skills feature is on, a **Certification and skill prerequisites** card chooses the certifications and skills (`CourseSkillPrerequisitesDisplayDriver`); each editor keeps the kinds it does not edit, so a prerequisite imported by a recipe survives a save. With Skills off, a `Certification` or `Skill` prerequisite stays on the course and is not met. Another module answers a kind of its own by registering an `ICoursePrerequisiteEvaluator` with `TryAddEnumerable`.
 
 ### Course item part
 
@@ -178,6 +182,10 @@ Secure Media protects the rest of the media library too: files outside lesson fo
 
 ## Enrollment by cohort
 
+The video below shows how to enroll cohorts in a course and how learners enroll themselves.
+
+<YouTube video="learning-enrollment-by-cohort-and-self-enrollment" title="Video of enrollment by cohort and self enrollment" />
+
 With **Enrollment by Cohort** on, the editor of a course, and of a learning path when Learning Programs is on, has a **Cohorts** card for people with **Manage enrollments**. The cohorts chosen are kept on the item in a `LearningCohortsPart` (`CohortIds`), so recipes and deployments carry them with the course; the type does not need the part. The part also records who saved the cohorts (`LinkedBy`): every save made in a request writes the person saving, whatever the posted content said, and the Moodle import writes the person who queued it.
 
 When the item is published, a deferred task (after the request, in its own scope, because enrolling commits) compares the cohorts with the ones it applied before, kept in a `CohortLearningLink` document of the `Learning` collection with a `CohortLearningLinkIndex` row per cohort:
@@ -201,6 +209,12 @@ A cohort that a course or path is linked to cannot be deleted (`ICohortUsage`). 
 
 ## Learner pages
 
+The videos below show the learner pages: finding a course and taking it, then My Learning and the transcript.
+
+<YouTube video="learning-learner-pages" title="Video of the learner pages" />
+
+<YouTube video="learning-my-learning-and-transcript" title="Video of My Learning and the transcript" />
+
 With **Learner Pages** on:
 
 | Page | URL |
@@ -209,7 +223,7 @@ With **Learner Pages** on:
 | Transcript | `/learning/transcript` |
 | Player | `/learning/courses/{courseId}/play/{itemId}` |
 
-My learning (`LearnerPageService.BuildMyLearningAsync`) is a course overview: one card (or list row) per course, from the learner's open enrollment, else the completed one, else the one whose access ended, with the cover (`CourseCovers`) or a pattern drawn from the course id (the `_CourseCover` partial, also on the catalog), the first category, the progress as "3 of 7 complete", the due date and the next step. `status` filters by `LearnerCourseStates` (`inprogress`: started and not completed; `notstarted`: nothing opened yet, waiting for approval or before the start; `completed`), `q` searches titles and codes, and `view=list` shows rows instead of cards; the filters show their counts. A learner with no course sees the account empty state. With the storefront account (the Users module's **My Account** feature) on, My learning and My transcript are entries of the account menu (for people with **Access learning**) and render inside the account frame (the `CommerceAccountPage` shape), with the menu beside them, as do the other Learning pages a learner reads: My required learning, My certifications, My education credits and My credentials. Without it, each page stands alone with a Home breadcrumb.
+My learning (`LearnerPageService.BuildMyLearningAsync`) is a course overview: one card (or list row) per course, from the learner's open enrollment, else the completed one, else the one whose access ended, with the cover (`CourseCovers`) or a pattern drawn from the course id (the `_CourseCover` partial, also on the catalog), the first category, the progress as "3 of 7 complete", the due date and the next step. `status` filters by `LearnerCourseStates` (`inprogress`: started and not completed; `notstarted`: nothing opened yet, waiting for approval or before the start; `completed`), `q` searches titles and codes, and `view=list` shows rows instead of cards; the filters show their counts. A learner with no course sees the account empty state. With the storefront account (the Users module's **My account** feature) on, My learning and My transcript are entries of the account menu (for people with **Access learning**) and render inside the account frame (the `CommerceAccountPage` shape), with the menu beside them, as do the other Learning pages a learner reads: My required learning, My certifications, My education credits and My credentials. Without it, each page stands alone with a Home breadcrumb.
 
 **My courses** is in Orchard Core's user menu, on the site's pages and in the admin, beside **Profile** and **Security**, for people with **Access learning** (`LearningUserMenuDisplayDriver`, the `UserMenuItems__LearningCourses` shape). It links to My learning and lists the learner's active courses, newest enrollment first, each opening the player, with **See all** when there are more than five. The list comes from one indexed query of the learner's active enrollments, capped at six, and one read of their courses. A theme overrides `UserMenuItems-LearningCourses.cshtml` to change it.
 
@@ -268,11 +282,19 @@ The **Learning roles** recipe creates Learning Administrator, Course Author, Ins
 
 ## Workflows
 
+The video below shows the enrollment notices, the reminders, the workflow events and tasks, and the webhooks.
+
+<YouTube video="learning-enrollment-workflows-and-notifications" title="Video of enrollment notifications and workflows" />
+
 Events: Enrollment Requested, Learner Enrolled, Enrollment Status Changed, Course Started, Course Item Completed, Course Completed, Access Expiring, Learner Inactive. Each can be limited to some courses, and ignores changes made by a workflow unless told otherwise, so a workflow does not trigger itself.
 
 Tasks: Enroll User, Approve Enrollment, Reject Enrollment, Change Enrollment Status, Extend Access or Due Date, Mark Course Item Complete.
 
 ## Data source and reports
+
+The video below shows the reports, the Learning data sets of the Report Builder, bulk enrollment with a data pipeline, and the export of learner records.
+
+<YouTube video="learning-reports-and-bulk-enrollment" title="Video of the learning reports and bulk enrollment" />
 
 The `Learning` data source (with Data Pipelines on) has four data sets: `LearningEnrollments`, `LearningItemProgress`, `LearningCompletions` and `LearningCourseStaff`. Their field names never change, so reports built on them keep working.
 
@@ -280,9 +302,9 @@ The **Enroll learners** pipeline step (`LearningEnrollLearners`) enrolls the use
 
 Coded reports, under **Reports**, need **View learning reports**; exporting one needs **Export learner records**:
 
-- **Course Completion** (`learning-course-completion`): per course, people who enrolled in the period, in progress, completed, expired or withdrawn, the completion rate and the average grade.
-- **Learner Transcript** (`learning-transcript`): completions in the period, for one learner (by user name) or everyone.
-- **Inactive Learners** (`learning-inactive-learners`): active enrollments with no activity for longer than the inactive period.
+- **Course completion** (`learning-course-completion`): per course, people who enrolled in the period, in progress, completed, expired or withdrawn, the completion rate and the average grade.
+- **Learner transcript** (`learning-transcript`): completions in the period, for one learner (by user name) or everyone.
+- **Inactive learners** (`learning-inactive-learners`): active enrollments with no activity for longer than the inactive period.
 
 ## Recipe and deployment step
 

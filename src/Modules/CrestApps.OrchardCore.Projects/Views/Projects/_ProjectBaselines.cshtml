@@ -16,7 +16,7 @@
                     <input name="name" class="form-control" placeholder="@T["Name, such as Baseline {0}", (project.Baselines?.Count ?? 0) + 1]" aria-label="@T["Name"]" maxlength="100" />
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-secondary" disabled="@((project.Baselines?.Count ?? 0) >= ProjectsConstants.MaxBaselines)">@T["Capture Baseline"]</button>
+                    <button type="submit" class="btn btn-secondary" disabled="@((project.Baselines?.Count ?? 0) >= ProjectsConstants.MaxBaselines)">@T["Capture baseline"]</button>
                 </div>
             </form>
             <span class="hint">@T["A baseline keeps the schedule, effort and budget as they are now, to compare the plan with later. A project keeps at most {0}.", ProjectsConstants.MaxBaselines]</span>

@@ -60,7 +60,7 @@ public sealed class CampaignSummaryReportProvider : ContactCenterReportBase, IRe
     public static string Name => "contact-center-campaign-summary";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CampaignSummaryReportProvider>("Campaign Summary");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CampaignSummaryReportProvider>("Campaign summary");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CampaignSummaryReportProvider>("Per-campaign completed-versus-pending progress across the activity inventory, with the pending records split by what the dialer can do with them right now.");
@@ -177,7 +177,7 @@ public sealed class CampaignSummaryReportProvider : ContactCenterReportBase, IRe
             ReportRowKind.GrandTotal));
 
         var section = ReportSection.ForTable(S["Campaigns"].Value, CampaignColumns(), rows);
-        section.Description = S["Dialable now, Held back, Scheduled for later, Not in any queue, Assigned to a user and Not explained split Pending. They are where the period's pending records stand with the dialer right now; pending records that belong to no campaign are not split. Times are in {0}.", timeZone.Name].Value;
+        section.Description = S["'Dialable now', 'Held back', 'Scheduled for later', 'Not in any queue', 'Assigned to a user' and 'Not explained' split 'Pending'. They are where the period's pending records stand with the dialer right now; pending records that belong to no campaign are not split. Times are in {0}.", timeZone.Name].Value;
         document.Add(section);
 
         AddReasonsSection(document, report, splits, timeZone);

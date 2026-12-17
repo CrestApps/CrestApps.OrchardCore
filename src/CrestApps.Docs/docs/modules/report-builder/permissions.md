@@ -54,12 +54,12 @@ Actions that do not concern one existing item check `ManageOwnReportDesigns` wit
 | Share with the `Anonymous` role | `ShareReportsPublicly`, unless the report was already shared with `Anonymous`. |
 | List, create or revoke share links on the **Sharing** tab | `ManageAllReportDesigns` on the report and `ShareReportsPublicly`. |
 | Open a share link (`/SharedLinks/{linkId}?token=...`) | A signed-in user who is one of the link's recipients, with the link's token, while the link works. |
-| List, revoke or delete every shared link of the site (**Tools** → **Shared Links**) | Orchard Core's `ManageSharedLinks` (**Manage shared links**). |
+| List, revoke or delete every shared link of the site (**Tools** → **Shared links**) | Orchard Core's `ManageSharedLinks` (**Manage shared links**). |
 | Edit, save, delete or refresh a view | `ManageAllReportDesigns` on the view. |
 | Use a view as a data set | `ViewAllReportDesigns` on the view. |
 | List, create, change or delete report groups (`/Admin/reports/groups`) | `ManageReportGroups`. Placing a report in a group needs only the right to change the report. |
 
-The admin menu follows the same rules: **Report Builder** for people who hold `ManageOwnReportDesigns`, **Shared Reports** for people who can run at least one report, **Report Views** for designers, **Report Groups** for people who hold `ManageReportGroups`, and each report pinned to the menu for the people who pass `ViewAllReportDesigns` on it. A pinned report is listed under the item of its group, nested like the groups, or directly under **Reports** when it is in no group; a group is added only when it leads to a pinned report the user passes `ViewAllReportDesigns` on.
+The admin menu follows the same rules: **Report builder** for people who hold `ManageOwnReportDesigns`, **Shared reports** for people who can run at least one report, **Report views** for designers, **Report groups** for people who hold `ManageReportGroups`, and each report pinned to the menu for the people who pass `ViewAllReportDesigns` on it. A pinned report is listed under the item of its group, nested like the groups, or directly under **Reports** when it is in no group; a group is added only when it leads to a pinned report the user passes `ViewAllReportDesigns` on.
 
 To check a permission for a report in your own code, authorize with the report as the resource:
 
@@ -98,7 +98,7 @@ Share links are Orchard Core shared links (`ISharedLinkManager`, from the Data P
 - With `NotifyByEmail` (the default), Orchard Core emails the link and the note to each recipient, which needs the Email feature; otherwise the person who shares the report sends the link.
 - The report opened through a link runs with its **owner's** access, like a shared report. Its pages send `X-Robots-Tag: noindex, nofollow` and `Referrer-Policy: no-referrer`.
 - Every link opening, export, creation and revocation is logged.
-- **Tools** → **Shared Links** lists the links of every module, where people with `ManageSharedLinks` can revoke and delete them; each report link links back to its report in the builder. Orchard Core deletes a link a day after it stops working.
+- **Tools** → **Shared links** lists the links of every module, where people with `ManageSharedLinks` can revoke and delete them; each report link links back to its report in the builder. Orchard Core deletes a link a day after it stops working.
 - Deleting a report deletes its share links. Share links are never exported by the deployment step.
 
 ## Limits

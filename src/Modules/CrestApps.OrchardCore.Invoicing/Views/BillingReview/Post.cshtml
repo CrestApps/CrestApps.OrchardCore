@@ -2,8 +2,8 @@
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 
 <zone Name="Title">
-    <breadcrumb name="BillingReviewPost" title="@T["Post to Invoices"]">
-        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewAccountBilling.Name">@T["Billing Review"]</breadcrumb-item>
+    <breadcrumb name="BillingReviewPost" title="@T["Post to invoices"]">
+        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewAccountBilling.Name">@T["Billing review"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -13,7 +13,7 @@
     <input type="hidden" name="@Html.NameFor(model => model.PreviewToken)" value="@Model.PreviewToken" />
 
     <div class="card mb-3">
-        <div class="card-header">@T["Cut-Off"]</div>
+        <div class="card-header">@T["Cut-off"]</div>
         <div class="card-body">
             <div class="ocat-limited-wrapper">
                 <label asp-for="CutOffDate" class="ocat-label">@T["Post work up to"]</label>
@@ -26,7 +26,7 @@
     </div>
 
     <div class="card mb-3">
-        <div class="card-header">@T["What Is Posted"]</div>
+        <div class="card-header">@T["What is posted"]</div>
         @if (Model.Preview.Count == 0)
         {
             <div class="card-body">
@@ -52,8 +52,8 @@
     </div>
 
     <div class="action-bar-bottom">
-        <button class="btn btn-primary" type="submit" disabled="@(Model.Preview.Count == 0)">@T["Post to Invoices"]</button>
-        <button class="btn btn-secondary action-bar-secondary" type="submit" formmethod="get">@T["Show What Is Posted"]</button>
+        <button class="btn btn-primary" type="submit" disabled="@(Model.Preview.Count == 0)">@T["Post to invoices"]</button>
+        <button class="btn btn-secondary action-bar-secondary" type="submit" formmethod="get">@T["Show what is posted"]</button>
         <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
     </div>
 </form>

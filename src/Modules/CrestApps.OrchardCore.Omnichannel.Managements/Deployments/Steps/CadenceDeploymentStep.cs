@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps;
 public sealed class CadenceDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<CadenceDeploymentStep>("Omnichannel");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<CadenceDeploymentStep>("Omnichannel Cadences");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<CadenceDeploymentStep>("Omnichannel cadences");
 
     /// <inheritdoc />
     public override string Name => OmnichannelDeploymentSteps.Cadence;

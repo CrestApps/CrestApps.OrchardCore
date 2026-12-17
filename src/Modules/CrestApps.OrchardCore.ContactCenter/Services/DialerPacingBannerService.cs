@@ -172,8 +172,8 @@ public sealed class DialerPacingBannerService : IDialerPacingBannerService
                 State = DialerPacingHealthState.NothingToCall,
                 Level = "info",
                 Message = (hiddenQueueCount == 1
-                    ? S["None of your campaigns has work waiting. 1 other campaign has dialer work; add it to Allowed campaigns on your agent profile to see it here."]
-                    : S["None of your campaigns has work waiting. {0} other campaigns have dialer work; add them to Allowed campaigns on your agent profile to see them here.", hiddenQueueCount]).Value,
+                    ? S["None of your campaigns has work waiting. 1 other campaign has dialer work; add it to 'Allowed campaigns' on your agent profile to see it here."]
+                    : S["None of your campaigns has work waiting. {0} other campaigns have dialer work; add them to 'Allowed campaigns' on your agent profile to see them here.", hiddenQueueCount]).Value,
             },
             _ => new DialerPacingBanner
             {

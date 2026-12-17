@@ -65,7 +65,7 @@ internal sealed class AISuggestionsRecipeStepSchema : RecipeStepSchemaBase
 /// <summary>Exports every AI suggestion.</summary>
 public sealed class AISuggestionsDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<AISuggestionsDeploymentStep>("Artificial Intelligence");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<AISuggestionsDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AISuggestionsDeploymentStep>("AI suggestions");
 
     /// <inheritdoc/>

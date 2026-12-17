@@ -1,6 +1,6 @@
 @model ShapeViewModel<RateCard>
 
-<a asp-action="Copy" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Copy as Draft"]</a>
+<a asp-action="Copy" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Copy as draft"]</a>
 @if (Model.Value.Status == RateCardStatus.Draft)
 {
     <a asp-action="Activate" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Activate"]" data-message="@T["Activate this card? It prices work in its dates from now on, and can't go back to being a draft."]" data-ok-text="@T["Activate"]" data-cancel-text="@T["Cancel"]">@T["Activate"]</a>

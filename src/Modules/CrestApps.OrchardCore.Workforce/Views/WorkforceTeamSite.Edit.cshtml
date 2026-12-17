@@ -1,6 +1,6 @@
 @model WorkforceTeamEditViewModel
 
-<div class="ocat-wrapper"><span class="ocat-label">@T["Address"]</span><div class="ocat-end"><span class="form-control-plaintext">@(string.IsNullOrEmpty(Model.TeamAddress) ? T["None"] : Model.TeamAddress)</span><span class="hint">@T["The team's address, set in its Address card. The site coordinates are found from it when left empty."]</span></div></div>
+<div class="ocat-wrapper"><span class="ocat-label">@T["Address"]</span><div class="ocat-end"><span class="form-control-plaintext">@(string.IsNullOrEmpty(Model.TeamAddress) ? T["None"] : Model.TeamAddress)</span><span class="hint">@T["The team's address, set in its 'Address' card. The site coordinates are found from it when left empty."]</span></div></div>
 @if (Model.ShowTimeClock)
 {
     <div class="ocat-wrapper">

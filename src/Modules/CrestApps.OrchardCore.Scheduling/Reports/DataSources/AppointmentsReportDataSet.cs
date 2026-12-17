@@ -48,7 +48,7 @@ internal sealed class AppointmentsReportDataSet : IndexedReportDataSet<Appointme
         var dates = S["Dates"].Value;
 
         AddField(SchedulingReportDataSets.ItemIdField, S["Appointment ID"], DataFieldType.Text, record => record.ItemId, appointment).Identifier();
-        AddField(nameof(Appointment.Status), S["Status"], DataFieldType.Text, record => record.Status, appointment).Description = S["Held, Requested, Confirmed, Completed, NoShow, Cancelled or Expired."].Value;
+        AddField(nameof(Appointment.Status), S["Status"], DataFieldType.Text, record => record.Status, appointment).Description = S["'Held', 'Requested', 'Confirmed', 'Completed', 'NoShow', 'Cancelled' or 'Expired'."].Value;
         AddField("IsCancelled", S["Cancelled"], DataFieldType.Boolean, record => record.Status == AppointmentStatus.Cancelled, appointment);
         AddField("IsNoShow", S["No-show"], DataFieldType.Boolean, record => record.Status == AppointmentStatus.NoShow, appointment);
         AddField(SchedulingReportDataSets.AppointmentTypeIdField, S["Appointment type ID"], DataFieldType.Text, record => record.AppointmentTypeId, appointment)

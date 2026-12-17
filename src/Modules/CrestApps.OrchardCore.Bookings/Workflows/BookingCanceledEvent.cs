@@ -20,5 +20,5 @@ public sealed class BookingCanceledEvent : BookingEvent
     public override string Name => nameof(BookingCanceledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Booking Canceled"];
+    public override LocalizedString DisplayText => S["Booking canceled"];
 }

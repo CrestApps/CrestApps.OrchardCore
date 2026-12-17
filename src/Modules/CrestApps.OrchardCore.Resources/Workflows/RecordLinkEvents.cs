@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -120,6 +121,8 @@ public sealed class RecordLinkRemovedEvent : RecordLinkEventActivity
 public sealed class RecordLinkEventDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, RecordLinkEventViewModel>
     where TActivity : RecordLinkEventActivity
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<RecordLinkEventDisplayDriver<TActivity>>("Settings");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -134,7 +137,7 @@ public sealed class RecordLinkEventDisplayDriver<TActivity> : ActivityDisplayDri
     /// <inheritdoc />
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<RecordLinkEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(TActivity activity, RecordLinkEventViewModel model)

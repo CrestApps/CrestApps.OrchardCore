@@ -35,11 +35,11 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketPortalAccountSharing, PsaPortalTicketSharing>());
 
         services
-            .AddPsaPortalSection(PsaPortalConstants.Sections.MyRequests, LocalizationSource.Create<Startup>("My Requests"), LocalizationSource.Create<Startup>("Follow your requests and your organization's, reply and add files."), "fa-solid fa-ticket", "~/account/requests", position: 10)
-            .AddPsaPortalSection(PsaPortalConstants.Sections.RequestService, LocalizationSource.Create<Startup>("Request a Service"), LocalizationSource.Create<Startup>("Choose what you need from the service catalog: a kind of request, then a category."), "fa-solid fa-bell-concierge", "~/account/requests/new", position: 20)
+            .AddPsaPortalSection(PsaPortalConstants.Sections.MyRequests, LocalizationSource.Create<Startup>("My requests"), LocalizationSource.Create<Startup>("Follow your requests and your organization's, reply and add files."), "fa-solid fa-ticket", "~/account/requests", position: 10)
+            .AddPsaPortalSection(PsaPortalConstants.Sections.RequestService, LocalizationSource.Create<Startup>("Request a service"), LocalizationSource.Create<Startup>("Choose what you need from the service catalog: a kind of request, then a category."), "fa-solid fa-bell-concierge", "~/account/requests/new", position: 20)
             .AddPsaPortalSection(PsaPortalConstants.Sections.Approvals, LocalizationSource.Create<Startup>("Approvals"), LocalizationSource.Create<Startup>("Your organization's requests waiting for your approval."), "fa-solid fa-check-double", "~/portal/approvals", position: 40, administratorsOnly: true, accountMenuPosition: "41")
             .AddPsaPortalSection(PsaPortalConstants.Sections.People, LocalizationSource.Create<Startup>("People"), LocalizationSource.Create<Startup>("Your organization's portal users: invite them, change their role, remove them."), "fa-solid fa-users", "~/account/members", position: 50, administratorsOnly: true)
-            .AddPsaPortalSection(PsaPortalConstants.Sections.Account, LocalizationSource.Create<Startup>("Your Account"), LocalizationSource.Create<Startup>("Your notifications, invoices and the other pages of your account."), "fa-solid fa-user-gear", "~/account", position: 100);
+            .AddPsaPortalSection(PsaPortalConstants.Sections.Account, LocalizationSource.Create<Startup>("Your account"), LocalizationSource.Create<Startup>("Your notifications, invoices and the other pages of your account."), "fa-solid fa-user-gear", "~/account", position: 100);
 
         services.AddNavigationProvider<PsaPortalAccountMenu>();
     }
@@ -53,7 +53,7 @@ public sealed class KnowledgeBaseStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddPsaPortalSection(PsaPortalConstants.Sections.HelpCenter, LocalizationSource.Create<KnowledgeBaseStartup>("Help Center"), LocalizationSource.Create<KnowledgeBaseStartup>("Find answers in the help articles before you ask."), "fa-solid fa-book-open", "~/help", position: 30, accountMenuPosition: "45");
+        => services.AddPsaPortalSection(PsaPortalConstants.Sections.HelpCenter, LocalizationSource.Create<KnowledgeBaseStartup>("Help center"), LocalizationSource.Create<KnowledgeBaseStartup>("Find answers in the help articles before you ask."), "fa-solid fa-book-open", "~/help", position: 30, accountMenuPosition: "45");
 }
 
 /// <summary>
@@ -125,7 +125,7 @@ public sealed class InvoicesStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddPsaPortalSection(PsaPortalConstants.Sections.MyInvoices, LocalizationSource.Create<InvoicesStartup>("My Invoices"), LocalizationSource.Create<InvoicesStartup>("Your organization's invoices: read them, download them and pay them."), "fa-solid fa-file-invoice-dollar", "~/my-invoices", position: 60, administratorsOnly: true);
+        => services.AddPsaPortalSection(PsaPortalConstants.Sections.MyInvoices, LocalizationSource.Create<InvoicesStartup>("My invoices"), LocalizationSource.Create<InvoicesStartup>("Your organization's invoices: read them, download them and pay them."), "fa-solid fa-file-invoice-dollar", "~/my-invoices", position: 60, administratorsOnly: true);
 }
 
 /// <summary>

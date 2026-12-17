@@ -60,7 +60,7 @@ internal sealed class AssetExpiryNotificationNotifier : IAssetExpiryNotifier
         {
             Subject = S["Software license expires soon: {0}", license.Product],
             Summary = S["{0} ({1}) expires on {2}.", license.Product, license.Number, expires],
-            TextBody = S["The software license {0} for {1} expires on {2}. It is installed on {3} assets. Renew it under Assets > Software Licenses.", license.Number, license.Product, expires, license.AssetIds?.Count ?? 0],
+            TextBody = S["The software license {0} for {1} expires on {2}. It is installed on {3} assets. Renew it under 'Assets' > 'Software licenses'.", license.Number, license.Product, expires, license.AssetIds?.Count ?? 0],
         }, cancellationToken);
     }
 

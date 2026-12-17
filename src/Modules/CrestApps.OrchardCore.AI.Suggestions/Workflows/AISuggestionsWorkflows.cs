@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -34,7 +35,7 @@ public abstract class AISuggestionEventActivity : EventActivity
     protected IStringLocalizer S { get; }
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Artificial Intelligence"];
+    public override LocalizedString Category => S["Artificial intelligence"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -117,7 +118,7 @@ public sealed class RejectAISuggestionTask : TaskActivity<RejectAISuggestionTask
     internal IStringLocalizer S { get; }
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Artificial Intelligence"];
+    public override LocalizedString Category => S["Artificial intelligence"];
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText => S["Reject AI Suggestion"];
@@ -195,6 +196,8 @@ public sealed class AISuggestionEventDisplayDriver<TActivity> : ActivityDisplayD
 /// </summary>
 public sealed class RejectAISuggestionTaskDisplayDriver : ActivityDisplayDriver<RejectAISuggestionTask, RejectAISuggestionTaskViewModel>
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<RejectAISuggestionTaskDisplayDriver>("Settings");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -209,7 +212,7 @@ public sealed class RejectAISuggestionTaskDisplayDriver : ActivityDisplayDriver<
     /// <inheritdoc/>
     public override IDisplayResult Edit(RejectAISuggestionTask activity, BuildEditorContext context)
         => Initialize<RejectAISuggestionTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc/>
     protected override void EditActivity(RejectAISuggestionTask activity, RejectAISuggestionTaskViewModel model)

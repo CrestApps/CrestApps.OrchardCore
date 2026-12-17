@@ -54,7 +54,7 @@ public sealed class DispositionBreakdownReportProvider : OmnichannelReportBase, 
     public static string Name => "omnichannel-disposition-breakdown";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DispositionBreakdownReportProvider>("Disposition Breakdown");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DispositionBreakdownReportProvider>("Disposition breakdown");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<DispositionBreakdownReportProvider>("How completed CRM activities were dispositioned in the reporting period.");

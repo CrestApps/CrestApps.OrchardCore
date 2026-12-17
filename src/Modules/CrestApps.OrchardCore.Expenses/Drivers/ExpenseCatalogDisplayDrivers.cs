@@ -8,6 +8,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Security.Services;
 
@@ -36,6 +37,8 @@ internal static class ExpenseRows
 /// </summary>
 public sealed class ExpenseCategoryDisplayDriver : DisplayDriver<ExpenseCategory>
 {
+    private static readonly LocalizationSource _categorySource = LocalizationSource.Create<ExpenseCategoryDisplayDriver>("Category");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -87,7 +90,7 @@ public sealed class ExpenseCategoryDisplayDriver : DisplayDriver<ExpenseCategory
                 new(S["Mileage: a distance at the mileage rate"], nameof(ExpenseCategoryKind.Mileage)),
                 new(S["Per diem: days at the daily allowance"], nameof(ExpenseCategoryKind.PerDiem)),
             ];
-        }).Location(l => l.Zone("Content", "1").Card(S["Category"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_categorySource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ExpenseCategory category, UpdateEditorContext context)
@@ -116,6 +119,8 @@ public sealed class ExpenseCategoryDisplayDriver : DisplayDriver<ExpenseCategory
 /// </summary>
 public sealed class ExpensePolicyDisplayDriver : DisplayDriver<ExpensePolicy>
 {
+    private static readonly LocalizationSource _policySource = LocalizationSource.Create<ExpensePolicyDisplayDriver>("Policy");
+
     private readonly ExpenseCategoryStore _categories;
     private readonly IRoleService _roles;
 
@@ -177,7 +182,7 @@ public sealed class ExpensePolicyDisplayDriver : DisplayDriver<ExpensePolicy>
                 .. (await _categories.ListEnabledAsync()).Select(category => new SelectListItem(category.Name, category.ItemId)),
             ];
             model.Roles = [.. (await _roles.GetRoleNamesAsync()).Order(StringComparer.OrdinalIgnoreCase).Select(role => new SelectListItem(role, role))];
-        }).Location(l => l.Zone("Content", "1").Card(S["Policy"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_policySource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ExpensePolicy policy, UpdateEditorContext context)
@@ -217,6 +222,8 @@ public class ExpensePolicyRowViewModel
 /// </summary>
 public sealed class MileageRateDisplayDriver : DisplayDriver<MileageRate>
 {
+    private static readonly LocalizationSource _mileageRateSource = LocalizationSource.Create<MileageRateDisplayDriver>("Mileage rate");
+
     private readonly ILocalClock _localClock;
 
     internal readonly IStringLocalizer S;
@@ -260,7 +267,7 @@ public sealed class MileageRateDisplayDriver : DisplayDriver<MileageRate>
             model.RatePerUnit = rate.RatePerUnit;
             model.Unit = rate.Unit;
             model.Currency = rate.Currency;
-        }).Location(l => l.Zone("Content", "1").Card(S["Mileage Rate"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_mileageRateSource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(MileageRate rate, UpdateEditorContext context)

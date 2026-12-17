@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 /// </summary>
 internal sealed class ChatInteractionPersonaDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ChatInteractionPersonaDisplayDriver>("Instructions");
+
     private readonly IAIPersonaManager _personaManager;
 
     internal readonly IStringLocalizer S;
@@ -36,7 +39,7 @@ internal sealed class ChatInteractionPersonaDisplayDriver : DisplayDriver<ChatIn
     {
         // Directly above the system instructions, which the persona's instructions come before.
         return Initialize<AIPersonaPickerViewModel>("ChatInteractionPersonaPicker_Edit", model => _personaManager.PopulatePersonaPickerAsync(model, interaction))
-            .Location(l => l.Zone("Parameters", "7.5").Tab(S["Settings"], "1").Card(S["Instructions"], "4"));
+            .Location(l => l.Zone("Parameters", "7.5").Tab(CommonLocalizationSources.Settings, "1").Card(_instructionsSource, "4"));
     }
 
     /// <inheritdoc />

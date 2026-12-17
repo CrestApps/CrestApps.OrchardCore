@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Seo.Drivers;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.Seo.Drivers;
 /// </summary>
 internal sealed class StructuredDataSettingsDisplayDriver : SiteDisplayDriver<StructuredDataSettings>
 {
+    private static readonly LocalizationSource _structuredDataSource = LocalizationSource.Create<StructuredDataSettingsDisplayDriver>("Structured data");
+    private static readonly LocalizationSource _publisherSource = LocalizationSource.Create<StructuredDataSettingsDisplayDriver>("Publisher");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -51,7 +55,7 @@ internal sealed class StructuredDataSettingsDisplayDriver : SiteDisplayDriver<St
                 model.RenderOnPages = settings.RenderOnPages;
                 model.IncludeWebSite = settings.IncludeWebSite;
                 model.IncludeSearchAction = settings.IncludeSearchAction;
-            }).Location(l => l.Zone("Content", "1").Card(S["Structured Data"], "10"))
+            }).Location(l => l.Zone("Content", "1").Card(_structuredDataSource, "10"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
             .OnGroup(SettingsGroupId),
             Initialize<StructuredDataSettingsViewModel>("StructuredDataSettingsPublisher_Edit", model =>
@@ -66,7 +70,7 @@ internal sealed class StructuredDataSettingsDisplayDriver : SiteDisplayDriver<St
                     new SelectListItem(S["Person"], StructuredDataPublisherTypes.Person),
                     new SelectListItem(S["None"], string.Empty),
                 ];
-            }).Location(l => l.Zone("Content", "2").Card(S["Publisher"], "20"))
+            }).Location(l => l.Zone("Content", "2").Card(_publisherSource, "20"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
             .OnGroup(SettingsGroupId));
 

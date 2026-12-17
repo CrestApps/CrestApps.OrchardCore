@@ -9,6 +9,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Projects.Drivers;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
 {
+    private static readonly LocalizationSource _changeOrderSource = LocalizationSource.Create<ChangeOrderDisplayDriver>("Change order");
+
     private readonly ProjectStore _projects;
     private readonly IProjectAccessService _access;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -79,7 +82,7 @@ internal sealed class ChangeOrderDisplayDriver : DisplayDriver<ChangeOrder>
             model.Currency = project?.Currency;
             model.ShowAmount = await CanViewFinancialsAsync(changeOrder.ProjectId);
             model.Phases = [.. (project?.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id, phase.Id == changeOrder.PhaseId))];
-        }).Location(l => l.Zone("Content", "1").Card(S["Change Order"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_changeOrderSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(ChangeOrder changeOrder, UpdateEditorContext context)
     {

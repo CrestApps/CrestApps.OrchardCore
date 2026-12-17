@@ -1,8 +1,8 @@
 @model NewExpenseReportViewModel
 
 <zone Name="Title">
-    <breadcrumb name="MyExpensesCreate" title="@T["New Expense Report"]">
-        <breadcrumb-item id="MyExpenses" action="Mine" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.SubmitExpenses.Name">@T["My Expenses"]</breadcrumb-item>
+    <breadcrumb name="MyExpensesCreate" title="@T["New expense report"]">
+        <breadcrumb-item id="MyExpenses" action="Mine" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.SubmitExpenses.Name">@T["My expenses"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -11,7 +11,7 @@
     @Html.ValidationSummary(true)
 
     <div class="card mb-3">
-        <div class="card-header">@T["Expense Report"]</div>
+        <div class="card-header">@T["Expense report"]</div>
         <div class="card-body">
             <div class="ocat-wrapper" asp-validation-class-for="Title">
                 <label asp-for="Title" class="ocat-label">@T["Title"]</label>

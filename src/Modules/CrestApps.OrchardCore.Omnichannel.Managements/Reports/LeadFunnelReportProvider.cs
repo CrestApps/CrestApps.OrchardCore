@@ -51,7 +51,7 @@ public sealed class LeadFunnelReportProvider : OmnichannelReportBase, IReportFil
     public static string Name => "omnichannel-lead-funnel";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LeadFunnelReportProvider>("Lead Funnel");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LeadFunnelReportProvider>("Lead funnel");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<LeadFunnelReportProvider>("The leads created in the period, by the status they are in now, with the share that was converted.");

@@ -39,7 +39,7 @@ public sealed class NewSubscriptionsTrendReport : SubscriptionReportBase, IRepor
     public static string Name => "new-subscriptions-trend";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<NewSubscriptionsTrendReport>("New Subscriptions Trend");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<NewSubscriptionsTrendReport>("New subscriptions trend");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<NewSubscriptionsTrendReport>("The number of new subscriptions started each month over the reporting period.");

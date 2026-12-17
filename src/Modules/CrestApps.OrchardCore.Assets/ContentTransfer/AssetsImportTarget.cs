@@ -92,7 +92,7 @@ internal sealed class AssetsImportTarget : IContentTransferRecordImporter
             {
                 Name = TypeColumn,
                 IsRequired = true,
-                Description = S["The name of the asset type, which must exist under Assets > Asset Types."],
+                Description = S["The name of the asset type, which must exist under 'Assets' > 'Asset types'."],
             },
             new ImportColumn
             {
@@ -203,7 +203,7 @@ internal sealed class AssetsImportTarget : IContentTransferRecordImporter
         {
             return typeName is null
                 ? S["Give the asset's type."]
-                : S["No asset type is named {0}. Add it under Assets > Asset Types first.", typeName];
+                : S["No asset type is named {0}. Add it under 'Assets' > 'Asset types' first.", typeName];
         }
 
         asset.AssetTypeId = type.ItemId;

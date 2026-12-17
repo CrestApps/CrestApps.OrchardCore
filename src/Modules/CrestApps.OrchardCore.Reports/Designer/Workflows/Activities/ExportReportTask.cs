@@ -50,7 +50,7 @@ public sealed class ExportReportTask : ReportTaskActivity<ExportReportTask>
     }
 
     /// <inheritdoc/>
-    public override LocalizedString DisplayText => S["Export Report"];
+    public override LocalizedString DisplayText => S["Export report"];
 
     /// <inheritdoc/>
     protected override string TelemetryName => "export";

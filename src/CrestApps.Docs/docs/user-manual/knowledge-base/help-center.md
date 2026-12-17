@@ -8,6 +8,8 @@ technical_manual:
 
 The help center is at `/help` on your site. It shows the articles by category, each category with its most helpful articles, and every article has its own page under `/help/`. Readers only ever see the articles they may open.
 
+On the home page, each category's heading is followed by its five most helpful articles, and an **All \{n\} Articles** link to the rest shows only when the category has more than five. The other headings a reader sees are **Most helpful** (a page without categories), **Articles** (a category's page) and **Articles found** (a search). A search that finds nothing says *No article matches. Try other words.*, and a site without articles says *There are no articles yet.*
+
 | | |
 | --- | --- |
 | **Menu** | **Design** → **Widgets (to move its widgets)**; the help center itself is at `/help` on your site |
@@ -15,6 +17,8 @@ The help center is at `/help` on your site. It shows the articles by category, e
 | **Feature** | Knowledge Base, Widgets, Layers |
 
 <AskYourAdmin />
+
+<YouTube video="knowledge-base-help-center" title="Video overview of the help center: home page, categories, search, an article's page and the widgets" />
 
 ## The widgets
 
@@ -30,8 +34,8 @@ The help center's page and each article's page show these three zones themselves
 
 ## Set it up with the recipe
 
-1. Go to **Configuration** → **Recipes**.
-2. Find **Knowledge Base** and select **Run**.
+1. Go to **Tools** → **Recipes**.
+2. Find **Knowledge base** and select **Run**.
 
 The recipe turns on the Knowledge Base, Widgets and Layers. It adds the three zones under **Design** → **Settings** → **Zones**, keeping your own. It adds a **Help center** layer for `/help` and the pages under it, and places the three widgets on it. Run it again at any time: it changes nothing that is already there.
 
@@ -40,6 +44,8 @@ Without the recipe, the help center still shows its own search box and categorie
 ## Move or change the widgets
 
 Go to **Design** → **Widgets** and find the **Help center** layer.
+
+<YouTube video="knowledge-base-help-center" title="Video of the help center widgets: the layer, the zones and Articles to show" start={203} end={260} />
 
 - To show related articles somewhere else, drag the **Related articles** widget to another zone. To show fewer or more of them, edit it and change **Articles to show**.
 - To remove a widget, delete it. On the help center's page, removing the search or the categories widget brings back the page's own.

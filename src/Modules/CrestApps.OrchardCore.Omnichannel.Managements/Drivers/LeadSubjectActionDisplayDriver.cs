@@ -10,6 +10,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 internal sealed class LeadSubjectActionDisplayDriver : DisplayDriver<SubjectAction>
 {
+    private static readonly LocalizationSource _leadStatusSource = LocalizationSource.Create<LeadSubjectActionDisplayDriver>("Lead status");
+    private static readonly LocalizationSource _actionSource = LocalizationSource.Create<LeadSubjectActionDisplayDriver>("Action");
+
     private readonly INamedCatalog<LeadStatus> _statuses;
     private readonly IContentDefinitionManager _contentDefinitionManager;
 
@@ -52,7 +56,7 @@ internal sealed class LeadSubjectActionDisplayDriver : DisplayDriver<SubjectActi
                     .OrderBy(status => status.Order)
                     .Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == model.SetLeadStatusId))
                     .ToList();
-            }).Location(l => l.Zone("Content", "101").Card(S["Lead Status"], "30")),
+            }).Location(l => l.Zone("Content", "101").Card(_leadStatusSource, "30")),
         };
 
         if (IsConvertLead(action))
@@ -76,7 +80,7 @@ internal sealed class LeadSubjectActionDisplayDriver : DisplayDriver<SubjectActi
                     new SelectListItem(S["Always create a new account"], nameof(LeadConversionAccountMode.CreateNew), metadata.AccountMode == LeadConversionAccountMode.CreateNew),
                     new SelectListItem(S["No account"], nameof(LeadConversionAccountMode.None), metadata.AccountMode == LeadConversionAccountMode.None),
                 ];
-            }).Location(l => l.Zone("Content", "5").Card(S["Action"], "20")));
+            }).Location(l => l.Zone("Content", "5").Card(_actionSource, "20")));
         }
 
         return Combine(results);

@@ -26,7 +26,7 @@ public sealed class StoreExportReaderTransformer : IContentTransferFileReaderTra
 
     public string Describe(ContentTypeDefinition contentType)
         => contentType is not null && PartName(contentType, nameof(ProductPart)) is not null
-            ? S["A product export from Shopify (Products › Export) or WooCommerce (Products › Export) is read as it is: a product's variants come in with it, its category and brand are matched to their terms by name, and a product already here, matched by its SKU or a variant's, is updated. Images aren't downloaded."]
+            ? S["A product export from Shopify ('Products' › 'Export') or WooCommerce ('Products' › 'Export') is read as it is: a product's variants come in with it, its category and brand are matched to their terms by name, and a product already here, matched by its SKU or a variant's, is updated. Images aren't downloaded."]
             : null;
 
     public Task<IContentTransferFileReader> TransformAsync(IContentTransferFileReader reader, ContentTypeDefinition contentType, CancellationToken cancellationToken = default)

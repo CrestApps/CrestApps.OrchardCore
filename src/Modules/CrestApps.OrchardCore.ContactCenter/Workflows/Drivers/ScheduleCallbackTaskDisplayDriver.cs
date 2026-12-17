@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -35,7 +36,7 @@ public sealed class ScheduleCallbackTaskDisplayDriver : ActivityDisplayDriver<Sc
     public override IDisplayResult Edit(ScheduleCallbackTask activity, BuildEditorContext context)
     {
         return Initialize<ScheduleCallbackTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     /// <inheritdoc/>
@@ -56,21 +57,21 @@ public sealed class ScheduleCallbackTaskDisplayDriver : ActivityDisplayDriver<Sc
 
         if (string.IsNullOrWhiteSpace(model.Destination))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The Destination is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The destination is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.Destination, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The Destination expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Destination), S["The destination expression is invalid."]);
         }
 
         if (model.DelayMinutes < 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelayMinutes), S["The Delay cannot be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelayMinutes), S["The delay cannot be negative."]);
         }
 
-        ValidateOptional(context, model.CampaignId, nameof(model.CampaignId), S["The Campaign expression is invalid."]);
-        ValidateOptional(context, model.QueueId, nameof(model.QueueId), S["The Queue expression is invalid."]);
-        ValidateOptional(context, model.ContactContentItemId, nameof(model.ContactContentItemId), S["The Contact expression is invalid."]);
+        ValidateOptional(context, model.CampaignId, nameof(model.CampaignId), S["The campaign expression is invalid."]);
+        ValidateOptional(context, model.QueueId, nameof(model.QueueId), S["The queue expression is invalid."]);
+        ValidateOptional(context, model.ContactContentItemId, nameof(model.ContactContentItemId), S["The contact expression is invalid."]);
 
         activity.Destination = model.Destination?.Trim();
         activity.DelayMinutes = model.DelayMinutes;

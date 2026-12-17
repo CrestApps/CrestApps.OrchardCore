@@ -114,7 +114,7 @@ public sealed class DefaultTimelineService : ITimelineService
 
         if (changes.ExternalId?.Trim() is { Length: > TimelineConstants.MaxExternalIdLength })
         {
-            errors.Add(S["The external id is longer than {0} characters.", TimelineConstants.MaxExternalIdLength]);
+            errors.Add(S["The external ID is longer than {0} characters.", TimelineConstants.MaxExternalIdLength]);
         }
 
         if (changes.Channel?.Trim() is { Length: > TimelineConstants.MaxIndexedLength })
@@ -285,12 +285,12 @@ public sealed class DefaultTimelineService : ITimelineService
 
         if (entry.ExternalId?.Length > TimelineConstants.MaxExternalIdLength)
         {
-            errors.Add(S["The external id can be at most {0} characters.", TimelineConstants.MaxExternalIdLength]);
+            errors.Add(S["The external ID can be at most {0} characters.", TimelineConstants.MaxExternalIdLength]);
         }
 
         if (!string.IsNullOrEmpty(entry.ItemId) && entry.ItemId.Length > 26)
         {
-            errors.Add(S["The entry id can be at most 26 characters."]);
+            errors.Add(S["The entry ID can be at most 26 characters."]);
         }
 
         return errors;

@@ -51,7 +51,7 @@ public sealed class ResourcePlanningReportDataSource : RecordDataSource, IDataSo
     /// <summary>
     /// Gets the name people see.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ResourcePlanningReportDataSource>("Resource Planning");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ResourcePlanningReportDataSource>("Resource planning");
 
     /// <summary>
     /// Gets what the data source holds.

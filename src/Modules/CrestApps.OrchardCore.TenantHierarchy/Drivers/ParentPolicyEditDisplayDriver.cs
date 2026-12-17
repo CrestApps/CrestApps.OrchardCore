@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TenantHierarchy.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.TenantHierarchy.Drivers;
 
@@ -11,6 +12,11 @@ namespace CrestApps.OrchardCore.TenantHierarchy.Drivers;
 /// </summary>
 internal sealed class ParentPolicyEditDisplayDriver : DisplayDriver<ParentPolicyEditViewModel>
 {
+    private static readonly LocalizationSource _parentSource = LocalizationSource.Create<ParentPolicyEditDisplayDriver>("Parent");
+    private static readonly LocalizationSource _childTenantsSource = LocalizationSource.Create<ParentPolicyEditDisplayDriver>("Child tenants");
+    private static readonly LocalizationSource _openingChildTenantsSource = LocalizationSource.Create<ParentPolicyEditDisplayDriver>("Opening child tenants");
+    private static readonly LocalizationSource _wordsOnScreenSource = LocalizationSource.Create<ParentPolicyEditDisplayDriver>("Words on screen");
+
     internal readonly IStringLocalizer S;
 
     public ParentPolicyEditDisplayDriver(IStringLocalizer<ParentPolicyEditDisplayDriver> stringLocalizer)
@@ -22,13 +28,13 @@ internal sealed class ParentPolicyEditDisplayDriver : DisplayDriver<ParentPolicy
     {
         return Combine(
             Initialize<ParentPolicyEditViewModel>("ParentPolicyParent_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Parent"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_parentSource, "10")),
             Initialize<ParentPolicyEditViewModel>("ParentPolicyChildren_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Child Tenants"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_childTenantsSource, "20")),
             Initialize<ParentPolicyEditViewModel>("ParentPolicyAccess_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Opening Child Tenants"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_openingChildTenantsSource, "30")),
             Initialize<ParentPolicyEditViewModel>("ParentPolicyLabels_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Words on Screen"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_wordsOnScreenSource, "40")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ParentPolicyEditViewModel model, UpdateEditorContext context)

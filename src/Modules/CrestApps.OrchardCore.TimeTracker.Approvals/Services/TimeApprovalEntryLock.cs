@@ -32,7 +32,7 @@ internal sealed class TimeApprovalEntryLock : ITimeEntryLock
 
         return locked.Status == nameof(TimeApprovalStatus.Submitted)
             ? S["This time is in a period that is submitted for approval. Recall the period to change it."]
-            : S["This time is in a period that is approved. Correct it by a reversal on the Time entries page."];
+            : S["This time is in a period that is approved. Correct it by a reversal on the 'Time entries' page."];
     }
 }
 

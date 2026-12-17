@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AI.Core.Drivers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Descriptors;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 
@@ -12,6 +13,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.Drivers;
 /// </summary>
 internal sealed class ChatInteractionToolInstancesDisplayDriver : AIToolInstancesDisplayDriverBase<ChatInteraction>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<ChatInteractionToolInstancesDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _agentsAndToolsSource = LocalizationSource.Create<ChatInteractionToolInstancesDisplayDriver>("Agents and tools");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -33,7 +37,7 @@ internal sealed class ChatInteractionToolInstancesDisplayDriver : AIToolInstance
     /// <inheritdoc/>
     protected override string EditorLocation => new PlacementLocationBuilder()
         .Zone("Parameters", "8")
-        .Tab(S["Capabilities"], "3")
-        .Card(S["Agents & Tools"], "10")
+        .Tab(_capabilitiesSource, "3")
+        .Card(_agentsAndToolsSource, "10")
         .ToString();
 }

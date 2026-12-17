@@ -106,7 +106,7 @@ internal abstract class PsaKpiReportBase
             return document;
         }
 
-        var section = ReportSection.ForTable(S["Incomplete Data"].Value,
+        var section = ReportSection.ForTable(S["Incomplete data"].Value,
             [
                 new ReportColumn(S["Data"].Value),
                 new ReportColumn(S["What is left out"].Value),
@@ -244,7 +244,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
                 Metric(S["Time approval compliance"].Value, Percent(compliance.Percent), S["{0} late, {1} missing.", compliance.Late, compliance.Missing].Value).WithUrl(AdminUrl("time/approvals")),
                 Metric(S["Change success rate"].Value, Percent(changes.Percent), S["{0} of {1} changes without a back-out.", changes.Numerator, changes.Denominator].Value).WithUrl(AdminUrl("tickets/changes")),
             ]))
-            .Add(ReportSection.ForTable(S["Service Levels"].Value,
+            .Add(ReportSection.ForTable(S["Service levels"].Value,
             [
                 new ReportColumn(S["Metric"].Value),
                 new ReportColumn(S["Priority"].Value),
@@ -261,7 +261,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
                 new ReportColumn(S["Utilization"].Value, ReportColumnAlign.End),
             ],
             utilization.Staff.Select(row => new ReportRow([people.GetValueOrDefault(row.Staff ?? string.Empty) ?? row.Staff, Hours(row.UtilizationMinutes), Hours(row.CapacityMinutes), Percent(row.Percent) ?? NoValue]))))
-            .Add(ReportSection.ForTable(S["Entitlement Consumption"].Value,
+            .Add(ReportSection.ForTable(S["Entitlement consumption"].Value,
             [
                 new ReportColumn(S["Agreement"].Value),
                 new ReportColumn(S["Hours a month"].Value, ReportColumnAlign.End),
@@ -277,7 +277,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
                 Percent(row.ConsumptionPercent) ?? NoValue,
                 row.ForecastExhaustionDate?.ToString("d", CultureInfo.CurrentCulture) ?? NoValue,
             ]))))
-            .Add(ReportSection.ForBars(S["Open Tickets by Age (days)"].Value,
+            .Add(ReportSection.ForBars(S["Open tickets by age (days)"].Value,
                 backlog.Buckets.Select(bucket => new ReportBar(bucket.Bucket, ReportFormat.Number(bucket.Count), backlog.OpenTickets == 0 ? 0 : (double)bucket.Count / backlog.OpenTickets))));
 
         if (await TrendAsync(S["Trend"].Value, period,
@@ -310,7 +310,7 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
 
     public static string Name => "psa-financial-kpis";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PsaFinancialKpisReport>("PSA Financial KPIs");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PsaFinancialKpisReport>("PSA financial KPIs");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<PsaFinancialKpisReport>("The financial KPIs of the PSA: billable realization, agreement profitability and effective hourly rate, MRR, ARR and churn, project margin, unbilled work, receivables aging and DSO.");
 
@@ -354,7 +354,7 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
                 Metric(S["Receivables"].Value, Money(dso.Receivables)).WithUrl(invoices),
                 Metric(S["DSO"].Value, Decimal(dso.Dso)).WithDescription(S["Days of sales still owed."].Value).WithUrl(invoices),
             ]))
-            .Add(ReportSection.ForTable(S["Agreement Profitability"].Value,
+            .Add(ReportSection.ForTable(S["Agreement profitability"].Value,
             [
                 new ReportColumn(S["Agreement"].Value),
                 new ReportColumn(S["Revenue"].Value, ReportColumnAlign.End),
@@ -376,7 +376,7 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
                 Money(row.Profit),
                 Percent(row.MarginPercent) ?? NoValue,
             ]))))
-            .Add(ReportSection.ForTable(S["Project Margin"].Value,
+            .Add(ReportSection.ForTable(S["Project margin"].Value,
             [
                 new ReportColumn(S["Project"].Value),
                 new ReportColumn(S["Budget"].Value, ReportColumnAlign.End),
@@ -396,13 +396,13 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
                 Percent(row.ForecastMarginPercent) ?? NoValue,
                 Money(row.BilledToDate),
             ]))))
-            .Add(ReportSection.ForTable(S["Receivables Aging"].Value,
+            .Add(ReportSection.ForTable(S["Receivables aging"].Value,
             [
                 new ReportColumn(S["Days past due"].Value),
                 new ReportColumn(S["Amount"].Value, ReportColumnAlign.End),
             ],
             dso.ArAging.Select(bucket => new ReportRow([bucket.Bucket, Money(bucket.Amount)]))))
-            .Add(ReportSection.ForTable(S["Unbilled Work by Age"].Value,
+            .Add(ReportSection.ForTable(S["Unbilled work by age"].Value,
             [
                 new ReportColumn(S["Days since approved"].Value),
                 new ReportColumn(S["Items"].Value, ReportColumnAlign.End),

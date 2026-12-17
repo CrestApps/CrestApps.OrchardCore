@@ -67,7 +67,7 @@
             </tbody>
             <tbody>
                 <tr data-lines-empty hidden="@(Model.Lines.Count > 0)">
-                    <td colspan="10" class="text-body-secondary">@(Model.CanAddLines ? T["No lines yet. Add one with Add Line."] : T["No lines."])</td>
+                    <td colspan="10" class="text-body-secondary">@(Model.CanAddLines ? T["No lines yet. Add one with 'Add line'."] : T["No lines."])</td>
                 </tr>
             </tbody>
             <tfoot>
@@ -144,7 +144,7 @@
         @if (Model.CanAddLines)
         {
             <button type="button" class="btn btn-sm btn-outline-primary" data-line-add>
-                <i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Line"]
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add line"]
             </button>
         }
         @if (!string.IsNullOrEmpty(Model.Hint))

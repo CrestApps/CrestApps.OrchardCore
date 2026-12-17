@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.BusinessHours.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.BusinessHours.Drivers;
 /// </summary>
 internal sealed class BusinessHoursScheduleDisplayDriver : DisplayDriver<BusinessHoursSchedule>
 {
+    private static readonly LocalizationSource _weeklyHoursSource = LocalizationSource.Create<BusinessHoursScheduleDisplayDriver>("Weekly hours");
+    private static readonly LocalizationSource _holidaysAndSpecialDaysSource = LocalizationSource.Create<BusinessHoursScheduleDisplayDriver>("Holidays and special days");
+
     private readonly ITimeZoneSelectListProvider _timeZoneSelectListProvider;
 
     internal readonly IStringLocalizer S;
@@ -84,9 +88,9 @@ internal sealed class BusinessHoursScheduleDisplayDriver : DisplayDriver<Busines
         }
 
         return Combine(
-            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleGeneral_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["General"], "1")),
-            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleWeekly_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["Weekly Hours"], "2")),
-            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleSpecialDays_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(S["Holidays and Special Days"], "3")));
+            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleGeneral_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1")),
+            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleWeekly_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(_weeklyHoursSource, "2")),
+            Initialize<BusinessHoursScheduleViewModel>("BusinessHoursScheduleSpecialDays_Edit", PopulateAsync).Location(l => l.Zone("Content", "1").Card(_holidaysAndSpecialDaysSource, "3")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(BusinessHoursSchedule schedule, UpdateEditorContext context)

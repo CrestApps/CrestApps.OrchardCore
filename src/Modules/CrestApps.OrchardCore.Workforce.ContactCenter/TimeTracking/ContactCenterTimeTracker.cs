@@ -208,7 +208,7 @@ public sealed class ContactCenterExternalClock : IExternalTimeClock
     /// <inheritdoc/>
     public Task<ExternalTimeClockInfo> FindByIdAsync(string id, CancellationToken cancellationToken = default)
         => Task.FromResult(id == WorkforceContactCenterConstants.TimeTrackerClockId
-            ? new ExternalTimeClockInfo { Id = id, Name = S["the Contact Center's agent states"] }
+            ? new ExternalTimeClockInfo { Id = id, Name = S["the contact center's agent states"] }
             : null);
 }
 

@@ -23,7 +23,7 @@
                 @if (await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
                 {
                     <div class="col-auto">
-                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Agreement"]</a>
+                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add agreement"]</a>
                     </div>
                 }
             </div>
@@ -33,7 +33,7 @@
     <admin-list name="Agreements" context="Model.List"
                 show-select-all="false"
                 empty-message="@(string.IsNullOrWhiteSpace(Model.Options?.Search)
-                    ? T["<strong>No agreements yet.</strong> Select <strong>Add Agreement</strong> to record a support or maintenance contract with an account, or start one from an agreement type under <strong>Agreement Types</strong>."]
+                    ? T["<strong>No agreements yet.</strong> Select <strong>Add agreement</strong> to record a support or maintenance contract with an account, or start one from an agreement type under <strong>Agreement types</strong>."]
                     : T["No agreements match your search."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>

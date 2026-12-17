@@ -12,6 +12,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -198,6 +199,8 @@ public class IssueStockTaskViewModel
 /// </summary>
 public sealed class IssueStockTaskDisplayDriver : ActivityDisplayDriver<IssueStockTask, IssueStockTaskViewModel>
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<IssueStockTaskDisplayDriver>("Settings");
+
     internal readonly IStringLocalizer S;
 
     public IssueStockTaskDisplayDriver(IStringLocalizer<IssueStockTaskDisplayDriver> stringLocalizer)
@@ -207,7 +210,7 @@ public sealed class IssueStockTaskDisplayDriver : ActivityDisplayDriver<IssueSto
 
     public override IDisplayResult Edit(IssueStockTask activity, BuildEditorContext context)
         => Initialize<IssueStockTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     protected override void EditActivity(IssueStockTask activity, IssueStockTaskViewModel model)
     {

@@ -2,7 +2,7 @@
 
 <zone Name="Title">
     <breadcrumb name="AllocationsIndex" title="@T["Allocations"]">
-        <breadcrumb-item id="ResourcePlanningBoard" action="Index" controller="ResourcePlanning" area="CrestApps.OrchardCore.ResourcePlanning" permission="@ResourcePlanningPermissions.ViewResourcePlans.Name">@T["Resource Planning"]</breadcrumb-item>
+        <breadcrumb-item id="ResourcePlanningBoard" action="Index" controller="ResourcePlanning" area="CrestApps.OrchardCore.ResourcePlanning" permission="@ResourcePlanningPermissions.ViewResourcePlans.Name">@T["Resource planning"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -19,7 +19,7 @@
                 @if (Model.CanCreate)
                 {
                     <div class="col-auto">
-                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Book Hours"]</a>
+                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Book hours"]</a>
                     </div>
                 }
             </div>
@@ -35,10 +35,10 @@
 <form method="post" class="no-multisubmit" data-list-management>
     <admin-list name="Allocations" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> No allocation matches. An allocation books hours of a person or a work role for a piece of work, tentatively or confirmed. Change the filters, or book hours from Resource Planning."]">
+                empty-message="@T["<strong>Nothing here!</strong> No allocation matches. An allocation books hours of a person or a work role for a piece of work, tentatively or confirmed. Change the filters, or book hours from 'Resource planning'."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
-            <admin-list-column name="Name" position="20" title="@T["Person or Role"]" />
+            <admin-list-column name="Name" position="20" title="@T["Person or role"]" />
             <admin-list-column name="Work" position="30" title="@T["Work"]" />
             <admin-list-column name="Hours" position="40" title="@T["Hours"]" width="auto" />
             <admin-list-column name="Dates" position="50" title="@T["Dates"]" width="auto" />

@@ -190,8 +190,8 @@ internal sealed class RecurringTicketsAdminMenu : AdminNavigationProvider
 
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Service Desk"], serviceDesk => serviceDesk
-            .Add(S["Recurring Tickets"], S["Recurring Tickets"].PrefixPosition("7"), recurring => recurring
+        builder.Add(S["Service desk"], serviceDesk => serviceDesk
+            .Add(S["Recurring tickets"], S["Recurring tickets"].PrefixPosition("7"), recurring => recurring
                 .Id("recurringTickets")
                 .Action("Index", "RecurringTicketSchedules", TicketsConstants.Features.Tickets)
                 .Permission(TicketsPermissions.ManageRecurringTickets)

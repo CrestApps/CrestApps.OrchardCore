@@ -14,20 +14,20 @@ Rates answers one question for Time Tracker, Tickets, projects and invoicing: wh
 
 ## Work roles
 
-A work role is the kind of work someone does, such as **Technician** or **Senior Engineer**, with a short unique code (`TECH`). Find them under **Content > Rates > Work Roles**. A staff member's editor has a **Rates** card where the default work role of the person is chosen; the resolver uses it when a piece of work names no role. A role that is in use can't be deleted: deactivate it instead.
+A work role is the kind of work someone does, such as **Technician** or **Senior Engineer**, with a short unique code (`TECH`). Find them under **Content > Rates > Work roles**. A staff member's editor has a **Rates** card where the default work role of the person is chosen; the resolver uses it when a piece of work names no role. A role that is in use can't be deleted: deactivate it instead.
 
 ## Rate cards
 
-A rate card is a dated list of hourly rates in one currency, under **Content > Rates > Rate Cards**:
+A rate card is a dated list of hourly rates in one currency, under **Content > Rates > Rate cards**:
 
 - its **currency**, picked from the currencies Products manages (a text box when Products is off or manages none);
 - its scope, chosen in **Applies to**: **Everyone (the default card)**, or a record of a registered scope, listed by the scope's name (an account for the party scope, an agreement, a project); other modules add scopes with `AddRateScope` and an `IRateScopeProvider` (see the `crestapps-rate-scope` skill);
 - the dates it is in force (**First day**, **Last day**), and a **Default rate** for work no line matches;
 - **lines**, entered on the **Rates** card as a grid of work roles (rows, with **Any role**) by Time Tracker stages (columns, with **Any stage**): each cell is a fixed hourly rate, or, with **×**, a multiplier of the role's rate, such as 1.5 for after-hours work.
 
-The list's row menu has **Activate**, **Retire** and **Copy as Draft**.
+The list's row menu has **Activate**, **Retire** and **Copy as draft**.
 
-A card starts as a **Draft**. An **Active** card may not overlap another active card of the same scope and currency. A **Retired** card is kept for the work it priced and can't be made active again; only a draft that nothing used can be deleted. The account page's **Service** tab lists the account's cards, with **Add Rate Card**.
+A card starts as a **Draft**. An **Active** card may not overlap another active card of the same scope and currency. A **Retired** card is kept for the work it priced and can't be made active again; only a draft that nothing used can be deleted. The account page's **Service** tab lists the account's cards, with **Add rate card**.
 
 Rate cards can be imported from a file through [Content Transfer](./content-transfer.md) (target `Rates.RateCard`, one row per line: Card, Currency, Account, EffectiveFrom, EffectiveTo, DefaultRate, WorkRole, Stage, Kind, Rate). Only draft cards are created or changed; a row that can't be applied fails with its reason.
 
@@ -35,7 +35,7 @@ Rate cards can be imported from a file through [Content Transfer](./content-tran
 
 `IRateResolver.ResolveAsync` finds the rate of a piece of work on its local date: a rate set on the work itself wins; otherwise the first card in force that prices it, walking the registered scopes in their order (project, agreement, the account, and any scope a module adds with `AddRateScope<TProvider>(kind, displayName, order)`, whose record the request names in `RateRequest.Scopes`), then the default card. Within a card the line for the work role and stage comes first, then the role's line times the stage's multiplier, then the role's line, then the stage's line, then the card's default rate. The amount is rounded once. A stage without the **Billable** Time Tracker category is not billed. A card in another currency is converted with [Exchange Rates](./exchange-rates.md) on the work's date. The answer says which card decided it, so it can be explained.
 
-**Rate Preview** (**Content > Rates > Rate Preview**) runs the resolver for a day, a role, a stage and an account, and shows the answer. The day starts as today in the user's time zone, and the currency is picked from the managed currencies, or left to the card's own.
+**Rate preview** (**Content > Rates > Rate preview**) runs the resolver for a day, a role, a stage and an account, and shows the answer. The day starts as today in the user's time zone, and the currency is picked from the managed currencies, or left to the card's own.
 
 ## Costs
 

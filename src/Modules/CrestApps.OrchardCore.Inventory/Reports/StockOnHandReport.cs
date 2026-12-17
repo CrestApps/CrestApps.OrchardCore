@@ -28,7 +28,7 @@ public sealed class StockOnHandReport : IReport
 
     public static string Name => "stock-on-hand";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<StockOnHandReport>("Stock on Hand");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<StockOnHandReport>("Stock on hand");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<StockOnHandReport>("Every counted item with its units on hand, held for orders and available, out of stock and low first. It shows stock as it is now, whatever the period.");
 

@@ -91,7 +91,7 @@ public sealed class TimeApprovalWorkflowTests
         Assert.Contains("1.25 h in the period", before, StringComparison.Ordinal);
         Assert.Contains("submitted for approval", afterSubmit, StringComparison.Ordinal);
         Assert.True(list.Contains(requester, StringComparison.Ordinal), $"The submitted period of {requester} isn't listed: {list}");
-        Assert.Contains("Open Request", waiting, StringComparison.Ordinal);
+        Assert.Contains("Open request", waiting, StringComparison.Ordinal);
         Assert.Contains("Posted", approval, StringComparison.Ordinal);
         Assert.Contains("15 min of admin", charges, StringComparison.Ordinal);
     }

@@ -123,7 +123,7 @@ public sealed class AgentAvailabilityReportProvider : ContactCenterReportBase, I
     public static string Name => "contact-center-agent-availability";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentAvailabilityReportProvider>("Agent Availability and Wait Time");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentAvailabilityReportProvider>("Agent availability and wait time");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<AgentAvailabilityReportProvider>("Live, per agent: how long each has waited for a call, today's calls, session health, stale states, and why each queue or campaign is or is not giving them work.");
@@ -485,7 +485,7 @@ public sealed class AgentAvailabilityReportProvider : ContactCenterReportBase, I
 
         if ((queue.Gate & AgentRoutingIneligibility.NotAvailable) != 0)
         {
-            reasons.Add(S["Not Available (presence is {0}).", agent.PresenceStatus.ToString()].Value);
+            reasons.Add(S["Not available (presence is {0}).", agent.PresenceStatus.ToString()].Value);
         }
 
         if ((queue.Gate & AgentRoutingIneligibility.AtCapacity) != 0)
@@ -548,7 +548,7 @@ public sealed class AgentAvailabilityReportProvider : ContactCenterReportBase, I
             AgentAvailabilityFlagKind.ReservedWithoutLiveInteraction => S["Reserved with no live interaction."].Value,
             AgentAvailabilityFlagKind.StaleReservation => S["Held reservation that no offer or call backs."].Value,
             AgentAvailabilityFlagKind.StaleAssignedWork => S["Work assigned with no offer or call behind it."].Value,
-            _ => S["Stale work not checked: the Contact Center Supervision & Live Dashboard feature is off."].Value,
+            _ => S["Stale work not checked: the 'Contact center supervision and live dashboard' feature is off."].Value,
         };
 
         var parts = new List<string> { label };

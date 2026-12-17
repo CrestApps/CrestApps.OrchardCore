@@ -17,14 +17,14 @@
                 @if (Model.CanCreate && Model.Options.Types.Count <= 1 && !Model.CanCreateFromTemplate)
                 {
                     <div class="col-auto">
-                        <a asp-action="Create" class="btn btn-secondary create">@T["New Ticket"]</a>
+                        <a asp-action="Create" class="btn btn-secondary create">@T["New ticket"]</a>
                     </div>
                 }
                 else if (Model.CanCreate || Model.CanCreateFromTemplate)
                 {
                     <div class="col-auto">
                         <div class="dropdown">
-                            <button type="button" class="btn btn-secondary create dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["New Ticket"]</button>
+                            <button type="button" class="btn btn-secondary create dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["New ticket"]</button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 @if (Model.CanCreate && Model.Options.Types.Count > 1)
                                 {
@@ -35,7 +35,7 @@
                                 }
                                 else if (Model.CanCreate)
                                 {
-                                    <li><a class="dropdown-item" asp-action="Create">@T["Blank Ticket"]</a></li>
+                                    <li><a class="dropdown-item" asp-action="Create">@T["Blank ticket"]</a></li>
                                 }
                                 @if (Model.CanCreateFromTemplate)
                                 {
@@ -43,7 +43,7 @@
                                     {
                                         <li><hr class="dropdown-divider" /></li>
                                     }
-                                    <li><a class="dropdown-item" asp-action="Choose" asp-controller="TicketTemplates">@T["From a Template"]</a></li>
+                                    <li><a class="dropdown-item" asp-action="Choose" asp-controller="TicketTemplates">@T["From a template"]</a></li>
                                 }
                             </ul>
                         </div>

@@ -8,6 +8,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Users.Drivers;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.Users.Drivers;
 /// </summary>
 internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<SessionPolicySettings>
 {
+    private static readonly LocalizationSource _sessionsSource = LocalizationSource.Create<SessionPolicySettingsDisplayDriver>("Sessions");
+    private static readonly LocalizationSource _passwordsAndLockoutSource = LocalizationSource.Create<SessionPolicySettingsDisplayDriver>("Passwords and lockout");
+
     /// <summary>
     /// The settings group.
     /// </summary>
@@ -51,7 +55,7 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
                 model.IdleMinutes = settings.IdleMinutes;
                 model.AbsoluteHours = settings.AbsoluteHours;
             })
-                .Location(l => l.Zone("Content", "1").Card(S["Sessions"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_sessionsSource, "10"))
                 .RenderWhen(CanManageAsync)
                 .OnGroup(SettingsGroupId),
             Initialize<SessionPolicySettingsViewModel>("SessionPolicyPasswords_Edit", model =>
@@ -61,7 +65,7 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
                 model.MaxFailedSignIns = settings.MaxFailedSignIns;
                 model.LockoutMinutes = settings.LockoutMinutes;
             })
-                .Location(l => l.Zone("Content", "2").Card(S["Passwords and Lockout"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_passwordsAndLockoutSource, "20"))
                 .RenderWhen(CanManageAsync)
                 .OnGroup(SettingsGroupId));
 

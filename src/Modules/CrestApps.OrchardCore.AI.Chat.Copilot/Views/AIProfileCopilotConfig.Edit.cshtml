@@ -10,7 +10,7 @@
             <div class="ocat-end-offset">
                 <div class="alert alert-warning">
                     <i class="fas fa-exclamation-triangle"></i>
-                    @T["Copilot is not configured and cannot be used until it has been configured in Settings → Artificial Intelligence → Copilot."]
+                    @T["Copilot is not configured and cannot be used until it has been configured in 'Settings' → 'Artificial intelligence' → 'Copilot'."]
                 </div>
             </div>
         </div>
@@ -22,7 +22,7 @@
         {
             @* GitHub Authentication Section — toggled dynamically via JS *@
             <div class="ocat-wrapper">
-                <label class="ocat-label">@T["GitHub Authentication"]</label>
+                <label class="ocat-label">@T["GitHub authentication"]</label>
                 <div class="ocat-end">
                     @* Connected state *@
                     <div id="ap-github-connected" class="@(Model.IsAuthenticated ? "" : "d-none")">
@@ -37,7 +37,7 @@
                         </div>
                         <div class="alert alert-warning py-2">
                             <i class="fas fa-exclamation-triangle"></i>
-                            @T["Using the Copilot orchestrator will allow any user chatting with this AI Profile to utilize your GitHub credentials, not their own."]
+                            @T["Using the Copilot orchestrator will allow any user chatting with this AI profile to utilize your GitHub credentials, not their own."]
                         </div>
                     </div>
 
@@ -48,7 +48,7 @@
                             @T["Copilot requires GitHub authentication. Sign in with your GitHub account to continue."]
                         </div>
                         <a href="#" class="btn btn-primary" id="ap-connect-github">
-                            <i class="fab fa-github"></i> @T["Sign In With GitHub"]
+                            <i class="fab fa-github"></i> @T["Sign in with GitHub"]
                         </a>
                     </div>
 
@@ -93,7 +93,7 @@
     {
         @* BYOK mode — model is a text input (user specifies model name manually) *@
         <div class="ocat-wrapper">
-            <label asp-for="CopilotModel" class="ocat-label">@T["Model Override"]</label>
+            <label asp-for="CopilotModel" class="ocat-label">@T["Model override"]</label>
             <div class="ocat-end">
                 <input asp-for="CopilotModel" class="form-control" placeholder="@T["Leave empty to use the default model from settings"]" />
                 <span asp-validation-for="CopilotModel" class="text-danger"></span>

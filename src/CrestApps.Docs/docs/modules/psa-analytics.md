@@ -8,7 +8,7 @@ user_manual:
 
 | Feature | Feature ID | What it adds |
 | --- | --- | --- |
-| **PSA Analytics** | `CrestApps.OrchardCore.Psa.Analytics` | The **PSA KPIs** and **PSA Financial KPIs** reports, the nightly KPI snapshot, the **PSA analytics** report data source with its two snapshot data sets, the **PSA KPI Snapshot Taken** workflow event, and the `ViewPsaAnalytics` and `ViewPsaFinancials` permissions. Depends on Reports and Data Pipelines Core; it reads whichever PSA blocks are enabled. |
+| **PSA Analytics** | `CrestApps.OrchardCore.Psa.Analytics` | The **PSA KPIs** and **PSA financial KPIs** reports, the nightly KPI snapshot, the **PSA analytics** report data source with its two snapshot data sets, the **PSA KPI Snapshot Taken** workflow event, and the `ViewPsaAnalytics` and `ViewPsaFinancials` permissions. Depends on Reports and Data Pipelines Core; it reads whichever PSA blocks are enabled. |
 
 PSA Analytics owns no business records. Each block publishes its records as a data set of the [Reports](./reports.md) data source catalog (Orchard Core Data Pipelines), and this module reads those data sets **as the person the KPIs are for** and joins them by ID. Every data set applies its own scope, so a person only ever sees KPIs over the records they may see; a data source that is not enabled leaves its records out.
 
@@ -58,7 +58,7 @@ An amount with no exchange rate to the reporting currency is left out, never add
 
 ### Incomplete data
 
-When a data set can't be read, has more than 200,000 rows (only the first are read), or has amounts with no exchange rate, the report starts with an **Incomplete Data** table that names the data set and what is left out, so a figure that is too low doesn't look complete. The PSA KPIs report lists only what affects it (it shows no money).
+When a data set can't be read, has more than 200,000 rows (only the first are read), or has amounts with no exchange rate, the report starts with an **Incomplete data** table that names the data set and what is left out, so a figure that is too low doesn't look complete. The PSA KPIs report lists only what affects it (it shows no money).
 
 ### What the data sets don't publish yet
 
@@ -74,14 +74,14 @@ Some inputs of plan section 19 have no data set yet, so the reports leave them o
 | Report | Name | Permission |
 | --- | --- | --- |
 | **PSA KPIs** | `psa-kpis` | `ViewPsaAnalytics` |
-| **PSA Financial KPIs** | `psa-financial-kpis` | `ViewPsaFinancials` |
+| **PSA financial KPIs** | `psa-financial-kpis` | `ViewPsaFinancials` |
 
 Both are under **Reports** → **Executive**. They run on a date range (the last 30 days by default; the dashboard tiles use this month) and show figures, the tables behind them and a trend chart from the snapshots. People are shown by their display name and agreements by number and name.
 
 | Report | Tables |
 | --- | --- |
 | **PSA KPIs** | Service levels, utilization by person, entitlement consumption (each agreement that grants hours: hours a month, hours used, percent used and the day they run out at the pace so far). |
-| **PSA Financial KPIs** | Agreement profitability (each agreement with revenue, time or costs in the period), project margin (budget, actual cost, estimate at completion, forecast margin and billed to date of each project with a budget or costs), receivables aging, unbilled work by age. |
+| **PSA financial KPIs** | Agreement profitability (each agreement with revenue, time or costs in the period), project margin (budget, actual cost, estimate at completion, forecast margin and billed to date of each project with a budget or costs), receivables aging, unbilled work by age. |
 
  Each figure links to the list it comes from, so a tile on the [admin dashboard](./reports.md#dashboard-widgets) opens the tickets, time approvals, billing review, invoices or changes behind it. The [PSA recipe](./psa.md#role-dashboards) adds a **PSA KPIs** tile for the managers and a **Financial KPIs** tile for Finance and Executive. A KPI with nothing to measure, such as first contact resolution when no ticket was solved, has no value: its figure says **No data** and leaves out the line under it, such as "90% within ..." or "0 of 0 solved tickets."; a table cell shows `-`. How service level attainment and DSO are worked out is the tooltip of the information icon beside their names.
 

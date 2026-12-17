@@ -10,9 +10,9 @@ technical_manual:
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **Inventory**; **Commerce** → **Purchase Orders**; **Settings** → **Commerce** → **Inventory** |
+| **Menu** | **Commerce** → **Inventory**; **Commerce** → **Purchase orders**; **Settings** → **Commerce** → **Inventory** |
 | **Permission** | **View inventory** to look, **Manage inventory** to change stock and the settings |
-| **Feature** | Inventory; **Back-in-Stock Alerts** to email shoppers when a product is back; **Purchase Orders** to order stock from suppliers |
+| **Feature** | Inventory; **Back-in-Stock Alerts** to email shoppers when a product is back; **Purchase orders** to order stock from suppliers |
 
 <AskYourAdmin />
 
@@ -90,7 +90,7 @@ The list and the labels shoppers see count every location together.
 <YouTube video="purchase-orders-and-stock-alerts" title="Starting a purchase order from low stock" start={84} end={115} />
 <YouTube video="inventory" title="Video of a purchase order" start={274} end={323} />
 
-With the **Purchase Orders** feature on, **Commerce** → **Purchase Orders** keeps the stock you order from suppliers, and receives it into a location.
+With the **Purchase orders** feature on, **Commerce** → **Purchase orders** keeps the stock you order from suppliers, and receives it into a location.
 
 1. Click **Add purchase order**, and enter the **Supplier** (earlier suppliers are suggested), the **Supplier's email**, where to **Receive at**, what currency the costs are in (**Costs in**), when it's **Expected**, and a **Note**.
 2. Leave **Start with the items that are low on stock where it's received** ticked to fill it with what's running low, each ordered up to twice its low-stock threshold, or untick it to start empty. Click **Start the order**.
@@ -109,43 +109,43 @@ When your site has **Accounts**, a supplier can be an account. Open the account,
 
 ### Approval of large purchase orders
 
-With **Approvals** on, add a policy for the **Purchase order** approval type under **Approvals** → **Policies**, with the amount from which an approval is needed. **Mark as Ordered** on a purchase order of that total or more shows **Waiting for approval** and asks the approvers; once approved it is ordered, and if rejected it goes back to a draft.
+With **Approvals** on, add a policy for the **Purchase order** approval type under **Approvals** → **Policies**, with the amount from which an approval is needed. **Mark as ordered** on a purchase order of that total or more shows **Waiting for approval** and asks the approvers; once approved it is ordered, and if rejected it goes back to a draft.
 
 ## Ask for stock to be bought
 
 With the **Purchase Requisitions** feature on, **Commerce** → **Requisitions** keeps requests to buy stock for a job, a ticket or a customer.
 
-1. Click **Add Requisition**, say what it's **For**, and optionally the **Ticket** and the **Customer** it is for, where to **Receive at**, the currency, and when it's **Needed by**. Click **Start the Requisition**.
+1. Click **Add requisition**, say what it's **For**, and optionally the **Ticket** and the **Customer** it is for, where to **Receive at**, the currency, and when it's **Needed by**. Click **Start the requisition**.
 2. Under **Add items**, click **Find items to buy**, pick them and click **Save**. Set the **Quantity** and **Unit cost** of each.
-3. Click **Submit to Purchasing**.
+3. Click **Submit to purchasing**.
 
-Purchasing picks the **Supplier** of each line, then clicks **Create Purchase Orders** on a requisition, or **Order Submitted** on the list for all of them. Each supplier gets one draft purchase order with the lines for it; the requisition shows the purchase order of each line. As the purchase orders are received, the requisition's **In** column fills up, and it shows **Ready to deliver** once everything is in.
+Purchasing picks the **Supplier** of each line, then clicks **Create purchase orders** on a requisition, or **Order Submitted** on the list for all of them. Each supplier gets one draft purchase order with the lines for it; the requisition shows the purchase order of each line. As the purchase orders are received, the requisition's **In** column fills up, and it shows **Ready to deliver** once everything is in.
 
 An accepted quote can make the requisition for you: on the quote, convert its hardware section to **Purchase requisition**. Each item of the section that is counted in stock becomes a line, from the product's usual supplier.
 
-You see the requisitions you asked for; people who manage requisitions see them all. A draft can be deleted; after that, **Cancel Requisition** stops it.
+You see the requisitions you asked for; people who manage requisitions see them all. A draft can be deleted; after that, **Cancel requisition** stops it.
 
 ### Take from stock, then deliver
 
-Before ordering, **Take From Stock** holds what is already in stock for the requisition, so only the rest is bought. What arrives on its purchase orders is held for it too, so nobody else uses it.
+Before ordering, **Take from stock** holds what is already in stock for the requisition, so only the rest is bought. What arrives on its purchase orders is held for it too, so nobody else uses it.
 
-When everything (or part of it) is in, enter the **Serial numbers to deliver** of serialized items and click **Deliver What's Ready**. The units leave stock for the requisition's customer, and the requisition shows **Delivered** once every unit is. Canceling a requisition lets go of what was held for it.
+When everything (or part of it) is in, enter the **Serial numbers to deliver** of serialized items and click **Deliver what's ready**. The units leave stock for the requisition's customer, and the requisition shows **Delivered** once every unit is. Canceling a requisition lets go of what was held for it.
 
 ## Serial numbers and lots
 
 With the **Serial and Lot Tracking** feature on, open a product and, in its **Purchasing** card, set **Track units by** to **Serial number** or **Lot**. With Assets on, **Delivered units become** picks the asset type a delivered unit becomes.
 
 - When a purchase order arrives, enter the serial numbers of a serialized item (one per line) under **Arrived now**, or the lot and its use-by date. A receipt without them is refused, and a serial number can't be received twice.
-- **Commerce** → **Serial Numbers** lists them; search by number and **Show** those in stock or issued. A serial number's page shows where it came from, where it is, and who it went to. **Issue** gives it to a customer.
+- **Commerce** → **Serial numbers** lists them; search by number and **Show** those in stock or issued. A serial number's page shows where it came from, where it is, and who it went to. **Issue** gives it to a customer.
 - A serial number can be issued once. Lots are used oldest first.
 - A serialized unit delivered to a customer becomes the customer's asset, linked to the requisition it was bought through.
 
 ### From a quote to the customer's assets
 
 1. The customer accepts a quote with a hardware section. Convert the section to **Purchase requisition**: a submitted requisition for the quote's customer appears under **Commerce** → **Requisitions**.
-2. Purchasing picks the suppliers and clicks **Create Purchase Orders**, then **Mark as Ordered** on each purchase order (a large one may wait for approval first).
+2. Purchasing picks the suppliers and clicks **Create purchase orders**, then **Mark as ordered** on each purchase order (a large one may wait for approval first).
 3. When the hardware arrives, receive it on the purchase order with its serial numbers.
-4. On the requisition, enter the serial numbers and click **Deliver What's Ready**. Each router, firewall or switch becomes one of the customer's assets, of the type its product names.
+4. On the requisition, enter the serial numbers and click **Deliver what's ready**. Each router, firewall or switch becomes one of the customer's assets, of the type its product names.
 
 Inventory, purchase orders, requisitions and serial numbers don't need the store: a site without Carts, Checkout or Orders can use them all.
 
@@ -174,7 +174,7 @@ With **Workflows** enabled, the **Low Stock** event starts a workflow at the sam
 
 ## In-stock filter for listings
 
-With **Product Listing** enabled, a listing can offer an **In stock** filter that shows only products some of which can be bought now. A product with variants is in stock when any variant is. A product on backorder isn't, and a product you don't count always is. Listings that offer every filter show it on their own; for a listing whose filters you chose, tick **In stock** under **Choose filters**. A product that sells out leaves the filtered list right away, and comes back when you receive more.
+With **Product listing** enabled, a listing can offer an **In stock** filter that shows only products some of which can be bought now. A product with variants is in stock when any variant is. A product on backorder isn't, and a product you don't count always is. Listings that offer every filter show it on their own; for a listing whose filters you chose, tick **In stock** under **Choose filters**. A product that sells out leaves the filtered list right away, and comes back when you receive more.
 
 ## What shoppers see
 

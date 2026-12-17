@@ -12,7 +12,7 @@ The **Boards** module shows records as cards in columns, one column for each set
 | --- | --- | --- |
 | `CrestApps.OrchardCore.Boards` | Boards | Teams, Resources, Users |
 
-The feature adds no admin menu of its own: each source puts its boards where its records are (Tickets keeps **Service Desk** → **Boards**). The pages are under `Admin/boards`:
+The feature adds no admin menu of its own: each source puts its boards where its records are (Tickets keeps **Service desk** → **Boards**). The pages are under `Admin/boards`:
 
 | Page | Address |
 | --- | --- |

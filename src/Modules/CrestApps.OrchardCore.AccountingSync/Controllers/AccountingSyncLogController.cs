@@ -166,7 +166,7 @@ public sealed class AccountingSyncLogController : Controller
         // Nothing can be sent before an accounting package is chosen.
         if (!(await _siteService.GetSettingsAsync<AccountingSyncSettings>()).HasProvider())
         {
-            await _notifier.WarningAsync(H["Choose an accounting package under Settings > Integrations > Accounting first."]);
+            await _notifier.WarningAsync(H["Choose an accounting package under 'Settings' > 'Integrations' > 'Accounting' first."]);
 
             return RedirectToAction(nameof(Index));
         }

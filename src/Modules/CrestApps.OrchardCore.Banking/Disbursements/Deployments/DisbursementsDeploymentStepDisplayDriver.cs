@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Disbursements.Deployments;
 
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.Deployments;
 /// </summary>
 internal sealed class DisbursementsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, DisbursementsDeploymentStep>
 {
+    private static readonly LocalizationSource _disbursementsSource = LocalizationSource.Create<DisbursementsDeploymentStepDisplayDriver>("Disbursements");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -36,7 +39,7 @@ internal sealed class DisbursementsDeploymentStepDisplayDriver : DisplayDriver<D
 
     public override IDisplayResult Edit(DisbursementsDeploymentStep step, BuildEditorContext context)
     {
-        return View("DisbursementsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Disbursements"], "10"));
+        return View("DisbursementsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_disbursementsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(DisbursementsDeploymentStep step, UpdateEditorContext context)

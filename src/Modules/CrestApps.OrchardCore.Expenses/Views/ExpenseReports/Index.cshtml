@@ -1,7 +1,7 @@
 @model ExpenseReportListViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ExpenseReportsIndex" title="@T["Expense Reports"]">
+    <breadcrumb name="ExpenseReportsIndex" title="@T["Expense reports"]">
         <breadcrumb-item id="Expenses">@T["Expenses"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -24,7 +24,7 @@
                 @if (Model.CanExport)
                 {
                     <div class="col-auto">
-                        <a class="btn btn-secondary" role="button" asp-action="ReimbursementExport">@T["Export Reimbursements"]</a>
+                        <a class="btn btn-secondary" role="button" asp-action="ReimbursementExport">@T["Export reimbursements"]</a>
                     </div>
                 }
             </div>
@@ -51,7 +51,7 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="expense-reports-reimbursed-title">@T["Mark Reimbursed"]</h5>
+                        <h5 class="modal-title" id="expense-reports-reimbursed-title">@T["Mark reimbursed"]</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
                     </div>
                     <div class="modal-body">
@@ -61,7 +61,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
-                        <button type="button" class="btn btn-primary" data-list-action-prompt-ok>@T["Mark Reimbursed"]</button>
+                        <button type="button" class="btn btn-primary" data-list-action-prompt-ok>@T["Mark reimbursed"]</button>
                     </div>
                 </div>
             </div>

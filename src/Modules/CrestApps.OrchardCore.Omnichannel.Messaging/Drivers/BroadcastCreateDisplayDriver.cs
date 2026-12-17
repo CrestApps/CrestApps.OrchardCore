@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Drivers;
 
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Drivers;
 /// </summary>
 internal sealed class BroadcastCreateDisplayDriver : DisplayDriver<BroadcastCreateViewModel>
 {
+    private static readonly LocalizationSource _recipientsSource = LocalizationSource.Create<BroadcastCreateDisplayDriver>("Recipients");
+    private static readonly LocalizationSource _messageSource = LocalizationSource.Create<BroadcastCreateDisplayDriver>("Message");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -27,11 +31,11 @@ internal sealed class BroadcastCreateDisplayDriver : DisplayDriver<BroadcastCrea
     {
         return Combine(
             Initialize<BroadcastCreateViewModel>("BroadcastGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<BroadcastCreateViewModel>("BroadcastRecipients_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Recipients"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_recipientsSource, "20")),
             Initialize<BroadcastCreateViewModel>("BroadcastMessage_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Message"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_messageSource, "30")));
     }
 
     /// <inheritdoc/>

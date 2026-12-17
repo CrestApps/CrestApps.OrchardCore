@@ -14,7 +14,7 @@
                 </div>
                 @if (Model.CanCreate)
                 {
-                    <div class="col-auto"><a asp-action="Edit" class="btn btn-secondary create">@T["Add Staff Member"]</a></div>
+                    <div class="col-auto"><a asp-action="Edit" class="btn btn-secondary create">@T["Add staff member"]</a></div>
                 }
             </div>
         </div>
@@ -25,10 +25,10 @@
     Model.List.ToolbarActions = await New.StaffFilter(ViewModel: Model);
 }
 
-<admin-list name="Staff" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> No staff members match. Change the search and filters, or use Add Staff Member to add one."]">
+<admin-list name="Staff" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> No staff members match. Change the search and filters, or use 'Add staff member' to add one."]">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
-        <admin-list-column name="Name" position="20" title="@T["Staff Member"]" />
+        <admin-list-column name="Name" position="20" title="@T["Staff member"]" />
         <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
         <admin-list-column type="Actions" title="@T["Actions"]" />
     </admin-list-grid>

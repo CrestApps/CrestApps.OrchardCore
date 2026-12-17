@@ -19,13 +19,13 @@
                 @if (Model.CanManage && Model.SubmittedCount > 0)
                 {
                     <div class="col-auto">
-                        <button type="submit" form="purchase-requisitions-order" class="btn btn-success">@T["Order Submitted ({0})", Model.SubmittedCount]</button>
+                        <button type="submit" form="purchase-requisitions-order" class="btn btn-success">@T["Order submitted ({0})", Model.SubmittedCount]</button>
                     </div>
                 }
                 @if (Model.CanRequest)
                 {
                     <div class="col-auto">
-                        <a asp-action="Create" class="btn btn-secondary create">@T["Add Requisition"]</a>
+                        <a asp-action="Create" class="btn btn-secondary create">@T["Add requisition"]</a>
                     </div>
                 }
             </div>

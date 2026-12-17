@@ -19,6 +19,8 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _recurringLinesSource = LocalizationSource.Create<AgreementAdditionsDisplayDriver>("Recurring lines");
+
     private readonly IEnumerable<IAdditionQuantitySource> _sources;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -128,7 +130,7 @@ internal sealed class AgreementAdditionsDisplayDriver : DisplayDriver<Agreement>
                     .Where(product => !string.IsNullOrEmpty(product.DisplayText))
                     .ToDictionary(product => product.ContentItemId, product => product.DisplayText, StringComparer.Ordinal);
             }
-        }).Location(l => l.Zone("Content", "4").Card(S["Recurring Lines"], "40"));
+        }).Location(l => l.Zone("Content", "4").Card(_recurringLinesSource, "40"));
 
     /// <summary>
     /// The name of Products' product search route, the one the merchant's product pickers read.

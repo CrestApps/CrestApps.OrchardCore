@@ -30,7 +30,7 @@ internal sealed class DncRegistryAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["Content Import"], S["Content Import"].PrefixPosition(), importContent => importContent
+                .Add(S["Content import"], S["Content import"].PrefixPosition(), importContent => importContent
                     .AddClass("import-content-settings")
                     .Id("importContentSettings")
                     .Action("Index", "Admin", _importContentRouteValues)

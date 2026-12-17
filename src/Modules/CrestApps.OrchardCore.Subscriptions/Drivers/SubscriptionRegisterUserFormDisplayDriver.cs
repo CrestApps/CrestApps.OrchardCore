@@ -112,13 +112,13 @@ public sealed class SubscriptionRegisterUserFormDisplayDriver : DisplayDriver<Su
         if (string.IsNullOrEmpty(model.ConfirmPassword))
         {
             hasValidPassword = false;
-            updater.ModelState.AddModelError(Prefix, nameof(model.ConfirmPassword), S["Password Confirmation is a required value"]);
+            updater.ModelState.AddModelError(Prefix, nameof(model.ConfirmPassword), S["Password confirmation is a required value"]);
         }
 
         if (model.Password != model.ConfirmPassword)
         {
             hasValidPassword = false;
-            updater.ModelState.AddModelError(Prefix, nameof(model.ConfirmPassword), S["Password and Password Confirmation values must be the same."]);
+            updater.ModelState.AddModelError(Prefix, nameof(model.ConfirmPassword), S["Password and password confirmation values must be the same."]);
         }
 
         if (hasValidPassword)

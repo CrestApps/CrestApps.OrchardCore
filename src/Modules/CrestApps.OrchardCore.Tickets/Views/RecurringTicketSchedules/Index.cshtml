@@ -3,7 +3,7 @@
 @model ListCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="RecurringTicketSchedules" title="@T["Recurring Tickets"]" />
+    <breadcrumb name="RecurringTicketSchedules" title="@T["Recurring tickets"]" />
 </zone>
 
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
@@ -19,7 +19,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Recurring Ticket"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add recurring ticket"]</a>
                 </div>
             </div>
         </div>
@@ -27,11 +27,11 @@
 
     <admin-list name="RecurringTicketSchedules" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>No recurring tickets yet.</strong> Select Add Recurring Ticket to open a ticket from a template on a schedule, such as a monthly check."]">
+                empty-message="@T["<strong>No recurring tickets yet.</strong> Select 'Add recurring ticket' to open a ticket from a template on a schedule, such as a monthly check."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />
-            <admin-list-column name="Next" position="30" title="@T["Next Occurrence"]" width="auto" />
+            <admin-list-column name="Next" position="30" title="@T["Next occurrence"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>

@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
@@ -25,6 +26,8 @@ namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Drivers;
 /// </summary>
 internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingList>
 {
+    private static readonly LocalizationSource _mailchimpSource = LocalizationSource.Create<MailchimpMailingListDisplayDriver>("Mailchimp");
+
     private static readonly TimeSpan _audiencesTimeout = TimeSpan.FromSeconds(15);
 
     private readonly IMailchimpCredentialsProvider _credentialsProvider;
@@ -100,7 +103,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
             }
 
             await LoadAudiencesAsync(model, settings.AudienceId);
-        }).Location(l => l.Zone("Content", "11").Card(S["Mailchimp"], "40"));
+        }).Location(l => l.Zone("Content", "11").Card(_mailchimpSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
@@ -128,7 +131,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
             if (settings.HasWebhook())
             {
                 settings.ClearWebhook();
-                await _notifier.WarningAsync(H["The list's audience changed, so its webhook was forgotten. Register the webhook again, and delete the old one in Mailchimp (Audience > Settings > Webhooks)."]);
+                await _notifier.WarningAsync(H["The list's audience changed, so its webhook was forgotten. Register the webhook again, and delete the old one in Mailchimp ('Audience' > 'Settings' > 'Webhooks')."]);
             }
 
             settings.AudienceId = audienceId;
@@ -177,7 +180,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
 
         if (credentials is null)
         {
-            model.AudiencesError = S["Mailchimp is not set up yet: choose the secret that holds the API key under Settings > Mailing Lists. Until then, enter the audience id."];
+            model.AudiencesError = S["Mailchimp is not set up yet: choose the secret that holds the API key under 'Settings' > 'Mailing lists'. Until then, enter the audience ID."];
 
             return;
         }
@@ -210,14 +213,14 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
         }
         catch (MailchimpApiException exception)
         {
-            model.AudiencesError = S["Mailchimp refused to list the audiences ({0} {1}). Check the API key secret and the server prefix; until then, enter the audience id.", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString()];
+            model.AudiencesError = S["Mailchimp refused to list the audiences ({0} {1}). Check the API key secret and the server prefix; until then, enter the audience ID.", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString()];
         }
         catch (Exception exception) when (exception is HttpRequestException or TimeoutRejectedException or BrokenCircuitException
             || (exception is OperationCanceledException && !requestAborted.IsCancellationRequested))
         {
             _logger.LogWarning(exception, "The Mailchimp audiences could not be read for the mailing list editor.");
 
-            model.AudiencesError = S["Mailchimp could not be reached to list the audiences; enter the audience id."];
+            model.AudiencesError = S["Mailchimp could not be reached to list the audiences; enter the audience ID."];
         }
     }
 }

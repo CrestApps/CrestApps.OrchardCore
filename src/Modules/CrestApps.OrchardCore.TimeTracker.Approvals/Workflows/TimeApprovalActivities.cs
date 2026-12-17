@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -38,7 +39,7 @@ public abstract class TimeApprovalEventActivity : EventActivity
     protected IStringLocalizer S { get; }
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Time Tracker"];
+    public override LocalizedString Category => S["Time tracker"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -214,7 +215,7 @@ public abstract class TimeApprovalTaskActivity<TActivity> : TaskActivity<TActivi
     protected IStringLocalizer S { get; }
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Time Tracker"];
+    public override LocalizedString Category => S["Time tracker"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -487,6 +488,8 @@ public sealed class TimeApprovalEventDisplayDriver<TActivity> : ActivityDisplayD
 public sealed class TimeApprovalTaskDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, TimeApprovalTaskViewModel>
     where TActivity : TaskActivity
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<TimeApprovalTaskDisplayDriver<TActivity>>("Settings");
+
     private static readonly PropertyInfo[] _modelProperties = typeof(TimeApprovalTaskViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
     internal readonly IStringLocalizer S;
@@ -502,7 +505,7 @@ public sealed class TimeApprovalTaskDisplayDriver<TActivity> : ActivityDisplayDr
     /// <inheritdoc/>
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<TimeApprovalTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc/>
     protected override void EditActivity(TActivity activity, TimeApprovalTaskViewModel model)

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using Microsoft.Extensions.Localization;
 
@@ -15,6 +16,10 @@ namespace CrestApps.OrchardCore.Receipts.Drivers;
 /// </summary>
 public sealed class ReceiptSettingsDisplayDriver : SiteDisplayDriver<ReceiptSettings>
 {
+    private static readonly LocalizationSource _headerSource = LocalizationSource.Create<ReceiptSettingsDisplayDriver>("Header");
+    private static readonly LocalizationSource _businessSource = LocalizationSource.Create<ReceiptSettingsDisplayDriver>("Business");
+    private static readonly LocalizationSource _footerSource = LocalizationSource.Create<ReceiptSettingsDisplayDriver>("Footer");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -41,7 +46,7 @@ public sealed class ReceiptSettingsDisplayDriver : SiteDisplayDriver<ReceiptSett
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, ReceiptSettings settings, BuildEditorContext context)
     {
-        ShapeResult Card(string shapeType, string position, LocalizedString card, string cardPosition)
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
             => Initialize<ReceiptSettingsViewModel>(shapeType, model =>
             {
                 model.HeaderTitle = settings.HeaderTitle;
@@ -58,9 +63,9 @@ public sealed class ReceiptSettingsDisplayDriver : SiteDisplayDriver<ReceiptSett
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("ReceiptSettingsHeader_Edit", "1", S["Header"], "10"),
-            Card("ReceiptSettingsBusiness_Edit", "1.1", S["Business"], "20"),
-            Card("ReceiptSettingsFooter_Edit", "1.2", S["Footer"], "30"));
+            Card("ReceiptSettingsHeader_Edit", "1", _headerSource, "10"),
+            Card("ReceiptSettingsBusiness_Edit", "1.1", _businessSource, "20"),
+            Card("ReceiptSettingsFooter_Edit", "1.2", _footerSource, "30"));
     }
 
     /// <inheritdoc/>

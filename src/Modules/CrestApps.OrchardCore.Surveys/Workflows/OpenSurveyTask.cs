@@ -27,7 +27,7 @@ public sealed class OpenSurveyTask : SurveyTaskActivity<OpenSurveyTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Open Survey"];
+    public override LocalizedString DisplayText => S["Open survey"];
 
     /// <inheritdoc />
     protected override Task<string> RunAsync(Func<string, Task<string>> evaluate, IDictionary<string, object> output)

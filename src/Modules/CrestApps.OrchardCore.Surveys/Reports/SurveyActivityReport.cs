@@ -32,7 +32,7 @@ internal sealed class SurveyActivityReport : IReport
 
     public static string Name => SurveyReportNames.Activity;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyActivityReport>("Survey Activity");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyActivityReport>("Survey activity");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyActivityReport>("Completed responses per survey in the days chosen, and the responses waiting for a grader.");
 

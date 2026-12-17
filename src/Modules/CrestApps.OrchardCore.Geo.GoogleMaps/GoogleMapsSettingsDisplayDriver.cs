@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using Microsoft.Extensions.Localization;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Geo.GoogleMaps;
 /// </summary>
 public sealed class GoogleMapsSettingsDisplayDriver : SiteDisplayDriver<GoogleMapsSettings>
 {
+    private static readonly LocalizationSource _googleMapsSource = LocalizationSource.Create<GoogleMapsSettingsDisplayDriver>("Google Maps");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
@@ -48,7 +51,7 @@ public sealed class GoogleMapsSettingsDisplayDriver : SiteDisplayDriver<GoogleMa
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, GoogleMapsSettings settings, BuildEditorContext context)
         => Initialize<GoogleMapsSettingsViewModel>("GoogleMapsSettings_Edit", model => model.HasKey = ProtectedSettingExtensions.HasSecret(settings.Key))
-            .Location(l => l.Zone("Content", "5").Card(S["Google Maps"], "50"))
+            .Location(l => l.Zone("Content", "5").Card(_googleMapsSource, "50"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
             .OnGroup(SettingsGroupId);
 

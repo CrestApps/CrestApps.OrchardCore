@@ -61,7 +61,7 @@ public sealed class AccessReviewUsersDataSet : RecordDataSet<AccessReviewUsersDa
         AddField("ExternalSignIns", S["External sign-ins"], DataFieldType.Text, row => Join(row.User.LoginInfos?.Select(login => login.LoginProvider)), signIn).Description = S["The identity providers the user signs in with, such as a company directory."].Value;
         AddField("LockedOutUntilUtc", S["Locked out until"], DataFieldType.DateTime, row => row.User.LockoutEndUtc, signIn);
         AddField("FailedSignIns", S["Failed sign-ins"], DataFieldType.Integer, row => (long)row.User.AccessFailedCount, signIn).Description = S["Failed attempts since the last successful sign-in."].Value;
-        AddField("LastSignInUtc", S["Last sign-in"], DataFieldType.DateTime, row => row.LastSignInUtc, signIn).Description = S["From the Audit Trail, while it keeps the sign-in; empty when the Audit Trail is off or the user never signed in."].Value;
+        AddField("LastSignInUtc", S["Last sign-in"], DataFieldType.DateTime, row => row.LastSignInUtc, signIn).Description = S["From the 'Audit trail', while it keeps the sign-in; empty when the 'Audit trail' is off or the user never signed in."].Value;
         AddField("Roles", S["Roles"], DataFieldType.Text, row => Join(row.User.RoleNames), access);
         AddField("RoleCount", S["Number of roles"], DataFieldType.Integer, row => (long)(row.User.RoleNames?.Count ?? 0), access);
         AddField("RoleGrants", S["Roles granted by"], DataFieldType.Text, row => Join(row.Grants.Select(grant => $"{grant.RoleName} ({grant.Source})")), access).Description = S["The roles a membership or subscription gave the user, with what gave them. Other roles were given by hand."].Value;

@@ -199,7 +199,7 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
 
         services.AddCoreAITool<GetTimesheetTool>(GetTimesheetTool.ToolName)
             .WithTitle(S["Get timesheet"])
-            .WithDescription(S["Gets one timesheet (by id, or a worker and a date): each day's punches and hours, the totals by pay code, manual lines, attendance exceptions and pending punch corrections."])
+            .WithDescription(S["Gets one timesheet (by ID, or a worker and a date): each day's punches and hours, the totals by pay code, manual lines, attendance exceptions and pending punch corrections."])
             .WithCategory(S["Workforce"])
             .Selectable();
 

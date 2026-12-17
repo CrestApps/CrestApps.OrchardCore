@@ -9,8 +9,8 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="RatesPreview" title="@T["Rate Preview"]">
-        <breadcrumb-item id="RateCards" action="Index" controller="RateCards" area="CrestApps.OrchardCore.Rates" permission="@RatesPermissions.ViewBillRates.Name">@T["Rate Cards"]</breadcrumb-item>
+    <breadcrumb name="RatesPreview" title="@T["Rate preview"]">
+        <breadcrumb-item id="RateCards" action="Index" controller="RateCards" area="CrestApps.OrchardCore.Rates" permission="@RatesPermissions.ViewBillRates.Name">@T["Rate cards"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -97,7 +97,7 @@
                     @switch (result.Error)
                     {
                         case RatesConstants.Errors.NoExchangeRate:
-                            @T["No exchange rate converts the rate to the currency asked for on {0}. Add the rate under Exchange Rates.", result.WorkDate.ToString("d", culture)]
+                            @T["No exchange rate converts the rate to the currency asked for on {0}. Add the rate under 'Exchange rates'.", result.WorkDate.ToString("d", culture)]
                             break;
                         case RatesConstants.Errors.CurrencyRequired:
                             @T["A scope has cards in more than one currency on {0}. Choose a currency.", result.WorkDate.ToString("d", culture)]

@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 
 internal sealed class TaxTableDisplayDriver : DisplayDriver<TaxTable>
 {
+    private static readonly LocalizationSource _rowsSource = LocalizationSource.Create<TaxTableDisplayDriver>("Rows");
+
     internal readonly IStringLocalizer S;
 
     public TaxTableDisplayDriver(IStringLocalizer<TaxTableDisplayDriver> stringLocalizer)
@@ -45,9 +48,9 @@ internal sealed class TaxTableDisplayDriver : DisplayDriver<TaxTable>
     {
         return Combine(
             Initialize<TaxTableViewModel>("TaxTableFields_Edit", model => Populate(model, table, context))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<TaxTableViewModel>("TaxTableRows_Edit", model => Populate(model, table, context))
-                .Location(l => l.Zone("Content", "2").Card(S["Rows"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_rowsSource, "20")));
     }
 
     private static void Populate(TaxTableViewModel model, TaxTable table, BuildEditorContext context)

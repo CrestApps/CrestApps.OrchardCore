@@ -22,13 +22,13 @@ public sealed class TimeApprovalsAdminMenu : AdminNavigationProvider
     /// <inheritdoc/>
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Time Tracker"], tracker => tracker
-            .Add(S["My Week"], S["My Week"].PrefixPosition("11"), week => week
+        builder.Add(S["Time tracker"], tracker => tracker
+            .Add(S["My week"], S["My week"].PrefixPosition("11"), week => week
                 .Id("timeTrackerMyWeek")
                 .Action("Week", "TimeApprovals", TimeTrackerConstants.Features.Approvals)
                 .Permission(TimeTrackerPermissions.SubmitTime)
                 .LocalNav())
-            .Add(S["Time Approvals"], S["Time Approvals"].PrefixPosition("30"), approvals => approvals
+            .Add(S["Time approvals"], S["Time approvals"].PrefixPosition("30"), approvals => approvals
                 .Id("timeTrackerApprovals")
                 .Action("Index", "TimeApprovals", TimeTrackerConstants.Features.Approvals)
                 .Permission(TimeTrackerPermissions.TrackOwnTime)

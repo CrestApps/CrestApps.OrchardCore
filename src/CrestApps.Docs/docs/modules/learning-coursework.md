@@ -6,7 +6,9 @@ user_manual:
   - user-manual/learning/coursework
 ---
 
-**Learning Coursework** (`CrestApps.OrchardCore.Learning.Coursework`, with `Learning.Coursework.Abstractions` and `Learning.Coursework.Core`) adds the **Coursework** course item to [Learning](./learning): work a learner hands in, as typed text, files or both, which a grader scores against a rubric or out of a number of points. The grade counts in the course grade like a quiz score, and the work waits in the same **Grading** list as quiz attempts.
+**Learning coursework** (`CrestApps.OrchardCore.Learning.Coursework`, with `Learning.Coursework.Abstractions` and `Learning.Coursework.Core`) adds the **Coursework** course item to [Learning](./learning): work a learner hands in, as typed text, files or both, which a grader scores against a rubric or out of a number of points. The grade counts in the course grade like a quiz score, and the work waits in the same **Grading** list as quiz attempts.
+
+<YouTube video="learning-coursework" title="Video of Learning Coursework" />
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
@@ -92,6 +94,8 @@ Every hand-in, grade and return runs under one lock per enrollment and coursewor
 
 ### The grading list
 
+<YouTube video="learning-coursework-grading" title="Video of grading coursework" />
+
 The **Grading** list of [Learning Assessments](./learning-assessments) (`/Admin/learning/grading`) shows the submissions that wait for a grader beside the quiz attempts that do, oldest first, each linking to its own grading page. Coursework adds them through the grading list's extension point, `IGradingQueueSource` (registered with `AddGradingQueueSource<T>()`).
 
 ## Late work
@@ -115,6 +119,8 @@ The learner panel shows the penalty a day and the close date with the due date. 
 A learner sees the grade and the feedback as soon as the work is graded. The Gradebook has no setting yet to hold grades until an instructor posts them; when it gets one, the coursework panel will follow it.
 
 ## Workflows
+
+<YouTube video="learning-coursework-grading" title="Video of coursework workflows, export and reports" start={264} end={331} />
 
 | Activity | Kind | Input or properties |
 | --- | --- | --- |

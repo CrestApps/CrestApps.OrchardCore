@@ -29,15 +29,15 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListOrderDownloadsTool>(ListOrderDownloadsTool.TheName)
-            .WithTitle(S["List Order Downloads"])
+            .WithTitle(S["List order downloads"])
             .WithDescription(S["Lists the download entitlements of an order: file, downloads used and allowed, expiry, and whether the link is working, revoked, expired or over its limit. Use it when a buyer says a download link does not work."])
-            .WithCategory(S["Digital Downloads"])
+            .WithCategory(S["Digital downloads"])
             .Selectable();
 
         services.AddCoreAITool<SetOrderDownloadAccessTool>(SetOrderDownloadAccessTool.TheName)
-            .WithTitle(S["Set Order Download Access"])
-            .WithDescription(S["Revokes one download entitlement so the buyer can no longer download the file, or resets it so the buyer can download again with the count at zero and a new expiry. Takes the entitlement id from listOrderDownloads."])
-            .WithCategory(S["Digital Downloads"])
+            .WithTitle(S["Set order download access"])
+            .WithDescription(S["Revokes one download entitlement so the buyer can no longer download the file, or resets it so the buyer can download again with the count at zero and a new expiry. Takes the entitlement ID from listOrderDownloads."])
+            .WithCategory(S["Digital downloads"])
             .Selectable();
     }
 }

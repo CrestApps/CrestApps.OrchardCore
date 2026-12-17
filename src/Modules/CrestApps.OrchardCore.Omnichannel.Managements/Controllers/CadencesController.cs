@@ -56,7 +56,7 @@ public sealed class CadencesController : CatalogAdminController<Cadence>
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Cadence"];
+        => S["New cadence"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification

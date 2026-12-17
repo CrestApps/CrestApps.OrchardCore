@@ -20,7 +20,7 @@ internal sealed class AdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Tools"], tools => tools
-                .Add(S["Time Zones"], S["Time Zones"].PrefixPosition(), timeZones => timeZones
+                .Add(S["Time zones"], S["Time zones"].PrefixPosition(), timeZones => timeZones
                     .AddClass("time-zones")
                     .Id("timeZones")
                     .Action("Index", "Admin", TimeZonesConstants.Features.Area)

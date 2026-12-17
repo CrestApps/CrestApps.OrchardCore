@@ -38,7 +38,7 @@ internal sealed class ClassifiedUpgradeLineHandler : ICartLineHandler
 
         if (await GetOwnListingAsync(listingId) is null)
         {
-            context.Refuse(S["Choose which of your listings {0} is for, from My listings.", context.Title]);
+            context.Refuse(S["Choose which of your listings {0} is for, from 'My listings'.", context.Title]);
 
             return;
         }

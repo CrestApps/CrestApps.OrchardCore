@@ -9,7 +9,7 @@
 
 @if (state is BillableReviewState.Pending or BillableReviewState.Approved or BillableReviewState.Deferred)
 {
-    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.NonBillable" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.NonBillable, returnUrl })">@T["Mark Non-Billable"]</button>
+    <button type="submit" class="dropdown-item" data-list-prompt="@BillableReviewActions.NonBillable" formaction="@Url.Action("Act", "BillingReview", new { area = InvoicingConstants.Features.Area, id = item.ItemId, act = BillableReviewActions.NonBillable, returnUrl })">@T["Mark non-billable"]</button>
 }
 @if (state is BillableReviewState.Pending or BillableReviewState.Approved)
 {
@@ -25,5 +25,5 @@
 }
 @if (state == BillableReviewState.Posted && !string.IsNullOrEmpty(item.InvoiceId))
 {
-    <a class="dropdown-item" asp-controller="InvoicesAdmin" asp-action="Detail" asp-route-itemId="@item.InvoiceId">@T["Open Invoice"]</a>
+    <a class="dropdown-item" asp-controller="InvoicesAdmin" asp-action="Detail" asp-route-itemId="@item.InvoiceId">@T["Open invoice"]</a>
 }

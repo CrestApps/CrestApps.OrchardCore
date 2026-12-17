@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Learning.IntegrationTests;
 /// <summary>
 /// Review 13, round 2: a timed attempt started while the learner had access and submitted at its deadline after access
 /// ended reaches the gradebook (finding 2), also when it is anonymous and the upkeep had already expired the enrollment
-/// (finding 3); and only "Attempt Again" starts a new attempt over one whose time ran out, while "Continue Your Attempt"
+/// (finding 3); and only "Attempt again" starts a new attempt over one whose time ran out, while "Continue your attempt"
 /// and a refused new attempt land on the ended attempt (finding 4).
 /// </summary>
 public sealed partial class QuizPanelRulesTests
@@ -128,7 +128,7 @@ public sealed partial class QuizPanelRulesTests
             services.GetRequiredService<ILearningSurveyService>().ListEnrollmentResponsesAsync(setup.SurveyId, setup.EnrollmentId));
 
         // Assert: the learner lands on the ended attempt, and no new attempt is used up.
-        Assert.Contains("Continue Your Attempt", open, StringComparison.Ordinal);
+        Assert.Contains("Continue your attempt", open, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"attemptAgain\"", open, StringComparison.Ordinal);
         var only = Assert.Single(responses);
         Assert.Equal(firstId, only.ItemId);

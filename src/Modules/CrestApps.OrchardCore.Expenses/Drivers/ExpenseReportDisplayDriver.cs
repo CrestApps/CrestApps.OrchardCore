@@ -9,6 +9,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Expenses.Drivers;
@@ -48,6 +49,8 @@ public sealed class ExpenseReportDisplayDriver : DisplayDriver<ExpenseReport>
 /// </summary>
 public sealed class ExpenseSettingsDisplayDriver : SiteDisplayDriver<ExpenseSettings>
 {
+    private static readonly LocalizationSource _expensesSource = LocalizationSource.Create<ExpenseSettingsDisplayDriver>("Expenses");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -85,7 +88,7 @@ public sealed class ExpenseSettingsDisplayDriver : SiteDisplayDriver<ExpenseSett
                     .OrderBy(code => code.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(code => new SelectListItem(code.Name, code.ItemId, code.ItemId == settings.ReimbursementPayCodeId))];
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["Expenses"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_expensesSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ExpensesPermissions.ManageExpensePolicies))
         .OnGroup(SettingsGroupId);
 

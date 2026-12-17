@@ -6,6 +6,8 @@ user_manual:
   - user-manual/surveys/translations
 ---
 
+<YouTube video="surveys-translations" title="Video of survey translations" />
+
 A definition keeps translated texts in `Translations`: culture, then text key, then text. The keys (`SurveyTextKeys` in Surveys.Core) are stable:
 
 | Key | Text |

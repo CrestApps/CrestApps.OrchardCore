@@ -36,7 +36,7 @@ A step has an `Id` (given on save, stable across edits), a `Name`, a `Trigger` (
 
 ## Pages and permission
 
-**Service Desk** → **Escalations** (`Admin/tickets/escalations`) lists the chains on `<admin-list>` with their desk, and has **Add Escalation Chain**, **Edit**, **Delete** and **Copy** (a copy is off and has no desk). The editor has a **General** card and a **Steps** card whose steps are added and removed with **Add Step** and the trash button (the shared `crestapps-repeater`; a chain has 20 steps at most). Every page needs **Manage ticket escalation chains** (`ManageEscalations`, implied by **Manage ticket settings**).
+**Service desk** → **Escalations** (`Admin/tickets/escalations`) lists the chains on `<admin-list>` with their desk, and has **Add escalation chain**, **Edit**, **Delete** and **Copy** (a copy is off and has no desk). The editor has a **General** card and a **Steps** card whose steps are added and removed with **Add step** and the trash button (the shared `crestapps-repeater`; a chain has 20 steps at most). Every page needs **Manage ticket escalation chains** (`ManageEscalations`, implied by **Manage ticket settings**).
 
 ## Workflows, recipes, deployment and data
 

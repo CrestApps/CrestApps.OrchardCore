@@ -9,7 +9,7 @@ technical_manual:
   - contact-center/production-support
 ---
 
-The **Contact Center** settings page holds the rules that apply to every queue and every agent.
+The **Contact center** settings page holds the rules that apply to every queue and every agent.
 
 | | |
 | --- | --- |
@@ -68,7 +68,7 @@ This feature gives the notice and records that it was given. Which calls need a 
 
 <YouTube video="contact-center-settings" title="Video of the default numbers" start={56} end={96} />
 
-Needs the **Omnichannel Channel Endpoints** feature, which adds the **Omnichannel Addresses** list the numbers are picked from. These are the numbers used for an agent who has none of their own.
+Needs the **Omnichannel Channel Endpoints** feature, which adds the **Omnichannel addresses** list the numbers are picked from. These are the numbers used for an agent who has none of their own.
 
 | Field | What it does |
 | --- | --- |

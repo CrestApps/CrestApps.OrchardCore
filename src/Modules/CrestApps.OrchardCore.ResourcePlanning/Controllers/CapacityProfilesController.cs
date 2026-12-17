@@ -60,7 +60,7 @@ public sealed class CapacityProfilesController : CatalogAdminController<Capacity
 
     /// <inheritdoc/>
     protected override string GetName(CapacityProfile entry)
-        => S["Capacity Profile"];
+        => S["Capacity profile"];
 
     /// <inheritdoc/>
     protected override IEnumerable<CapacityProfile> OrderAll(IEnumerable<CapacityProfile> entries)

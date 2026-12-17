@@ -61,7 +61,7 @@ public sealed class CanadaProvinceOfEmploymentBlockers : IPayProfileBlockerProvi
 
         if (provinces.Count == 0)
         {
-            blockers.Add(new PayBlocker(NoProvinceCode, S["Choose the person's work site, with its province on the site's Payroll card: a Canadian employee's taxes go by their province of employment, never by where they live."]));
+            blockers.Add(new PayBlocker(NoProvinceCode, S["Choose the person's work site, with its province on the site's 'Payroll' card: a Canadian employee's taxes go by their province of employment, never by where they live."]));
         }
         else if (provinces.Count > 1)
         {

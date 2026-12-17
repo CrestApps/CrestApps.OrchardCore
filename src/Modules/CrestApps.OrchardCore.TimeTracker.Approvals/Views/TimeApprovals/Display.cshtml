@@ -28,15 +28,15 @@
     <div class="action-bar-bottom">
         @if (Model.CanSubmit)
         {
-            <a asp-action="Week" asp-route-date="@approval.PeriodStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="btn btn-primary">@T["Open My Week"]</a>
+            <a asp-action="Week" asp-route-date="@approval.PeriodStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="btn btn-primary">@T["Open my week"]</a>
         }
         @if (Model.RequestUrl is not null)
         {
-            <a href="@Model.RequestUrl" class="btn btn-primary">@T["Open Request"]</a>
+            <a href="@Model.RequestUrl" class="btn btn-primary">@T["Open request"]</a>
         }
         @if (Model.CanPost)
         {
-            <button type="submit" formaction="@Url.Action("Post", "TimeApprovals", new { area = TimeTrackerConstants.Features.Approvals, id = approval.ItemId })" class="btn btn-secondary action-bar-secondary">@T["Post Again"]</button>
+            <button type="submit" formaction="@Url.Action("Post", "TimeApprovals", new { area = TimeTrackerConstants.Features.Approvals, id = approval.ItemId })" class="btn btn-secondary action-bar-secondary">@T["Post again"]</button>
         }
         @if (Model.CanRecall)
         {

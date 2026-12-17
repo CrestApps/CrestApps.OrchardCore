@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class OpenShiftEditDisplayDriver : DisplayDriver<OpenShiftEditViewModel>
 {
+    private static readonly LocalizationSource _whereAndWhenSource = LocalizationSource.Create<OpenShiftEditDisplayDriver>("Where and when");
+    private static readonly LocalizationSource _shiftSource = LocalizationSource.Create<OpenShiftEditDisplayDriver>("Shift");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,9 +30,9 @@ internal sealed class OpenShiftEditDisplayDriver : DisplayDriver<OpenShiftEditVi
     {
         return Combine(
             Initialize<OpenShiftEditViewModel>("OpenShiftDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Where And When"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_whereAndWhenSource, "10")),
             Initialize<OpenShiftEditViewModel>("OpenShiftShift_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Shift"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_shiftSource, "20")));
     }
 
     /// <inheritdoc />

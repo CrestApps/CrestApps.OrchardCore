@@ -22,8 +22,8 @@ public sealed class FileSourceAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["File Sources"], S["File Sources"].PrefixPosition(), fileSources => fileSources
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["File sources"], S["File sources"].PrefixPosition(), fileSources => fileSources
                     .AddClass("ai-file-sources")
                     .Id("aiFileSources")
                     .Action("Index", "FileSources", "CrestApps.OrchardCore.AI.FileSources")

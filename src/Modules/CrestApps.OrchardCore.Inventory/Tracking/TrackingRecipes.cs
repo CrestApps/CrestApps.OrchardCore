@@ -112,6 +112,8 @@ public sealed class TrackedUnitsDeploymentStep : DeploymentStep
 /// </summary>
 internal sealed class TrackedUnitsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TrackedUnitsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<TrackedUnitsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public TrackedUnitsDeploymentStepDisplayDriver(IStringLocalizer<TrackedUnitsDeploymentStepDisplayDriver> stringLocalizer)
@@ -125,7 +127,7 @@ internal sealed class TrackedUnitsDeploymentStepDisplayDriver : DisplayDriver<De
             View("TrackedUnitsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(TrackedUnitsDeploymentStep step, BuildEditorContext context)
-        => View("TrackedUnitsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+        => View("TrackedUnitsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>
@@ -297,6 +299,8 @@ public sealed class StockHoldsDeploymentStep : DeploymentStep
 /// </summary>
 internal sealed class StockHoldsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, StockHoldsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<StockHoldsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public StockHoldsDeploymentStepDisplayDriver(IStringLocalizer<StockHoldsDeploymentStepDisplayDriver> stringLocalizer)
@@ -310,7 +314,7 @@ internal sealed class StockHoldsDeploymentStepDisplayDriver : DisplayDriver<Depl
             View("StockHoldsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(StockHoldsDeploymentStep step, BuildEditorContext context)
-        => View("StockHoldsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+        => View("StockHoldsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

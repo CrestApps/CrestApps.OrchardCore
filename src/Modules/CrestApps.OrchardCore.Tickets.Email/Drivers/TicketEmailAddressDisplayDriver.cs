@@ -11,6 +11,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Email.Drivers;
 
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.Tickets.Email.Drivers;
 /// </summary>
 internal sealed class TicketEmailAddressDisplayDriver : DisplayDriver<TicketEmailAddress>
 {
+    private static readonly LocalizationSource _whereTheMailGoesSource = LocalizationSource.Create<TicketEmailAddressDisplayDriver>("Where the mail goes");
+    private static readonly LocalizationSource _sendersSource = LocalizationSource.Create<TicketEmailAddressDisplayDriver>("Senders");
+
     private readonly IOmnichannelChannelEndpointManager _endpoints;
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IContentDefinitionManager _contentDefinitions;
@@ -91,12 +95,12 @@ internal sealed class TicketEmailAddressDisplayDriver : DisplayDriver<TicketEmai
                     .OrderBy(type => type.DisplayName, StringComparer.CurrentCultureIgnoreCase)
                     .Select(type => new SelectListItem(type.DisplayName, type.Name))
                     .ToArray();
-            }).Location(l => l.Zone("Content", "1").Card(S["Where the Mail Goes"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_whereTheMailGoesSource, "10")),
             Initialize<TicketEmailAddressSendersViewModel>("TicketEmailAddressSenders_Edit", model =>
             {
                 model.CreateContacts = mapping.CreateContacts;
                 model.Enabled = mapping.Enabled;
-            }).Location(l => l.Zone("Content", "2").Card(S["Senders"], "20")));
+            }).Location(l => l.Zone("Content", "2").Card(_sendersSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketEmailAddress mapping, UpdateEditorContext context)
     {

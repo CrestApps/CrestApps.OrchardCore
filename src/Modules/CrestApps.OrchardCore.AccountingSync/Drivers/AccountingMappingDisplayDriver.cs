@@ -10,12 +10,15 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AccountingSync.Drivers;
 
 internal sealed class AccountingMappingDisplayDriver : DisplayDriver<AccountingMapping>
 {
+    private static readonly LocalizationSource _mappingSource = LocalizationSource.Create<AccountingMappingDisplayDriver>("Mapping");
+
     private readonly IEnumerable<IAccountingProvider> _providers;
     private readonly ISiteService _siteService;
     private readonly IPartyDirectory _parties;
@@ -95,7 +98,7 @@ internal sealed class AccountingMappingDisplayDriver : DisplayDriver<AccountingM
                 new SelectListItem(S["Item"], AccountingSyncConstants.MappingKinds.Item),
                 new SelectListItem(S["Tax code"], AccountingSyncConstants.MappingKinds.TaxCode),
             ];
-        }).Location(l => l.Zone("Content", "1").Card(S["Mapping"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_mappingSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(AccountingMapping mapping, UpdateEditorContext context)
     {

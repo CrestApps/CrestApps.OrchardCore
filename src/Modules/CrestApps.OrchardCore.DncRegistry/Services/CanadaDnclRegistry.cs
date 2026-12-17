@@ -58,7 +58,7 @@ public sealed class CanadaDnclRegistry : INationalDoNotCallRegistry
         _dataProtectionProvider = dataProtectionProvider;
         _logger = logger;
 
-        DisplayName = stringLocalizer["Canada LNNTE-DNCL Registry"];
+        DisplayName = stringLocalizer["Canada LNNTE-DNCL registry"];
         Description = stringLocalizer["Checks phone numbers against the Canadian National Do Not Call List (LNNTE-DNCL) maintained by the CRTC."];
     }
 

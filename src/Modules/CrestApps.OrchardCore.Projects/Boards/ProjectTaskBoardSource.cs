@@ -45,7 +45,7 @@ internal sealed class ProjectTaskBoardSource : IBoardSource
 
     public LocalizedString DisplayName => S["Project tasks"];
 
-    public LocalizedString BoardsTitle => S["Task Boards"];
+    public LocalizedString BoardsTitle => S["Task boards"];
 
     public LocalizedString MenuName => S["Projects"];
 
@@ -67,8 +67,8 @@ internal sealed class ProjectTaskBoardSource : IBoardSource
     public Task<IReadOnlyList<BoardColumn>> GetColumnsAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<BoardColumn>>(
         [
-            Column(ProjectTaskStatus.NotStarted, S["To Do"]),
-            Column(ProjectTaskStatus.InProgress, S["In Progress"]),
+            Column(ProjectTaskStatus.NotStarted, S["To do"]),
+            Column(ProjectTaskStatus.InProgress, S["In progress"]),
             Column(ProjectTaskStatus.Blocked, S["Blocked"]),
             Column(ProjectTaskStatus.Completed, S["Done"]),
         ]);

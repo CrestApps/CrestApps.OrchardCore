@@ -47,7 +47,7 @@ public sealed class TimeApprovalReportDataSource : RecordDataSource, IDataSource
     /// <summary>
     /// Gets the name people see.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TimeApprovalReportDataSource>("Time Approval");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TimeApprovalReportDataSource>("Time approval");
 
     /// <summary>
     /// Gets what the data source holds.

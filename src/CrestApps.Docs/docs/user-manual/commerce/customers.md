@@ -41,7 +41,7 @@ When someone who bought as a guest creates an account with the same email, or si
 
 When that happens:
 
-- the guest's orders and Pay Later balances move to the account, and appear under **My Orders** and **My Transactions**;
+- the guest's orders and Pay Later balances move to the account, and appear under **My orders** and **My transactions**;
 - their addresses join the account's address book, without repeating one already there;
 - the guest customer is marked **Merged**, links to the account's customer, and can no longer be edited. The account's customer lists the guest checkouts merged into it.
 
@@ -61,7 +61,7 @@ Each customer shows their email and when they were last active, with badges for 
 
 For a customer you deal with outside the site, for example someone who orders by phone:
 
-1. Open **Commerce** → **Customers** and click **Add Customer**.
+1. Open **Commerce** → **Customers** and click **Add customer**.
 2. Fill in their details (below). Enter at least a name, a company or an email, so you can find them again.
 3. Click **Save**.
 
@@ -71,12 +71,12 @@ Click a customer to open them, change their details, and click **Save**.
 
 | Field | What it does |
 | --- | --- |
-| **Kind** | **Person** or **Business**. A business shows **Company** and **Tax id**. |
+| **Kind** | **Person** or **Business**. A business shows **Company** and **Tax ID**. |
 | **Status** | **Active**, or **Disabled** when you stop doing business with them. A disabled customer keeps their orders and history. |
 | **First name**, **Last name** | The person's name. |
 | **Display name** | How your store addresses the customer. Leave it empty to use their name, or a business's company. |
 | **Company** | Required for a business. |
-| **Tax id** | Such as a VAT number. |
+| **Tax ID** | Such as a VAT number. |
 | **Exempt from tax** | For a business that pays no tax, such as a reseller or a charity you hold a certificate for. When they check out signed in, no tax is charged. Guests are always taxed. |
 | **Why they are exempt** | Such as the resale certificate number, for your records. |
 | **Email** | For a guest, the email you write to. For a customer with an account, it's the account's email and is changed on the account. |
@@ -103,7 +103,7 @@ Both need **Manage customers** to change, and a reason for every change. Only cu
 A customer keeps an address book of up to 20 addresses, such as a home and an office. One can be the **default billing** address and one the **default shipping** address; they're the ones offered first when the customer buys.
 
 1. Open the customer. Their addresses are listed under **Addresses**, with badges on the defaults.
-2. Click **Add Address**, or **Edit** on an address.
+2. Click **Add address**, or **Edit** on an address.
 3. Choose the **Country** first. The rest of the form follows it: the fields the country uses, in its order and with its names, such as **State** and **ZIP code** for the United States, **Post town** and **Postal code** for the United Kingdom, or **Prefecture** first for Japan. Where a country has a list of states or provinces, you pick one from it.
 4. Fill in the address, give it a **Label** such as *Home* or *Office* if you like, and click **Save**.
 
@@ -125,11 +125,11 @@ To remove an address, click **Delete** and confirm. Orders keep their own copy o
 
 <YouTube video="customers-companies" title="Video of the customer settings: the billing address at checkout and address suggestions" start={212} end={247} />
 
-Typing an address is slow, and typos send parcels astray. With address suggestions on, every address form, at checkout, in **My Account** and in the admin, suggests addresses as the street is typed, from Google Places. Picking one fills in the rest of the address.
+Typing an address is slow, and typos send parcels astray. With address suggestions on, every address form, at checkout, in **My account** and in the admin, suggests addresses as the street is typed, from Google Places. Picking one fills in the rest of the address.
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Address Suggestions** |
+| **Menu** | **Settings** → **Address suggestions** |
 | **Permission** | Manage address suggestions |
 | **Feature** | Address Suggestions (Google Places) |
 
@@ -138,7 +138,7 @@ Typing an address is slow, and typos send parcels astray. With address suggestio
 To set it up:
 
 1. In the Google Cloud console, create an API key for the **Places API (New)**, restricted to that API.
-2. Open **Settings** → **Address Suggestions**, paste it into **Google Places API key**, and save.
+2. Open **Settings** → **Address suggestions**, paste it into **Google Places API key**, and save.
 
 The key is kept on your server and never sent to shoppers' browsers. Once saved it's never shown again: leave the field blank to keep it, or enter a new key to replace it. To stop suggesting addresses, tick **Remove the key** and save. Without a key, shoppers type their address themselves.
 
@@ -149,7 +149,7 @@ How shoppers use it:
 - Picking an address fills in the street, the second line, the city, the state or province, and the postal code, and switches the country when the address is in another one. The shopper checks it and adds what's missing, such as an apartment number.
 
 :::note[Google bills each search]
-Google charges your account for the searches. To keep a visitor from running up the bill, turn on the **Rate Limits** feature: each visitor can then ask for suggestions at most 60 times a minute; typing an address takes about a dozen. Without it, suggestions aren't limited.
+Google charges your account for the searches. To keep a visitor from running up the bill, turn on the **Rate limits** feature: each visitor can then ask for suggestions at most 60 times a minute; typing an address takes about a dozen. Without it, suggestions aren't limited.
 :::
 
 ## Privacy requests
@@ -158,8 +158,8 @@ Google charges your account for the searches. To keep a visitor from running up 
 
 People can ask what you hold on them, or ask you to erase it. Open the customer; the **Privacy** section at the bottom has both, for those with **Manage customers**:
 
-- **Download Data** gives you a JSON file with everything the store holds on the customer: their details, addresses, and their orders with the payments for them, and, under *commerce*, their checkouts, transactions, payments, refunds, subscriptions, installment plans, coupons used and the customer record Stripe keeps for them. Send it to the person who asked.
-- **Erase Personal Data** removes the customer's name, company, tax id, email, phone, addresses and marketing consent, and the name, email, phone and billing address of their orders. It also removes their name, email and phone from their checkouts, transactions, subscriptions and installment plans, the IP address and browser details their checkouts recorded, what they typed into checkout steps, installment plan notes, the card description shown on plans and transactions, and their name and email at Stripe. You're asked to confirm; it can't be undone. The orders, transactions and plans themselves stay, with their lines, amounts, dates, statuses, invoice and receipt numbers, and the billing country and region, because your accounts and tax records need them. Saved cards stay at Stripe, so a plan or subscription still running is still charged, but the cards kept for automatic payments are no longer listed on their account or charged for new payments. An erased customer shows *This customer's personal data was erased* and can't be edited.
+- **Download data** gives you a JSON file with everything the store holds on the customer: their details, addresses, and their orders with the payments for them, and, under *commerce*, their checkouts, transactions, payments, refunds, subscriptions, installment plans, coupons used and the customer record Stripe keeps for them. Send it to the person who asked.
+- **Erase personal data** removes the customer's name, company, tax id, email, phone, addresses and marketing consent, and the name, email, phone and billing address of their orders. It also removes their name, email and phone from their checkouts, transactions, subscriptions and installment plans, the IP address and browser details their checkouts recorded, what they typed into checkout steps, installment plan notes, the card description shown on plans and transactions, and their name and email at Stripe. You're asked to confirm; it can't be undone. The orders, transactions and plans themselves stay, with their lines, amounts, dates, statuses, invoice and receipt numbers, and the billing country and region, because your accounts and tax records need them. Saved cards stay at Stripe, so a plan or subscription still running is still charged, but the cards kept for automatic payments are no longer listed on their account or charged for new payments. An erased customer shows *This customer's personal data was erased* and can't be edited.
 
 Erasing a customer doesn't delete their account. If they also want the account gone, delete the user under **Security** → **Users**.
 
@@ -180,7 +180,7 @@ Enter **0** to keep the data. Customers with an account are kept while the accou
 
 ## My Account
 
-A signed-in customer manages their own details under **My Account**, with the **Manage own customer profile and addresses** permission. Every signed-in user has it by default. Staff open it under **Commerce** → **My Account**.
+A signed-in customer manages their own details under **My account**, with the **Manage own customer profile and addresses** permission. Every signed-in user has it by default. Staff open it under **Commerce** → **My account**.
 
 <YouTube video="customers-guests-privacy" title="Video of staff's My Account page" start={237} end={247} />
 
@@ -189,7 +189,7 @@ A signed-in customer manages their own details under **My Account**, with the **
 - The top of the page edits how the store addresses them: **I buy for** (**Myself** or **A business**), their name, **Name we call you by**, company, tax id, phone and **Send me news and offers**. Their email is shown but is changed on their account.
 - **Addresses** lists their address book, where they add, edit and delete addresses the same way as above.
 
-The first time a user opens **My Account**, their customer record is made from their account, just as it is on their first order.
+The first time a user opens **My account**, their customer record is made from their account, just as it is on their first order.
 
 On the storefront the same details are on **Account details** and **Addresses** in the buyer's account; see [The buyer's account](carts-and-orders.md#the-buyers-account). With Store Credit, Loyalty Points or Referrals on, the account also has **Store credit**, **Rewards** and **Refer a friend**.
 
@@ -198,7 +198,7 @@ On the storefront the same details are on **Account details** and **Addresses** 
 The **Product listing: online store sample** recipe (**Configuration** → **Recipes**) enables Customers and adds two sample customers: *Sam Carter*, a person with a home and a work address, and *Contoso Supplies*, a business in Canada with a tax id. Open them under **Commerce** → **Customers** to see the details, address book and privacy actions.
 
 :::note[A site set up with the Online store recipe]
-That setup recipe already made a **Shop** page at `/shop`, and so does the sample, so the sample stops with *Your permalink is already in use.* Delete the **Shop** listing under **Commerce** → **Product Listings** first.
+That setup recipe already made a **Shop** page at `/shop`, and so does the sample, so the sample stops with *Your permalink is already in use.* Delete the **Shop** listing under **Commerce** → **Product listings** first.
 :::
 
 ## Related pages

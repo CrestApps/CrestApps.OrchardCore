@@ -6,12 +6,15 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Deployments.Drivers;
 
 internal sealed class AIProviderConnectionDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AIProviderConnectionDeploymentStep>
 {
+    private static readonly LocalizationSource _aIProviderConnectionsSource = LocalizationSource.Create<AIProviderConnectionDeploymentStepDisplayDriver>("AI provider connections");
+
     private readonly INamedCatalog<AIProviderConnection> _connectionsCatalog;
 
     internal readonly IStringLocalizer S;
@@ -50,7 +53,7 @@ internal sealed class AIProviderConnectionDeploymentStepDisplayDriver : DisplayD
                 IsSelected = step.ConnectionIds?.Contains(x.ItemId) ?? false
             }).OrderBy(x => x.DisplayText)
         .ToArray();
-        }).Location(l => l.Zone("Content", "1").Card(S["AI Provider Connections"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_aIProviderConnectionsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProviderConnectionDeploymentStep step, UpdateEditorContext context)

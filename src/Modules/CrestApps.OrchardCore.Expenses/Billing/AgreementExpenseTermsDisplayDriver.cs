@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Expenses.Billing;
 /// </summary>
 internal sealed class AgreementExpenseTermsDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _expensesSource = LocalizationSource.Create<AgreementExpenseTermsDisplayDriver>("Expenses");
+
     internal readonly IStringLocalizer S;
 
     public AgreementExpenseTermsDisplayDriver(IStringLocalizer<AgreementExpenseTermsDisplayDriver> stringLocalizer)
@@ -31,7 +34,7 @@ internal sealed class AgreementExpenseTermsDisplayDriver : DisplayDriver<Agreeme
             model.Billable = terms.Billable;
             model.MarkupPercent = terms.MarkupPercent;
             model.FixedPrice = string.Equals(agreement.Kind, AgreementKinds.FixedPrice, StringComparison.Ordinal);
-        }).Location(l => l.Zone("Content", "4").Card(S["Expenses"], "45"));
+        }).Location(l => l.Zone("Content", "4").Card(_expensesSource, "45"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)

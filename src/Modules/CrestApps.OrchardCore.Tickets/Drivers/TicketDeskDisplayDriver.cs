@@ -16,6 +16,12 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketDeskDisplayDriver : TicketSettingsDisplayDriverBase<TicketDesk>
 {
+    private static readonly LocalizationSource _deskSource = LocalizationSource.Create<TicketDeskDisplayDriver>("Desk");
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<TicketDeskDisplayDriver>("Routing");
+    private static readonly LocalizationSource _businessHoursAndServiceLevelSource = LocalizationSource.Create<TicketDeskDisplayDriver>("Business hours and service level");
+    private static readonly LocalizationSource _solvedTicketsSource = LocalizationSource.Create<TicketDeskDisplayDriver>("Solved tickets");
+    private static readonly LocalizationSource _requestersAndAssigneesSource = LocalizationSource.Create<TicketDeskDisplayDriver>("Requesters and assignees");
+
     private readonly IServiceLevelPolicyManager _policies;
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly IEnumerable<ITeamMemberAvailabilitySource> _availabilitySources;
@@ -101,15 +107,15 @@ internal sealed class TicketDeskDisplayDriver : TicketSettingsDisplayDriverBase<
 
         return Combine(
             Initialize<TicketDeskViewModel>("TicketDeskFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Desk"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_deskSource, "10")),
             Initialize<TicketDeskViewModel>("TicketDeskRouting_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Routing"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_routingSource, "20")),
             Initialize<TicketDeskViewModel>("TicketDeskHours_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Business Hours and Service Level"], "30")),
+                .Location(l => l.Zone("Content", "1").Card(_businessHoursAndServiceLevelSource, "30")),
             Initialize<TicketDeskViewModel>("TicketDeskSolved_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Solved Tickets"], "40")),
+                .Location(l => l.Zone("Content", "1").Card(_solvedTicketsSource, "40")),
             Initialize<TicketDeskViewModel>("TicketDeskPeople_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Requesters and Assignees"], "50")));
+                .Location(l => l.Zone("Content", "1").Card(_requestersAndAssigneesSource, "50")));
     }
 
     /// <inheritdoc/>

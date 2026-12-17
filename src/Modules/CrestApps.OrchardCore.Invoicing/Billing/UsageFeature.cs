@@ -86,7 +86,7 @@ public sealed class UsageMetersAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Usage Meters"], S["Usage Meters"].PrefixPosition("4.7"), meters => meters
+                .Add(S["Usage meters"], S["Usage meters"].PrefixPosition("4.7"), meters => meters
                     .Id("usagemeters")
                     .Action("Index", "UsageMeters", new RouteValueDictionary { { "area", InvoicingConstants.Features.Area } })
                     .Permission(InvoicingPermissions.ManageInvoices)
@@ -255,6 +255,8 @@ public sealed class UsageMetersController : CatalogAdminController<UsageMeter>
 /// </summary>
 public sealed class UsageMeterDisplayDriver : DisplayDriver<UsageMeter>
 {
+    private static readonly LocalizationSource _meterSource = LocalizationSource.Create<UsageMeterDisplayDriver>("Meter");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -295,7 +297,7 @@ public sealed class UsageMeterDisplayDriver : DisplayDriver<UsageMeter>
             model.Unit = meter.Unit;
             model.Aggregation = meter.Aggregation;
             model.Enabled = meter.Enabled;
-        }).Location(l => l.Zone("Content", "1").Card(S["Meter"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_meterSource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(UsageMeter meter, UpdateEditorContext context)

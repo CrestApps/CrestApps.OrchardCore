@@ -12,7 +12,7 @@ user_manual:
 | **Feature ID** | `CrestApps.OrchardCore.AI.Suggestions` |
 | **Depends on** | AI, AI Prompting, Resources (its admin list filters) |
 
-AI Suggestions is the building block for one AI answer about one record that a person then accepts or rejects. It owns the `AISuggestion` record, the **Artificial Intelligence** → **Suggestions** list, the panel shown on a record's page and the rules every suggestion follows. Modules add the **kinds**: what is asked, how the answer is read and what accepting it does.
+AI Suggestions is the building block for one AI answer about one record that a person then accepts or rejects. It owns the `AISuggestion` record, the **Artificial intelligence** → **Suggestions** list, the panel shown on a record's page and the rules every suggestion follows. Modules add the **kinds**: what is asked, how the answer is read and what accepting it does.
 
 ## Rules
 
@@ -38,7 +38,7 @@ AI Suggestions is the building block for one AI answer about one record that a p
 | `ArticleFromTicket` | Knowledge Base | A solved ticket | Creates a draft knowledge article linked to the ticket. |
 | `ProjectPlan` | Projects | An estimate | Creates a draft project with the suggested phases and tasks. |
 
-Each kind is also an AI tool (`suggest{Kind}`) when the AI Agent feature is on, carried by the **AI Suggestions Agent** (`ai-suggestions-agent`), so an assistant can ask for one; the answer still waits on the record's page. The module that owns a kind registers its tool (`AddCoreAITool<AISuggestionTool<TKind>>`) and adds it to the agent with `services.AddAISuggestionsAgentTools(toolName)` in a startup that requires AI Suggestions and the AI Agent feature, so AI Suggestions names no module and the agent carries only the tools of the modules that are on. See [AI suggestion tools](./tools.md#ai-suggestion-tools).
+Each kind is also an AI tool (`suggest{Kind}`) when the AI Agent feature is on, carried by the **AI suggestions agent** (`ai-suggestions-agent`), so an assistant can ask for one; the answer still waits on the record's page. The module that owns a kind registers its tool (`AddCoreAITool<AISuggestionTool<TKind>>`) and adds it to the agent with `services.AddAISuggestionsAgentTools(toolName)` in a startup that requires AI Suggestions and the AI Agent feature, so AI Suggestions names no module and the agent carries only the tools of the modules that are on. See [AI suggestion tools](./tools.md#ai-suggestion-tools).
 
 ## Ticket triage per desk
 
@@ -62,7 +62,7 @@ Add a kind with `services.AddAISuggestionKind<TKind>()`, deriving from `AISugges
 
 | Permission | Grants |
 | --- | --- |
-| `ViewAllAISuggestions` | See every suggestion under **Artificial Intelligence** → **Suggestions**. Others see their own. |
+| `ViewAllAISuggestions` | See every suggestion under **Artificial intelligence** → **Suggestions**. Others see their own. |
 | `ManageAISuggestions` | Decide or undo any suggestion. |
 
 ## Evaluation

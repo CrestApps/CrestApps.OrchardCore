@@ -6,12 +6,15 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Deployments.Drivers;
 
 internal sealed class AIProfileTemplateDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AIProfileTemplateDeploymentStep>
 {
+    private static readonly LocalizationSource _aIProfileTemplatesSource = LocalizationSource.Create<AIProfileTemplateDeploymentStepDisplayDriver>("AI profile templates");
+
     private readonly INamedCatalog<AIProfileTemplate> _templatesCatalog;
 
     internal readonly IStringLocalizer S;
@@ -45,7 +48,7 @@ internal sealed class AIProfileTemplateDeploymentStepDisplayDriver : DisplayDriv
             model.IncludeAll = step.IncludeAll;
             model.TemplateNames = step.TemplateNames;
             model.AllTemplateNames = (await _templatesCatalog.GetAllAsync()).Select(x => x.Name).Order().ToArray();
-        }).Location(l => l.Zone("Content", "1").Card(S["AI Profile Templates"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_aIProfileTemplatesSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfileTemplateDeploymentStep step, UpdateEditorContext context)

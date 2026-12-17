@@ -2,7 +2,7 @@
 @using CrestApps.OrchardCore.Psa.ViewModels
 
 <zone Name="Title">
-    <breadcrumb name="PsaGetStarted" title="@T["Get Started"]" />
+    <breadcrumb name="PsaGetStarted" title="@T["Get started"]" />
 </zone>
 
 <p class="hint">@T["What to set up on a new PSA site. Each step opens the page that does it and shows as done once its record exists. {0} of {1} done.", Model.DoneCount, Model.Count]</p>
@@ -31,10 +31,10 @@
 
 <div class="card mb-3">
     <div class="card-header">
-        <h2 class="h6 mb-0">@T["Moving from Another System"]</h2>
+        <h2 class="h6 mb-0">@T["Moving from another system"]</h2>
     </div>
     <div class="card-body">
-        <p class="hint">@T["Sample files with the columns each import reads. Load them in this order under Content > Import, so each file can name the records the earlier ones created."]</p>
+        <p class="hint">@T["Sample files with the columns each import reads. Load them in this order under 'Content' > 'Import', so each file can name the records the earlier ones created."]</p>
         <ol class="mb-0">
             <li><a href="~/CrestApps.OrchardCore.Psa/migration/accounts.csv" download>@T["Accounts"]</a></li>
             <li><a href="~/CrestApps.OrchardCore.Psa/migration/contacts.csv" download>@T["Contacts"]</a></li>

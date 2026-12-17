@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -81,6 +82,8 @@ public class LearningStatementStoredEventViewModel
 /// </summary>
 public sealed class LearningStatementStoredEventDisplayDriver : ActivityDisplayDriver<LearningStatementStoredEvent, LearningStatementStoredEventViewModel>
 {
+    private static readonly LocalizationSource _triggerSource = LocalizationSource.Create<LearningStatementStoredEventDisplayDriver>("Trigger");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -96,7 +99,7 @@ public sealed class LearningStatementStoredEventDisplayDriver : ActivityDisplayD
     public override IDisplayResult Edit(LearningStatementStoredEvent activity, BuildEditorContext context)
     {
         return Initialize<LearningStatementStoredEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Trigger"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_triggerSource, "10"));
     }
 
     /// <inheritdoc />

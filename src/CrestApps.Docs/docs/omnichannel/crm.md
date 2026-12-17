@@ -49,7 +49,7 @@ The feature's migration runs once per tenant and never changes a type that alrea
 - On a site that ran the CRM before accounts had a feature of their own, `CrmAccountsFeatureMigrations` enables the Accounts feature. The site's `Account` type and its accounts were created under the same names and are kept as they are.
 - The `LeadIndex` and `OpportunityIndex` tables. `LeadIndex` carries an index on `ContentType`, `IsConverted`, `Latest` and `Published` (`IDX_LeadIndex_ContentType_Converted`), which the count of the Leads list reads.
 - `ContentType` and `IsConverted` columns on `OmnichannelContactIndex`, backfilled from existing rows.
-- A seeded **Lead Status** catalog and **Opportunity Stage** catalog.
+- A seeded **Lead status** catalog and **Opportunity stage** catalog.
 
 The **Omnichannel CRM starter** recipe (`OmnichannelCrmStarter`) turns the feature on and adds a `Lead` type, a `Contact` type and a `SalesOpportunity` type.
 
@@ -71,7 +71,7 @@ Holds the lead's qualification state:
 
 Holds stage, open/closed/won flags, probability, amount, close date, owner, source, campaign, primary contact and the lead it came from. The account is the item's `ContainedPart`.
 
-It also holds the **forecast category** (`OpportunityForecastCategory`: `Pipeline`, `BestCase`, `Commit`, `Closed`; a closed stage makes it `Closed`, and reopening puts it back in `Pipeline`) and, with **Invoicing Estimates** on, the quote it shows: `PrimaryQuoteId`, `OneTimeAmount`, `RecurringAmount` (a month) and `QuoteCurrency`, from its accepted quote, else its newest quote still open. `OpportunityIndex` has `ForecastCategory`, `OneTimeAmount` and `RecurringAmount`. `OpportunityQuotesStartup` (CRM with Invoicing Estimates) adds the **Quotes** card to the opportunity editor (its estimates, the primary quote's amounts, and **Create Quote**, which needs **Manage estimates** and edit access to the opportunity), `OpportunityQuoteService` (`CreateQuoteAsync` makes a draft estimate for the opportunity's account with `OpportunityId` set; `SyncAsync` copies the primary quote's amounts), and keeps the amounts in step after a quote is created, changed, sent, answered, expired or invoiced.
+It also holds the **forecast category** (`OpportunityForecastCategory`: `Pipeline`, `BestCase`, `Commit`, `Closed`; a closed stage makes it `Closed`, and reopening puts it back in `Pipeline`) and, with **Invoicing Estimates** on, the quote it shows: `PrimaryQuoteId`, `OneTimeAmount`, `RecurringAmount` (a month) and `QuoteCurrency`, from its accepted quote, else its newest quote still open. `OpportunityIndex` has `ForecastCategory`, `OneTimeAmount` and `RecurringAmount`. `OpportunityQuotesStartup` (CRM with Invoicing Estimates) adds the **Quotes** card to the opportunity editor (its estimates, the primary quote's amounts, and **Create quote**, which needs **Manage estimates** and edit access to the opportunity), `OpportunityQuoteService` (`CreateQuoteAsync` makes a draft estimate for the opportunity's account with `OpportunityId` set; `SyncAsync` copies the primary quote's amounts), and keeps the amounts in step after a quote is created, changed, sent, answered, expired or invoiced.
 
 | Setting | Purpose |
 | --- | --- |
@@ -93,13 +93,13 @@ The CRM adds four tabs to an [account's page](../modules/accounts.md#the-account
   close date, with their stage, amount and close date.
 - **Leads**: the converted leads whose `LeadIndex.ConvertedContactItemId` is one of the account's contacts.
 - **Activities**: how many activities of the account's contacts are scheduled and completed, the next and the last,
-  and **List Activities** for the account's activity page. It needs `ListContactActivities`.
+  and **List activities** for the account's activity page. It needs `ListContactActivities`.
 
 Each list shows 25 rows; the **Records** tab lists everything. A tab shows only the content types the user may view.
 
 ## Leads list count
 
-**Interaction Center** → **Leads** is the Content Admin list of the lead types with `converted:false`. Content Admin counts its items with the query that lists them, which joins the document table, `ContentItemIndex` and `LeadIndex` and counts the distinct documents. On a large tenant that count outlived the command timeout.
+**Interaction center** → **Leads** is the Content Admin list of the lead types with `converted:false`. Content Admin counts its items with the query that lists them, which joins the document table, `ContentItemIndex` and `LeadIndex` and counts the distinct documents. On a large tenant that count outlived the command timeout.
 
 The CRM feature wraps the registered `IContentsAdminListQueryService` with `LeadContentsAdminListQueryService`. When `LeadListCountQueryFactory` can count the same leads from `LeadIndex` alone, the list query is returned as a `LeadListQuery`: the list rows come from the Content Admin query, and the count from a `count(*)` on `LeadIndex` that seeks `IDX_LeadIndex_ContentType_Converted`. The lead index count is used only when all of these are true; otherwise the list keeps its own count:
 
@@ -121,7 +121,7 @@ A number shared by a contact and a lead resolves to the contact on both channels
 
 ## Conversion
 
-`ILeadConversionService.ConvertAsync` converts one lead. The conversion screen and the **Convert Lead** subject action both call it.
+`ILeadConversionService.ConvertAsync` converts one lead. The conversion screen and the **Convert lead** subject action both call it.
 
 1. **Guards.** A lead that is already converted returns its earlier result. A lead with a live activity (reserved, dialing or in progress) cannot be converted, except for the activity being completed.
 2. **Contact.** The lead merges into the chosen existing contact, or a new contact is created.
@@ -148,17 +148,17 @@ Leads, accounts and opportunities are content items, so the Report Builder reads
 | --- | --- |
 | `ILeadConversionHandler` | Run code before (`ConvertingAsync`) and after (`ConvertedAsync`) a conversion, for example to copy extra data or notify another system. |
 | `ILeadConversionRepointer` | Move records your module keeps against the lead's id to the contact. Messaging, callbacks and voicemail use this. |
-| `ISubjectActionHandler` | Add a subject action type that runs on a disposition. `Order` decides when it runs among the actions of the same disposition; **Convert Lead** uses `-100` so it runs first. |
+| `ISubjectActionHandler` | Add a subject action type that runs on a disposition. `Order` decides when it runs among the actions of the same disposition; **Convert lead** uses `-100` so it runs first. |
 
 ## Workflows
 
-With Orchard Core **Workflows** on, the feature adds a **Lead Converted** event and a **Convert Lead** task, both in the *Omnichannel CRM* category.
+With Orchard Core **Workflows** on, the feature adds a **Lead Converted** event and a **Convert lead** task, both in the *Omnichannel CRM* category.
 
 - **Lead Converted** starts for every conversion, whatever started it.
   - `Workflow.Input.ContentItem` is the contact, so content tasks that follow act on the customer.
   - The input also carries `Lead`, `LeadContentItemId`, `ContactContentItemId`, `AccountContentItemId`, `OpportunityContentItemId` and `ContactCreated`.
   - The workflow is correlated with the contact's id.
-- **Convert Lead** converts the lead its Liquid expression resolves to, by default `{{ Workflow.Input.ContentItem.ContentItemId }}`.
+- **Convert lead** converts the lead its Liquid expression resolves to, by default `{{ Workflow.Input.ContentItem.ContentItemId }}`.
   - It uses the same unattended rules as the subject action: it merges only into a single matching contact.
   - Its outcomes are **Converted**, with the contact's id in `Workflow.LastResult`, and **Failed**.
   - A lead that was already converted counts as **Converted** and does not start **Lead Converted** again.
@@ -236,10 +236,10 @@ Both catalogs have a recipe step and a deployment step, matched by name on impor
 | `ManageLeadStatuses` | Manage lead statuses | Editing the Lead Status catalog. |
 | `ManageOpportunityStages` | Manage opportunity stages | Editing the Opportunity Stage catalog. |
 
-Listing and editing leads, accounts and opportunities uses the ordinary content permissions of each type; the **Leads**, **Accounts**, **Opportunities** and **Lead Sources** menu items need `ListContent`.
+Listing and editing leads, accounts and opportunities uses the ordinary content permissions of each type; the **Leads**, **Accounts**, **Opportunities** and **Lead sources** menu items need `ListContent`.
 
 ## Reports
 
 <YouTube video="omnichannel-accounts-opportunities" title="Video of the three CRM reports" start={227} end={265} />
 
-The feature adds **Lead Funnel**, **Lead Conversion by Source and List** and **Opportunity Pipeline** to the Reports area, in the **CRM & Campaigns** category. They read the lead and opportunity indexes, are filtered by date range only, and require **View Omnichannel reports** (`ViewOmnichannelReports`). See the [report catalog](../contact-center/report-catalog.md) for the other CRM reports.
+The feature adds **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** to the Reports area, in the **CRM & Campaigns** category. They read the lead and opportunity indexes, are filtered by date range only, and require **View omnichannel reports** (`ViewOmnichannelReports`). See the [report catalog](../contact-center/report-catalog.md) for the other CRM reports.

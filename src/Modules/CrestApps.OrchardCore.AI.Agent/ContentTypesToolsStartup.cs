@@ -28,35 +28,35 @@ public sealed class ContentTypesToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SaveContentTypePartTool>(SaveContentTypePartTool.TheName)
-            .WithTitle(S["Save Content Type Part"])
+            .WithTitle(S["Save content type part"])
             .WithDescription(S["Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type. Use it to add or reconfigure a single part without resending the whole type definition."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
             .Selectable();
 
         services.AddCoreAITool<RemoveContentTypePartTool>(RemoveContentTypePartTool.TheName)
-            .WithTitle(S["Remove Content Type Part"])
+            .WithTitle(S["Remove content type part"])
             .WithDescription(S["Removes a part from a content type. Existing items keep the stored data but it is no longer edited or displayed; a part that owns the type's fields cannot be re-created with the same data automatically."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<SaveContentPartFieldTool>(SaveContentPartFieldTool.TheName)
-            .WithTitle(S["Save Content Part Field"])
+            .WithTitle(S["Save content part field"])
             .WithDescription(S["Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
             .Selectable();
 
         services.AddCoreAITool<RemoveContentPartFieldTool>(RemoveContentPartFieldTool.TheName)
-            .WithTitle(S["Remove Content Part Field"])
+            .WithTitle(S["Remove content part field"])
             .WithDescription(S["Removes a field from a content part or content type. Existing items keep the stored values but they are no longer edited or displayed."])
-            .WithCategory(S["Content Definitions"])
+            .WithCategory(S["Content definitions"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<ListShapeAlternatesTool>(ListShapeAlternatesTool.TheName)
-            .WithTitle(S["List Shape Alternates"])
-            .WithDescription(S["Lists the template names Orchard Core looks for when it shows items of a content type in a display type (Detail or Summary): the content item shape and the shapes of each part and field, each with its shape name (for the Templates admin page) and its theme file name. Use it before naming a template, so the name is one Orchard Core actually uses; the last matching name with a template wins."])
-            .WithCategory(S["Content Definitions"])
+            .WithTitle(S["List shape alternates"])
+            .WithDescription(S["Lists the template names Orchard Core looks for when it shows items of a content type in a display type (Detail or Summary): the content item shape and the shapes of each part and field, each with its shape name (for the 'Templates' admin page) and its theme file name. Use it before naming a template, so the name is one Orchard Core actually uses; the last matching name with a template wins."])
+            .WithCategory(S["Content definitions"])
             .Selectable();
     }
 }

@@ -8,6 +8,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Projects.Drivers;
 
@@ -17,6 +18,11 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTemplate>
 {
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<ProjectTemplateDisplayDriver>("General");
+    private static readonly LocalizationSource _phasesSource = LocalizationSource.Create<ProjectTemplateDisplayDriver>("Phases");
+    private static readonly LocalizationSource _tasksSource = LocalizationSource.Create<ProjectTemplateDisplayDriver>("Tasks");
+    private static readonly LocalizationSource _budgetSource = LocalizationSource.Create<ProjectTemplateDisplayDriver>("Budget");
+
     private readonly ICatalog<ProjectType> _types;
     private readonly ICatalog<WorkRole> _workRoles;
 
@@ -66,11 +72,11 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
                     .Where(type => type.Active || type.ItemId == template.TypeId)
                     .OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase)
                     .Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == template.TypeId))];
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<ProjectPhasesViewModel>("ProjectPhases_Edit", model =>
             {
                 model.Phases = [.. (template.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new ProjectPhaseRow { Id = phase.Id, Name = phase.Name, ParentPhaseId = phase.ParentPhaseId, Order = phase.Order })];
-            }).Location(l => l.Zone("Content", "2").Card(S["Phases"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(_phasesSource, "20")),
             Initialize<ProjectTemplateTasksViewModel>("ProjectTemplateTasks_Edit", async model =>
             {
                 model.Phases = [.. (template.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
@@ -94,12 +100,12 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
                     Type = dependency.Type,
                     LagHours = dependency.LagMinutes / 60m,
                 }))];
-            }).Location(l => l.Zone("Content", "3").Card(S["Tasks"], "30")),
+            }).Location(l => l.Zone("Content", "3").Card(_tasksSource, "30")),
             Initialize<ProjectBudgetLinesViewModel>("ProjectBudgetLines_Edit", model =>
             {
                 model.Phases = [.. (template.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
                 model.Lines = ProjectBudgetRows.From(template.BudgetLines);
-            }).Location(l => l.Zone("Content", "4").Card(S["Budget"], "40")));
+            }).Location(l => l.Zone("Content", "4").Card(_budgetSource, "40")));
 
     public override async Task<IDisplayResult> UpdateAsync(ProjectTemplate template, UpdateEditorContext context)
     {

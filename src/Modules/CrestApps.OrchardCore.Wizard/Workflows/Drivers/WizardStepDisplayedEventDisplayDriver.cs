@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Wizard.Workflows.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.Wizard.Workflows.Drivers;
@@ -27,7 +28,7 @@ public sealed class WizardStepDisplayedEventDisplayDriver : ActivityDisplayDrive
     public override IDisplayResult Edit(WizardStepDisplayedEvent activity, BuildEditorContext context)
     {
         return Initialize<WizardEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     /// <inheritdoc/>

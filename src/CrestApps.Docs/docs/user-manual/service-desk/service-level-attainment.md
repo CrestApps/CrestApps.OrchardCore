@@ -10,7 +10,7 @@ Attainment is the share of targets met: of the first responses and resolutions c
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Operations** → **Ticket Service Level Attainment**; the goal is on the policy under the service-level policies |
+| **Menu** | **Reports** → **Operations** → **Ticket service level attainment**; the goal is on the policy under the service-level policies |
 | **Permission** | **View ticket reports**; editing a policy for the goal |
 | **Feature** | Tickets, Reports |
 
@@ -24,7 +24,7 @@ Attainment is the share of targets met: of the first responses and resolutions c
 
 ## Read the report
 
-1. Go to **Reports** → **Operations** → **Ticket Service Level Attainment** and choose the period.
+1. Go to **Reports** → **Operations** → **Ticket service level attainment** and choose the period.
 2. **Summary** shows the targets completed, how many were met, and the attainment.
 3. The table shows, for each policy, target and priority, the targets completed, the ones met, the attainment, the goal and whether it was reached.
 

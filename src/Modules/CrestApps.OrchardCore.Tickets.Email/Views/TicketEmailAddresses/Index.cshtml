@@ -3,10 +3,10 @@
 @model ListCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="TicketEmailAddresses" title="@T["E-mail Addresses"]" />
+    <breadcrumb name="TicketEmailAddresses" title="@T["E-mail addresses"]" />
 </zone>
 
-<p class="text-muted">@T["Mail sent to these addresses opens and continues tickets of their desk instead of conversations in the messaging workspace. Add the address under Interaction Center first, with the Email capability and a way to receive mail."]</p>
+<p class="text-muted">@T["Mail sent to these addresses opens and continues tickets of their desk instead of conversations in the messaging workspace. Add the address under 'Interaction center' first, with the 'Email' capability and a way to receive mail."]</p>
 
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
     <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
@@ -21,7 +21,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add E-mail Address"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add e-mail address"]</a>
                 </div>
             </div>
         </div>
@@ -33,7 +33,7 @@
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />
-            <admin-list-column name="Route" position="30" title="@T["Address and Desk"]" width="auto" />
+            <admin-list-column name="Route" position="30" title="@T["Address and desk"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>

@@ -29,27 +29,27 @@ public sealed class SubscriptionsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListReportSubscriptionsTool>(ListReportSubscriptionsTool.TheName)
-            .WithTitle(S["List Report Subscriptions"])
+            .WithTitle(S["List report subscriptions"])
             .WithDescription(S["Lists the scheduled report emails with their report, frequency, recipients, attachment format, enabled state, next run, last run and last error, with optional search and paging."])
             .WithCategory(S["Reports"])
             .Selectable();
 
         services.AddCoreAITool<SaveReportSubscriptionTool>(SaveReportSubscriptionTool.TheName)
-            .WithTitle(S["Save Report Subscription"])
-            .WithDescription(S["Creates a schedule that emails a built-in report daily, weekly or monthly to up to 50 addresses, or updates one by id, including enabling or disabling it. The report is emailed for the period before each run; it needs the Email feature to be configured."])
+            .WithTitle(S["Save report subscription"])
+            .WithDescription(S["Creates a schedule that emails a built-in report daily, weekly or monthly to up to 50 addresses, or updates one by ID, including enabling or disabling it. The report is emailed for the period before each run; it needs the 'Email' feature to be configured."])
             .WithCategory(S["Reports"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<SendReportSubscriptionTool>(SendReportSubscriptionTool.TheName)
-            .WithTitle(S["Send Report Subscription"])
+            .WithTitle(S["Send report subscription"])
             .WithDescription(S["Emails a subscription's report to its recipients now, for the period before now, without changing its schedule. Returns the error when the email could not be sent."])
             .WithCategory(S["Reports"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<DeleteReportSubscriptionTool>(DeleteReportSubscriptionTool.TheName)
-            .WithTitle(S["Delete Report Subscription"])
+            .WithTitle(S["Delete report subscription"])
             .WithDescription(S["Deletes a report subscription so its report is no longer emailed."])
             .WithCategory(S["Reports"])
             .AsDestructive()

@@ -10,7 +10,7 @@
         ("tasks", T["Tasks"].Value),
         ("schedule", T["Schedule"].Value),
         ("baselines", T["Baselines"].Value),
-        ("changes", T["Change Orders"].Value),
+        ("changes", T["Change orders"].Value),
         ("timeline", T["Timeline"].Value),
     };
 
@@ -49,11 +49,11 @@
                 {
                     <div class="col-auto">
                         <div class="dropdown">
-                            <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">@T["Change Status"]</button>
+                            <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">@T["Change status"]</button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 @foreach (var status in Model.NextStatuses)
                                 {
-                                    <li><a asp-action="ChangeStatus" asp-route-id="@project.ItemId" asp-route-status="@status" class="dropdown-item" data-title="@T["Change Status"]" data-message="@T["Move the project to {0}?", ProjectStatusNames.Of(StatusNames, status)]" data-url-af="RemoveUrl UnsafeUrl">@ProjectStatusNames.MoveTo(StatusNames, status)</a></li>
+                                    <li><a asp-action="ChangeStatus" asp-route-id="@project.ItemId" asp-route-status="@status" class="dropdown-item" data-title="@T["Change status"]" data-message="@T["Move the project to {0}?", ProjectStatusNames.Of(StatusNames, status)]" data-url-af="RemoveUrl UnsafeUrl">@ProjectStatusNames.MoveTo(StatusNames, status)</a></li>
                                 }
                             </ul>
                         </div>
@@ -91,7 +91,7 @@
         <partial name="_ProjectChangeOrders" model="Model" />
         break;
     case "timeline":
-        @await Component.InvokeAsync("Timeline", new { subject = $"{ProjectsConstants.RecordKinds.Project}:{project.ItemId}", title = T["Notes and History"].Value })
+        @await Component.InvokeAsync("Timeline", new { subject = $"{ProjectsConstants.RecordKinds.Project}:{project.ItemId}", title = T["Notes and history"].Value })
         break;
     default:
         <partial name="_ProjectOverview" model="Model" />

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using USR = OrchardCore.Users;
 
@@ -106,7 +107,7 @@ internal sealed class AIProfileCopilotDisplayDriver : DisplayDriver<AIProfile>
             {
                 model.AvailableModels = [];
             }
-        }).Location(l => l.Zone("Content", "3.5").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "3.5").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

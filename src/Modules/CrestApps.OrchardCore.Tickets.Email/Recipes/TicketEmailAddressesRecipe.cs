@@ -99,6 +99,8 @@ public sealed class TicketEmailAddressesDeploymentStep : DeploymentStep
 /// </summary>
 internal sealed class TicketEmailAddressesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TicketEmailAddressesDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<TicketEmailAddressesDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public TicketEmailAddressesDeploymentStepDisplayDriver(IStringLocalizer<TicketEmailAddressesDeploymentStepDisplayDriver> stringLocalizer)
@@ -112,7 +114,7 @@ internal sealed class TicketEmailAddressesDeploymentStepDisplayDriver : DisplayD
             View("TicketEmailAddressesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(TicketEmailAddressesDeploymentStep step, BuildEditorContext context)
-        => View("TicketEmailAddressesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+        => View("TicketEmailAddressesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

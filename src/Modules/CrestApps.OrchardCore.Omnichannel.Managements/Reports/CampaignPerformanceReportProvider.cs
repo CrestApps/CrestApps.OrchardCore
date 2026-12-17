@@ -54,7 +54,7 @@ public sealed class CampaignPerformanceReportProvider : OmnichannelReportBase, I
     public static string Name => "omnichannel-campaign-performance";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CampaignPerformanceReportProvider>("Campaign Performance");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CampaignPerformanceReportProvider>("Campaign performance");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CampaignPerformanceReportProvider>("Per-campaign completed-versus-pending progress across the CRM activity inventory.");

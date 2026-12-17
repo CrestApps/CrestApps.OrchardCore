@@ -35,7 +35,7 @@ public sealed class ChatAdminMenu : AdminNavigationProvider
         var profiles = await _cacheService.GetProfilesAsync();
 
         builder
-            .Add(S["Artificial Intelligence"], artificialIntelligence =>
+            .Add(S["Artificial intelligence"], artificialIntelligence =>
             {
                 var i = 1;
                 foreach (var profile in profiles.OrderBy(p => p.DisplayText))

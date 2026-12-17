@@ -3,7 +3,7 @@
 @model TicketTemplateChoiceViewModel
 
 <zone Name="Title">
-    <breadcrumb name="TicketTemplatesChoose" title="@T["New From Template"]">
+    <breadcrumb name="TicketTemplatesChoose" title="@T["New from template"]">
         <breadcrumb-item id="Tickets" action="Index" controller="Tickets" area="CrestApps.OrchardCore.Tickets">@T["Tickets"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -17,14 +17,14 @@
             @if (Model.CanManage)
             {
                 <p class="text-muted">@T["A template keeps a ticket ready to open again: its type, fields, checklist and child tickets."]</p>
-                <a asp-action="Create" asp-controller="TicketTemplates" class="btn btn-primary">@T["Add Ticket Template"]</a>
+                <a asp-action="Create" asp-controller="TicketTemplates" class="btn btn-primary">@T["Add ticket template"]</a>
             }
             else
             {
-                <p class="text-muted mb-0">@T["Ask an administrator to add one under Service Desk, Templates."]</p>
+                <p class="text-muted mb-0">@T["Ask an administrator to add one under 'Service desk' > 'Templates'."]</p>
             }
             <div class="mt-3">
-                <a asp-action="Create" asp-controller="Tickets" class="btn btn-link">@T["Open a Blank Ticket Instead"]</a>
+                <a asp-action="Create" asp-controller="Tickets" class="btn btn-link">@T["Open a blank ticket instead"]</a>
             </div>
         </div>
     </div>

@@ -39,7 +39,7 @@ public sealed class TimeApprovalTypeHandler : ApprovalTypeHandlerBase
 
         if (submission.Approval is null || !string.Equals(submission.Approval.ItemId, context.Request.SubjectId, StringComparison.Ordinal))
         {
-            context.Refuse(S["Submit time from My Week or the time approval's page."]);
+            context.Refuse(S["Submit time from 'My week' or the time approval's page."]);
 
             return;
         }

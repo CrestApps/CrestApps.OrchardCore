@@ -128,7 +128,7 @@
 @if (project.Status == ProjectStatus.Completed && Model.CanEdit)
 {
     <div class="card mb-3">
-        <div class="card-header">@T["Close the Project"]</div>
+        <div class="card-header">@T["Close the project"]</div>
         <div class="card-body">
             @if (Model.CloseBlockers.Count > 0)
             {
@@ -149,7 +149,7 @@
                         <span class="hint">@T["The reason is kept with the project."]</span>
                     </div>
                 }
-                <button type="submit" class="btn btn-primary">@T["Close Project"]</button>
+                <button type="submit" class="btn btn-primary">@T["Close project"]</button>
             </form>
         </div>
     </div>

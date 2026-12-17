@@ -107,7 +107,7 @@ internal sealed class RateCardsImportTarget : IContentTransferRecordImporter
             new ImportColumn
             {
                 Name = StageColumn,
-                Description = S["The Time Tracker stage of the rate, by code or name. Empty for any stage."],
+                Description = S["The time tracker stage of the rate, by code or name. Empty for any stage."],
             },
             new ImportColumn
             {
@@ -307,7 +307,7 @@ internal sealed class RateCardsImportTarget : IContentTransferRecordImporter
 
             if (stage is null)
             {
-                return S["No Time Tracker stage has the code or name {0}.", stageText];
+                return S["No time tracker stage has the code or name {0}.", stageText];
             }
 
             stageId = stage.ItemId;

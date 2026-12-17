@@ -87,6 +87,8 @@ internal sealed class BoardsDeploymentSource : CatalogDeploymentSource<BoardsDep
 /// </summary>
 internal sealed class BoardsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, BoardsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<BoardsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public BoardsDeploymentStepDisplayDriver(IStringLocalizer<BoardsDeploymentStepDisplayDriver> stringLocalizer)
@@ -101,7 +103,7 @@ internal sealed class BoardsDeploymentStepDisplayDriver : DisplayDriver<Deployme
 
     public override IDisplayResult Edit(BoardsDeploymentStep step, BuildEditorContext context)
         => View("BoardsDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

@@ -23,9 +23,9 @@ internal sealed class AccountingSyncAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Accounting Sync"], S["Accounting Sync"].PrefixPosition(), accounting => accounting
+                .Add(S["Accounting sync"], S["Accounting sync"].PrefixPosition(), accounting => accounting
                     .Id("accountingSync")
-                    .Add(S["Sync Log"], S["Sync Log"].PrefixPosition("1"), log => log
+                    .Add(S["Sync log"], S["Sync log"].PrefixPosition("1"), log => log
                         .Id("accountingSyncLog")
                         .Action("Index", "AccountingSyncLog", AccountingSyncConstants.Features.AccountingSync)
                         .Permission(AccountingSyncPermissions.ViewAccountingSyncLog)

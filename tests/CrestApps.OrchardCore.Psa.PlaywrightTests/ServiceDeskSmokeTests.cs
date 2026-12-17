@@ -37,7 +37,7 @@ public sealed class ServiceDeskSmokeTests
 
         // Assert
         Assert.True(admin?.Ok, $"The dashboard answered {admin?.Status}.");
-        Assert.Contains("Service Desk", menu, StringComparison.Ordinal);
+        Assert.Contains("Service desk", menu, StringComparison.Ordinal);
         Assert.True(tickets?.Ok, $"The ticket list answered {tickets?.Status}.");
         Assert.EndsWith("/Admin/tickets", new Uri(page.Url).AbsolutePath, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Tickets", await page.Locator("body").InnerTextAsync(), StringComparison.Ordinal);

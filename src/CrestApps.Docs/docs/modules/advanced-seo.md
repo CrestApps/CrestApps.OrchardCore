@@ -208,7 +208,7 @@ To describe pages by their route or another rule, write an `IStructuredDataProvi
 
 ## AI tools
 
-When AI is enabled, the module adds three selectable tools, in the **Search Engine Optimization** category. Add them to an AI profile, such as the one the admin's AI chat uses, to set up structured data by asking for it.
+When AI is enabled, the module adds three selectable tools, in the **Search engine optimization** category. Add them to an AI profile, such as the one the admin's AI chat uses, to set up structured data by asking for it.
 
 | Tool | What it does | Permission it checks |
 | --- | --- | --- |

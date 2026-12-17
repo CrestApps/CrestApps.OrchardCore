@@ -919,7 +919,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
 
             if (item is null)
             {
-                messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.NotFound, AgentCheckoutFields.LineItem(i), S["The store doesn't sell an item with the id '{0}'.", line.ItemId]));
+                messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.NotFound, AgentCheckoutFields.LineItem(i), S["The store doesn't sell an item with the ID '{0}'.", line.ItemId]));
 
                 continue;
             }

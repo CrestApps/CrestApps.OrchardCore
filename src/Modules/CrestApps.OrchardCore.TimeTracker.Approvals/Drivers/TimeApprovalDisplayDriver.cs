@@ -6,6 +6,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Drivers;
@@ -16,6 +17,10 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Drivers;
 /// </summary>
 internal sealed class TimeApprovalDisplayDriver : DisplayDriver<TimeApproval>
 {
+    private static readonly LocalizationSource _summarySource = LocalizationSource.Create<TimeApprovalDisplayDriver>("Summary");
+    private static readonly LocalizationSource _timeSource = LocalizationSource.Create<TimeApprovalDisplayDriver>("Time");
+    private static readonly LocalizationSource _historySource = LocalizationSource.Create<TimeApprovalDisplayDriver>("History");
+
     private const string DetailAdmin = "DetailAdmin";
 
     private readonly TimeApprovalPeriodReader _reader;
@@ -62,9 +67,9 @@ internal sealed class TimeApprovalDisplayDriver : DisplayDriver<TimeApproval>
         var detail = await DetailAsync(approval);
 
         return Combine(
-            View("TimeApprovalSummary_DetailAdmin", detail).Location(l => l.Zone("Content", "1").Card(S["Summary"], "10")),
-            View("TimeApprovalTime_DetailAdmin", detail).Location(l => l.Zone("Content", "2").Card(S["Time"], "20")),
-            View("TimeApprovalHistory_DetailAdmin", detail).Location(l => l.Zone("Content", "3").Card(S["History"], "30")));
+            View("TimeApprovalSummary_DetailAdmin", detail).Location(l => l.Zone("Content", "1").Card(_summarySource, "10")),
+            View("TimeApprovalTime_DetailAdmin", detail).Location(l => l.Zone("Content", "2").Card(_timeSource, "20")),
+            View("TimeApprovalHistory_DetailAdmin", detail).Location(l => l.Zone("Content", "3").Card(_historySource, "30")));
     }
 
     private async Task<TimeApprovalDetailViewModel> DetailAsync(TimeApproval approval)

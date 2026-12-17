@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.WorkOrders.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.WorkOrders.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.WorkOrders.Drivers;
 /// </summary>
 internal sealed class WorkOrderServiceLevelPolicyDisplayDriver : DisplayDriver<ServiceLevelPolicy>
 {
+    private static readonly LocalizationSource _workOrdersSource = LocalizationSource.Create<WorkOrderServiceLevelPolicyDisplayDriver>("Work orders");
+
     private static readonly WorkOrderStatus[] _pausable =
     [
         WorkOrderStatus.Scheduled,
@@ -44,7 +47,7 @@ internal sealed class WorkOrderServiceLevelPolicyDisplayDriver : DisplayDriver<S
 
             model.Statuses = [.. _pausable];
             model.PauseStatuses = [.. settings.PauseStatuses];
-        }).Location(l => l.Zone("Content", "5").Card(S["Work Orders"], "5"));
+        }).Location(l => l.Zone("Content", "5").Card(_workOrdersSource, "5"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ServiceLevelPolicy policy, UpdateEditorContext context)

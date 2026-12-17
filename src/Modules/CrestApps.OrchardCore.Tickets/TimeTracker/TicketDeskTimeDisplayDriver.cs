@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.TimeTracker;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Tickets.TimeTracker;
 [RequireFeatures(TimeTrackerConstants.Features.TimeTracker)]
 internal sealed class TicketDeskTimeDisplayDriver : DisplayDriver<TicketDesk>
 {
+    private static readonly LocalizationSource _timeTrackingSource = LocalizationSource.Create<TicketDeskTimeDisplayDriver>("Time tracking");
+
     private readonly ITimeStageManager _stages;
 
     internal readonly IStringLocalizer S;
@@ -39,7 +42,7 @@ internal sealed class TicketDeskTimeDisplayDriver : DisplayDriver<TicketDesk>
                 .OrderBy(stage => stage.Position)
                 .ThenBy(stage => stage.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(stage => new SelectListItem(stage.Name, stage.ItemId))];
-        }).Location(l => l.Zone("Content", "5").Card(S["Time Tracking"], "70"));
+        }).Location(l => l.Zone("Content", "5").Card(_timeTrackingSource, "70"));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketDesk desk, UpdateEditorContext context)
     {

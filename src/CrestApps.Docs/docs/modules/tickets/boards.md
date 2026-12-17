@@ -5,13 +5,15 @@ description: "Ticket boards: boards of the Boards building block whose cards are
 user_manual: user-manual/service-desk/boards
 ---
 
-Ticket boards are boards of the [Boards](../boards.md) building block whose source is tickets: Tickets registers `TicketBoardSource` with the kind `Ticket`, and Boards keeps the board records, the editor and the board page. **Service Desk** → **Boards** opens `Admin/boards?source=Ticket`, and a board is at `Admin/board/{id}`. The addresses ticket boards had before (`Admin/tickets/boards`, `Admin/tickets/board/{id}` and the others) send the browser on to the same page of Boards.
+Ticket boards are boards of the [Boards](../boards.md) building block whose source is tickets: Tickets registers `TicketBoardSource` with the kind `Ticket`, and Boards keeps the board records, the editor and the board page. **Service desk** → **Boards** opens `Admin/boards?source=Ticket`, and a board is at `Admin/board/{id}`. The addresses ticket boards had before (`Admin/tickets/boards`, `Admin/tickets/board/{id}` and the others) send the browser on to the same page of Boards.
 
 Each column holds one or more ticket statuses, such as a **Pending** column for **Waiting for the requester** and **Waiting for a third party**; a status is in one column of a board only, and tickets in a status that is in no column don't show on that board. Dragging a card to another column (or choosing **Move** on the card, for the keyboard and touch screens) sets the ticket's status: to the column's only status, to its **default** when it has several, or to the one the agent picks when it has several and no default. A column can have a limit; the header turns red when the column holds more, a move into it says so, and moves are never refused for it. The cards can be split in rows by **Priority**, **Assignee** or **Team**.
 
+<YouTube video="service-desk-boards" title="Narrated video of ticket boards" />
+
 ## What a board shows
 
-A ticket board keeps a `TicketQuery` as its filter (desks, teams, ticket types, assignee and the order of the cards; the columns decide the statuses), edited in the **Which Tickets It Shows** card. Whoever opens it sees only the tickets their desk scope covers: `TicketBoardSource.GetCardsAsync` runs one query per column through `ITicketAccessService.ApplyScopeAsync`, at most 50 cards a column with the column's total. A card shows the ticket's number, subject, status, priority, when it is due (or that it is past its target), requester, assignee, team, and its desk when the board spans desks. With SignalR on, `TicketBoardNotifier` (a ticket observer) pings the open boards through `TicketBoardHub` (client method `CardsChanged`) once a change is saved: one ping per request, carrying nothing about the ticket; each board reloads what its reader may see, and only users with a desk view scope may join. A board that isn't connected loads again every 20 seconds while it is visible. Its search and **My tickets** / **Unassigned tickets** filter stay in the address.
+A ticket board keeps a `TicketQuery` as its filter (desks, teams, ticket types, assignee and the order of the cards; the columns decide the statuses), edited in the **Which tickets it shows** card. Whoever opens it sees only the tickets their desk scope covers: `TicketBoardSource.GetCardsAsync` runs one query per column through `ITicketAccessService.ApplyScopeAsync`, at most 50 cards a column with the column's total. A card shows the ticket's number, subject, status, priority, when it is due (or that it is past its target), requester, assignee, team, and its desk when the board spans desks. With SignalR on, `TicketBoardNotifier` (a ticket observer) pings the open boards through `TicketBoardHub` (client method `CardsChanged`) once a change is saved: one ping per request, carrying nothing about the ticket; each board reloads what its reader may see, and only users with a desk view scope may join. A board that isn't connected loads again every 20 seconds while it is visible. Its search and **My tickets** / **Unassigned tickets** filter stay in the address.
 
 ## Moving a card
 
@@ -28,7 +30,7 @@ Opening a board needs no board permission, only the right to view tickets on som
 
 ## Pinned boards
 
-Each user may pin boards to their own admin menu (**Pin to Menu** on the board and in the **Boards** list). Boards keeps the pins on the user record, and `TicketsAdminMenu` adds each pinned ticket board the user may still see under **Service Desk**, after **Boards**, in the order pinned. Pins made before ticket boards moved to Boards are read until the user changes their pins.
+Each user may pin boards to their own admin menu (**Pin to menu** on the board and in the **Boards** list). Boards keeps the pins on the user record, and `TicketsAdminMenu` adds each pinned ticket board the user may still see under **Service desk**, after **Boards**, in the order pinned. Pins made before ticket boards moved to Boards are read until the user changes their pins.
 
 ## The earlier ticket boards
 

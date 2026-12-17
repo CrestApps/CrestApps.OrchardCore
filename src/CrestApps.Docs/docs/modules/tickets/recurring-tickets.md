@@ -5,7 +5,7 @@ description: "Recurring Tickets: a ticket template opened on a repeat rule in a 
 user_manual: user-manual/service-desk/recurring-tickets
 ---
 
-The **Recurring Tickets** feature (`CrestApps.OrchardCore.Tickets.Recurring`, depends on Ticket Templates) opens a ticket from a template on a schedule, such as an account's monthly server check. A `RecurringTicketSchedule` is a service desk settings record in the `ServiceDesk` collection, indexed by `RecurringTicketScheduleIndex` (`Enabled`, `NextRunUtc`), with:
+The **Recurring tickets** feature (`CrestApps.OrchardCore.Tickets.Recurring`, depends on Ticket Templates) opens a ticket from a template on a schedule, such as an account's monthly server check. A `RecurringTicketSchedule` is a service desk settings record in the `ServiceDesk` collection, indexed by `RecurringTicketScheduleIndex` (`Enabled`, `NextRunUtc`), with:
 
 | Value | Use |
 | --- | --- |
@@ -29,11 +29,11 @@ The **Open recurring tickets** background task (every five minutes, with `Backgr
 3. The ticket's subject is the template's with the occurrence's date; its channel is `Recurring`.
 4. After the work, `IRecurringTicketObserver.CreatedAsync` or `SkippedAsync` is called for each occurrence.
 
-**Open Due Tickets** in a schedule's row menu runs it at once.
+**Open due tickets** in a schedule's row menu runs it at once.
 
 ## Pages and permission
 
-**Service Desk** → **Recurring Tickets** (`Admin/tickets/recurring`) lists the schedules on `<admin-list>` with their next occurrence, and has **Add Recurring Ticket**, **Edit**, **Delete**, **Copy** (a copy starts off, with no occurrence handled) and **Open Due Tickets**. The editor has the **General**, **Schedule** (with the next five occurrences), **Tickets** and **Rules** cards. Every page needs **Manage recurring tickets** (`ManageRecurringTickets`, implied by **Manage ticket settings**).
+**Service desk** → **Recurring tickets** (`Admin/tickets/recurring`) lists the schedules on `<admin-list>` with their next occurrence, and has **Add recurring ticket**, **Edit**, **Delete**, **Copy** (a copy starts off, with no occurrence handled) and **Open due tickets**. The editor has the **General**, **Schedule** (with the next five occurrences), **Tickets** and **Rules** cards. Every page needs **Manage recurring tickets** (`ManageRecurringTickets`, implied by **Manage ticket settings**).
 
 ## Workflows, recipes, deployment and data
 

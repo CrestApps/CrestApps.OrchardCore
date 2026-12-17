@@ -61,7 +61,7 @@ public sealed class SubscriptionsReportDataSet : IndexedReportDataSet<Subscripti
         AddField(CommerceReportDataSets.ItemIdField, S["Subscription ID"], DataFieldType.Text, record => record.ItemId, subscription).Identifier();
         AddField(nameof(Subscription.Title), S["Title"], DataFieldType.Text, record => record.Title, subscription);
         AddField(nameof(Subscription.Status), S["Status"], DataFieldType.Text, record => record.Status, subscription);
-        AddField(nameof(Subscription.ReferenceType), S["Bought as"], DataFieldType.Text, record => record.ReferenceType, subscription).Description = S["What the checkout bought. It is Subscription for a subscription plan."].Value;
+        AddField(nameof(Subscription.ReferenceType), S["Bought as"], DataFieldType.Text, record => record.ReferenceType, subscription).Description = S["What the checkout bought. It is 'Subscription' for a subscription plan."].Value;
         AddField(nameof(Subscription.ReferenceId), S["Plan ID"], DataFieldType.Text, record => record.ReferenceId, subscription)
             .Identifier(CommerceReportDataSets.ProductReference())
             .Description = S["The subscription plan, a product, the subscription was bought from, when it was bought as a subscription plan."].Value;

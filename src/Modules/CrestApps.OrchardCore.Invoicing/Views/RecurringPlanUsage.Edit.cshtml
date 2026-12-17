@@ -20,9 +20,9 @@
     <template data-repeater-template>
         @await Html.PartialAsync("_RecurringUsageChargeRow", new RecurringUsageChargeRow("__KEY__", 0, new RecurringUsageChargeEditViewModel(), meters, "__TIERKEY__"))
     </template>
-    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Usage Charge"]</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add usage charge"]</button>
 </div>
-<span class="hint">@T["Usage is recorded under Commerce > Usage Meters or through the API."]</span>
+<span class="hint">@T["Usage is recorded under 'Commerce' > 'Usage meters' or through the API."]</span>
 
 <script asp-name="crestapps-repeater" at="Foot"></script>
 <script at="Foot">

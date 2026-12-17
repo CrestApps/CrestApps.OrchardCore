@@ -8,6 +8,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Users;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Approvals.Drivers;
 /// </summary>
 public sealed class ApprovalDelegationDisplayDriver : DisplayDriver<ApprovalDelegation>
 {
+    private static readonly LocalizationSource _theDelegationSource = LocalizationSource.Create<ApprovalDelegationDisplayDriver>("The delegation");
+
     private readonly IApprovalTypeCatalog _types;
     private readonly UserManager<IUser> _userManager;
     private readonly ILocalClock _localClock;
@@ -83,7 +86,7 @@ public sealed class ApprovalDelegationDisplayDriver : DisplayDriver<ApprovalDele
                 type.DisplayName is null ? type.Name : _localizerFactory.Localize(type.DisplayName).Value,
                 type.Name,
                 model.Types.Contains(type.Name, StringComparer.OrdinalIgnoreCase)))];
-        }).Location(l => l.Zone("Content", "1").Card(S["The Delegation"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_theDelegationSource, "10"));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(ApprovalDelegation delegation, UpdateEditorContext context)

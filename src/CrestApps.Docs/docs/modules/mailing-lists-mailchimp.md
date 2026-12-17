@@ -35,8 +35,8 @@ The provider has the capabilities `ConfirmsAddresses`, `MapsProfileFields` and `
 
 1. In Mailchimp, create an API key (**Profile** → **Extras** → **API keys**). A Mailchimp API key gives full access to the account and never expires.
 2. Save it as an Orchard Core **text secret**, for example named `Mailchimp.ApiKey` (**Security** → **Secrets**, or the `Secrets` recipe step).
-3. On **Settings** → **Mailing Lists**, in the **Mailchimp** card, choose the secret in **API key secret**, and fill in **Server prefix** when the key doesn't end with its data center. Save, then click **Test the Connection**.
-4. On a list's editor, set **Where the list lives** to **Mailchimp**, save, and fill in the **Mailchimp** card: the audience, the tags, and **Register the Webhook**.
+3. On **Settings** → **Mailing lists**, in the **Mailchimp** card, choose the secret in **API key secret**, and fill in **Server prefix** when the key doesn't end with its data center. Save, then click **Test the connection**.
+4. On a list's editor, set **Where the list lives** to **Mailchimp**, save, and fill in the **Mailchimp** card: the audience, the tags, and **Register the webhook**.
 
 The connection is `MailchimpSettings` in the site settings, edited on the `mailing-lists` settings group (permission `ManageMailingListSettings`):
 
@@ -70,7 +70,7 @@ The **Mailchimp** card of the list editor (`MailchimpMailingListDisplayDriver`) 
 | `AudienceId` | | The Mailchimp audience (list) id. The card lists the account's audiences (`GET /lists`), or takes the id typed in when Mailchimp can't be reached. Changing it forgets the list's webhook. |
 | `Tags` | | Tags added to every member pushed, such as `website-signup`. A member's own tags (`MailingListMember.Tags`) are added to them. |
 | `SendNameMergeFields` | `true` | Sends the member's name in `FNAME` (the first word) and `LNAME` (the rest), and reads name changes back. |
-| `MergeFields` | | The merge field each of the members' profile fields is written to, by field name, such as `WelcomeCode` → `WCODE` for the welcome coupon's code. The card has a row for every profile field other features name (`IMailingListProfileFieldProvider`); a field left empty is not sent. A tag is up to 10 capital letters, digits and underscores. **Create the Merge Field in Mailchimp** adds one (`POST /lists/{id}/merge-fields`, named after the field). |
+| `MergeFields` | | The merge field each of the members' profile fields is written to, by field name, such as `WelcomeCode` → `WCODE` for the welcome coupon's code. The card has a row for every profile field other features name (`IMailingListProfileFieldProvider`); a field left empty is not sent. A tag is up to 10 capital letters, digits and underscores. **Create the merge field in Mailchimp** adds one (`POST /lists/{id}/merge-fields`, named after the field). |
 | `WebhookId`, `WebhookUrlSecret`, `WebhookSigningSecret`, `WebhookRegisteredUtc` | | The registered webhook. The secrets are protected with the tenant's Data Protection keys (purpose `CrestApps.OrchardCore.MailingLists.Mailchimp.Webhook`). |
 
 Whether Mailchimp sends the confirmation e-mail is the list's own **Confirm sign-ups** setting (`MailingListConfirmation.Provider`), not a Mailchimp setting.
@@ -102,9 +102,9 @@ A list imported from another site keeps its webhook settings, but the secrets ca
 
 | Admin action | Route | Permission |
 | --- | --- | --- |
-| **Test the Connection** | `POST Admin/mailing-lists/mailchimp/test` | Manage the mailing lists settings |
-| **Create the Merge Field in Mailchimp** | `POST Admin/mailing-lists/mailchimp/{listId}/merge-field` | Manage mailing lists |
-| **Register the Webhook** | `POST Admin/mailing-lists/mailchimp/{listId}/webhook` | Manage mailing lists |
+| **Test the connection** | `POST Admin/mailing-lists/mailchimp/test` | Manage the mailing lists settings |
+| **Create the merge field in Mailchimp** | `POST Admin/mailing-lists/mailchimp/{listId}/merge-field` | Manage mailing lists |
+| **Register the webhook** | `POST Admin/mailing-lists/mailchimp/{listId}/webhook` | Manage mailing lists |
 
 ## The API client
 
@@ -134,7 +134,7 @@ A refusal (a 4xx other than 408 and 429) is not tried again; the member is marke
 
 ## Webhooks
 
-**Register the Webhook** creates one webhook on the audience (`POST /lists/{id}/webhooks`) for the `subscribe`, `unsubscribe`, `profile`, `cleaned` and `upemail` events, from the `user` and `admin` sources and not from `api`, so the site's own pushes don't come back. Its URL is the site's base URL followed by `mailing-lists/mailchimp/webhooks/{listId}/{secret}`, with a new random secret; registering again deletes the old webhook first. Mailchimp must reach the site from the internet over HTTPS.
+**Register the webhook** creates one webhook on the audience (`POST /lists/{id}/webhooks`) for the `subscribe`, `unsubscribe`, `profile`, `cleaned` and `upemail` events, from the `user` and `admin` sources and not from `api`, so the site's own pushes don't come back. Its URL is the site's base URL followed by `mailing-lists/mailchimp/webhooks/{listId}/{secret}`, with a new random secret; registering again deletes the old webhook first. Mailchimp must reach the site from the internet over HTTPS.
 
 The endpoint (`MailchimpWebhookEndpoint`, anonymous):
 
@@ -162,7 +162,7 @@ Mailchimp drops or turns off webhooks that fail for long. The daily reconciliati
 
 Mailchimp has the `MapsProfileFields` capability: each member's profile fields (`MailingListMember.Fields`, see [Mailing Lists: profile fields](mailing-lists.md#profile-fields-and-welcome-offers)) are written to the merge fields the list's card maps when the member is pushed. Mailchimp reads only the member's fields, never a feature's own settings. A field the card doesn't map is not sent, and `Maps(list, field)` says so, so a feature can fall back.
 
-The welcome coupon of the Checkout bridge writes its code to the `WelcomeCode` field. When the list's **Welcome Coupon** card says the provider sends it, the site sends no e-mail of it and the Mailchimp welcome automation of the audience sends it; the card accepts that only once `WelcomeCode` is mapped to a merge field, and a code issued while it isn't is e-mailed by the site (see [Mailing Lists: welcome coupon](mailing-lists.md#welcome-coupon)). On a list whose confirmation is Mailchimp's, the code is issued when Mailchimp's webhook (or the reconciliation) reports the confirmation; the member service then queues an upsert of the member in the same unit of work, so the merge field gets the code at once.
+The welcome coupon of the Checkout bridge writes its code to the `WelcomeCode` field. When the list's **Welcome coupon** card says the provider sends it, the site sends no e-mail of it and the Mailchimp welcome automation of the audience sends it; the card accepts that only once `WelcomeCode` is mapped to a merge field, and a code issued while it isn't is e-mailed by the site (see [Mailing Lists: welcome coupon](mailing-lists.md#welcome-coupon)). On a list whose confirmation is Mailchimp's, the code is issued when Mailchimp's webhook (or the reconciliation) reports the confirmation; the member service then queues an upsert of the member in the same unit of work, so the merge field gets the code at once.
 
 ## Telemetry
 

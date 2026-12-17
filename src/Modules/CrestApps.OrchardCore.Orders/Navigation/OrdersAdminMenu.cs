@@ -40,7 +40,7 @@ public sealed class OrdersAdminMenu : AdminNavigationProvider
                     .Permission(OrderPermissions.ManageOrders)
                     .LocalNav()
                 )
-                .Add(S["My Orders"], S["My Orders"].PrefixPosition("4"), orders => orders
+                .Add(S["My orders"], S["My orders"].PrefixPosition("4"), orders => orders
                     .Id("my-orders")
                     .Action(_myOrdersRouteValues)
                     .Permission(OrderPermissions.ViewOwnOrders)

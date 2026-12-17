@@ -8,6 +8,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ContentFields.ConditionalFields;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.ContentFields.ConditionalFields;
 /// </summary>
 internal sealed class ConditionalFieldSettingsDisplayDriver : ContentPartFieldDefinitionDisplayDriver
 {
+    private static readonly LocalizationSource _showThisFieldWhenSource = LocalizationSource.Create<ConditionalFieldSettingsDisplayDriver>("Show this field when");
+
     private const int BlankRows = 2;
 
     private readonly IContentDefinitionManager _contentDefinitionManager;
@@ -71,7 +74,7 @@ internal sealed class ConditionalFieldSettingsDisplayDriver : ContentPartFieldDe
             {
                 viewModel.Conditions.Add(new ConditionalFieldConditionRow());
             }
-        }).Location(l => l.Zone("Content", "30").Card(S["Show This Field When"], "70"));
+        }).Location(l => l.Zone("Content", "30").Card(_showThisFieldWhenSource, "70"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentPartFieldDefinition model, UpdatePartFieldEditorContext context)

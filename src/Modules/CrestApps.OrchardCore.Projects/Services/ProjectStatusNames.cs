@@ -59,12 +59,12 @@ internal sealed class ProjectStatusNames
     public static LocalizedString MoveTo(IStringLocalizer S, ProjectStatus status)
         => status switch
         {
-            ProjectStatus.Active => S["Make Active"],
-            ProjectStatus.OnHold => S["Put on Hold"],
-            ProjectStatus.Completed => S["Mark Completed"],
+            ProjectStatus.Active => S["Make active"],
+            ProjectStatus.OnHold => S["Put on hold"],
+            ProjectStatus.Completed => S["Mark completed"],
             ProjectStatus.Closed => S["Close"],
-            ProjectStatus.Cancelled => S["Cancel Project"],
-            _ => S["Back to Planning"],
+            ProjectStatus.Cancelled => S["Cancel project"],
+            _ => S["Back to planning"],
         };
 
     /// <summary>
@@ -73,10 +73,10 @@ internal sealed class ProjectStatusNames
     public static LocalizedString MarkAs(IStringLocalizer S, ProjectTaskStatus status)
         => status switch
         {
-            ProjectTaskStatus.InProgress => S["Mark In Progress"],
-            ProjectTaskStatus.Blocked => S["Mark Blocked"],
-            ProjectTaskStatus.Completed => S["Mark Completed"],
-            ProjectTaskStatus.Cancelled => S["Mark Cancelled"],
-            _ => S["Mark Not Started"],
+            ProjectTaskStatus.InProgress => S["Mark in progress"],
+            ProjectTaskStatus.Blocked => S["Mark blocked"],
+            ProjectTaskStatus.Completed => S["Mark completed"],
+            ProjectTaskStatus.Cancelled => S["Mark cancelled"],
+            _ => S["Mark not started"],
         };
 }

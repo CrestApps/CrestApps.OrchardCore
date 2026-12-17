@@ -53,7 +53,7 @@ public sealed class EmailReportTask : ReportTaskActivity<EmailReportTask>
     }
 
     /// <inheritdoc/>
-    public override LocalizedString DisplayText => S["Email Report"];
+    public override LocalizedString DisplayText => S["Email report"];
 
     /// <inheritdoc/>
     protected override string TelemetryName => "email";

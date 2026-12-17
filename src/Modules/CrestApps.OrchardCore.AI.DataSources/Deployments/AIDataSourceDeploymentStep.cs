@@ -9,8 +9,8 @@ namespace CrestApps.OrchardCore.AI.DataSources.Deployments;
 /// </summary>
 public sealed class AIDataSourceDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<AIDataSourceDeploymentStep>("Artificial Intelligence");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<AIDataSourceDeploymentStep>("AI Data Sources");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<AIDataSourceDeploymentStep>("Artificial intelligence");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<AIDataSourceDeploymentStep>("AI data sources");
 
     /// <inheritdoc />
     public override string Name => AIDataSourceStep.StepKey;

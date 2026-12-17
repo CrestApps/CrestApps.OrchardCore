@@ -59,7 +59,7 @@ public sealed class ArticleFromTicketToolStartup : StartupBase
         services.AddCoreAITool<AISuggestionTool<KnowledgeArticleFromTicketKind>>(AISuggestionTool<KnowledgeArticleFromTicketKind>.ToolName(KnowledgeArticleFromTicketKind.KindName))
             .WithTitle(S["Draft an article from a ticket"])
             .WithDescription(S["Drafts a knowledge article from a solved ticket's public thread; nothing is published until a person does."])
-            .WithCategory(S["Knowledge Base"])
+            .WithCategory(S["Knowledge base"])
             .Selectable();
     }
 }

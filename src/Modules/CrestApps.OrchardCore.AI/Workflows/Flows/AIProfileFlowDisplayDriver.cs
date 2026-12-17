@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Flows;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Flows;
 /// </summary>
 public sealed class AIProfileFlowDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _conversationFlowSource = LocalizationSource.Create<AIProfileFlowDisplayDriver>("Conversation flow");
+
     private readonly IWorkflowTypeStore _workflowTypeStore;
 
     internal readonly IStringLocalizer S;
@@ -46,7 +49,7 @@ public sealed class AIProfileFlowDisplayDriver : DisplayDriver<AIProfile>
                 .OrderBy(type => type.Name)
                 .Select(type => new SelectListItem(type.Name, type.WorkflowTypeId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "9").Card(S["Conversation Flow"], "4.8"));
+        }).Location(l => l.Zone("Content", "9").Card(_conversationFlowSource, "4.8"));
     }
 
     /// <inheritdoc/>

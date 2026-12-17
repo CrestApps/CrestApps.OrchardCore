@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Skills Agent"];
+            agent.DisplayText = S["Skills agent"];
             agent.Description = S["Works with skills and certifications: manages the skill catalog and the certification types, shows the skills and certificates a person holds, gives people skills or takes them away, finds who holds a skill, and records, verifies, revokes and deletes certificates. It also lists the learners whose course is overdue or whose course access ends soon. Hand it any job about skills, proficiency, certification types, certificates, expiring certificates or overdue training. Pass the skill and certification names, the people (users or staff members), the proficiency levels, dates and certificate numbers the user gave."];
             agent.Instructions = """
                 You work with the skill catalog, the certification types, and the skills and certificates people hold.

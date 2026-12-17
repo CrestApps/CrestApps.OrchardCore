@@ -150,6 +150,8 @@ internal sealed class PayrollFilingsDeploymentSource : DeploymentSourceBase<Payr
 
 internal sealed class PayrollFilingsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, PayrollFilingsDeploymentStep>
 {
+    private static readonly LocalizationSource _taxDepositsAndFilingsSource = LocalizationSource.Create<PayrollFilingsDeploymentStepDisplayDriver>("Tax deposits and filings");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -168,7 +170,7 @@ internal sealed class PayrollFilingsDeploymentStepDisplayDriver : DisplayDriver<
             View("PayrollFilingsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(PayrollFilingsDeploymentStep step, BuildEditorContext context)
-        => Initialize<PayrollFilingsDeploymentStepViewModel>("PayrollFilingsDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData).Location(l => l.Zone("Content", "1").Card(S["Tax Deposits and Filings"], "10"));
+        => Initialize<PayrollFilingsDeploymentStepViewModel>("PayrollFilingsDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData).Location(l => l.Zone("Content", "1").Card(_taxDepositsAndFilingsSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(PayrollFilingsDeploymentStep step, UpdateEditorContext context)
     {

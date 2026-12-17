@@ -20,14 +20,14 @@ Provides friendly named time zone maps so editors can pick labels like `Eastern 
 
 The module adds:
 
-- an admin UI under **Tools** → **Time Zones**
+- an admin UI under **Tools** → **Time zones**
 - a catalog-backed store of unique named time zone maps
 - an `ITimeZoneSelectListProvider` override that replaces Orchard Core's default time zone select-list implementation
 - recipe import support through `TimeZoneMaps`
 - deployment export support for time zone maps
 - seeded starter mappings for common worldwide time zones
 
-Because this module overrides Orchard Core's `ITimeZoneSelectListProvider`, enabling **Time Zones** changes the time zone menus Orchard Core renders anywhere that service is used. Consumers should resolve `ITimeZoneSelectListProvider` instead of building their own time zone list so the user always sees the mapped, human-friendly names.
+Because this module overrides Orchard Core's `ITimeZoneSelectListProvider`, enabling **Time zones** changes the time zone menus Orchard Core renders anywhere that service is used. Consumers should resolve `ITimeZoneSelectListProvider` instead of building their own time zone list so the user always sees the mapped, human-friendly names.
 
 Each map stores:
 
@@ -37,7 +37,7 @@ Each map stores:
 
 ## Admin management
 
-The **Tools** → **Time Zones** screen requires the `ManageTimeZoneMaps` permission (*Manage time zone maps*), granted
+The **Tools** → **Time zones** screen requires the `ManageTimeZoneMaps` permission (*Manage time zone maps*), granted
 to the **Administrator** role by default. Names are unique and immutable after creation, and each `TimeZoneId` can be
 mapped only once. The admin list shows the mapped `TimeZoneId`, the author display name, and the latest created or
 modified timestamp as badges.

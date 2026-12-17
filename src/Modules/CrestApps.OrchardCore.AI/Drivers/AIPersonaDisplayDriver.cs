@@ -4,6 +4,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIPersonaDisplayDriver : DisplayDriver<AIPersona>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<AIPersonaDisplayDriver>("Instructions");
+    private static readonly LocalizationSource _voiceAndLanguageSource = LocalizationSource.Create<AIPersonaDisplayDriver>("Voice and language");
+
     private readonly INamedCatalog<AIPersona> _personasCatalog;
     private readonly IAIDeploymentManager _deploymentManager;
 
@@ -78,9 +82,9 @@ internal sealed class AIPersonaDisplayDriver : DisplayDriver<AIPersona>
             {
                 PopulateGeneral(persona, context, model);
                 model.IsFromFile = !context.IsNew && await IsFromFileAsync(persona);
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<AIPersonaViewModel>("AIPersonaInstructions_Edit", model => model.Instructions = persona.Instructions)
-                .Location(l => l.Zone("Content", "1").Card(S["Instructions"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_instructionsSource, "20")),
             Initialize<AIPersonaViewModel>("AIPersonaVoice_Edit", async model =>
             {
                 model.Language = persona.Language;
@@ -108,7 +112,7 @@ internal sealed class AIPersonaDisplayDriver : DisplayDriver<AIPersona>
                 model.RealtimeDeploymentNames = realtimeDeployments
                     .Select(deployment => deployment.Name)
                     .ToArray();
-            }).Location(l => l.Zone("Content", "1").Card(S["Voice & Language"], "30")));
+            }).Location(l => l.Zone("Content", "1").Card(_voiceAndLanguageSource, "30")));
     }
 
     /// <inheritdoc />

@@ -78,8 +78,8 @@ Text inputs accept Liquid that resolves the identifier or value, so they can bin
 
 Two of the tasks above report more than a binary result, because the workflow that follows usually needs to say something different in each case:
 
-- **Place Call or Send Message** adds **Already Started**. The task only starts an activity that is still `NotStated` or `Scheduled`, mirroring the due-set filter the periodic pass uses. A workflow that fires twice - or that races that pass - takes this outcome instead of placing a second call to a customer who is already on the line.
-- **Hand Off to Live Agent** replaces *Done* with **Connected**, **Waiting In Queue**, and **Callback Scheduled**, so a caller who was put straight through, one who is holding, and one who was offered a callback after hours can each be handled differently.
+- **Place Call or Send Message** adds **Already started**. The task only starts an activity that is still `NotStated` or `Scheduled`, mirroring the due-set filter the periodic pass uses. A workflow that fires twice - or that races that pass - takes this outcome instead of placing a second call to a customer who is already on the line.
+- **Hand Off to Live Agent** replaces *Done* with **Connected**, **Waiting in queue**, and **Callback scheduled**, so a caller who was put straight through, one who is holding, and one who was offered a callback after hours can each be handled differently.
 
 ### Handing off is not transferring
 

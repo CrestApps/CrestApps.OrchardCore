@@ -8,7 +8,7 @@
     <div class="ocat-limited">
         <input asp-for="DefaultHoursPerDay" type="number" min="0" max="24" step="0.25" class="form-control" />
         <span asp-validation-for="DefaultHoursPerDay" class="text-danger"></span>
-        <span class="hint">@T["The working day of a person with neither a capacity profile nor contracted hours on their Staff record."]</span>
+        <span class="hint">@T["The working day of a person with neither a capacity profile nor contracted hours on their staff record."]</span>
     </div>
 </div>
 
@@ -29,7 +29,7 @@
     <label asp-for="HolidayScheduleId" class="ocat-label">@T["Holidays"]</label>
     <div class="ocat-limited">
         @await Component.InvokeAsync("HoursSchedulePicker", new { name = Html.NameFor(m => m.HolidayScheduleId).ToString(), selectedValue = Model.HolidayScheduleId, emptyText = T["No holidays"].Value })
-        <span class="hint">@T["The closed dates of this Business Hours schedule are everybody's holidays, unless a capacity profile names another."]</span>
+        <span class="hint">@T["The closed dates of this business hours schedule are everybody's holidays, unless a capacity profile names another."]</span>
     </div>
 </div>
 

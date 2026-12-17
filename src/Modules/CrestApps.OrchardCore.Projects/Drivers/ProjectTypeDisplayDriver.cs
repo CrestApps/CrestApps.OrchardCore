@@ -7,6 +7,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Projects.Drivers;
 
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ProjectTypeDisplayDriver : DisplayDriver<ProjectType>
 {
+    private static readonly LocalizationSource _projectTypeSource = LocalizationSource.Create<ProjectTypeDisplayDriver>("Project type");
+
     private readonly ICatalog<ProjectTemplate> _templates;
 
     internal readonly IStringLocalizer S;
@@ -61,7 +64,7 @@ internal sealed class ProjectTypeDisplayDriver : DisplayDriver<ProjectType>
                 .Where(template => template.Active || template.ItemId == type.DefaultTemplateId)
                 .OrderBy(template => template.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(template => new SelectListItem(template.Name, template.ItemId, template.ItemId == type.DefaultTemplateId))];
-        }).Location(l => l.Zone("Content", "1").Card(S["Project Type"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_projectTypeSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(ProjectType type, UpdateEditorContext context)
     {

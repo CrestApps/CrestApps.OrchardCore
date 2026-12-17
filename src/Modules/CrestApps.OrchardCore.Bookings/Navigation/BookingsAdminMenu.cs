@@ -41,7 +41,7 @@ public sealed class BookingsAdminMenu : AdminNavigationProvider
                     .Action(_bookings)
                     .Permission(BookingsPermissions.ManageBookings)
                     .LocalNav())
-                .Add(S["Booking Waitlist"], S["Booking Waitlist"].PrefixPosition("2.6"), waitlist => waitlist
+                .Add(S["Booking waitlist"], S["Booking waitlist"].PrefixPosition("2.6"), waitlist => waitlist
                     .Id("commerceBookingWaitlist")
                     .Action(_waitlist)
                     .Permission(BookingsPermissions.ManageBookings)

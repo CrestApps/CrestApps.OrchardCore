@@ -10,7 +10,7 @@ Connect your **RMM tool** (the remote monitoring and management tool your techni
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Integrations** → **RMM Connections**, **RMM Account Mappings**, **RMM Alerts** |
+| **Menu** | **Settings** → **Integrations** → **RMM connections**, **RMM account mappings**, **RMM alerts** |
 | **Permission** | Manage integrations |
 | **Features** | RMM Integration and a provider, such as RMM Integration - NinjaOne |
 
@@ -19,8 +19,8 @@ Connect your **RMM tool** (the remote monitoring and management tool your techni
 ## Connect the tool
 
 1. In your RMM tool, create an API client with client credentials and note its client id and secret.
-2. Go to **Tools** → **Data Connectors** → **Connections** and add an **HTTP API** connection with the tool's address (`https://...`) and **OAuth 2.0 (token endpoint)** authentication: the tool's token endpoint (for NinjaOne, the address followed by `/ws/oauth/token`), the client id and the client secret. The scope defaults to `monitoring`.
-3. Go to **Settings** → **Integrations** → **RMM Connections** and click **Add Connection**.
+2. Go to **Tools** → **Data connectors** → **Connections** and add an **HTTP API** connection with the tool's address (`https://...`) and **OAuth 2.0 (token endpoint)** authentication: the tool's token endpoint (for NinjaOne, the address followed by `/ws/oauth/token`), the client id and the client secret. The scope defaults to `monitoring`.
+3. Go to **Settings** → **Integrations** → **RMM connections** and click **Add connection**.
 4. Enter a **Name**, choose the **RMM tool** and the **Data connection**, and type a **Webhook key** of your choice.
 5. Choose the **Triage desk** for alerts of organizations nobody mapped, and optionally a **Desk** for the others and an **Asset type** for new devices.
 6. Tick **Solve the ticket when the alert clears** if a cleared alert should solve its ticket.
@@ -28,16 +28,16 @@ Connect your **RMM tool** (the remote monitoring and management tool your techni
 
 ## Map organizations to accounts
 
-Each organization in the RMM tool is one of your customers. Go to **RMM Account Mappings**, click **Add Mapping**, choose the connection, the **Organization** and the **Account**, and optionally a **Desk** for its alerts. Until an organization is mapped, its alerts go to the triage desk without an account, and the next sync opens one ticket there asking you to map it.
+Each organization in the RMM tool is one of your customers. Go to **RMM account mappings**, click **Add mapping**, choose the connection, the **Organization** and the **Account**, and optionally a **Desk** for its alerts. Until an organization is mapped, its alerts go to the triage desk without an account, and the next sync opens one ticket there asking you to map it.
 
 ## Alerts
 
 When the tool raises an alert, a ticket opens with the alert, the device and its severity, for the mapped account. If the tool raises the same alert again while it is open, no second ticket opens: the alert counts it. When the alert clears, the alert is marked **Cleared**, and the ticket is solved if the connection says so (a ticket someone already solved or closed is left as it is).
 
-**RMM Alerts** lists every alert with its state, severity, device, account and ticket. Filter by connection or state, and click **Open Ticket** to go to its ticket.
+**RMM alerts** lists every alert with its state, severity, device, account and ticket. Filter by connection or state, and click **Open ticket** to go to its ticket.
 
 ## Devices
 
-Click **Sync Devices Now** in a connection's actions, or let asset discovery run: the tool's devices are read, each with its organization's account. With Assets on, they become assets of the connection's asset type, owned by the account, and an alert's ticket is linked to its device's asset. A device the tool no longer lists is kept but stops counting.
+Click **Sync devices now** in a connection's actions, or let asset discovery run: the tool's devices are read, each with its organization's account. With Assets on, they become assets of the connection's asset type, owned by the account, and an alert's ticket is linked to its device's asset. A device the tool no longer lists is kept but stops counting.
 
 In an agreement, a quantity can come from **RMM devices of the account**: the number of active devices of the agreement's account.

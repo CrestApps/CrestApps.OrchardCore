@@ -1,7 +1,7 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ApprovalDelegationsCreate" title="@T["New Approval Delegation"]">
+    <breadcrumb name="ApprovalDelegationsCreate" title="@T["New approval delegation"]">
         <breadcrumb-item id="ApprovalRequests" action="Index" controller="ApprovalRequests" area="CrestApps.OrchardCore.Approvals" permission="@ApprovalsPermissions.ViewApprovalRequests.Name">@T["Approvals"]</breadcrumb-item>
         <breadcrumb-item id="ApprovalDelegations" action="Index" controller="ApprovalDelegations" area="CrestApps.OrchardCore.Approvals" permission="@ApprovalsPermissions.ManageApprovalDelegations.Name">@T["Delegations"]</breadcrumb-item>
     </breadcrumb>

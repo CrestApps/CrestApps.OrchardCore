@@ -20,5 +20,5 @@ public sealed class DisbursementUnbatchedEvent : DisbursementEventActivity
     public override string Name => nameof(DisbursementUnbatchedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Disbursement Removed from Batch"];
+    public override LocalizedString DisplayText => S["Disbursement removed from batch"];
 }

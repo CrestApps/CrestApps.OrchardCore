@@ -127,16 +127,16 @@ public sealed class PsaKpiLoaderTests
         Assert.DoesNotContain(records.TechnicianUserId, cells);
         Assert.Contains("kpi-tech", cells);
 
-        var agreements = Assert.Single(financial.Sections, section => section.Title == "Agreement Profitability");
+        var agreements = Assert.Single(financial.Sections, section => section.Title == "Agreement profitability");
         var agreement = Assert.Single(agreements.Rows);
         Assert.Contains("Managed services A1", agreement.Cells[0], StringComparison.Ordinal);
         Assert.DoesNotContain(records.ManagedServicesId, agreement.Cells[0], StringComparison.Ordinal);
 
         // The pounds with no rate are said, first, on the financial report only.
         var issues = financial.Sections[0];
-        Assert.Equal("Incomplete Data", issues.Title);
+        Assert.Equal("Incomplete data", issues.Title);
         Assert.Contains(issues.Rows, row => row.Cells[1].Contains("GBP", StringComparison.Ordinal));
-        Assert.DoesNotContain(kpis.Sections, section => section.Title == "Incomplete Data");
+        Assert.DoesNotContain(kpis.Sections, section => section.Title == "Incomplete data");
     }
 
     private sealed record Seeded(DateOnly Today, string ManagedServicesId, string TechnicianUserId);

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Deployments;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Workforce.Deployments;
 /// </summary>
 internal sealed class WorkforceSettingsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, WorkforceSettingsDeploymentStep>
 {
+    private static readonly LocalizationSource _workforceSettingsSource = LocalizationSource.Create<WorkforceSettingsDeploymentStepDisplayDriver>("Workforce settings");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -31,6 +34,6 @@ internal sealed class WorkforceSettingsDeploymentStepDisplayDriver : DisplayDriv
     public override IDisplayResult Edit(WorkforceSettingsDeploymentStep step, BuildEditorContext context)
     {
         return View("WorkforceSettingsDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content").Card(S["Workforce Settings"], "10"));
+            .Location(l => l.Zone("Content").Card(_workforceSettingsSource, "10"));
     }
 }

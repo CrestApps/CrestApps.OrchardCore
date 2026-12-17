@@ -15,7 +15,7 @@ It is three projects:
 | --- | --- |
 | `CrestApps.OrchardCore.Waivers.Abstractions` | `WaiverDocument`, `WaiverDocumentVersion`, `WaiverResignInterval`, `WaiverSignature`, `WaiverStanding`, `WaiverCompliance`, `WaiverSignRequest`, `IWaiverSignatureService`, `IWaiverComplianceService`, `IWaiverSignatureObserver`, `WaiverLinks`, `WaiversPermissions`, `WaiversConstants` |
 | `CrestApps.OrchardCore.Waivers.Core` | The YesSql stores and indexes, the document rules (`WaiverDocumentHandler`), `WaiverDocumentVersions`, `WaiverStandings`, the signature and compliance services, the dependent party source and member source, `AddWaiversCore()` |
-| `CrestApps.OrchardCore.Waivers` | The **Waivers and Consent Forms** feature: the admin pages, the **My Waivers** and signing pages, the recipe and deployment steps |
+| `CrestApps.OrchardCore.Waivers` | The **Waivers and Consent Forms** feature: the admin pages, the **My waivers** and signing pages, the recipe and deployment steps |
 
 ## The document
 
@@ -67,16 +67,16 @@ if (!compliance.IsMet)
 | --- | --- | --- |
 | **Content** → **Waivers**: the documents, with their status, version, interval and whether guardians may sign | `/Admin/waivers` | **Manage waiver and consent documents** |
 | The editor: **General**, **Signing**, **Text** (saving a changed text publishes the next version; clear **Everyone signs the new version again** for a small change) and **Versions** | `/Admin/waivers/edit/{id}` | **Manage waiver and consent documents** |
-| **Content** → **Signed Waivers**: every signature, newest first, filtered by waiver and searched by name, with whether it still counts | `/Admin/waivers/signatures` | **View signed waivers and consents** |
+| **Content** → **Signed waivers**: every signature, newest first, filtered by waiver and searched by name, with whether it still counts | `/Admin/waivers/signatures` | **View signed waivers and consents** |
 | A signature: the text signed, the drawing or typed name, the standing, and **Withdraw** with a reason | `/Admin/waivers/signatures/{id}` | **View signed waivers and consents**; **Withdraw signed waivers and consents** to withdraw |
-| **My Waivers** (user menu): where the user and each person in their care stand, with **Sign** and **Sign Again** | `/waivers` | **Sign waivers and consents for yourself or someone in your care** (Authenticated by default) |
+| **My waivers** (user menu): where the user and each person in their care stand, with **Sign** and **Sign again** | `/waivers` | **Sign waivers and consents for yourself or someone in your care** (Authenticated by default) |
 | Signing: the text, who it is for, the signer's name, how they sign and their agreement. Without a `documentId`, it shows the next document still needed of `documents` for `for`, then goes to `returnUrl` | `/waivers/sign?documentId=&for=Kind:Id&documents=a,b&returnUrl=` | **Sign waivers and consents for yourself or someone in your care** |
 
 The drawn signature uses the shared `SignaturePad` shape and `signature-pad` script of the Resources module, which Surveys' signature question uses too.
 
 ## Recipes and deployment
 
-The `WaiverDocuments` step carries the documents with their versions, and the `WaiverSignatures` step the signatures, each in an array matched by `ItemId` (an Orchard unique id; leave it out to create a record), with a schema for each. The **Waiver Documents** and **Waiver Signatures** deployment steps export every record.
+The `WaiverDocuments` step carries the documents with their versions, and the `WaiverSignatures` step the signatures, each in an array matched by `ItemId` (an Orchard unique id; leave it out to create a record), with a schema for each. The **Waiver documents** and **Waiver signatures** deployment steps export every record.
 
 ```json
 {

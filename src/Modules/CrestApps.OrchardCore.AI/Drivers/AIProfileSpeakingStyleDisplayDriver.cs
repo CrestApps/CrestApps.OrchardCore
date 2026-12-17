@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIProfileSpeakingStyleDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _speakingStyleSource = LocalizationSource.Create<AIProfileSpeakingStyleDisplayDriver>("Speaking style");
+
     private readonly ITemplateService _templateService;
 
     internal readonly IStringLocalizer S;
@@ -42,7 +45,7 @@ public sealed class AIProfileSpeakingStyleDisplayDriver : DisplayDriver<AIProfil
                 ? AISpeakingStyles.Normalize(settings.Styles)
                 : [];
             model.AvailableStyles = await _templateService.ListOptionsByCategoryAsync(AISpeakingStyles.Category);
-        }).Location(l => l.Zone("Content", "1").Card(S["Speaking Style"], "4.5"));
+        }).Location(l => l.Zone("Content", "1").Card(_speakingStyleSource, "4.5"));
     }
 
     /// <inheritdoc/>

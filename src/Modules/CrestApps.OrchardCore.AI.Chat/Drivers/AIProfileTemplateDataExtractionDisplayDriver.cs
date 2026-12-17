@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Chat.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileTemplateDataExtractionDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _dataProcessingAndMetricsSource = LocalizationSource.Create<AIProfileTemplateDataExtractionDisplayDriver>("Data processing and metrics");
+    private static readonly LocalizationSource _dataExtractionSource = LocalizationSource.Create<AIProfileTemplateDataExtractionDisplayDriver>("Data extraction");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -43,7 +47,7 @@ public sealed class AIProfileTemplateDataExtractionDisplayDriver : DisplayDriver
                 IsUpdatable = e.IsUpdatable,
             })
         .ToList();
-        }).Location(l => l.Zone("Content", "5").Tab(S["Data Processing & Metrics"], "10").Card(S["Data Extraction"], "5"))
+        }).Location(l => l.Zone("Content", "5").Tab(_dataProcessingAndMetricsSource, "10").Card(_dataExtractionSource, "5"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

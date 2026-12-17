@@ -3,7 +3,7 @@
 @model ReturnCourseworkTaskViewModel
 
 <div class="ocat-wrapper">
-    <label asp-for="SubmissionId" class="ocat-label">@T["Submission id"]</label>
+    <label asp-for="SubmissionId" class="ocat-label">@T["Submission ID"]</label>
     <div class="ocat-end">
         <input asp-for="SubmissionId" class="form-control code" />
         <span class="hint">@T["The submission, such as {0}.", "{{ Workflow.Input.SubmissionId }}"]</span>

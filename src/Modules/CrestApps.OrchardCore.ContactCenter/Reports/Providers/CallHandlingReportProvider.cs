@@ -57,7 +57,7 @@ public sealed class CallHandlingReportProvider : ContactCenterReportBase, IRepor
     public static string Name => "contact-center-call-handling";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CallHandlingReportProvider>("Talk, Hold, Ring and Queue Wait");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CallHandlingReportProvider>("Talk, hold, ring and queue wait");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CallHandlingReportProvider>("Talk time with hold taken out, hold, ring time and missed offers by agent, and the real queue wait and abandons by queue, from the calls' recorded changes.");

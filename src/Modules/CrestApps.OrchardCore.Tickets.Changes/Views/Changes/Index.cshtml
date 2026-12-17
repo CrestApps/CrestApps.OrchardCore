@@ -3,7 +3,7 @@
 <zone Name="Title">
     @if (Model.Templates)
     {
-        <breadcrumb name="TicketChangeTemplates" title="@T["Standard Change Templates"]">
+        <breadcrumb name="TicketChangeTemplates" title="@T["Standard change templates"]">
             <breadcrumb-item id="TicketChanges" action="Index" controller="Changes" area="CrestApps.OrchardCore.Tickets.Changes" permission="@TicketsChangesPermissions.ViewChanges.Name">@T["Changes"]</breadcrumb-item>
         </breadcrumb>
     }
@@ -26,13 +26,13 @@
                 <div class="col-auto">
                     @if (!Model.Templates)
                     {
-                        <a asp-action="Templates" class="btn btn-secondary">@T["Standard Changes"]</a>
-                        <a asp-action="Calendar" class="btn btn-secondary">@T["Change Calendar"]</a>
+                        <a asp-action="Templates" class="btn btn-secondary">@T["Standard changes"]</a>
+                        <a asp-action="Calendar" class="btn btn-secondary">@T["Change calendar"]</a>
                     }
                     @if (Model.ChangeTypes.Count > 0)
                     {
                         <div class="btn-group">
-                            <button type="button" class="btn btn-secondary create dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["New Change"]</button>
+                            <button type="button" class="btn btn-secondary create dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["New change"]</button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 @foreach (var type in Model.ChangeTypes)
                                 {
@@ -51,7 +51,7 @@
     Model.List.ToolbarActions = await New.ChangesFilter(ViewModel: Model, FormId: "changes-filter");
 }
 
-<admin-list name="@(Model.Templates ? "ChangeTemplates" : "Changes")" context="Model.List" show-select-all="false" empty-message="@(Model.Templates ? T["<strong>Nothing here!</strong> Make a standard change and tick Standard change template to keep it here."] : T["<strong>Nothing here!</strong> Open a change, or change the search and filters."])">
+<admin-list name="@(Model.Templates ? "ChangeTemplates" : "Changes")" context="Model.List" show-select-all="false" empty-message="@(Model.Templates ? T["<strong>Nothing here!</strong> Make a standard change and tick 'Standard change template' to keep it here."] : T["<strong>Nothing here!</strong> Open a change, or change the search and filters."])">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Change"]" />

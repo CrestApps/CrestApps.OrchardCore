@@ -10,7 +10,7 @@ A change is a ticket that plans a change to your systems or a customer's, such a
 
 | | |
 | --- | --- |
-| **Menu** | **Service Desk** → **Changes**, **Change Calendar** |
+| **Menu** | **Service desk** → **Changes**, **Change calendar** |
 | **Permission** | Manage changes to move changes; View changes to see the list and the calendar |
 | **Feature** | Tickets Changes; Calendars for the change calendar |
 
@@ -26,7 +26,7 @@ A change is a ticket that plans a change to your systems or a customer's, such a
 
 ## Open a change
 
-1. Go to **Service Desk** → **Changes** and choose **New Change**.
+1. Go to **Service desk** → **Changes** and choose **New change**.
 2. Enter the subject and what is asked, as for any ticket.
 3. In the **Change** card, choose its type and write its reason, impact, implementation plan, back-out plan and test plan.
 4. Enter the **Planned start** and **Planned end**, in your site's time zone.
@@ -44,7 +44,7 @@ The **Change** panel on the change's page shows its state, risk, window and appr
 | **Submit** | Scores the risk and sends the change on: to its CAB, or straight to scheduled or to being carried out. |
 | **Schedule** | Puts an approved change in its planned window. |
 | **Start** | Marks that the work began. |
-| **Mark Implemented** or **Back Out** | Marks that the work is done, or that it failed and was undone. |
+| **Mark implemented** or **Back out** | Marks that the work is done, or that it failed and was undone. |
 | **Review** and **Close** | Review the result, then close the change. |
 
 The **Approval** line links to the approval page, where CAB members approve or reject the change. A rejected change can only be closed.
@@ -53,13 +53,13 @@ If another change is planned at the same time on one of the same assets, the pan
 
 ## Standard changes
 
-To keep a routine change as a template, write it as a **Standard** change and tick **Standard change template** before submitting. Templates are listed under **Service Desk** → **Changes** → **Standard Changes**; **Use Template** makes a new change from one, ready to plan and submit.
+To keep a routine change as a template, write it as a **Standard** change and tick **Standard change template** before submitting. Templates are listed under **Service desk** → **Changes** → **Standard changes**; **Use template** makes a new change from one, ready to plan and submit.
 
 ## The change calendar
 
-**Service Desk** → **Change Calendar** shows every change that is planned or under way in its window.
+**Service desk** → **Change calendar** shows every change that is planned or under way in its window.
 
 ## Set up the CAB and the risk questions
 
-- **The CAB.** Under **Approvals** → **Policies**, add a policy of the **Change** type. In **Change Conditions**, choose the change types and risks it approves. Add a stage for each group that must approve, with **Members of the team** and your CAB's team. See [Approvals](../finance/approvals.md).
-- **The risk questions.** Under **Settings** → **Service Desk**, the **Change Risk** card lists the questions (**Add Question**), the points each answer adds (**Add Points**), and the scores from which a change is of medium, high or critical risk.
+- **The CAB.** Under **Approvals** → **Policies**, add a policy of the **Change** type. In **Change conditions**, choose the change types and risks it approves. Add a stage for each group that must approve, with **Members of the team** and your CAB's team. See [Approvals](../finance/approvals.md).
+- **The risk questions.** Under **Settings** → **Service desk**, the **Change risk** card lists the questions (**Add question**), the points each answer adds (**Add points**), and the scores from which a change is of medium, high or critical risk.

@@ -64,7 +64,7 @@ public sealed class ReconciledPayrollTimecardReportProvider : ContactCenterRepor
     public static string Name => "contact-center-payroll-reconciled-timecard";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReconciledPayrollTimecardReportProvider>("Reconciled Payroll Timecard");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReconciledPayrollTimecardReportProvider>("Reconciled payroll timecard");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ReconciledPayrollTimecardReportProvider>("Per agent per day, signed-in time beside the time in each state to the second, with a check that flags every day that does not add up.");

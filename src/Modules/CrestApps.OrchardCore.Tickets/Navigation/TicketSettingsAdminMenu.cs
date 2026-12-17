@@ -31,7 +31,7 @@ internal sealed class TicketSettingsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Settings"], settings => settings
-            .Add(S["Service Desk"], S["Service Desk"].PrefixPosition(), desk => desk
+            .Add(S["Service desk"], S["Service desk"].PrefixPosition(), desk => desk
                 .Id("serviceDeskSettings")
                 .Action("Index", "Admin", _routeValues)
                 .Permission(TicketsPermissions.ManageTicketSettings)

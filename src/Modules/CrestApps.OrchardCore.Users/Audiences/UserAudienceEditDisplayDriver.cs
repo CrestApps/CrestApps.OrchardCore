@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Users.Audiences;
 
@@ -9,6 +10,8 @@ namespace CrestApps.OrchardCore.Users.Audiences;
 /// </summary>
 internal sealed class UserAudienceEditDisplayDriver : DisplayDriver<UserAudienceEditViewModel>
 {
+    private static readonly LocalizationSource _membershipSource = LocalizationSource.Create<UserAudienceEditDisplayDriver>("Membership");
+
     internal readonly IStringLocalizer S;
 
     public UserAudienceEditDisplayDriver(IStringLocalizer<UserAudienceEditDisplayDriver> stringLocalizer)
@@ -20,9 +23,9 @@ internal sealed class UserAudienceEditDisplayDriver : DisplayDriver<UserAudience
     {
         return Combine(
             Initialize<UserAudienceEditViewModel>("UserAudienceGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<UserAudienceEditViewModel>("UserAudienceRules_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Membership"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_membershipSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(UserAudienceEditViewModel model, UpdateEditorContext context)

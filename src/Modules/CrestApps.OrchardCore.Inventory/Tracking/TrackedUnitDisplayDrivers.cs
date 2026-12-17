@@ -5,6 +5,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Inventory.Tracking;
 
@@ -64,6 +65,10 @@ internal sealed class TrackedUnitDisplayDriver : DisplayDriver<TrackedUnit>
 /// </summary>
 internal sealed class TrackedUnitEditDisplayDriver : DisplayDriver<TrackedUnitEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TrackedUnitEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _historySource = LocalizationSource.Create<TrackedUnitEditDisplayDriver>("History");
+    private static readonly LocalizationSource _issueSource = LocalizationSource.Create<TrackedUnitEditDisplayDriver>("Issue");
+
     internal readonly IStringLocalizer S;
 
     public TrackedUnitEditDisplayDriver(IStringLocalizer<TrackedUnitEditDisplayDriver> stringLocalizer)
@@ -76,15 +81,15 @@ internal sealed class TrackedUnitEditDisplayDriver : DisplayDriver<TrackedUnitEd
         var results = new List<IDisplayResult>
         {
             Initialize<TrackedUnitEditViewModel>("TrackedUnitDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<TrackedUnitEditViewModel>("TrackedUnitHistory_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["History"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_historySource, "20")),
         };
 
         if (model.CanManage && model.Unit?.Remaining > 0)
         {
             results.Add(Initialize<TrackedUnitEditViewModel>("TrackedUnitIssue_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Issue"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_issueSource, "30")));
         }
 
         return Combine(results.ToArray());

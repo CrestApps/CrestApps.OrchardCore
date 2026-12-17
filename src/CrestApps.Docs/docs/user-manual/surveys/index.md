@@ -35,11 +35,34 @@ Surveys lets you build surveys, polls, forms and quizzes, share them, and read t
 | Item | What it is for |
 | --- | --- |
 | **Surveys** | The list of surveys, with their designer, links, responses and results |
-| **Question Banks** | Questions you reuse in many surveys and quizzes |
+| **Question banks** | Questions you reuse in many surveys and quizzes |
 | **Grading** | Answers that wait for a person to score them |
 | **Templates** | The survey templates new surveys start from (with **Manage survey templates**) |
 
+**Grading** opens for people who hold **Grade survey responses**, or **Grade responses of own surveys** for their own surveys.
+
 Reports are under **Reports** → **Surveys**. The defaults for new surveys are under **Settings** → **Surveys**.
+
+## Who can do what
+
+Permissions are ticked on a role: **Access control** → **Roles**, edit the role and find the **Surveys** section. Most permissions come in two sizes, one for the person's own surveys and one for all surveys.
+
+| You want a person to | Tick |
+| --- | --- |
+| Create and design their own surveys, or any survey | **Manage own surveys**, or **Manage all surveys** |
+| Put a survey live, restore a version or close it | **Publish, restore and close own surveys**, or **Publish, restore and close surveys** |
+| See responses | **View responses of own surveys**, or **View responses of all surveys** |
+| Void or delete responses | **Void and delete responses of own surveys**, or **Void and delete survey responses** |
+| Export responses with names | **Export survey responses with respondent identity** (security critical) |
+| Grade answers | **Grade responses of own surveys**, or **Grade survey responses** |
+| Give extra time or attempts | **Manage accommodations of own surveys**, or **Manage survey accommodations** |
+| Send invitations | **Manage invitations of own surveys**, or **Manage survey invitations** |
+| Write, or only use, shared questions | **Manage question banks**, or **View question banks** |
+| Answer a survey that is open to signed-in people | **Respond to surveys** |
+
+**Manage survey templates** and **Manage survey settings** are for administrators. Administrator has everything. Editor starts with the own-survey permissions for managing, publishing, viewing and deleting responses, grading and accommodations, plus **View question banks**, but not invitations, because invitations send e-mail from your site. Authenticated starts with **Respond to surveys**. For a team of survey authors, create a role, tick the own permissions and give the role to those people.
+
+<YouTube video="surveys-permissions-and-deployment" title="Video of the Surveys permissions in the role editor and the permissions the Editor and Authenticated roles start with" start={77} end={178} />
 
 ## Surveys of courses and other features
 

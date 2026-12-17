@@ -97,7 +97,7 @@ public sealed class BookingCalendarHandler : IBookingHandler, IBookingReservatio
 
         if (calendar is null)
         {
-            return S["The Bookings calendar couldn't be created."];
+            return S["The 'Bookings' calendar couldn't be created."];
         }
 
         // The resource's lock is the one the calendar takes for its own events, so a booking and an event added to the

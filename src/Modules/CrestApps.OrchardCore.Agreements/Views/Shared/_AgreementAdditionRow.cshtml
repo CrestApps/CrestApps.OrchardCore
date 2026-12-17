@@ -20,7 +20,7 @@
     };
 }
 <fieldset class="border rounded p-3 mb-3" data-repeater-row>
-    <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New Recurring Line"] : T["Recurring Line {0}", row.Description])</legend>
+    <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New recurring line"] : T["Recurring line {0}", row.Description])</legend>
     <input type="hidden" name="@(listName).Index" value="@key" />
     <input type="hidden" asp-for="Id" />
     <input type="hidden" asp-for="IsNew" />
@@ -60,7 +60,7 @@
                         initialItemsJson = productInitial,
                         multiple = false,
                         enableSearch = true,
-                        buttonText = T["Choose a Product"].Value,
+                        buttonText = T["Choose a product"].Value,
                         searchPlaceholder = T["Search products"].Value,
                         emptyResultsText = T["No products found."].Value,
                         noSelectionText = T["No product."].Value,

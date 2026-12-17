@@ -1,7 +1,7 @@
 @model WaiverSignaturesIndexViewModel
 
 <zone Name="Title">
-    <breadcrumb name="WaiverSignaturesIndex" title="@T["Signed Waivers"]" />
+    <breadcrumb name="WaiverSignaturesIndex" title="@T["Signed waivers"]" />
 </zone>
 
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
@@ -25,7 +25,7 @@
                 empty-message="@T["<strong>Nothing here!</strong> No one has signed a waiver yet."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
-            <admin-list-column name="Name" position="20" title="@T["Signed For"]" />
+            <admin-list-column name="Name" position="20" title="@T["Signed for"]" />
             <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
             <admin-list-column name="Signed" position="40" title="@T["Signed"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />

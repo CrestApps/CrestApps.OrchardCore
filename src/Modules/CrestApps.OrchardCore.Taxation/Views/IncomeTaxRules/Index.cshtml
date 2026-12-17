@@ -9,7 +9,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="IncomeTaxRules" title="@T["Income Tax Rules"]" />
+    <breadcrumb name="IncomeTaxRules" title="@T["Income tax rules"]" />
 </zone>
 
 @* The form is necessary to generate an antiforgery token for delete actions. *@
@@ -24,7 +24,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddIncomeTaxRule">@T["Add Income Tax Rule"]</button>
+                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddIncomeTaxRule">@T["Add income tax rule"]</button>
                 </div>
             </div>
         </div>
@@ -32,7 +32,7 @@
 
     <admin-list name="IncomeTaxRules" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> No income tax rule has been added yet. A country pack (United States, Canada) adds its own with a dated recipe under Tools &gt; Recipes."]">
+                empty-message="@T["<strong>Nothing here!</strong> No income tax rule has been added yet. A country pack (United States, Canada) adds its own with a dated recipe under 'Tools' &gt; 'Recipes'."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />

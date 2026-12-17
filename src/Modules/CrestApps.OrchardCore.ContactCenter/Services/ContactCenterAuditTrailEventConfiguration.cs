@@ -10,7 +10,7 @@ internal sealed class ContactCenterAuditTrailEventConfiguration : IConfigureOpti
 
     public void Configure(AuditTrailOptions options)
     {
-        options.For<ContactCenterAuditTrailEventConfiguration>(CategoryName, S => S["Contact Center"])
+        options.For<ContactCenterAuditTrailEventConfiguration>(CategoryName, S => S["Contact center"])
             .WithEvent(
                 RecordingMediaDeleted,
                 S => S["Recording media deleted"],

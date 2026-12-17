@@ -12,13 +12,13 @@
                         <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="col-auto"><a asp-action="Create" class="btn btn-secondary create">@T["Add Team"]</a></div>
+                <div class="col-auto"><a asp-action="Create" class="btn btn-secondary create">@T["Add team"]</a></div>
             </div>
         </div>
     </div>
 </form>
 
-<admin-list name="Teams" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> There are no teams yet. Use Add Team to group people who work together."]">
+<admin-list name="Teams" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> There are no teams yet. Use 'Add team' to group people who work together."]">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Team"]" />

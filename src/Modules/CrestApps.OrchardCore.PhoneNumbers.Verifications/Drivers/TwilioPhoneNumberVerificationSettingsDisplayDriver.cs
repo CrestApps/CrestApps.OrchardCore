@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -25,6 +26,9 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.Drivers;
 /// </summary>
 public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDisplayDriver<TwilioPhoneNumberVerificationSettings>
 {
+    private static readonly LocalizationSource _twilioSource = LocalizationSource.Create<TwilioPhoneNumberVerificationSettingsDisplayDriver>("Twilio");
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<TwilioPhoneNumberVerificationSettingsDisplayDriver>("Connection");
+
     private const string ProtectorPurpose = "PhoneNumberVerifications.Twilio";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -76,7 +80,7 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
             viewModel.Fields = settings.Fields;
             viewModel.HasApiKeySecret = ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKeySecret);
             viewModel.HasAuthToken = ProtectedSettingExtensions.HasSecret(settings.ProtectedAuthToken);
-        }).Location(l => l.Zone("Content", "7").Tab(S["Twilio"], "7").Card(S["Connection"], "10"))
+        }).Location(l => l.Zone("Content", "7").Tab(_twilioSource, "7").Card(_connectionSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(
             _httpContextAccessor.HttpContext?.User,
@@ -160,12 +164,12 @@ public sealed class TwilioPhoneNumberVerificationSettingsDisplayDriver : SiteDis
         {
             if (string.IsNullOrWhiteSpace(settings.AccountSid))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AccountSid), S["An Account SID is required when using account credential authentication."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AccountSid), S["An account SID is required when using account credential authentication."]);
             }
 
             if (string.IsNullOrWhiteSpace(settings.ProtectedAuthToken))
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AuthToken), S["An Auth Token is required when using account credential authentication."]);
+                context.Updater.ModelState.AddModelError(Prefix, nameof(viewModel.AuthToken), S["An auth token is required when using account credential authentication."]);
             }
         }
     }

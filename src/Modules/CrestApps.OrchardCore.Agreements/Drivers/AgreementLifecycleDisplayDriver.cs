@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _lifecycleSource = LocalizationSource.Create<AgreementLifecycleDisplayDriver>("Lifecycle");
+
     private readonly IAgreementAmendmentService _amendments;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -88,7 +91,7 @@ internal sealed class AgreementLifecycleDisplayDriver : DisplayDriver<Agreement>
             model.MilestoneKeys = postedKeys;
             model.Amendments = context.IsNew ? [] : await _amendments.ListAsync(agreement.ItemId);
             model.CanPickProjectMilestones = _services.GetService<IRecordDirectory>()?.GetSource(ProjectTaskKind) is not null;
-        }).Location(l => l.Zone("Content", "5").Card(S["Lifecycle"], "50"));
+        }).Location(l => l.Zone("Content", "5").Card(_lifecycleSource, "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {

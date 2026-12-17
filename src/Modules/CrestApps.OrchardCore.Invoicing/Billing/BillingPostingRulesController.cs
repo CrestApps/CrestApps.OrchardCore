@@ -135,6 +135,8 @@ public sealed class BillingPostingRulesController : CatalogAdminController<Billi
 /// </summary>
 public sealed class BillingPostingRuleDisplayDriver : DisplayDriver<BillingPostingRule>
 {
+    private static readonly LocalizationSource _postingRuleSource = LocalizationSource.Create<BillingPostingRuleDisplayDriver>("Posting rule");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly BillableItemSourceOptions _sources;
@@ -192,7 +194,7 @@ public sealed class BillingPostingRuleDisplayDriver : DisplayDriver<BillingPosti
             model.PostImmediately = rule.PostImmediately;
             model.Enabled = rule.Enabled;
             model.Sources = Sources(rule.SourceType);
-        }).Location(l => l.Zone("Content", "1").Card(S["Posting Rule"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_postingRuleSource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(BillingPostingRule rule, UpdateEditorContext context)

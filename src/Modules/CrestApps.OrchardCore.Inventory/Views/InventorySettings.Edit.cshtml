@@ -5,7 +5,7 @@
     <div class="ocat-end">
         <input asp-for="DefaultLowStockThreshold" type="number" min="0" class="form-control" />
         <span asp-validation-for="DefaultLowStockThreshold"></span>
-        <span class="hint">@T["Stock counts as low at this many available units or fewer, for products without their own threshold. Low stock is flagged under Commerce > Inventory."]</span>
+        <span class="hint">@T["Stock counts as low at this many available units or fewer, for products without their own threshold. Low stock is flagged under 'Commerce' > 'Inventory'."]</span>
     </div>
 </div>
 
@@ -30,6 +30,6 @@
                 <label class="form-check-label" for="@id">@role</label>
             </div>
         }
-        <span class="hint">@T["Users in these roles get a notification when a product or variant runs low or sells out. Notifications need the Notifications feature. A Low Stock workflow event fires too, when Workflows is on."]</span>
+        <span class="hint">@T["Users in these roles get a notification when a product or variant runs low or sells out. Notifications need the 'Notifications' feature. A 'Low Stock' workflow event fires too, when 'Workflows' is on."]</span>
     </div>
 </div>

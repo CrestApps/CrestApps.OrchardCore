@@ -34,7 +34,7 @@ public sealed class ProjectsW5Tests
         // Act 1: a project from the template, on the Projects page.
         var list = await page.GotoAsync("Admin/projects");
         Assert.True(list?.Ok, $"Projects answered {list?.Status}: {await page.Locator("body").InnerTextAsync()}");
-        await page.Locator("button:has-text('Add From Template')").ClickAsync();
+        await page.Locator("button:has-text('Add from template')").ClickAsync();
         await page.Locator(".dropdown-menu.show a:has-text('Customer onboarding')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         Assert.Contains("Customer onboarding", await page.Locator(".alert-info").InnerTextAsync(), StringComparison.Ordinal);
@@ -52,7 +52,7 @@ public sealed class ProjectsW5Tests
 
         // Act 3: start it from the page.
         await page.GotoAsync(projectUrl);
-        await page.Locator("button:has-text('Change Status')").ClickAsync();
+        await page.Locator("button:has-text('Change status')").ClickAsync();
         await page.Locator(".dropdown-menu.show a:has-text('Active')").ClickAsync();
         await ConfirmAsync(page);
         var started = await page.Locator("body").InnerTextAsync();
@@ -61,10 +61,10 @@ public sealed class ProjectsW5Tests
         await page.GotoAsync(projectUrl + "?tab=tasks");
         var kickoff = page.Locator(".list-group-item:has-text('Kickoff'), tr:has-text('Kickoff')").First;
         await kickoff.Locator("[data-bs-toggle='dropdown']").First.ClickAsync();
-        await kickoff.Locator("a:has-text('Achieve Milestone')").ClickAsync();
+        await kickoff.Locator("a:has-text('Achieve milestone')").ClickAsync();
         await ConfirmAsync(page);
         await page.GotoAsync(projectUrl + "?tab=baselines");
-        await page.Locator("button:has-text('Capture Baseline')").ClickAsync();
+        await page.Locator("button:has-text('Capture baseline')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var baselines = await page.Locator("body").InnerTextAsync();
         await page.GotoAsync(projectUrl + "?tab=budget");

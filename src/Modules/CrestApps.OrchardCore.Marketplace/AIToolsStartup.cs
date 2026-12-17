@@ -34,7 +34,7 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetVendorTool>(GetVendorTool.TheName)
-            .WithTitle(S["Get Vendor"])
+            .WithTitle(S["Get vendor"])
             .WithDescription(S["Returns one vendor with its totals per currency (held, available, paid out), its recent earnings per order and its payouts with any failure message. Use it to answer what the store owes a vendor."])
             .WithCategory(S["Marketplace"])
             .Selectable();

@@ -633,7 +633,7 @@ public sealed class ExpenseReportsController : Controller
 
         if (canApprove)
         {
-            options.BulkActions = [new SelectListItem(S["Mark Reimbursed"], MarkReimbursedAction)];
+            options.BulkActions = [new SelectListItem(S["Mark reimbursed"], MarkReimbursedAction)];
         }
 
         return View(mine ? nameof(Mine) : nameof(Index), new ExpenseReportListViewModel

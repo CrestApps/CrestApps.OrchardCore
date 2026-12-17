@@ -20,7 +20,7 @@ internal sealed class ProductFeedsAdminMenu : AdminNavigationProvider
         builder
             .Add(S["Settings"], settings => settings
                 .Add(S["Commerce"], S["Commerce"].PrefixPosition(), commerce => commerce
-                    .Add(S["Product Feeds"], S["Product Feeds"].PrefixPosition(), feeds => feeds
+                    .Add(S["Product feeds"], S["Product feeds"].PrefixPosition(), feeds => feeds
                         .Id("productFeedsSettings")
                         .Action("Index", "Admin", new { area = "OrchardCore.Settings", groupId = ProductFeedSettingsDisplayDriver.GroupId })
                         .Permission(ProductFeedPermissions.ManageProductFeeds)

@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.ConstantSum;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class ConstantSumSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<ConstantSumSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<ConstantSumSettingsDisplayDriver>("Constant sum settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ConstantSumSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class ConstantSumSettingsDisplayDriver : SurveyControlSettingsDisp
     protected override string ControlType => SurveyControlNames.ConstantSum;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Constant Sum Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

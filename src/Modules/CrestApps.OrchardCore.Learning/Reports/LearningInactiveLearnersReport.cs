@@ -38,7 +38,7 @@ internal sealed class LearningInactiveLearnersReport : IReport
 
     public static string Name => "learning-inactive-learners";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningInactiveLearnersReport>("Inactive Learners");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningInactiveLearnersReport>("Inactive learners");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<LearningInactiveLearnersReport>("People taking a course who have not opened it for longer than the inactive period.");
 
@@ -56,7 +56,7 @@ internal sealed class LearningInactiveLearnersReport : IReport
         {
             return new ReportDocument().Add(ReportSection.ForMetrics(S["Summary"].Value,
             [
-                new ReportMetric(S["Inactive learners"].Value, ReportFormat.Number(0), S["The inactive period is turned off in the Learning upkeep settings."].Value),
+                new ReportMetric(S["Inactive learners"].Value, ReportFormat.Number(0), S["The inactive period is turned off in the 'Learning upkeep' settings."].Value),
             ]));
         }
 

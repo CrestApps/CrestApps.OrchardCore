@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -35,7 +36,7 @@ public sealed class StopCallRecordingTaskDisplayDriver : ActivityDisplayDriver<S
     public override IDisplayResult Edit(StopCallRecordingTask activity, BuildEditorContext context)
     {
         return Initialize<RecordingInteractionTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     /// <inheritdoc/>
@@ -52,11 +53,11 @@ public sealed class StopCallRecordingTaskDisplayDriver : ActivityDisplayDriver<S
 
         if (string.IsNullOrWhiteSpace(model.InteractionId))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The Interaction is required."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The interaction is required."]);
         }
         else if (!_liquidTemplateManager.Validate(model.InteractionId, out _))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The Interaction expression is invalid."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InteractionId), S["The interaction expression is invalid."]);
         }
 
         activity.InteractionId = model.InteractionId?.Trim();

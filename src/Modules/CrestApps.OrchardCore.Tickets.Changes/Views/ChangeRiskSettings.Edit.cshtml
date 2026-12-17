@@ -7,7 +7,7 @@
     var weightTemplate = new ChangeRiskWeightRowEditor(weightsPrefix, "__KEY__", new ChangeRiskWeightRow());
 }
 
-<p class="hint">@T["Every change answers these questions when it is written. Each answer below adds its points; the total sets the change's risk when it is submitted, and approval policies of the Change type are chosen by the type and the risk."]</p>
+<p class="hint">@T["Every change answers these questions when it is written. Each answer below adds its points; the total sets the change's risk when it is submitted, and approval policies of the 'Change' type are chosen by the type and the risk."]</p>
 
 <h3 class="h6">@T["Questions"]</h3>
 <div class="mb-3" data-repeater>
@@ -35,7 +35,7 @@
         <partial name="_ChangeRiskQuestionRow" model="questionTemplate" />
     </template>
 
-    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Question"]</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add question"]</button>
 </div>
 
 <h3 class="h6">@T["Points"]</h3>
@@ -64,7 +64,7 @@
         <partial name="_ChangeRiskWeightRow" model="weightTemplate" />
     </template>
 
-    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Points"]</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add points"]</button>
 </div>
 @if (Model.KeptWeights > 0)
 {

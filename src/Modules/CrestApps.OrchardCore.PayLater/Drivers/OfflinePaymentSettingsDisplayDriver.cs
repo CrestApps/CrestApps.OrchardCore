@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.PayLater.Drivers;
 /// </summary>
 public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTransferSettings>
 {
+    private static readonly LocalizationSource _bankTransferSource = LocalizationSource.Create<BankTransferSettingsDisplayDriver>("Bank transfer");
+
     private const int MaxInstructionsLength = 2000;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -46,7 +49,7 @@ public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTr
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
             model.NetTermDays = settings.NetTermDays;
-        }).Location(l => l.Zone("Content", "5").Card(S["Bank Transfer"], "20"))
+        }).Location(l => l.Zone("Content", "5").Card(_bankTransferSource, "20"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
 
@@ -89,6 +92,8 @@ public sealed class BankTransferSettingsDisplayDriver : SiteDisplayDriver<BankTr
 /// </summary>
 public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<CashOnDeliverySettings>
 {
+    private static readonly LocalizationSource _cashOnDeliverySource = LocalizationSource.Create<CashOnDeliverySettingsDisplayDriver>("Cash on delivery");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     internal readonly IStringLocalizer S;
@@ -110,7 +115,7 @@ public sealed class CashOnDeliverySettingsDisplayDriver : SiteDisplayDriver<Cash
         {
             model.Enabled = settings.Enabled;
             model.Instructions = settings.Instructions;
-        }).Location(l => l.Zone("Content", "10").Card(S["Cash on Delivery"], "30"))
+        }).Location(l => l.Zone("Content", "10").Card(_cashOnDeliverySource, "30"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TransactionsPermissions.ManageTransactionSettings))
         .OnGroup(SettingsGroupId);
 

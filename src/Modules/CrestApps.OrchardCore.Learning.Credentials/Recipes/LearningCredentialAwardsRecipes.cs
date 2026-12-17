@@ -280,6 +280,8 @@ internal sealed class LearningCredentialAwardsDeploymentSource : DeploymentSourc
 /// </summary>
 internal sealed class LearningCredentialAwardsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningCredentialAwardsDeploymentStep>
 {
+    private static readonly LocalizationSource _credentialAwardsSource = LocalizationSource.Create<LearningCredentialAwardsDeploymentStepDisplayDriver>("Credential awards");
+
     internal readonly IStringLocalizer S;
 
     public LearningCredentialAwardsDeploymentStepDisplayDriver(IStringLocalizer<LearningCredentialAwardsDeploymentStepDisplayDriver> stringLocalizer)
@@ -295,7 +297,7 @@ internal sealed class LearningCredentialAwardsDeploymentStepDisplayDriver : Disp
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(LearningCredentialAwardsDeploymentStep step, BuildEditorContext context)
-        => View("LearningCredentialAwardsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Credential Awards"], "10"));
+        => View("LearningCredentialAwardsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_credentialAwardsSource, "10"));
 }
 
 /// <summary>

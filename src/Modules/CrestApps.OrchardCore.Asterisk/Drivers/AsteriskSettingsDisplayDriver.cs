@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -24,6 +25,8 @@ namespace CrestApps.OrchardCore.Asterisk.Drivers;
 /// </summary>
 internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<AsteriskSettings>
 {
+    private static readonly LocalizationSource _asteriskSource = LocalizationSource.Create<AsteriskSettingsDisplayDriver>("Asterisk");
+
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -73,14 +76,14 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
         return Combine(
             BuildCard("AsteriskSettingsProvider_Edit", settings, S["Provider"], "10"),
             BuildCard("AsteriskSettingsVoicemail_Edit", settings, S["Voicemail"], "20"),
-            BuildCard("AsteriskSettingsBrowserAudio_Edit", settings, S["Browser Audio"], "30"),
-            BuildCard("AsteriskSettingsPjsipRealtime_Edit", settings, S["PJSIP Realtime"], "40"));
+            BuildCard("AsteriskSettingsBrowserAudio_Edit", settings, S["Browser audio"], "30"),
+            BuildCard("AsteriskSettingsPjsipRealtime_Edit", settings, S["PJSIP realtime"], "40"));
     }
 
     private ShapeResult BuildCard(string shapeType, AsteriskSettings settings, string cardName, string cardPosition)
     {
         return Initialize<AsteriskSettingsViewModel>(shapeType, model => Populate(settings, model))
-            .Location(l => l.Zone("Content", "10").Tab(S["Asterisk"]).Card(cardName, cardPosition))
+            .Location(l => l.Zone("Content", "10").Tab(_asteriskSource).Card(cardName, cardPosition))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings))
             .OnGroup(SettingsGroupId);
     }

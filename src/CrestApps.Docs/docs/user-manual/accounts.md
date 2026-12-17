@@ -16,9 +16,9 @@ every part of the site uses that same account.
 ## Finding your accounts
 
 Open **Accounts** in the admin menu to list them. On a site with the CRM, the list is under
-**Interaction Center** → **Accounts** instead.
+**Interaction center** → **Accounts** instead.
 
-Search the list by name, and open an account with **List Items** to see its page.
+Search the list by name, and open an account with **List items** to see its page.
 
 ## Creating an account
 
@@ -51,13 +51,13 @@ depends on the features your site uses and what you're allowed to see:
 | **Contacts** | Its contacts, with their email and phone. **New** adds a contact to the account. |
 | **Opportunities** | Its deals, open ones first, with their stage, amount and close date. |
 | **Leads** | The leads that became its contacts. |
-| **Activities** | How many calls, messages and tasks with its contacts are scheduled and done. **List Activities** shows them all. |
+| **Activities** | How many calls, messages and tasks with its contacts are scheduled and done. **List activities** shows them all. |
 | **Orders** | The orders placed for it. |
 | **Business buying** | When it buys as a business: its payment terms, what it owes and its buyers. |
 | **Invoices** | With Invoicing on: what the account owes and is overdue on, its latest invoices, and **New invoice** to bill it. |
 | **All records** | Everything the account holds. |
 
-**Edit Account**, **New** (to add a record to the account) and **List Activities** are at the top of every section.
+**Edit Account**, **New** (to add a record to the account) and **List activities** are at the top of every section.
 The address in your browser names the section you're on, so you can bookmark it or send it to a colleague.
 
 If **All records** says *Please specify at least one contained content type*, no type has been set up to sit in
@@ -67,10 +67,10 @@ The account's editor has tabs too: the account's name first, then **Members**, *
 
 ## The people who sign in for an account
 
-With **Account Members** on, the account a person signs in for is set on that person's user page:
+With **Account members** on, the account a person signs in for is set on that person's user page:
 
-1. Open **Access Control** → **Users** and edit the person, or select **Add User** to create them.
-2. On the **Account Membership** card, pick the **Account**: start typing its name to find it.
+1. Open **Access control** → **Users** and edit the person, or select **Add user** to create them.
+2. On the **Account membership** card, pick the **Account**: start typing its name to find it.
 3. Choose a **Role**: a **Member** acts for the account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders.
 4. Save the user.
 
@@ -86,16 +86,16 @@ Your site may put every admin of an account in a role of its own, so the site's 
 
 <YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
 
-With **Account Members** on, the members of an account see **Account members** in the account menu on the storefront. It lists the account's members, by user name and e-mail address, and the **Admin** badge marks the admins. A member who is not an admin sees this list and nothing else.
+With **Account members** on, the members of an account see **Account members** in the account menu on the storefront. It lists the account's members, by user name and e-mail address, and the **Admin** badge marks the admins. A member who is not an admin sees this list and nothing else.
 
 An admin of the account can invite people there, without asking you:
 
-1. Under **Invite a Person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**. The e-mail address must be the one the person signs in with.
-2. Select **Send the Invitation**. The person gets an e-mail with a link, which shows your message. The link works for 14 days. The page confirms that the person is invited, and lists the invitation even when the e-mail could not be sent.
+1. Under **Invite a person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**. The e-mail address must be the one the person signs in with.
+2. Select **Send the invitation**. The person gets an e-mail with a link, which shows your message. The link works for 14 days. The page confirms that the person is invited, and lists the invitation even when the e-mail could not be sent.
 
-**Waiting Invitations** lists the invitations not accepted yet, with each role. **Take Back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires. A person can send up to 30 invitations an hour.
+**Waiting invitations** lists the invitations not accepted yet, with each role. **Take back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires. A person can send up to 30 invitations an hour.
 
-An admin also manages the members in the list: choose **Member** or **Admin** next to a person and select **Change Role**, or select **Remove** to take them out of the account. The account always keeps an admin, so make someone else an admin before the last one steps down or leaves.
+An admin also manages the members in the list: choose **Member** or **Admin** next to a person and select **Change role**, or select **Remove** to take them out of the account. The account always keeps an admin, so make someone else an admin before the last one steps down or leaves.
 
 ### Accepting an invitation
 
@@ -103,15 +103,15 @@ An admin also manages the members in the list: choose **Member** or **Admin** ne
 
 The person opens the link in the e-mail. The page names the account they are invited to.
 
-1. They select **Sign In to Accept**, and sign in, or create an account, with the e-mail address the invitation was sent to.
+1. They select **Sign in to accept**, and sign in, or create an account, with the e-mail address the invitation was sent to.
 2. If their e-mail address is not confirmed yet, the page asks them to confirm it first, and can send the confirmation e-mail again.
-3. They select **Accept the Invitation**. They are now a member of the account, with the role the invitation gave.
+3. They select **Accept the invitation**. They are now a member of the account, with the role the invitation gave.
 
 The person must sign in with the address the invitation was sent to: signing in with another address is refused. A person is a member of one account only, so someone who already belongs to another account cannot accept. A link that was accepted, taken back or has expired says so; ask the account for a new one.
 
 ### Inviting from a workflow
 
-With Workflows on, the category **Accounts** of the workflow editor has the task **Invite to Account**, which takes the **Account id**, the **E-mail** and the **Role**, and leaves through **Done** when the invitation is made and through **Failed** when it is refused. Two events start a workflow: **Account Invitation Sent** and **Account Invitation Accepted**. Use the second to greet a member who has just joined.
+With Workflows on, the category **Accounts** of the workflow editor has the task **Invite to Account**, which takes the **Account ID**, the **E-mail** and the **Role**, and leaves through **Done** when the invitation is made and through **Failed** when it is refused. Two events start a workflow: **Account Invitation Sent** and **Account Invitation Accepted**. Use the second to greet a member who has just joined.
 
 ## An account's locations
 

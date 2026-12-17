@@ -59,7 +59,7 @@ public sealed class AISuggestionToolsStartup : StartupBase
         services.AddCoreAITool<AISuggestionTool<TimeEntrySuggestionKind>>(AISuggestionTool<TimeEntrySuggestionKind>.ToolName(TimeEntrySuggestionKind.KindName))
             .WithTitle(S["Suggest my time entries"])
             .WithDescription(S["Suggests the user's own time entries for a day from the work they did; nothing is logged until they accept."])
-            .WithCategory(S["Time Tracker"])
+            .WithCategory(S["Time tracker"])
             .Selectable();
     }
 }

@@ -68,7 +68,7 @@ The Commerce module has two features. Neither is enabled directly: each is enabl
 | **Category** | Commerce | Commerce |
 | **Enabled** | By dependency only | By dependency only |
 | **Depends on** | Nothing | Commerce Foundation |
-| **What it gives** | What billing and the store share: the **Commerce** admin menu and its icon, the storefront account (**Account** in the user menu), the shared admin list UI, customers' access to their own admin pages, and personal data requests | The store layer: **Commerce** → **Set Up Your Store** (the store's setup guide), its **Set up the store** permission and the roles it adds for a store's staff |
+| **What it gives** | What billing and the store share: the **Commerce** admin menu and its icon, the storefront account (**Account** in the user menu), the shared admin list UI, customers' access to their own admin pages, and personal data requests | The store layer: **Commerce** → **Set up your store** (the store's setup guide), its **Set up the store** permission and the roles it adds for a store's staff |
 | **Turned on by** | Transactions, Taxation, Exchange Rates, Customers, so Invoicing and the rest of billing | The store modules: Products, Carts, Checkout, Orders, Shipping, Inventory and the others that sell |
 
 So a site that only bills, with Invoicing and its features, has the Commerce menu and the account without the store's setup guide. A store has both. A site that had Commerce before keeps it, and Commerce Foundation is loaded with it as its dependency.
@@ -111,7 +111,7 @@ Keep `.AddClass("commerce").Id("commerce")` on the node: the icon is attached to
 
 ### Storefront account
 
-The buyer's account is the [Users](./users#my-account) module's **My Account** feature, which the Commerce feature depends on: it serves `account` (route `CommerceAccount`, signed-in users only) and adds **Account** to Orchard Core's user menu, on the site's pages and in the admin, beside **Profile** and **Security** (`AccountUserMenuDisplayDriver`, the `UserMenuItems__CommerceAccount` shape). Commerce Foundation, which Billing turns on without the store, depends on it too. The names didn't change when it moved out of Commerce, and `CommerceConstants.Account` keeps them beside `UsersConstants.Account`. The account is the `commerce-account` navigation menu (`CommerceConstants.Account.MenuName`): each module adds its pages with a `NamedNavigationProvider` created for that name, and the `CommerceAccountNavigation` shape renders the menu beside each account page, marking the page whose link the current path starts with.
+The buyer's account is the [Users](./users#my-account) module's **My account** feature, which the Commerce feature depends on: it serves `account` (route `CommerceAccount`, signed-in users only) and adds **Account** to Orchard Core's user menu, on the site's pages and in the admin, beside **Profile** and **Security** (`AccountUserMenuDisplayDriver`, the `UserMenuItems__CommerceAccount` shape). Commerce Foundation, which Billing turns on without the store, depends on it too. The names didn't change when it moved out of Commerce, and `CommerceConstants.Account` keeps them beside `UsersConstants.Account`. The account is the `commerce-account` navigation menu (`CommerceConstants.Account.MenuName`): each module adds its pages with a `NamedNavigationProvider` created for that name, and the `CommerceAccountNavigation` shape renders the menu beside each account page, marking the page whose link the current path starts with.
 
 ```csharp
 public sealed class MyAccountMenu : INavigationProvider
@@ -159,7 +159,7 @@ Build the pager with `new Pager(pagerParameters, pagerOptions.Value)` and carry 
 
 ### Customer pages in the admin
 
-Some admin pages are for customers rather than staff: **My Plans**, **My Sites**, **My Transactions** and the printable invoices and receipts they link to. Customers who buy through the checkout have no admin access, so Orchard Core's admin filter would answer 403 on those pages.
+Some admin pages are for customers rather than staff: **My plans**, **My sites**, **My transactions** and the printable invoices and receipts they link to. Customers who buy through the checkout have no admin access, so Orchard Core's admin filter would answer 403 on those pages.
 
 A controller (or action) marked with `[CustomerAdminPage]` (`CrestApps.OrchardCore.Commerce.CustomerAdminPageAttribute`, in `CrestApps.OrchardCore.Abstractions`) can be opened by any signed-in user. Commerce Foundation's `CustomerAdminPageAuthorizationHandler` grants `AdminPermissions.AccessAdminPanel` for the request, but only while the endpoint carries the marker. The dashboard and every other admin page keep requiring the permission, and anonymous visitors are still sent to sign in.
 

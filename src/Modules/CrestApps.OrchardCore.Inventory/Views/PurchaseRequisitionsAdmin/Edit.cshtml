@@ -39,12 +39,12 @@
         <div class="ms-auto d-flex flex-wrap gap-2">
             @if (requisition.IsDraft)
             {
-                <button type="submit" form="purchase-requisition-form" formaction="@Url.Action("Submit", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-success" disabled="@(requisition.Lines.Count == 0)">@T["Submit to Purchasing"]</button>
-                <a href="@Url.Action("Delete", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete Draft"]" data-message="@T["Delete this draft requisition?"]" data-ok-text="@T["Delete"]">@T["Delete"]</a>
+                <button type="submit" form="purchase-requisition-form" formaction="@Url.Action("Submit", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-success" disabled="@(requisition.Lines.Count == 0)">@T["Submit to purchasing"]</button>
+                <a href="@Url.Action("Delete", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete draft"]" data-message="@T["Delete this draft requisition?"]" data-ok-text="@T["Delete"]">@T["Delete"]</a>
             }
             else
             {
-                <a href="@Url.Action("Cancel", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-outline-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Cancel Requisition"]" data-message="@T["Cancel this requisition? What is held for it is let go; purchase orders made for it are kept."]" data-ok-text="@T["Cancel Requisition"]" data-cancel-text="@T["Keep It"]">@T["Cancel Requisition"]</a>
+                <a href="@Url.Action("Cancel", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-outline-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Cancel requisition"]" data-message="@T["Cancel this requisition? What is held for it is let go; purchase orders made for it are kept."]" data-ok-text="@T["Cancel requisition"]" data-cancel-text="@T["Keep it"]">@T["Cancel requisition"]</a>
             }
         </div>
     }
@@ -61,12 +61,12 @@
             <button type="submit" class="btn btn-primary">@T["Save"]</button>
             @if (canOrder)
             {
-                <button type="submit" class="btn btn-success" formaction="@Url.Action("Order", new { requisitionId = requisition.ItemId })">@T["Create Purchase Orders"]</button>
-                <button type="submit" class="btn btn-outline-success action-bar-secondary" formaction="@Url.Action("Hold", new { requisitionId = requisition.ItemId })">@T["Take From Stock"]</button>
+                <button type="submit" class="btn btn-success" formaction="@Url.Action("Order", new { requisitionId = requisition.ItemId })">@T["Create purchase orders"]</button>
+                <button type="submit" class="btn btn-outline-success action-bar-secondary" formaction="@Url.Action("Hold", new { requisitionId = requisition.ItemId })">@T["Take from stock"]</button>
             }
             @if (canDeliver)
             {
-                <button type="submit" class="btn btn-success" formaction="@Url.Action("Deliver", new { requisitionId = requisition.ItemId })">@T["Deliver What's Ready"]</button>
+                <button type="submit" class="btn btn-success" formaction="@Url.Action("Deliver", new { requisitionId = requisition.ItemId })">@T["Deliver what's ready"]</button>
             }
         </div>
     }

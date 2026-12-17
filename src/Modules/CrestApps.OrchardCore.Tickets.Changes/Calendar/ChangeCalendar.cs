@@ -69,7 +69,7 @@ public sealed class ChangeCalendar : IChangeObserver, ITicketObserver
             return null;
         }
 
-        calendar.Name = S["Change Calendar"];
+        calendar.Name = S["Change calendar"];
         calendar.Source = TicketsCmdbConstants.Changes.CalendarSource;
         calendar.SourceId = TicketsCmdbConstants.Changes.CalendarSourceId;
 

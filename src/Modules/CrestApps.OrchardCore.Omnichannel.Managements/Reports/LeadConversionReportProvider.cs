@@ -50,7 +50,7 @@ public sealed class LeadConversionReportProvider : OmnichannelReportBase, IRepor
     public static string Name => "omnichannel-lead-conversion";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LeadConversionReportProvider>("Lead Conversion by Source and List");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LeadConversionReportProvider>("Lead conversion by source and list");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<LeadConversionReportProvider>("Leads created in the period by source and by list, with how many were converted and how long it took.");

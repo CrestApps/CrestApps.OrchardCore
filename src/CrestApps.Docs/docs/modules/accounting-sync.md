@@ -5,7 +5,7 @@ description: "The Accounting Sync module: issued invoices and credit notes sent 
 user_manual: user-manual/finance/accounting-sync
 ---
 
-The **Accounting Sync** feature (`CrestApps.OrchardCore.AccountingSync`) sends issued invoices and credit notes to one accounting package and records the payments made there on the invoices. The site is the system of record for billing; the package keeps the books. It depends on Invoicing, the Webhooks provider inbox, Rate Limits and Orchard Core Secrets, which keeps the package's credentials.
+The **Accounting sync** feature (`CrestApps.OrchardCore.AccountingSync`) sends issued invoices and credit notes to one accounting package and records the payments made there on the invoices. The site is the system of record for billing; the package keeps the books. It depends on Invoicing, the Webhooks provider inbox, Rate Limits and Orchard Core Secrets, which keeps the package's credentials.
 
 | Project | What it holds |
 | --- | --- |
@@ -33,7 +33,7 @@ A failure that can be retried is tried again after 1 minute, doubling up to 6 ho
 
 ## Mappings
 
-`AccountingMapping` pairs a local record with its id at the package, by kind: `Customer` (a party, `Account:{id}`), `Item` (a product id or a line kind, `kind:Labor`), `TaxCode` (a tax category). Customers and items are mapped by the sync the first time it sends them. **Commerce > Accounting Sync > Mappings** (`/Admin/accounting-sync/mappings`) lists and edits them; the **AccountingMappings** recipe and deployment steps import and export them.
+`AccountingMapping` pairs a local record with its id at the package, by kind: `Customer` (a party, `Account:{id}`), `Item` (a product id or a line kind, `kind:Labor`), `TaxCode` (a tax category). Customers and items are mapped by the sync the first time it sends them. **Commerce > Accounting sync > Mappings** (`/Admin/accounting-sync/mappings`) lists and edits them; the **AccountingMappings** recipe and deployment steps import and export them.
 
 ## Deferred revenue (D-09)
 
@@ -73,5 +73,5 @@ The providers were built against the packages' published API documentation and t
 ## Workflows, data sets and extension points
 
 - Events: **Accounting Document Exported**, **Accounting Payment Imported**, **Accounting Sync Failed**, **Accounting Mapping Changed**. Tasks: **Export to Accounting**, **Retry Accounting Sync**.
-- Data Pipelines: the **Accounting Sync** data source with the **Sync log** data set and, with `ViewAccountingFinancials`, **Sync log with amounts**.
+- Data Pipelines: the **Accounting sync** data source with the **Sync log** data set and, with `ViewAccountingFinancials`, **Sync log with amounts**.
 - `IAccountingSyncObserver` (`AddAccountingSyncObserver<T>()`) hears each entry that completes or fails and each payment recorded.

@@ -27,17 +27,17 @@ public sealed class RmmAdminMenu : AdminNavigationProvider
             .Add(S["Settings"], settings => settings
                 .Add(S["Integrations"], S["Integrations"].PrefixPosition(), integrations => integrations
                     .Id("integrations")
-                    .Add(S["RMM Connections"], S["RMM Connections"].PrefixPosition(), item => item
+                    .Add(S["RMM connections"], S["RMM connections"].PrefixPosition(), item => item
                         .Id("rmmConnections")
                         .Action("Index", "RmmConnections", RmmConstants.Features.Rmm)
                         .Permission(RmmPermissions.ManageIntegrations)
                         .LocalNav())
-                    .Add(S["RMM Account Mappings"], S["RMM Account Mappings"].PrefixPosition(), item => item
+                    .Add(S["RMM account mappings"], S["RMM account mappings"].PrefixPosition(), item => item
                         .Id("rmmAccountMappings")
                         .Action("Index", "RmmAccountMappings", RmmConstants.Features.Rmm)
                         .Permission(RmmPermissions.ManageIntegrations)
                         .LocalNav())
-                    .Add(S["RMM Alerts"], S["RMM Alerts"].PrefixPosition(), item => item
+                    .Add(S["RMM alerts"], S["RMM alerts"].PrefixPosition(), item => item
                         .Id("rmmAlerts")
                         .Action("Index", "RmmAlerts", RmmConstants.Features.Rmm)
                         .Permission(RmmPermissions.ManageIntegrations)

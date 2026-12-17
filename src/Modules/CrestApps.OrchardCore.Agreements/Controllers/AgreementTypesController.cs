@@ -42,7 +42,7 @@ public sealed class AgreementTypesController : CatalogAdminController<AgreementT
         => AgreementsPermissions.ManageAgreementTypes;
 
     protected override LocalizedString CreateDisplayName
-        => S["Agreement Type"];
+        => S["Agreement type"];
 
     protected override LocalizedString NewDisplayName
         => S["New agreement type"];

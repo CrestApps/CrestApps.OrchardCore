@@ -24,7 +24,7 @@ public sealed class AIQualityAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
+            .Add(S["Artificial intelligence"], ai => ai
                 .Add(S["Tests"], S["Tests"].PrefixPosition(), tests => tests
                     .AddClass("ai-tests")
                     .Id("aiTests")
@@ -32,7 +32,7 @@ public sealed class AIQualityAdminMenu : AdminNavigationProvider
                     .Permission(AIPermissions.ManageAIQuality)
                     .LocalNav()
                 )
-                .Add(S["Alert Rules"], S["Alert Rules"].PrefixPosition(), alerts => alerts
+                .Add(S["Alert rules"], S["Alert rules"].PrefixPosition(), alerts => alerts
                     .AddClass("ai-alerts")
                     .Id("aiAlerts")
                     .Action("Index", "AIAlertRules", AIFeatureIds.Area)

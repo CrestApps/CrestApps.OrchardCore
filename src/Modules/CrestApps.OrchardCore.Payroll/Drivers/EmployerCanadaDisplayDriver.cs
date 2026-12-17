@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
 {
+    private static readonly LocalizationSource _canadaSource = LocalizationSource.Create<EmployerCanadaDisplayDriver>("Canada");
+
     internal readonly IStringLocalizer S;
 
     public EmployerCanadaDisplayDriver(IStringLocalizer<EmployerCanadaDisplayDriver> stringLocalizer)
@@ -25,7 +28,7 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
         => Initialize<EmployerCanadaViewModel>("EmployerCanada_Edit", model =>
         {
             model.DentalBenefitsCode = employer.GetCanadaSettings().DentalBenefitsCode;
-        }).Location(l => l.Zone("Content", "6").Card(S["Canada"], "60"));
+        }).Location(l => l.Zone("Content", "6").Card(_canadaSource, "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(Employer employer, UpdateEditorContext context)
     {

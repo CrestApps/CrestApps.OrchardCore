@@ -28,21 +28,21 @@ public sealed class SettingsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListSiteSettingsGroupsTool>(ListSiteSettingsGroupsTool.TheName)
-            .WithTitle(S["List Site Settings Groups"])
-            .WithDescription(S["Lists the site settings pages the current user can manage, with group id, title, menu path and link. Call it first to find the group id for getSiteSettings."])
-            .WithCategory(S["Site Settings"])
+            .WithTitle(S["List site settings groups"])
+            .WithDescription(S["Lists the site settings pages the current user can manage, with group ID, title, menu path and link. Call it first to find the group ID for getSiteSettings."])
+            .WithCategory(S["Site settings"])
             .Selectable();
 
         services.AddCoreAITool<GetSiteSettingsTool>(GetSiteSettingsTool.TheName)
-            .WithTitle(S["Get Site Settings"])
+            .WithTitle(S["Get site settings"])
             .WithDescription(S["Returns the current values of one settings group and a JSON schema of its editable fields. Secrets are never returned, only whether a value is set and the secret name."])
-            .WithCategory(S["Site Settings"])
+            .WithCategory(S["Site settings"])
             .Selectable();
 
         services.AddCoreAITool<UpdateSiteSettingsTool>(UpdateSiteSettingsTool.TheName)
-            .WithTitle(S["Update Site Settings"])
+            .WithTitle(S["Update site settings"])
             .WithDescription(S["Changes fields of one settings group; send only the fields to change, in the shape returned by getSiteSettings. Returns validation errors, or the saved values and whether the site is reloading."])
-            .WithCategory(S["Site Settings"])
+            .WithCategory(S["Site settings"])
             .AsSecurity()
             .Selectable();
     }

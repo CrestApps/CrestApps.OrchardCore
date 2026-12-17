@@ -22,7 +22,7 @@ module extends instead of keeping an organization record of its own:
   and its locations as shipping addresses;
 - Field Service links assets, work orders and service agreements to an account.
 
-The module has three features. **Accounts** is the account type and everything below. **Account Members** and
+The module has three features. **Accounts** is the account type and everything below. **Account members** and
 **Account Locations** add the data more than one module needs: [the users who sign in for an
 account](#account-members) and [the places it has](#account-locations). A module that needs them depends on the
 feature; nothing about them is commerce-specific.
@@ -107,7 +107,7 @@ editor may view. The route is named `CrestApps.Accounts.Search`
 ## The account page
 
 An account is the umbrella over everything that belongs to it. Its page is Orchard Core's content display page
-(**View** on its row, `DetailAdmin`), with its title, breadcrumb and toolbar (**Edit**, **New**, **List Activities**),
+(**View** on its row, `DetailAdmin`), with its title, breadcrumb and toolbar (**Edit**, **New**, **List activities**),
 and below them the account's sections: a list down the left, and the chosen section on the right. On a phone the list
 is a dropdown. Each feature adds its own section, or a card in one, with a content display driver placed through
 `AccountPageTabs`:
@@ -118,7 +118,7 @@ is a dropdown. Each feature adds its own section, or a card in one, with a conte
 | **Contacts** | `Contacts` (10) | The [CRM](../omnichannel/crm.md#the-account-page): the account's contacts, with their email and phone, and a **New** button per contact type. |
 | **Opportunities** | `Opportunities` (20) | The CRM: open deals first, with their stage, amount and close date. |
 | **Leads** | `Leads` (30) | The CRM: the leads converted into the account's contacts. A lead never sits in an account itself. |
-| **Activities** | `Activities` (40) | The CRM: the scheduled and completed activities of the account's contacts, with **List Activities**. |
+| **Activities** | `Activities` (40) | The CRM: the scheduled and completed activities of the account's contacts, with **List activities**. |
 | **Orders** | `Orders` (50) | [Orders](carts-and-orders.md#the-account-page): the latest orders placed for the account (`Order.AccountId`). |
 | **Business** | `Business` (60) | [Accounts B2B](accounts-b2b.md#the-account-page): its terms, what it owes and its buyers. |
 | **Invoices** | `Invoices` (70) | [Invoicing](invoicing.md#customer-pages-and-the-account-page) (registered by Invoicing's Accounts startup): what the account owes and is overdue on, its latest invoices, and **New invoice** billed to it. |
@@ -173,13 +173,13 @@ the account's id), which is indexed and read with `ITransactionStore.GetByParent
 
 <YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Account Agent about an account" start={164} end={211} />
 
-The **Account Agent** gives an account's owner, members and locations, and adds a member. Tick it on the profile; the role needs **Access AI agent - Account Agent**.
+The **Account agent** gives an account's owner, members and locations, and adds a member. Tick it on the profile; the role needs **Access AI agent - Account Agent**.
 
 ## Account members
 
 <YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
 
-The **Account Members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
+The **Account members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
 it to the `Account` type at position 4; another account type can be given the part by hand.
 
 | `AccountMember` | |
@@ -190,7 +190,7 @@ it to the `Account` type at position 4; another account type can be given the pa
 | `ContactContentItemId` | The account's contact with the member's email, or none. |
 
 - **Editor.** Which account a user belongs to is the user's own property, so it is chosen on Orchard Core's user editor
-  (**Access Control > Users**, create or edit a user): the **Account Membership** card
+  (**Access control > Users**, create or edit a user): the **Account membership** card
   (`UserAccountMembershipDisplayDriver`) has an **Account** picker, from the same account search as the other account
   pickers, and a **Role** (Member or Admin). Choosing another account moves the user, and choosing none takes them
   out. The change is made in the account's `AccountMembersPart`, its published version and its draft, once the user is
@@ -339,7 +339,7 @@ needs no reference to the Accounts module to do it:
 services.Configure<AccountsAdminMenuOptions>(options => options.ShowAccountsMenu = false);
 ```
 
-The CRM does this and lists accounts under **Interaction Center** → **Accounts**.
+The CRM does this and lists accounts under **Interaction center** → **Accounts**.
 
 ## Recipes and deployment
 

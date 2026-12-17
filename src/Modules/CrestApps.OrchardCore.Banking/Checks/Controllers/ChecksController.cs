@@ -247,7 +247,7 @@ public sealed class ChecksController : Controller
             {
                 await _notifier.SuccessAsync(result.Check.Numbering switch
                 {
-                    CheckNumbering.AtPrint => H["The check to {0} waits to print. Print it with Print queued checks: it gets the number of the sheet it prints on.", result.Check.PayeeName],
+                    CheckNumbering.AtPrint => H["The check to {0} waits to print. Print it with 'Print queued checks': it gets the number of the sheet it prints on.", result.Check.PayeeName],
                     CheckNumbering.Handwritten => H["Check {0}, written by hand, is recorded.", result.Check.Number],
                     _ => H["Check {0} has been issued. Print it from the register.", result.Check.Number],
                 });
@@ -412,7 +412,7 @@ public sealed class ChecksController : Controller
 
         if (printed.Count > 0)
         {
-            await _notifier.ErrorAsync(H["Check {0} is already printed. To print it again, choose Reprint in its menu and say why.", string.Join(", ", printed.Select(check => check.Number))]);
+            await _notifier.ErrorAsync(H["Check {0} is already printed. To print it again, choose 'Reprint' in its menu and say why.", string.Join(", ", printed.Select(check => check.Number))]);
 
             return RedirectToAction(nameof(Index));
         }

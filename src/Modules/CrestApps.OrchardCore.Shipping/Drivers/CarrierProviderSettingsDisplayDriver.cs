@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 /// </summary>
 public sealed class CarrierProviderSettingsDisplayDriver : SiteDisplayDriver<CarrierProviderSettings>
 {
+    private static readonly LocalizationSource _providersSource = LocalizationSource.Create<CarrierProviderSettingsDisplayDriver>("Providers");
+    private static readonly LocalizationSource _carrierProvidersSource = LocalizationSource.Create<CarrierProviderSettingsDisplayDriver>("Carrier providers");
+
     private readonly IEnumerable<ICarrierProvider> _providers;
     private readonly ICarrierProviderResolver _resolver;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -52,7 +56,7 @@ public sealed class CarrierProviderSettingsDisplayDriver : SiteDisplayDriver<Car
                 .OrderBy(item => item.Text)
                 .ToArray();
             model.HasProviders = _providers.Any();
-        }).Location(l => l.Zone("Content", "1").Tab(S["Providers"], "1").Card(S["Carrier Providers"], "10"))
+        }).Location(l => l.Zone("Content", "1").Tab(_providersSource, "1").Card(_carrierProvidersSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ShippingPermissions.ManageShipping))
         .OnGroup(SettingsGroupId);
 

@@ -2,5 +2,5 @@
 
 @if (Model.Value.Status == TimeApprovalStatus.Submitted && !string.IsNullOrEmpty(Model.Value.ApprovalRequestId))
 {
-    <a href="@Url.Content("~/Admin/approvals/decide/" + Model.Value.ApprovalRequestId)" class="dropdown-item">@T["Open Request"]</a>
+    <a href="@Url.Content("~/Admin/approvals/decide/" + Model.Value.ApprovalRequestId)" class="dropdown-item">@T["Open request"]</a>
 }

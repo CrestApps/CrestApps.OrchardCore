@@ -381,7 +381,7 @@ public sealed class SurveyInvitationsController : Controller
         // E-mail invitations sent with no e-mail service would only wait; the administrator is told instead.
         if (model.SendNow && requests.Any(request => request.UserId is null) && _senders.LastOrDefault() is not { CanSendEmail: true })
         {
-            ModelState.AddModelError(nameof(model.Emails), H["E-mail isn't set up on this site, so e-mail invitations can't be sent. Turn on the Email feature, or clear Send the invitations now to only create them."].Value);
+            ModelState.AddModelError(nameof(model.Emails), H["E-mail isn't set up on this site, so e-mail invitations can't be sent. Turn on the 'Email' feature, or clear 'Send the invitations now' to only create them."].Value);
         }
 
         if (!ModelState.IsValid || requests.Count == 0)
@@ -528,14 +528,14 @@ public sealed class SurveyInvitationsController : Controller
         }
         else if (_invitations.RefusedEmails > 0)
         {
-            await _notifier.WarningAsync(H["The mail server refused {0} of the e-mails. They are tried again with the hourly reminder run, and an address it refuses five times is shown as Bounced.", _invitations.RefusedEmails]);
+            await _notifier.WarningAsync(H["The mail server refused {0} of the e-mails. They are tried again with the hourly reminder run, and an address it refuses five times is shown as 'Bounced'.", _invitations.RefusedEmails]);
         }
     }
 
     // An anonymous survey's secret that this server can't read (Data Protection keys that aren't shared) stops the
     // sending; the administrator gets the reason instead of an error page.
     private ValueTask NotifySecretUnreadableAsync()
-        => _notifier.ErrorAsync(H["The survey's anonymity secret can't be read on this server, so the invitations could not be sent. Reset it from the survey's Access tab. On a web farm, share the Data Protection keys across servers first, or the other servers will fail the same way."]);
+        => _notifier.ErrorAsync(H["The survey's anonymity secret can't be read on this server, so the invitations could not be sent. Reset it from the survey's 'Access' tab. On a web farm, share the Data Protection keys across servers first, or the other servers will fail the same way."]);
 
     private async Task<SurveyInviteViewModel> BuildInviteAsync(Survey survey, SurveyCollector collector, SurveyInviteViewModel model)
     {

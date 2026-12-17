@@ -142,7 +142,7 @@ public sealed class FeatureAIAgentTests
         var systemMessage = agent.GetOrCreate<AIProfileMetadata>().SystemMessage;
 
         // Assert
-        Assert.Contains("Inventory Agent", systemMessage, StringComparison.Ordinal);
+        Assert.Contains("Inventory agent", systemMessage, StringComparison.Ordinal);
         Assert.Contains("transferStock", systemMessage, StringComparison.Ordinal);
         Assert.Contains("Never guess an id", systemMessage, StringComparison.Ordinal);
     }
@@ -260,11 +260,11 @@ public sealed class FeatureAIAgentTests
     public void TheAgentPermission_IsNamedAfterTheAgent_AndImpliedByAccessAnyAIAgent()
     {
         // Act
-        var permission = AIPermissions.CreateAIAgentPermission("inventory-agent", "Inventory Agent");
+        var permission = AIPermissions.CreateAIAgentPermission("inventory-agent", "Inventory agent");
 
         // Assert
         Assert.Equal("AccessAIAgent_inventory-agent", permission.Name);
-        Assert.Equal("Access AI agent - Inventory Agent", permission.Description.Value);
+        Assert.Equal("Access AI agent - Inventory agent", permission.Description.Value);
         Assert.Contains(AIPermissions.AccessAnyAIAgent, permission.ImpliedBy);
         Assert.Contains(AIPermissions.AccessAnyAIAgent, AIPermissions.AccessAIAgent.ImpliedBy);
         Assert.True(AIPermissions.AccessAnyAIAgent.IsSecurityCritical);

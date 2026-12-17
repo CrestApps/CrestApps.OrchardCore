@@ -36,7 +36,7 @@ public sealed class AIModelsAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["AI Models Agent"];
+            agent.DisplayText = S["AI models agent"];
             agent.Description = S["Works with the AI models the site uses: lists the AI provider connections, lists, creates, edits and deletes AI deployments and sets their prices for cost estimates, finds and deletes text-to-speech voices, and lists, turns on or off, sets the expiry of and revokes AI API keys. Hand it any job about AI providers and connections, model deployments, model prices, voices or API keys. Pass the provider, connection, deployment, model, voice or key names or ids, and the prices and dates the user gave."];
             agent.Instructions = """
                 You work with the site's AI provider connections, deployments, voices and API keys.

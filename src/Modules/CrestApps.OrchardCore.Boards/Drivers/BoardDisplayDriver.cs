@@ -9,6 +9,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Boards.Drivers;
 
@@ -19,6 +20,11 @@ namespace CrestApps.OrchardCore.Boards.Drivers;
 /// </summary>
 internal sealed class BoardDisplayDriver : DisplayDriver<Board>
 {
+    private static readonly LocalizationSource _boardSource = LocalizationSource.Create<BoardDisplayDriver>("Board");
+    private static readonly LocalizationSource _whoItIsForSource = LocalizationSource.Create<BoardDisplayDriver>("Who it is for");
+    private static readonly LocalizationSource _columnsSource = LocalizationSource.Create<BoardDisplayDriver>("Columns");
+    private static readonly LocalizationSource _swimlanesSource = LocalizationSource.Create<BoardDisplayDriver>("Swimlanes");
+
     private readonly IBoardService _boards;
     private readonly IBoardPins _pins;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -141,17 +147,17 @@ internal sealed class BoardDisplayDriver : DisplayDriver<Board>
         var results = new List<IDisplayResult>
         {
             Initialize<BoardViewModel>("BoardFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Board"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_boardSource, "10")),
             Initialize<BoardViewModel>("BoardSharing_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Who It Is For"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_whoItIsForSource, "20")),
             Initialize<BoardViewModel>("BoardColumns_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Columns"], "40")),
+                .Location(l => l.Zone("Content", "1").Card(_columnsSource, "40")),
         };
 
         if (model.SwimlaneFields.Count > 0)
         {
             results.Add(Initialize<BoardViewModel>("BoardSwimlanes_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Swimlanes"], "50")));
+                .Location(l => l.Zone("Content", "1").Card(_swimlanesSource, "50")));
         }
 
         return Combine(results);

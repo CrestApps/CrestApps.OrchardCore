@@ -20,5 +20,5 @@ public sealed class SurveyResponseScoreChangedEvent : SurveyResponseEventActivit
     public override string Name => nameof(SurveyResponseScoreChangedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Response Score Changed"];
+    public override LocalizedString DisplayText => S["Survey response score changed"];
 }

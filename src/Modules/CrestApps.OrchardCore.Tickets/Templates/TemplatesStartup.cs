@@ -157,7 +157,7 @@ internal sealed class TicketTemplatesAdminMenu : AdminNavigationProvider
 
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Service Desk"], serviceDesk => serviceDesk
+        builder.Add(S["Service desk"], serviceDesk => serviceDesk
             .Add(S["Templates"], S["Templates"].PrefixPosition("6"), templates => templates
                 .Id("ticketTemplates")
                 .Action("Index", "TicketTemplates", TicketsConstants.Features.Tickets)

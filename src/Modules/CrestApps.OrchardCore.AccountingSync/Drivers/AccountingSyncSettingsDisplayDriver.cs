@@ -12,6 +12,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Secrets;
 using OrchardCore.Settings;
@@ -20,6 +21,10 @@ namespace CrestApps.OrchardCore.AccountingSync.Drivers;
 
 internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<AccountingSyncSettings>
 {
+    private static readonly LocalizationSource _accountingPackageSource = LocalizationSource.Create<AccountingSyncSettingsDisplayDriver>("Accounting package");
+    private static readonly LocalizationSource _whatIsSyncedSource = LocalizationSource.Create<AccountingSyncSettingsDisplayDriver>("What is synced");
+    private static readonly LocalizationSource _prepaidRevenueSource = LocalizationSource.Create<AccountingSyncSettingsDisplayDriver>("Prepaid revenue");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISecretManager _secretManager;
@@ -74,7 +79,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
                         model.NotReadyReason = await chosen.GetNotReadyReasonAsync();
                     }
                 })
-                .Location(l => l.Zone("Content", "10").Card(S["Accounting Package"], "10"))
+                .Location(l => l.Zone("Content", "10").Card(_accountingPackageSource, "10"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId),
             Initialize<AccountingSyncSettingsViewModel>("AccountingSyncExport_Edit", async model =>
@@ -82,7 +87,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
                     Populate(model, settings);
                     model.CanPickFromPackage = await AccountingRecordSearchEndpoints.FindSearchAsync(_providers, settings) is not null;
                 })
-                .Location(l => l.Zone("Content", "10").Card(S["What Is Synced"], "20"))
+                .Location(l => l.Zone("Content", "10").Card(_whatIsSyncedSource, "20"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId),
             Initialize<AccountingSyncSettingsViewModel>("AccountingSyncDeferredRevenue_Edit", async model =>
@@ -90,7 +95,7 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
                     Populate(model, settings);
                     model.CanPickFromPackage = await AccountingRecordSearchEndpoints.FindSearchAsync(_providers, settings) is not null;
                 })
-                .Location(l => l.Zone("Content", "10").Card(S["Prepaid Revenue"], "30"))
+                .Location(l => l.Zone("Content", "10").Card(_prepaidRevenueSource, "30"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId));
 

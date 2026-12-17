@@ -12,4 +12,10 @@ public sealed record MessagingInboxNarrowing(string AgentId, string QueueId, str
     /// Gets the narrowing that lists every conversation.
     /// </summary>
     public static MessagingInboxNarrowing None { get; } = new(null, null, null);
+
+    /// <summary>
+    /// Gets the text typed in the workspace's search box, matched against the contact's name and address on every page
+    /// of the list, or <see langword="null"/> when nothing was typed.
+    /// </summary>
+    public string Search { get; init; }
 }

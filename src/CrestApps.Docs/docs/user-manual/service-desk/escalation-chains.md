@@ -10,7 +10,7 @@ A desk's escalation chain acts when a ticket's service-level target is close or 
 
 | | |
 | --- | --- |
-| **Menu** | **Service Desk** → **Escalations** |
+| **Menu** | **Service desk** → **Escalations** |
 | **Permission** | **Manage ticket escalation chains** |
 | **Feature** | Tickets; **Notifications** to tell people |
 
@@ -18,9 +18,9 @@ A desk's escalation chain acts when a ticket's service-level target is close or 
 
 ## Set up a desk's chain
 
-1. Go to **Service Desk** → **Escalations** and select **Add Escalation Chain**.
+1. Go to **Service desk** → **Escalations** and select **Add escalation chain**.
 2. In **General**, give it a **Name**, choose the **Desk** and leave **Escalate the desk's tickets** checked. A desk has one chain.
-3. In **Steps**, select **Add Step** and fill it in:
+3. In **Steps**, select **Add step** and fill it in:
    - **Runs when**: a target reaches its warning point, or a target is missed;
    - **Target**: first response, next response, resolution, or any target;
    - what it does: **Tell the team lead**, **Tell these users**, **Tell these roles**, **Move to team**, **Raise the priority**, **Raise the escalation level**.

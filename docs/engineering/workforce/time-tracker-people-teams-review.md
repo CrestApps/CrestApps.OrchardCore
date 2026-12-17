@@ -11,12 +11,12 @@ Status: decided 2026-11-02. This review compares what PR A built for time and pe
 - **Pay codes** (`PayCode`): Regular, Overtime, Double time, Holiday, Paid time off, Predictability pay, Call back, Shift differential, Unpaid; with multipliers, premiums and time windows.
 - **Timesheets**: lines by day, pay code and activity code, computed from punches, shifts and time off; submitted, approved, locked and exported to payroll.
 - **Time off**: types (paid or not, hours or days), policies with accruals, tenure tiers, a maximum, carry-over and a yearly reset, a ledger, requests and approvals, allotments (how many people may be off on a day) and blackout dates.
-- **Contact Center**: signing in and out of the Contact Center punches the agent in and out (`SignInPunchHandler`). Agent states (available, on a call, wrap-up, break codes) are read by adherence only.
+- **Contact center**: signing in and out of the Contact Center punches the agent in and out (`SignInPunchHandler`). Agent states (available, on a call, wrap-up, break codes) are read by adherence only.
 - **Audit**: punches keep who changed them and why (`ReplacesPunchId`, `Reason`, `Actor`); nothing goes to Orchard's Audit Trail.
 
 ### What was suggested
 
-A **Time Tracker** module: configurable stages (Work, Break, Lunch and so on) that each belong to one or more **stage categories** (Payable, Billable, Break, Vacation, PTO and so on); clocking in and out and switching stage through the day; the day's progression per person; a report with a column per category and totals; Contact Center states turned into stages automatically; people reviewing their own time; managers editing it, with every change in the Audit Trail; and time off with paid and unpaid time and allocated hours that expire.
+A **Time tracker** module: configurable stages (Work, Break, Lunch and so on) that each belong to one or more **stage categories** (Payable, Billable, Break, Vacation, PTO and so on); clocking in and out and switching stage through the day; the day's progression per person; a report with a column per category and totals; Contact Center states turned into stages automatically; people reviewing their own time; managers editing it, with every change in the Audit Trail; and time off with paid and unpaid time and allocated hours that expire.
 
 ### Comparison
 
@@ -34,7 +34,7 @@ A **Time Tracker** module: configurable stages (Work, Break, Lunch and so on) th
 
 ### Decision
 
-1. A new **Time Tracker** module (`CrestApps.OrchardCore.TimeTracker`, with `.Abstractions` and `.Core`) that depends on Users only:
+1. A new **Time tracker** module (`CrestApps.OrchardCore.TimeTracker`, with `.Abstractions` and `.Core`) that depends on Users only:
    - `TimeStage` (name, code, color, whether it is on the clock, its categories, whether people may pick it themselves).
    - `TimeCategory` (name, code, color, report order, and how it counts: added, or a share such as 1.5 for an overtime premium).
    - `TimeEntry` (user, stage, start, end or open, source and reference, note), with no overlaps for a person (a lock per person).
@@ -48,7 +48,7 @@ A **Time Tracker** module: configurable stages (Work, Break, Lunch and so on) th
    - earlier punches are brought in by a background task, a few workers at a time;
    - timesheets keep their pay codes; Time Tracker's categories are the reporting view of the same time;
    - the time clock's pages, and Predictability Pay, move under the Time Tracker menu.
-3. **Contact Center**: a mapping from agent states and break codes to stages (in Workforce Contact Center, which already references both), so an agent's day is tracked while they work.
+3. **Contact center**: a mapping from agent states and break codes to stages (in Workforce Contact Center, which already references both), so an agent's day is tracked while they work.
 4. **Time off**: grants with an expiry in the ledger, used oldest first; an approved request records its hours as entries in the type's stage, so the report shows them with worked time.
 
 ## 2. Workers and users
@@ -96,8 +96,8 @@ Shift planning already sits on Calendars where it matters: each team has a **Wor
 
 ### Decision
 
-- The shift planning pages move under the **Calendars** menu, after Scheduling's: **Shift Schedules** (renamed from Schedules, beside "Whose schedule"), Open Shifts, Shift Trades, Rotations, Coverage and Shift Templates.
-- A team's Workforce calendar on **Manage Calendars** gets **Shift schedules** in its actions, opening that team's schedules; the planner already links back to the team calendar.
+- The shift planning pages move under the **Calendars** menu, after Scheduling's: **Shift schedules** (renamed from Schedules, beside "Whose schedule"), Open Shifts, Shift Trades, Rotations, Coverage and Shift Templates.
+- A team's Workforce calendar on **Manage calendars** gets **Shift schedules** in its actions, opening that team's schedules; the planner already links back to the team calendar.
 - Nothing changes in how shifts are stored or published.
 
 ## 5. What recipes and deployments carry

@@ -53,7 +53,7 @@ public sealed class ProjectTemplatesAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Projects"], projects => projects
-            .Add(S["Project Templates"], S["Project Templates"].PrefixPosition("9"), templates => templates
+            .Add(S["Project templates"], S["Project templates"].PrefixPosition("9"), templates => templates
                 .Id("projectTemplates")
                 .Action("Index", "ProjectTemplates", ProjectsConstants.Features.Projects)
                 .Permission(ProjectsPermissions.ManageProjectTemplates)

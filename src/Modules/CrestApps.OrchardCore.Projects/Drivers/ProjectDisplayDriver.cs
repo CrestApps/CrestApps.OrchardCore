@@ -13,6 +13,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Projects.Drivers;
 
@@ -21,6 +22,11 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
 {
+    private static readonly LocalizationSource _budgetSource = LocalizationSource.Create<ProjectDisplayDriver>("Budget");
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<ProjectDisplayDriver>("General");
+    private static readonly LocalizationSource _scheduleAndTeamSource = LocalizationSource.Create<ProjectDisplayDriver>("Schedule and team");
+    private static readonly LocalizationSource _phasesSource = LocalizationSource.Create<ProjectDisplayDriver>("Phases");
+
     private readonly ICatalog<ProjectType> _types;
     private readonly IOpenHoursService _hours;
     private readonly IContentManager _contentManager;
@@ -87,7 +93,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                     model.Currency = project.Currency;
                     model.Phases = [.. (project.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
                     model.Lines = ProjectBudgetRows.From(project.BudgetLines);
-                }).Location(l => l.Zone("Content", "4").Card(S["Budget"], "40"))
+                }).Location(l => l.Zone("Content", "4").Card(_budgetSource, "40"))
                 : null);
 
     private CombinedResult Editor(Project project)
@@ -114,7 +120,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                 {
                     model.AccountName = account.DisplayText;
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<ProjectScheduleTeamViewModel>("ProjectScheduleTeam_Edit", async model =>
             {
                 model.StartDate = project.StartDate;
@@ -123,7 +129,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                 model.ManagerUserId = project.ManagerUserId;
                 model.TeamUserIds = [.. (project.Team ?? []).Select(member => member.UserId)];
                 model.Schedules = [.. (await _hours.ListSchedulesAsync()).Select(schedule => new SelectListItem(schedule.Name, schedule.Id, schedule.Id == project.HoursScheduleId))];
-            }).Location(l => l.Zone("Content", "2").Card(S["Schedule and Team"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(_scheduleAndTeamSource, "20")),
             Initialize<ProjectPhasesViewModel>("ProjectPhases_Edit", model =>
             {
                 model.Phases = [.. (project.Phases ?? [])
@@ -136,7 +142,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                         Order = phase.Order,
                         Completed = phase.Completed,
                     })];
-            }).Location(l => l.Zone("Content", "3").Card(S["Phases"], "30")));
+            }).Location(l => l.Zone("Content", "3").Card(_phasesSource, "30")));
 
     public override async Task<IDisplayResult> UpdateAsync(Project project, UpdateEditorContext context)
     {

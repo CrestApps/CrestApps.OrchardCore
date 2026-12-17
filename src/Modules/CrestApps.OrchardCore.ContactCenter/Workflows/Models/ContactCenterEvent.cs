@@ -29,7 +29,7 @@ public sealed class ContactCenterEvent : EventActivity
     public override LocalizedString DisplayText => S["Contact Center Event"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the domain event type this activity reacts to. When empty, it reacts to every event.

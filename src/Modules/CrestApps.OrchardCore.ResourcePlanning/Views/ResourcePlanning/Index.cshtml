@@ -20,7 +20,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ResourcePlanningBoard" title="@T["Resource Planning"]" />
+    <breadcrumb name="ResourcePlanningBoard" title="@T["Resource planning"]" />
 </zone>
 
 <style asp-name="bootstrap-select"></style>
@@ -117,7 +117,7 @@
                     <a class="btn btn-sm btn-outline-secondary text-nowrap" asp-controller="Allocations" asp-action="Index">@T["Allocations"]</a>
                     @if (Model.CanBook)
                     {
-                        <a class="btn btn-sm btn-secondary text-nowrap" asp-controller="Allocations" asp-action="Create" asp-route-start="@Model.Start" asp-route-returnUrl="@returnUrl">@T["Book Hours"]</a>
+                        <a class="btn btn-sm btn-secondary text-nowrap" asp-controller="Allocations" asp-action="Create" asp-route-start="@Model.Start" asp-route-returnUrl="@returnUrl">@T["Book hours"]</a>
                     }
                 </div>
             </div>
@@ -160,7 +160,7 @@
             <tbody>
                 @if (board.People.Count == 0)
                 {
-                    <tr><td colspan="@(board.Columns.Count + 2)" class="text-center text-body-secondary">@T["Nobody matches. Clear the filters, or add people under Staff: you see your own plan and the plans of the people you manage."]</td></tr>
+                    <tr><td colspan="@(board.Columns.Count + 2)" class="text-center text-body-secondary">@T["Nobody matches. Clear the filters, or add people under 'Staff': you see your own plan and the plans of the people you manage."]</td></tr>
                 }
                 @foreach (var person in board.People)
                 {
@@ -222,7 +222,7 @@
 </div>
 
 <div class="card mb-3">
-    <div class="card-header">@T["Role Demand"]</div>
+    <div class="card-header">@T["Role demand"]</div>
     @if (board.Roles.Count == 0)
     {
         <div class="card-body text-body-secondary">@T["No work in these weeks waits for a work role nobody fills yet."]</div>
@@ -265,11 +265,11 @@
                                             <span class="text-body-secondary">@T["{0} h, {1} to {2}", Hours(demand.Minutes), demand.Start.ToString("d", culture), demand.End.ToString("d", culture)]</span>
                                             @if (Model.CanBook && demand.Title is not null && demand.AllocationId is null)
                                             {
-                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Create" asp-route-workItem="@demand.WorkItem.ToString()" asp-route-workRoleId="@role.WorkRoleId" asp-route-start="@Day(demand.Start)" asp-route-end="@Day(demand.End)" asp-route-returnUrl="@returnUrl">@T["Book Someone"]</a>
+                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Create" asp-route-workItem="@demand.WorkItem.ToString()" asp-route-workRoleId="@role.WorkRoleId" asp-route-start="@Day(demand.Start)" asp-route-end="@Day(demand.End)" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
                                             }
                                             else if (Model.CanBook && demand.AllocationId is not null)
                                             {
-                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Edit" asp-route-id="@demand.AllocationId" asp-route-returnUrl="@returnUrl">@T["Book Someone"]</a>
+                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Edit" asp-route-id="@demand.AllocationId" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
                                             }
                                         </li>
                                     }

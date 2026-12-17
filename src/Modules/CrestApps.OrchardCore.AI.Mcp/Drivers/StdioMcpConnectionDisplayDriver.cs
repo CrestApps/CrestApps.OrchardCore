@@ -6,12 +6,15 @@ using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 
 internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<StdioMcpConnectionDisplayDriver>("Connection");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -75,7 +78,7 @@ internal sealed class StdioMcpConnectionDisplayDriver : DisplayDriver<McpConnect
               }
             }
             """;
-        }).Location(l => l.Zone("Content", "2").Card(S["Connection"], "20"));
+        }).Location(l => l.Zone("Content", "2").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(McpConnection connection, UpdateEditorContext context)

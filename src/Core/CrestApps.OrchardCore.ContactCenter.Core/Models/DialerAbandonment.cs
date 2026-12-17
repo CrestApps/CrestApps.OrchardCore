@@ -39,6 +39,23 @@ public static class DialerAbandonment
     public const int MaximumRingTimeoutSeconds = 120;
 
     /// <summary>
+    /// The fewest seconds the provider may take to tell a person from an answering machine. Less than this and it hears
+    /// too little of the greeting to decide, and connects every call as though a person answered.
+    /// </summary>
+    public const int MinimumAnsweringMachineDetectionSeconds = 2;
+
+    /// <summary>
+    /// The seconds the provider may take to tell a person from an answering machine when the profile does not say. The
+    /// person who answers hears silence for as long as it takes, and the provider's own limit can reach thirty seconds.
+    /// </summary>
+    public const int DefaultAnsweringMachineDetectionSeconds = 4;
+
+    /// <summary>
+    /// The most seconds the provider may take to tell a person from an answering machine.
+    /// </summary>
+    public const int MaximumAnsweringMachineDetectionSeconds = 30;
+
+    /// <summary>
     /// The token in the abandoned-call message replaced with the site name.
     /// </summary>
     public const string CompanyToken = "{company}";
@@ -70,6 +87,25 @@ public static class DialerAbandonment
         }
 
         return Math.Clamp(profile.RingTimeoutSeconds, MinimumRingTimeoutSeconds, MaximumRingTimeoutSeconds);
+    }
+
+    /// <summary>
+    /// The most seconds the provider may take to tell a person from an answering machine on a call of the profile: what
+    /// the profile says, within <see cref="MinimumAnsweringMachineDetectionSeconds"/> and
+    /// <see cref="MaximumAnsweringMachineDetectionSeconds"/>, and <see cref="DefaultAnsweringMachineDetectionSeconds"/>
+    /// when the profile says nothing.
+    /// </summary>
+    /// <param name="profile">The dialer profile placing the call.</param>
+    public static int ResolveAnsweringMachineDetectionSeconds(DialerProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        if (profile.AnsweringMachineDetectionSeconds <= 0)
+        {
+            return DefaultAnsweringMachineDetectionSeconds;
+        }
+
+        return Math.Clamp(profile.AnsweringMachineDetectionSeconds, MinimumAnsweringMachineDetectionSeconds, MaximumAnsweringMachineDetectionSeconds);
     }
 
     /// <summary>

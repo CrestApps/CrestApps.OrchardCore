@@ -242,7 +242,7 @@ public sealed class MyPayController : Controller
 
             foreach (var kind in _tracker.Changes.Distinct())
             {
-                await _recorder.TellAsync(profile, kind, S["Changed in My Pay"], HttpContext.RequestAborted);
+                await _recorder.TellAsync(profile, kind, S["Changed in my pay"], HttpContext.RequestAborted);
             }
 
             await _notifier.SuccessAsync(H["Your pay details have been saved."]);

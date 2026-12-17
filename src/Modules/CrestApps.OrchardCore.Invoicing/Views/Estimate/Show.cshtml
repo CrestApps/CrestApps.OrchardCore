@@ -59,7 +59,7 @@
                                     </label>
                                 </div>
                             }
-                            <button type="submit" class="btn btn-sm btn-outline-secondary mt-2" formnovalidate formaction="@Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Choose", new { token = Model.Token })">@T["Update Totals"]</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary mt-2" formnovalidate formaction="@Url.RouteUrl(InvoicingConstants.RouteNames.EstimateView + "Choose", new { token = Model.Token })">@T["Update totals"]</button>
                             <span class="hint d-block">@T["The estimate below shows the totals for the options as they were last updated."]</span>
                         </fieldset>
                     }
@@ -78,7 +78,7 @@
                             }
                         </label>
                     </div>
-                    <button type="submit" class="btn btn-success mt-2">@T["Accept and Sign"]</button>
+                    <button type="submit" class="btn btn-success mt-2">@T["Accept and sign"]</button>
                 </form>
                 <form method="post" asp-route="@(InvoicingConstants.RouteNames.EstimateView + "Decline")" asp-route-token="@Model.Token">
                     <label for="estimate-decline-reason" class="form-label">@T["Not for you? Tell us why (optional):"]</label>

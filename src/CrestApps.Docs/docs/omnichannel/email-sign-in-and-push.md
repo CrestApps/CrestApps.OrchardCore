@@ -24,7 +24,7 @@ Each email address has a sender limit on its **Email** tab (`EmailAddressSetting
 
 ## Inbound quarantine
 
-`IEmailQuarantine` holds emails back with a cause (`EmailQuarantineItem`, in the `EmailDelivery` collection): the receiver's own (`SenderThrottled`, holder `Receiver`, with the received `InboundEmail` kept as JSON; files above 5 MB together are left out and the record says so), and other features' (the service desk quarantines automatic mail with the cause `AutomaticMail` and its own holder). **Interaction Center** → **Management** → **Email Quarantine** lists them (held by default; filter by status and cause) with **Release** and **Dismiss**; it needs **Manage channel endpoints**. A release hands the email back to its holder's `IEmailQuarantineReleaseHandler`; the receiver's receives it again with `IEmailInboundReceiver.ReceiveReleasedAsync`, which skips the throttle. Records older than 30 days are deleted.
+`IEmailQuarantine` holds emails back with a cause (`EmailQuarantineItem`, in the `EmailDelivery` collection): the receiver's own (`SenderThrottled`, holder `Receiver`, with the received `InboundEmail` kept as JSON; files above 5 MB together are left out and the record says so), and other features' (the service desk quarantines automatic mail with the cause `AutomaticMail` and its own holder). **Interaction center** → **Management** → **Email quarantine** lists them (held by default; filter by status and cause) with **Release** and **Dismiss**; it needs **Manage channel endpoints**. A release hands the email back to its holder's `IEmailQuarantineReleaseHandler`; the receiver's receives it again with `IEmailInboundReceiver.ReceiveReleasedAsync`, which skips the throttle. Records older than 30 days are deleted.
 
 | Workflow activity | Kind | What it does |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ With Data Pipelines Core on, the **Email** data source has the **Email quarantin
 | **Microsoft tenant** | The tenant id or domain; empty uses `organizations` |
 | **Read the mailbox over IMAP with OAuth**, **Send through SMTP with OAuth** | Whether IMAP and SMTP sign in with XOAUTH2 instead of the stored passwords |
 
-**Sign In** (`POST Admin/omnichannel/email/oauth/start/{addressId}`) starts the authorization code flow with PKCE (S256). The state and the verifier travel in a short-lived cookie protected with the tenant's data protection keys, never in the address the provider sees; the callback refuses a state that does not match, or that another user started. The code is redeemed at the provider's token endpoint; the refresh token is kept as a text secret of Orchard Core Secrets named `Email.OAuth.{addressId}`, and the mailbox the ID token names is recorded as the address's account. Access tokens are kept in memory only, until a minute before they expire, and a refresh token the provider rotates is kept again.
+**Sign in** (`POST Admin/omnichannel/email/oauth/start/{addressId}`) starts the authorization code flow with PKCE (S256). The state and the verifier travel in a short-lived cookie protected with the tenant's data protection keys, never in the address the provider sees; the callback refuses a state that does not match, or that another user started. The code is redeemed at the provider's token endpoint; the refresh token is kept as a text secret of Orchard Core Secrets named `Email.OAuth.{addressId}`, and the mailbox the ID token names is recorded as the address's account. Access tokens are kept in memory only, until a minute before they expire, and a refresh token the provider rotates is kept again.
 
 | Provider | Consent scopes | Token scopes |
 | --- | --- | --- |
@@ -77,6 +77,6 @@ Both are `IEmailInboundSource` implementations, read by the same `IEmailMailboxP
 
 ### Rate limit
 
-Both notification endpoints are in the Rate Limits group `email-push` (`EmailPushEndpoints.RateLimitGroup`): each sending address may post 600 notifications a minute, and more are answered `429` before the key, client state or body is checked. Both features depend on Orchard Core's Rate Limits feature, so the limit always applies; behind a proxy, set up Reverse Proxy so the address is the sender's, not the proxy's. A tenant can add its own policy on the group under **Security > Rate Limits**.
+Both notification endpoints are in the Rate Limits group `email-push` (`EmailPushEndpoints.RateLimitGroup`): each sending address may post 600 notifications a minute, and more are answered `429` before the key, client state or body is checked. Both features depend on Orchard Core's Rate Limits feature, so the limit always applies; behind a proxy, set up Reverse Proxy so the address is the sender's, not the proxy's. A tenant can add its own policy on the group under **Security > Rate limits**.
 
 Both are built on the providers' documented contracts and tested against recorded payloads; they were not exercised against live tenants.

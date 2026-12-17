@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Rates.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Rates.Drivers;
 /// </summary>
 internal sealed class StaffWorkRoleDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _ratesSource = LocalizationSource.Create<StaffWorkRoleDisplayDriver>("Rates");
+
     internal const string DriverPrefix = "StaffWorkRole";
 
     private readonly WorkRoleStore _workRoles;
@@ -95,7 +98,7 @@ internal sealed class StaffWorkRoleDisplayDriver : DisplayDriver<StaffMember>
         {
             model.DefaultWorkRoleId = roleId;
             model.WorkRoles = options;
-        }).Location(l => l.Zone("Content", "5").Card(S["Rates"], "40"));
+        }).Location(l => l.Zone("Content", "5").Card(_ratesSource, "40"));
     }
 
     private async Task<bool> CanManageAsync()

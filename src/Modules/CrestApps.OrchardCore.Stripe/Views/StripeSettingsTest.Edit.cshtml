@@ -14,7 +14,7 @@
 <div class="testing-stripe-settings@(Model.IsLive ? " d-none" : string.Empty)" data-stripe-environment>
 
     <div class="ocat-wrapper" asp-validation-class-for="TestPublishableKey">
-        <label asp-for="TestPublishableKey" class="ocat-label">@T["Test Publishable Key"]</label>
+        <label asp-for="TestPublishableKey" class="ocat-label">@T["Test publishable key"]</label>
         <div class="ocat-end">
             @if (Model.TestPublishableKeyFromConfiguration)
             {
@@ -31,7 +31,7 @@
     </div>
 
     <div class="ocat-wrapper" asp-validation-class-for="TestPrivateSecret">
-        <label asp-for="TestPrivateSecret" class="ocat-label">@T["Test Secret Key"]</label>
+        <label asp-for="TestPrivateSecret" class="ocat-label">@T["Test secret key"]</label>
         <div class="ocat-end">
             @if (Model.TestPrivateSecretFromConfiguration)
             {
@@ -75,7 +75,7 @@
         </div>
     </div>
         <div class="ocat-wrapper" asp-validation-class-for="TestWebhookSecret">
-            <label asp-for="TestWebhookSecret" class="ocat-label">@T["Test Webhook Signing Secret"]</label>
+            <label asp-for="TestWebhookSecret" class="ocat-label">@T["Test webhook signing secret"]</label>
             <div class="ocat-end">
                 @if (Model.TestWebhookSecretFromConfiguration)
                 {

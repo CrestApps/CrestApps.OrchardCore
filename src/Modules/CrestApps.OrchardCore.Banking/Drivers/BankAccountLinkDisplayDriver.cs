@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Banking.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Drivers;
 
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Banking.Drivers;
 /// </summary>
 internal sealed class BankAccountLinkDisplayDriver : DisplayDriver<BankAccountLinkViewModel>
 {
+    private static readonly LocalizationSource _linkYourBankSource = LocalizationSource.Create<BankAccountLinkDisplayDriver>("Link your bank");
+    private static readonly LocalizationSource _theAccountSource = LocalizationSource.Create<BankAccountLinkDisplayDriver>("The account");
+
     internal readonly IStringLocalizer S;
 
     public BankAccountLinkDisplayDriver(IStringLocalizer<BankAccountLinkDisplayDriver> stringLocalizer)
@@ -22,9 +26,9 @@ internal sealed class BankAccountLinkDisplayDriver : DisplayDriver<BankAccountLi
     {
         return Combine(
             Initialize<BankAccountLinkViewModel>("BankAccountLinkProvider_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "1").Card(S["Link Your Bank With {0}", source.ProviderDisplayName], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_linkYourBankSource, "10")),
             Initialize<BankAccountLinkViewModel>("BankAccountLinkAccount_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "2").Card(S["The Account"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_theAccountSource, "20"))
                 .RenderWhen(() => Task.FromResult(source.IsNew)));
     }
 

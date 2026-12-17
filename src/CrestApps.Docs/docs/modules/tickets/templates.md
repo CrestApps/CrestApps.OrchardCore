@@ -5,7 +5,7 @@ description: "Ticket Templates: a ticket type with its category, routing, field 
 user_manual: user-manual/service-desk/ticket-templates
 ---
 
-The **Ticket Templates** feature (`CrestApps.OrchardCore.Tickets.Templates`, depends on Tickets) keeps tickets ready to be opened again. A `TicketTemplate` is a service desk settings record (one document per template in the `ServiceDesk` collection, indexed by `TicketTemplateIndex`) with:
+The **Ticket templates** feature (`CrestApps.OrchardCore.Tickets.Templates`, depends on Tickets) keeps tickets ready to be opened again. A `TicketTemplate` is a service desk settings record (one document per template in the `ServiceDesk` collection, indexed by `TicketTemplateIndex`) with:
 
 | Value | Use |
 | --- | --- |
@@ -28,11 +28,11 @@ The **Ticket Templates** feature (`CrestApps.OrchardCore.Tickets.Templates`, dep
 - `CreateChildrenAsync(template, parent, actor)` opens only the children under an existing ticket; a category's fulfilment uses it.
 - `ApplyFields(template, ticket)` puts the subject and field values on a new, unsaved item, as the New Ticket page shows them.
 
-**New Ticket** → **From a Template** on the ticket list opens `Admin/tickets/new-from-template`, which lists the templates of the ticket types the agent's desks take; with no template it shows an empty state that links to **Add Ticket Template** for those who may manage templates. Choosing one opens `Admin/tickets/new/{type}?templateId={id}`, the type's New Ticket page filled from the template. The form carries the template id, and saving goes through `ApplyAsync`. The template list's row menu also has **New Ticket**.
+**New ticket** → **From a template** on the ticket list opens `Admin/tickets/new-from-template`, which lists the templates of the ticket types the agent's desks take; with no template it shows an empty state that links to **Add ticket template** for those who may manage templates. Choosing one opens `Admin/tickets/new/{type}?templateId={id}`, the type's New Ticket page filled from the template. The form carries the template id, and saving goes through `ApplyAsync`. The template list's row menu also has **New ticket**.
 
 ## Pages and permission
 
-**Service Desk** → **Templates** (`Admin/tickets/templates`) lists the templates on `<admin-list>` (List and Grid layouts) with **Add Ticket Template**, **Edit**, **Delete** and **Copy**. The editor has the **General**, **Ticket**, **Fields and Checklist** and **Child Tickets** cards; child tickets are added and removed with **Add Child Ticket** and the trash button (the shared `crestapps-repeater`). Every page needs **Manage ticket templates** (`ManageTicketTemplates`, implied by **Manage ticket settings**); New From Template needs the right to reply on a desk, as New Ticket does.
+**Service desk** → **Templates** (`Admin/tickets/templates`) lists the templates on `<admin-list>` (List and Grid layouts) with **Add ticket template**, **Edit**, **Delete** and **Copy**. The editor has the **General**, **Ticket**, **Fields and checklist** and **Child tickets** cards; child tickets are added and removed with **Add child ticket** and the trash button (the shared `crestapps-repeater`). Every page needs **Manage ticket templates** (`ManageTicketTemplates`, implied by **Manage ticket settings**); New From Template needs the right to reply on a desk, as New Ticket does.
 
 ## Workflows, recipes, deployment and data
 

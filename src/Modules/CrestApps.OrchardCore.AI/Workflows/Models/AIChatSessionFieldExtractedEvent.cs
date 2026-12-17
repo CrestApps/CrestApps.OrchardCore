@@ -26,7 +26,7 @@ public sealed class AIChatSessionFieldExtractedEvent : EventActivity
 
     public override LocalizedString DisplayText => S["AI Chat Session Field Extracted"];
 
-    public override LocalizedString Category => S["AI Chat"];
+    public override LocalizedString Category => S["AI chat"];
 
     public string ProfileId
     {

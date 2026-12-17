@@ -9,6 +9,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ContentFields.Drivers;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.ContentFields.Drivers;
 /// </summary>
 public sealed class PhoneFieldSettingsDriver : ContentPartFieldDefinitionDisplayDriver<PhoneField>
 {
+    private static readonly LocalizationSource _behaviorSource = LocalizationSource.Create<PhoneFieldSettingsDriver>("Behavior");
+
     private readonly IPhoneNumberService _phoneNumberService;
 
     internal readonly IStringLocalizer S;
@@ -44,13 +47,13 @@ public sealed class PhoneFieldSettingsDriver : ContentPartFieldDefinitionDisplay
     {
         return Combine(
             Initialize<PhoneFieldSettingsViewModel>("PhoneFieldSettingsBehavior_Edit", viewModel => FillValues(viewModel, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Behavior"], "15")),
+                .Location(l => l.Zone("Content", "1").Card(_behaviorSource, "15")),
             Initialize<PhoneFieldSettingsViewModel>("PhoneFieldSettings_Edit", viewModel =>
             {
                 FillValues(viewModel, model);
                 viewModel.InitialCountryModeOptions = GetInitialCountryModeOptions(viewModel.InitialCountryMode);
                 viewModel.CountryOptions = GetCountryOptions(viewModel.SpecificCountryCode);
-            }).Location(l => l.Zone("Content", "2").Card(S["Settings"], "20")));
+            }).Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.Settings, "20")));
     }
 
     private static void FillValues(PhoneFieldSettingsViewModel viewModel, ContentPartFieldDefinition model)

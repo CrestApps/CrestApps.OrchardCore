@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AITestCaseDisplayDriver : DisplayDriver<AITestCase>
 {
+    private static readonly LocalizationSource _scenarioSource = LocalizationSource.Create<AITestCaseDisplayDriver>("Scenario");
+    private static readonly LocalizationSource _evaluationSource = LocalizationSource.Create<AITestCaseDisplayDriver>("Evaluation");
+
     private readonly IAIProfileStore _profileStore;
     private readonly IAIDeploymentManager _deploymentManager;
 
@@ -86,13 +90,13 @@ public sealed class AITestCaseDisplayDriver : DisplayDriver<AITestCase>
                     .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
                     .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId))
                     .ToList();
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<AITestCaseViewModel>("AITestCaseScenario_Edit", model =>
             {
                 model.Scenario = testCase.Scenario;
                 model.Variables = FormatPairs(testCase.Variables);
                 model.MockedTools = FormatPairs(testCase.MockedTools);
-            }).Location(l => l.Zone("Content", "1").Card(S["Scenario"], "20")),
+            }).Location(l => l.Zone("Content", "1").Card(_scenarioSource, "20")),
             Initialize<AITestCaseViewModel>("AITestCaseEvaluation_Edit", async model =>
             {
                 model.Criteria = testCase.Criteria;
@@ -105,7 +109,7 @@ public sealed class AITestCaseDisplayDriver : DisplayDriver<AITestCase>
                     .OrderBy(deployment => deployment.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(deployment => new SelectListItem(deployment.Name, deployment.Name))
                     .ToList();
-            }).Location(l => l.Zone("Content", "1").Card(S["Evaluation"], "30")));
+            }).Location(l => l.Zone("Content", "1").Card(_evaluationSource, "30")));
     }
 
     /// <inheritdoc/>

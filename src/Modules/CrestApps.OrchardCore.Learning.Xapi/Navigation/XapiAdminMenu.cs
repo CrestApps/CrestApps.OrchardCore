@@ -18,7 +18,7 @@ internal sealed class XapiAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Learning"], learning => learning
-            .Add(S["Learning Statements"], S["Learning Statements"].PrefixPosition(), statements => statements
+            .Add(S["Learning statements"], S["Learning statements"].PrefixPosition(), statements => statements
                 .AddClass("learning-statements")
                 .Id("learningStatements")
                 .Action("Index", "StatementsAdmin", XapiConstants.Features.LearningRecordStore)
