@@ -6,6 +6,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 using YesSql;
 
@@ -42,6 +43,8 @@ public class RequireLearningTaskViewModel
 public sealed class RequiredLearningEventDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, RequiredLearningEventViewModel>
     where TActivity : RequiredLearningEventActivity
 {
+    private static readonly LocalizationSource _triggerSource = LocalizationSource.Create("Trigger", typeof(RequiredLearningEventDisplayDriver<>));
+
     private readonly IRequiredLearningService _requiredLearning;
 
     internal readonly IStringLocalizer S;
@@ -57,7 +60,7 @@ public sealed class RequiredLearningEventDisplayDriver<TActivity> : ActivityDisp
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
     {
         return Initialize<RequiredLearningEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Trigger"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_triggerSource, "10"));
     }
 
     protected override async ValueTask EditActivityAsync(TActivity activity, RequiredLearningEventViewModel model)
@@ -75,6 +78,8 @@ public sealed class RequiredLearningEventDisplayDriver<TActivity> : ActivityDisp
 
 public sealed class LearningPathCompletedEventDisplayDriver : ActivityDisplayDriver<LearningPathCompletedEvent, LearningPathCompletedEventViewModel>
 {
+    private static readonly LocalizationSource _triggerSource = LocalizationSource.Create<LearningPathCompletedEventDisplayDriver>("Trigger");
+
     private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
@@ -90,7 +95,7 @@ public sealed class LearningPathCompletedEventDisplayDriver : ActivityDisplayDri
     public override IDisplayResult Edit(LearningPathCompletedEvent activity, BuildEditorContext context)
     {
         return Initialize<LearningPathCompletedEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Trigger"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_triggerSource, "10"));
     }
 
     protected override async ValueTask EditActivityAsync(LearningPathCompletedEvent activity, LearningPathCompletedEventViewModel model)
@@ -109,6 +114,8 @@ public sealed class LearningPathCompletedEventDisplayDriver : ActivityDisplayDri
 
 public sealed class RequireLearningTaskDisplayDriver : ActivityDisplayDriver<RequireLearningTask, RequireLearningTaskViewModel>
 {
+    private static readonly LocalizationSource _taskSource = LocalizationSource.Create<RequireLearningTaskDisplayDriver>("Task");
+
     private readonly IRequiredLearningService _requiredLearning;
 
     internal readonly IStringLocalizer S;
@@ -124,7 +131,7 @@ public sealed class RequireLearningTaskDisplayDriver : ActivityDisplayDriver<Req
     public override IDisplayResult Edit(RequireLearningTask activity, BuildEditorContext context)
     {
         return Initialize<RequireLearningTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Task"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_taskSource, "10"));
     }
 
     protected override async ValueTask EditActivityAsync(RequireLearningTask activity, RequireLearningTaskViewModel model)
@@ -149,6 +156,8 @@ public sealed class RequireLearningTaskDisplayDriver : ActivityDisplayDriver<Req
 
 public sealed class GrantRequiredLearningExemptionTaskDisplayDriver : ActivityDisplayDriver<GrantRequiredLearningExemptionTask, RequireLearningTaskViewModel>
 {
+    private static readonly LocalizationSource _taskSource = LocalizationSource.Create<GrantRequiredLearningExemptionTaskDisplayDriver>("Task");
+
     private readonly IRequiredLearningService _requiredLearning;
 
     internal readonly IStringLocalizer S;
@@ -164,7 +173,7 @@ public sealed class GrantRequiredLearningExemptionTaskDisplayDriver : ActivityDi
     public override IDisplayResult Edit(GrantRequiredLearningExemptionTask activity, BuildEditorContext context)
     {
         return Initialize<RequireLearningTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Task"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_taskSource, "10"));
     }
 
     protected override async ValueTask EditActivityAsync(GrantRequiredLearningExemptionTask activity, RequireLearningTaskViewModel model)

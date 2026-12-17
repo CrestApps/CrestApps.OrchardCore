@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Drivers;
 /// </summary>
 internal sealed class MailchimpSettingsDisplayDriver : SiteDisplayDriver<MailchimpSettings>
 {
+    private static readonly LocalizationSource _mailchimpSource = LocalizationSource.Create<MailchimpSettingsDisplayDriver>("Mailchimp");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISecretManager _secretManager;
@@ -50,7 +53,7 @@ internal sealed class MailchimpSettingsDisplayDriver : SiteDisplayDriver<Mailchi
                 model.Secrets = await TextSecretSelectList.BuildAsync(_secretManager, model.SecretName, S);
                 model.IsConfigured = settings.IsConfigured();
             })
-            .Location(l => l.Zone("Content", "10").Card(S["Mailchimp"], "30"))
+            .Location(l => l.Zone("Content", "10").Card(_mailchimpSource, "30"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MailingListsPermissions.ManageMailingListSettings))
             .OnGroup(SettingsGroupId);
 

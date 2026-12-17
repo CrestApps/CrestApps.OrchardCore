@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -59,7 +60,7 @@ internal sealed class LeadStatusDisplayDriver : DisplayDriver<LeadStatus>
             model.IsDefault = entry.IsDefault;
             model.IsContacted = entry.IsContacted;
             model.Kind = LeadStatusKinds.GetKind(entry);
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(LeadStatus entry, UpdateEditorContext context)

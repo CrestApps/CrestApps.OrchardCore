@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Services;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Tools;
 /// </summary>
 internal sealed class WorkflowToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _workflowSource = LocalizationSource.Create<WorkflowToolInstanceDisplayDriver>("Workflow");
+
     private readonly IWorkflowTypeStore _workflowTypeStore;
 
     internal readonly IStringLocalizer S;
@@ -51,7 +54,7 @@ internal sealed class WorkflowToolInstanceDisplayDriver : DisplayDriver<AIToolIn
                 .OrderBy(type => type.Name)
                 .Select(type => new SelectListItem(type.Name, type.WorkflowTypeId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "5").Card(S["Workflow"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_workflowSource, "20"));
     }
 
     /// <inheritdoc/>

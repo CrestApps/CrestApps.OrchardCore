@@ -17,6 +17,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -27,6 +28,8 @@ namespace CrestApps.OrchardCore.Telnyx.Drivers;
 /// </summary>
 public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettings>
 {
+    private static readonly LocalizationSource _telnyxSource = LocalizationSource.Create<TelnyxSettingsDisplayDriver>("Telnyx");
+
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -86,7 +89,7 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
     private ShapeResult BuildCard(string shapeType, TelnyxSettings settings, string cardName, string cardPosition)
     {
         return Initialize<TelnyxSettingsViewModel>(shapeType, model => PopulateAsync(settings, model, loadCallerIds: shapeType == "TelnyxSettingsCalls_Edit"))
-            .Location(l => l.Zone("Content", "10").Tab(S["Telnyx"], "1").Card(cardName, cardPosition))
+            .Location(l => l.Zone("Content", "10").Tab(_telnyxSource, "1").Card(cardName, cardPosition))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings))
             .OnGroup(SettingsGroupId);
     }

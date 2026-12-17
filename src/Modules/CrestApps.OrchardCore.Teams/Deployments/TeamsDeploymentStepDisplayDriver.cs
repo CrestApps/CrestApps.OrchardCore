@@ -2,11 +2,14 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Teams.Deployments;
 
 internal sealed class TeamsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TeamsDeploymentStep>
 {
+    private static readonly LocalizationSource _teamsSource = LocalizationSource.Create<TeamsDeploymentStepDisplayDriver>("Teams");
+
     internal readonly IStringLocalizer S;
 
     public TeamsDeploymentStepDisplayDriver(IStringLocalizer<TeamsDeploymentStepDisplayDriver> stringLocalizer)
@@ -23,6 +26,6 @@ internal sealed class TeamsDeploymentStepDisplayDriver : DisplayDriver<Deploymen
 
     public override IDisplayResult Edit(TeamsDeploymentStep step, BuildEditorContext context)
     {
-        return View("TeamsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Teams"], "10"));
+        return View("TeamsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_teamsSource, "10"));
     }
 }

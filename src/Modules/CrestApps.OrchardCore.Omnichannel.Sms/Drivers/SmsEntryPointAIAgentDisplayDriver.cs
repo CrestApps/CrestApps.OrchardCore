@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Sms.Drivers;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Sms.Drivers;
 /// </summary>
 internal sealed class SmsEntryPointAIAgentDisplayDriver : DisplayDriver<ContactCenterEntryPoint>
 {
+    private static readonly LocalizationSource _routingSource = LocalizationSource.Create<SmsEntryPointAIAgentDisplayDriver>("Routing");
+
     private readonly IAIProfileManager _profileManager;
 
     internal readonly IStringLocalizer S;
@@ -54,7 +57,7 @@ internal sealed class SmsEntryPointAIAgentDisplayDriver : DisplayDriver<ContactC
                     profile.ItemId,
                     string.Equals(profile.ItemId, entryPoint.TargetAIProfileId, StringComparison.Ordinal)))
                 .ToList();
-        }).Location(l => l.Zone("Content", "2.1").Card(S["Routing"], "2"));
+        }).Location(l => l.Zone("Content", "2.1").Card(_routingSource, "2"));
     }
 
     /// <inheritdoc/>

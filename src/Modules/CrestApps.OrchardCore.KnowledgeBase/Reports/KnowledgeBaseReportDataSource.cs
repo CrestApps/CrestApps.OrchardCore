@@ -30,7 +30,7 @@ internal sealed class KnowledgeBaseReportDataSource : RecordDataSource, IDataSou
 
     public static string Name => SourceName;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<KnowledgeBaseReportDataSource>("Knowledge Base");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<KnowledgeBaseReportDataSource>("Knowledge base");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<KnowledgeBaseReportDataSource>("Readers' answers to \"Was this helpful?\" on the help articles, with what they said was missing.");
 

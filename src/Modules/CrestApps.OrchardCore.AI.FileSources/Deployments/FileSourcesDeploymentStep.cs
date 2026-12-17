@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.AI.FileSources.Deployments;
 /// </summary>
 public sealed class FileSourcesDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<FileSourcesDeploymentStep>("Artificial Intelligence");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<FileSourcesDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<FileSourcesDeploymentStep>("File sources");
 
     /// <inheritdoc/>

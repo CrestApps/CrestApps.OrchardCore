@@ -15,6 +15,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Users;
@@ -23,6 +24,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
 internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<OmnichannelActivity>
 {
+    private static readonly LocalizationSource _activitySource = LocalizationSource.Create<OmnichannelActivityDisplayDriver>("Activity");
+    private static readonly LocalizationSource _activityInformationSource = LocalizationSource.Create<OmnichannelActivityDisplayDriver>("Activity information");
+
     private readonly ICatalog<OmnichannelDisposition> _dispositionsCatalog;
     private readonly ICatalog<OmnichannelCampaign> _campaignsCatalog;
     private readonly ISubjectFlowSettingsService _subjectFlowSettingsService;
@@ -146,7 +150,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
             ];
             model.SubjectContentTypes = subjectContentTypes.OrderBy(x => x.Text);
             model.ContactContentTypes = contactContentTypes.OrderBy(x => x.Text);
-        }).Location(l => l.Zone("Content", "5").Card(S["Activity"], "20"))
+        }).Location(l => l.Zone("Content", "5").Card(_activitySource, "20"))
         .RenderWhen(() => Task.FromResult(activity.Status == ActivityStatus.NotStated && !isCompletingActivity));
 
         var completing = Initialize<OmnichannelActivityViewModel>("OmnichannelActivityComplete_Edit", async model =>
@@ -252,7 +256,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
                     : await _displayNameProvider.GetAsync(await _userManager.FindByIdAsync(activity.CompletedById));
                 model.DispositionedByName = await _handlerDescriber.GetDispositionedByNameAsync(activity, model.CompletedByName);
             }
-        }).Location(l => l.Zone("Content", "5").Card(S["Activity information"], "20"))
+        }).Location(l => l.Zone("Content", "5").Card(_activityInformationSource, "20"))
         .OnGroup(OmnichannelConstants.CompleteActivityGroup);
 
         if (activity.Status == ActivityStatus.Completed)

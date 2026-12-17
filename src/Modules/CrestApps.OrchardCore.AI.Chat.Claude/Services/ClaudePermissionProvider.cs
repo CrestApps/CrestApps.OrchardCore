@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.AI.Chat.Claude;
 /// </summary>
 public sealed class ClaudePermissionProvider : IPermissionProvider
 {
-    public static readonly Permission ManageClaudeSettings = new("ManageClaudeSettings", LocalizationSource.Create<ClaudePermissionProvider>("Manage Claude Settings"));
+    public static readonly Permission ManageClaudeSettings = new("ManageClaudeSettings", LocalizationSource.Create<ClaudePermissionProvider>("Manage Claude settings"));
 
     private readonly IEnumerable<Permission> _allPermissions =
     [

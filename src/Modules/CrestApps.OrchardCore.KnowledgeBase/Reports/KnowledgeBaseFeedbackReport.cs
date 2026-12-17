@@ -40,7 +40,7 @@ internal sealed class KnowledgeBaseFeedbackReport : IReport
 
     public static string Name => "knowledge-base-feedback";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<KnowledgeBaseFeedbackReport>("Knowledge Base Feedback");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<KnowledgeBaseFeedbackReport>("Knowledge base feedback");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<KnowledgeBaseFeedbackReport>("What readers answered to \"Was this helpful?\": yes, no and the helpful rate by article and by category, and what they said was missing.");
 

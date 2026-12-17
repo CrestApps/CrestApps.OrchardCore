@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core.Drivers;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.AI.A2A.Drivers;
 
 internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBase<A2AConnection>
 {
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<A2AConnectionDisplayDriver>("Authentication");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="A2AConnectionDisplayDriver"/> class.
     /// </summary>
@@ -57,9 +60,9 @@ internal sealed class A2AConnectionDisplayDriver : ConnectionAuthDisplayDriverBa
     {
         return Combine(
             Initialize<A2AConnectionFieldsViewModel>("A2AConnectionGeneral_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<A2AConnectionFieldsViewModel>("A2AConnectionAuthentication_Edit", model => Populate(connection, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Authentication"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_authenticationSource, "20")));
     }
 
     private static void Populate(A2AConnection connection, A2AConnectionFieldsViewModel model)

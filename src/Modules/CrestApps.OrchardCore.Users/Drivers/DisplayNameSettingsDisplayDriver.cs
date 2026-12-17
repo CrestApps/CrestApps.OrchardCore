@@ -11,6 +11,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Cache;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.Users.Drivers;
 /// </summary>
 public sealed class DisplayNameSettingsDisplayDriver : SiteDisplayDriver<DisplayNameSettings>
 {
+    private static readonly LocalizationSource _displayNameFormatSource = LocalizationSource.Create<DisplayNameSettingsDisplayDriver>("Display name format");
+    private static readonly LocalizationSource _nameFieldsSource = LocalizationSource.Create<DisplayNameSettingsDisplayDriver>("Name fields");
+
     public const string GroupId = "userDisplayName";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -64,11 +68,11 @@ public sealed class DisplayNameSettingsDisplayDriver : SiteDisplayDriver<Display
     {
         return Combine(
             Initialize<EditDisplayNameSettingPartViewModel>("DisplayNameSettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Display name format"], "10"))
+                .Location(l => l.Zone("Content", "5").Card(_displayNameFormatSource, "10"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, UserPermissions.ManageDisplaySettings)),
             Initialize<EditDisplayNameSettingPartViewModel>("DisplayNameSettingsFields_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "6").Card(S["Name fields"], "20"))
+                .Location(l => l.Zone("Content", "6").Card(_nameFieldsSource, "20"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, UserPermissions.ManageDisplaySettings)));
     }

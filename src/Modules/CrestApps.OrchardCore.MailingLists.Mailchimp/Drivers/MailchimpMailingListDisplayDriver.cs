@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
@@ -25,6 +26,8 @@ namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Drivers;
 /// </summary>
 internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingList>
 {
+    private static readonly LocalizationSource _mailchimpSource = LocalizationSource.Create<MailchimpMailingListDisplayDriver>("Mailchimp");
+
     private static readonly TimeSpan _audiencesTimeout = TimeSpan.FromSeconds(15);
 
     private readonly IMailchimpCredentialsProvider _credentialsProvider;
@@ -100,7 +103,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
             }
 
             await LoadAudiencesAsync(model, settings.AudienceId);
-        }).Location(l => l.Zone("Content", "11").Card(S["Mailchimp"], "40"));
+        }).Location(l => l.Zone("Content", "11").Card(_mailchimpSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)

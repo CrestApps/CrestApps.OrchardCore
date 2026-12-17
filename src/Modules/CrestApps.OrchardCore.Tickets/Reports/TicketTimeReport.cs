@@ -30,7 +30,7 @@ internal sealed class TicketTimeReport : IReport
 
     public static string Name => "tickets-time";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketTimeReport>("Ticket Time");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketTimeReport>("Ticket time");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketTimeReport>("Time logged on tickets in the period: in all and billable, by person, account, desk and ticket type, and the tickets with the most time.");
 

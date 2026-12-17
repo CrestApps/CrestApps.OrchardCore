@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Reports.Designer.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Reports.Designer.Drivers;
 
@@ -26,7 +27,7 @@ internal sealed class ReportGroupEditDisplayDriver : DisplayDriver<ReportGroupEd
             m.ParentId = model.ParentId;
             m.Order = model.Order;
             m.Parents = model.Parents;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ReportGroupEditViewModel model, UpdateEditorContext context)

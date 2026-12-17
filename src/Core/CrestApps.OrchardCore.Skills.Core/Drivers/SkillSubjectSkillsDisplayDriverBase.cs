@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Skills.Core.Drivers;
 
@@ -23,6 +24,8 @@ namespace CrestApps.OrchardCore.Skills.Core.Drivers;
 public abstract class SkillSubjectSkillsDisplayDriverBase<TModel> : DisplayDriver<TModel>
     where TModel : class
 {
+    private static readonly LocalizationSource _skillsSource = LocalizationSource.Create("Skills", typeof(SkillSubjectSkillsDisplayDriverBase<>));
+
     private readonly ISkillManager _skillManager;
     private readonly ISkillAssignmentService _assignmentService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -110,7 +113,7 @@ public abstract class SkillSubjectSkillsDisplayDriverBase<TModel> : DisplayDrive
                 Category = skill.Category,
                 Proficiency = held.TryGetValue(skill.ItemId, out var assignment) ? assignment.Proficiency : 0,
             }).ToList();
-        }).Location(l => l.Zone(Zone(), Position()).Card(S["Skills"], CardPosition));
+        }).Location(l => l.Zone(Zone(), Position()).Card(_skillsSource, CardPosition));
     }
 
     /// <inheritdoc/>

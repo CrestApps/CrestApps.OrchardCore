@@ -2,6 +2,7 @@
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using ModelContextProtocol.Protocol;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -12,6 +13,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 
 internal sealed class McpPromptDisplayDriver : DisplayDriver<McpPrompt>
 {
+    private static readonly LocalizationSource _argumentsSource = LocalizationSource.Create<McpPromptDisplayDriver>("Arguments");
+    private static readonly LocalizationSource _messagesSource = LocalizationSource.Create<McpPromptDisplayDriver>("Messages");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -57,11 +61,11 @@ internal sealed class McpPromptDisplayDriver : DisplayDriver<McpPrompt>
     {
         return Combine(
             Initialize<McpPromptFieldsViewModel>("McpPromptGeneral_Edit", model => Populate(entry, context.IsNew, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<McpPromptFieldsViewModel>("McpPromptArguments_Edit", model => Populate(entry, context.IsNew, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Arguments"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_argumentsSource, "20")),
             Initialize<McpPromptFieldsViewModel>("McpPromptMessages_Edit", model => Populate(entry, context.IsNew, model))
-                .Location(l => l.Zone("Content", "3").Card(S["Messages"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_messagesSource, "30")));
     }
 
     private static void Populate(McpPrompt entry, bool isNew, McpPromptFieldsViewModel model)

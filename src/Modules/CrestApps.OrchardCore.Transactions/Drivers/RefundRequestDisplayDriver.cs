@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Transactions.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Transactions.Drivers;
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Transactions.Drivers;
 /// </summary>
 internal sealed class RefundRequestDisplayDriver : DisplayDriver<RefundRequestViewModel>
 {
+    private static readonly LocalizationSource _paymentSource = LocalizationSource.Create<RefundRequestDisplayDriver>("Payment");
+    private static readonly LocalizationSource _refundSource = LocalizationSource.Create<RefundRequestDisplayDriver>("Refund");
+
     internal readonly IStringLocalizer S;
 
     public RefundRequestDisplayDriver(IStringLocalizer<RefundRequestDisplayDriver> stringLocalizer)
@@ -23,9 +27,9 @@ internal sealed class RefundRequestDisplayDriver : DisplayDriver<RefundRequestVi
     {
         return Combine(
             Initialize<RefundRequestViewModel>("RefundRequestPayment_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Payment"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_paymentSource, "10")),
             Initialize<RefundRequestViewModel>("RefundRequestRefund_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Refund"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_refundSource, "20")));
     }
 
     /// <inheritdoc/>

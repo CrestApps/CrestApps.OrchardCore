@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Workflows.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigPromptSelectionDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _contentSource = LocalizationSource.Create<AICompletionWithConfigPromptSelectionDisplayDriver>("Content");
+    private static readonly LocalizationSource _promptSource = LocalizationSource.Create<AICompletionWithConfigPromptSelectionDisplayDriver>("Prompt");
+
     private readonly PromptTemplateSelectionService _promptTemplateSelectionService;
 
     internal readonly IStringLocalizer S;
@@ -51,7 +55,7 @@ public sealed class AICompletionWithConfigPromptSelectionDisplayDriver : Display
         {
             promptSelectionModel.PromptTemplates = model.PromptTemplates;
             promptSelectionModel.AvailablePrompts = model.AvailablePrompts;
-        }).Location(l => l.Zone("Content", "3").Tab(S["Content"], "1").Card(S["Prompt"], "10"));
+        }).Location(l => l.Zone("Content", "3").Tab(_contentSource, "1").Card(_promptSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

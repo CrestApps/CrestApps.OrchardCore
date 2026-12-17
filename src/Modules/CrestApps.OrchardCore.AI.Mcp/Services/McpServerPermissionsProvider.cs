@@ -9,9 +9,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Services;
 /// </summary>
 public sealed class McpServerPermissionsProvider : IPermissionProvider
 {
-    public static readonly Permission AccessMcpServer = new("AccessMcpServer", LocalizationSource.Create<McpServerPermissionsProvider>("Access the MCP Server"), isSecurityCritical: true);
+    public static readonly Permission AccessMcpServer = new("AccessMcpServer", LocalizationSource.Create<McpServerPermissionsProvider>("Access the MCP server"), isSecurityCritical: true);
 
-    public static readonly Permission ManageMcpServerSettings = new("ManageMcpServerSettings", LocalizationSource.Create<McpServerPermissionsProvider>("Manage the MCP Server settings"), isSecurityCritical: true);
+    public static readonly Permission ManageMcpServerSettings = new("ManageMcpServerSettings", LocalizationSource.Create<McpServerPermissionsProvider>("Manage the MCP server settings"), isSecurityCritical: true);
 
     private readonly IEnumerable<Permission> _allPermissions =
     [

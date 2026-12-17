@@ -4,6 +4,7 @@ using OrchardCore.DataPipelines.Models;
 using OrchardCore.DataPipelines.Steps;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Pipelines;
 
@@ -12,6 +13,10 @@ namespace CrestApps.OrchardCore.Learning.Pipelines;
 /// </summary>
 internal sealed class EnrollLearnersStepDisplayDriver : DisplayDriver<DataPipelineStep>
 {
+    private static readonly LocalizationSource _learnerAndCourseSource = LocalizationSource.Create<EnrollLearnersStepDisplayDriver>("Learner and course");
+    private static readonly LocalizationSource _datesSource = LocalizationSource.Create<EnrollLearnersStepDisplayDriver>("Dates");
+    private static readonly LocalizationSource _behaviorSource = LocalizationSource.Create<EnrollLearnersStepDisplayDriver>("Behavior");
+
     private readonly CourseEditorOptions _editorOptions;
 
     internal readonly IStringLocalizer S;
@@ -37,11 +42,11 @@ internal sealed class EnrollLearnersStepDisplayDriver : DisplayDriver<DataPipeli
     {
         return Combine(
             Initialize<EnrollLearnersStepViewModel>($"{EnrollLearnersStep.StepName}_Fields_Edit", model => FillAsync(step, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Learner and course"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_learnerAndCourseSource, "10")),
             Initialize<EnrollLearnersStepViewModel>($"{EnrollLearnersStep.StepName}Dates_Fields_Edit", model => FillAsync(step, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Dates"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_datesSource, "20")),
             Initialize<EnrollLearnersStepViewModel>($"{EnrollLearnersStep.StepName}Behavior_Fields_Edit", model => FillAsync(step, model))
-                .Location(l => l.Zone("Content", "3").Card(S["Behavior"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_behaviorSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(DataPipelineStep step, UpdateEditorContext context)

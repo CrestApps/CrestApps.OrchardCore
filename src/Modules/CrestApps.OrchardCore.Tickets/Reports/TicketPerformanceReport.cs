@@ -25,7 +25,7 @@ internal sealed class TicketPerformanceReport : IReport
 
     public static string Name => "tickets-agent-team-performance";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketPerformanceReport>("Ticket Agent and Team Performance");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketPerformanceReport>("Ticket agent and team performance");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketPerformanceReport>("For each assignee and team: tickets solved in the period, the time they took, reopen and escalation rates, and open tickets now.");
 

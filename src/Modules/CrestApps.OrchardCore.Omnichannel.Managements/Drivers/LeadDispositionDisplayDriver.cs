@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
@@ -42,7 +43,7 @@ internal sealed class LeadDispositionDisplayDriver : DisplayDriver<OmnichannelDi
                 .OrderBy(status => status.Order)
                 .Select(status => new SelectListItem(status.Name, status.ItemId, status.ItemId == model.SetLeadStatusId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "5").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(OmnichannelDisposition disposition, UpdateEditorContext context)

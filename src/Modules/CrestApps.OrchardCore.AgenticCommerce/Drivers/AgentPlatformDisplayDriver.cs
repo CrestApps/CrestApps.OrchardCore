@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Handlers;
 using CrestApps.OrchardCore.AgenticCommerce.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -13,6 +14,12 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Drivers;
 
 internal sealed class AgentPlatformDisplayDriver : DisplayDriver<AgentPlatform>
 {
+    private static readonly LocalizationSource _thePlatformSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("The platform");
+    private static readonly LocalizationSource _howItSignsInSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("How it signs in");
+    private static readonly LocalizationSource _aCPRequestSignaturesSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("ACP request signatures");
+    private static readonly LocalizationSource _embeddedCheckoutSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("Embedded checkout");
+    private static readonly LocalizationSource _paymentsAndOrderUpdatesSource = LocalizationSource.Create<AgentPlatformDisplayDriver>("Payments and order updates");
+
     internal readonly IStringLocalizer S;
 
     public AgentPlatformDisplayDriver(IStringLocalizer<AgentPlatformDisplayDriver> stringLocalizer)
@@ -51,15 +58,15 @@ internal sealed class AgentPlatformDisplayDriver : DisplayDriver<AgentPlatform>
     {
         return Combine(
             Initialize<AgentPlatformViewModel>("AgentPlatformFields_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "1").Card(S["The platform"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_thePlatformSource, "10")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsSignIn_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "2").Card(S["How it signs in"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_howItSignsInSource, "20")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsSignatures_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "3").Card(S["ACP request signatures"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_aCPRequestSignaturesSource, "30")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsEmbedding_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "4").Card(S["Embedded checkout"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(_embeddedCheckoutSource, "40")),
             Initialize<AgentPlatformViewModel>("AgentPlatformFieldsPayments_Edit", model => Fill(model, platform, context))
-                .Location(l => l.Zone("Content", "5").Card(S["Payments and order updates"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(_paymentsAndOrderUpdatesSource, "50")));
     }
 
     private void Fill(AgentPlatformViewModel model, AgentPlatform platform, BuildEditorContext context)

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -16,6 +17,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionFromProfileTaskDisplayDriver : ActivityDisplayDriver<AICompletionFromProfileTask, AICompletionFromProfileTaskViewModel>
 {
+    private static readonly LocalizationSource _profileSource = LocalizationSource.Create<AICompletionFromProfileTaskDisplayDriver>("Profile");
+    private static readonly LocalizationSource _promptSource = LocalizationSource.Create<AICompletionFromProfileTaskDisplayDriver>("Prompt");
+
     private readonly IAIProfileStore _profileStore;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
@@ -52,9 +56,9 @@ public sealed class AICompletionFromProfileTaskDisplayDriver : ActivityDisplayDr
     {
         return Combine(
             Initialize<AICompletionFromProfileTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Profile"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_profileSource, "10")),
             Initialize<AICompletionFromProfileTaskViewModel>("AICompletionFromProfileTaskPrompt_Fields_Edit", model => EditActivityAsync(activity, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Prompt"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(_promptSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionFromProfileTask activity, UpdateEditorContext context)

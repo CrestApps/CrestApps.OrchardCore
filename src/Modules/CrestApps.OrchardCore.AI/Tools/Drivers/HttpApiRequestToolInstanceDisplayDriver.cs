@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Tools.Drivers;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Tools.Drivers;
 /// </summary>
 internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _requestSource = LocalizationSource.Create<HttpApiRequestToolInstanceDisplayDriver>("Request");
+    private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<HttpApiRequestToolInstanceDisplayDriver>("Authentication");
+
     private static readonly string[] _httpMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
     private readonly IDataProtectionProvider _dataProtectionProvider;
@@ -48,9 +52,9 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
 
         return Combine(
             Initialize<HttpApiRequestToolInstanceViewModel>("HttpApiRequestToolInstance_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Request"], "20")),
+                .Location(l => l.Zone("Content", "5").Card(_requestSource, "20")),
             Initialize<HttpApiRequestToolInstanceViewModel>("HttpApiRequestToolInstanceAuthentication_Edit", model => Populate(instance, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Authentication"], "30")));
+                .Location(l => l.Zone("Content", "5").Card(_authenticationSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)

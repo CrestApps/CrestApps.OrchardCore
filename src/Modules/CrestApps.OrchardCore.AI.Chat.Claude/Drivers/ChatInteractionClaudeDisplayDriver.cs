@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Claude.Drivers;
@@ -48,7 +49,7 @@ internal sealed class ChatInteractionClaudeDisplayDriver : DisplayDriver<ChatInt
             var siteSettings = await _siteService.GetSettingsAsync<ClaudeSettings>();
             model.IsClaudeConfigured = siteSettings.IsConfigured();
             model.AvailableModels = await LoadModelsAsync(siteSettings, model.ClaudeModel);
-        }).Location(l => l.Zone("Parameters", "5").Tab(S["Settings"], "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Parameters", "5").Tab(CommonLocalizationSources.Settings, "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     private async Task<IList<SelectListItem>> LoadModelsAsync(ClaudeSettings siteSettings, string selectedModel)

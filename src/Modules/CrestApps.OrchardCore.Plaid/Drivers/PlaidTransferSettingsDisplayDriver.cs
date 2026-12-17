@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Plaid.Drivers;
 /// </summary>
 internal sealed class PlaidTransferSettingsDisplayDriver : SiteDisplayDriver<PlaidTransferSettings>
 {
+    private static readonly LocalizationSource _transferSource = LocalizationSource.Create<PlaidTransferSettingsDisplayDriver>("Transfer");
+
     private const int MaxDaysEarlyLimit = 10;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -44,7 +47,7 @@ internal sealed class PlaidTransferSettingsDisplayDriver : SiteDisplayDriver<Pla
             model.LedgerId = settings.LedgerId;
             model.MaxDaysEarly = settings.MaxDaysEarly;
         })
-            .Location(l => l.Zone("Content", "8").Card(S["Transfer"], "40"))
+            .Location(l => l.Zone("Content", "8").Card(_transferSource, "40"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PlaidPermissions.ManagePlaidSettings))
             .OnGroup(SettingsGroupId);
 

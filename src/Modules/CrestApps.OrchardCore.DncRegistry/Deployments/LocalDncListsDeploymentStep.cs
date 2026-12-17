@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.DncRegistry.Deployments;
 /// </summary>
 public sealed class LocalDncListsDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<LocalDncListsDeploymentStep>("Do Not Call");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<LocalDncListsDeploymentStep>("Do not call");
     private static readonly LocalizationSource _title = LocalizationSource.Create<LocalDncListsDeploymentStep>("Local DNC lists");
 
     /// <inheritdoc/>

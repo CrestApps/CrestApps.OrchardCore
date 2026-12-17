@@ -66,7 +66,7 @@ public sealed class AIChatSessionAnalyticsReport : IReport, IReportFilterMetadat
     /// <summary>
     /// Gets the display name of the report.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatSessionAnalyticsReport>("AI Chat Session Analytics");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIChatSessionAnalyticsReport>("AI chat session analytics");
 
     /// <summary>
     /// Gets the description of the report.

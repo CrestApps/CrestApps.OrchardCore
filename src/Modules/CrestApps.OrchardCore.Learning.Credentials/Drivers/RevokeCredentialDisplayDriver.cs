@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Credentials.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Credentials.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Learning.Credentials.Drivers;
 /// </summary>
 internal sealed class RevokeCredentialDisplayDriver : DisplayDriver<RevokeCredentialViewModel>
 {
+    private static readonly LocalizationSource _revocationSource = LocalizationSource.Create<RevokeCredentialDisplayDriver>("Revocation");
+
     internal readonly IStringLocalizer S;
 
     public RevokeCredentialDisplayDriver(IStringLocalizer<RevokeCredentialDisplayDriver> stringLocalizer)
@@ -21,7 +24,7 @@ internal sealed class RevokeCredentialDisplayDriver : DisplayDriver<RevokeCreden
     public override IDisplayResult Edit(RevokeCredentialViewModel model, BuildEditorContext context)
     {
         return Initialize<RevokeCredentialViewModel>("RevokeCredential_Edit", m => Populate(model, m))
-            .Location(l => l.Zone("Content", "1").Card(S["Revocation"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_revocationSource, "10"));
     }
 
     /// <inheritdoc/>

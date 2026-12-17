@@ -50,7 +50,7 @@ internal sealed class TicketAccountHealthReport : IReport
 
     public static string Name => "tickets-account-health";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketAccountHealthReport>("Account Health");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketAccountHealthReport>("Account health");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketAccountHealthReport>("For each account: tickets opened, solved and open now, time worked, service-level targets met, agreement hours used and requester satisfaction.");
 

@@ -66,9 +66,9 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<MailingListMember, MailingListMemberDisplayDriver>();
 
         services
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Confirm, LocalizationSource.Create<Startup>("Confirm a Sign-Up"), LocalizationSource.Create<Startup>("{{ Links.Verify }}; {{ Values.* }} and {{ Blocks }} when another feature adds them, such as a welcome offer"))
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Confirm, LocalizationSource.Create<Startup>("Confirm a sign-up"), LocalizationSource.Create<Startup>("{{ Links.Verify }}; {{ Values.* }} and {{ Blocks }} when another feature adds them, such as a welcome offer"))
             .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Welcome, LocalizationSource.Create<Startup>("Welcome"), LocalizationSource.Create<Startup>("{{ Values.* }} and {{ Blocks }} when another feature adds them, such as a welcome offer"))
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Claim, LocalizationSource.Create<Startup>("Confirm the Address of a Subscriber"), LocalizationSource.Create<Startup>("{{ Links.Verify }}"));
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Claim, LocalizationSource.Create<Startup>("Confirm the address of a subscriber"), LocalizationSource.Create<Startup>("{{ Links.Verify }}"));
         services.AddTemplatedEmailTemplateSource<MailingListEmailTemplateSource>();
         services.AddSiteDisplayDriver<MailingListEmailSettingsDisplayDriver>();
         services.AddSiteDisplayDriver<MailingListConsentSettingsDisplayDriver>();

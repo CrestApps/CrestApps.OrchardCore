@@ -5,6 +5,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.Portal;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Tickets.Portal;
 [Feature(TicketsConstants.Features.Portal)]
 internal sealed class TicketFieldCustomerSettingsDisplayDriver : ContentPartFieldDefinitionDisplayDriver
 {
+    private static readonly LocalizationSource _portalSource = LocalizationSource.Create<TicketFieldCustomerSettingsDisplayDriver>("Portal");
+
     private readonly IContentDefinitionManager _contentDefinitionManager;
 
     internal readonly IStringLocalizer S;
@@ -35,7 +38,7 @@ internal sealed class TicketFieldCustomerSettingsDisplayDriver : ContentPartFiel
         }
 
         return Initialize<TicketFieldCustomerSettingsViewModel>("TicketFieldCustomerSettings_Edit", viewModel =>
-            viewModel.CustomerEditable = model.GetSettings<TicketFieldCustomerSettings>().CustomerEditable).Location(l => l.Zone("Content", "25").Card(S["Portal"], "25"));
+            viewModel.CustomerEditable = model.GetSettings<TicketFieldCustomerSettings>().CustomerEditable).Location(l => l.Zone("Content", "25").Card(_portalSource, "25"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentPartFieldDefinition model, UpdatePartFieldEditorContext context)

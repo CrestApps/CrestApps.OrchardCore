@@ -102,6 +102,14 @@ function candidates(text) {
         add('card, tab or column name', name, 6);
     }
 
+    // Cards and tabs are named by a LocalizationSource, which keeps its name the same in every culture. The names are
+    // the literals the file declares for them, in the files that place shapes in a card or a tab.
+    if (/\.(?:Card|Tab)\(/.test(text) || /\b(?:Card|Section|CardShape)\(\s*"/.test(text)) {
+        for (const [, name] of text.matchAll(/\bLocalizationSource\s+_\w+\s*=\s*LocalizationSource\.Create(?:<[^>]*>)?\(\s*("(?:[^"\\]|\\.)*")/g)) {
+            add('card, tab or column name', `S[${name}]`, 6);
+        }
+    }
+
     for (const [, tag, attributes, content] of text.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
         if (tag === 'button' || /class="[^"]*\b(btn|dropdown-item)\b/.test(attributes)) {
             add('button', content.replace(/<[^>]*>/g, ' '), 6);

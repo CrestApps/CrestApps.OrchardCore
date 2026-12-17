@@ -43,7 +43,7 @@ public sealed class HandoffContainmentReportProvider : OmnichannelReportBase, IR
     public static string Name => "omnichannel-ai-handoff-containment";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<HandoffContainmentReportProvider>("AI handoff & containment");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<HandoffContainmentReportProvider>("AI handoff and containment");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<HandoffContainmentReportProvider>("Of the automated conversations concluded in the period, how many the AI contained versus escalated to a live agent.");

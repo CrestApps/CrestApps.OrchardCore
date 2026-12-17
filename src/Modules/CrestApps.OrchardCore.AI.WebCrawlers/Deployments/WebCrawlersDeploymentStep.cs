@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers.Deployments;
 /// </summary>
 public sealed class WebCrawlersDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<WebCrawlersDeploymentStep>("Artificial Intelligence");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<WebCrawlersDeploymentStep>("Artificial intelligence");
     private static readonly LocalizationSource _title = LocalizationSource.Create<WebCrawlersDeploymentStep>("Web crawlers");
 
     /// <inheritdoc/>

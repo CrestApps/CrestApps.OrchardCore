@@ -84,7 +84,7 @@ public sealed class AIQualityReport : IReport
     /// <summary>
     /// Gets the display name of the report.
     /// </summary>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIQualityReport>("AI QA Dashboard");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AIQualityReport>("AI QA dashboard");
 
     /// <summary>
     /// Gets the description of the report.

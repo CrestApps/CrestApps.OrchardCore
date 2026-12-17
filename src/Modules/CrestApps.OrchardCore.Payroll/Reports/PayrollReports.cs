@@ -91,7 +91,7 @@ public sealed class PayrollRegisterReport : PayrollReportBase, IReport
 
     public static string Name => "payroll-register";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PayrollRegisterReport>("Payroll Register");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PayrollRegisterReport>("Payroll register");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<PayrollRegisterReport>("Each pay statement paid in the period: gross pay, the person's taxes, deductions and net pay, with totals.");
 
@@ -167,7 +167,7 @@ public sealed class PayrollSummaryReport : PayrollReportBase, IReport
 
     public static string Name => "payroll-summary";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PayrollSummaryReport>("Payroll Summary");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PayrollSummaryReport>("Payroll summary");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<PayrollSummaryReport>("The total of each earning, deduction, tax and contribution of the pay statements paid in the period.");
 
@@ -224,7 +224,7 @@ public sealed class CashRequirementReport : PayrollReportBase, IReport
 
     public static string Name => "payroll-cash-requirement";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CashRequirementReport>("Cash Requirement");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CashRequirementReport>("Cash requirement");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CashRequirementReport>("The cash each pay run needs in the employer's bank by its pay date: net pay, the employer's taxes and contributions.");
 
@@ -294,7 +294,7 @@ public sealed class DeductionsAndContributionsReport : PayrollReportBase, IRepor
 
     public static string Name => "payroll-deductions-contributions";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DeductionsAndContributionsReport>("Deductions and Contributions");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DeductionsAndContributionsReport>("Deductions and contributions");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<DeductionsAndContributionsReport>("Per pay code, the deductions taken from people and the employer's contributions in the period, to pay to plans and agencies.");
 
@@ -354,7 +354,7 @@ public sealed class LaborDistributionReport : PayrollReportBase, IReport
 
     public static string Name => "payroll-labor-distribution";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LaborDistributionReport>("Labor Distribution");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LaborDistributionReport>("Labor distribution");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<LaborDistributionReport>("Gross pay and hours of the period by the department and work site each line is charged to.");
 
@@ -423,7 +423,7 @@ public sealed class YearToDateEarningsReport : PayrollReportBase, IReport
 
     public static string Name => "payroll-year-to-date-earnings";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<YearToDateEarningsReport>("Year-to-date Earnings");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<YearToDateEarningsReport>("Year-to-date earnings");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<YearToDateEarningsReport>("Per person and employer, the year's gross pay, taxes, deductions and net pay up to the end of the period.");
 

@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -54,7 +55,7 @@ internal sealed class TaxCategoryDisplayDriver : DisplayDriver<TaxCategory>
             model.Code = category.Code;
             model.ParentCode = category.ParentCode;
             model.Description = category.Description;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TaxCategory category, UpdateEditorContext context)

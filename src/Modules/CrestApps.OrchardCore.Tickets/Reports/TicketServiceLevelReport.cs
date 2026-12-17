@@ -35,7 +35,7 @@ internal sealed class TicketServiceLevelReport : IReport
 
     public static string Name => "tickets-service-levels";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketServiceLevelReport>("Ticket Service Level Compliance");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketServiceLevelReport>("Ticket service level compliance");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketServiceLevelReport>("For each target, such as first response or resolution, how many ended in the period, how many were met or breached, and how many running now are breached.");
 

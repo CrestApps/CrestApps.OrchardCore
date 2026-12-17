@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Programs.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Programs.Drivers;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Learning.Programs.Drivers;
 /// </summary>
 internal sealed class RequiredLearningExemptDisplayDriver : DisplayDriver<RequiredLearningExemptViewModel>
 {
+    private static readonly LocalizationSource _exemptionSource = LocalizationSource.Create<RequiredLearningExemptDisplayDriver>("Exemption");
+
     internal readonly IStringLocalizer S;
 
     public RequiredLearningExemptDisplayDriver(IStringLocalizer<RequiredLearningExemptDisplayDriver> stringLocalizer)
@@ -21,7 +24,7 @@ internal sealed class RequiredLearningExemptDisplayDriver : DisplayDriver<Requir
     public override IDisplayResult Edit(RequiredLearningExemptViewModel model, BuildEditorContext context)
     {
         return Initialize<RequiredLearningExemptViewModel>("RequiredLearningExempt_Edit", m => m.Reason = model.Reason)
-            .Location(l => l.Zone("Content", "1").Card(S["Exemption"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exemptionSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(RequiredLearningExemptViewModel model, UpdateEditorContext context)

@@ -186,7 +186,7 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
         _dataProtection = dataProtection;
     }
 
-    private static readonly LocalizationSource _displayName = LocalizationSource.Create<T4XmlDataFileFormat>("CRA T4 XML (T4 slips and Summary)");
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<T4XmlDataFileFormat>("CRA T4 XML (T4 slips and summary)");
 
     /// <summary>Gets the stored name.</summary>
     public static string Name => "t4xml";
