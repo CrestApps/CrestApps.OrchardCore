@@ -79,6 +79,7 @@ public sealed class PsaTestHost : IAsyncLifetime
             // The accounting package of the accounting sync tests: present in every tenant, used only where chosen.
             .ConfigureServices(services => services.AddAccountingProvider<IntegrationAccountingProvider>());
         builder.Services.Configure<ShellOptions>(options => options.ShellsApplicationDataPath = _applicationDataPath);
+        TurnOffBackgroundTasks(builder.Services);
 
         _application = builder.Build();
         _application.UseOrchardCore();
@@ -324,6 +325,28 @@ public sealed class PsaTestHost : IAsyncLifetime
             {
                 await Task.Delay(200);
             }
+        }
+    }
+
+    /// <summary>
+    /// Takes away Orchard Core's background service, which runs every tenant's background tasks on their schedules: a
+    /// task that fired in the middle of a test (Agreements Billing at 25 past each hour, Recurring Invoices every 30
+    /// minutes...) would change the records the test asserts on. A test that needs a task runs it itself, in the
+    /// tenant, with <c>new TheTask().DoWorkAsync(services, cancellationToken)</c> inside <see cref="InTenantAsync{T}"/>.
+    /// </summary>
+    /// <param name="services">The host's services.</param>
+    private static void TurnOffBackgroundTasks(IServiceCollection services)
+    {
+        var backgroundService = services
+            .Where(descriptor => descriptor.ServiceType == typeof(IHostedService) && descriptor.ImplementationType?.Name == "ModularBackgroundService")
+            .ToList();
+
+        // Fails loudly if Orchard Core renames or registers it otherwise, so the tests never run with it on by surprise.
+        Assert.True(backgroundService.Count > 0, "Orchard Core's ModularBackgroundService was not found among the host's services.");
+
+        foreach (var descriptor in backgroundService)
+        {
+            services.Remove(descriptor);
         }
     }
 

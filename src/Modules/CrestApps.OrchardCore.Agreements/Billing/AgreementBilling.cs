@@ -51,6 +51,7 @@ public sealed class AgreementBillingService
     private readonly IRecurringPlanManager _plans;
     private readonly IRecurringPlanService _planService;
     private readonly IBillableItemManager _billableItems;
+    private readonly IInvoiceManager _invoices;
     private readonly IAgreementBalanceService _balances;
     private readonly IEnumerable<IAdditionQuantitySource> _sources;
     private readonly IEnumerable<IAgreementObserver> _observers;
@@ -67,6 +68,7 @@ public sealed class AgreementBillingService
         IRecurringPlanManager plans,
         IRecurringPlanService planService,
         IBillableItemManager billableItems,
+        IInvoiceManager invoices,
         IAgreementBalanceService balances,
         IEnumerable<IAdditionQuantitySource> sources,
         IEnumerable<IAgreementObserver> observers,
@@ -79,6 +81,7 @@ public sealed class AgreementBillingService
         _plans = plans;
         _planService = planService;
         _billableItems = billableItems;
+        _invoices = invoices;
         _balances = balances;
         _sources = sources;
         _observers = observers;
@@ -183,6 +186,7 @@ public sealed class AgreementBillingService
 
         var start = new List<RecurringPlan>();
         var stateChanged = false;
+        var handover = bills ? await HandoverOfAsync(agreement, cancellationToken) : default;
 
         foreach (var (key, lines) in groups)
         {
@@ -197,9 +201,14 @@ public sealed class AgreementBillingService
 
             var first = lines[0];
 
-            if (plan is null)
+            var created = plan is null;
+
+            if (created)
             {
-                var from = AgreementAdditionCalculator.BillingDay(first, agreement.StartDate > today ? agreement.StartDate : today);
+                // A renewal bills from its first day, so the days after the agreement it renews are billed without a gap;
+                // another agreement from the period it is activated in.
+                var renewal = handover.Predecessor is not null || !string.IsNullOrEmpty(agreement.ParentAgreementId);
+                var from = AgreementAdditionCalculator.BillingDay(first, renewal || agreement.StartDate > today ? agreement.StartDate : today);
 
                 if (previous?.Runs?.Any(run => run.Occurrence >= from) == true)
                 {
@@ -216,10 +225,22 @@ public sealed class AgreementBillingService
 
             plan.Rule = RuleOf(first.Frequency, first.Timing);
             plan.EndDate = agreement.EndDate;
+
+            // Billed at the end of each period, a line bills the part period its agreement ends in on the agreement's
+            // last day.
+            plan.RunsOnEndDate = first.Timing == AdditionTiming.Arrears;
             plan.Currency = agreement.Currency ?? plan.Currency;
             plan.BillTo ??= new DocumentParty();
             plan.BillTo.Party = new PartyRef(PartyKinds.Account, agreement.AccountId);
-            plan.Lines = [.. await LinesAsync(agreement, lines, today, plan.NextRunDate ?? plan.StartDate, cancellationToken)];
+            plan.Lines = [.. await LinesAsync(agreement, lines, today, plan.NextRunDate ?? plan.StartDate, handover, cancellationToken)];
+
+            // A new plan whose first period has nothing to bill (a renewal's first part period its predecessor billed
+            // whole) starts with the next period.
+            if (created && plan.Lines.Count == 0)
+            {
+                plan.StartDate = AgreementAdditionCalculator.BillingDay(first, AgreementAdditionCalculator.PeriodOf(first.Frequency, plan.StartDate).End.AddDays(1));
+                plan.Lines = [.. await LinesAsync(agreement, lines, today, plan.StartDate, handover, cancellationToken)];
+            }
 
             if (!ReferenceEquals(plan, previous))
             {
@@ -482,23 +503,107 @@ public sealed class AgreementBillingService
         }
     }
 
-    // Refreshes a plan's lines (the agreement's lines of its frequency and timing) with the quantities of the run day and
-    // runs it.
+    // Runs a plan up to the run day, one due run at a time: before each, the plan's lines (the agreement's lines of its
+    // frequency and timing) are set for that run's period with the quantities of the run day, so each period bills its
+    // own share. The lines are then set for the next run, which Invoicing's Recurring Invoices task may make.
     private async Task<RecurringPlanResult> RunPlanAsync(Agreement agreement, string key, RecurringPlan plan, DateOnly runDate, CancellationToken cancellationToken)
     {
         var lines = (agreement.Additions ?? []).Where(addition => string.Equals(PlanKeyOf(addition), key, StringComparison.Ordinal)).ToList();
+        var handover = await HandoverOfAsync(agreement, cancellationToken);
+        var result = new RecurringPlanResult { Plan = plan };
 
-        plan.Lines = [.. await LinesAsync(agreement, lines, runDate, plan.NextRunDate ?? runDate, cancellationToken)];
-        await _plans.UpdateAsync(plan, null, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        for (var count = 0; count < MaxRunsPerCall && plan is { Status: RecurringPlanStatus.Active, NextRunDate: { } due } && due <= runDate; count++)
+        {
+            plan.Lines = [.. await LinesAsync(agreement, lines, runDate, due, handover, cancellationToken)];
+            await _plans.UpdateAsync(plan, null, cancellationToken);
+            await _session.SaveChangesAsync(cancellationToken);
 
-        return await _planService.RunAsync(plan.ItemId, runDate, cancellationToken);
+            var run = await _planService.RunAsync(plan.ItemId, due, cancellationToken);
+
+            foreach (var invoice in run.Invoices)
+            {
+                result.Invoices.Add(invoice);
+            }
+
+            foreach (var error in run.Errors)
+            {
+                result.Errors.Add(error);
+            }
+
+            plan = run.Plan ?? plan;
+            result.Plan = plan;
+
+            if (!run.Succeeded || plan.NextRunDate == due)
+            {
+                return result;
+            }
+        }
+
+        if (plan is { Status: RecurringPlanStatus.Active, NextRunDate: { } next })
+        {
+            plan.Lines = [.. await LinesAsync(agreement, lines, runDate, next, handover, cancellationToken)];
+            await _plans.UpdateAsync(plan, null, cancellationToken);
+            await _session.SaveChangesAsync(cancellationToken);
+        }
+
+        return result;
+    }
+
+    // Who bills the period an agreement hands over in: whether the agreement has a renewal (not cancelled), which bills
+    // that period when it isn't billed by days, and the agreement this one renews.
+    private async Task<Handover> HandoverOfAsync(Agreement agreement, CancellationToken cancellationToken)
+    {
+        var renewed = !string.IsNullOrEmpty(agreement.RenewedById)
+            && await _agreements.FindByIdAsync(agreement.RenewedById, cancellationToken) is { } renewal
+            && renewal.Status != AgreementStatus.Canceled;
+        var predecessor = string.IsNullOrEmpty(agreement.ParentAgreementId)
+            ? null
+            : await _agreements.FindByIdAsync(agreement.ParentAgreementId, cancellationToken);
+
+        return new Handover(renewed, predecessor);
+    }
+
+    // Whether the agreement a renewal renews invoiced a line for a period: its plans' runs in the period made an invoice,
+    // not voided, with that line.
+    private async Task<bool> BilledByAsync(Agreement predecessor, AgreementAddition addition, DateOnly periodStart, DateOnly periodEnd, CancellationToken cancellationToken)
+    {
+        if (!predecessor.TryGet<AgreementBillingState>(out var state))
+        {
+            return false;
+        }
+
+        var sourceId = predecessor.ItemId + ":" + addition.Id;
+
+        foreach (var planId in state.PlanIds ?? [])
+        {
+            if (await FindOwnPlanAsync(planId, predecessor.ItemId, cancellationToken) is not { } plan)
+            {
+                continue;
+            }
+
+            foreach (var run in plan.Runs.Where(run => run.Occurrence >= periodStart && run.Occurrence <= periodEnd && !string.IsNullOrEmpty(run.InvoiceId)))
+            {
+                if (await _invoices.FindByIdAsync(run.InvoiceId, cancellationToken) is { } invoice
+                    && invoice.Status != InvoiceStatus.Void
+                    && invoice.Lines.Any(line => string.Equals(line.SourceType, SourceType, StringComparison.Ordinal) && string.Equals(line.SourceId, sourceId, StringComparison.Ordinal)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private async Task<RecurringPlan> FindOwnPlanAsync(string planId, string agreementId, CancellationToken cancellationToken)
         => string.IsNullOrEmpty(planId) || await _plans.FindByIdAsync(planId, cancellationToken) is not { } plan || !IsOwnPlan(plan, agreementId)
             ? null
             : plan;
+
+    // At most this many runs of a plan in one call, as Invoicing's own sweep.
+    private const int MaxRunsPerCall = 12;
+
+    private readonly record struct Handover(bool Renewed, Agreement Predecessor);
 
     private static bool SameState(AgreementBillingState left, AgreementBillingState right)
         => (left.RecurringPlans?.Count ?? 0) == right.RecurringPlans.Count
@@ -555,7 +660,7 @@ public sealed class AgreementBillingService
 
     // A plan's lines on a run day: each recurring line with its quantity read that day; a line whose source can't tell
     // is left out of the run (only that line) and reported.
-    private async Task<List<DocumentLine>> LinesAsync(Agreement agreement, IEnumerable<AgreementAddition> additions, DateOnly runDate, DateOnly periodDay, CancellationToken cancellationToken)
+    private async Task<List<DocumentLine>> LinesAsync(Agreement agreement, IEnumerable<AgreementAddition> additions, DateOnly runDate, DateOnly periodDay, Handover handover, CancellationToken cancellationToken)
     {
         var lines = new List<DocumentLine>();
 
@@ -573,9 +678,20 @@ public sealed class AgreementBillingService
                 continue;
             }
 
-            var charge = AgreementAdditionCalculator.Charge(agreement, addition, periodDay, quantity.Value);
+            var charge = AgreementAdditionCalculator.Charge(agreement, addition, periodDay, quantity.Value, handover.Renewed);
 
             if (charge is null || charge.Quantity <= 0)
+            {
+                continue;
+            }
+
+            // A renewal's first part period, billed whole, is the renewal's, unless the agreement it renews billed it
+            // already (it was billed before the renewal was made): a period is billed once.
+            if (addition.ProRata != AdditionProRata.Daily
+                && handover.Predecessor is { } predecessor
+                && agreement.StartDate > charge.PeriodStart
+                && agreement.StartDate <= charge.PeriodEnd
+                && await BilledByAsync(predecessor, addition, charge.PeriodStart, charge.PeriodEnd, cancellationToken))
             {
                 continue;
             }

@@ -346,6 +346,17 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
             await billing.AddToDraftAsync(invoice, ChargesBillableSource.SourceType, charges, cancellationToken);
         }
 
+        // A run with nothing to bill, such as a plan whose lines are set for each run and bill nothing this time, makes no
+        // invoice.
+        if (!invoice.Lines.Any(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+        {
+            record.Outcome = RecurringRunOutcome.Skipped;
+            record.Message = S["There was nothing to bill."].Value;
+            plan.Runs.Add(record);
+
+            return;
+        }
+
         await InvoiceCalculation.ApplyAsync(_calculator, invoice, settings, issueDate: null, cancellationToken);
 
         var validation = await _invoices.ValidateAsync(invoice, cancellationToken);
@@ -592,16 +603,27 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
         }
 
         var index = 0;
+        DateOnly? previous = null;
 
         foreach (var occurrence in RecurrenceExpander.GetOccurrences(rule, LocalDate.FromDateOnly(plan.StartDate).AtMidnight(), DateTimeZone.Utc))
         {
             var date = occurrence.Date.ToDateOnly();
             index++;
 
-            if (plan.MaxRuns is { } max && index > max || plan.EndDate is { } end && date > end)
+            if (plan.MaxRuns is { } max && index > max)
             {
                 return null;
             }
+
+            if (plan.EndDate is { } end && date > end)
+            {
+                // A plan that runs on its end date makes one last run there, for the part period its end cuts short.
+                return plan.RunsOnEndDate && previous != end && end >= plan.StartDate && (after is null || end > after.Value)
+                    ? end
+                    : null;
+            }
+
+            previous = date;
 
             if (after is null || date > after.Value)
             {
@@ -668,6 +690,12 @@ public sealed partial class DefaultRecurringPlanService : IRecurringPlanService
     // The period an occurrence bills: up to the day before the next occurrence of the rule, or the day itself.
     private static DateOnly PeriodEnd(RecurringPlan plan, DateOnly occurrence)
     {
+        // The last run on the end date bills up to that day.
+        if (plan.RunsOnEndDate && plan.EndDate == occurrence)
+        {
+            return occurrence;
+        }
+
         if (!RecurrenceRule.TryParse(plan.Rule, out var rule, out _))
         {
             return occurrence;

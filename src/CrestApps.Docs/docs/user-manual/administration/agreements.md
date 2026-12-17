@@ -105,6 +105,12 @@ Agreements made before coverage rules keep covering tickets by their ticket term
 
 People who may see agreement money see the **Recurring lines** card: what is billed each month, quarter or year (with Products on, choose the product with **Choose a product**), its quantity (fixed, or the number of contacts of the account on the billing day), its unit price and cost, whether it is billed at the start or the end of the period, and whether a part period is billed whole or by its share of days.
 
+An agreement that starts or ends during a period bills that part period once:
+
+- **By its share of days**: the agreement bills the days up to its end and its renewal the days from its start. An agreement ending on 7 December bills 7 of December's 31 days, and its renewal the other 24.
+- **Whole**: the part period is billed in full by one agreement only. If the agreement was renewed, the renewal bills the month it starts in and the old agreement bills nothing for it, unless the old agreement had already invoiced that month before it was renewed; then the renewal starts with the next month. An agreement that ends without a renewal bills its last part period in full.
+- A line billed at the end of the period bills its last part period on the agreement's last day, not at the end of that month.
+
 ## Life cycle and renewals
 
 The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for signature**, **Mark as signed**, **Suspend**, **Resume** and **Cancel agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift. Renewed before its end, this one stays active until its last day and becomes Renewed the day after, so the customer is always covered; renewed after its end, it becomes Renewed at once. An agreement is renewed once. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day, or, with Projects on, when the project milestone chosen under **Or when achieved** is done. Amendments made to the agreement are listed with their reason and changes.

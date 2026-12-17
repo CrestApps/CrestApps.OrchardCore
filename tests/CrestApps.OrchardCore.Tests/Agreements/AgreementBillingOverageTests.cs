@@ -58,6 +58,7 @@ public sealed class AgreementBillingOverageTests
                 Mock.Of<IRecurringPlanManager>(),
                 Mock.Of<IRecurringPlanService>(),
                 manager.Object,
+                Mock.Of<IInvoiceManager>(),
                 services.GetRequiredService<IAgreementBalanceService>(),
                 [],
                 [],
@@ -92,6 +93,7 @@ public sealed class AgreementBillingOverageTests
             services.AddSingleton(billableItems.Object);
             services.AddSingleton(Mock.Of<IRecurringPlanManager>());
             services.AddSingleton(Mock.Of<IRecurringPlanService>());
+            services.AddSingleton(Mock.Of<IInvoiceManager>());
             services.AddScoped<AgreementBillingService>();
             services.AddScoped<IAgreementObserver, AgreementBillingObserver>();
         });

@@ -61,6 +61,42 @@ public sealed class AgreementAdditionsTests
         Assert.Equal(new DateOnly(2026, 11, 1), AgreementAdditionCalculator.BillingDay(daily, new DateOnly(2026, 11, 5)));
     }
 
+    [Theory]
+    [InlineData(AdditionProRata.None, false, 310.00)]
+    [InlineData(AdditionProRata.None, true, null)]
+    [InlineData(AdditionProRata.Daily, false, 140.00)]
+    [InlineData(AdditionProRata.Daily, true, 140.00)]
+    public void LastPartPeriod_ProRataByDays_OtherwiseWholeUnlessTheRenewalBillsIt(AdditionProRata proRata, bool renewed, double? expected)
+    {
+        // Arrange (an agreement ending on 14 May: 14 of May's 31 days)
+        var agreement = new Agreement { ItemId = "msp", StartDate = new DateOnly(2027, 1, 1), EndDate = new DateOnly(2027, 5, 14), Currency = "USD" };
+        var line = new AgreementAddition { Id = "fw", Quantity = 1, UnitPrice = 310m, ProRata = proRata };
+
+        // Act
+        var charge = AgreementAdditionCalculator.Charge(agreement, line, new DateOnly(2027, 5, 1), 1, renewed);
+        var april = AgreementAdditionCalculator.Charge(agreement, line, new DateOnly(2027, 4, 1), 1, renewed);
+
+        // Assert: April is whole either way.
+        Assert.Equal(expected is null ? null : (decimal)expected.Value, charge?.Amount);
+        Assert.Equal(310.00m, april.Amount);
+    }
+
+    [Theory]
+    [InlineData(AdditionProRata.None, 310.00)]
+    [InlineData(AdditionProRata.Daily, 170.00)]
+    public void FirstPartPeriod_OfARenewal_ProRataByDays_OtherwiseWhole(AdditionProRata proRata, double expected)
+    {
+        // Arrange (a renewal from 15 May: 17 of May's 31 days)
+        var renewal = new Agreement { ItemId = "msp-2", ParentAgreementId = "msp", StartDate = new DateOnly(2027, 5, 15), Currency = "USD" };
+        var line = new AgreementAddition { Id = "fw", Quantity = 1, UnitPrice = 310m, ProRata = proRata };
+
+        // Act
+        var charge = AgreementAdditionCalculator.Charge(renewal, line, new DateOnly(2027, 5, 1), 1);
+
+        // Assert
+        Assert.Equal((decimal)expected, charge.Amount);
+    }
+
     private sealed class DatedSource : IAdditionQuantitySource
     {
         private readonly Dictionary<DateOnly, decimal> _byDay;
