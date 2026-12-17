@@ -2624,7 +2624,7 @@ These are for dispatchers: each works only for a signed-in person with the permi
 
 **Available when:** `CrestApps.OrchardCore.TimeTracker` with `CrestApps.OrchardCore.AI.Agent` on
 
-<YouTube video="time-tracker-ai-tools" title="Video of clocking in and out of your own time from the chat" start={127} end={169} />
+<YouTube video="time-tracker-ai-tools" title="Video of clocking in and out of your own time from the chat" start={125} end={164} />
 
 `getMyTimeStatus` and `clockMyTime` are self-service: they work only on the signed-in person's own time (the person comes from their sign-in, never from an argument), with **Track one's own time**, as the My Time page. When the Workforce time clock keeps the person's time, `clockMyTime` punches there (In, Out, MealStart, MealEnd, BreakStart, BreakEnd) with that clock's checks, as the My Work punch buttons do: the person needs **Use the My work portal** and **Clock in and out** and must be a worker, and the time clock's policy applies (punch order, location); such a worker needs no Time Tracker permission for `getMyTimeStatus` and `clockMyTime`, as in My Work. A clock that takes no punches from the assistant is named with its link. The other tools are for managers and need the Time Entries page's permission. Times are shown and read in the Time Tracker's time zone (the site's), as the Time Tracker pages count days; each result names it. See [Time Tracker](../modules/time-tracker.md).
 
@@ -2637,7 +2637,7 @@ These are for dispatchers: each works only for a signed-in person with the permi
 | `saveTimeEntry` | Adds a time entry for a user, or changes an entry's stage, start, end or note. A reason is required and is kept in the entry's history. Time kept by another clock is corrected there. Needs **Edit anyone's time**. |
 | `deleteTimeEntry` | Deletes a time entry, with a reason. It cannot be undone, so it asks for approval. Needs **Edit anyone's time**. |
 
-<YouTube video="time-tracker-ai-tools" title="Video of totals and corrections of someone's time from the chat" start={169} end={239} />
+<YouTube video="time-tracker-ai-tools" title="Video of totals and corrections of someone's time from the chat" start={164} end={234} />
 
 ### Asset tools
 
@@ -2669,7 +2669,7 @@ These are for managers: each works only for a signed-in person with the permissi
 
 **Available when:** `CrestApps.OrchardCore.Workforce.TimeClock` with `CrestApps.OrchardCore.AI.Agent` on
 
-<YouTube video="workforce-time-and-attendance-agent" title="Video of asking about, approving and preparing timesheets from the chat" start={116} end={179} />
+<YouTube video="workforce-time-and-attendance-agent" title="Video of asking about, approving and preparing timesheets from the chat" start={131} end={193} />
 
 These are for managers: each works only for a signed-in person with the permission of the matching admin page, never for an anonymous visitor, and keeps to the teams and workers that person manages, as the Timesheets, Attendance and worker time clock pages do. Punch days and times are in the worker's time zone, as on the timesheet page. No tool reads, returns or sets a kiosk PIN or a kiosk address, and none locks a pay period, exports payroll or changes pay rates: those stay on the admin pages. See [Workforce](../modules/workforce.md#time-clock).
 
@@ -2688,9 +2688,9 @@ These are for managers: each works only for a signed-in person with the permissi
 | `decideAttendanceException` | Confirms up to 20 exceptions, which adds their points, or excuses them with a note. Needs **Approve timesheets**. |
 | `getWorkerTimeClock` | Gets a worker's time clock policy, whether they have a kiosk PIN and whether it is locked after wrong tries (never the PIN), whether they are clocked in, and their attendance points. Needs **Manage workers**. |
 
-<YouTube video="workforce-time-and-attendance-agent" title="Video of adding the punches a worker missed from the chat" start={179} end={252} />
+<YouTube video="workforce-time-and-attendance-agent" title="Video of adding the punches a worker missed from the chat" start={193} end={257} />
 
-<YouTube video="workforce-time-and-attendance-agent" title="Video of attendance exceptions and a worker's time clock from the chat" start={252} end={298} />
+<YouTube video="workforce-time-and-attendance-agent" title="Video of attendance exceptions and a worker's time clock from the chat" start={257} end={298} />
 
 Changing punches and lines changes what the worker is paid, but each can be undone with the other tool of its pair while the timesheet is open, so they don't ask for approval; `decideTimesheet` does.
 
