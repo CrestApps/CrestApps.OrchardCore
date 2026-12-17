@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using Microsoft.Extensions.Localization;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Addresses.GooglePlaces;
 /// </summary>
 public sealed class GooglePlacesSettingsDisplayDriver : SiteDisplayDriver<GooglePlacesSettings>
 {
+    private static readonly LocalizationSource _googlePlacesSource = LocalizationSource.Create<GooglePlacesSettingsDisplayDriver>("Google Places");
+
     public const string GroupId = "address-suggestions";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -43,7 +46,7 @@ public sealed class GooglePlacesSettingsDisplayDriver : SiteDisplayDriver<Google
         => Initialize<GooglePlacesSettingsViewModel>("GooglePlacesSettings_Edit", model =>
         {
             model.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ApiKey);
-        }).Location(l => l.Zone("Content", "1").Card(S["Google Places"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_googlePlacesSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AddressPermissions.ManageAddressSuggestions))
         .OnGroup(SettingsGroupId);
 

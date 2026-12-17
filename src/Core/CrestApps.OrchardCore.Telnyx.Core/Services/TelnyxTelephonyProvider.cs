@@ -498,22 +498,22 @@ public sealed partial class TelnyxTelephonyProvider :
     // reports the target state so the soft phone drives the adapter; no Telnyx REST call is required.
     /// <inheritdoc/>
     public Task<TelephonyResult> HoldAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to hold the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to hold the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.OnHold, call?.Metadata, isOnHold: true)));
 
     /// <inheritdoc/>
     public Task<TelephonyResult> ResumeAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to resume the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to resume the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.Connected, call?.Metadata)));
 
     /// <inheritdoc/>
     public Task<TelephonyResult> MuteAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to mute the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to mute the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.Connected, call?.Metadata, isMuted: true)));
 
     /// <inheritdoc/>
     public Task<TelephonyResult> UnmuteAsync(CallReference call, CancellationToken cancellationToken = default)
-        => Task.FromResult(RequireCallId(call?.CallId, S["A call id is required to unmute the call."].Value)
+        => Task.FromResult(RequireCallId(call?.CallId, S["A call ID is required to unmute the call."].Value)
             ?? TelephonyResult.Success(BuildCall(call?.CallId, CallState.Connected, call?.Metadata)));
 
     /// <inheritdoc/>
@@ -589,7 +589,7 @@ public sealed partial class TelnyxTelephonyProvider :
             return new TelephonyCallLookupResult
             {
                 Succeeded = false,
-                Error = S["A call id is required to query the call state."].Value,
+                Error = S["A call ID is required to query the call state."].Value,
             };
         }
 

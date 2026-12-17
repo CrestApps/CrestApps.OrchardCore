@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 internal sealed class LeadExportOptionsDisplayDriver : DisplayDriver<ExportRequest>
 {
+    private static readonly LocalizationSource _leadsSource = LocalizationSource.Create<LeadExportOptionsDisplayDriver>("Leads");
+
     private readonly OmnichannelContentTypeProvider _contentTypeProvider;
 
     internal readonly IStringLocalizer S;
@@ -46,7 +49,7 @@ internal sealed class LeadExportOptionsDisplayDriver : DisplayDriver<ExportReque
         {
             viewModel.ExcludeConvertedLeads = model.Entry?.TryGet<LeadExportOptionsPart>(out var part) != true || part.ExcludeConvertedLeads;
             viewModel.LeadContentTypes = (await _contentTypeProvider.GetLeadContentTypesAsync()).ToArray();
-        }).Location(l => l.Zone("Content", "21").Card(S["Leads"], "21"));
+        }).Location(l => l.Zone("Content", "21").Card(_leadsSource, "21"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ExportRequest model, UpdateEditorContext context)

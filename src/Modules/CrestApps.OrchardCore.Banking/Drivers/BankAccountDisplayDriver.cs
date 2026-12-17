@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -16,6 +17,10 @@ namespace CrestApps.OrchardCore.Banking.Drivers;
 
 internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
 {
+    private static readonly LocalizationSource _theAccountSource = LocalizationSource.Create<BankAccountDisplayDriver>("The account");
+    private static readonly LocalizationSource _bankSource = LocalizationSource.Create<BankAccountDisplayDriver>("Bank");
+    private static readonly LocalizationSource _verificationSource = LocalizationSource.Create<BankAccountDisplayDriver>("Verification");
+
     private readonly IBankAccountService _bankAccountService;
     private readonly IPartyDirectory _partyDirectory;
     private readonly IEnumerable<IUserPartySource> _userPartySources;
@@ -111,13 +116,13 @@ internal sealed class BankAccountDisplayDriver : DisplayDriver<BankAccount>
 
         return Combine(
             Initialize<BankAccountViewModel>("BankAccountFields_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(S["The Account"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_theAccountSource, "10"))
                 .OnGroup(group),
             Initialize<BankAccountViewModel>("BankAccountBank_Edit", Populate)
-                .Location(l => l.Zone("Content", "2").Card(S["Bank"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_bankSource, "20"))
                 .OnGroup(group),
             Initialize<BankAccountViewModel>("BankAccountVerification_Edit", Populate)
-                .Location(l => l.Zone("Content", "3").Card(S["Verification"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(_verificationSource, "30"))
                 .RenderWhen(() => Task.FromResult(!context.IsNew))
                 .OnGroup(group));
     }

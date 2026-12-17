@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Agreements.ViewModels;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _coveredHoursSource = LocalizationSource.Create<AgreementHoursDisplayDriver>("Covered hours");
+
     private readonly IAgreementBalanceService _balances;
 
     internal readonly IStringLocalizer S;
@@ -37,7 +40,7 @@ internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
             {
                 model.Balance = await _balances.GetBalanceAsync(agreement);
             }
-        }).Location(l => l.Zone("Content", "2").Card(S["Covered Hours"], "20"));
+        }).Location(l => l.Zone("Content", "2").Card(_coveredHoursSource, "20"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)

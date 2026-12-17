@@ -1,7 +1,7 @@
 @model StaffCapabilityEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="StaffCapabilitiesEdit" title="@(Model.IsNew ? T["New Capability"] : T["Edit '{0}'", Model.DisplayName])">
+    <breadcrumb name="StaffCapabilitiesEdit" title="@(Model.IsNew ? T["New capability"] : T["Edit '{0}'", Model.DisplayName])">
         <breadcrumb-item id="StaffCapabilities" action="Index" controller="StaffCapabilities" area="CrestApps.OrchardCore.Staff">@T["Capabilities"]</breadcrumb-item>
     </breadcrumb>
 </zone>

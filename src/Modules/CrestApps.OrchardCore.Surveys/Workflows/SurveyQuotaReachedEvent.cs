@@ -21,7 +21,7 @@ public sealed class SurveyQuotaReachedEvent : SurveyEventActivity
     public override string Name => nameof(SurveyQuotaReachedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Quota Reached"];
+    public override LocalizedString DisplayText => S["Survey quota reached"];
 
     /// <summary>
     /// Gets or sets the names of the quotas that start the workflow; empty for every quota.

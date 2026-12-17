@@ -17,7 +17,7 @@ A course or a learning path can grant competencies. When a learner completes it,
 
 | | |
 | --- | --- |
-| **Menu** | **Content** → **Skills** (the competencies), and **Import**, which opens **Content** → **Import**; the **Competencies** card of a course or learning path; **Reports** → **Skill holders**; **My Competencies** in Your account |
+| **Menu** | **Content** → **Skills** (the competencies), and **Import**, which opens **Content** → **Import**; the **Competencies** card of a course or learning path; **Reports** → **Skill holders**; **My competencies** in Your account |
 | **Permission** | Manage skills and certifications to add and import competencies; Edit the course to choose what it grants; View skills and certifications for the report; Access learning for My competencies |
 | **Feature** | Learning Competencies (turns on Skills); Content Transfer for the import; Reports for the Skill holders report |
 
@@ -35,9 +35,9 @@ To bring frameworks over from Moodle:
 2. Here, open **Content** → **Skills** and click **Import**. It opens the **Import Skills and competency frameworks** page of **Content** → **Import**.
 3. Choose the file and click **Upload**.
 
-The file is imported in the background, like any other import: follow it on the **Bulk Import** list. The framework becomes the category, and each competency becomes a skill named by its short name, with its description as plain text. When some rows couldn't be imported, download them from the list with the reason beside each. See [Bulk Import and Export](../administration/import-and-export.md).
+The file is imported in the background, like any other import: follow it on the **Bulk import** list. The framework becomes the category, and each competency becomes a skill named by its short name, with its description as plain text. When some rows couldn't be imported, download them from the list with the reason beside each. See [Bulk Import and Export](../administration/import-and-export.md).
 
-To add one competency by hand, click **Add Skill** on the **Skills** list and choose its framework as the **Category**.
+To add one competency by hand, click **Add skill** on the **Skills** list and choose its framework as the **Category**.
 
 You can also import your own file. It needs a **Name** column. The **Category**, **Description** and **Enabled** columns are optional; the page offers a template.
 
@@ -80,4 +80,4 @@ Export the report to a spreadsheet with the export buttons.
 
 <YouTube video="learning-competencies" title="Video of what learners see" start={217} end={243} />
 
-Learners open **My competencies** in **Your account**, a page titled **My Competencies**. It lists the competencies they hold today, by framework, with the description, the level and the day each started, and an **until** day when the competency has one. Competencies given by hand show here too.
+Learners open **My competencies** in **Your account**, a page titled **My competencies**. It lists the competencies they hold today, by framework, with the description, the level and the day each started, and an **until** day when the competency has one. Competencies given by hand show here too.

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Scheduling.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Scheduling.Drivers;
@@ -12,6 +13,9 @@ namespace CrestApps.OrchardCore.Scheduling.Drivers;
 /// </summary>
 internal sealed class NewAppointmentDisplayDriver : DisplayDriver<NewAppointmentViewModel>
 {
+    private static readonly LocalizationSource _openTimesSource = LocalizationSource.Create<NewAppointmentDisplayDriver>("Open times");
+    private static readonly LocalizationSource _customerSource = LocalizationSource.Create<NewAppointmentDisplayDriver>("Customer");
+
     internal readonly IStringLocalizer S;
 
     public NewAppointmentDisplayDriver(IStringLocalizer<NewAppointmentDisplayDriver> stringLocalizer)
@@ -23,9 +27,9 @@ internal sealed class NewAppointmentDisplayDriver : DisplayDriver<NewAppointment
     {
         return Combine(
             Initialize<NewAppointmentViewModel>("AppointmentNewTimes_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Open Times"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_openTimesSource, "10")),
             Initialize<NewAppointmentViewModel>("AppointmentNewCustomer_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Customer"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_customerSource, "20"))
                 .RenderWhen(() => Task.FromResult(model.Slots.Count > 0)));
     }
 

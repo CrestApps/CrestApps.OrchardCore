@@ -6,7 +6,7 @@
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
 <zone Name="Title">
-    <breadcrumb name="RotationsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Rotation"] : T["Edit '{0}' Rotation", Model.Name])">
+    <breadcrumb name="RotationsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New rotation"] : T["Edit '{0}' rotation", Model.Name])">
         <breadcrumb-item id="Rotations" action="Index" controller="Rotations" area="CrestApps.OrchardCore.Workforce">@T["Rotations"]</breadcrumb-item>
     </breadcrumb>
 </zone>

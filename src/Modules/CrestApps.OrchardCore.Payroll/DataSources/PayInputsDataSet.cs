@@ -119,7 +119,7 @@ public sealed class PayInputsDataSet : RecordDataSet<PayInputRow>, IPayrollDataS
         var source = S["Source"].Value;
 
         AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => row.Input.StaffMemberId, person);
-        AddField("PayrollId", S["Payroll ID"], DataFieldType.Text, row => row.Input.PayrollId, person).Description = S["The id an outside payroll system knows the person by, or the employee number."].Value;
+        AddField("PayrollId", S["Payroll ID"], DataFieldType.Text, row => row.Input.PayrollId, person).Description = S["The ID an outside payroll system knows the person by, or the employee number."].Value;
         AddField("EmployeeNumber", S["Employee number"], DataFieldType.Text, row => row.Input.EmployeeNumber, person);
         AddField("StaffMemberName", S["Name"], DataFieldType.Text, row => row.Input.StaffMemberName, person);
         AddField("PayScheduleId", S["Pay schedule ID"], DataFieldType.Text, row => row.Input.PayScheduleId, period);
@@ -138,7 +138,7 @@ public sealed class PayInputsDataSet : RecordDataSet<PayInputRow>, IPayrollDataS
         AddField("Job", S["Job"], DataFieldType.Text, row => row.Input.Allocation?.Job, pay);
         AddField("DepartmentTeamId", S["Department team ID"], DataFieldType.Text, row => row.Input.Allocation?.DepartmentTeamId, pay);
         AddField("SiteTeamId", S["Site team ID"], DataFieldType.Text, row => row.Input.Allocation?.SiteTeamId, pay);
-        AddField("SourceKind", S["Source kind"], DataFieldType.Text, row => row.Input.SourceKind, source).Description = S["What the line comes from, such as Timesheet. The Mark pay inputs exported step reads it."].Value;
+        AddField("SourceKind", S["Source kind"], DataFieldType.Text, row => row.Input.SourceKind, source).Description = S["What the line comes from, such as 'Timesheet'. The 'Mark pay inputs exported' step reads it."].Value;
         AddField("SourceId", S["Source ID"], DataFieldType.Text, row => row.Input.SourceId, source);
         AddField("Exported", S["Exported or paid"], DataFieldType.Boolean, row => row.Input.Consumed, source);
 

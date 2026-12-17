@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Banking.Checks.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 /// </summary>
 internal sealed class CheckPrintRunDisplayDriver : DisplayDriver<CheckPrintRunViewModel>
 {
+    private static readonly LocalizationSource _checksWaitingToPrintSource = LocalizationSource.Create<CheckPrintRunDisplayDriver>("Checks waiting to print");
+    private static readonly LocalizationSource _checkStockSource = LocalizationSource.Create<CheckPrintRunDisplayDriver>("Check stock");
+
     internal readonly IStringLocalizer S;
 
     public CheckPrintRunDisplayDriver(IStringLocalizer<CheckPrintRunDisplayDriver> stringLocalizer)
@@ -22,9 +26,9 @@ internal sealed class CheckPrintRunDisplayDriver : DisplayDriver<CheckPrintRunVi
     {
         return Combine(
             Initialize<CheckPrintRunViewModel>("CheckPrintRunChecks_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "1").Card(S["Checks Waiting to Print"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_checksWaitingToPrintSource, "10")),
             Initialize<CheckPrintRunViewModel>("CheckPrintRunStock_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "2").Card(S["Check Stock"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_checkStockSource, "20")));
     }
 
     protected override void BuildPrefix(CheckPrintRunViewModel model, string htmlFieldPrefix)

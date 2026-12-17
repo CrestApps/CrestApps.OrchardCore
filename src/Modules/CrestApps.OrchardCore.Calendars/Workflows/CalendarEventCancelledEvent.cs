@@ -20,5 +20,5 @@ public sealed class CalendarEventCancelledEvent : CalendarEventActivity
     public override string Name => nameof(CalendarEventCancelledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Calendar Event Cancelled"];
+    public override LocalizedString DisplayText => S["Calendar event cancelled"];
 }

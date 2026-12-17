@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Calendars;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
 {
+    private static readonly LocalizationSource _accessSource = LocalizationSource.Create<AIApiKeyDisplayDriver>("Access");
+    private static readonly LocalizationSource _availabilitySource = LocalizationSource.Create<AIApiKeyDisplayDriver>("Availability");
+
     private readonly IRoleService _roleService;
     private readonly IAIProfileManager _profileManager;
     private readonly ILocalClock _localClock;
@@ -76,11 +80,11 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     {
         return Combine(
             Initialize<AIApiKeyViewModel>("AIApiKeyFields_Edit", model => Populate(key, context, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<AIApiKeyViewModel>("AIApiKeyAccess_Edit", model => PopulateAccessAsync(key, context, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Access"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_accessSource, "20")),
             Initialize<AIApiKeyViewModel>("AIApiKeyAvailability_Edit", model => PopulateAvailabilityAsync(key, context, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Availability"], "30")));
+                .Location(l => l.Zone("Content", "1").Card(_availabilitySource, "30")));
     }
 
     /// <inheritdoc/>

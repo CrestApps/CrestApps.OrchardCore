@@ -42,7 +42,7 @@ For the agent's step-by-step guide with screencasts (claiming, transferring, att
 The screens are described in the [User Manual](../user-manual/messaging.md). What matters behind them:
 
 - **Customer-centric list.** The inbox lists customers, not conversations. A customer who wrote on several channels appears once, with the unread counts of all their channels summed and an icon per channel. The list filters by *All*, *Mine* or *Unassigned*, and by channel when more than one channel feature is enabled. The **Unread only** toggle (the `unread=true` route value) narrows any of them, and their counts, to the conversations whose `IsRead` flag is off, the same rule as the **Messaging** menu count; the open customer keeps their row after the thread marks them read.
-- **More Filters.** The filter menu's **More Filters** opens three lists that narrow the inbox, and its tab counts, further. **Assigned to** (`agent=`, an agent profile id) lists the conversations a person holds, by the same rule as `MessagingConversation.GetHolderAgentId()`; only a viewer with `ViewAllConversations` gets it. **Queue** (`queue=`) lists the conversations owned by one queue: every enabled queue for a supervisor, the queues they serve for an agent. **Campaign** (`campaign=`) lists the conversations handed off from a campaign that runs on a messaging channel. These filters only narrow what the viewer may already see; the applied ones show as chips under the toolbar, each with a button that removes it.
+- **More Filters.** The filter menu's **More filters** opens three lists that narrow the inbox, and its tab counts, further. **Assigned to** (`agent=`, an agent profile id) lists the conversations a person holds, by the same rule as `MessagingConversation.GetHolderAgentId()`; only a viewer with `ViewAllConversations` gets it. **Queue** (`queue=`) lists the conversations owned by one queue: every enabled queue for a supervisor, the queues they serve for an agent. **Campaign** (`campaign=`) lists the conversations handed off from a campaign that runs on a messaging channel. These filters only narrow what the viewer may already see; the applied ones show as chips under the toolbar, each with a button that removes it.
 - **Channel tabs.** One tab per enabled channel above the open conversation. Switching tabs keeps the view and only changes which channel messages are read from and sent to. A tab's unread badge also counts the customer's new messages that arrive while the agent is scrolled up or on another browser tab, and clears once the agent is back at the bottom of the conversation. A channel where the customer has an address but no conversation opens the composer on that channel; a channel where the customer cannot be reached is disabled.
 - **Attachments follow the channel.** The composer offers exactly the formats in the channel's `Capabilities.Attachments` and the server refuses anything else (see [Adding a channel](#adding-a-channel) and [Pictures (MMS)](#pictures-mms)).
 - **Favorites** are stored per agent, up to 100 customers each (`MessagingFavorites.MaxFavorites`); starring a customer changes nothing for anyone else.
@@ -71,7 +71,7 @@ Every notification the server sends is logged at the `Information` level (delive
 1. Go to **Tools** → **Features**.
 2. Enable **SMS Messaging Channel**. This also enables the **Omnichannel Messaging Workspace** and everything it needs (Channel Endpoints, Contact Center Agent Services, Provider Webhook Inbox, SignalR, Orchard Core SMS).
 3. Optionally enable **Omnichannel Messaging Routed Distribution** to push department conversations to the least-loaded available agent. This needs Contact Center Work Distribution.
-4. Optionally add [routing rules](#routing-rules) at **Messaging** → **Routing Rules** to assign conversations nobody owns, such as the ones a workflow starts, to agents. They are part of the workspace; it enables the Teams feature they pick through.
+4. Optionally add [routing rules](#routing-rules) at **Messaging** → **Routing rules** to assign conversations nobody owns, such as the ones a workflow starts, to agents. They are part of the workspace; it enables the Teams feature they pick through.
 
 Enabling the workspace on its own gives you the inbox with nothing to send or receive on. That is expected: channels come from channel features.
 
@@ -93,8 +93,8 @@ The workspace does **not** require Contact Center Voice, and it does not pull in
 <YouTube video="messaging-setup" title="Video of setting up text messages from the features to a test text" />
 
 1. **Configure an SMS provider.** Enable at least one, for example [Telnyx SMS](../telephony/telnyx.md#telnyx-sms) or Twilio, and pick the tenant **default provider** at **Settings** → **Communication** → **SMS**.
-2. **Add your numbers as SMS channel endpoints** in **Interaction Center** → **Management** → **Omnichannel Addresses** (see [Omnichannel Addresses](../user-manual/channel-endpoints.md)). Each SMS endpoint can pin the **provider** that owns the number; leave it empty to use the tenant default.
-3. **Add a Text messages entry point** for the numbers under **Interaction Center** → **Management** → **Inbound Entry Points**. It routes to an agent (personal number) or a queue (department number), chooses **Shared pool** or **Routed** queue distribution, and can send an auto-reply (at most once a day per conversation) and a closed auto-reply. The fields are described in [Text entry points](../user-manual/entry-points-and-ivr.md#text-entry-points).
+2. **Add your numbers as SMS channel endpoints** in **Interaction center** → **Management** → **Omnichannel addresses** (see [Omnichannel Addresses](../user-manual/channel-endpoints.md)). Each SMS endpoint can pin the **provider** that owns the number; leave it empty to use the tenant default.
+3. **Add a Text messages entry point** for the numbers under **Interaction center** → **Management** → **Inbound entry points**. It routes to an agent (personal number) or a queue (department number), chooses **Shared pool** or **Routed** queue distribution, and can send an auto-reply (at most once a day per conversation) and a closed auto-reply. The fields are described in [Text entry points](../user-manual/entry-points-and-ivr.md#text-entry-points).
 4. **Grant the permissions** below to the roles that staff the inbox.
 5. **Point the provider webhook at Orchard Core** so inbound messages and delivery receipts arrive. Telnyx SMS maps `api/telnyx/webhook/sms` (see the [Telnyx SMS webhook](../telephony/telnyx.md#telnyx-sms)). The Twilio inbound webhook, `api/twilio/webhook/sms`, is mapped by this channel whenever Orchard Core's Twilio SMS feature is on, so the workspace receives Twilio texts without the AI features. Its full address shows as **Webhook URL** on the Twilio tab of **Settings** → **Communication** → **SMS**.
 6. Open **Messaging** → **Inbox**.
@@ -151,7 +151,7 @@ The conversation also records the activity's campaign (`MessagingConversation.Ca
 
 A conversation nobody owns waits in the inbox until someone claims it. That includes every conversation a workflow's **Send Text Message** task or a broadcast starts without naming an agent: when the contact replies, the reply lands in a conversation that belongs to nobody, and a lead can go cold before anyone notices. **Routing rules** give such conversations to an agent automatically.
 
-Routing rules are part of the messaging workspace and work on every messaging channel: a rule's **Channels** condition picks channels, and leaving it empty takes them all, so a channel added later, such as email or WhatsApp, is routed by the same rules. Manage them at **Messaging** → **Routing Rules** (permission `ManageMessagingRoutingRules`). Enabled rules are tried from the lowest **Order** up. The first rule that applies and finds an agent assigns the conversation; a rule that applies but finds nobody passes it to the next rule, and a conversation no rule assigns stays where it is, exactly as without rules. A conversation that already has an agent, or is a person's own, is never touched.
+Routing rules are part of the messaging workspace and work on every messaging channel: a rule's **Channels** condition picks channels, and leaving it empty takes them all, so a channel added later, such as email or WhatsApp, is routed by the same rules. Manage them at **Messaging** → **Routing rules** (permission `ManageMessagingRoutingRules`). Enabled rules are tried from the lowest **Order** up. The first rule that applies and finds an agent assigns the conversation; a rule that applies but finds nobody passes it to the next rule, and a conversation no rule assigns stays where it is, exactly as without rules. A conversation that already has an agent, or is a person's own, is never touched.
 
 ### When a rule applies
 
@@ -228,11 +228,11 @@ Rules travel through the **Messaging routing rules** deployment step and the `Me
 | `SendGroupMessages` | Send group messages | Send broadcasts and multi-recipient messages. |
 | `SendMessagesDuringQuietHours` | Send messages outside business hours | Changes the quiet-hours banner to a plain notice without the unsociable-hour warning. Sending is never blocked, with or without it. |
 | `ManageMessaging` | Manage the messaging workspace | Manage templates (**Messaging** → **Templates**). |
-| `ManageMessagingRoutingRules` | Manage messaging routing rules | Manage the routing rules (**Messaging** → **Routing Rules**). Given to the **Administrator** and **Supervisor** roles. |
+| `ManageMessagingRoutingRules` | Manage messaging routing rules | Manage the routing rules (**Messaging** → **Routing rules**). Given to the **Administrator** and **Supervisor** roles. |
 
 The three conversation permissions narrow like Orchard Core's **View all content** and **View own content**: `ViewAllMessagingConversations` includes the queue permission, which includes the own permission. A conversation is always authorized against `ViewAllMessagingConversations`; for anybody who does not hold it, an authorization handler grants the conversations that are theirs through the narrower permissions. An agent never sees a conversation a colleague has claimed. None of the other permissions implies another. By default the **Agent** role gets `UseMessagingWorkspace` and `ViewQueueMessagingConversations`, and the **Supervisor** role gets `UseMessagingWorkspace`, `ViewAllMessagingConversations`, `SendGroupMessages`, `SendMessagesDuringQuietHours` and `ManageMessaging`. A role given `ViewOwnMessagingConversations` instead of the queue permission sees only its users' own conversations, which suits people who text from their own number and serve no queue.
 
-Permissions apply to every channel; there is no per-channel permission. Where a number's messages go is edited on its entry point, under **Interaction Center** → **Management** → **Inbound Entry Points**, which requires the **Manage Contact Center queues** permission.
+Permissions apply to every channel; there is no per-channel permission. Where a number's messages go is edited on its entry point, under **Interaction center** → **Management** → **Inbound entry points**, which requires the **Manage Contact Center queues** permission.
 
 ## Broadcasts and templates
 
@@ -242,7 +242,7 @@ Permissions apply to every channel; there is no per-channel permission. Where a 
 
 ### Exporting and importing templates
 
-Templates travel between environments through the **Messaging Templates** deployment step and the `OmnichannelMessageTemplate` recipe step. An imported template keeps its identifier, and every template needs a name and a body.
+Templates travel between environments through the **Messaging templates** deployment step and the `OmnichannelMessageTemplate` recipe step. An imported template keeps its identifier, and every template needs a name and a body.
 
 ```json
 {

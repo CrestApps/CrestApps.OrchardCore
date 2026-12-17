@@ -89,7 +89,7 @@ public sealed class DefaultSavedPaymentMethodChargeService : ISavedPaymentMethod
 
             if (_serviceProvider.GetService<ISavedPaymentMethodStore>() is not { } paymentMethods)
             {
-                result.Fail(S["Saved cards are charged through the Checkout feature. Enable it to charge one."]);
+                result.Fail(S["Saved cards are charged through the 'Checkout' feature. Enable it to charge one."]);
 
                 return false;
             }

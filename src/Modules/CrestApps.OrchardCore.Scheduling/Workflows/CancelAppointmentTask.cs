@@ -38,7 +38,7 @@ public sealed class CancelAppointmentTask : AppointmentTaskActivity<CancelAppoin
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Cancel Appointment"];
+    public override LocalizedString DisplayText => S["Cancel appointment"];
 
     /// <summary>
     /// Gets or sets the appointment id field, a Liquid expression.

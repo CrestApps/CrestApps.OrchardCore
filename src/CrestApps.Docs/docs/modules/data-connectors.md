@@ -6,7 +6,7 @@ user_manual:
   - user-manual/data-connectors
 ---
 
-The **Data Connectors** modules bring data from external systems into Orchard Core's data sources (`OrchardCore.DataSources`). A data set read through a connection is listed by `IDataSourceManager` like any other data set, so the **Read a data source** step of data pipelines, the [Report Builder](report-builder/index.md) and every other consumer read it with no code of their own.
+The **Data connectors** modules bring data from external systems into Orchard Core's data sources (`OrchardCore.DataSources`). A data set read through a connection is listed by `IDataSourceManager` like any other data set, so the **Read a data source** step of data pipelines, the [Report Builder](report-builder/index.md) and every other consumer read it with no code of their own.
 
 <YouTube video="data-connectors-connections" title="Video of adding data connections to SQL Server, web APIs, Elasticsearch and files" />
 
@@ -172,8 +172,8 @@ Connections and data sets move between sites with two recipe steps, and a deploy
 
 | Recipe step | Deployment step | Registered when | Exports and imports |
 | --- | --- | --- | --- |
-| `DataConnection` | **Data Connections** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Connections, matched by `ItemId`, then by `Name`. |
-| `ConnectedDataSet` | **Connected Data Sets** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Data sets, matched by `ItemId`, then by `Name`. |
+| `DataConnection` | **Data connections** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Connections, matched by `ItemId`, then by `Name`. |
+| `ConnectedDataSet` | **Connected data sets** (category **Data**) | `OrchardCore.Recipes.Core` / `OrchardCore.Deployment` is enabled | Data sets, matched by `ItemId`, then by `Name`. |
 
 Both deployment steps export every record, or only the ones ticked in the step. When the **CrestApps Recipes** feature (`CrestApps.OrchardCore.Recipes`) is enabled with Data Connectors, the JSON schemas of both steps are registered too (`DataConnectionRecipeStep` and `ConnectedDataSetRecipeStep`), so recipe editors and the AI recipe tools validate them and suggest their members.
 

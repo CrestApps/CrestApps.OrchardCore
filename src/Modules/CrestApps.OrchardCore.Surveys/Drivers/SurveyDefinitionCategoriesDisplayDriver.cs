@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -13,6 +14,10 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyDefinitionCategoriesDisplayDriver : DisplayDriver<SurveyDefinition>
 {
+    private static readonly LocalizationSource _scoringSource = LocalizationSource.Create<SurveyDefinitionCategoriesDisplayDriver>("Scoring");
+    private static readonly LocalizationSource _scoreCategoriesSource = LocalizationSource.Create<SurveyDefinitionCategoriesDisplayDriver>("Score categories");
+    private static readonly LocalizationSource _scoreBandsSource = LocalizationSource.Create<SurveyDefinitionCategoriesDisplayDriver>("Score bands");
+
     internal readonly IStringLocalizer S;
 
     public SurveyDefinitionCategoriesDisplayDriver(IStringLocalizer<SurveyDefinitionCategoriesDisplayDriver> stringLocalizer)
@@ -24,9 +29,9 @@ internal sealed class SurveyDefinitionCategoriesDisplayDriver : DisplayDriver<Su
     public override IDisplayResult Edit(SurveyDefinition definition, BuildEditorContext context)
         => Combine(
             Initialize<SurveyCategoriesEditViewModel>("SurveyDefinitionCategories_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "4").Tab(S["Scoring"], "2").Card(S["Score Categories"], "40")),
+                .Location(l => l.Zone("Content", "4").Tab(_scoringSource, "2").Card(_scoreCategoriesSource, "40")),
             Initialize<SurveyCategoriesEditViewModel>("SurveyDefinitionBands_Edit", model => Populate(definition, model))
-                .Location(l => l.Zone("Content", "5").Tab(S["Scoring"], "2").Card(S["Score Bands"], "50")));
+                .Location(l => l.Zone("Content", "5").Tab(_scoringSource, "2").Card(_scoreBandsSource, "50")));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyDefinition definition, UpdateEditorContext context)

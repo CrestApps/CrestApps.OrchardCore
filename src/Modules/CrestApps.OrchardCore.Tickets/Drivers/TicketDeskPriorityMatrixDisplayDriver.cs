@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketDeskPriorityMatrixDisplayDriver : DisplayDriver<TicketDesk>
 {
+    private static readonly LocalizationSource _priorityMatrixSource = LocalizationSource.Create<TicketDeskPriorityMatrixDisplayDriver>("Priority matrix");
+
     private readonly ICatalog<TicketPriority> _priorities;
 
     internal readonly IStringLocalizer S;
@@ -44,7 +47,7 @@ internal sealed class TicketDeskPriorityMatrixDisplayDriver : DisplayDriver<Tick
             model.Priorities = [.. (await _priorities.GetAllAsync())
                 .OrderByDescending(priority => priority.Rank)
                 .Select(priority => new SelectListItem(priority.Name, priority.ItemId))];
-        }).Location(l => l.Zone("Content", "2").Card(S["Priority Matrix"], "60"));
+        }).Location(l => l.Zone("Content", "2").Card(_priorityMatrixSource, "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketDesk desk, UpdateEditorContext context)
     {

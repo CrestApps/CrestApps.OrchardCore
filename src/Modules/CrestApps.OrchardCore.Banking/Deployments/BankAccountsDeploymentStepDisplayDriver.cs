@@ -5,11 +5,14 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Deployments;
 
 internal sealed class BankAccountsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, BankAccountsDeploymentStep>
 {
+    private static readonly LocalizationSource _bankAccountsSource = LocalizationSource.Create<BankAccountsDeploymentStepDisplayDriver>("Bank accounts");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -35,7 +38,7 @@ internal sealed class BankAccountsDeploymentStepDisplayDriver : DisplayDriver<De
     public override IDisplayResult Edit(BankAccountsDeploymentStep step, BuildEditorContext context)
     {
         return Initialize<BankAccountsDeploymentStepViewModel>("BankAccountsDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData)
-            .Location(l => l.Zone("Content", "1").Card(S["Bank Accounts"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_bankAccountsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(BankAccountsDeploymentStep step, UpdateEditorContext context)

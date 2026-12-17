@@ -69,7 +69,7 @@ public sealed class SubscriptionsAdminMenu : AdminNavigationProvider
                     .Permission(SubscriptionPermissions.ManageSubscriptions)
                     .LocalNav()
                 )
-                .Add(S["My Plans"], S["My Plans"].PrefixPosition("2"), plans => plans
+                .Add(S["My plans"], S["My plans"].PrefixPosition("2"), plans => plans
                     .Action(_mySubscriptionRouteValues)
                     .Permission(SubscriptionPermissions.ManageOwnSubscriptions)
                     .LocalNav()

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIProfilePersonaDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<AIProfilePersonaDisplayDriver>("Instructions");
+
     private readonly IAIPersonaManager _personaManager;
 
     internal readonly IStringLocalizer S;
@@ -35,7 +38,7 @@ internal sealed class AIProfilePersonaDisplayDriver : DisplayDriver<AIProfile>
     {
         // Above the system instructions: the persona says who the assistant is before they say what it does.
         return Initialize<AIPersonaPickerViewModel>("AIPersonaPicker_Edit", model => _personaManager.PopulatePersonaPickerAsync(model, profile))
-            .Location(l => l.Zone("Content", "3").Card(S["Instructions"], "4"));
+            .Location(l => l.Zone("Content", "3").Card(_instructionsSource, "4"));
     }
 
     /// <inheritdoc />

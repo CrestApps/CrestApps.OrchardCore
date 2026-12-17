@@ -72,7 +72,7 @@ public sealed class AIVoiceUsageReportDataSet : IndexedReportDataSet<AIVoiceSess
         AddField(nameof(AIVoiceSessionSummary.ItemId), S["Summary ID"], DataFieldType.Text, record => record.ItemId, call).Identifier();
         AddField(nameof(AIVoiceSessionSummary.ActivityId), S["Activity ID"], DataFieldType.Text, record => record.ActivityId, call)
             .Identifier(new DataFieldReference(OmnichannelSource, OmnichannelActivities, OmnichannelItemIdField))
-            .Description = S["The Omnichannel activity of the call. Count the distinct activities to count calls."].Value;
+            .Description = S["The omnichannel activity of the call. Count the distinct activities to count calls."].Value;
         AddField(nameof(AIVoiceSessionSummary.AISessionId), S["Chat session ID"], DataFieldType.Text, record => record.AISessionId, call)
             .Identifier(new DataFieldReference(AIChatReportDataSource.SourceName, AIChatReportDataSource.ChatSessionsDataSet, AIChatReportDataSource.SessionIdField));
         AddField(nameof(AIVoiceSessionSummary.Channel), S["Channel"], DataFieldType.Text, record => record.Channel, call);
@@ -119,7 +119,7 @@ public sealed class AIVoiceUsageReportDataSet : IndexedReportDataSet<AIVoiceSess
             .Description = S["How long the live session's turn detector waited after the caller stopped talking."].Value;
         AddField(nameof(AIVoiceSessionSummary.LatencySamples), S["Answers measured"], DataFieldType.Integer, record => record.LatencySamples, time);
         AddField(nameof(AIVoiceSessionSummary.EstimatedCost), S["Estimated cost"], DataFieldType.Decimal, record => record.EstimatedCost, call)
-            .Description = S["The carrier's minutes at the price in Settings > Telephony > Costs, and the AI's tokens or minutes at the prices set on the AI deployment, in the cost currency."].Value;
+            .Description = S["The carrier's minutes at the price in 'Settings' > 'Telephony' > 'Costs', and the AI's tokens or minutes at the prices set on the AI deployment, in the cost currency."].Value;
         AddField(nameof(AIVoiceSessionSummary.CostCurrency), S["Cost currency"], DataFieldType.Text, record => record.CostCurrency, call);
 
         AddField(nameof(AIVoiceSessionSummary.AssistantTurns), S["AI turns"], DataFieldType.Integer, record => record.AssistantTurns, turns);

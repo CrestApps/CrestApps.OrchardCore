@@ -36,11 +36,11 @@ The sections below also cover [workflows](#workflows), [reports and deployment](
 
 <YouTube video="mailing-lists" title="Video of creating a mailing list" start={78} end={213} />
 
-1. On **Mailing Lists** → **Lists**, click **Add Mailing List**.
+1. On **Mailing lists** → **Lists**, click **Add mailing list**.
 2. Fill in the **General** card. Give the list a **Name** people see, such as *Weekly news*, and a **Technical name**, such as *weekly-news*.
 3. In the **Confirmation** card, choose how a sign-up is confirmed (see [How a sign-up is confirmed](#how-a-sign-up-is-confirmed)).
 4. In the **Provider** card, choose **Where the list lives**. Keep **This site** unless you use an outside service.
-5. Fill in the **Welcome Coupon** card if you want to give new people a discount code. The card shows only when the **Mailing List Welcome Coupon** feature (in the **Checkout for Mailing Lists** module, which needs Checkout) is on. See [Welcome Coupon](welcome-coupon.md).
+5. Fill in the **Welcome coupon** card if you want to give new people a discount code. The card shows only when the **Mailing List Welcome Coupon** feature (in the **Checkout for Mailing Lists** module, which needs Checkout) is on. See [Welcome Coupon](welcome-coupon.md).
 6. Click **Save**. The message *The mailing list has been created.* confirms it.
 
 To put the list on a page, add a [sign-up form](signup-form.md).
@@ -87,8 +87,8 @@ When you choose **Mailchimp** and save, a **Mailchimp** card shows. See [Mailchi
 
 More things to know:
 
-- The page the confirmation link opens (**Confirm Your Subscription**, or **Confirm Your E-mail Address** for a subscriber claiming a welcome offer) changes nothing until the person clicks **Confirm**. E-mail security scanners that open every link don't subscribe anyone.
-- If the link expired, or a newer link was sent, the page says so and offers **Send Me a New Link**.
+- The page the confirmation link opens (**Confirm your subscription**, or **Confirm your e-mail address** for a subscriber claiming a welcome offer) changes nothing until the person clicks **Confirm**. E-mail security scanners that open every link don't subscribe anyone.
+- If the link expired, or a newer link was sent, the page says so and offers **Send me a new link**.
 - One address gets at most 3 confirmation e-mails per list in 15 minutes.
 - The sign-up form shows the same message whether or not the address was already on the list, so nobody can find out who is subscribed.
 - An address that bounced (**Cleaned**) must confirm again, whatever the list says.
@@ -119,7 +119,7 @@ You can replace the e-mails the site writes with your own.
 
 <YouTube video="mailing-lists-emails-and-consent-settings" title="Video of the mailing list e-mail layout and templates" start={149} end={218} />
 
-1. On **Settings** → **Mailing Lists**, find the **E-mail Layout** card, and one card for each e-mail: **Confirm a Sign-Up**, **Welcome** and **Confirm the Address of a Subscriber**.
+1. On **Settings** → **Mailing lists**, find the **E-mail layout** card, and one card for each e-mail: **Confirm a Sign-Up**, **Welcome** and **Confirm the Address of a Subscriber**.
 2. Optionally, fill in the **Layout**: HTML around every mailing list e-mail, such as your logo and address, with `{{ Content }}` where the e-mail goes.
 3. For each e-mail you want to change, tick **Use my template**, then write the **Subject** and the **Body**.
 4. Click **Save**.
@@ -150,7 +150,7 @@ If a template can't be used, the site says why when you save. An e-mail whose te
 
 <AskYourAdmin />
 
-On **Settings** → **Mailing Lists**, the **Proof of Consent** card, in its field **Keep the address of a sign-up**, says how the site keeps the internet address a person signed up and confirmed from:
+On **Settings** → **Mailing lists**, the **Proof of consent** card, in its field **Keep the address of a sign-up**, says how the site keeps the internet address a person signed up and confirmed from:
 
 | Choice | What it keeps |
 | --- | --- |
@@ -167,7 +167,7 @@ Every mailing list e-mail has an unsubscribe link. It opens the [e-mail preferen
 
 A person is also unsubscribed from every list when they:
 
-- click **Stop All Marketing E-mail** on the e-mail preferences page;
+- click **Stop all marketing e-mail** on the e-mail preferences page;
 - unsubscribe through the link in an older Marketing campaign e-mail;
 - untick **Send me news and offers** in their store account, or you untick **Accepts marketing** on their customer record.
 
@@ -183,7 +183,7 @@ A [Marketing campaign](../commerce/marketing.md) can go to the members of a list
 
 ## Workflows
 
-With Workflows on, the workflow editor's **Activities** list has a **Mailing Lists** category. Two tasks put people on and take them off lists, and three events start a workflow when a member changes.
+With Workflows on, the workflow editor's **Activities** list has a **Mailing lists** category. Two tasks put people on and take them off lists, and three events start a workflow when a member changes.
 
 <YouTube video="mailing-lists-workflows-and-campaigns" title="Video of the mailing list workflow tasks and events" start={75} end={210} />
 
@@ -191,7 +191,7 @@ With Workflows on, the workflow editor's **Activities** list has a **Mailing Lis
 | --- | --- |
 | **Subscribe to Mailing List** (task) | Signs an address up as the list says. It takes the **Mailing list** (its technical name), the **E-mail**, an optional **Name** and a **Sign-up place**; each can use Liquid, such as `{{ Request.Form.email }}` for a form. On a double opt-in list the person still gets a confirmation e-mail and stays pending until they confirm. The outcomes are **Done**, and **Failed** for a list that was not found or a sign-up the list refused. The person shows **Workflow** under **Joined through**, and the workflow's name is kept as the place they agreed. |
 | **Unsubscribe from Mailing List** (task) | Unsubscribes an address from one list, or from every list when **Mailing list** is empty. The outcomes are **Done**, and **Failed** when no address was given or the named list was not found. |
-| **Mailing List Member Subscribed**, **Verified** and **Unsubscribed** (events) | Start a workflow when a member of a list becomes subscribed, proves they own the address, or is unsubscribed or cleaned. The workflow gets the list, and the member's e-mail, name, status and source. |
+| **Mailing list member subscribed**, **Verified** and **Unsubscribed** (events) | Start a workflow when a member of a list becomes subscribed, proves they own the address, or is unsubscribed or cleaned. The workflow gets the list, and the member's e-mail, name, status and source. |
 
 A workflow that signs people up must ask first: put the list's consent text beside a box on your form, and run the task only when the box is ticked.
 
@@ -205,7 +205,7 @@ With Deployment on, a deployment plan has two steps for the move to another site
 
 ## Delete a list
 
-On **Mailing Lists** → **Lists**, click **Delete** in the list's actions, then confirm. The people on it are kept until you erase them, so a list deleted by mistake can be restored from a recipe without losing the proof of consent.
+On **Mailing lists** → **Lists**, click **Delete** in the list's actions, then confirm. The people on it are kept until you erase them, so a list deleted by mistake can be restored from a recipe without losing the proof of consent.
 
 ## Troubleshooting
 

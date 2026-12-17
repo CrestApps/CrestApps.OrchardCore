@@ -5,6 +5,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
@@ -32,7 +33,7 @@ internal sealed class OmnichannelContactPartSettingsDisplayDriver : ContentTypeP
             model.UseDoNotCall = settings.UseDoNotCall;
             model.UseDoNotSms = settings.UseDoNotSms;
             model.UseDoNotEmail = settings.UseDoNotEmail;
-        }).Location(l => l.Zone("Content", "5").Card(S["Settings"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.Settings, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)

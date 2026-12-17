@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayrollSettingsDisplayDriver : SiteDisplayDriver<PayrollSettings>
 {
+    private static readonly LocalizationSource _separationOfDutiesSource = LocalizationSource.Create<PayrollSettingsDisplayDriver>("Separation of duties");
+    private static readonly LocalizationSource _calculationSource = LocalizationSource.Create<PayrollSettingsDisplayDriver>("Calculation");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<IIncomeTaxProvider> _taxProviders;
@@ -51,11 +55,11 @@ internal sealed class PayrollSettingsDisplayDriver : SiteDisplayDriver<PayrollSe
     public override IDisplayResult Edit(ISite site, PayrollSettings settings, BuildEditorContext context)
         => Combine(
             Initialize<PayrollSettingsViewModel>("PayrollSettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Separation of Duties"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_separationOfDutiesSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<PayrollSettingsViewModel>("PayrollSettingsCalculation_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Calculation"], "20"))
+                .Location(l => l.Zone("Content", "1").Card(_calculationSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
                 .OnGroup(SettingsGroupId));
 
@@ -134,6 +138,8 @@ internal sealed class PayrollSettingsDisplayDriver : SiteDisplayDriver<PayrollSe
 /// </summary>
 internal sealed class PayrollNewEmployerSettingsDisplayDriver : SiteDisplayDriver<PayrollSettings>
 {
+    private static readonly LocalizationSource _newEmployersSource = LocalizationSource.Create<PayrollNewEmployerSettingsDisplayDriver>("New employers");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -158,7 +164,7 @@ internal sealed class PayrollNewEmployerSettingsDisplayDriver : SiteDisplayDrive
             model.DefaultCountryPack = settings.DefaultCountryPack;
             model.DefaultCurrency = settings.DefaultCurrency;
         })
-            .Location(l => l.Zone("Content", "1").Card(S["New Employers"], "30"))
+            .Location(l => l.Zone("Content", "1").Card(_newEmployersSource, "30"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
             .OnGroup(SettingsGroupId);
 

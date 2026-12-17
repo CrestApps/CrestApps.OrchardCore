@@ -10,6 +10,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,11 @@ namespace CrestApps.OrchardCore.Commerce.StoreProfile.Drivers;
 /// </summary>
 public sealed class StoreProfileSettingsDisplayDriver : SiteDisplayDriver<StoreProfileSettings>
 {
+    private static readonly LocalizationSource _theStoreSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("The store");
+    private static readonly LocalizationSource _howCustomersReachTheStoreSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("How customers reach the store");
+    private static readonly LocalizationSource _websiteAndPoliciesSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("Website and policies");
+    private static readonly LocalizationSource _addressSource = LocalizationSource.Create<StoreProfileSettingsDisplayDriver>("Address");
+
     /// <summary>
     /// The settings group of the Store page, at <c>Admin/Settings/store-profile</c>.
     /// </summary>
@@ -174,19 +180,19 @@ public sealed class StoreProfileSettingsDisplayDriver : SiteDisplayDriver<StoreP
 
         return Combine(
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettings_Edit", view => Fill(view, model, addressEditor, siteName))
-                .Location(l => l.Zone("Content", "1").Card(S["The Store"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_theStoreSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
                 .OnGroup(SettingsGroupId),
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsContact_Edit", view => Fill(view, model, addressEditor, siteName))
-                .Location(l => l.Zone("Content", "2").Card(S["How Customers Reach the Store"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_howCustomersReachTheStoreSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
                 .OnGroup(SettingsGroupId),
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsPolicies_Edit", view => Fill(view, model, addressEditor, siteName))
-                .Location(l => l.Zone("Content", "3").Card(S["Website and Policies"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(_websiteAndPoliciesSource, "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
                 .OnGroup(SettingsGroupId),
             Initialize<StoreProfileSettingsViewModel>("StoreProfileSettingsAddress_Edit", view => Fill(view, model, addressEditor, siteName))
-                .Location(l => l.Zone("Content", "4").Card(S["Address"], "40"))
+                .Location(l => l.Zone("Content", "4").Card(_addressSource, "40"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, StoreProfilePermissions.ManageStoreProfile))
                 .OnGroup(SettingsGroupId));
     }

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Banking.Checks.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Banking.Checks.Drivers;
 /// </summary>
 internal sealed class CheckNextNumberDisplayDriver : DisplayDriver<CheckNextNumberViewModel>
 {
+    private static readonly LocalizationSource _nowSource = LocalizationSource.Create<CheckNextNumberDisplayDriver>("Now");
+    private static readonly LocalizationSource _loadNewStockSource = LocalizationSource.Create<CheckNextNumberDisplayDriver>("Load new stock");
+
     internal readonly IStringLocalizer S;
 
     public CheckNextNumberDisplayDriver(IStringLocalizer<CheckNextNumberDisplayDriver> stringLocalizer)
@@ -22,9 +26,9 @@ internal sealed class CheckNextNumberDisplayDriver : DisplayDriver<CheckNextNumb
     {
         return Combine(
             Initialize<CheckNextNumberViewModel>("CheckNextNumberCurrent_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "1").Card(S["Now"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_nowSource, "10")),
             Initialize<CheckNextNumberViewModel>("CheckNextNumber_Edit", model => Populate(model, source))
-                .Location(l => l.Zone("Content", "2").Card(S["Load New Stock"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_loadNewStockSource, "20")));
     }
 
     protected override void BuildPrefix(CheckNextNumberViewModel model, string htmlFieldPrefix)

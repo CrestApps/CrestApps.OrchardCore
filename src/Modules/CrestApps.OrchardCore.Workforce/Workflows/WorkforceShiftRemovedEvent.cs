@@ -21,5 +21,5 @@ public sealed class WorkforceShiftRemovedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.ShiftRemoved;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Shift Removed"];
+    public override LocalizedString DisplayText => S["Shift removed"];
 }

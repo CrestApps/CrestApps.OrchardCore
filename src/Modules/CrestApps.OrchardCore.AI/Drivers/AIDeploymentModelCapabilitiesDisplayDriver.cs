@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIDeploymentModelCapabilitiesDisplayDriver : DisplayDriver<AIDeployment>
 {
+    private static readonly LocalizationSource _modelCapabilitiesSource = LocalizationSource.Create<AIDeploymentModelCapabilitiesDisplayDriver>("Model capabilities");
+
     private readonly IAIDeploymentCapabilityService _capabilityService;
 
     internal readonly IStringLocalizer S;
@@ -73,7 +76,7 @@ internal sealed class AIDeploymentModelCapabilitiesDisplayDriver : DisplayDriver
                     };
                 })
                 .ToList();
-        }).Location(l => l.Zone("Content", "10").Card(S["Model Capabilities"], "30"));
+        }).Location(l => l.Zone("Content", "10").Card(_modelCapabilitiesSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDeployment deployment, UpdateEditorContext context)

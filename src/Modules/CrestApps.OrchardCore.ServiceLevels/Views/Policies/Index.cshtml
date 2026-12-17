@@ -7,12 +7,12 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ServiceLevelPolicies" title="@T["Service Levels"]" />
+    <breadcrumb name="ServiceLevelPolicies" title="@T["Service levels"]" />
 </zone>
 
 @if (scopes.Count == 0)
 {
-    <div class="alert alert-info">@T["No enabled feature uses service levels yet. Enable a feature that does, such as Work Orders or Tickets, to create policies for it."]</div>
+    <div class="alert alert-info">@T["No enabled feature uses service levels yet. Enable a feature that does, such as work orders or tickets, to create policies for it."]</div>
 }
 
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
@@ -31,7 +31,7 @@
                 {
                     @* The kinds of policy (one per feature that uses service levels), chosen in a dialog as in the other lists of sources. *@
                     <div class="col-auto">
-                        <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddPolicy">@T["Add Policy"]</button>
+                        <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddPolicy">@T["Add policy"]</button>
                     </div>
                 }
             </div>
@@ -54,7 +54,7 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="add-policy-title">@T["Available Policy Types"]</h5>
+                <h5 class="modal-title" id="add-policy-title">@T["Available policy types"]</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
             </div>
             <div class="modal-body">

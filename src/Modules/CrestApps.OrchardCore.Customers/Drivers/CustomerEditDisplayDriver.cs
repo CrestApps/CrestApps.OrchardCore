@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Customers.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Customers.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Customers.Drivers;
 /// </summary>
 internal sealed class CustomerEditDisplayDriver : DisplayDriver<CustomerEditViewModel>
 {
+    private static readonly LocalizationSource _businessSource = LocalizationSource.Create<CustomerEditDisplayDriver>("Business");
+    private static readonly LocalizationSource _contactSource = LocalizationSource.Create<CustomerEditDisplayDriver>("Contact");
+
     internal readonly IStringLocalizer S;
 
     public CustomerEditDisplayDriver(IStringLocalizer<CustomerEditDisplayDriver> stringLocalizer)
@@ -21,11 +25,11 @@ internal sealed class CustomerEditDisplayDriver : DisplayDriver<CustomerEditView
     {
         return Combine(
             Initialize<CustomerEditViewModel>("CustomerGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<CustomerEditViewModel>("CustomerBusiness_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Business"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_businessSource, "20")),
             Initialize<CustomerEditViewModel>("CustomerContact_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Contact"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_contactSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CustomerEditViewModel model, UpdateEditorContext context)

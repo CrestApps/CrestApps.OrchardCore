@@ -28,16 +28,16 @@ Go to **Commerce** → **Invoices**. The newest invoices come first. Search by n
 
 <YouTube video="invoicing-invoices" title="Video of the invoice editor, from who it is billed to to the printed text" start={129} end={341} />
 
-1. Go to **Commerce** → **Invoices** and click **New Invoice**.
-2. Under **Billed To**, click **Find a customer** and pick a user, customer or business account. To bill someone you only know by name, leave it empty and fill in **Name on the invoice** and **E-mail**.
+1. Go to **Commerce** → **Invoices** and click **New invoice**.
+2. Under **Billed to**, click **Find a customer** and pick a user, customer or business account. To bill someone you only know by name, leave it empty and fill in **Name on the invoice** and **E-mail**.
 3. Under **Lines**, fill in the first row: pick its **Kind**, type what it is for (the details button opens a longer description), the **Quantity**, the **Unit**, the **Price**, a **Discount %** if you give one, and its **Tax category**. With **Products** on, the box button next to the description finds a product and fills the name, price and tax category. A **Text** line prints a note and a **Section heading** a heading between lines; neither has an amount.
-4. Click **Add Line** for each further line, the cross at the end of a row to remove it, and the arrows to move it up or down. Each line's amount and the totals change as you type; the tax shown is an estimate from each line's last saved rate, and is worked out again when you save.
-5. Check **Payment** (currency, issue date, payment term, whether the customer may pay part of it, purchase order and reference) and **Printed Text** (notes, terms, footer and an internal note only staff see). Fields left empty use the customer's details or the invoicing settings.
-6. Click **Save Draft** to keep it as a draft, or **Save and Issue** to issue it now.
+4. Click **Add line** for each further line, the cross at the end of a row to remove it, and the arrows to move it up or down. Each line's amount and the totals change as you type; the tax shown is an estimate from each line's last saved rate, and is worked out again when you save.
+5. Check **Payment** (currency, issue date, payment term, whether the customer may pay part of it, purchase order and reference) and **Printed text** (notes, terms, footer and an internal note only staff see). Fields left empty use the customer's details or the invoicing settings.
+6. Click **Save draft** to keep it as a draft, or **Save and issue** to issue it now.
 
-The editor's cards are **Billed To**, **Lines**, **Payment Schedule** (with **Installment Plans** on), **Payment** and **Printed Text**; the bar at the bottom has **Save Draft**, **Update**, **Save and Issue** and **Cancel**.
+The editor's cards are **Billed to**, **Lines**, **Payment schedule** (with **Installment plans** on), **Payment** and **Printed text**; the bar at the bottom has **Save draft**, **Update**, **Save and issue** and **Cancel**.
 
-A draft has no number and owes nothing. Edit it as often as you like from its page with **Edit Draft**, or delete it with **Delete Draft**. Tax is worked out again when it is issued.
+A draft has no number and owes nothing. Edit it as often as you like from its page with **Edit draft**, or delete it with **Delete draft**. Tax is worked out again when it is issued.
 
 ## Issue an invoice
 
@@ -71,9 +71,9 @@ The card shows when the invoice was sent and when the customer first opened it. 
 
 <YouTube video="invoicing-sending-and-payments" title="Video of what the customer sees: the pay page of the link and the Invoices page of their account" start={168} end={221} />
 
-A customer who signs in finds **Invoices** in their account. It lists the invoices billed to them and, for an admin of a business account, the account's invoices. They open an invoice, download it, and pay it; to pay several at once, they tick them and click **Pay Selected**. Invoices owed by different customers, or in different currencies, are paid separately. They need the **View own invoices** permission.
+A customer who signs in finds **Invoices** in their account. It lists the invoices billed to them and, for an admin of a business account, the account's invoices. They open an invoice, download it, and pay it; to pay several at once, they tick them and click **Pay selected**. Invoices owed by different customers, or in different currencies, are paid separately. They need the **View own invoices** permission.
 
-On a business account's page, the **Invoices** section shows what the account owes and how much of it is overdue, its latest invoices, and **New Invoice**, which starts an invoice billed to the account.
+On a business account's page, the **Invoices** section shows what the account owes and how much of it is overdue, its latest invoices, and **New invoice**, which starts an invoice billed to the account.
 
 ## Payments on an invoice
 
@@ -87,14 +87,14 @@ An invoice shows what was paid, what was credited and what is still due, and its
 
 Correct an issued invoice with a **credit note**, for example for goods returned or a price that was wrong. You need **Issue credit notes**.
 
-1. On the invoice's page, under **Credit notes**, click **New Credit Note**. A draft is made with every line that can still be credited. Its editor has two cards: **Credit** (**Reason**, **Give the credit by** and **Notes**) and **Lines**.
+1. On the invoice's page, under **Credit notes**, click **New credit note**. A draft is made with every line that can still be credited. Its editor has two cards: **Credit** (**Reason**, **Give the credit by** and **Notes**) and **Lines**.
 2. Type the **Reason**, printed on the credit note.
 3. Pick how to give the credit under **Give the credit by**:
    - **Lower what is owed on the invoice**, while it is not paid in full. It can't lower the balance by more than is still owed.
    - **Refund what was paid**, through the payment provider the customer paid with.
    - **Keep it as the customer's credit**, for their next purchase or invoice (with the **Store Credit** feature).
 4. To credit part of a line, lower its **Quantity** or **Price**; to leave a line out, remove it with the cross at the end of its row. The total credited changes as you type.
-5. Click **Save and Issue**, or **Save Draft** to finish later.
+5. Click **Save and issue**, or **Save draft** to finish later.
 
 The credit note gets its own number, such as **CN-1001**, and the invoice shows what it credited. An invoice can never be credited by more than its total, line by line. A draft credit note can be deleted; an issued one can't.
 
@@ -105,7 +105,7 @@ The credit note gets its own number, such as **CN-1001**, and the invoice shows 
 These are on the invoice's page, each with the reason you give.
 
 - **Void** an invoice that was issued by mistake and on which nothing was paid. Its number is kept and nothing is owed any more. If a payment was recorded, or a credit note was issued for it, it can't be voided: refund the payment or issue a credit note instead.
-- **Write Off** what is still owed when you won't collect it. The invoice becomes **Uncollectible**.
+- **Write off** what is still owed when you won't collect it. The invoice becomes **Uncollectible**.
 - **Reinstate** a written-off invoice when the customer pays after all: what was written off is owed again.
 
 You need **Void and write off invoices** for these, and you are asked for a reason each time.
@@ -114,7 +114,7 @@ You need **Void and write off invoices** for these, and you are asked for a reas
 
 <YouTube video="invoicing-settings-and-automation" title="Video of the invoicing settings: what every invoice starts with, links and printed text" start={84} end={165} />
 
-1. Go to **Settings** → **Commerce** → **Invoicing**. The page has four cards: **General**, **Behavior**, **Links and Validity** and **Printed Text**.
+1. Go to **Settings** → **Commerce** → **Invoicing**. The page has four cards: **General**, **Behavior**, **Links and validity** and **Printed text**.
 2. Fill in the fields below.
 3. Click **Save**.
 
@@ -137,7 +137,7 @@ You need **Void and write off invoices** for these, and you are asked for a reas
 
 <YouTube video="invoicing-settings-and-automation" title="Video of the invoicing events and tasks of a workflow" start={215} end={262} />
 
-With **Workflows** enabled, a workflow can start when an invoice is created, issued, sent, opened by the customer for the first time, receives a payment, is paid in full, becomes overdue or is voided, or when a credit note is issued for it. With **Invoicing Estimates** and **Invoicing Recurring** on, a workflow can also start when an estimate is sent, accepted, declined or expires, and when a recurring plan makes an invoice or a run fails. In the workflow designer, the activities are in the panel on the left, which has the tabs **All**, **Events** and **Tasks**; you find these events and tasks in the group **Invoicing**, for example **Invoice Paid**, **Estimate Accepted** or **Recurring Run Failed**. A workflow can also create an invoice with one line (**Create Invoice**), issue it (**Issue Invoice**), send it (**Send Invoice**), record a payment received outside the site (**Record Invoice Payment**), void it (**Void Invoice**), or credit it in full (**Create Credit Note**); each of these steps asks for the invoice, which in a workflow started by an invoice event is `{{ Workflow.Input.InvoiceId }}`.
+With **Workflows** enabled, a workflow can start when an invoice is created, issued, sent, opened by the customer for the first time, receives a payment, is paid in full, becomes overdue or is voided, or when a credit note is issued for it. With **Invoicing Estimates** and **Invoicing Recurring** on, a workflow can also start when an estimate is sent, accepted, declined or expires, and when a recurring plan makes an invoice or a run fails. In the workflow designer, the activities are in the panel on the left, which has the tabs **All**, **Events** and **Tasks**; you find these events and tasks in the group **Invoicing**, for example **Invoice Paid**, **Estimate accepted** or **Recurring run failed**. A workflow can also create an invoice with one line (**Create invoice**), issue it (**Issue invoice**), send it (**Send invoice**), record a payment received outside the site (**Record invoice payment**), void it (**Void invoice**), or credit it in full (**Create credit note**); each of these steps asks for the invoice, which in a workflow started by an invoice event is `{{ Workflow.Input.InvoiceId }}`.
 
 For example, to thank customers when they pay, start a workflow with **Invoice Paid** and send an e-mail to `{{ Workflow.Input.BillToEmail }}`.
 
@@ -149,7 +149,7 @@ With **Commerce Webhooks** enabled, the same moments can be sent to another syst
 
 To be paid part of a job before you start:
 
-1. Create the invoice for the whole job and click **Save Draft**.
+1. Create the invoice for the whole job and click **Save draft**.
 2. On its page, under **Deposits**, enter a percent (or an amount) and click **Ask for a deposit first**. A **deposit invoice** is drafted for that part; issue and send it.
 3. When the customer has paid the deposit, open the draft again: the deposit is listed under **Deposits**. Click **Deduct from this invoice**; a line takes what was paid off the total.
 4. Issue the invoice when the work is done.
@@ -160,7 +160,7 @@ An estimate that asked for a deposit works the same way: the deposit invoice mad
 
 <YouTube video="invoicing-invoices" title="Video of splitting an invoice into payments" start={231} end={262} />
 
-With **Installment Plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment Schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add Payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved card**, it is charged on its date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
+With **Installment plans** enabled, an invoice can be paid in parts that fall due on their own dates. In the invoice editor, under **Payment schedule**, choose once whether the parts are **Amounts** or **Percents of the total**, then click **Add payment** for each part and give it a **Due** date and its value; the cross removes a part. Below the parts, **Allocated** and **Left to allocate** show what is still to share out (amounts must add up to the total, percents to 100). When you issue the invoice, each part becomes a payment of its own: the customer can pay it from its pay link, is reminded about it, and, if you ticked **Charge the customer's saved card**, it is charged on its date. The invoice's page lists the parts and their status, the PDF prints them, and the invoice is partly paid as each part is paid. To stop the schedule, void the invoice while nothing is paid.
 
 ## Charge an invoice to the customer's saved card
 
@@ -174,14 +174,14 @@ Tick **Charge the customer's saved card** in the invoice editor, or choose **Iss
 
 With **Invoicing Estimates** enabled, **Commerce** → **Estimates** lists the quotes you send before the work.
 
-1. Click **New Estimate**, choose who it is for, add the lines, and set **Valid until**, a **Deposit** if you ask one, and **When accepted** (do nothing, make the invoice, or make a deposit invoice).
-2. Click **Save and Send**. The estimate gets its number, such as **EST-1001**, and can no longer be changed. With e-mail set up, **Send to the Customer** e-mails it with its PDF; otherwise copy the **Link for the customer** from its page.
-3. The customer opens the link, reads the estimate, and types their name to **Accept** it, or **Decline** it. If they answer by phone or e-mail, use **Mark Accepted** or **Mark Declined** on its page. **E-mail It Again** sends it once more, and **Cancel the Estimate** cancels it.
-4. **Make the Invoice** puts the estimate on a draft invoice; **Invoice the Deposit** makes a deposit invoice first. Check the draft and issue it.
+1. Click **New estimate**, choose who it is for, add the lines, and set **Valid until**, a **Deposit** if you ask one, and **When accepted** (do nothing, make the invoice, or make a deposit invoice).
+2. Click **Save and send**. The estimate gets its number, such as **EST-1001**, and can no longer be changed. With e-mail set up, **Send to the customer** e-mails it with its PDF; otherwise copy the **Link for the customer** from its page.
+3. The customer opens the link, reads the estimate, and types their name to **Accept** it, or **Decline** it. If they answer by phone or e-mail, use **Mark accepted** or **Mark declined** on its page. **E-mail it again** sends it once more, and **Cancel the estimate** cancels it.
+4. **Make the invoice** puts the estimate on a draft invoice; **Invoice the deposit** makes a deposit invoice first. Check the draft and issue it.
 
-To bill a large job as it goes, use **Invoice in part** on the estimate's page: enter the percent of each line done (for example 30), and click **Invoice These Percents**. A draft invoice bills that share; the card shows how much of each line is invoiced, and no line can be billed past 100%. Voiding one of these invoices makes its share billable again.
+To bill a large job as it goes, use **Invoice in part** on the estimate's page: enter the percent of each line done (for example 30), and click **Invoice these percents**. A draft invoice bills that share; the card shows how much of each line is invoiced, and no line can be billed past 100%. Voiding one of these invoices makes its share billable again.
 
-To change a sent estimate, click **Revise**: you get a copy to change, sent as **EST-1001-2**, and the old one is canceled; its page then offers **Open the Revision That Replaced It**. An estimate nobody answered expires the day after **Valid until**. How long estimates are valid by default is set under **Settings** → **Commerce** → **Invoicing**.
+To change a sent estimate, click **Revise**: you get a copy to change, sent as **EST-1001-2**, and the old one is canceled; its page then offers **Open the revision that replaced it**. An estimate nobody answered expires the day after **Valid until**. How long estimates are valid by default is set under **Settings** → **Commerce** → **Invoicing**.
 
 ## Draft orders and quotes
 
@@ -193,25 +193,25 @@ With **Orders** on, **Send invoice** on a draft order issues a numbered invoice 
 
 When a customer checks out on account terms (or pays later) and the whole order goes on their account, the order gets a numbered invoice automatically, with the order's lines, shipping, discounts and tax, billed to their account. It is the same debt, not a second one: paying the invoice pays the order's balance. If the invoice's total doesn't match the order's (for example because tax came out differently), it is left as a draft under **Commerce** → **Invoices** for you to check and issue.
 
-A subscription paid with **Pay Later** is invoiced for its first period when the customer checks out, and again at each renewal: when a period ends and the next one's balance is recorded, an invoice for that period is issued automatically for the same balance, so paying the invoice pays the renewal. When the subscription was bought in an order, the first period is on the order's invoice. Anything else bought with Pay Later or on account terms outside an order, such as a membership, gets an invoice the same way.
+A subscription paid with **Pay later** is invoiced for its first period when the customer checks out, and again at each renewal: when a period ends and the next one's balance is recorded, an invoice for that period is issued automatically for the same balance, so paying the invoice pays the renewal. When the subscription was bought in an order, the first period is on the order's invoice. Anything else bought with Pay Later or on account terms outside an order, such as a membership, gets an invoice the same way.
 
 ## Ask the AI assistant about invoices
 
 <YouTube video="invoicing-settings-and-automation" title="Video of the Invoicing tools of an AI profile and an answer in the admin chat" start={262} end={304} />
 
-With AI on, open an AI profile's **Capabilities** tab and, in the card **Agents & Tools**, tick the tools of the category **Invoicing**, or use **Select All in Invoicing**. The assistant can then find an invoice and read it in full (for example *which invoices are overdue?*), sum up what customers owe and how late it is (**Summarize receivables**), draft an invoice or an estimate, issue an invoice, approve or reject one waiting for approval, void or write off an invoice, record a payment, preview and issue a credit note, send an estimate, a reminder or a statement, convert an estimate to an invoice, and pause or resume a recurring invoice plan. It acts as you, with your permissions. Preview tools show what a credit note, or a void, write-off or payment, would do before anything is changed.
+With AI on, open an AI profile's **Capabilities** tab and, in the card **Agents and tools**, tick the tools of the category **Invoicing**, or use **Select All in Invoicing**. The assistant can then find an invoice and read it in full (for example *which invoices are overdue?*), sum up what customers owe and how late it is (**Summarize receivables**), draft an invoice or an estimate, issue an invoice, approve or reject one waiting for approval, void or write off an invoice, record a payment, preview and issue a credit note, send an estimate, a reminder or a statement, convert an estimate to an invoice, and pause or resume a recurring invoice plan. It acts as you, with your permissions. Preview tools show what a credit note, or a void, write-off or payment, would do before anything is changed.
 
 ## Approve large invoices
 
 <YouTube video="invoicing-settings-and-automation" title="Video of approving large invoices" start={165} end={215} />
 
-To have large invoices approved before they go out, set **Approve invoices from** under **Settings** → **Commerce** → **Invoicing** (for example 1000; 0 means every invoice). Such an invoice is not issued when you click **Issue**: click **Submit for Approval** on its page instead. Someone with the **Approve invoices** permission, other than you, then opens it and clicks **Approve and Issue**, or enters a reason and clicks **Reject**, which makes it a draft again with the reason shown.
+To have large invoices approved before they go out, set **Approve invoices from** under **Settings** → **Commerce** → **Invoicing** (for example 1000; 0 means every invoice). Such an invoice is not issued when you click **Issue**: click **Submit for approval** on its page instead. Someone with the **Approve invoices** permission, other than you, then opens it and clicks **Approve and issue**, or enters a reason and clicks **Reject**, which makes it a draft again with the reason shown.
 
 ## Revise an invoice
 
 <YouTube video="invoicing-credit-notes-and-corrections" title="Video of revising an invoice" start={239} end={277} />
 
-To change an invoice you issued that nothing was paid on, click **Draft a Revision** on its page. A copy opens in the editor: change it and click **Save and Issue**. The new invoice gets its own number, and the old one is voided in the same step with *Replaced by* and a link; each shows the other. If something was paid or credited on it, correct it with a credit note instead.
+To change an invoice you issued that nothing was paid on, click **Draft a revision** on its page. A copy opens in the editor: change it and click **Save and issue**. The new invoice gets its own number, and the old one is voided in the same step with *Replaced by* and a link; each shows the other. If something was paid or credited on it, correct it with a credit note instead.
 
 ## Bill expenses and time
 
@@ -219,14 +219,14 @@ To change an invoice you issued that nothing was paid on, click **Draft a Revisi
 
 With **Invoicing Billing** enabled:
 
-- **Commerce** → **Unbilled Charges** keeps what you will bill a customer later: click **Add a Charge**, choose the customer, describe it, and enter the quantity, your cost and a **Markup (%)** (for example 10 to pass an expense on at cost plus 10%).
-- On a draft invoice's page, the **Unbilled work** card lists the customer's unbilled charges: tick them and click **Add the Charges Chosen**. With Time Tracker on, choose a person, the days and the **Rate an hour**, click **Find Time**, and add the hours you want to bill with **Add the Time Chosen**.
+- **Commerce** → **Unbilled charges** keeps what you will bill a customer later: click **Add a charge**, choose the customer, describe it, and enter the quantity, your cost and a **Markup (%)** (for example 10 to pass an expense on at cost plus 10%).
+- On a draft invoice's page, the **Unbilled work** card lists the customer's unbilled charges: tick them and click **Add the charges chosen**. With Time Tracker on, choose a person, the days and the **Rate an hour**, click **Find time**, and add the hours you want to bill with **Add the time chosen**.
 
 A charge or hours on an invoice are billed: they aren't offered again, and billed time can't be changed in Time Tracker. Taking the line off the draft, deleting the draft or voiding the invoice makes them unbilled again. A recurring plan can bill the customer's charges on each run: tick **Also bill the customer's unbilled charges**.
 
 ## Invoices in other currencies
 
-With **Exchange Rates** on and a reporting currency set (see [Exchange rates](exchange-rates)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
+With **Exchange rates** on and a reporting currency set (see [Exchange rates](exchange-rates)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
 
 ## Bill usage
 
@@ -234,8 +234,8 @@ With **Exchange Rates** on and a reporting currency set (see [Exchange rates](ex
 
 To bill customers for what they use, such as API calls, seats or storage:
 
-1. Under **Commerce** → **Usage Meters**, click **Add Usage Meter**. Give it a **Name** (printed on invoices), a **Code** (such as `api-calls`), a **Unit** (such as calls) and choose how **A period's usage is** worked out: added up, the most at once, or the latest reading. Click **Save**.
-2. Record usage. Your systems usually send it through the commerce API; you can also click **Usage** on the meter, choose the customer, enter the quantity and when, and click **Record**. Give an **Event id** to make sure a retry is never counted twice.
+1. Under **Commerce** → **Usage meters**, click **Add usage meter**. Give it a **Name** (printed on invoices), a **Code** (such as `api-calls`), a **Unit** (such as calls) and choose how **A period's usage is** worked out: added up, the most at once, or the latest reading. Click **Save**.
+2. Record usage. Your systems usually send it through the commerce API; you can also click **Usage** on the meter, choose the customer, enter the quantity and when, and click **Record**. Give an **Event ID** to make sure a retry is never counted twice.
 3. On the customer's recurring plan, in the **Usage** card, choose the meter and enter the price tiers: for each, the quantity it goes **Up to** and the **Price of each**, leaving the last tier's limit empty. Choose **Graduated** to price each band at its own price (the first 1,000 at one price, the next at another), or **Volume** to price all of it at the price of the tier it reaches. Click **Update** for another empty tier row or usage charge.
 
 <YouTube video="invoicing-recurring-invoices" title="Video of billing usage on a recurring plan" start={198} end={235} />
@@ -246,15 +246,15 @@ Each run bills the usage of the period that just ended, from the previous run up
 
 <YouTube video="invoicing-late-fees-and-statements" title="Video of late-fee policies, charging a late fee and keeping someone out of late fees" start={80} end={233} />
 
-With **Invoicing Collections** enabled, **Commerce** → **Late Fees** holds the policies that charge customers who pay late. Each late fee is a separate **debit note**, numbered like an invoice and linked to the overdue invoice; the invoice itself never changes.
+With **Invoicing Collections** enabled, **Commerce** → **Late fees** holds the policies that charge customers who pay late. Each late fee is a separate **debit note**, numbered like an invoice and linked to the overdue invoice; the invoice itself never changes.
 
-1. Click **Add Late-Fee Policy** and give it a name.
+1. Click **Add late-fee policy** and give it a name.
 2. Choose whether **Each fee is** a fixed amount or a percent of what is still due, and enter it.
 3. Set the **Grace days** after the due date before the first fee. For a monthly fee, set **Repeat every (days)** to 30, and optionally **Most fees** and a **Cap** on the total.
 4. Optionally, set a **Minimum balance** below which no fee is charged, tick **Tax the fee** if late fees are taxed where you are, and tick **E-mail each fee to the customer**.
 5. Click **Save**.
 
-Fees are charged automatically every hour. An overdue invoice's page lists its late fees and has **Charge the Late Fee Due Now**; a debit note's page links to the invoice it charges a fee on. To spare one invoice, tick **No late fees** in its editor. To spare a customer altogether, open their account or customer page and tick **Charge no late fees** (and **Send no payment reminders** to stop reminders too) under **Reminders and late fees**, then click **Save**. A late fee can be voided or credited like any invoice.
+Fees are charged automatically every hour. An overdue invoice's page lists its late fees and has **Charge the late fee due now**; a debit note's page links to the invoice it charges a fee on. To spare one invoice, tick **No late fees** in its editor. To spare a customer altogether, open their account or customer page and tick **Charge no late fees** (and **Send no payment reminders** to stop reminders too) under **Reminders and late fees**, then click **Save**. A late fee can be voided or credited like any invoice.
 
 ## Send a customer their statement
 
@@ -264,7 +264,7 @@ With **Invoicing Collections** enabled, **Commerce** → **Statements** prints a
 
 1. Choose the customer (a user, customer or business account).
 2. Choose **The invoices still owed, with how late each is**, or **What was charged and paid in a period** and its dates.
-3. Click **Show the Statement**.
+3. Click **Show the statement**.
 4. Click **Download PDF**, or **E-mail** it (to the address on their latest invoice, or one you type).
 
 A statement of a period starts with the balance brought forward, lists every invoice, payment, credit and refund in the period with the balance after each, and ends with the balance due (or the credit the customer holds). Each currency has a statement of its own.
@@ -273,18 +273,18 @@ A statement of a period starts with the balance brought forward, lists every inv
 
 <YouTube video="invoicing-recurring-invoices" title="Video of recurring invoices: the plans list, the schedule, who and what it bills, starting the plan, pausing, resuming and canceling" start={84} end={352} />
 
-With **Invoicing Recurring** enabled, **Commerce** → **Recurring Invoices** lists the plans that bill a customer on a schedule, such as monthly hosting or a yearly support contract.
+With **Invoicing Recurring** enabled, **Commerce** → **Recurring invoices** lists the plans that bill a customer on a schedule, such as monthly hosting or a yearly support contract.
 
-1. Click **New Recurring Plan** and give it a name.
+1. Click **New recurring plan** and give it a name.
 2. Under **Schedule**, choose how often it repeats (every so many weeks, months or years, counted from **Starts**), and, if it should stop, **Ends** or **Number of invoices**. A **Custom schedule** takes a recurrence rule, such as `FREQ=MONTHLY;BYMONTHDAY=-1` for the last day of each month.
 3. Choose what **Each run** does: make a draft for you to check, issue the invoice, issue and e-mail it, or issue it and charge the customer's saved payment method.
 4. Choose who it bills and add the lines. Write `{{ period.month }} {{ period.year }}` in a line, such as `Hosting {{ period.month }} {{ period.year }}`, to print the month each invoice bills; `{{ period.start }}` and `{{ period.end }}` print the first and last day.
 5. Optionally, set a **Price rise (%)**, such as 5% every 12 runs.
-6. Click **Save**, then **Start the Plan** on its page. A plan can be saved unfinished, but it starts only once it has at least one line and someone to bill.
+6. Click **Save**, then **Start the plan** on its page. A plan can be saved unfinished, but it starts only once it has at least one line and someone to bill.
 
-The plan's page shows its next runs and every run it made, with a link to each invoice. Runs happen on their own; **Run What Is Due Now** makes the invoices due today at once. A run that can't issue its invoice (for example, with no one to bill) keeps the draft and shows as **Failed** with the reason, and the plan carries on with its next run. A plan that starts in the past catches up the runs it missed when it next runs, up to 12 runs at a time.
+The plan's page shows its next runs and every run it made, with a link to each invoice. Runs happen on their own; **Run what is due now** makes the invoices due today at once. A run that can't issue its invoice (for example, with no one to bill) keeps the draft and shows as **Failed** with the reason, and the plan carries on with its next run. A plan that starts in the past catches up the runs it missed when it next runs, up to 12 runs at a time.
 
-**Pause** stops the runs; **Resume From Today** carries on, without invoicing what was missed while paused. **Cancel the Plan** stops it for good; the invoices it made stay as they are. A change to a running plan applies to the runs after it.
+**Pause** stops the runs; **Resume from today** carries on, without invoicing what was missed while paused. **Cancel the plan** stops it for good; the invoices it made stay as they are. A change to a running plan applies to the runs after it.
 
 ## See how invoicing is doing
 

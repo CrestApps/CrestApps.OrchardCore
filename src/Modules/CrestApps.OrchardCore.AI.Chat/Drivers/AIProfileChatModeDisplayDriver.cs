@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileChatModeDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _deploymentsAndInteractionsSource = LocalizationSource.Create<AIProfileChatModeDisplayDriver>("Deployments and interactions");
+
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly IAIDeploymentCapabilityService _capabilityService;
     private readonly DefaultSpeechVoicePresenter _speechVoiceMenuService;
@@ -102,7 +105,7 @@ public sealed class AIProfileChatModeDisplayDriver : DisplayDriver<AIProfile>
             model.UntranscribedRealtimeDeploymentNames = await RealtimeTranscriptionCoverage.GetUntranscribedAsync(
                 realtimeDeployments,
                 clientName => _deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.SpeechToText, clientName: clientName));
-        }).Location(l => l.Zone("Content", "1.7").Card(S["Deployments & Interactions"], "2"))
+        }).Location(l => l.Zone("Content", "1.7").Card(_deploymentsAndInteractionsSource, "2"))
         .RenderWhen(async () =>
         {
             if (profile.Type != AIProfileType.Chat)

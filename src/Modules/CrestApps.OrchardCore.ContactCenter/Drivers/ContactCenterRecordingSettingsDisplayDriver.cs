@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -19,6 +20,12 @@ namespace CrestApps.OrchardCore.ContactCenter.Drivers;
 public sealed class ContactCenterRecordingSettingsDisplayDriver
     : SiteDisplayDriver<ContactCenterRecordingSettings>
 {
+    private static readonly LocalizationSource _recordingGovernanceSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Recording governance");
+    private static readonly LocalizationSource _recordingSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Recording");
+    private static readonly LocalizationSource _recordingDisclosureSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Recording disclosure");
+    private static readonly LocalizationSource _retentionSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Retention");
+    private static readonly LocalizationSource _agentSecurePauseSource = LocalizationSource.Create<ContactCenterRecordingSettingsDisplayDriver>("Agent secure pause");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -72,25 +79,25 @@ public sealed class ContactCenterRecordingSettingsDisplayDriver
 
         return Combine(
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettings_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Recording"], "1"))
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_recordingSource, "1"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,
                     ContactCenterPermissions.ManageContactCenter)),
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsDisclosure_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Recording Disclosure"], "2"))
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_recordingDisclosureSource, "2"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,
                     ContactCenterPermissions.ManageContactCenter)),
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsRetention_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Retention"], "3"))
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_retentionSource, "3"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,
                     ContactCenterPermissions.ManageContactCenter)),
             Initialize<ContactCenterRecordingSettingsViewModel>("ContactCenterRecordingSettingsSecurePause_Edit", Populate)
-                .Location(l => l.Zone("Content", "4").Tab(S["Recording Governance"], "4").Card(S["Agent Secure Pause"], "4"))
+                .Location(l => l.Zone("Content", "4").Tab(_recordingGovernanceSource, "4").Card(_agentSecurePauseSource, "4"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(
                     _httpContextAccessor.HttpContext?.User,

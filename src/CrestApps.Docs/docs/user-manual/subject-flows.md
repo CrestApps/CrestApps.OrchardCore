@@ -11,7 +11,7 @@ A **subject flow** is the list of actions a subject takes for each disposition. 
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Management** → **Subject Flows** → **Manage Flow** |
+| **Menu** | **Interaction center** → **Management** → **Subject flows** → **Manage flow** |
 | **Permission** | Manage subject flows |
 | **Feature** | Omnichannel Management |
 
@@ -21,7 +21,7 @@ Two subjects can work together. The outbound *Test Drive Follow-up* call finishe
 
 <YouTube video="omnichannel-subject-flows" title="Video overview of subject flows: Finish, Try Again, New Activity and Convert Lead actions" />
 
-The inbound *Sales Inquiry* call finishes when the question is answered, and when the caller books a test drive it creates a **New Activity** for the *Test Drive Follow-up* subject, scheduled 48 hours later with a higher urgency:
+The inbound *Sales Inquiry* call finishes when the question is answered, and when the caller books a test drive it creates a **New activity** for the *Test Drive Follow-up* subject, scheduled 48 hours later with a higher urgency:
 
 <YouTube video="omnichannel-subject-flows" title="Video of a New Activity action that creates a Test Drive Follow-up activity 48 hours later" start={124} end={160} />
 
@@ -29,12 +29,12 @@ The inbound *Sales Inquiry* call finishes when the question is answered, and whe
 
 <YouTube video="omnichannel-subject-flows" title="Video of opening a subject flow, choosing an action type and adding a Finish action" start={46} end={93} />
 
-1. Open **Interaction Center** → **Management** → **Subject Flows** and click **Manage Flow** next to the subject.
-2. Click **Add Action** and pick the action type (below).
+1. Open **Interaction center** → **Management** → **Subject flows** and click **Manage flow** next to the subject.
+2. Click **Add action** and pick the action type (below).
 3. Pick the **Disposition** it responds to and fill in the fields.
 4. Click **Create**. Repeat for every disposition the agent can choose.
 
-A disposition can have more than one action. For example, *Lead won* can both **Finish** the current work and create a **New Activity** for the welcome call.
+A disposition can have more than one action. For example, *Lead won* can both **Finish** the current work and create a **New activity** for the welcome call.
 
 To change or remove an action, use **Edit** or **Delete** on its row. Subjects with no actions show a **Missing flow** badge on the Subject Flows list, so you can spot unfinished setups.
 
@@ -42,22 +42,22 @@ To change or remove an action, use **Edit** or **Delete** on its row. Subjects w
 
 | Disposition | Action | Settings |
 | --- | --- | --- |
-| *No answer* | **Try Again** | **Maximum attempts** 3. |
-| *Follow up 30 days* | **New Activity** | **Target subject type** *Lead Generation - 30 day follow-up*, 720 hours later. |
-| *Lead won* | **New Activity** | **Target subject type** *New Customer - Welcome*, 72 hours later. |
+| *No answer* | **Try again** | **Maximum attempts** 3. |
+| *Follow up 30 days* | **New activity** | **Target subject type** *Lead Generation - 30 day follow-up*, 720 hours later. |
+| *Lead won* | **New activity** | **Target subject type** *New Customer - Welcome*, 72 hours later. |
 | *Do not call* | **Finish** | **Set do not call** ticked, so the contact is never called again. |
 
 ## Action types
 
 <YouTube video="omnichannel-subject-flows" title="Video of adding a Try Again action and a New Activity action" start={93} end={160} />
 
-The follow-up settings of **Try Again** and **New Activity** have changed since this video was made: it speaks of an assignment type and an **Assign to user** field. See [Campaign, dialer and owner of the follow-up](#campaign-dialer-and-owner-of-the-follow-up) for the fields as they are now.
+The follow-up settings of **Try again** and **New activity** have changed since this video was made: it speaks of an assignment type and an **Assign to user** field. See [Campaign, dialer and owner of the follow-up](#campaign-dialer-and-owner-of-the-follow-up) for the fields as they are now.
 
 | Type | What it does |
 | --- | --- |
 | **Finish** | Completes the task. Nothing else happens. |
-| **Try Again** | Creates a new try of the same activity, with the same details and the attempt count raised by one. |
-| **New Activity** | Creates a new activity, for the same subject or another one. The new activity takes its campaign, channel and interaction type from its subject. |
+| **Try again** | Creates a new try of the same activity, with the same details and the attempt count raised by one. |
+| **New activity** | Creates a new activity, for the same subject or another one. The new activity takes its campaign, channel and interaction type from its subject. |
 
 <YouTube video="omnichannel-subject-flows" title="Video of the Convert Lead action" start={160} end={181} />
 
@@ -71,7 +71,7 @@ Fields on every action:
 | **When to choose this disposition** | Plain-language guidance the AI reads when it picks an outcome at the end of an automated conversation. It starts as the disposition's own description; edit it to say what the disposition means for this subject. |
 | **Show communication preferences** | Shows **Set do not call**, **Set do not SMS** and **Set do not email**, so the action can flag the contact. |
 
-Extra fields on **Try Again** and **New Activity**:
+Extra fields on **Try again** and **New activity**:
 
 | Field | What it does |
 | --- | --- |
@@ -84,7 +84,7 @@ Extra fields on **Try Again** and **New Activity**:
 
 <YouTube video="omnichannel-subject-flow-follow-ups" title="Video overview of the follow-up settings of a subject flow: Campaign, Dial with and Assign to" />
 
-Below those fields, **Try Again** and **New Activity** have a follow-up section, in this order:
+Below those fields, **Try again** and **New activity** have a follow-up section, in this order:
 
 | Field | What it does |
 | --- | --- |
@@ -107,13 +107,13 @@ Below those fields, **Try Again** and **New Activity** have a follow-up section,
 
 **Campaign** is independent of both: it only chooses the dialer queue the follow-up joins, or keeps the campaign it had. These settings only decide who works the follow-up *activity*. Replies a contact sends to a text are handled by the messaging inbox, where [routing rules](messaging-routing-rules.md) can give a conversation nobody owns to an agent.
 
-For example, to have an agent call back a contact the dialer reached: on the dialer campaign's subject, give the *Call back* disposition a **Try Again** action with **Dial with** set to *Manual: an agent works it* and **Assign to** *The agent the dialer called for*. The agent the dialer connected or held for the call gets the call back on their own list, and the dialer does not dial the contact again. To spread call backs across a team instead, pick **A pool of agents**. To hand manual work to the dialer, pick a dialer profile in **Dial with**.
+For example, to have an agent call back a contact the dialer reached: on the dialer campaign's subject, give the *Call back* disposition a **Try again** action with **Dial with** set to *Manual: an agent works it* and **Assign to** *The agent the dialer called for*. The agent the dialer connected or held for the call gets the call back on their own list, and the dialer does not dial the contact again. To spread call backs across a team instead, pick **A pool of agents**. To hand manual work to the dialer, pick a dialer profile in **Dial with**.
 
 ## When no contact matches the caller
 
 The actions act on the activity's contact, so they run only once it has one. On an inbound call from a number that matches no contact, or more than one, the agent picks the contact on the Complete page.
 
-A call the AI concludes on its own has nobody to pick the contact, so its **New Activity** actions run anyway: the new activity carries the caller's number and the unmatched contact to its owner, who can match it there. The other actions do not run, since each needs the contact. This is how a message an AI call takes from a new caller reaches the person who calls back.
+A call the AI concludes on its own has nobody to pick the contact, so its **New activity** actions run anyway: the new activity carries the caller's number and the unmatched contact to its owner, who can match it there. The other actions do not run, since each needs the contact. This is how a message an AI call takes from a new caller reaches the person who calls back.
 
 ## What the agent sees
 
@@ -121,4 +121,4 @@ A call the AI concludes on its own has nobody to pick the contact, so its **New 
 
 When the agent picks a disposition on the Complete page, a preview lists the actions that will run, with a **Schedule at** date and **Preparation notes** for each follow-up. The notes become the instructions of the new activity. See [Activities](activities.md#complete-an-activity).
 
-A call the AI concludes on its own has no Complete page, so a **New Activity** it creates takes the AI's summary of the call as its instructions: the follow-up's owner reads what the call was about, and the message when the caller left one.
+A call the AI concludes on its own has no Complete page, so a **New activity** it creates takes the AI's summary of the call as its instructions: the follow-up's owner reads what the call was about, and the message when the caller left one.

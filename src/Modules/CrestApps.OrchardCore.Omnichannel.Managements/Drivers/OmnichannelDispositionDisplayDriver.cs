@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -56,7 +57,7 @@ internal sealed class OmnichannelDispositionDisplayDriver : DisplayDriver<Omnich
             model.Name = disposition.Name;
             model.Description = disposition.Description;
             model.Outcome = disposition.Outcome;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(OmnichannelDisposition disposition, UpdateEditorContext context)

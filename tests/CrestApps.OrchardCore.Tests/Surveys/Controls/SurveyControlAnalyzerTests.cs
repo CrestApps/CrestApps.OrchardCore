@@ -113,7 +113,7 @@ public sealed class SurveyControlAnalyzerTests
         var summary = await analyzer.SummarizeAsync(question, context, CancellationToken.None);
         var sections = analyzer.ToReportSections(question, summary, context).ToList();
 
-        Assert.Contains(sections, section => section.Title == "Net Promoter Score" && section.Metrics[0].Value == "50");
+        Assert.Contains(sections, section => section.Title == "Net promoter score" && section.Metrics[0].Value == "50");
     }
 
     [Fact]

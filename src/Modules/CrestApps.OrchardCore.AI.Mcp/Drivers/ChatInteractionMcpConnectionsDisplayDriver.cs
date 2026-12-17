@@ -5,11 +5,15 @@ using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 
 internal sealed class ChatInteractionMcpConnectionsDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<ChatInteractionMcpConnectionsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _mCPConnectionsSource = LocalizationSource.Create<ChatInteractionMcpConnectionsDisplayDriver>("MCP connections");
+
     private readonly ICatalog<McpConnection> _store;
 
     internal readonly IStringLocalizer S;
@@ -46,7 +50,7 @@ internal sealed class ChatInteractionMcpConnectionsDisplayDriver : DisplayDriver
                 IsSelected = interaction.McpConnectionIds?.Contains(entry.ItemId) ?? false,
             }).OrderBy(entry => entry.DisplayText)
         .ToArray();
-        }).Location(l => l.Zone("Parameters", "3").Tab(S["Capabilities"], "5").Card(S["MCP Connections"], "20"));
+        }).Location(l => l.Zone("Parameters", "3").Tab(_capabilitiesSource, "5").Card(_mCPConnectionsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

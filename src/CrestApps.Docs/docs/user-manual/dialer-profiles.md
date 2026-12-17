@@ -11,7 +11,7 @@ A **dialer profile** decides **how** outbound calls are placed: whether an agent
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Management** → **Dialer Profiles** |
+| **Menu** | **Interaction center** → **Management** → **Dialer profiles** |
 | **Permission** | Manage the Contact Center dialer |
 | **Features** | Contact Center Outbound Dialer for Preview. Contact Center Paced Dialing adds Power, Progressive and Predictive. |
 
@@ -88,7 +88,7 @@ The dialer still looks at every campaign once a minute as well, whatever else is
 
 The form is made of cards: **General**, **Dialing**, **Caller ID**, **Compliance**, **Abandoned calls** and **Predictive pacing**. **Abandoned calls** appears for the Power, Progressive and Predictive modes, and **Predictive pacing** only for Predictive.
 
-1. Open **Interaction Center** → **Management** → **Dialer Profiles** and click **Add Dialer Profile**.
+1. Open **Interaction center** → **Management** → **Dialer profiles** and click **Add dialer profile**.
 2. On **General**, enter a **Name**, an optional **Description**, and leave **Enabled** ticked. A disabled profile places no calls, and the records loaded under it aren't offered to agents until you turn it back on.
 3. On **Dialing**, pick the **Mode** and the **Voice call provider** (or *Default provider*). Power, Progressive and Predictive show extra fields:
 
@@ -249,7 +249,7 @@ The agent receives a call only when it is something they can act on: a customer 
 
 A number not in service is also added to [Numbers Not In Service](numbers-not-in-service.md) and never dialed again. With answering-machine screening off, a call a voicemail answers is connected to the agent like any answered call, and is theirs to disposition. In Preview mode the agent clicks **Dial**, so they see the call ring; if it ends before they are connected, the dialer dispositions it the same way and the agent goes back to Ready.
 
-The disposition decides what happens next. Wire **Try Again** to it in the [subject flow](subject-flows.md) to call the contact again: the next attempt is a new activity, put back in the same campaign with the same dialer profile, due no sooner than the retry delay. A workflow can make the same decision with the **Schedule Dialer Retry** task; see [Workflows](workflows.md#call-a-contact-again). To give the next call to an agent instead, or to another campaign or dialer profile, set **Dial with** and **Assign to** on the action; see [Campaign, dialer and owner of the follow-up](subject-flows.md#campaign-dialer-and-owner-of-the-follow-up).
+The disposition decides what happens next. Wire **Try again** to it in the [subject flow](subject-flows.md) to call the contact again: the next attempt is a new activity, put back in the same campaign with the same dialer profile, due no sooner than the retry delay. A workflow can make the same decision with the **Schedule Dialer Retry** task; see [Workflows](workflows.md#call-a-contact-again). To give the next call to an agent instead, or to another campaign or dialer profile, set **Dial with** and **Assign to** on the action; see [Campaign, dialer and owner of the follow-up](subject-flows.md#campaign-dialer-and-owner-of-the-follow-up).
 
 ### Retries and the attempt limit
 
@@ -259,12 +259,12 @@ The subject flow decides first, and the dialer profile's **Max attempts** is the
 
 | The subject flow | What happens |
 | --- | --- |
-| Has a disposition for how the call ended, and its **Try Again** sets **Maximum attempts** | The contact is tried up to that maximum. The profile's **Max attempts** does not apply. |
-| Has a disposition for how the call ended, and its **Try Again** leaves **Maximum attempts** empty | The contact is tried up to the profile's **Max attempts**. |
-| Has a disposition for how the call ended, with no **Try Again** | The contact is not called again: the flow decided. |
+| Has a disposition for how the call ended, and its **Try again** sets **Maximum attempts** | The contact is tried up to that maximum. The profile's **Max attempts** does not apply. |
+| Has a disposition for how the call ended, and its **Try again** leaves **Maximum attempts** empty | The contact is tried up to the profile's **Max attempts**. |
+| Has a disposition for how the call ended, with no **Try again** | The contact is not called again: the flow decided. |
 | Has no disposition for how the call ended (for example, nothing has the *No answer* outcome) | The dialer dispositions the call with the matching outcome, such as *No answer*, and calls the contact again after the retry delay, up to the profile's **Max attempts**. |
 
-When the next attempt is dialed follows the same order. A date picked when the call is dispositioned, or the **Try Again** action's **Default schedule hours**, sets it. When neither is set, as when the dialer dispositions a call on its own, the next attempt is dialed after the profile's **Retry delay**. No attempt is dialed sooner than the **Retry delay**.
+When the next attempt is dialed follows the same order. A date picked when the call is dispositioned, or the **Try again** action's **Default schedule hours**, sets it. When neither is set, as when the dialer dispositions a call on its own, the next attempt is dialed after the profile's **Retry delay**. No attempt is dialed sooner than the **Retry delay**.
 
 The dialer retries this way only calls that rang out, were busy, reached a machine, or were answered and dropped before an agent joined. A call the network failed or the far end rejected, and a number not in service, are dispositioned but not retried. Attempts count across the follow-ups for one contact, so a limit of 3 means the first call and two more.
 

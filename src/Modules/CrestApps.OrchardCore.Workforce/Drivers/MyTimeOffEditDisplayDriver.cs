@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class MyTimeOffEditDisplayDriver : DisplayDriver<MyTimeOffViewModel>
 {
+    private static readonly LocalizationSource _askForTimeOffSource = LocalizationSource.Create<MyTimeOffEditDisplayDriver>("Ask for time off");
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<MyTimeOffEditDisplayDriver>("Details");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,9 +30,9 @@ internal sealed class MyTimeOffEditDisplayDriver : DisplayDriver<MyTimeOffViewMo
     {
         return Combine(
             Initialize<MyTimeOffViewModel>("MyTimeOffRequest_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Ask For Time Off"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_askForTimeOffSource, "10")),
             Initialize<MyTimeOffViewModel>("MyTimeOffReason_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Details"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_detailsSource, "20")));
     }
 
     /// <inheritdoc />

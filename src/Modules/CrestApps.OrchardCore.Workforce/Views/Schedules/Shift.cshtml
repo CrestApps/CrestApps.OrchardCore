@@ -1,8 +1,8 @@
 @model DraftShiftEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="WorkforceSchedulesShift" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Shift"] : T["Edit Shift"])">
-        <breadcrumb-item id="WorkforceSchedules" action="Index" controller="Schedules" area="CrestApps.OrchardCore.Workforce">@T["Shift Schedules"]</breadcrumb-item>
+    <breadcrumb name="WorkforceSchedulesShift" title="@(string.IsNullOrEmpty(Model.Id) ? T["New shift"] : T["Edit shift"])">
+        <breadcrumb-item id="WorkforceSchedules" action="Index" controller="Schedules" area="CrestApps.OrchardCore.Workforce">@T["Shift schedules"]</breadcrumb-item>
         <breadcrumb-item id="WorkforceSchedulesPlan" action="Plan" controller="Schedules" area="CrestApps.OrchardCore.Workforce" route-id="@Model.PeriodId">@Model.PeriodName</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -52,7 +52,7 @@
                             <input id="published-start" name="start" type="time" class="form-control w-auto" value="@Model.PublishedStart?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)" aria-label="@T["Starts"]" />
                             <span>@T["to"]</span>
                             <input name="end" type="time" class="form-control w-auto" value="@Model.PublishedEnd?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)" aria-label="@T["Ends"]" />
-                            <button type="submit" name="operation" value="times" class="btn btn-primary">@T["Change the Hours Now"]</button>
+                            <button type="submit" name="operation" value="times" class="btn btn-primary">@T["Change the hours now"]</button>
                         </div>
                     </div>
                 </div>
@@ -61,13 +61,13 @@
                     <div class="ocat-end">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <select id="published-worker" name="workerId" asp-items="Model.WorkerOptions" class="form-select w-auto mw-100"></select>
-                            <button type="submit" name="operation" value="reassign" class="btn btn-secondary">@T["Give It to Them Now"]</button>
+                            <button type="submit" name="operation" value="reassign" class="btn btn-secondary">@T["Give it to them now"]</button>
                         </div>
                     </div>
                 </div>
                 <div class="ocat-wrapper">
                     <div class="ocat-end-offset">
-                        <button type="submit" name="operation" value="remove" class="btn btn-outline-danger" onclick="return confirm(this.dataset.confirm)" data-confirm="@T["Take this shift off the published schedule now?"]">@T["Take It Off the Schedule Now"]</button>
+                        <button type="submit" name="operation" value="remove" class="btn btn-outline-danger" onclick="return confirm(this.dataset.confirm)" data-confirm="@T["Take this shift off the published schedule now?"]">@T["Take it off the schedule now"]</button>
                     </div>
                 </div>
             </form>

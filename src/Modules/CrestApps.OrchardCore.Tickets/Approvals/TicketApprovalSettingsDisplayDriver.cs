@@ -7,6 +7,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Approvals;
 
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Tickets.Approvals;
 /// </summary>
 internal sealed class TicketApprovalSettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<TicketPart>
 {
+    private static readonly LocalizationSource _approvalSource = LocalizationSource.Create<TicketApprovalSettingsDisplayDriver>("Approval");
+
     private readonly ICatalog<TicketStatus> _statuses;
 
     internal readonly IStringLocalizer S;
@@ -54,7 +57,7 @@ internal sealed class TicketApprovalSettingsDisplayDriver : ContentTypePartDefin
             {
                 model.Steps.Add(new TicketApprovalStepViewModel());
             }
-        }).Location(l => l.Zone("Content", "6").Card(S["Approval"], "60"));
+        }).Location(l => l.Zone("Content", "6").Card(_approvalSource, "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)
     {

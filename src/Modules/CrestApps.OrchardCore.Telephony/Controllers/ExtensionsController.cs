@@ -136,7 +136,7 @@ public sealed class ExtensionsController : Controller
 
         var viewModel = new EditCatalogEntryViewModel
         {
-            DisplayName = S["New Extension"],
+            DisplayName = S["New extension"],
             Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true),
         };
 

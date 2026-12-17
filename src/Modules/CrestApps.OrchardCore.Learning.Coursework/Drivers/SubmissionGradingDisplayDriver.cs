@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Learning.Coursework.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Coursework.Drivers;
 
@@ -12,6 +13,9 @@ namespace CrestApps.OrchardCore.Learning.Coursework.Drivers;
 /// </summary>
 internal sealed class SubmissionGradingDisplayDriver : DisplayDriver<SubmissionGradingViewModel>
 {
+    private static readonly LocalizationSource _gradeAgainSource = LocalizationSource.Create<SubmissionGradingDisplayDriver>("Grade again");
+    private static readonly LocalizationSource _gradeSource = LocalizationSource.Create<SubmissionGradingDisplayDriver>("Grade");
+
     internal readonly IStringLocalizer S;
 
     public SubmissionGradingDisplayDriver(IStringLocalizer<SubmissionGradingDisplayDriver> stringLocalizer)
@@ -26,7 +30,7 @@ internal sealed class SubmissionGradingDisplayDriver : DisplayDriver<SubmissionG
             return null;
         }
 
-        var title = model.Submission.Status == SubmissionStatus.Graded ? S["Grade Again"] : S["Grade"];
+        var title = model.Submission.Status == SubmissionStatus.Graded ? _gradeAgainSource : _gradeSource;
 
         return Initialize<SubmissionGradingViewModel>("SubmissionGrade_Edit", m => Populate(model, m))
             .Location(l => l.Zone("Content", "1").Card(title, "10"));

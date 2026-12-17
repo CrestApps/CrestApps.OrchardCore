@@ -17,16 +17,16 @@
                 <h6 class="alert-heading">@T["Where to find these values in Telnyx"]</h6>
                 <ol class="mb-0 ps-3">
                     <li>
-                        @T["<strong>API key</strong> — in the Telnyx portal, click your user icon, then <em>API Keys</em>, and create a V2 API key."]
-                        <a href="https://portal.telnyx.com/#/api-keys" target="_blank" rel="noopener noreferrer">@T["Open API Keys"]</a>
+                        @T["<strong>API key</strong> — in the Telnyx portal, click your user icon, then <em>API keys</em>, and create a V2 API key."]
+                        <a href="https://portal.telnyx.com/#/api-keys" target="_blank" rel="noopener noreferrer">@T["Open API keys"]</a>
                     </li>
                     <li>
-                        @T["<strong>Messaging profile</strong> — go to <em>Messaging Suite → Programmable Messaging</em> and click <em>Create profile</em>. Select your destinations, then set both the <em>Webhook URL</em> and <em>Webhook Failover URL</em> to the address shown below. Copy the profile's ID into the <em>Messaging profile id</em> field."]
-                        <a href="https://portal.telnyx.com/#/programmable-messaging/profiles" target="_blank" rel="noopener noreferrer">@T["Open Programmable Messaging"]</a>
+                        @T["<strong>Messaging profile</strong> — go to <em>Messaging suite → Programmable messaging</em> and click <em>Create profile</em>. Select your destinations, then set both the <em>Webhook URL</em> and <em>Webhook failover URL</em> to the address shown below. Copy the profile's ID into the <em>Messaging profile ID</em> field."]
+                        <a href="https://portal.telnyx.com/#/programmable-messaging/profiles" target="_blank" rel="noopener noreferrer">@T["Open programmable messaging"]</a>
                     </li>
                     <li>
-                        @T["<strong>Webhook public key</strong> — click your user icon, then <em>API Keys</em>, and open the <em>Public Keys</em> tab to copy the account's public (Ed25519) key. It verifies inbound and delivery webhooks."]
-                        <a href="https://portal.telnyx.com/#/api-keys/public-key" target="_blank" rel="noopener noreferrer">@T["Open Public Key"]</a>
+                        @T["<strong>Webhook public key</strong> — click your user icon, then <em>API keys</em>, and open the <em>Public keys</em> tab to copy the account's public (Ed25519) key. It verifies inbound and delivery webhooks."]
+                        <a href="https://portal.telnyx.com/#/api-keys/public-key" target="_blank" rel="noopener noreferrer">@T["Open public key"]</a>
                     </li>
                 </ol>
             </div>
@@ -43,11 +43,11 @@
     </div>
 
     <div class="ocat-wrapper" asp-validation-class-for="MessagingProfileId">
-        <label asp-for="MessagingProfileId" class="ocat-label">@T["Messaging profile id"]</label>
+        <label asp-for="MessagingProfileId" class="ocat-label">@T["Messaging profile ID"]</label>
         <div class="ocat-end">
             <input asp-for="MessagingProfileId" class="form-control" />
             <span asp-validation-for="MessagingProfileId" class="text-danger"></span>
-            <span class="hint">@T["Optional. Sends through a specific Telnyx messaging profile; leave empty to send using only the From number."]</span>
+            <span class="hint">@T["Optional. Sends through a specific Telnyx messaging profile; leave empty to send using only the 'From' number."]</span>
         </div>
     </div>
 </div>

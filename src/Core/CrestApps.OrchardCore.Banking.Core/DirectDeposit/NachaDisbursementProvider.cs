@@ -89,7 +89,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
 
         if (settings is not { Enabled: true } || string.IsNullOrWhiteSpace(settings.ImmediateOrigin) || string.IsNullOrWhiteSpace(settings.CompanyIdentification) || string.IsNullOrWhiteSpace(settings.CompanyName))
         {
-            return DisbursementSubmitResult.Failed(S["Set up bank files on {0} first: open the account and fill in Bank file (ACH).", source.Name]);
+            return DisbursementSubmitResult.Failed(S["Set up bank files on {0} first: open the account and fill in 'Bank file (ACH)'.", source.Name]);
         }
 
         if (!string.Equals(batch.Currency, "USD", StringComparison.OrdinalIgnoreCase))
@@ -99,7 +99,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
 
         if (string.IsNullOrWhiteSpace(batch.EntryDescription) && string.IsNullOrWhiteSpace(settings.CompanyEntryDescription))
         {
-            return DisbursementSubmitResult.Failed(S["Enter the company entry description in Bank file (ACH) on {0}, such as PAYROLL.", source.Name]);
+            return DisbursementSubmitResult.Failed(S["Enter the company entry description in 'Bank file (ACH)' on {0}, such as PAYROLL.", source.Name]);
         }
 
         if (batch.EffectiveDate < DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime))

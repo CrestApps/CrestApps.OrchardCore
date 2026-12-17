@@ -13,7 +13,7 @@
 @if (Model.Cultures.Count == 0)
 {
     <div class="alert alert-info" role="alert">
-        @T["The site has only one culture. Add cultures in Configuration, Settings, Localization to translate this survey."]
+        @T["The site has only one culture. Add cultures in 'Configuration', 'Settings', 'Localization' to translate this survey."]
     </div>
 
     return;
@@ -33,11 +33,11 @@
                     <span class="hint">@T["{0} of {1} texts are translated. Respondents see a translation once the survey is published, when their language or the link's culture matches.", Model.Translated, Model.Entries.Count]</span>
                     @if (Model.Outdated > 0)
                     {
-                        <span class="hint text-warning">@T["{0} translations are out of date: their original text changed after they were translated. Change each one, or tick Mark current when it still fits, then save.", Model.Outdated]</span>
+                        <span class="hint text-warning">@T["{0} translations are out of date: their original text changed after they were translated. Change each one, or tick 'Mark current' when it still fits, then save.", Model.Outdated]</span>
                     }
                     @if (Model.Unchecked > 0)
                     {
-                        <span class="hint text-warning">@T["{0} translations were saved before changes to the original text were tracked, so they may be out of date. Check each one, then change it or tick Mark current, and save.", Model.Unchecked]</span>
+                        <span class="hint text-warning">@T["{0} translations were saved before changes to the original text were tracked, so they may be out of date. Check each one, then change it or tick 'Mark current', and save.", Model.Unchecked]</span>
                     }
                 </div>
             </div>

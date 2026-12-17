@@ -12,7 +12,7 @@ Designed reports, the report groups they are listed under, and reusable views mo
 
 <YouTube video="report-builder-managing-reports" title="Video of exporting reports and views with a deployment plan" start={270} end={296} />
 
-Add the **Designed Reports and Views** step to a deployment plan. With **Include all reports and views** on (the default), it exports every designed report and view, including the ones created after the plan. Turn it off to pick the reports and views to export: the views the picked reports and views read are exported with them, so they run on the other site. Report groups are exported too: every group with all the reports, or with picked reports the groups they are in and the groups those are nested in, parents first.
+Add the **Designed reports and views** step to a deployment plan. With **Include all reports and views** on (the default), it exports every designed report and view, including the ones created after the plan. Turn it off to pick the reports and views to export: the views the picked reports and views read are exported with them, so they run on the other site. Report groups are exported too: every group with all the reports, or with picked reports the groups they are in and the groups those are nested in, parents first.
 
 Each item is written with its owner's user name, and share links are never exported. A plan saved before reports could be picked keeps exporting all of them.
 
@@ -20,7 +20,7 @@ Each item is written with its owner's user name, and share links are never expor
 
 <YouTube video="report-builder-administration" title="Video of moving reports to another site with a deployment plan and Package Import" start={159} end={217} />
 
-To import a file that holds the step, open **Tools** → **Deployments** → **JSON Import** and paste the JSON, or **Package Import** and choose the file (a `.json` or `.zip` file). Importing the same file again replaces the same reports.
+To import a file that holds the step, open **Tools** → **Deployments** → **JSON import** and paste the JSON, or **Package Import** and choose the file (a `.json` or `.zip` file). Importing the same file again replaces the same reports.
 
 The `ReportDesigns` recipe step imports them: report groups first (`Groups`), then views, then reports. Items are matched by `itemId` and replaced, or created with that id, and the owner is matched by `OwnerUserName` when a user with that name exists. An item that names no owner the site knows, and has no `ownerId`, belongs to the step's default owner (see [Owner of the imported items](#owner-of-the-imported-items)), so a recipe can ship ready-made reports for any site. An item without a valid `itemId` or a title is reported as a recipe error. Designs are not checked against the target site's data sources on import.
 

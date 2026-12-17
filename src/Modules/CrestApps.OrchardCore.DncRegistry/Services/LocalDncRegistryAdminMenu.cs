@@ -22,10 +22,10 @@ internal sealed class LocalDncRegistryAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
-                .Add(S["Local DNC Registry"], S["Local DNC Registry"].PrefixPosition(), local => local
+                .Add(S["Local DNC registry"], S["Local DNC registry"].PrefixPosition(), local => local
                     .AddClass("local-dnc-registry")
                     .Id("localDncRegistry")
                     .Action("Index", "LocalDncRegistryAdmin", new { area = DncRegistryConstants.Features.Area })

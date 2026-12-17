@@ -62,7 +62,7 @@ The **Stripe** feature (`CrestApps.OrchardCore.Stripe`, category *Payment Provid
 
 ### Connecting an account
 
-Configure the connection at the top of the settings page. Choose the environment with **Enable Production** (off = test), then connect that environment.
+Configure the connection at the top of the settings page. Choose the environment with **Enable production** (off = test), then connect that environment.
 
 1. Open your [Stripe API keys](https://dashboard.stripe.com/apikeys) (use the *Test mode* switch to pick test or live keys).
 2. Paste the **Secret Key** and the **Publishable Key** into the settings page; the card form on the payment step needs the publishable key. **Save** the settings: the **Connect** button appears once a secret key is saved, and is hidden again while you edit a key, so a key you typed is never lost to connecting.
@@ -125,7 +125,7 @@ OrchardCore__CrestApps_Stripe__Test__WebhookSecret=whsec_...
 
 To give one tenant its own keys, put the section under the tenant's name (`OrchardCore__Contoso__CrestApps_Stripe__Test__SecretKey=...`) or in `App_Data/Sites/{TenantName}/appsettings.json` without the `OrchardCore` wrapper. See [Per-tenant configuration](../configuration.md#per-tenant-configuration).
 
-**Which value wins.** The application configuration wins over the settings page, one value at a time. `IsLive` from configuration, when it is set, chooses the mode; otherwise the stored **Enable Production** value does. For the active mode, each key that has a value in configuration is used, and each key that does not falls back to the value stored on the settings page. Configuration wins because it belongs to whoever deploys the tenant: keys kept in environment variables or a vault are the ones an operator rotates and audits, so an administrator editing the page must not be able to shadow them without anyone noticing. A tenant whose secrets come from configuration never reads the stored secrets, so it does not depend on the database holding readable ones.
+**Which value wins.** The application configuration wins over the settings page, one value at a time. `IsLive` from configuration, when it is set, chooses the mode; otherwise the stored **Enable production** value does. For the active mode, each key that has a value in configuration is used, and each key that does not falls back to the value stored on the settings page. Configuration wins because it belongs to whoever deploys the tenant: keys kept in environment variables or a vault are the ones an operator rotates and audits, so an administrator editing the page must not be able to shadow them without anyone noticing. A tenant whose secrets come from configuration never reads the stored secrets, so it does not depend on the database holding readable ones.
 
 **On the settings page**, each value that comes from configuration is shown read-only with the note *Configured from the application settings.* A configured publishable key and mode are shown; a configured secret is only reported, never shown. Saving the page never overwrites the stored value of a configured field, so removing the key from configuration later brings the stored value back. See [Connect Stripe](../user-manual/commerce/payment-providers.md#connect-stripe) in the User Manual.
 
@@ -137,7 +137,7 @@ Configuration is read when the tenant starts, so restart the application (or rel
 
 The Stripe settings have a recipe step and a deployment step of their own, named `StripeSettings`, instead of the standard site settings step, because they hold data-protected secrets.
 
-The **Stripe Settings** deployment step (category *Payments*) exports the stored settings without any secret: `LivePrivateSecret`, `LiveWebhookSecret`, `TestPrivateSecret` and `TestWebhookSecret` are left out, since they are encrypted with the source tenant's data protection keys and a deployment plan is not a place to keep a credential. The account and webhook identifiers (`LiveAccountId`, `LiveWebhookId`, `TestAccountId`, `TestWebhookId`) are left out too: they describe the source site's connection to Stripe, and a destination that adopted them would delete the source's webhook at Stripe the next time it connected or disconnected. Values from the application configuration are never part of a plan.
+The **Stripe settings** deployment step (category *Payments*) exports the stored settings without any secret: `LivePrivateSecret`, `LiveWebhookSecret`, `TestPrivateSecret` and `TestWebhookSecret` are left out, since they are encrypted with the source tenant's data protection keys and a deployment plan is not a place to keep a credential. The account and webhook identifiers (`LiveAccountId`, `LiveWebhookId`, `TestAccountId`, `TestWebhookId`) are left out too: they describe the source site's connection to Stripe, and a destination that adopted them would delete the source's webhook at Stripe the next time it connected or disconnected. Values from the application configuration are never part of a plan.
 
 The `StripeSettings` recipe step imports what it carries. A member the step carries replaces the stored one; a secret the step leaves out, or leaves empty, keeps the value the destination already stores, so replaying an exported plan never erases the destination's credentials. A hand-written recipe can supply secrets in clear text, and the step protects them with the same data protection purpose the settings page uses before it stores them. Every key is checked against its Stripe prefix for its mode (`pk_test_`, `sk_live_`, `whsec_` and so on), so a key of the wrong mode, or an encrypted value copied from another database, fails the step and nothing is stored. Account and webhook identifiers in the step are ignored.
 
@@ -186,16 +186,16 @@ Under the **Stripe** category you can start a workflow from any of these events:
 
 | Event | Raised when |
 | --- | --- |
-| **Stripe Payment Received** | An invoice payment succeeds (including subscription cycles). |
-| **Stripe Subscription Created** | A Stripe subscription is created. |
-| **Stripe Payment Intent Succeeded** | A payment intent succeeds. |
-| **Stripe Payment Failed** | A payment fails at the gateway. |
-| **Stripe Payment Canceled** | A payment is canceled at the gateway. |
-| **Stripe Payment Refunded** | A refund is observed at the gateway. |
-| **Stripe Dispute Created** | A dispute or chargeback is opened. |
-| **Stripe Request Failed** | A request to Stripe fails, typically due to an authentication or connectivity problem. |
+| **Stripe payment received** | An invoice payment succeeds (including subscription cycles). |
+| **Stripe subscription created** | A Stripe subscription is created. |
+| **Stripe payment intent succeeded** | A payment intent succeeds. |
+| **Stripe payment failed** | A payment fails at the gateway. |
+| **Stripe payment canceled** | A payment is canceled at the gateway. |
+| **Stripe payment refunded** | A refund is observed at the gateway. |
+| **Stripe dispute created** | A dispute or chargeback is opened. |
+| **Stripe request failed** | A request to Stripe fails, typically due to an authentication or connectivity problem. |
 
-The lifecycle events (everything except *Request Failed*) are raised from the provider-neutral payment events, so they carry the same normalized values — transaction id, amount, currency, and gateway mode — as workflow input. The **Stripe Request Failed** event is raised when an outgoing Stripe API call returns `401`/`403` or cannot connect, and also when key verification or webhook provisioning fails while connecting; it is throttled per tenant (once every five minutes) to avoid flooding when many calls fail together. Use it to notify an administrator that an account's credentials or connectivity need attention.
+The lifecycle events (everything except *Request Failed*) are raised from the provider-neutral payment events, so they carry the same normalized values — transaction id, amount, currency, and gateway mode — as workflow input. The **Stripe request failed** event is raised when an outgoing Stripe API call returns `401`/`403` or cannot connect, and also when key verification or webhook provisioning fails while connecting; it is throttled per tenant (once every five minutes) to avoid flooding when many calls fail together. Use it to notify an administrator that an account's credentials or connectivity need attention.
 
 ### Local development
 
@@ -217,7 +217,7 @@ To exercise the webhook pipeline on your machine, forward Stripe events to your 
    ```
 
    `--skip-verify` is required when forwarding to an HTTPS address that uses the ASP.NET Core development certificate; alternatively, forward to the plain HTTP endpoint (`http://localhost:your-port/stripe/webhook`) and omit the flag.
-5. Copy the temporary signing secret the CLI prints (it starts with `whsec_`) into the **Test Webhook Signing Secret** field (under *Advanced*) on **Settings** → **Payments** → **Stripe**, with **Enable Production** left off, and **Save**.
+5. Copy the temporary signing secret the CLI prints (it starts with `whsec_`) into the **Test webhook signing secret** field (under *Advanced*) on **Settings** → **Payments** → **Stripe**, with **Enable production** left off, and **Save**.
 6. Trigger a sample event to confirm the pipeline end to end:
 
    ```sh

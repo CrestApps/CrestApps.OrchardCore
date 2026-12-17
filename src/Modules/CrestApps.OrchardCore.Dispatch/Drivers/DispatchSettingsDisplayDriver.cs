@@ -71,8 +71,8 @@ public sealed class DispatchSettingsDisplayDriver : SiteDisplayDriver<DispatchSe
     public override IDisplayResult Edit(ISite site, DispatchSettings settings, BuildEditorContext context)
         => Combine(
             BuildCard("DispatchSettingsVisits_Edit", settings, S["Visits"], "10"),
-            BuildCard("DispatchSettingsTechnicians_Edit", settings, S["Choosing Technicians"], "20"),
-            BuildCard("DispatchSettingsNotices_Edit", settings, S["Customer Notices"], "30"));
+            BuildCard("DispatchSettingsTechnicians_Edit", settings, S["Choosing technicians"], "20"),
+            BuildCard("DispatchSettingsNotices_Edit", settings, S["Customer notices"], "30"));
 
     private ShapeResult BuildCard(string shapeType, DispatchSettings settings, string cardName, string cardPosition)
         => Initialize<DispatchSettingsViewModel>(shapeType, model => PopulateAsync(settings, model))

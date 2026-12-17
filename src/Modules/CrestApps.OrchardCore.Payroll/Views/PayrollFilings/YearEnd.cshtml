@@ -2,7 +2,7 @@
 @inject Microsoft.Extensions.Options.IOptions<PayrollEmployerOptions> EmployerOptions
 
 <zone Name="Title">
-    <breadcrumb name="PayrollYearEnd" title="@T["Year End"]" />
+    <breadcrumb name="PayrollYearEnd" title="@T["Year end"]" />
 </zone>
 
 <form method="get" class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -22,7 +22,7 @@
 
 @if (string.IsNullOrEmpty(Model.EmployerId) && !EmployerOptions.Value.MultipleEmployers)
 {
-    <div class="alert alert-info">@T["Set up your company under Payroll > Management > Company first."]</div>
+    <div class="alert alert-info">@T["Set up your company under 'Payroll' > 'Management' > 'Company' first."]</div>
 }
 
 @if (!string.IsNullOrEmpty(Model.EmployerId))
@@ -49,18 +49,18 @@
                 }
                 else
                 {
-                    <p>@T["Every pay run of the year is paid or cancelled. Closing it prepares the year's wage statements under Filings (file them, then mark them as filed) and stops any change to the year's pay."]</p>
+                    <p>@T["Every pay run of the year is paid or cancelled. Closing it prepares the year's wage statements under 'Filings' (file them, then mark them as filed) and stops any change to the year's pay."]</p>
                 }
             </div>
         </div>
         <div class="action-bar-bottom">
             @if (Model.Closed)
             {
-                <button type="submit" name="reopen" value="true" class="btn btn-secondary">@T["Reopen the Year"]</button>
+                <button type="submit" name="reopen" value="true" class="btn btn-secondary">@T["Reopen the year"]</button>
             }
             else
             {
-                <button type="submit" class="btn btn-primary" disabled="@(Model.Blockers.Count > 0)">@T["Close the Year"]</button>
+                <button type="submit" class="btn btn-primary" disabled="@(Model.Blockers.Count > 0)">@T["Close the year"]</button>
             }
         </div>
     </form>

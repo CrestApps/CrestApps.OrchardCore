@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Classes.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Classes.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Learning.Classes.Drivers;
 /// </summary>
 internal sealed class ClassSessionCancelDisplayDriver : DisplayDriver<ClassSessionCancelViewModel>
 {
+    private static readonly LocalizationSource _cancellationSource = LocalizationSource.Create<ClassSessionCancelDisplayDriver>("Cancellation");
+
     internal readonly IStringLocalizer S;
 
     public ClassSessionCancelDisplayDriver(IStringLocalizer<ClassSessionCancelDisplayDriver> stringLocalizer)
@@ -20,7 +23,7 @@ internal sealed class ClassSessionCancelDisplayDriver : DisplayDriver<ClassSessi
     public override IDisplayResult Edit(ClassSessionCancelViewModel model, BuildEditorContext context)
     {
         return Initialize<ClassSessionCancelViewModel>("ClassSessionCancel_Edit", m => m.Reason = model.Reason)
-            .Location(l => l.Zone("Content", "1").Card(S["Cancellation"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_cancellationSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ClassSessionCancelViewModel model, UpdateEditorContext context)

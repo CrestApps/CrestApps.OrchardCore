@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TimeTracker.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.TimeTracker.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.TimeTracker.Drivers;
 /// </summary>
 internal sealed class TimeEntryEditDisplayDriver : DisplayDriver<TimeEntryEditViewModel>
 {
+    private static readonly LocalizationSource _personAndStageSource = LocalizationSource.Create<TimeEntryEditDisplayDriver>("Person and stage");
+    private static readonly LocalizationSource _whenSource = LocalizationSource.Create<TimeEntryEditDisplayDriver>("When");
+    private static readonly LocalizationSource _reasonSource = LocalizationSource.Create<TimeEntryEditDisplayDriver>("Reason");
+
     internal readonly IStringLocalizer S;
 
     public TimeEntryEditDisplayDriver(IStringLocalizer<TimeEntryEditDisplayDriver> stringLocalizer)
@@ -22,16 +27,16 @@ internal sealed class TimeEntryEditDisplayDriver : DisplayDriver<TimeEntryEditVi
         var results = new List<IDisplayResult>
         {
             Initialize<TimeEntryEditViewModel>("TimeEntryPerson_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Person And Stage"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_personAndStageSource, "10")),
             Initialize<TimeEntryEditViewModel>("TimeEntryWhen_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["When"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_whenSource, "20")),
         };
 
         // Time that another clock keeps is corrected there, so nothing here says why it changes.
         if (model.ExternalClock is null)
         {
             results.Add(Initialize<TimeEntryEditViewModel>("TimeEntryReason_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Reason"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_reasonSource, "30")));
         }
 
         return Combine([.. results]);

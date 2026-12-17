@@ -54,7 +54,7 @@ public sealed class PlaidSettingsController : Controller
 
         if (credentials is null)
         {
-            await _notifier.ErrorAsync(H["Plaid is not set up: enter the client id and choose a secret that exists and holds the Plaid secret."]);
+            await _notifier.ErrorAsync(H["Plaid is not set up: enter the client ID and choose a secret that exists and holds the Plaid secret."]);
         }
         else
         {
@@ -67,7 +67,7 @@ public sealed class PlaidSettingsController : Controller
             }
             catch (PlaidApiException exception)
             {
-                await _notifier.ErrorAsync(H["Plaid refused the settings: {0} {1}. Check the client id, the environment and the secret.", exception.Error.ErrorType, exception.ErrorCode]);
+                await _notifier.ErrorAsync(H["Plaid refused the settings: {0} {1}. Check the client ID, the environment and the secret.", exception.Error.ErrorType, exception.ErrorCode]);
             }
             catch (HttpRequestException)
             {

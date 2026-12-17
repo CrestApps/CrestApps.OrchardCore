@@ -60,7 +60,7 @@ public sealed class CommerceEmailSender : ICommerceEmailSender
 
         if (_serviceProvider.GetService<IEmailService>() is not { } emailService)
         {
-            return CommerceEmailResult.Failed(S["The site can't send email: the Email feature is off."]);
+            return CommerceEmailResult.Failed(S["The site can't send email: the 'Email' feature is off."]);
         }
 
         if (string.IsNullOrWhiteSpace(email.To))

@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -25,6 +26,9 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.Drivers;
 /// </summary>
 public sealed class VeriphonePhoneNumberVerificationSettingsDisplayDriver : SiteDisplayDriver<VeriphonePhoneNumberVerificationSettings>
 {
+    private static readonly LocalizationSource _veriphoneSource = LocalizationSource.Create<VeriphonePhoneNumberVerificationSettingsDisplayDriver>("Veriphone");
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<VeriphonePhoneNumberVerificationSettingsDisplayDriver>("Connection");
+
     private const string ProtectorPurpose = "PhoneNumberVerifications.Veriphone";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -70,7 +74,7 @@ public sealed class VeriphonePhoneNumberVerificationSettingsDisplayDriver : Site
         {
             viewModel.IsEnabled = settings.IsEnabled;
             viewModel.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey);
-        }).Location(l => l.Zone("Content", "6").Tab(S["Veriphone"], "6").Card(S["Connection"], "10"))
+        }).Location(l => l.Zone("Content", "6").Tab(_veriphoneSource, "6").Card(_connectionSource, "10"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(
             _httpContextAccessor.HttpContext?.User,

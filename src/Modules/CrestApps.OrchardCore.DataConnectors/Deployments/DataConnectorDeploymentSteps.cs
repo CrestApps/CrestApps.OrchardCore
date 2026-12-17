@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.DataConnectors.Deployments;
 public sealed class DataConnectionDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<DataConnectionDeploymentStep>("Data");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<DataConnectionDeploymentStep>("Data Connections");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<DataConnectionDeploymentStep>("Data connections");
 
     /// <inheritdoc />
     public override string Name => DataConnectionStep.StepKey;
@@ -44,7 +44,7 @@ public sealed class DataConnectionDeploymentStep : DeploymentStep
 public sealed class ConnectedDataSetDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ConnectedDataSetDeploymentStep>("Data");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ConnectedDataSetDeploymentStep>("Connected Data Sets");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ConnectedDataSetDeploymentStep>("Connected data sets");
 
     /// <inheritdoc />
     public override string Name => ConnectedDataSetStep.StepKey;

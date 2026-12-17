@@ -53,7 +53,7 @@ public sealed class AIConversationStageTask : TaskActivity<AIConversationStageTa
     public override LocalizedString DisplayText => S["AI Conversation Stage"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the stage's name, shown in the conversation's history.

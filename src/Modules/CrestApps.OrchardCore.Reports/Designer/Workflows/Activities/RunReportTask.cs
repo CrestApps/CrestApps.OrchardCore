@@ -37,7 +37,7 @@ public sealed class RunReportTask : ReportTaskActivity<RunReportTask>
     }
 
     /// <inheritdoc/>
-    public override LocalizedString DisplayText => S["Run Report"];
+    public override LocalizedString DisplayText => S["Run report"];
 
     /// <inheritdoc/>
     protected override string TelemetryName => "run";

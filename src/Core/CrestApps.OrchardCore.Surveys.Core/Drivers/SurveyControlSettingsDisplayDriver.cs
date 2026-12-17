@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls;
 using CrestApps.OrchardCore.Surveys.Core.ViewModels;
 using CrestApps.OrchardCore.Surveys.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Core.Drivers;
 
@@ -39,7 +41,8 @@ public abstract class SurveyControlSettingsDisplayDriver<TSettings> : DisplayDri
     /// <summary>
     /// Gets the title of the card that holds the editor, such as "Slider Settings".
     /// </summary>
-    protected abstract LocalizedString CardName { get; }
+    [JsonIgnore]
+    protected abstract LocalizationSource CardName { get; }
 
     /// <inheritdoc />
     public override bool CanHandleModel(SurveyQuestion model)

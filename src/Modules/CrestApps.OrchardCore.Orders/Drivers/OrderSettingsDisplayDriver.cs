@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,10 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 public sealed class OrderSettingsDisplayDriver : SiteDisplayDriver<OrderSettings>
 {
+    private static readonly LocalizationSource _customerEmailsSource = LocalizationSource.Create<OrderSettingsDisplayDriver>("Customer emails");
+    private static readonly LocalizationSource _quotesSource = LocalizationSource.Create<OrderSettingsDisplayDriver>("Quotes");
+    private static readonly LocalizationSource _orderBumpSource = LocalizationSource.Create<OrderSettingsDisplayDriver>("Order bump");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly CouponItemLookup _lookup;
@@ -46,7 +51,7 @@ public sealed class OrderSettingsDisplayDriver : SiteDisplayDriver<OrderSettings
 
     public override IDisplayResult Edit(ISite site, OrderSettings settings, BuildEditorContext context)
     {
-        ShapeResult Card(string shapeType, string position, LocalizedString card, string cardPosition)
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
             => Initialize<OrderSettingsViewModel>(shapeType, async model =>
             {
                 model.OrderBumpProductId = settings.OrderBumpProductId;
@@ -66,9 +71,9 @@ public sealed class OrderSettingsDisplayDriver : SiteDisplayDriver<OrderSettings
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("OrderSettingsEmails_Edit", "1", S["Customer Emails"], "10"),
-            Card("OrderSettingsQuotes_Edit", "1.1", S["Quotes"], "20"),
-            Card("OrderSettingsOrderBump_Edit", "1.2", S["Order Bump"], "30"));
+            Card("OrderSettingsEmails_Edit", "1", _customerEmailsSource, "10"),
+            Card("OrderSettingsQuotes_Edit", "1.1", _quotesSource, "20"),
+            Card("OrderSettingsOrderBump_Edit", "1.2", _orderBumpSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, OrderSettings settings, UpdateEditorContext context)

@@ -60,6 +60,8 @@ internal sealed class LearningCreditTypesDeploymentSource : DeploymentSourceBase
 
 internal sealed class LearningCreditTypesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningCreditTypesDeploymentStep>
 {
+    private static readonly LocalizationSource _educationCreditTypesSource = LocalizationSource.Create<LearningCreditTypesDeploymentStepDisplayDriver>("Education credit types");
+
     internal readonly IStringLocalizer S;
 
     public LearningCreditTypesDeploymentStepDisplayDriver(IStringLocalizer<LearningCreditTypesDeploymentStepDisplayDriver> stringLocalizer)
@@ -73,7 +75,7 @@ internal sealed class LearningCreditTypesDeploymentStepDisplayDriver : DisplayDr
             View("LearningCreditTypesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(LearningCreditTypesDeploymentStep step, BuildEditorContext context)
-        => View("LearningCreditTypesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Education Credit Types"], "10"));
+        => View("LearningCreditTypesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_educationCreditTypesSource, "10"));
 }
 
 internal sealed class LearningCreditTypesDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

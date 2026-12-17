@@ -55,11 +55,11 @@ public sealed class DialerProfilesController : CatalogAdminController<DialerProf
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName
-        => S["Dialer Profile"];
+        => S["Dialer profile"];
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Dialer Profile"];
+        => S["New dialer profile"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification

@@ -5,7 +5,7 @@ description: "The help center's widgets (search, categories, related articles), 
 user_manual: user-manual/knowledge-base/help-center
 ---
 
-The help center's page (`/help`) and an article's page share three widgets, so they look alike. The **Knowledge Base** recipe places them.
+The help center's page (`/help`) and an article's page share three widgets, so they look alike. The **Knowledge base** recipe places them.
 
 <YouTube video="knowledge-base-help-center" title="Video of the help center widgets and the layer they sit on" start={203} end={260} />
 
@@ -37,7 +37,7 @@ To use a theme's own zones instead, such as a sidebar, move the widgets there un
 
 ## Recipe
 
-`knowledge-base.recipe.json` (**Knowledge Base**, in the module's `Recipes` folder) runs these steps:
+`knowledge-base.recipe.json` (**Knowledge base**, in the module's `Recipes` folder) runs these steps:
 
 1. `feature`: enables `CrestApps.OrchardCore.KnowledgeBase`, `OrchardCore.Widgets` and `OrchardCore.Layers`.
 2. `KnowledgeBaseZones`: adds the three zones to `LayerSettings.Zones` (**Design** → **Settings** → **Zones**), keeping the site's own zones and adding none twice. Use this step instead of the `Settings` step, which replaces the list.

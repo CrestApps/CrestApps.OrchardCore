@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayRunDisplayDriver : DisplayDriver<PayRun>
 {
+    private static readonly LocalizationSource _payRunSource = LocalizationSource.Create<PayRunDisplayDriver>("Pay run");
+
     internal const string PaidSchedule = "Schedule";
     internal const string PaidPeople = "People";
 
@@ -80,7 +83,7 @@ internal sealed class PayRunDisplayDriver : DisplayDriver<PayRun>
             {
                 model.PayScheduleId = model.Schedules[0].Value;
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["Pay Run"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_payRunSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(PayRun run, UpdateEditorContext context)
     {
@@ -140,6 +143,8 @@ internal sealed class PayRunDisplayDriver : DisplayDriver<PayRun>
 /// </summary>
 internal sealed class PayRunEmployerDisplayDriver : DisplayDriver<PayRun>
 {
+    private static readonly LocalizationSource _payRunSource = LocalizationSource.Create<PayRunEmployerDisplayDriver>("Pay run");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IPayrollScopeService _scope;
     private readonly EmployerStore _employers;
@@ -173,7 +178,7 @@ internal sealed class PayRunEmployerDisplayDriver : DisplayDriver<PayRun>
             model.EmployerId = run.EmployerId;
             model.Employers = [.. (await _employers.ListAsync()).Where(employer => scope.Allows(employer.ItemId)).Select(employer => new SelectListItem(employer.Name, employer.ItemId, employer.ItemId == run.EmployerId))];
             model.Hint = S["The legal entity that pays the people of the run."];
-        }).Location(l => l.Zone("Content", "0").Card(S["Pay Run"], "10"));
+        }).Location(l => l.Zone("Content", "0").Card(_payRunSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(PayRun run, UpdateEditorContext context)
     {

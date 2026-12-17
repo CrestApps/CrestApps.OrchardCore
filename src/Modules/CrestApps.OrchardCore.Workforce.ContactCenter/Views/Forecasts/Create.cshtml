@@ -1,12 +1,12 @@
 @model ForecastCreateViewModel
 
-<zone Name="Title"><breadcrumb name="WorkforceForecastsCreate" title="@T["Make a Forecast"]" /></zone>
+<zone Name="Title"><breadcrumb name="WorkforceForecastsCreate" title="@T["Make a forecast"]" /></zone>
 
 <form asp-action="Create" method="post" class="no-multisubmit">
     <div asp-validation-summary="All" class="text-danger"></div>
     @await DisplayAsync(Model.Editor)
     <div class="action-bar-bottom">
-        <button type="submit" class="btn btn-primary save">@T["Make Forecast"]</button>
+        <button type="submit" class="btn btn-primary save">@T["Make forecast"]</button>
         <a asp-action="Index" class="btn btn-secondary cancel">@T["Cancel"]</a>
     </div>
 </form>

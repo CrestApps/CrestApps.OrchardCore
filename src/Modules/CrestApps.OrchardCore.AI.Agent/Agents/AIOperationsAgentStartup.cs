@@ -38,7 +38,7 @@ public sealed class AIOperationsAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["AI Operations Agent"];
+            agent.DisplayText = S["AI operations agent"];
             agent.Description = S["Works with how the site's AI assistants are doing: lists and reads AI conversations and their transcripts and deletes the user's own, reads what the AI remembers about a contact and clears what it remembers about a user, sums up conversation quality scores and issues, lists AI test cases, makes one from a conversation, runs them and reads the test runs, lists AI alerts, queries chat usage figures, and reads how an AI profile is set up. Hand it any job about AI conversations, AI memory, AI quality, AI tests, AI alerts or chat analytics. Pass the profile, conversation, contact or user and the period the user asked about."];
             agent.Instructions = """
                 You work with the site's AI conversations, AI memory, quality checks, tests and chat analytics.

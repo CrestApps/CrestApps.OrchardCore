@@ -14,6 +14,7 @@ using OrchardCore.ContentManagement.Records;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using YesSql;
 using YesSql.Services;
 
@@ -76,7 +77,7 @@ internal sealed class TicketPartSettingsDisplayDriver : ContentTypePartDefinitio
             {
                 model.Skills = [.. (await skills.GetEnabledAsync()).OrderBy(skill => skill.Name, StringComparer.CurrentCultureIgnoreCase).Select(skill => new SelectListItem(skill.Name, skill.ItemId, model.RequiredSkillIds.Contains(skill.ItemId)))];
             }
-        }).Location(l => l.Zone("Content", "5").Card(S["Settings"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(CommonLocalizationSources.Settings, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)
     {

@@ -43,7 +43,7 @@ public sealed class TicketsAdminMenuTests
         // Assert
         var tickets = Assert.Single(builder.Build());
         Assert.Equal("serviceDesk", tickets.Id);
-        Assert.Equal("Service Desk", tickets.Text.Value);
+        Assert.Equal("Service desk", tickets.Text.Value);
         string[] setup = ["ticketDesks", "ticketStatuses", "ticketPriorities", "ticketViews"];
         Assert.Equal(canViewTickets ? ["ticketList", "ticketBoards", .. setup] : setup, tickets.Items.OrderBy(item => item.Position).Select(item => item.Id));
     }
@@ -62,7 +62,7 @@ public sealed class TicketsAdminMenuTests
         var settings = Assert.Single(builder.Build());
         Assert.Equal("Settings", settings.Text.Value);
         var page = Assert.Single(settings.Items);
-        Assert.Equal(("serviceDeskSettings", "Service Desk", "service-desk"), (page.Id, page.Text.Value, (string)page.RouteValues["groupId"]));
+        Assert.Equal(("serviceDeskSettings", "Service desk", "service-desk"), (page.Id, page.Text.Value, (string)page.RouteValues["groupId"]));
         Assert.Contains(page.Permissions, permission => permission.Name == TicketsPermissions.ManageTicketSettings.Name);
     }
 

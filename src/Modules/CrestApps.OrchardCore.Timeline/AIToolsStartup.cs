@@ -37,7 +37,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<AddTimelineNoteTool>(AddTimelineNoteTool.TheName)
             .WithTitle(S["Add timeline note"])
-            .WithDescription(S["Adds an internal note, which only staff read, to the timeline of an account, contact, lead, order, work order or other record, under the user's name, as the record's Notes card does. An @username in it notifies that user."])
+            .WithDescription(S["Adds an internal note, which only staff read, to the timeline of an account, contact, lead, order, work order or other record, under the user's name, as the record's 'Notes' card does. An @username in it notifies that user."])
             .WithCategory(S["Timeline"])
             .Selectable();
     }

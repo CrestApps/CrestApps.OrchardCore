@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Shipping.Deployments;
 public sealed class ShippingZonesDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ShippingZonesDeploymentStep>("Commerce");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ShippingZonesDeploymentStep>("Shipping Zones");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ShippingZonesDeploymentStep>("Shipping zones");
 
     /// <inheritdoc />
     public override string Name => ShippingConstants.ZonesRecipeStep;
@@ -43,6 +43,8 @@ internal sealed class ShippingZonesDeploymentSource : NamedCatalogDeploymentSour
 
 internal sealed class ShippingZonesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, ShippingZonesDeploymentStep>
 {
+    private static readonly LocalizationSource _shippingZonesSource = LocalizationSource.Create<ShippingZonesDeploymentStepDisplayDriver>("Shipping zones");
+
     internal readonly IStringLocalizer S;
 
     public ShippingZonesDeploymentStepDisplayDriver(IStringLocalizer<ShippingZonesDeploymentStepDisplayDriver> stringLocalizer)
@@ -56,5 +58,5 @@ internal sealed class ShippingZonesDeploymentStepDisplayDriver : DisplayDriver<D
             View("ShippingZonesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(ShippingZonesDeploymentStep step, BuildEditorContext context)
-        => View("ShippingZonesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Shipping Zones"], "10"));
+        => View("ShippingZonesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_shippingZonesSource, "10"));
 }

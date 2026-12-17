@@ -30,7 +30,7 @@ internal sealed class KnowledgeBaseReportDataSource : RecordDataSource, IDataSou
 
     public static string Name => SourceName;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<KnowledgeBaseReportDataSource>("Knowledge Base");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<KnowledgeBaseReportDataSource>("Knowledge base");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<KnowledgeBaseReportDataSource>("Readers' answers to \"Was this helpful?\" on the help articles, with what they said was missing.");
 
@@ -69,7 +69,7 @@ internal sealed class KnowledgeArticleFeedbackDataSet : IndexedReportDataSet<Kno
         AddField(nameof(KnowledgeArticleFeedback.ContentItemId), S["Article ID"], DataFieldType.Text, record => record.ContentItemId, answer)
             .Identifier(ReportDataReferences.ContentItem(KnowledgeBaseConstants.ArticleType));
         AddField(nameof(KnowledgeArticleFeedback.Title), S["Article"], DataFieldType.Text, record => record.Title, answer).Description = S["The article's title when the reader answered."].Value;
-        AddField(nameof(KnowledgeArticleFeedback.CategoryId), S["Category ID"], DataFieldType.Text, record => record.CategoryId, answer).Description = S["The article's category when the reader answered: a term of the Knowledge Base Categories taxonomy."].Value;
+        AddField(nameof(KnowledgeArticleFeedback.CategoryId), S["Category ID"], DataFieldType.Text, record => record.CategoryId, answer).Description = S["The article's category when the reader answered: a term of the 'Knowledge base categories' taxonomy."].Value;
         AddField(nameof(KnowledgeArticleFeedback.Helpful), S["Helpful"], DataFieldType.Boolean, record => record.Helpful, answer);
         AddField(nameof(KnowledgeArticleFeedback.Comment), S["What was missing"], DataFieldType.Text, record => record.Comment, answer);
         AddField(nameof(KnowledgeArticleFeedback.CreatedUtc), S["Answered"], DataFieldType.DateTime, record => record.CreatedUtc, answer);

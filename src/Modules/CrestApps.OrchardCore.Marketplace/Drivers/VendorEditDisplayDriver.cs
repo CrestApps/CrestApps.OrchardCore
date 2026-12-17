@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Marketplace.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Marketplace.Drivers;
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Marketplace.Drivers;
 /// </summary>
 internal sealed class VendorEditDisplayDriver : DisplayDriver<VendorEditViewModel>
 {
+    private static readonly LocalizationSource _vendorSource = LocalizationSource.Create<VendorEditDisplayDriver>("Vendor");
+    private static readonly LocalizationSource _commissionSource = LocalizationSource.Create<VendorEditDisplayDriver>("Commission");
+
     internal readonly IStringLocalizer S;
 
     public VendorEditDisplayDriver(IStringLocalizer<VendorEditDisplayDriver> stringLocalizer)
@@ -22,9 +26,9 @@ internal sealed class VendorEditDisplayDriver : DisplayDriver<VendorEditViewMode
     {
         return Combine(
             Initialize<VendorEditViewModel>("VendorDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Vendor"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_vendorSource, "10")),
             Initialize<VendorEditViewModel>("VendorCommission_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Commission"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_commissionSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(VendorEditViewModel model, UpdateEditorContext context)

@@ -11,7 +11,7 @@ technical_manual:
 Voicemail goes to one of two places, chosen on the [inbound entry point](entry-points-and-ivr.md#voicemail):
 
 - **your own inbox**, which you play from the soft phone's **Voicemail** tab;
-- a **queue's shared voicemail box**, which the team works from **Interaction Center** → **Shared Voicemail**.
+- a **queue's shared voicemail box**, which the team works from **Interaction center** → **Shared voicemail**.
 
 <YouTube video="contact-center-voicemail" title="Video overview of Voicemail: greetings, inboxes and the shared box" />
 
@@ -23,13 +23,13 @@ Your greeting is what callers hear before they leave you a message.
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **My Voicemail Greeting** |
+| **Menu** | **Interaction center** → **My voicemail greeting** |
 | **Permission** | Sign in to Contact Center queues and campaigns (you also need an agent profile, which is created the first time you sign in) |
 | **Features** | Contact Center Agents, Contact Center Real-Time, Contact Center Voice, and Telephony Soft Phone Core (turned on with Telephony Soft Phone Extension) |
 
 <AskYourAdmin />
 
-1. Open **Interaction Center** → **My Voicemail Greeting**.
+1. Open **Interaction center** → **My voicemail greeting**.
 2. Choose how to add the greeting:
    - **Record with microphone** (the default): click **Record**, speak, then click **Stop** (the same button). The page says *Recorded. Review it below, then Save.* If your browser cannot record, it says so; upload a file instead.
    - **Upload a file**: pick an audio file (MP3, WAV, OGG or WebM, up to 20 MB).
@@ -72,13 +72,13 @@ A queue's shared voicemail box lets a team share the messages left on a line: an
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Shared Voicemail (the menu shows how many are new)** |
+| **Menu** | **Interaction center** → **Shared Voicemail (the menu shows how many are new)** |
 | **Permissions** | Access shared queue voicemail for entitled queues (to work the box); Manage shared queue voicemail: delete messages and take over other users' claims. The *Supervisor* role has both. |
 | **Feature** | Contact Center Inbound Voice |
 
 <AskYourAdmin />
 
-1. Open **Interaction Center** → **Shared Voicemail**.
+1. Open **Interaction center** → **Shared voicemail**.
 2. Filter by queue (*All my queues* by default) and status: **Open (new and claimed)**, **New**, **Claimed**, **Done** or **All**, then click **Filter**.
 3. Play a message, then click **I'll handle this** to claim it so the rest of the team knows it is yours. It then shows *Claimed by you*.
 4. Click **Call back** to call the caller back straight from your own soft phone.

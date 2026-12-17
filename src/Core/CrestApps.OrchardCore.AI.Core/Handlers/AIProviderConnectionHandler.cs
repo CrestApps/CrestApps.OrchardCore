@@ -70,7 +70,7 @@ public sealed class AIProviderConnectionHandler : CatalogEntryAuditHandlerBase<A
     {
         if (string.IsNullOrWhiteSpace(context.Model.Name))
         {
-            context.Result.Fail(new ValidationResult(S["Profile Name is required."], [nameof(AIProviderConnection.Name)]));
+            context.Result.Fail(new ValidationResult(S["Profile name is required."], [nameof(AIProviderConnection.Name)]));
         }
         else
         {

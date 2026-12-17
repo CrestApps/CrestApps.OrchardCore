@@ -31,7 +31,7 @@ internal sealed class CredentialNotificationObserver : ICredentialAwardObserver
     {
         var name = award?.Achievement?.Name ?? string.Empty;
 
-        Send(award, CredentialsConstants.NotificationType, S["You earned the {0} credential", name], S["You earned the {0} credential. Open My credentials to download it or share it.", name]);
+        Send(award, CredentialsConstants.NotificationType, S["You earned the {0} credential", name], S["You earned the {0} credential. Open 'My credentials' to download it or share it.", name]);
 
         return Task.CompletedTask;
     }
@@ -47,7 +47,7 @@ internal sealed class CredentialNotificationObserver : ICredentialAwardObserver
 
         var name = award?.Achievement?.Name ?? string.Empty;
 
-        Send(award, CredentialsConstants.RevokedNotificationType, S["Your {0} credential was revoked", name], S["Your {0} credential was revoked. Its verification page now says so. Open My credentials to see your credentials.", name]);
+        Send(award, CredentialsConstants.RevokedNotificationType, S["Your {0} credential was revoked", name], S["Your {0} credential was revoked. Its verification page now says so. Open 'My credentials' to see your credentials.", name]);
 
         return Task.CompletedTask;
     }

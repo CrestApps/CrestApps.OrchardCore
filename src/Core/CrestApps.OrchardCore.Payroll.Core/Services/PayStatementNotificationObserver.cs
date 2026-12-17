@@ -75,7 +75,7 @@ public sealed class PayStatementNotificationObserver : IPayStatementObserver
         {
             Subject = S["Your pay statement for {0} is ready", payDate],
             Summary = S["{0} issued your pay statement for the pay of {1}.", statement.Snapshot?.EmployerName ?? string.Empty, payDate],
-            TextBody = S["Sign in and open My Pay to see it."],
+            TextBody = S["Sign in and open 'My pay' to see it."],
             Url = StatementUrl(statement),
             Type = PayrollConstants.PayStatementReadyNotificationType,
             ReferenceId = statement.ItemId,

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class DefaultAIDeploymentSettingsDisplayDriver : SiteDisplayDriver<DefaultAIDeploymentSettings>
 {
+    private static readonly LocalizationSource _defaultDeploymentsSource = LocalizationSource.Create<DefaultAIDeploymentSettingsDisplayDriver>("Default deployments");
+    private static readonly LocalizationSource _defaultSpeechDeploymentsSource = LocalizationSource.Create<DefaultAIDeploymentSettingsDisplayDriver>("Default speech deployments");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIDeploymentManager _deploymentManager;
@@ -61,7 +65,7 @@ public sealed class DefaultAIDeploymentSettingsDisplayDriver : SiteDisplayDriver
                 model.EmbeddingDeployments = await _deploymentManager.GetSelectListBySlotAsync(AIDeploymentSlotNames.Embedding);
                 model.ImageDeployments = await _deploymentManager.GetSelectListBySlotAsync(AIDeploymentSlotNames.Image);
                 model.VisionDeployments = await _deploymentManager.GetSelectListBySlotAsync(AIDeploymentSlotNames.Vision);
-            }).Location(l => l.Zone("Content", "2").Card(S["Default Deployments"], "1"))
+            }).Location(l => l.Zone("Content", "2").Card(_defaultDeploymentsSource, "1"))
             .OnGroup(SettingsGroupId)
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)),
             Initialize<DefaultAIDeploymentSettingsViewModel>("DefaultAISpeechDeploymentSettings_Edit", async model =>
@@ -74,7 +78,7 @@ public sealed class DefaultAIDeploymentSettingsDisplayDriver : SiteDisplayDriver
                 model.SpeechToTextDeployments = await _deploymentManager.GetSelectListBySlotAsync(AIDeploymentSlotNames.SpeechToText);
                 model.TextToSpeechDeployments = await _deploymentManager.GetSelectListBySlotAsync(AIDeploymentSlotNames.TextToSpeech);
                 model.RealtimeDeployments = await _deploymentManager.GetSelectListBySlotAsync(AIDeploymentSlotNames.Realtime);
-            }).Location(l => l.Zone("Content", "3").Card(S["Default Speech Deployments"], "2"))
+            }).Location(l => l.Zone("Content", "3").Card(_defaultSpeechDeploymentsSource, "2"))
             .OnGroup(SettingsGroupId)
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)));
     }

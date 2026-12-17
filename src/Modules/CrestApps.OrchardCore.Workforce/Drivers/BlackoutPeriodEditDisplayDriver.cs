@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class BlackoutPeriodEditDisplayDriver : DisplayDriver<BlackoutPeriodEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<BlackoutPeriodEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _appliesToSource = LocalizationSource.Create<BlackoutPeriodEditDisplayDriver>("Applies to");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,9 +30,9 @@ internal sealed class BlackoutPeriodEditDisplayDriver : DisplayDriver<BlackoutPe
     {
         return Combine(
             Initialize<BlackoutPeriodEditViewModel>("BlackoutPeriodDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<BlackoutPeriodEditViewModel>("BlackoutPeriodScope_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Applies To"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_appliesToSource, "20")));
     }
 
     /// <inheritdoc />

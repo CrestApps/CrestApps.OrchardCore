@@ -40,7 +40,7 @@ internal sealed class InventoryWorkOrderParts : IWorkOrderPartsService
         {
             StockChangeError.None => null,
             StockChangeError.NotEnoughAtLocation => S["There aren't {0} of {1} available there.", quantity.ToString("0", CultureInfo.CurrentCulture), line.Description],
-            StockChangeError.NotFound => S["{0} isn't counted in Inventory.", line.Description],
+            StockChangeError.NotFound => S["{0} isn't counted in 'Inventory'.", line.Description],
             StockChangeError.Busy => S["Someone else changed {0} at the same moment. Try again.", line.Description],
             _ => S["Inventory refused the parts."],
         };

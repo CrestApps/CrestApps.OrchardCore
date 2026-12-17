@@ -53,11 +53,11 @@ public sealed class OpportunityStagesController : CatalogAdminController<Opportu
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName
-        => S["Opportunity Stage"];
+        => S["Opportunity stage"];
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Opportunity Stage"];
+        => S["New opportunity stage"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification

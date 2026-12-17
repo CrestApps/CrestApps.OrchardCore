@@ -20,7 +20,7 @@ By default, call recordings and voice media master copies are stored on the loca
 
 `App_Data\Sites\<tenant-name>\RecordingMedia`
 
-Recordings are ingested there by any voice provider that records calls (for example [Telnyx](telnyx.md) and [Asterisk](asterisk.md)): the provider records the call on its side, and the provider-specific ingest downloads the finished recording into the store. A voice media clip is written there when it is uploaded on the **Voice Media** screen or recorded as an agent's greeting, and read back whenever a telephony provider has to be given a copy; see [Voice Routing](../contact-center/voice-routing.md#prompts). The bytes are always encrypted at rest with the tenant data-protection key and are never stored inside the Contact Center orchestration data.
+Recordings are ingested there by any voice provider that records calls (for example [Telnyx](telnyx.md) and [Asterisk](asterisk.md)): the provider records the call on its side, and the provider-specific ingest downloads the finished recording into the store. A voice media clip is written there when it is uploaded on the **Voice media** screen or recorded as an agent's greeting, and read back whenever a telephony provider has to be given a copy; see [Voice Routing](../contact-center/voice-routing.md#prompts). The bytes are always encrypted at rest with the tenant data-protection key and are never stored inside the Contact Center orchestration data.
 
 If you want those recordings to live in Azure Blob Storage instead, enable `CrestApps.OrchardCore.Telephony.Azure`.
 

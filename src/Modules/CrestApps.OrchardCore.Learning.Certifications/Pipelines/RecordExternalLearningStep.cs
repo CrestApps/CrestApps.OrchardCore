@@ -163,7 +163,7 @@ public sealed class RecordExternalLearningStep : DataPipelineStepType<RecordExte
     {
         if (string.IsNullOrEmpty(userId) || !knownUsers.Contains(userId))
         {
-            return (false, S["No user has this id."]);
+            return (false, S["No user has this ID."]);
         }
 
         if (string.Equals(userId, reviewerUserId, StringComparison.Ordinal))
@@ -222,7 +222,7 @@ public sealed class RecordExternalLearningStep : DataPipelineStepType<RecordExte
 
         foreach (var (name, message) in new[]
         {
-            (settings.UserIdField, S["Choose the field that holds the user id."].Value),
+            (settings.UserIdField, S["Choose the field that holds the user ID."].Value),
             (settings.TitleField, S["Choose the field that holds what the learning was."].Value),
             (settings.AmountField, S["Choose the field that holds the credits."].Value),
             (settings.CompletedOnField, S["Choose the field that holds the completion date."].Value),

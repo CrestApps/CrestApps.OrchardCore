@@ -7,7 +7,7 @@ user_manual: user-manual/administration/business-hours-schedules
 
 <YouTube video="business-hours-schedules" title="Video overview of business hours schedules in the admin" />
 
-**Business Hours** is the one place a module asks "are we open?". Queues, entry points and the dialer, automated SMS sends, the Omnichannel load editor and work-order service levels all read hours through it, so a holiday entered once closes every one of them.
+**Business hours** is the one place a module asks "are we open?". Queues, entry points and the dialer, automated SMS sends, the Omnichannel load editor and work-order service levels all read hours through it, so a holiday entered once closes every one of them.
 
 <YouTube video="contact-center-business-hours" title="Video of creating a business hours calendar and where it is used" />
 
@@ -27,7 +27,7 @@ Schedules come from every registered source. The Business Hours feature keeps th
 | --- | --- | --- |
 | Business Hours | `CrestApps.OrchardCore.BusinessHours` | nothing |
 
-It adds **Content** → **Business Hours**, a list of schedules (on the shared admin list, so the List and Grid layouts and the Buttons and Menu row actions apply) and an editor with three cards: **General** (name, description, time zone, enabled), **Weekly Hours** (each day open or closed, with up to two windows so a lunch break can be entered) and **Holidays and Special Days** (one date per line: `2026-12-25 Christmas Day` is closed all day, `2026-12-24 09:00-13:00 Christmas Eve` has special hours). The editor is built through `IDisplayManager<BusinessHoursSchedule>`, so another module adds a card with its own display driver.
+It adds **Content** → **Business hours**, a list of schedules (on the shared admin list, so the List and Grid layouts and the Buttons and Menu row actions apply) and an editor with three cards: **General** (name, description, time zone, enabled), **Weekly hours** (each day open or closed, with up to two windows so a lunch break can be entered) and **Holidays and special days** (one date per line: `2026-12-25 Christmas Day` is closed all day, `2026-12-24 09:00-13:00 Christmas Eve` has special hours). The editor is built through `IDisplayManager<BusinessHoursSchedule>`, so another module adds a card with its own display driver.
 
 A disabled schedule is unknown to `IOpenHoursService`: `IsOpenAsync` returns `null` and the time arithmetic counts around the clock. A new schedule takes the site's time zone.
 
@@ -81,7 +81,7 @@ The `BusinessHoursSchedules` step creates or updates schedules, matched by `Item
 
 ### Check Business Hours workflow task
 
-The **Check Business Hours** task (`CheckBusinessHoursTask`, category **Business Hours**) checks whether a schedule is open now and takes the **Open**, **Closed** or **Unknown** outcome. **Unknown** means the schedule is disabled or no source knows it. An optional **Time zone** (a Liquid expression) reads the schedule in another zone, such as the contact's.
+The **Check Business Hours** task (`CheckBusinessHoursTask`, category **Business hours**) checks whether a schedule is open now and takes the **Open**, **Closed** or **Unknown** outcome. **Unknown** means the schedule is disabled or no source knows it. An optional **Time zone** (a Liquid expression) reads the schedule in another zone, such as the contact's.
 
 ## The schedule
 

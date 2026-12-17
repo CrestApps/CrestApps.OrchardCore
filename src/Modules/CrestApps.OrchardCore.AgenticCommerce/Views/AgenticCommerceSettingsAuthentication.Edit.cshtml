@@ -9,7 +9,7 @@
     <div class="ocat-end-offset">
         <div class="form-check">
             <input asp-for="EnableDelegatedAuthentication" class="form-check-input" />
-            <label asp-for="EnableDelegatedAuthentication" class="form-check-label">@T["Let agents run 3-D Secure"]</label>
+            <label asp-for="EnableDelegatedAuthentication" class="form-check-label">@T["Let agents run 3-D secure"]</label>
             <span class="hint dashed">@T["Only for agents that say they can (ACP's 3ds intervention), and payment providers that take an outside 3-D Secure result, such as Stripe with 3D Secure import turned on for the account."]</span>
         </div>
     </div>
@@ -46,7 +46,7 @@
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="ThreeDSecureRequestorId">
-    <label asp-for="ThreeDSecureRequestorId" class="ocat-label">@T["3-D Secure requestor ID"]</label>
+    <label asp-for="ThreeDSecureRequestorId" class="ocat-label">@T["3-D secure requestor ID"]</label>
     <div class="ocat-end">
         <input asp-for="ThreeDSecureRequestorId" class="form-control" maxlength="35" />
         <span asp-validation-for="ThreeDSecureRequestorId" class="text-danger"></span>

@@ -36,7 +36,7 @@ public sealed class EnrollUserTask : LearningTaskActivity<EnrollUserTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Enroll User"];
+    public override LocalizedString DisplayText => S["Enroll user"];
 
     /// <summary>
     /// Gets or sets the user id, a Liquid expression.

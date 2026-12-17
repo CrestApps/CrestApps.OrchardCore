@@ -22,5 +22,5 @@ public sealed class MailingListMemberVerifiedEvent : MailingListMemberEventActiv
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText
-        => S["Mailing List Member Verified"];
+        => S["Mailing list member verified"];
 }

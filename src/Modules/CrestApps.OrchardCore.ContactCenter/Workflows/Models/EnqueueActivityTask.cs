@@ -54,7 +54,7 @@ public sealed class EnqueueActivityTask : TaskActivity<EnqueueActivityTask>
     public override LocalizedString DisplayText => S["Enqueue Activity"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the CRM activity identifier to enqueue.

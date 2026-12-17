@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.Skills.Drivers;
@@ -17,6 +18,10 @@ namespace CrestApps.OrchardCore.Skills.Drivers;
 /// </summary>
 internal sealed class RequiredCertificationDisplayDriver : DisplayDriver<RequiredCertification>
 {
+    private static readonly LocalizationSource _requiredCertificationSource = LocalizationSource.Create<RequiredCertificationDisplayDriver>("Required certification");
+    private static readonly LocalizationSource _whoMustHoldItSource = LocalizationSource.Create<RequiredCertificationDisplayDriver>("Who must hold it");
+    private static readonly LocalizationSource _whenItIsDueSource = LocalizationSource.Create<RequiredCertificationDisplayDriver>("When it is due");
+
     // Every signed-in person is Authenticated and nobody stays Anonymous, so neither names a group of people.
     private static readonly string[] _builtInRoles = ["Anonymous", "Authenticated"];
 
@@ -39,11 +44,11 @@ internal sealed class RequiredCertificationDisplayDriver : DisplayDriver<Require
     {
         return Combine(
             Initialize<RequiredCertificationEditViewModel>("RequiredCertificationFields_Edit", model => FillAsync(model, requirement))
-                .Location(l => l.Zone("Content", "1").Card(S["Required Certification"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_requiredCertificationSource, "10")),
             Initialize<RequiredCertificationEditViewModel>("RequiredCertificationPeople_Edit", model => FillAsync(model, requirement))
-                .Location(l => l.Zone("Content", "2").Card(S["Who Must Hold It"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_whoMustHoldItSource, "20")),
             Initialize<RequiredCertificationEditViewModel>("RequiredCertificationDue_Edit", model => FillAsync(model, requirement))
-                .Location(l => l.Zone("Content", "3").Card(S["When It Is Due"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_whenItIsDueSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(RequiredCertification requirement, UpdateEditorContext context)

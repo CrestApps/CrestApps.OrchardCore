@@ -2,7 +2,7 @@
 @using Microsoft.AspNetCore.Html
 
 @{
-    ViewData["Title"] = T["My Certificates"];
+    ViewData["Title"] = T["My certificates"];
 }
 
 @{
@@ -11,7 +11,7 @@
     Func<object, IHtmlContent> content = @<text>
     @if (Model.Requirements.Count > 0)
     {
-        <h2 class="h5">@T["Required of You"]</h2>
+        <h2 class="h5">@T["Required of you"]</h2>
         <div class="list-group mb-4" id="my-required-certifications">
             @foreach (var standing in Model.Requirements)
             {
@@ -54,7 +54,7 @@
                 </div>
             }
         </div>
-        <h2 class="h5">@T["Your Certificates"]</h2>
+        <h2 class="h5">@T["Your certificates"]</h2>
     }
     @if (Model.Entries.Count == 0)
     {
@@ -119,7 +119,7 @@
     {
         <div class="card">
             <div class="card-body">
-                <h2 class="h5">@T["Add a Certificate"]</h2>
+                <h2 class="h5">@T["Add a certificate"]</h2>
                 <p class="text-muted small">@T["Add a certificate you hold, such as a first-aid or coaching licence, with a scan or photo of it. It counts once someone who records certificates has checked it, and you are told when they have."]</p>
                 @if (Model.CertificationOptions.Count == 0)
                 {
@@ -156,7 +156,7 @@
                                 <div class="form-text">@T["A scan or photo. Only you and people who check certificates can open it."]</div>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-primary mt-3">@T["Add Certificate"]</button>
+                        <button type="submit" class="btn btn-primary mt-3">@T["Add certificate"]</button>
                     </form>
                 }
             </div>
@@ -168,8 +168,8 @@
 @if (accountUrl is not null)
 {
     <zone Name="Title">
-        <breadcrumb name="SkillsMyCertificates" title="@T["My Certificates"]">
-            <breadcrumb-item id="CommerceAccount" url="@accountUrl">@T["Your Account"]</breadcrumb-item>
+        <breadcrumb name="SkillsMyCertificates" title="@T["My certificates"]">
+            <breadcrumb-item id="CommerceAccount" url="@accountUrl">@T["Your account"]</breadcrumb-item>
         </breadcrumb>
     </zone>
 
@@ -179,11 +179,11 @@ else
 {
     <div class="container my-4">
         <div class="product-breadcrumb">
-            <breadcrumb name="SkillsMyCertificates" title="@T["My Certificates"]">
+            <breadcrumb name="SkillsMyCertificates" title="@T["My certificates"]">
                 <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
             </breadcrumb>
         </div>
-        <h1 class="h3 mb-3">@T["My Certificates"]</h1>
+        <h1 class="h3 mb-3">@T["My certificates"]</h1>
         @content(null)
     </div>
 }

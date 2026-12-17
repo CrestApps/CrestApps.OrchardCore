@@ -17,7 +17,7 @@ PR #6 merged the whole `ma/subscribtions` line: about 1,300 files across 38 proj
 | Public checkout UI | **Done** | `/Checkout/{sessionId}/{step}`, with provider panels for Stripe (card, plus Apple Pay and Google Pay buttons that are not yet live-verified) and Pay Later. A hashed guest ownership token replaced the IP and user-agent check. |
 | Refunds, payments admin | **Done** | Durable `PaymentRefund`, remote refund reconciliation, a `ManageRefunds` permission, and admin screens for payments and refunds. |
 | Recurring payments | **Done** | Recurring provider contract. Stripe and Pay Later adapters; the Pay Later renewal sweep. |
-| Subscriptions | **Done** | Durable `Subscription` lifecycle, the **My Plans** portal, admin agreements (cancel, pause, resume), workflow events, entitlements (roles), trials, and tenant onboarding. Subscriptions now run on the checkout engine; the legacy flow is gone. |
+| Subscriptions | **Done** | Durable `Subscription` lifecycle, the **My plans** portal, admin agreements (cancel, pause, resume), workflow events, entitlements (roles), trials, and tenant onboarding. Subscriptions now run on the checkout engine; the legacy flow is gone. |
 | Installment plans | **Done** | Admin-created payment plans. Every installment is a `Transaction`; saved-card charges go through the engine. |
 | Transactions | **Done** | Ledger of outstanding obligations, settled online through checkout. Invoice and receipt numbers (`INV-`, `R-`) come from `SequentialFinancialDocumentNumberGenerator`. |
 | Coupons | **Done (checkout-level)** | `Coupon`, `ICheckoutDiscountService`, coupon admin. Campaigns, automatic discounts and product or category rules are still open (Promotions). |
@@ -263,7 +263,7 @@ filtered by the current culture.
 
 ### 4.6 Listing pages
 
-A **Product Listing** content type (`TitlePart`, `AutoroutePart`, `ProductListingPart`, optional `HtmlBodyPart` for an
+A **Product listing** content type (`TitlePart`, `AutoroutePart`, `ProductListingPart`, optional `HtmlBodyPart` for an
 introduction) is created by migration and by recipes. A site can have as many as it needs, add them to
 menus, and give each its own URL. This follows how Orchard does Blog and `ListPart`.
 

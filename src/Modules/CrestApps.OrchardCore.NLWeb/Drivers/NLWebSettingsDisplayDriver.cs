@@ -13,6 +13,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Core;
 using OrchardCore.Indexing.Models;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Search.Abstractions;
 using OrchardCore.Settings;
@@ -25,6 +26,9 @@ namespace CrestApps.OrchardCore.NLWeb.Drivers;
 /// </summary>
 internal sealed class NLWebSettingsDisplayDriver : SiteDisplayDriver<NLWebSettings>
 {
+    private static readonly LocalizationSource _searchSource = LocalizationSource.Create<NLWebSettingsDisplayDriver>("Search");
+    private static readonly LocalizationSource _protocolSource = LocalizationSource.Create<NLWebSettingsDisplayDriver>("Protocol");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IIndexProfileStore _indexProfileStore;
@@ -81,10 +85,10 @@ internal sealed class NLWebSettingsDisplayDriver : SiteDisplayDriver<NLWebSettin
 
         return Combine(
             Initialize<NLWebSettingsViewModel>("NLWebSettings_Edit", model => Populate(settings, httpContext, indexProfiles, contentTypes, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Search"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_searchSource, "10"))
                 .OnGroup(SettingsGroupId),
             Initialize<NLWebSettingsViewModel>("NLWebSettingsProtocol_Edit", model => Populate(settings, httpContext, indexProfiles, contentTypes, model))
-                .Location(l => l.Zone("Content", "1.1").Card(S["Protocol"], "20"))
+                .Location(l => l.Zone("Content", "1.1").Card(_protocolSource, "20"))
                 .OnGroup(SettingsGroupId));
     }
 

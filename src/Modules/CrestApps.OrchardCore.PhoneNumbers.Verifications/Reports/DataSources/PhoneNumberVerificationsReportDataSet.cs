@@ -70,7 +70,7 @@ public sealed class PhoneNumberVerificationsReportDataSet : IndexedReportDataSet
         AddField(nameof(PhoneNumberVerificationPartIndex.CountryCode), S["Country"], DataFieldType.Text, row => row.Result?.CountryCode, phone);
 
         AddField(nameof(PhoneNumberVerificationPartIndex.VerificationStatus), S["Status"], DataFieldType.Text, row => row.Part.VerificationStatus, verification)
-            .Description = S["Unverified, Verified, Invalid or Failed."].Value;
+            .Description = S["'Unverified', 'Verified', 'Invalid' or 'Failed'."].Value;
         AddField(nameof(PhoneNumberVerificationPartIndex.IsVerified), S["Verified"], DataFieldType.Boolean, row => row.Part.VerificationStatus == PhoneNumberVerificationStatus.Verified, verification);
         AddField(nameof(PhoneNumberVerificationPartIndex.VerificationProvider), S["Provider"], DataFieldType.Text, row => row.Part.VerificationProvider, verification);
         AddField(nameof(PhoneNumberVerificationPartIndex.LastVerifiedUtc), S["Last verified"], DataFieldType.DateTime, row => row.Part.LastVerifiedUtc, verification);

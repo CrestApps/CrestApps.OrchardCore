@@ -44,7 +44,7 @@ public sealed class StartCallRecordingTask : TaskActivity<StartCallRecordingTask
     public override LocalizedString DisplayText => S["Start Call Recording"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the interaction identifier to record.

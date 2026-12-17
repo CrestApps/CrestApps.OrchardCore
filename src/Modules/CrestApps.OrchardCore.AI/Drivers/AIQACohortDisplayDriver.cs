@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
 {
+    private static readonly LocalizationSource _samplingSource = LocalizationSource.Create<AIQACohortDisplayDriver>("Sampling");
+    private static readonly LocalizationSource _scoringSource = LocalizationSource.Create<AIQACohortDisplayDriver>("Scoring");
+
     private readonly IAIProfileStore _profileStore;
     private readonly IAIDeploymentManager _deploymentManager;
 
@@ -73,7 +77,7 @@ public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
             {
                 model.Name = cohort.Name;
                 model.Enabled = cohort.Enabled;
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<AIQACohortViewModel>("AIQACohortSampling_Edit", async model =>
             {
                 model.ProfileIds = cohort.ProfileIds?.ToArray() ?? [];
@@ -83,7 +87,7 @@ public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
                     .OrderBy(profile => profile.DisplayText, StringComparer.CurrentCultureIgnoreCase)
                     .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId, model.ProfileIds.Contains(profile.ItemId)))
                     .ToList();
-            }).Location(l => l.Zone("Content", "1").Card(S["Sampling"], "20")),
+            }).Location(l => l.Zone("Content", "1").Card(_samplingSource, "20")),
             Initialize<AIQACohortViewModel>("AIQACohortScoring_Edit", async model =>
             {
                 model.Criteria = cohort.Criteria;
@@ -95,7 +99,7 @@ public sealed class AIQACohortDisplayDriver : DisplayDriver<AIQACohort>
                     .OrderBy(deployment => deployment.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(deployment => new SelectListItem(deployment.Name, deployment.Name))
                     .ToList();
-            }).Location(l => l.Zone("Content", "1").Card(S["Scoring"], "30")));
+            }).Location(l => l.Zone("Content", "1").Card(_scoringSource, "30")));
     }
 
     /// <inheritdoc/>

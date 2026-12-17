@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Marketing Agent"];
+            agent.DisplayText = S["Marketing agent"];
             agent.Description = S["Works with the store's email campaigns and discounts: reads campaigns and customer segments with their audience size, sends a campaign's test email, sends, schedules or cancels a campaign, lists, reads, creates, changes and deletes coupons and automatic discounts, and generates batches of coupon codes. Hand it any job about marketing emails, email campaigns, customer segments, coupons, discount codes or automatic discounts. Pass the campaign, segment or coupon name or code, the discount and what it applies to, the dates and use limits, and the test email address the user gave."];
             agent.Instructions = """
                 You work with the store's email campaigns, customer segments and coupons.

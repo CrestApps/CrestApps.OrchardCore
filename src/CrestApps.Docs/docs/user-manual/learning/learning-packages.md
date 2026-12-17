@@ -23,11 +23,11 @@ A learning package is a lesson made in an authoring tool, such as Articulate Ris
 <YouTube video="learning-scorm-packages" title="Video of adding a Learning package item and importing a package" start={86} end={149} />
 
 1. Add a **Learning package** item to the course and save it.
-2. In the item's editor, click **Import a Package** and choose the zip file the authoring tool exported.
+2. In the item's editor, click **Import a package** and choose the zip file the authoring tool exported.
 3. Click **Import**. The package goes into a draft of the item.
 4. Publish the item to give the package to learners.
 
-The **Learning package** card then shows the package's title and version, read from its manifest, the SCO it launches, its mastery score and when it was imported. To replace the package, click **Import Another Package**; the new package goes into a draft the same way, and learners keep what was published until you publish the item again.
+The **Learning package** card then shows the package's title and version, read from its manifest, the SCO it launches, its mastery score and when it was imported. To replace the package, click **Import another package**; the new package goes into a draft the same way, and learners keep what was published until you publish the item again.
 
 A package may hold pages, scripts, images, cursors, fonts, captions, audio, video, PDF and Office documents (Word, Excel and PowerPoint, without macros). A package with a program, a script a server runs or an Office file with macros is refused, and the message names the file.
 
@@ -40,7 +40,7 @@ Rise and Storyline 360 packages run in several frames that must talk to each oth
 Your administrator sets the content host once:
 
 1. Ask whoever runs your site to point a separate host name at the site, for example packages.example.com, with a certificate. It must not share the site's sign-in cookies; a different domain is best.
-2. Go to **Settings** → **Learning Packages**.
+2. Go to **Settings** → **Learning packages**.
 3. Enter the address in **Package content host** and click **Save**.
 
 From then on, every package opens from that host, and that host shows nothing but package files. Packages that already worked keep working. To go back, empty the field and save.
@@ -81,7 +81,7 @@ A package reports its result in the browser, where a learner could change it. Th
 
 <YouTube video="learning-scorm-packages" title="Video of a learner launching a package in the course player" start={221} end={271} />
 
-Learners open the package with **Launch** in the course player, and **Resume** after they leave a package that saves its place. The panel shows the status (such as **Not started** or **Passed**), the score and time, and, when attempts are limited, how many are used. When the item counts attempts, the button reads **Launch Again** after a finished attempt and the next launch starts a new attempt. The package reports its own score and status; the course marks such results as reported by the browser.
+Learners open the package with **Launch** in the course player, and **Resume** after they leave a package that saves its place. The panel shows the status (such as **Not started** or **Passed**), the score and time, and, when attempts are limited, how many are used. When the item counts attempts, the button reads **Launch again** after a finished attempt and the next launch starts a new attempt. The package reports its own score and status; the course marks such results as reported by the browser.
 
 Staff see the result on the learner's enrollment, in its progress table, with the **Self-reported** badge.
 
@@ -91,13 +91,13 @@ Staff see the result on the learner's enrollment, in its progress table, with th
 
 cmi5 is the standard that joins packaged lessons with learning statements. A cmi5 course is a list of assignable units, or AUs, and each unit reports what the learner did as statements to the site's learning record store. A unit can be a file of the package or live on another server. Turn on the **Learning cmi5 Packages** feature, which also turns on **Learning Record Store**; the statements are kept there.
 
-Import a cmi5 course the same way as a SCORM package: add a **Learning package** item, click **Import a Package**, choose the zip file that has the course structure at its root and click **Import**. The message names the course and its number of AUs and asks you to publish the item. The **Learning package** card then shows:
+Import a cmi5 course the same way as a SCORM package: add a **Learning package** item, click **Import a package**, choose the zip file that has the course structure at its root and click **Import**. The message names the course and its number of AUs and asks you to publish the item. The **Learning package** card then shows:
 
-- the **cmi5** badge and the **Course id**;
+- the **cmi5** badge and the **Course ID**;
 - the **Assignable units**, each with badges for when it is satisfied, its mastery score and how it launches: **Frame** (a file of the package, run in the sandboxed frame) or **Own window** (the unit opens in a window of its own, as every unit on another server does).
 
 A cmi5 item has no **How learners run it** card: the attempts and the scoring belong to the course's own rules. The item completes when the course is satisfied, that is, when every unit has met its rule. Publish the item.
 
-In the course player each unit is a row with its status, starting at **Not started**, and its own **Launch** button. A finished unit reads **Satisfied** and its button reads **Launch Again**. The result counts in the learner's progress and is marked as reported by the browser. If a learner closes a unit without finishing, the next launch records the earlier session as abandoned and starts another one.
+In the course player each unit is a row with its status, starting at **Not started**, and its own **Launch** button. A finished unit reads **Satisfied** and its button reads **Launch again**. The result counts in the learner's progress and is marked as reported by the browser. If a learner closes a unit without finishing, the next launch records the earlier session as abandoned and starts another one.
 
-Every step leaves a statement. Under **Learning** → **Learning Statements** the site shows **launched** for each unit, the unit's own **initialized**, **passed**, **completed** and **terminated**, and **satisfied** when the course is satisfied; see [Learning statements](./learning-statements.md). A statement that breaks the cmi5 rules is refused and never appears there.
+Every step leaves a statement. Under **Learning** → **Learning statements** the site shows **launched** for each unit, the unit's own **initialized**, **passed**, **completed** and **terminated**, and **satisfied** when the course is satisfied; see [Learning statements](./learning-statements.md). A statement that breaks the cmi5 rules is refused and never appears there.

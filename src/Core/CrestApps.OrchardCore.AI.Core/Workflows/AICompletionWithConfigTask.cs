@@ -56,7 +56,7 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
 
     public override LocalizedString DisplayText => S["AI Completion using Direct Config"];
 
-    public override LocalizedString Category => S["Artificial Intelligence"];
+    public override LocalizedString Category => S["Artificial intelligence"];
 
     /// <summary>
     /// Gets or sets the interaction that carries the full set of AI parameters used to invoke the model.
@@ -87,7 +87,7 @@ public sealed class AICompletionWithConfigTask : TaskActivity<AICompletionWithCo
 
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
-        return Outcome(S["Done"], S["Drew Blank"], S["Failed"]);
+        return Outcome(S["Done"], S["Drew blank"], S["Failed"]);
     }
 
     public override async Task<ActivityExecutionResult> ExecuteAsync(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

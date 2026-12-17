@@ -2,8 +2,8 @@
 @model UserAudienceEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="UserAudiencesEdit" title="@(Model.IsNew ? T["New Audience"] : T["Edit '{0}' Audience", Model.DisplayName ?? Model.Name])">
-        <breadcrumb-item id="UserAudiences" action="Index" controller="UserAudiences" area="CrestApps.OrchardCore.Users">@T["User Audiences"]</breadcrumb-item>
+    <breadcrumb name="UserAudiencesEdit" title="@(Model.IsNew ? T["New audience"] : T["Edit '{0}' audience", Model.DisplayName ?? Model.Name])">
+        <breadcrumb-item id="UserAudiences" action="Index" controller="UserAudiences" area="CrestApps.OrchardCore.Users">@T["User audiences"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

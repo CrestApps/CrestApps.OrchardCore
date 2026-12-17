@@ -25,17 +25,17 @@ public sealed class ShiftPlanningAdminMenu : AdminNavigationProvider
     {
         // After the calendars' own items and Scheduling's; positions compare as text.
         builder.Add(S["Calendars"], calendars => calendars
-            .Add(S["Shift Schedules"], S["Shift Schedules"].PrefixPosition("8"), schedules => schedules
+            .Add(S["Shift schedules"], S["Shift schedules"].PrefixPosition("8"), schedules => schedules
                 .Id("workforceSchedules")
                 .Action("Index", "Schedules", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ManageSchedules)
                 .LocalNav())
-            .Add(S["Open Shifts"], S["Open Shifts"].PrefixPosition("81"), openShifts => openShifts
+            .Add(S["Open shifts"], S["Open shifts"].PrefixPosition("81"), openShifts => openShifts
                 .Id("workforceOpenShifts")
                 .Action("Index", "OpenShifts", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ManageOpenShifts)
                 .LocalNav())
-            .Add(S["Shift Trades"], S["Shift Trades"].PrefixPosition("82"), trades => trades
+            .Add(S["Shift trades"], S["Shift trades"].PrefixPosition("82"), trades => trades
                 .Id("workforceShiftTrades")
                 .Action("Index", "ShiftTrades", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ApproveShiftTrades)
@@ -50,7 +50,7 @@ public sealed class ShiftPlanningAdminMenu : AdminNavigationProvider
                 .Action("Index", "Coverage", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ManageSchedules)
                 .LocalNav())
-            .Add(S["Shift Templates"], S["Shift Templates"].PrefixPosition("85"), templates => templates
+            .Add(S["Shift templates"], S["Shift templates"].PrefixPosition("85"), templates => templates
                 .Id("shiftTemplates")
                 .Action("Index", "ShiftTemplates", WorkforceConstants.Features.Workforce)
                 .Permission(WorkforcePermissions.ManageShiftTemplates)

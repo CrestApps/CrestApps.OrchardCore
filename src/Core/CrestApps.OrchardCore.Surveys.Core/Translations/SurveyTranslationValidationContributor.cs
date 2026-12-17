@@ -55,7 +55,7 @@ public sealed class SurveyTranslationValidationContributor : ISurveyDefinitionVa
 
             if (toCheck > 0)
             {
-                context.AddWarning("unchecked-translation", S["The {0} translation has {1} texts saved before changes to the original text were tracked; they may be out of date. Check and save them on the Translations page.", culture, toCheck]);
+                context.AddWarning("unchecked-translation", S["The {0} translation has {1} texts saved before changes to the original text were tracked; they may be out of date. Check and save them on the 'Translations' page.", culture, toCheck]);
             }
         }
 

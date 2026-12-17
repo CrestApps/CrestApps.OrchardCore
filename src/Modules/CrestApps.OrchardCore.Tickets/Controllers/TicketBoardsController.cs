@@ -281,7 +281,7 @@ public sealed class TicketBoardsController : Controller
         if (await HttpContext.RequestServices.GetRequiredService<ITicketBoardPins>().SetAsync(User, board.ItemId, pinned, HttpContext.RequestAborted))
         {
             await _notifier.SuccessAsync(pinned
-                ? H["{0} is pinned to your menu, under Service Desk.", board.Name]
+                ? H["{0} is pinned to your menu, under 'Service desk'.", board.Name]
                 : H["{0} is no longer in your menu.", board.Name]);
         }
 
@@ -434,7 +434,7 @@ public sealed class TicketBoardsController : Controller
             return true;
         }
 
-        ModelState.AddModelError($"{ValidationPrefix}.{nameof(TicketBoardViewModel.Sharing)}", S["You may keep boards for yourself only; sharing a board takes the Manage shared ticket boards permission."]);
+        ModelState.AddModelError($"{ValidationPrefix}.{nameof(TicketBoardViewModel.Sharing)}", S["You may keep boards for yourself only; sharing a board takes the 'Manage shared ticket boards' permission."]);
 
         return false;
     }

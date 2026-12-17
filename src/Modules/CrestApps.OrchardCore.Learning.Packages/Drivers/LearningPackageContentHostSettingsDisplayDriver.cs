@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Learning.Packages.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Learning.Packages.Drivers;
 /// </summary>
 public sealed class LearningPackageContentHostSettingsDisplayDriver : SiteDisplayDriver<LearningPackageContentHostSettings>
 {
+    private static readonly LocalizationSource _packageContentHostSource = LocalizationSource.Create<LearningPackageContentHostSettingsDisplayDriver>("Package content host");
+
     /// <summary>
     /// The settings group of the page.
     /// </summary>
@@ -48,7 +51,7 @@ public sealed class LearningPackageContentHostSettingsDisplayDriver : SiteDispla
         => Initialize<LearningPackageContentHostSettingsViewModel>("LearningPackageContentHostSettings_Edit", model =>
         {
             model.BaseUrl = settings.BaseUrl;
-        }).Location(l => l.Zone("Content", "1").Card(S["Package Content Host"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_packageContentHostSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, LearningPackagesPermissions.ManageLearningPackageSettings))
         .OnGroup(SettingsGroupId);
 

@@ -100,7 +100,7 @@ and contracts exist; it does not mean that the capability is complete for ecomme
 | Promotions | Checkout coupons exist: `Coupon`, `ICheckoutDiscountService`, usage limits, and coupon admin. No campaign, automatic discount, product/category eligibility, stacking policy, or order promotion snapshot exists. | Coupons are reusable at checkout; the Promotions capability is still greenfield. |
 | Digital delivery/services | `ProductType.Digital` and `ProductType.Service` exist, but no download entitlement, license/key delivery, service fulfillment, appointment/resource allocation, or completion evidence exists. | Greenfield fulfillment capabilities. |
 | Reviews | No review, rating, moderation, verified-purchase, abuse, or aggregate model exists. | Greenfield capability. |
-| Generic storefront/API/admin | The generic checkout UI, admin payments/refunds screens, **My Plans**, and **My Transactions** exist. There is no product listing, product detail, cart, order, customer account, fulfillment, or commerce API surface. | Product listing is next (see the product listing plan); the remaining presentation layers are greenfield. |
+| Generic storefront/API/admin | The generic checkout UI, admin payments/refunds screens, **My plans**, and **My transactions** exist. There is no product listing, product detail, cart, order, customer account, fulfillment, or commerce API surface. | Product listing is next (see the product listing plan); the remaining presentation layers are greenfield. |
 
 ## What is already closed
 

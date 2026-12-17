@@ -24,13 +24,13 @@ public sealed class ContactCenterVoiceMediaAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Voice Media"], S["Voice Media"].PrefixPosition(), voiceMedia => voiceMedia
+                    .Add(S["Voice media"], S["Voice media"].PrefixPosition(), voiceMedia => voiceMedia
                     .AddClass("voice-media")
                     .Id("voiceMedia")
                     .Action("Index", "VoiceMedia", "CrestApps.OrchardCore.ContactCenter")

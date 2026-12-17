@@ -10,7 +10,7 @@ Payroll works out what you owe and prepares the forms; you deposit the money and
 
 | | |
 | --- | --- |
-| **Menu** | **Payroll** → **Liabilities and Filings** |
+| **Menu** | **Payroll** → **Liabilities and filings** |
 | **Permission** | Manage payroll filings (for every employer, or for one) |
 | **Feature** | Payroll; the United States forms come with United States Payroll Filings, and the Canadian slips with Canada Payroll Filings |
 
@@ -24,7 +24,7 @@ The video prepares a quarterly form, marks it as filed, amends it and prepares t
 
 <YouTube video="payroll-liabilities-and-deposits" title="Video overview of tax liabilities and deposits" />
 
-1. Open **Payroll** → **Liabilities and Filings** → **Liabilities**, choose the year (with Multiple Employers on, the employer first), and choose **Show**.
+1. Open **Payroll** → **Liabilities and filings** → **Liabilities**, choose the year (with Multiple Employers on, the employer first), and choose **Show**.
 2. Each row is a deposit period of the agency the taxes are paid to: what the employees' and the employer's taxes owe, what you deposited, and what is left with its due date. A tax another agency collects is in that agency's row, such as a province's tax in the CRA's (CA). Withholding follows the **Deposits** schedule of the employer's registration: monthly, semi-weekly, quarterly or yearly, or for a Canadian remitter quarterly by the 15th, twice a month or four times a month. US unemployment taxes are by quarter. Backup withholding from contractors' payments is its own row, **Withholding from other payments**: record its deposits with that choice under **Taxes**.
 
 <YouTube video="payroll-liabilities-and-deposits" title="Video of deposit schedules" start={92} end={136} />
@@ -34,7 +34,7 @@ The video prepares a quarterly form, marks it as filed, amends it and prepares t
 
 A deposit counted in a filed return can't be deleted; amend the return instead.
 
-The forms are tax forms you can change or add to under **Commerce** → **Taxation** → **Tax Forms**: see [Tax forms](tax-forms.md).
+The forms are tax forms you can change or add to under **Commerce** → **Taxation** → **Tax forms**: see [Tax forms](tax-forms.md).
 
 ## Prepare and file a form
 
@@ -44,7 +44,7 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
    Here is how a form is prepared:
 
    <YouTube video="payroll-filings" title="Video of preparing a filing" start={102} end={136} />
-3. Check the boxes on the filing's page. For wage statements, each person's statement is listed with a **PDF** to print or check. A W-2 shows the state and local wages and income tax withheld (boxes 15 to 20) of each state and city whose income tax the person paid, with your account id from the employer's registration for that state or city. Correct the pay if needed and choose **Prepare Again**, which works the draft out again.
+3. Check the boxes on the filing's page. For wage statements, each person's statement is listed with a **PDF** to print or check. A W-2 shows the state and local wages and income tax withheld (boxes 15 to 20) of each state and city whose income tax the person paid, with your account id from the employer's registration for that state or city. Correct the pay if needed and choose **Prepare again**, which works the draft out again.
 
    Here is how a filing is reviewed:
 
@@ -57,7 +57,7 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
    Here is how the wage statements of a year look:
 
    <YouTube video="payroll-year-end" title="Video of the wage statements of Forms W-2 and W-3" start={163} end={223} />
-4. File the form with the agency. Then, under **Mark as filed**, enter **Filed on** and the **Confirmation number**, and choose **Mark as Filed**. A filed form never changes. Each person with a statement in it is told it is ready: the notification's link downloads the PDF, and the statement is listed under **Tax forms** on the **My pay** card in the **Pay** section of their staff profile.
+4. File the form with the agency. Then, under **Mark as filed**, enter **Filed on** and the **Confirmation number**, and choose **Mark as filed**. A filed form never changes. Each person with a statement in it is told it is ready: the notification's link downloads the PDF, and the statement is listed under **Tax forms** on the **My pay** card in the **Pay** section of their staff profile.
 
    Here is how a form is marked as filed:
 
@@ -97,13 +97,13 @@ The video checks a year, closes it and reopens it.
 
 <YouTube video="payroll-year-end" title="Video of closing a payroll year" />
 
-1. Open **Year End**. The page opens on last year: choose the employer and, under **Year**, another year if you need it, and choose **Show**.
-2. The page lists any pay run of the year that is not paid or cancelled, with its pay date and its status, and tells you to process or cancel it. Do so for each one: **Close the Year** stays off until none is left.
+1. Open **Year end**. The page opens on last year: choose the employer and, under **Year**, another year if you need it, and choose **Show**.
+2. The page lists any pay run of the year that is not paid or cancelled, with its pay date and its status, and tells you to process or cancel it. Do so for each one: **Close the year** stays off until none is left.
 
    Here is how a year is checked:
 
    <YouTube video="payroll-year-end" title="Video of checking a year before it closes" start={102} end={132} />
-3. Choose **Close the Year**. The year's wage statements are prepared under **Filings**: closing prepares the yearly forms that give each person a statement, such as Forms W-2 and W-3 and Forms 1099-NEC and 1096, not Forms 940 and 945, and leaves a form that was already filed as it is. No pay run with a pay date in the year can be opened, calculated or processed any more, nor any statement of it voided. Correct a closed year's pay in the next year's run and amend the wage statement. **Reopen the Year** undoes the close.
+3. Choose **Close the year**. The year's wage statements are prepared under **Filings**: closing prepares the yearly forms that give each person a statement, such as Forms W-2 and W-3 and Forms 1099-NEC and 1096, not Forms 940 and 945, and leaves a form that was already filed as it is. No pay run with a pay date in the year can be opened, calculated or processed any more, nor any statement of it voided. Correct a closed year's pay in the next year's run and amend the wage statement. **Reopen the year** undoes the close.
 
    Here is how a year is closed:
 

@@ -29,9 +29,9 @@ public sealed class AIChatSessionsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<DeleteAIConversationTool>(DeleteAIConversationTool.TheName)
-            .WithTitle(S["Delete AI Conversation"])
-            .WithDescription(S["Deletes one AI conversation and its transcript by session id. It cannot be undone. Only your own conversations can be deleted, as on a profile's chat History page."])
-            .WithCategory(S["AI Conversations"])
+            .WithTitle(S["Delete AI conversation"])
+            .WithDescription(S["Deletes one AI conversation and its transcript by session ID. It cannot be undone. Only your own conversations can be deleted, as on a profile's chat 'History' page."])
+            .WithCategory(S["AI conversations"])
             .AsDestructive()
             .Selectable();
     }

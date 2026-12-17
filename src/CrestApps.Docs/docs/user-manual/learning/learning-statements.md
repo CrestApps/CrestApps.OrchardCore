@@ -6,13 +6,13 @@ technical_manual:
   - modules/learning-xapi
 ---
 
-Some learning content reports what learners do as learning statements, such as "Ana completed Safety basics with 92%". cmi5 courses and other learning tools that use xAPI send them to your site, which keeps them in its learning record store. **Learning Statements** lists them.
+Some learning content reports what learners do as learning statements, such as "Ana completed Safety basics with 92%". cmi5 courses and other learning tools that use xAPI send them to your site, which keeps them in its learning record store. **Learning statements** lists them.
 
 <YouTube video="learning-record-store" title="Video overview of finding and reading learning statements and letting a tool send them" />
 
 | | |
 | --- | --- |
-| **Menu** | **Learning** → **Learning Statements** |
+| **Menu** | **Learning** → **Learning statements** |
 | **Permission** | Read all learning statements of the Learning Record Store |
 | **Feature** | Learning Record Store |
 
@@ -22,7 +22,7 @@ Some learning content reports what learners do as learning statements, such as "
 
 <YouTube video="learning-record-store" title="Video of the learning statements list, its search box and its filters" start={86} end={151} />
 
-Go to **Learning** → **Learning Statements**. The newest statements come first. Each row reads as a sentence, the actor, the verb and the object, with the verb's full id under it, then the result and when it was stored.
+Go to **Learning** → **Learning statements**. The newest statements come first. Each row reads as a sentence, the actor, the verb and the object, with the verb's full id under it, then the result and when it was stored.
 
 - Search by actor: a user name, an e-mail address or an account name.
 - Filter by **Verb** (what was done, such as completed or passed; the picker starts at **Any verb**), **Activity IRI** (the web address that names the activity), **Registration** (one attempt at a course) and the days it was stored, from **Stored from** to **Stored to**. The days are in your time zone.
@@ -49,14 +49,14 @@ Learning tools connect to the learning record store as applications your adminis
 
 To let a tool send statements, your administrator does two things:
 
-1. Go to **Access Control** → **Roles** and make a role for the tool. Tick the permissions it needs:
+1. Go to **Access control** → **Roles** and make a role for the tool. Tick the permissions it needs:
    - **Write learning statements to the Learning Record Store** lets the tool store statements.
    - **Read the learning statements the client stored** returns only the statements that tool stored.
-   - **Read all learning statements of the Learning Record Store** returns everyone's statements. It is also the permission that opens **Learning Statements**.
+   - **Read all learning statements of the Learning Record Store** returns everyone's statements. It is also the permission that opens **Learning statements**.
    - **Manage the documents of the Learning Record Store** covers the state and profile documents a tool keeps beside its statements.
 
    The Administrator role holds all four.
-2. Register the tool as an application under **Access Control** → **OpenID Connect** → **Management** → **Applications**. It has a client ID and a secret, allows the client credentials flow, and holds the role under **Client Credentials Roles**. Give the tool's provider the client ID, the secret and the address of the learning record store on your site (the Technical Manual has the address).
+2. Register the tool as an application under **Access control** → **OpenID Connect** → **Management** → **Applications**. It has a client ID and a secret, allows the client credentials flow, and holds the role under **Client Credentials Roles**. Give the tool's provider the client ID, the secret and the address of the learning record store on your site (the Technical Manual has the address).
 
 On a statement's page, **Stored by** names the client that sent it. The Technical Manual has more on how a tool connects.
 

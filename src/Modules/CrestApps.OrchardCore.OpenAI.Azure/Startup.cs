@@ -68,7 +68,7 @@ public sealed class Startup : StartupBase
             .AddCoreAIDeploymentProvider(AzureOpenAIConstants.AzureSpeechClientName, o =>
             {
                 o.UseContainedConnection = true;
-                o.DisplayName = S["Azure AI Services"];
+                o.DisplayName = S["Azure AI services"];
                 o.Description = S["Azure deployment via a service connection."];
             })
             .AddDisplayDriver<AIDeployment, AzureSpeechDeploymentDisplayDriver>();

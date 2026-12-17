@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TimeZones.Models;
 using CrestApps.OrchardCore.TimeZones.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -61,7 +62,7 @@ internal sealed class TimeZoneMapDisplayDriver : DisplayDriver<TimeZoneMap>
             viewModel.Name = model.Name;
             viewModel.TimeZoneId = NormalizeTimeZoneId(model.TimeZoneId);
             viewModel.TimeZones = GetTimeZoneOptions(viewModel.TimeZoneId);
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TimeZoneMap model, UpdateEditorContext context)

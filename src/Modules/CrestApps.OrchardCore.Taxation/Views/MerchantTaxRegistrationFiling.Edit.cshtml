@@ -4,7 +4,7 @@
     <label asp-for="Frequency" class="ocat-label">@T["Filing frequency"]</label>
     <div class="ocat-end">
         <select asp-for="Frequency" asp-items="Model.Frequencies" class="form-select"></select>
-        <span class="hint">@T["How often the business files a return under this registration. Its periods and due dates are listed under Commerce &gt; Taxation &gt; Tax Returns."]</span>
+        <span class="hint">@T["How often the business files a return under this registration. Its periods and due dates are listed under 'Commerce' &gt; 'Taxation' &gt; 'Tax returns'."]</span>
         <span asp-validation-for="Frequency" class="text-danger"></span>
     </div>
 </div>
@@ -38,7 +38,7 @@
     <label asp-for="Form" class="ocat-label">@T["Return form"]</label>
     <div class="ocat-end">
         <select asp-for="Form" asp-items="Model.Forms" class="form-select"></select>
-        <span class="hint">@T["How the return's boxes are worked out: a tax form prepared from sales tax returns, edited under Taxation › Tax Forms. The generic return totals the figures by kind."]</span>
+        <span class="hint">@T["How the return's boxes are worked out: a tax form prepared from sales tax returns, edited under 'Taxation' › 'Tax forms'. The generic return totals the figures by kind."]</span>
     </div>
 </div>
 

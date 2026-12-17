@@ -6,12 +6,16 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Reviews.Drivers;
 
 public sealed class ReviewSettingsDisplayDriver : SiteDisplayDriver<ReviewSettings>
 {
+    private static readonly LocalizationSource _moderationSource = LocalizationSource.Create<ReviewSettingsDisplayDriver>("Moderation");
+    private static readonly LocalizationSource _reviewRequestsSource = LocalizationSource.Create<ReviewSettingsDisplayDriver>("Review requests");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -34,11 +38,11 @@ public sealed class ReviewSettingsDisplayDriver : SiteDisplayDriver<ReviewSettin
     {
         return Combine(
             Initialize<ReviewSettingsViewModel>("ReviewSettings_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["Moderation"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_moderationSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ReviewsPermissions.ManageReviews))
                 .OnGroup(SettingsGroupId),
             Initialize<ReviewSettingsViewModel>("ReviewSettingsRequests_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Review Requests"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_reviewRequestsSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ReviewsPermissions.ManageReviews))
                 .OnGroup(SettingsGroupId));
     }

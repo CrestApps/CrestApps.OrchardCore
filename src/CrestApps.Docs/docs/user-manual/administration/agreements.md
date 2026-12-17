@@ -22,14 +22,14 @@ An agreement is what you agreed with an account: a support contract with ten hou
 
 <YouTube video="agreements" title="Video of adding an agreement and its covered hours" start={96} end={180} />
 
-1. Go to **Content** → **Agreements** and select **Add Agreement**, or select **New Agreement** on the account's page.
+1. Go to **Content** → **Agreements** and select **Add agreement**, or select **New agreement** on the account's page.
 2. Enter a name, choose the account, the days it starts and ends (leave the end empty when it runs until canceled), the notice you want before the end and the time zone its days and months are counted in.
-3. Under **Covered Hours**, choose **None** for an agreement without hours, **A block of hours** (used until it runs out) or **An allowance each month** (it starts again each month and what's left doesn't carry over), the hours, and what each entry of time is rounded up to (**Don't round**, 6, 15 or 30 minutes).
+3. Under **Covered hours**, choose **None** for an agreement without hours, **A block of hours** (used until it runs out) or **An allowance each month** (it starts again each month and what's left doesn't carry over), the hours, and what each entry of time is rounded up to (**Don't round**, 6, 15 or 30 minutes).
 4. Under **Tickets**, check **Covers the account's tickets**, and choose the desks and ticket types it covers (none for all of them) and the service level of its tickets.
 5. Under **Visits**, add the recurring visits it covers, if any (see [Work Orders](../field-service/work-orders.md#recurring-visits-with-a-service-agreement)).
 6. Set the status to **Active** and select **Save**. Only an **Active** agreement is used for new work; the other statuses are **Draft**, **Paused**, **Expired** and **Canceled**.
 
-Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a Draft** starts a new agreement from an existing one.
+Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new agreement from an existing one.
 
 ## Hours used and left
 

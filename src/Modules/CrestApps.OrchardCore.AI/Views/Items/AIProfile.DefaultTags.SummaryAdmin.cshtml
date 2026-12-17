@@ -28,7 +28,7 @@
 
 @if (Model.Value.TryGet<AIProfileVersionCopy>(out var versionCopy))
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Runs version {0} of another profile beside its current version, for a live comparison. Made by the Use AI Profile task.", versionCopy.Version]">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Runs version {0} of another profile beside its current version, for a live comparison. Made by the 'Use AI Profile' task.", versionCopy.Version]">
         <i class="fa-solid fa-code-branch text-secondary me-1" aria-hidden="true"></i>@T["Version {0} copy", versionCopy.Version]
     </span>
 }

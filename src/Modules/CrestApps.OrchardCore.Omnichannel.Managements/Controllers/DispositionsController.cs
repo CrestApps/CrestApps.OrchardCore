@@ -60,19 +60,19 @@ public sealed class DispositionsController : CatalogAdminController<OmnichannelD
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Disposition"];
+        => S["New disposition"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification
-        => H["A new Disposition has been created successfully."];
+        => H["A new disposition has been created successfully."];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString UpdatedNotification
-        => H["The Disposition has been updated successfully."];
+        => H["The disposition has been updated successfully."];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString DeletedNotification
-        => H["The Disposition has been deleted successfully."];
+        => H["The disposition has been deleted successfully."];
 
     /// <inheritdoc/>
     protected override async Task ValidateEntryAsync(OmnichannelDisposition model, bool isNew)

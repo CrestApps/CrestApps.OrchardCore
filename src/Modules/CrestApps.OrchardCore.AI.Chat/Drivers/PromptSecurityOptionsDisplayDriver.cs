@@ -9,6 +9,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<PromptSecurityOptions>
 {
+    private static readonly LocalizationSource _promptSecuritySource = LocalizationSource.Create<PromptSecurityOptionsDisplayDriver>("Prompt security");
+    private static readonly LocalizationSource _rateLimitsSource = LocalizationSource.Create<PromptSecurityOptionsDisplayDriver>("Rate limits");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShellReleaseManager _shellReleaseManager;
@@ -52,11 +56,11 @@ public sealed class PromptSecurityOptionsDisplayDriver : SiteDisplayDriver<Promp
 
         return Combine(
             Initialize<PromptSecurityOptionsViewModel>("PromptSecurityOptions_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Prompt Security"], "1"))
+                .Location(l => l.Zone("Content", "2").Card(_promptSecuritySource, "1"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)),
             Initialize<PromptSecurityOptionsViewModel>("PromptSecurityRateLimits_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "2.1").Card(S["Rate Limits"], "1.1"))
+                .Location(l => l.Zone("Content", "2.1").Card(_rateLimitsSource, "1.1"))
                 .OnGroup(SettingsGroupId)
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles)));
     }

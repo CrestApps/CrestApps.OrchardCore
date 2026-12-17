@@ -61,7 +61,7 @@
                 !leadPart.IsConverted &&
                 await AuthorizationService.AuthorizeAsync(User, OmnichannelConstants.Permissions.ConvertLead, Model.ContactContentItem))
             {
-                <a class="btn btn-success me-1" asp-action="Convert" asp-controller="Leads" asp-route-contentItemId="@Model.ContactContentItem.ContentItemId" asp-route-area="@OmnichannelConstants.Features.Managements">@T["Convert Lead"]</a>
+                <a class="btn btn-success me-1" asp-action="Convert" asp-controller="Leads" asp-route-contentItemId="@Model.ContactContentItem.ContentItemId" asp-route-area="@OmnichannelConstants.Features.Managements">@T["Convert lead"]</a>
             }
 
             @if (CrmOptions.Value.Enabled &&
@@ -69,12 +69,12 @@
                 !string.IsNullOrEmpty(containedPart.ListContentItemId) &&
                 (await CrmContentTypes.GetAccountContentTypesAsync()).Contains(containedPart.ListContentType))
             {
-                <a class="btn btn-secondary me-1" asp-action="Display" asp-controller="Admin" asp-route-contentItemId="@containedPart.ListContentItemId" asp-route-area="OrchardCore.Contents">@T["View Account"]</a>
+                <a class="btn btn-secondary me-1" asp-action="Display" asp-controller="Admin" asp-route-contentItemId="@containedPart.ListContentItemId" asp-route-area="OrchardCore.Contents">@T["View account"]</a>
             }
 
             @if (await AuthorizationService.AuthorizeAsync(User, OmnichannelConstants.Permissions.ListContactActivities, Model.ContactContentItem))
             {
-                <a class="btn btn-secondary me-1" asp-action="List" asp-controller="Activities" asp-route-contentItemId="@Model.ContactContentItem.ContentItemId" asp-route-area="@OmnichannelConstants.Features.Managements">@T["List Activities"]</a>
+                <a class="btn btn-secondary me-1" asp-action="List" asp-controller="Activities" asp-route-contentItemId="@Model.ContactContentItem.ContentItemId" asp-route-area="@OmnichannelConstants.Features.Managements">@T["List activities"]</a>
             }
 
             @if (Model.ShowEdit && await AuthorizationService.AuthorizeAsync(User, CommonPermissions.EditContent, Model.ContactContentItem))
@@ -91,7 +91,7 @@
             {
                 <div class="btn-group me-1">
                     <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                        @T["Add Activity"]
+                        @T["Add activity"]
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>

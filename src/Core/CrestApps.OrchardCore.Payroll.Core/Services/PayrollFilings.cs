@@ -751,8 +751,8 @@ public sealed class PayrollFilingService : IPayrollFilingService
                 await StaffNotices.SendAsync(_services, person.StaffMemberId, new NotificationMessage
                 {
                     Subject = S["Your {0} for {1} is ready", _services.GetService<IStringLocalizerFactory>()?.Localize(definition.DisplayName).Value ?? definition.Name, filing.Period],
-                    Summary = S["Open My pay to see it and download it."],
-                    TextBody = S["Your tax form is ready in My pay."],
+                    Summary = S["Open 'My pay' to see it and download it."],
+                    TextBody = S["Your tax form is ready in 'My pay'."],
                     Url = $"~/Admin/my-pay/tax-forms/{filing.ItemId}",
                     Type = PayrollConstants.TaxFormReadyNotificationType,
                     ReferenceId = filing.ItemId,

@@ -31,8 +31,8 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetStripeConnectionStatusTool>(GetStripeConnectionStatusTool.TheName)
-            .WithTitle(S["Get Stripe Connection Status"])
-            .WithDescription(S["Reports whether Stripe is in live or test mode, whether an account is connected for each, the connected account id, and which keys are set and whether they come from the site or from application configuration. No key or secret is ever returned."])
+            .WithTitle(S["Get Stripe connection status"])
+            .WithDescription(S["Reports whether Stripe is in live or test mode, whether an account is connected for each, the connected account ID, and which keys are set and whether they come from the site or from application configuration. No key or secret is ever returned."])
             .WithCategory(S["Payments"])
             .Selectable();
 

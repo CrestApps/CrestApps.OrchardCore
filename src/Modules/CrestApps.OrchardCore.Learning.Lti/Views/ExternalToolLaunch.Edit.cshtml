@@ -5,7 +5,7 @@
     <div class="ocat-end">
         <input asp-for="DeploymentId" class="form-control" maxlength="255" />
         <span asp-validation-for="DeploymentId" class="text-danger"></span>
-        <span class="hint">@T["The id of this deployment of the tool, sent with every launch. Give it to the tool."]</span>
+        <span class="hint">@T["The ID of this deployment of the tool, sent with every launch. Give it to the tool."]</span>
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="LoginInitiationUrl">
@@ -25,7 +25,7 @@
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="DeepLinkingUrl">
-    <label asp-for="DeepLinkingUrl" class="ocat-label">@T["Deep Linking URL"]</label>
+    <label asp-for="DeepLinkingUrl" class="ocat-label">@T["Deep linking URL"]</label>
     <div class="ocat-end">
         <input asp-for="DeepLinkingUrl" class="form-control" maxlength="1000" placeholder="https://tool.example.com/lti/deep-link" />
         <span asp-validation-for="DeepLinkingUrl" class="text-danger"></span>

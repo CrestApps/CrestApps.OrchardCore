@@ -21,5 +21,5 @@ public sealed class WorkforceShiftAssignedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.ShiftAssigned;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Shift Assigned"];
+    public override LocalizedString DisplayText => S["Shift assigned"];
 }

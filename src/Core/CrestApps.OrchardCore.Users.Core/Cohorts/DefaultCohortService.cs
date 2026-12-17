@@ -98,11 +98,11 @@ public sealed class DefaultCohortService : ICohortService
 
         if (cohortId.Length > MaxIdLength)
         {
-            errors.Add(S["The cohort id may have at most {0} characters.", MaxIdLength]);
+            errors.Add(S["The cohort ID may have at most {0} characters.", MaxIdLength]);
         }
         else if (await FindByIdAsync(cohortId, cancellationToken) is not null)
         {
-            errors.Add(S["Another cohort has the id '{0}'.", cohortId]);
+            errors.Add(S["Another cohort has the ID '{0}'.", cohortId]);
         }
 
         if (errors.Count > 0)

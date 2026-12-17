@@ -25,12 +25,12 @@ Watch the short video of reading, answering and changing a ticket, then follow t
 
 <YouTube video="service-desk-answer-a-ticket" title="Video of replying to the requester and internal notes" start={138} end={231} />
 
-- Write in the composer and choose **Reply to the Requester** (they are told when the desk tells requesters) or **Internal Note** for the agents only. Mention a colleague with `@username` to tell them.
+- Write in the composer and choose **Reply to the requester** (they are told when the desk tells requesters) or **Internal note** for the agents only. Mention a colleague with `@username` to tell them.
 - Choose **Then set the status to** to send and move the ticket in one step, such as **Waiting for the requester**.
-- Choose **Insert a reply template** to start from a saved answer; it can also set a status, priority or team. The picker shows with the messaging workspace on and at least one template that is used for tickets; make templates under **Messaging** → **Templates**, in the card **On a Ticket, Also**.
+- Choose **Insert a reply template** to start from a saved answer; it can also set a status, priority or team. The picker shows with the messaging workspace on and at least one template that is used for tickets; make templates under **Messaging** → **Templates**, in the card **On a ticket, also**.
 - With the Knowledge Base on, articles that match what you write show as suggestions under the reply box. Select one to add its link to your reply. A public reply suggests only articles the requester can open; an internal note suggests every article you may read. See [Write articles](../knowledge-base/write-articles.md#suggestions-in-tickets).
 - Attach files by dragging them onto the reply box, pasting them, or selecting **browse**. Files you add later join the ones already there, and the × next to a file removes it.
-- With the AI assistant on the desk, **Suggest a Reply** writes a draft for you. See [AI assistant](./ai-assistant.md).
+- With the AI assistant on the desk, **Suggest a reply** writes a draft for you. See [AI assistant](./ai-assistant.md).
 
 <YouTube video="knowledge-base-feedback-and-suggestions" title="Video of article suggestions under an agent's reply box and Add the link" start={223} end={270} />
 
@@ -50,8 +50,8 @@ When a reply's e-mail hasn't reached the requester yet, the reply shows a "not d
 
 <YouTube video="service-desk-answer-a-ticket" title="Video of changing the ticket" start={290} end={369} />
 
-- Change the status, priority, desk, team or assignee in the ticket's values, or select **Assign to Me**.
-- Change the **Category**. Only the category changes; if the new category sends tickets elsewhere, the panel shows **Apply the Category's Routing**, with what it would change. Click it to move the ticket.
+- Change the status, priority, desk, team or assignee in the ticket's values, or select **Assign to me**.
+- Change the **Category**. Only the category changes; if the new category sends tickets elsewhere, the panel shows **Apply the category's routing**, with what it would change. Click it to move the ticket.
 - Use **Actions** to run an action your administrator set up, such as **Escalate to tier 2**.
 
 ## The Details card
@@ -65,7 +65,7 @@ The **Details** card holds what the ticket's type asks for: its subject and the 
 Under **Planning**:
 
 - set the **Impact** (how much of the business it touches) and **Urgency** (how soon it must be dealt with). When the desk has a priority matrix, impact and urgency set the priority. See [Statuses and priorities](./statuses-and-priorities.md#the-priority-matrix).
-- set the **Estimated start** and the **Estimated time** (type it as `2h`, `45m` or `1:30`), then select **Save Planning**;
+- set the **Estimated start** and the **Estimated time** (type it as `2h`, `45m` or `1:30`), then select **Save planning**;
 - choose the **Billing type**: billable, covered by the agreement, no charge or not billable;
 - with [agreements](../administration/agreements.md) on, **Agreement** is the account's agreement the ticket works under: a new ticket takes the one that covers it. The ticket's time counts against that agreement's hours, and the **Agreement** card beside the ticket shows how many are left.
 
@@ -83,6 +83,6 @@ While you have a ticket open, a note above it says who else has it open and who 
 - A desk closes solved tickets a number of days after they were solved. See [Desks](./desks.md).
 - A closed ticket is read only; a reply after it opens a follow-up ticket.
 
-The ticket's service-level targets show on its **Service Levels** card with a badge: **Met**, **Met late**, **Paused**, **Stopped**, **Past its target** or **No business hours**. A status that waits for the requester can pause the clock. See [Service levels](../administration/service-levels.md).
+The ticket's service-level targets show on its **Service levels** card with a badge: **Met**, **Met late**, **Paused**, **Stopped**, **Past its target** or **No business hours**. A status that waits for the requester can pause the clock. See [Service levels](../administration/service-levels.md).
 
 <YouTube video="service-levels-on-tickets" title="Video of reading the service-level targets on a ticket and pausing the timers" start={124} end={197} />

@@ -4,7 +4,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
 namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging;
 
 /// <summary>
-/// The route values a conversation's "Back to the List" link uses, so going back keeps the list the agent narrowed.
+/// The route values a conversation's "Back to the list" link uses, so going back keeps the list the agent narrowed.
 /// </summary>
 public sealed class InboxListRouteValuesTests
 {

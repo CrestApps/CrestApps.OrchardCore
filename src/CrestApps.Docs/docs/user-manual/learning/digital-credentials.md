@@ -14,13 +14,13 @@ A digital credential is a badge or certificate that the site signs, so anyone ca
 
 | | |
 | --- | --- |
-| **Menu** | **Learning** → **Credential Definitions**; **Learning** → **Credential Awards**; My Credentials (for learners) |
+| **Menu** | **Learning** → **Credential definitions**; **Learning** → **Credential awards**; My Credentials (for learners) |
 | **Permission** | Manage credential definitions to define credentials; Award and revoke digital credentials to award and revoke; View digital credential awards to see the awards list; Access learning for My Credentials |
 | **Feature** | Digital Credentials (turns on Secrets if it is off) |
 
 <AskYourAdmin />
 
-Your administrator sets the site's **Base URL** in the site settings, so every credential carries the site's public address. Until it is set, no credential is awarded, and the **Credential Awards** page says so.
+Your administrator sets the site's **Base URL** in the site settings, so every credential carries the site's public address. Until it is set, no credential is awarded, and the **Credential awards** page says so.
 
 <YouTube video="learning-digital-credentials" title="Video of turning on Digital Credentials and setting the Base URL" start={82} end={128} />
 
@@ -28,7 +28,7 @@ Your administrator sets the site's **Base URL** in the site settings, so every c
 
 <YouTube video="learning-digital-credentials" title="Video of the credential definition editor, from the title and image to the achievement card" start={128} end={183} />
 
-1. Go to **Learning** → **Credential Definitions** and click **New**, then **Credential definition**.
+1. Go to **Learning** → **Credential definitions** and click **New**, then **Credential definition**.
 2. Enter the **Title**, pick an **Image**, and write the **Description** (what the holder achieved) and the **Criteria** (what a person did to earn it). Both are required, and both show on the verification page.
 3. Choose the **Achievement type**, such as Badge or Certificate, and add **Tags** if you want them.
 4. Enter **Valid for (months)** if the credential expires; leave it empty if it does not.
@@ -47,7 +47,7 @@ A person gets a credential once while their award is valid. A course completion 
 
 <YouTube video="learning-credential-awards-and-verification" title="Video of awarding a credential by hand" start={128} end={161} />
 
-1. Go to **Learning** → **Credential Awards** and click **Award a Credential**.
+1. Go to **Learning** → **Credential awards** and click **Award a credential**.
 2. Choose the **Credential** and the **Person**, and write a **Reason** if you want one (only staff see it).
 3. Click **Award**.
 
@@ -59,7 +59,7 @@ The credential names the person by a protected code made from their e-mail addre
 
 <YouTube video="learning-credential-awards-and-verification" title="Video of the credential awards list and an award's page" start={85} end={128} />
 
-**Learning** → **Credential Awards** lists every award. Search by the recipient's user name, or filter by credential, status (active, expired, revoked) and issue dates (**Issued from** and **Issued to**, then **Filter**). Each row carries the tag **Active**, **Expired** or **Revoked**, and a tag that says what awarded it: a rule of the credential, **By hand** or **Workflow**. Click **View** to see an award: its recipient, dates and **Awarded by**, the **Reason** of an award made by hand, the **Status list** entry, the result of the site's check of its signature, the verification page and the credential.
+**Learning** → **Credential awards** lists every award. Search by the recipient's user name, or filter by credential, status (active, expired, revoked) and issue dates (**Issued from** and **Issued to**, then **Filter**). Each row carries the tag **Active**, **Expired** or **Revoked**, and a tag that says what awarded it: a rule of the credential, **By hand** or **Workflow**. Click **View** to see an award: its recipient, dates and **Awarded by**, the **Reason** of an award made by hand, the **Status list** entry, the result of the site's check of its signature, the verification page and the credential.
 
 <YouTube video="learning-credential-awards-and-verification" title="Video of revoking a credential" start={161} end={196} />
 
@@ -71,11 +71,11 @@ Some revocations happen by themselves: when a certificate is revoked, the creden
 
 <YouTube video="learning-credential-awards-and-verification" title="Video of the My Credentials page, its downloads and the share link" start={196} end={234} />
 
-Learners open **My credentials** from the account menu or the user menu; the page is titled **My Credentials**. The link shows only when the **Learner Pages** feature is on. Each credential is a card with its picture, description, status and dates. For each credential they can:
+Learners open **My credentials** from the account menu or the user menu; the page is titled **My credentials**. The link shows only when the **Learner Pages** feature is on. Each credential is a card with its picture, description, status and dates. For each credential they can:
 
-- **Download (JSON)** or **Download Signed (JWT)**, to keep it or add it to a wallet.
-- Open the **Verification Page**, the public page of the credential, and copy the **Share link**, its address.
-- **Show My Name** or **Hide My Name** on the verification page. The name is hidden until the learner shows it.
+- **Download (JSON)** or **Download signed (JWT)**, to keep it or add it to a wallet.
+- Open the **Verification page**, the public page of the credential, and copy the **Share link**, its address.
+- **Show my name** or **Hide my name** on the verification page. The name is hidden until the learner shows it.
 
 The site sends a **Credential awarded** notification when a learner earns one, and a **Credential revoked** notification when one is revoked.
 

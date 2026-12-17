@@ -23,7 +23,7 @@ The **Calendars** module is a calendar foundation that other modules build on. I
 | Feature | ID | Depends on | Adds |
 | --- | --- | --- | --- |
 | Calendars | `CrestApps.OrchardCore.Calendars` | `OrchardCore.Users`, `OrchardCore.Roles`, `CrestApps.OrchardCore.Resources` | Calendars, events, the **General** and **Personal** types, the calendar view (day, week, month, agenda), the calendar list and editors, permissions, recipes and deployment |
-| Team Calendars | `CrestApps.OrchardCore.Calendars.Teams` | Calendars | The **Team** type and the **Team Availability** page |
+| Team Calendars | `CrestApps.OrchardCore.Calendars.Teams` | Calendars | The **Team** type and the **Team availability** page |
 | Resource Calendars | `CrestApps.OrchardCore.Calendars.Resources` | Calendars | The **Room** and **Equipment** types, with location, seats and equipment fields; rooms and equipment can be invited to events |
 | Office Calendars | `CrestApps.OrchardCore.Calendars.Office` | Calendars | The **Office** type: in office, desk bookings up to the desk count, visitors, office closed |
 | Calendar Reminders | `CrestApps.OrchardCore.Calendars.Reminders` | Calendars | The **Remind** setting on events and the reminders that stay on people's admin pages until dismissed; a background task that raises "starting soon" and "completed" once per occurrence for workflows |
@@ -294,7 +294,7 @@ See the `crestapps-calendar-types` agent skill (`.agents/skills/crestapps-calend
 
 ## Reminders
 
-Calendar Reminders runs `CalendarReminderBackgroundTask` every minute. It asks every `ICalendarReminderOffsetProvider` for offsets, finds occurrences that start within an offset or have just ended, and records each moment in a reminder log (`CalendarReminderLog`) under a key made of its kind, the event, the occurrence's start and the offset, so a moment fires once even after a restart or on two nodes. A run also looks back a little, so a minute missed while the site was down is still raised. Moving an occurrence changes its key, so its old reminders can never fire. The workflow integration registers an offset for each **Calendar Event Starting Soon** activity's **Minutes before the start**.
+Calendar Reminders runs `CalendarReminderBackgroundTask` every minute. It asks every `ICalendarReminderOffsetProvider` for offsets, finds occurrences that start within an offset or have just ended, and records each moment in a reminder log (`CalendarReminderLog`) under a key made of its kind, the event, the occurrence's start and the offset, so a moment fires once even after a restart or on two nodes. A run also looks back a little, so a minute missed while the site was down is still raised. Moving an occurrence changes its key, so its old reminders can never fire. The workflow integration registers an offset for each **Calendar event starting soon** activity's **Minutes before the start**.
 
 ## Invitations
 
@@ -408,7 +408,7 @@ The user search behind the calendar user pickers (`users/search`, route name `Ca
 
 <YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent finding a free time and booking it" start={134} end={187} />
 
-The **Calendar Agent** carries these tools, and the **Calendar Setup Agent** makes calendars and appointment types; the **Calendar Agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
+The **Calendar agent** carries these tools, and the **Calendar setup agent** makes calendars and appointment types; the **Calendar agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
 
 With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They act for the signed-in person using the AI, with that person's calendar access, and refuse anonymous callers and callers without **Use calendars** (`AccessCalendars`). Without that permission, `createCalendarEvent` doesn't create the person's personal calendar either.
 

@@ -27,15 +27,15 @@ public sealed class AuditTrailToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAuditTrailEventsTool>(ListAuditTrailEventsTool.TheName)
-            .WithTitle(S["List Audit Trail Events"])
-            .WithDescription(S["Lists audit trail events, newest first, with optional filters for category, event name, user, date range and correlation id, and paging. Use it to answer \"who did what and when\"."])
-            .WithCategory(S["Audit Trail"])
+            .WithTitle(S["List audit trail events"])
+            .WithDescription(S["Lists audit trail events, newest first, with optional filters for category, event name, user, date range and correlation ID, and paging. Use it to answer \"who did what and when\"."])
+            .WithCategory(S["Audit trail"])
             .Selectable();
 
         services.AddCoreAITool<GetAuditTrailEventTool>(GetAuditTrailEventTool.TheName)
-            .WithTitle(S["Get Audit Trail Event"])
-            .WithDescription(S["Gets one audit trail event by id with its details, such as the user snapshot or the content item version it recorded."])
-            .WithCategory(S["Audit Trail"])
+            .WithTitle(S["Get audit trail event"])
+            .WithDescription(S["Gets one audit trail event by ID with its details, such as the user snapshot or the content item version it recorded."])
+            .WithCategory(S["Audit trail"])
             .Selectable();
     }
 }

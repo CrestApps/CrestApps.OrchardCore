@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -92,7 +93,7 @@ internal sealed class AIProfileTemplateDisplayDriver : DisplayDriver<AIProfileTe
             model.IsListable = template.IsListable;
             model.IsNew = context.IsNew;
             model.IsProfileTemplate = string.Equals(template.Source, AITemplateSources.Profile, StringComparison.OrdinalIgnoreCase);
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "1"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "1"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfileTemplate template, UpdateEditorContext context)

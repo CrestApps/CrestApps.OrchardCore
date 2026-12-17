@@ -36,8 +36,8 @@ public sealed class TenantAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Tenant Agent"];
-            agent.Description = S["Works with the tenants, the separate sites that run in this application: lists and reads them, creates one and sets it up with a startup recipe, enables, disables, reloads and removes them, and lists and saves the feature profiles that limit which features a tenant can enable. Its tools work only on the Default tenant. Hand it any job about tenants or tenant feature profiles. Pass the tenant name, its URL prefix or host, the recipe, and the admin and database details the user gave."];
+            agent.DisplayText = S["Tenant agent"];
+            agent.Description = S["Works with the tenants, the separate sites that run in this application: lists and reads them, creates one and sets it up with a startup recipe, enables, disables, reloads and removes them, and lists and saves the feature profiles that limit which features a tenant can enable. Its tools work only on the 'Default' tenant. Hand it any job about tenants or tenant feature profiles. Pass the tenant name, its URL prefix or host, the recipe, and the admin and database details the user gave."];
             agent.Instructions = """
                 You work with the tenants of this application, from the Default tenant.
                 - Find a tenant with listTenant and read it with getTenant before you change it.

@@ -22,5 +22,5 @@ public sealed class StripePaymentFailedEvent : StripeEventActivity
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText
-        => S["Stripe Payment Failed"];
+        => S["Stripe payment failed"];
 }

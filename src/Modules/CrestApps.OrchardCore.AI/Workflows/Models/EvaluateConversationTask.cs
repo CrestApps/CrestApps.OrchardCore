@@ -48,7 +48,7 @@ public sealed class EvaluateConversationTask : TaskActivity<EvaluateConversation
     public override LocalizedString DisplayText => S["Evaluate AI Conversation"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets a Liquid expression for the AI session to evaluate.

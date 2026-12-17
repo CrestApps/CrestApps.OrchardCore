@@ -51,7 +51,7 @@ Parameters:
 
 The picker is backed by the shared user-search endpoint (`Admin/api/crestapps/users/search`, which returns the top 50 enabled matches) and renders through the shared **`ItemSelector`** component, so the **CrestApps Resources** feature must be enabled wherever the picker is used.
 
-The endpoint answers only users who hold the **Search users in user pickers** permission (`SearchUsers`, `UserSearchPermissions.SearchUsers` in `CrestApps.OrchardCore.Users.Abstractions`). `AccessAdminPanel` implies it, so every role that can open the admin panel keeps its pickers, while a signed-in storefront customer gets `403 Forbidden`. An access that a handler grants only for one request, such as the worker access to the **My Work** pages, does not include it.
+The endpoint answers only users who hold the **Search users in user pickers** permission (`SearchUsers`, `UserSearchPermissions.SearchUsers` in `CrestApps.OrchardCore.Users.Abstractions`). `AccessAdminPanel` implies it, so every role that can open the admin panel keeps its pickers, while a signed-in storefront customer gets `403 Forbidden`. An access that a handler grants only for one request, such as the worker access to the **My work** pages, does not include it.
 
 Modules that look up users for their own pickers use the same search through `IUserSearchService` (`CrestApps.OrchardCore.Users.Abstractions`): `SearchAsync(UserSearchQuery)` finds enabled users by user name (and e-mail when `MatchEmail` is set), optionally in some roles, ordered by user name; `GetAsync(userIds)` resolves the users behind stored ids. Register it with `services.AddUserSearchService()` from `CrestApps.OrchardCore.Users.Core`; the service does not authorize, so the endpoint that exposes it checks `SearchUsers` or its own permission first. Calendars, Assets and the report designer use it.
 
@@ -174,7 +174,7 @@ The **Notification preferences** page (`/notifications/preferences`, route `User
 | **Feature ID** | `CrestApps.OrchardCore.Users.DisplayName` |
 
 Provides a way to display a user's display name, built from a display name, first, middle and last name
-stored on the user (`UserFullNamePart`), according to the site setting under **Settings** → **User Display Name**
+stored on the user (`UserFullNamePart`), according to the site setting under **Settings** → **User display name**
 (`DisplayNameSettings`). The setting page requires the `ManageDisplaySettings` permission (*Manage the user display
 name settings*), which is granted to the **Administrator** role by default. The name boxes on the user editor are
 shown only to users who hold `EditUsers` for that user.
@@ -236,7 +236,7 @@ The `includeDisabledUsers` parameter within the `indexUsers` step is optional an
 
 Provides a way to display a user's avatar.
 
-Avatar settings live under **Settings** → **User Avatars** (`UserAvatarOptions`: `Required`, `UseDefaultStyle`) and
+Avatar settings live under **Settings** → **User avatars** (`UserAvatarOptions`: `Required`, `UseDefaultStyle`) and
 require the `ManageAvatarSettings` permission (*Manage the avatar settings*), granted to the **Administrator** role by
 default. The avatar box on the user editor accepts only image extensions allowed by the media options and is shown
 only to users who hold the Orchard Core `ManageMedia` permission. See the

@@ -12,7 +12,7 @@ You connect your store to the partners you use, choose whether paid orders go to
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Commerce** → **Fulfillment Partners**; **Commerce** → **Fulfillment Requests** |
+| **Menu** | **Settings** → **Commerce** → **Fulfillment Partners**; **Commerce** → **Fulfillment requests** |
 | **Permission** | **Manage fulfillment partners and their credentials** for the settings page. **Ship orders and update their shipments** to send orders and see what was sent. |
 | **Feature** | Fulfillment Partners, and one feature for each partner. Shipping is turned on with it. |
 
@@ -26,7 +26,7 @@ Each partner is added to your site separately, so the partners you see depend on
 
 <YouTube video="fulfillment-partners" title="Video of turning on the feature and opening the Fulfillment Partners settings page" start={124} end={176} />
 
-Open **Settings** → **Commerce** → **Fulfillment Partners**. The top of the page lists each partner that is turned on for your store, with **Connected** or **Not connected** beside it.
+Open **Settings** → **Commerce** → **Fulfillment partners**. The top of the page lists each partner that is turned on for your store, with **Connected** or **Not connected** beside it.
 
 If the list is empty, no partner is turned on yet. Ask your administrator to turn on the partner you use.
 
@@ -41,7 +41,7 @@ Some partners also add a card to the product editor, where you choose which of t
 <YouTube video="fulfillment-partners" title="Video of sending an order to a partner, the statuses and the tracking number" start={176} end={261} />
 
 1. Open the paid order under **Commerce** → **Orders**.
-2. In the **Fulfillment partners** card, click **Send to Fulfillment Partners**.
+2. In the **Fulfillment partners** card, click **Send to fulfillment partners**.
 
 Each partner receives only the items it makes that are still available to ship. Your store ships bundles itself. A bundle can share an order with items a partner ships. If only bundles remain, the card shows **Nothing to send** and you receive no fulfillment alert.
 
@@ -57,7 +57,7 @@ The card shows what each partner answered, why, and which items it was sent.
 
 The items sent to a partner also appear in the order's **Shipments** card as a pending shipment noted "Sent to *partner*", so they aren't shipped twice. When the partner refuses the order, that shipment is removed and the items can be shipped another way.
 
-When the card says it is not known whether the partner created the order, look for the order number in your account with the partner before you click **Send Again**. Your store asks you to confirm, so the order isn't made twice.
+When the card says it is not known whether the partner created the order, look for the order number in your account with the partner before you click **Send again**. Your store asks you to confirm, so the order isn't made twice.
 
 Your store never tells a partner to start making an order. When the partner starts depends on the partner's own settings, for example whether you approve each order in your account with the partner first.
 
@@ -69,11 +69,11 @@ When the partner ships the parcel, open the order, find the pending shipment not
 
 <YouTube video="fulfillment-partners" title="Video of the Fulfillment Requests list: search, filter by status and Send Again" start={261} end={313} />
 
-Open **Commerce** → **Fulfillment Requests**. The list shows every order sent, or to be sent, to a partner, most recently changed first, with the partner, the status, why, and when it last changed.
+Open **Commerce** → **Fulfillment requests**. The list shows every order sent, or to be sent, to a partner, most recently changed first, with the partner, the status, why, and when it last changed.
 
 - Search by order number, and filter by status from the list's toolbar, for example to see only **Needs attention**.
 - Click the order number to open the order.
-- Click **Send Again** on a row that wasn't sent.
+- Click **Send again** on a row that wasn't sent.
 
 ## Get notified when an order needs you
 
@@ -83,7 +83,7 @@ When the Notifications feature is on, everyone who may ship orders gets a notifi
 
 ## Send paid orders automatically
 
-Select **Send paid orders automatically** and click **Save**. Each paid order is then sent within a few minutes, and the order's **Fulfillment partners** card shows the result. Check **Commerce** → **Fulfillment Requests** for orders marked **Needs attention**.
+Select **Send paid orders automatically** and click **Save**. Each paid order is then sent within a few minutes, and the order's **Fulfillment partners** card shows the result. Check **Commerce** → **Fulfillment requests** for orders marked **Needs attention**.
 
 When it is off, send each order from its page.
 
@@ -91,4 +91,4 @@ When it is off, send each order from its page.
 
 <YouTube video="fulfillment-partners" title="Video of the AI tools, the Fulfillment settings deployment step and the background task" start={356} end={396} />
 
-An AI profile can include the **Fulfillment Partners** tools on its **Capabilities** tab: **List Fulfillment Requests** shows what was sent and what needs attention, and **Send Order To Fulfillment Partners** queues a paid order. The orders queued by **Send paid orders automatically** are sent by the background task **Send orders to fulfillment partners**, which your administrator can see under **Tools** → **Background Tasks**.
+An AI profile can include the **Fulfillment partners** tools on its **Capabilities** tab: **List fulfillment requests** shows what was sent and what needs attention, and **Send order to fulfillment partners** queues a paid order. The orders queued by **Send paid orders automatically** are sent by the background task **Send orders to fulfillment partners**, which your administrator can see under **Tools** → **Background tasks**.

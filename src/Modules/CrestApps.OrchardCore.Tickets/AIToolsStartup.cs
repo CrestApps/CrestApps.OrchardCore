@@ -65,7 +65,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddAIRecordKind<Models.TicketPriority>(TicketRecordKinds.PriorityKind, kind => kind
             .WithTitle(S["Ticket priority"])
-            .WithDescription(S["a ticket priority with its rank (higher is more urgent) and color; desks' priority matrices and service level policies name priorities by id"])
+            .WithDescription(S["a ticket priority with its rank (higher is more urgent) and color; desks' priority matrices and service level policies name priorities by ID"])
             .WithPermission(TicketsPermissions.ManageTicketSettings)
             .WithProjection(TicketRecordKinds.DescribePriority)
             .WithInUseCheck(TicketRecordKinds.GetPriorityUseAsync)
@@ -73,7 +73,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddAIRecordKind<Models.TicketView>(TicketRecordKinds.ViewKind, kind => kind
             .WithTitle(S["Ticket view"])
-            .WithDescription(S["a saved ticket list on the Tickets page: the status categories, desks, assignee (me, unassigned or a user id), due within hours and sort it shows, shared with everyone or with one team"])
+            .WithDescription(S["a saved ticket list on the 'Tickets' page: the status categories, desks, assignee (me, unassigned or a user ID), due within hours and sort it shows, shared with everyone or with one team"])
             .WithPermission(TicketsPermissions.ManageTicketSettings)
             .WithProjection(TicketRecordKinds.DescribeView)
             .ValidateUsing(TicketRecordKinds.ValidateViewAsync)

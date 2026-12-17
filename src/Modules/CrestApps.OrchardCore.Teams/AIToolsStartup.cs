@@ -33,8 +33,8 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListTeamMembersTool>(ListTeamMembersTool.TheName)
-            .WithTitle(S["List Team Members"])
-            .WithDescription(S["Lists who is in a team on a day (today by default), with the members of its sub-teams unless told otherwise: each person's name, user id and staff member id, role, the team or sub-team they are in and the dates of the membership. Use it for \"who is on the Phoenix crew\"."])
+            .WithTitle(S["List team members"])
+            .WithDescription(S["Lists who is in a team on a day (today by default), with the members of its sub-teams unless told otherwise: each person's name, user ID and staff member ID, role, the team or sub-team they are in and the dates of the membership. Use it for \"who is on the Phoenix crew\"."])
             .WithCategory(S["Teams"])
             .Selectable();
 
@@ -42,7 +42,7 @@ public sealed class AIToolsStartup : StartupBase
         // writes replay it; the team manager's rules (a name, a known parent, no loop, a known time zone) are checked after.
         services.AddAIRecordKind<Team>(TeamRecordKind.Name, kind => kind
             .WithTitle(S["Team"])
-            .WithDescription(S["a unit of the team hierarchy that staff, schedules, queues and calendars point to, with its parent team, linked role, time zone, postal address and enabled flag. Kind is Organization, Region, Site, Department, Team or Crew; ParentId is another team's id (empty for a top team); TimeZoneId is an IANA id. A team with sub-teams, or that another module uses, is not deleted"])
+            .WithDescription(S["a unit of the team hierarchy that staff, schedules, queues and calendars point to, with its parent team, linked role, time zone, postal address and enabled flag. Kind is Organization, Region, Site, Department, Team or Crew; ParentId is another team's ID (empty for a top team); TimeZoneId is an IANA ID. A team with sub-teams, or that another module uses, is not deleted"])
             .WithPermission(TeamsPermissions.ManageTeams)
             .UseCatalogManager<ITeamManager>()
             .ListUsing(TeamRecordKind.ListAsync)

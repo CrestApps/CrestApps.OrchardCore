@@ -25,10 +25,10 @@ public sealed class ContactCenterSharedVoicemailAdminMenu : AdminNavigationProvi
     {
         // The permission only shows the page; which queues' messages it lists is decided per queue when it is opened.
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
-                .Add(S["Shared Voicemail"], S["Shared Voicemail"].PrefixPosition("3"), sharedVoicemail => sharedVoicemail
+                .Add(S["Shared voicemail"], S["Shared voicemail"].PrefixPosition("3"), sharedVoicemail => sharedVoicemail
                     .AddClass("contact-center-shared-voicemail")
                     .Id("contactCenterSharedVoicemail")
                     .Action("Index", "SharedVoicemail", "CrestApps.OrchardCore.ContactCenter")

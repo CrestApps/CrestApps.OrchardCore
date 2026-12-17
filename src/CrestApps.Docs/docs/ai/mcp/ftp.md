@@ -51,8 +51,8 @@ When creating an FTP resource in the admin UI, you can configure:
 
 ### Creating an FTP Resource via Admin UI
 
-1. Navigate to **Artificial Intelligence** → **Model Context Protocol** → **Resources**
-2. Click **Add Resource**
+1. Navigate to **Artificial intelligence** → **Model context protocol** → **Resources**
+2. Click **Add resource**
 3. Select **FTP/FTPS** as the resource type
 4. Fill in the connection details:
    - Display Text: A friendly name for the resource

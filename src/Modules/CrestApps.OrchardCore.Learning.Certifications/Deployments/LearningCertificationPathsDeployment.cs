@@ -67,6 +67,8 @@ internal sealed class LearningCertificationPathsDeploymentSource : DeploymentSou
 
 internal sealed class LearningCertificationPathsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningCertificationPathsDeploymentStep>
 {
+    private static readonly LocalizationSource _certificationPathsSource = LocalizationSource.Create<LearningCertificationPathsDeploymentStepDisplayDriver>("Certification paths");
+
     internal readonly IStringLocalizer S;
 
     public LearningCertificationPathsDeploymentStepDisplayDriver(IStringLocalizer<LearningCertificationPathsDeploymentStepDisplayDriver> stringLocalizer)
@@ -80,7 +82,7 @@ internal sealed class LearningCertificationPathsDeploymentStepDisplayDriver : Di
             View("LearningCertificationPathsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(LearningCertificationPathsDeploymentStep step, BuildEditorContext context)
-        => View("LearningCertificationPathsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Certification Paths"], "10"));
+        => View("LearningCertificationPathsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_certificationPathsSource, "10"));
 }
 
 internal sealed class LearningCertificationPathsDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

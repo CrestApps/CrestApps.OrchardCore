@@ -58,7 +58,7 @@ public sealed class TaxFormsController : CatalogAdminController<TaxForm>
         => S["New tax form"];
 
     protected override LocalizedHtmlString CreatedNotification
-        => H["The tax form has been added. Filers registered in its jurisdiction can prepare it where its source files forms, such as Payroll › Filings."];
+        => H["The tax form has been added. Filers registered in its jurisdiction can prepare it where its source files forms, such as 'Payroll' › 'Filings'."];
 
     protected override LocalizedHtmlString UpdatedNotification
         => H["The tax form has been updated. Drafts are worked out again when they are prepared again; filed forms keep their amounts."];

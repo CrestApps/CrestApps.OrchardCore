@@ -21,5 +21,5 @@ public sealed class WorkforceAttendancePointsThresholdReachedEvent : WorkforceEv
     public override string Name => WorkforceEvents.AttendancePointsThresholdReached;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Attendance Points Threshold Reached"];
+    public override LocalizedString DisplayText => S["Attendance points threshold reached"];
 }

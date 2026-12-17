@@ -16,7 +16,7 @@ user_manual:
 
 A **cadence** is a reusable, named series of follow-up messages that re-engages a contact who has gone quiet in an **automated** conversation. You define a cadence once, then select it in the **Re-engagement** field of any **Automatic** activity load. A load with no cadence selected never sends follow-ups, so re-engagement is off by default.
 
-Cadences are administered from **Interaction Center** → **Management** → **Cadences** (requires the **Manage cadences** permission, `ManageCadences`), alongside campaigns and dispositions. Cadences can be created, edited, and deleted; unlike campaigns, which cannot be deleted. For a step-by-step walkthrough, see [Cadences](../user-manual/cadences.md) in the user manual.
+Cadences are administered from **Interaction center** → **Management** → **Cadences** (requires the **Manage cadences** permission, `ManageCadences`), alongside campaigns and dispositions. Cadences can be created, edited, and deleted; unlike campaigns, which cannot be deleted. For a step-by-step walkthrough, see [Cadences](../user-manual/cadences.md) in the user manual.
 
 ## What a cadence contains
 
@@ -45,7 +45,7 @@ A **live reply** to a contact who is *actively messaging* is never gated — onl
 
 ## Exporting and importing cadences
 
-Cadences travel between environments through the **Omnichannel Cadences** deployment step and the `OmnichannelCadence` recipe step. An imported cadence keeps its identifier, so a campaign that selects it still points at it after the plan is replayed. Import cadences before the campaigns that select them.
+Cadences travel between environments through the **Omnichannel cadences** deployment step and the `OmnichannelCadence` recipe step. An imported cadence keeps its identifier, so a campaign that selects it still points at it after the plan is replayed. Import cadences before the campaigns that select them.
 
 ```json
 {

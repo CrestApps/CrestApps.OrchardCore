@@ -25,11 +25,11 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
 {
     private static readonly (string Name, bool RequiresApproval, Type Startup, string Category)[] _tools =
     [
-        (GetMyAgentWorkStateTool.TheName, false, typeof(AgentWorkspaceAIToolsStartup), "Contact Center"),
-        (SetContactCenterAgentStateTool.TheName, false, typeof(AgentWorkspaceAIToolsStartup), "Contact Center"),
-        (GetIntervalStatisticsStatusTool.TheName, false, typeof(IntervalStatisticsAIToolsStartup), "Contact Center"),
-        (RebuildIntervalStatisticsTool.TheName, false, typeof(IntervalStatisticsAIToolsStartup), "Contact Center"),
-        (GetContactCenterHealthTool.TheName, false, typeof(HealthAIToolsStartup), "Contact Center"),
+        (GetMyAgentWorkStateTool.TheName, false, typeof(AgentWorkspaceAIToolsStartup), "Contact center"),
+        (SetContactCenterAgentStateTool.TheName, false, typeof(AgentWorkspaceAIToolsStartup), "Contact center"),
+        (GetIntervalStatisticsStatusTool.TheName, false, typeof(IntervalStatisticsAIToolsStartup), "Contact center"),
+        (RebuildIntervalStatisticsTool.TheName, false, typeof(IntervalStatisticsAIToolsStartup), "Contact center"),
+        (GetContactCenterHealthTool.TheName, false, typeof(HealthAIToolsStartup), "Contact center"),
         (DialFromSoftPhoneTool.TheName, true, typeof(SoftPhoneAIToolsStartup), "Telephony"),
         (GetTelnyxConnectionStatusTool.TheName, false, typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup), "Telephony"),
         (ListTelnyxNumbersTool.TheName, false, typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup), "Telephony"),

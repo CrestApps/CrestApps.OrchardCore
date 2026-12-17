@@ -22,7 +22,7 @@ A **service level policy** says how long a piece of work may take: how soon it m
 
 <YouTube video="service-levels-policies" title="Video of creating a policy: general settings and the targets grid" start={97} end={218} />
 
-1. Go to **Content** → **Service Levels** and select **Add Policy**. In **Available Policy Types**, select **Add** on the kind of work the policy is for, such as **Tickets** or **Work orders**.
+1. Go to **Content** → **Service levels** and select **Add policy**. In **Available policy types**, select **Add** on the kind of work the policy is for, such as **Tickets** or **Work orders**.
 2. In **General**, enter a **Name** such as *Premium support*.
 3. In **Counted on**, choose the business hours schedule the targets are counted in, or **Around the clock** to count every hour. A schedule that is never open can't be chosen: no target could be met. If a schedule in use is later changed so that it never opens, the targets on it count around the clock instead, and a ticket shows **No business hours** by the target and notes it in its history. See [Business Hours Schedules](business-hours-schedules.md).
 4. In **Warn at**, enter how much of a target may pass before a warning is raised, such as *80* %.
@@ -55,7 +55,7 @@ A record that is reopened after it was resolved, such as a work order moved back
 
 When a timer has used the **Warn at** share of its target, the target is **due soon**; when it passes the target, it is **breached**. For tickets, a person sees it in four places:
 
-- the **Service Levels** card of the ticket: the **Due** badge turns yellow at the warning point and the badge **Past its target** turns red when the target is missed;
+- the **Service levels** card of the ticket: the **Due** badge turns yellow at the warning point and the badge **Past its target** turns red when the target is missed;
 - a notification, **A service-level target is due soon** and then **A service-level target was missed**, to the ticket's assignee, or to the members of the team when nobody is assigned;
 - the workflow events **Ticket Service Level Warning** and **Ticket Service Level Breached**, and the task **Check Ticket Service Level**, so a workflow can escalate a ticket, add a note or tell a team lead. The Help desk starter recipe includes a workflow that escalates a ticket whose target is breached. See [Ticket workflows](../../modules/tickets/workflows.md);
 - the report **Ticket Service Level Compliance** under **Reports** → **Operations**, and the **Service levels** data set in the Report Builder. See [Ticket reports](../service-desk/reports.md).
@@ -66,4 +66,4 @@ When a timer has used the **Warn at** share of its target, the target is **due s
 
 A work order shows its **Respond by** and **Resolve by** times, with **Due soon**, **Late**, **Met** or **Missed**, on its page. See [Work Orders](../field-service/work-orders.md).
 
-A ticket shows each target on its **Service Levels** card, with **Met**, **Met late**, **Paused**, **Stopped**, **Past its target** or **No business hours**. See [Answer a ticket](../service-desk/answer-a-ticket.md).
+A ticket shows each target on its **Service levels** card, with **Met**, **Met late**, **Paused**, **Stopped**, **Past its target** or **No business hours**. See [Answer a ticket](../service-desk/answer-a-ticket.md).

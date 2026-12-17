@@ -31,14 +31,14 @@ These are the top-level items you are most likely to see:
 
 | Menu | What lives there | Mostly used by |
 | --- | --- | --- |
-| **Interaction Center** | The CRM and the contact center: your work, contacts, the live dashboard, voicemail, and the **Management** screens where the contact center is built. | Agents, supervisors, managers |
+| **Interaction center** | The CRM and the contact center: your work, contacts, the live dashboard, voicemail, and the **Management** screens where the contact center is built. | Agents, supervisors, managers |
 | **Messaging** | The shared text-message **Inbox**, **Broadcasts** and message **Templates**. | Agents, supervisors |
 | **Reports** | Every report, grouped by category. | Supervisors, managers |
 | **Artificial Intelligence** | AI profiles, templates, the AI connections and deployments, knowledge sources, tools, and AI reports. AI profiles your administrator chose to show also appear here as chat pages. | AI content managers, administrators |
 | **Content** | Content items such as pages, and the **Import** and **Export** screens for contacts and other records. Administrators also define content types here. | Managers, administrators |
 | **Design** | The site's look, its widgets, and **Workflows** that automate what happens on events. | Administrators |
 | **Search** | Search indexes, including the indexes the AI uses for knowledge. | Administrators |
-| **Access Control** | **Users** and **Roles**. | Administrators |
+| **Access control** | **Users** and **Roles**. | Administrators |
 | **Settings** | Site-wide settings, such as **Contact Center**, **Communication** (the phone and SMS providers) and **Artificial Intelligence**. | Administrators |
 | **Tools** | **Features** (turn parts of the product on and off), **Recipes**, **Time Zones** and other utilities. | Administrators |
 
@@ -55,18 +55,18 @@ Your site may show other items too, depending on what it uses.
 | **Live dashboard** | The supervisor's real-time view of queues and agents. | [Live dashboard](../live-dashboard.md) |
 | **Shared voicemail** | Voicemail left for a queue rather than for one person. | [Voicemail](../voicemail.md) |
 | **My voicemail greeting** | The greeting callers hear when you miss a call. | [Voicemail](../voicemail.md) |
-| **Local DNC Registry** | Your company's own do-not-call list. | [Do-not-call lists](../administration/do-not-call-lists.md) |
+| **Local DNC registry** | Your company's own do-not-call list. | [Do-not-call lists](../administration/do-not-call-lists.md) |
 | **Management** | The setup screens, listed below. | |
 
-**Interaction Center** → **Management** holds the screens managers use to build the contact center:
+**Interaction center** → **Management** holds the screens managers use to build the contact center:
 
 | Area | Items |
 | --- | --- |
-| Work and outreach | **Manage Activities**, **Load Activities**, **Subject Flows**, **Dispositions**, **Campaigns**, **Campaign Groups**, **Cadences**, **Numbers Not In Service** |
-| CRM lists | **Lead Statuses**, **Lead Sources**, **Opportunity Stages** |
-| Numbers and routing | **Omnichannel Addresses**, **Inbound entry points**, **Queue groups**, **Queues**, **Business hours**, **Voice Media** |
+| Work and outreach | **Manage activities**, **Load activities**, **Subject flows**, **Dispositions**, **Campaigns**, **Campaign groups**, **Cadences**, **Numbers not in service** |
+| CRM lists | **Lead statuses**, **Lead sources**, **Opportunity stages** |
+| Numbers and routing | **Omnichannel addresses**, **Inbound entry points**, **Queue groups**, **Queues**, **Business hours**, **Voice media** |
 | People | **Skills**, **Agent entitlements**, **Agent states**, **Extensions** |
-| Outbound | **Dialer Profiles** |
+| Outbound | **Dialer profiles** |
 
 The [User Manual overview](../index.md) links to the page for each one.
 
@@ -88,7 +88,7 @@ The user menu at the top right of the admin pages has your own options:
 | **Change Password** | Changes your password. You enter your current password first. |
 | **Log off** | Signs you out of the site. |
 
-Your **extension** number, the **queues** you may sign in to and your **roles** are set by your manager or administrator, not on your profile. You can record your own [voicemail greeting](../voicemail.md) under **Interaction Center** → **My Voicemail Greeting**.
+Your **extension** number, the **queues** you may sign in to and your **roles** are set by your manager or administrator, not on your profile. You can record your own [voicemail greeting](../voicemail.md) under **Interaction center** → **My voicemail greeting**.
 
 ## Search the manual
 

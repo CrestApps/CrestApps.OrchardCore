@@ -82,7 +82,7 @@ public sealed class MessageTemplateDisplayDriver : DisplayDriver<MessageTemplate
             {
                 model.Scopes.Add(new KeyValuePair<string, string>(template.Scope, template.Scope));
             }
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(MessageTemplate template, UpdateEditorContext context)

@@ -26,13 +26,13 @@ The video sets up a company from its name to the rates the agencies assigned.
 
 1. Open **Payroll** → **Management** → **Company**. Until you save it the first time, the name is your site's name.
 2. Enter the **Name**, and the **Legal name** printed on statements, checks and forms when it differs.
-3. Enter the **Employer tax id**, the **Country pack** (such as US) and the **Currency**. The **Logo** is a path in the media library, printed on statements and checks.
-4. Under **Signatory and Contact**, enter who signs checks and who to contact about payroll.
-5. Under **Tax Registrations**, select **Add Registration** for each tax agency account and choose its jurisdiction, then enter the agency, the account id and how often taxes are deposited (**Monthly**, **Semi-weekly (US)**, **Quarterly**, **Quarterly, by the 15th (Canada)**, **Twice a month (Canada)**, **Four times a month (Canada)** or **Once a year**; **Monthly (default)** until you choose). The jurisdictions to choose from are the ones under **Commerce > Taxation > Jurisdictions** (add a jurisdiction there with a code such as US-MI or US-MI-DETROIT) and the ones your income tax rules are for, such as CA and CA-QC. When you have two accounts in one jurisdiction, such as a state's income tax withholding account and its unemployment insurance account, choose under **Taxes** what each covers, so the W-2 shows the withholding account. Select the trash button to remove a row.
+3. Enter the **Employer tax ID**, the **Country pack** (such as US) and the **Currency**. The **Logo** is a path in the media library, printed on statements and checks.
+4. Under **Signatory and contact**, enter who signs checks and who to contact about payroll.
+5. Under **Tax registrations**, select **Add registration** for each tax agency account and choose its jurisdiction, then enter the agency, the account id and how often taxes are deposited (**Monthly**, **Semi-weekly (US)**, **Quarterly**, **Quarterly, by the 15th (Canada)**, **Twice a month (Canada)**, **Four times a month (Canada)** or **Once a year**; **Monthly (default)** until you choose). The jurisdictions to choose from are the ones under **Commerce > Taxation > Jurisdictions** (add a jurisdiction there with a code such as US-MI or US-MI-DETROIT) and the ones your income tax rules are for, such as CA and CA-QC. When you have two accounts in one jurisdiction, such as a state's income tax withholding account and its unemployment insurance account, choose under **Taxes** what each covers, so the W-2 shows the withholding account. Select the trash button to remove a row.
 6. Under **Where people work**, choose the tax jurisdictions of your place of business, such as US-MI and US-MI-DETROIT. People whose pay profile names no work site, or a work site with no jurisdictions, are taxed as working there. A business with one location doesn't need teams for this.
 7. Enter the **Address** printed on statements and checks, and choose **Save**.
-8. The **Assigned Rates** card sits above the address, but it lists a registration's taxes only after a save: enter the rates the agencies gave your company afterwards (see below).
-9. With the **Bank Accounts** feature on (**Tools** → **Features**), choose the bank account pay leaves from under **Funding Account** → **Pay from**: one of the business's own accounts, added under **Banking** → **Bank Accounts** with no owner (an employer with its own bank and company id gets its own account, with its own bank file settings).
+8. The **Assigned rates** card sits above the address, but it lists a registration's taxes only after a save: enter the rates the agencies gave your company afterwards (see below).
+9. With the **Bank Accounts** feature on (**Tools** → **Features**), choose the bank account pay leaves from under **Funding account** → **Pay from**: one of the business's own accounts, added under **Banking** → **Bank Accounts** with no owner (an employer with its own bank and company id gets its own account, with its own bank file settings).
 
 Every new pay run and pay profile belongs to your company: you never choose an employer.
 
@@ -50,14 +50,14 @@ The chapters below show the company card, the registrations and the address with
 
 <YouTube video="payroll-company-setup" title="Video of the assigned rates" start={264} end={306} />
 
-Some taxes are charged at a rate the agency sets for each employer, such as a state unemployment insurance rate, Quebec's health services fund rate, or a reduced Employment Insurance rate for a company with a qualified wage-loss plan. The **Assigned Rates** card lists those taxes for the jurisdictions your company is registered in. Until a registration is saved the card says so in a sentence instead of a list: save after adding a registration to see its taxes.
+Some taxes are charged at a rate the agency sets for each employer, such as a state unemployment insurance rate, Quebec's health services fund rate, or a reduced Employment Insurance rate for a company with a qualified wage-loss plan. The **Assigned rates** card lists those taxes for the jurisdictions your company is registered in. Until a registration is saved the card says so in a sentence instead of a list: save after adding a registration to see its taxes.
 
 1. Find the tax, such as **Texas unemployment (SUI)**. The text under it shows the rate used when you enter none.
-2. Select **Add Rate** (or **Add Multiplier** for a tax charged as a multiple of another, such as the employer's EI premium), and enter the day it starts and the rate, such as 2.7 for 2.7%.
+2. Select **Add rate** (or **Add multiplier** for a tax charged as a multiple of another, such as the employer's EI premium), and enter the day it starts and the rate, such as 2.7 for 2.7%.
 3. When the agency sends a new rate, add a row with the new rate and its first day. Pay runs use the rate in effect on the pay date, so keep the old row for pay dates before it.
 4. Choose **Save**.
 
-A tax appears here only when its income tax rule says each payer has its own rate (an administrator sets this under **Commerce** → **Taxation** → **Income Tax Rules**). A tax marked as no longer used by any rule keeps its rates until you remove them.
+A tax appears here only when its income tax rule says each payer has its own rate (an administrator sets this under **Commerce** → **Taxation** → **Income tax rules**). A tax marked as no longer used by any rule keeps its rates until you remove them.
 
 ## Pay the people of more than one employer
 
@@ -67,9 +67,9 @@ The video turns on the employers list, then shows the employer on pay runs and p
 
 Turn on the **Multiple Employers** feature. Then:
 
-- **Payroll** → **Management** → **Employers** lists the employers, with your company marked **Your company** and each employer's country pack, currency and number of registrations. An employer that no longer runs payroll carries the badge **Inactive**. Choose **Add Employer** to add one, with the same steps as your company. Only people who manage payroll settings for every employer can add one, and a new employer starts with the country pack and currency of **Settings** → **Payroll** → **New Employers**.
+- **Payroll** → **Management** → **Employers** lists the employers, with your company marked **Your company** and each employer's country pack, currency and number of registrations. An employer that no longer runs payroll carries the badge **Inactive**. Choose **Add employer** to add one, with the same steps as your company. Only people who manage payroll settings for every employer can add one, and a new employer starts with the country pack and currency of **Settings** → **Payroll** → **New employers**.
 - A pay run and a pay profile have an **Employer**, your company unless you choose another. A person has one pay profile with each employer, so nobody is paid twice by the same employer.
-- **Pay Runs**, **Liabilities**, **Filings** and **Year End** have an employer filter: a list on the Pay Runs toolbar (**Every employer** shows them all), a list next to the year on **Liabilities** and **Year End**, and a card with a **Show** button on **Filings**. Liabilities, Filings and Year End show nothing until you choose an employer.
+- **Pay runs**, **Liabilities**, **Filings** and **Year end** have an employer filter: a list on the Pay Runs toolbar (**Every employer** shows them all), a list next to the year on **Liabilities** and **Year end**, and a card with a **Show** button on **Filings**. Liabilities, Filings and Year End show nothing until you choose an employer.
 - Each employer has its own copy of the payroll permissions (see below).
 
 An employer that no longer pays anyone can't be deleted while it is in use: clear **Runs payroll** instead.
@@ -116,10 +116,10 @@ The chapters below go through the cards of **Settings** → **Payroll**: separat
 
 Under **Settings** → **Payroll**:
 
-- **Separation of Duties**:
+- **Separation of duties**:
   - **The person who prepared a pay run may approve it**: off by default. Turn it on only when one person runs payroll.
   - **People may change their own pay in the admin pages**: off by default.
-  - **Employees review their coming pay before the run is submitted**: once a run is calculated, each employee with a user is told to look at their pay in **My Pay** and say it is right or ask about it; the run shows their answers and warns before it is submitted with a question open.
+  - **Employees review their coming pay before the run is submitted**: once a run is calculated, each employee with a user is told to look at their pay in **My pay** and say it is right or ask about it; the run shows their answers and warns before it is submitted with a question open.
 - **Calculation**: the **Tax provider**, **Least net pay** (deductions taken after tax are cut so net pay is never below it), **Minimum wage of tipped people** and **Most tips count an hour** (empty for no check).
-- **New Employers** (with Multiple Employers on): the country pack and currency a new employer starts with.
-- **Journal Accounts**: the eight ledger accounts each line of a final pay statement is posted to, and **Pay Code and Tax Accounts**: the accounts a pay code or a tax uses instead of them.
+- **New employers** (with Multiple Employers on): the country pack and currency a new employer starts with.
+- **Journal accounts**: the eight ledger accounts each line of a final pay statement is posted to, and **Pay code and tax accounts**: the accounts a pay code or a tax uses instead of them.

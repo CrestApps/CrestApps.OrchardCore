@@ -208,7 +208,7 @@ public sealed class AgentsModel : PageModel
         }
         catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            ErrorMessage = "The A2A host returned a 404 Not Found response. Please ensure the A2A Host feature is enabled on the default tenant (Configuration > Features > search for 'A2A Host').";
+            ErrorMessage = "The A2A host returned a 404 Not Found response. Please ensure the A2A host feature is enabled on the default tenant ('Configuration' > 'Features' > search for 'A2A host').";
         }
         catch (Exception ex)
         {

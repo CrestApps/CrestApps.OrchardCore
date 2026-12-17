@@ -28,7 +28,7 @@ public sealed class VoidSurveyResponseTask : SurveyTaskActivity<VoidSurveyRespon
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Void Survey Response"];
+    public override LocalizedString DisplayText => S["Void survey response"];
 
     /// <inheritdoc />
     protected override IEnumerable<string> OutcomeNames => ["Done", "NotFound", "Failed"];

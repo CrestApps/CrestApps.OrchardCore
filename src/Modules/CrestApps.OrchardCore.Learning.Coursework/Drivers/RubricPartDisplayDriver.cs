@@ -88,7 +88,7 @@ internal sealed class RubricPartDisplayDriver : ContentPartDisplayDriver<RubricP
         // with one id could not be told apart.
         if (criteria.GroupBy(criterion => criterion.Id, StringComparer.Ordinal).Any(group => group.Count() > 1))
         {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Criteria), S["Two criteria have the same id. Reload the editor and add the criterion again."]);
+            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Criteria), S["Two criteria have the same ID. Reload the editor and add the criterion again."]);
         }
 
         part.Criteria = criteria;

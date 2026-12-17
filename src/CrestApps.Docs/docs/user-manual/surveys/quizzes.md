@@ -20,7 +20,7 @@ A quiz is a survey whose answers earn points.
 
 ## Turn on scoring
 
-1. Create the survey from the **Quiz** template, or open **Survey Settings** → **Scoring** and tick **Score responses**.
+1. Create the survey from the **Quiz** template, or open **Survey settings** → **Scoring** and tick **Score responses**.
 2. Set the **Pass mark**, the **Default points**, and **Take points away for wrong choices** if you want penalties.
 3. Choose when **Answers are checked**: **At the end**, or **One at a time, then locked**.
 4. Save the draft.
@@ -43,13 +43,13 @@ In each question's **Scoring** card, set the **Points** (empty for the default; 
 
 A long text or file upload is scored by a person. Write **Guidance for graders**; respondents never see it. See [Grade responses](./grade-responses.md).
 
-**Score categories** add up points by topic, and **Score bands** give a message by percent, such as *Excellent* from 90%. Name each category with a **Name** and a **Code** (**Add Category**), pick the **Score category** in the question's **Scoring** card, and add each band with **Add Band**: a percent, a **Label** and a **Message**.
+**Score categories** add up points by topic, and **Score bands** give a message by percent, such as *Excellent* from 90%. Name each category with a **Name** and a **Code** (**Add category**), pick the **Score category** in the question's **Scoring** card, and add each band with **Add band**: a percent, a **Label** and a **Message**.
 
 <YouTube video="surveys-quiz-feedback-time-and-bands" title="Video of score categories and score bands" start={281} end={339} />
 
 ## What respondents see
 
-In **What Respondents See**, choose what shows **While answering**, **Right after**, **Later, while open** and **After the survey closes**: their **Score**, **Their answers**, **Right answers**, **Answer feedback** and **General feedback**. A response that waits for a grader shows no score until it is graded. **Totals of all responses** also lets respondents see how everyone did. With **One at a time, then locked**, each question has a **Check Answer** button; the answer is marked, and the question locks. When the review shows something at that moment, the page after the last one has a **Review Your Answers** button, and a signed-in respondent finds every attempt in **My Surveys** (`/surveys/my`).
+In **What respondents see**, choose what shows **While answering**, **Right after**, **Later, while open** and **After the survey closes**: their **Score**, **Their answers**, **Right answers**, **Answer feedback** and **General feedback**. A response that waits for a grader shows no score until it is graded. **Totals of all responses** also lets respondents see how everyone did. With **One at a time, then locked**, each question has a **Check answer** button; the answer is marked, and the question locks. When the review shows something at that moment, the page after the last one has a **Review your answers** button, and a signed-in respondent finds every attempt in **My surveys** (`/surveys/my`).
 
 <YouTube video="surveys-quiz-feedback-time-and-bands" title="Video of what respondents see after a quiz" start={127} end={226} />
 
@@ -57,11 +57,11 @@ If respondents may change a finished response (**Navigation**), they can't see t
 
 ## Time and attempts
 
-- **Time Limit**: **Time to finish** in minutes, **Grace** (extra seconds to send what is on the page), and **Submit unfinished responses when time runs out**. With that box cleared, a response whose time runs out is not submitted: it ends unfinished, its answers stay for staff, and it is neither scored nor counted as an attempt. A page still open then says the time is up and stops taking answers. A finished response that may be changed can be reopened only while its time lasts. A page can also have its own **Time on the page**. The time never runs past the survey's closing date (or the link's, when that comes first): a respondent who starts late gets the time left until then, and a last page sent just before the close still counts. A response submitted when time runs out, or when the survey closes, is scored on every page the respondent still had ahead of them, following the branches their answers chose: the pages they never reached score 0, so leaving after the first page doesn't pass the quiz.
+- **Time limit**: **Time to finish** in minutes, **Grace** (extra seconds to send what is on the page), and **Submit unfinished responses when time runs out**. With that box cleared, a response whose time runs out is not submitted: it ends unfinished, its answers stay for staff, and it is neither scored nor counted as an attempt. A page still open then says the time is up and stops taking answers. A finished response that may be changed can be reopened only while its time lasts. A page can also have its own **Time on the page**. The time never runs past the survey's closing date (or the link's, when that comes first): a respondent who starts late gets the time left until then, and a last page sent just before the close still counts. A response submitted when time runs out, or when the survey closes, is scored on every page the respondent still had ahead of them, following the branches their answers chose: the pages they never reached score 0, so leaving after the first page doesn't pass the quiz.
 
 <YouTube video="surveys-quiz-feedback-time-and-bands" title="Video of time limits in a quiz" start={226} end={281} />
-- **Attempts**: in **Access and Settings** → **Limits**, set **In total** and **Wait between responses**. A voided attempt stays used (and keeps its attempt number); a deleted one is given back.
-- **Accommodations**: give a person extra time, extra attempts or another window. Open the survey's menu, select **Accommodations**, then **Grant Accommodation**, and enter a **Reason**.
+- **Attempts**: in **Access and settings** → **Limits**, set **In total** and **Wait between responses**. A voided attempt stays used (and keeps its attempt number); a deleted one is given back.
+- **Accommodations**: give a person extra time, extra attempts or another window. Open the survey's menu, select **Accommodations**, then **Grant accommodation**, and enter a **Reason**.
 
 ## Quiz question types
 
@@ -71,18 +71,18 @@ The quiz types are **Matching**, **Fill in the blanks** and **Choose the missing
 
 ## After the last page
 
-The ending of a quiz shows the score and a **Passed** or **Not passed** badge when the survey shows scores right after. **Review Your Answers** opens the answers again, read only, with the right answers and feedback when the review shows them.
+The ending of a quiz shows the score and a **Passed** or **Not passed** badge when the survey shows scores right after. **Review your answers** opens the answers again, read only, with the right answers and feedback when the review shows them.
 
 <YouTube video="surveys-answering-a-survey" title="Video of the ending, the score and the review of a quiz" start={191} end={236} />
 
 ## Accommodations
 
-An accommodation gives one person, or everyone in a user audience, other terms than the survey's own: extra minutes on the time limit, extra attempts, or their own opening and closing dates. Open the survey's menu on the survey list and select **Accommodations**, or use **Accommodations** under **Analyze** in the survey's side menu, then select **Grant Accommodation**.
+An accommodation gives one person, or everyone in a user audience, other terms than the survey's own: extra minutes on the time limit, extra attempts, or their own opening and closing dates. Open the survey's menu on the survey list and select **Accommodations**, or use **Accommodations** under **Analyze** in the survey's side menu, then select **Grant accommodation**.
 
-- Under **Who**, enter the **User name** of the person, or leave it empty and pick an **Audience**. **Limited to record kind** and **Record id** narrow an accommodation to one record of another feature, such as one course enrollment; leave them empty for a survey of your own.
+- Under **Who**, enter the **User name** of the person, or leave it empty and pick an **Audience**. **Limited to record kind** and **Record ID** narrow an accommodation to one record of another feature, such as one course enrollment; leave them empty for a survey of your own.
 - Under **Accommodation**, set **Extra minutes**, **Extra attempts**, **Opens** and **Closes**. One accommodation can combine them. **Closes** must be after **Opens**.
 - **Reason** is required: it tells your colleagues why the person has other terms.
 
-The list shows **Applies To**, the accommodation (such as the badge **5 minutes**), the reason, when it was granted and by whom. Select **Revoke** on a row and confirm to remove it: the survey's own terms apply to that person again, and the responses they already gave are kept.
+The list shows **Applies to**, the accommodation (such as the badge **5 minutes**), the reason, when it was granted and by whom. Select **Revoke** on a row and confirm to remove it: the survey's own terms apply to that person again, and the responses they already gave are kept.
 
 <YouTube video="surveys-accommodations" title="Video of granting and revoking accommodations" />

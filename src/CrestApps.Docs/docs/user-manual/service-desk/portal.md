@@ -10,7 +10,7 @@ With the **Tickets Portal**, the people you serve send requests from their accou
 
 | | |
 | --- | --- |
-| **Menu** | For requesters: **Your Account** → **Requests**; to set up: **Design** → **Content Definition** → **Content Types**, and **Service Desk** → **Desks** |
+| **Menu** | For requesters: **Your account** → **Requests**; to set up: **Design** → **Content Definition** → **Content Types**, and **Service Desk** → **Desks** |
 | **Permission** | Edit content types and Manage ticket settings to set it up; requesters need nothing but an account |
 | **Feature** | Tickets Portal |
 
@@ -25,7 +25,7 @@ The video sets the portal up, sends and follows a request as a customer, shows a
 1. Turn on **Tickets Portal** under **Tools** → **Features**.
 2. Under **Content Definition**, **Content Types**, edit the ticket type's **Ticket** part and tick **Customers can submit it**. Add a **Description for customers** so they can tell types apart.
 3. In each field's settings, tick **Customers fill this in** for the fields customers should answer. Customers see the subject and only those fields; every other field stays your agents' own. See [Ticket types, fields and categories](./ticket-types-and-categories.md).
-4. Make sure a desk **Serves** customers (**Service Desk** → **Desks**). Customers can only open requests on those desks. With Staff on, members of staff also see the desks that serve people inside the organization, so employees can ask IT or HR from the same page.
+4. Make sure a desk **Serves** customers (**Service desk** → **Desks**). Customers can only open requests on those desks. With Staff on, members of staff also see the desks that serve people inside the organization, so employees can ask IT or HR from the same page.
 
 The chapter below goes through these four steps.
 
@@ -33,7 +33,7 @@ The chapter below goes through these four steps.
 
 ## What requesters do
 
-Signed-in people find **Requests** on the page **Your Account**:
+Signed-in people find **Requests** on the page **Your account**:
 
 - their requests, newest first, with the status as customers see it;
 - **New request**: they choose the kind of request, then answer its form (the **Title**, a category when the type has them, the questions that apply, their message and files);
@@ -63,7 +63,7 @@ An account's administrators also see the account's requests, on a second tab of 
 
 <YouTube video="service-desk-portal" title="Video of rating a solved request" start={242} end={284} />
 
-To learn how you did, set **Ask requesters to rate a solved ticket after (hours)** on a desk. The requester of a solved ticket then gets one message with a link to rate it from 1 to 5, with a comment if they like, and can also rate it on the request's page, on the card **How did we do?**: they choose a score, add a note under **Anything to Add? (Optional)** and choose **Send My Rating**. The card then reads **Your Rating: n Out of 5** and the button becomes **Update My Rating**. Ratings show on the ticket's history and in the **Tickets** data set for reports.
+To learn how you did, set **Ask requesters to rate a solved ticket after (hours)** on a desk. The requester of a solved ticket then gets one message with a link to rate it from 1 to 5, with a comment if they like, and can also rate it on the request's page, on the card **How did we do?**: they choose a score, add a note under **Anything to add? (Optional)** and choose **Send my rating**. The card then reads **Your Rating: n Out of 5** and the button becomes **Update my rating**. Ratings show on the ticket's history and in the **Tickets** data set for reports.
 
 ## Sharing a login or other secret
 

@@ -20,5 +20,5 @@ public sealed class BookingNoShowEvent : BookingEvent
     public override string Name => nameof(BookingNoShowEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Booking No-Show"];
+    public override LocalizedString DisplayText => S["Booking no-show"];
 }

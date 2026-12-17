@@ -31,7 +31,7 @@ public sealed class ConfigurationDeploymentStartup : StartupBase
         services.AddDeployment<TelephonyExtensionDeploymentSource, TelephonyExtensionDeploymentStep>();
         services.AddDisplayDriver<DeploymentStep, TelephonyExtensionDeploymentStepDisplayDriver>();
         services.AddSiteSettingsPropertyDeploymentStep<TelephonySettings, ConfigurationDeploymentStartup>(
-            S => S["Telephony Settings"],
+            S => S["Telephony settings"],
             S => S["Exports the default telephony provider and the short codes agents may dial."]);
     }
 }
@@ -61,7 +61,7 @@ public sealed class SoftPhoneWidgetDeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSiteSettingsPropertyDeploymentStep<SoftPhoneWidgetSettings, SoftPhoneWidgetDeploymentStartup>(
-            S => S["Soft Phone Widget Settings"],
+            S => S["Soft phone widget settings"],
             S => S["Exports where the soft phone widget is shown and how it looks."]);
     }
 }

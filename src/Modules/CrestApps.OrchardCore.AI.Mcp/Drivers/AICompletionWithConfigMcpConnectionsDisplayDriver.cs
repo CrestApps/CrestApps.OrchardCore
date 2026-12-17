@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
@@ -16,6 +17,9 @@ namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigMcpConnectionsDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AICompletionWithConfigMcpConnectionsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _mCPConnectionsSource = LocalizationSource.Create<AICompletionWithConfigMcpConnectionsDisplayDriver>("MCP connections");
+
     private readonly ICatalog<McpConnection> _store;
 
     internal readonly IStringLocalizer S;
@@ -54,7 +58,7 @@ public sealed class AICompletionWithConfigMcpConnectionsDisplayDriver : DisplayD
                     IsSelected = interaction.McpConnectionIds?.Contains(entry.ItemId) ?? false,
                 }).OrderBy(entry => entry.DisplayText)
                 .ToArray();
-        }).Location(l => l.Zone("Content", "2").Tab(S["Capabilities"], "3").Card(S["MCP Connections"], "20"));
+        }).Location(l => l.Zone("Content", "2").Tab(_capabilitiesSource, "3").Card(_mCPConnectionsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

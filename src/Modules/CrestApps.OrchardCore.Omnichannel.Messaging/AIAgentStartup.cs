@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Customer Service Agent"];
+            agent.DisplayText = S["Customer service agent"];
             agent.Description = S["Works with the customer service inbox and support tickets that staff work in: lists and reads messaging conversations, replies to a customer or starts a conversation with one recipient, claims, opens, snoozes, closes and transfers conversations, lists and sends broadcasts to CRM contacts, finds, reads, opens, replies to and updates tickets, finds and reads help articles, and checks service-level timers and the work at risk of missing them. Hand it any job a signed-in staff member asks about the messaging inbox, text or chat conversations with customers, broadcasts, support tickets, help articles or SLA deadlines. Pass the conversation, ticket or contact ids or numbers, the message text exactly as the user gave it, the desk, status, priority or assignee, and the question to look up."];
             agent.Instructions = """
                 You work with the customer service inbox: messaging conversations and broadcasts, support tickets, help articles and service levels.

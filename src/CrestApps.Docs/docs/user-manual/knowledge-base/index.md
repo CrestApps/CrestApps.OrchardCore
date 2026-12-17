@@ -6,7 +6,7 @@ technical_manual:
   - modules/knowledge-base
 ---
 
-The **Knowledge Base** is your help center: articles that answer common questions, at `/help` on your site. Readers find answers on their own, in categories or by searching. You see which articles help and what readers said was missing.
+The **Knowledge base** is your help center: articles that answer common questions, at `/help` on your site. Readers find answers on their own, in categories or by searching. You see which articles help and what readers said was missing.
 
 It stands on its own. A site can have a knowledge base without the [Service Desk](../service-desk/index.md), and a service desk without a knowledge base. With both on, agents and requesters get articles as suggestions while they write.
 
@@ -32,7 +32,7 @@ It stands on its own. A site can have a knowledge base without the [Service Desk
 
 ## Get started
 
-1. Run the **Knowledge Base** recipe under **Tools** → **Recipes**. It turns on the Knowledge Base and places the help center's widgets: the search box at the top, the categories beside the page and related articles after each article. See [The help center](./help-center.md).
+1. Run the **Knowledge base** recipe under **Tools** → **Recipes**. It turns on the Knowledge Base and places the help center's widgets: the search box at the top, the categories beside the page and related articles after each article. See [The help center](./help-center.md).
 2. Add your categories. See [Categories](./categories.md).
 3. Write your first articles. See [Write articles](./write-articles.md).
 4. Open `/help` on your site to see your help center as readers do.

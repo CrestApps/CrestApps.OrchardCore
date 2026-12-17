@@ -171,7 +171,7 @@ public sealed class LearningPathsController : Controller
         }
         else
         {
-            await _notifier.SuccessAsync(H["You are on the path. Its first courses are in My courses."]);
+            await _notifier.SuccessAsync(H["You are on the path. Its first courses are in 'My courses'."]);
         }
 
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect("~/learning/required");

@@ -120,7 +120,7 @@ public sealed class RecurringPlansAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Commerce"], commerce => commerce
-                .Add(S["Recurring Invoices"], S["Recurring Invoices"].PrefixPosition("4.2"), plans => plans
+                .Add(S["Recurring invoices"], S["Recurring invoices"].PrefixPosition("4.2"), plans => plans
                     .Id("recurringinvoices")
                     .Action("Index", "RecurringPlansAdmin", _routeValues)
                     .Permission(InvoicingPermissions.ViewInvoices)
@@ -265,7 +265,7 @@ public sealed class RecurringInvoiceGeneratedEvent : InvoiceEventActivity
 
     public override string Name => nameof(RecurringInvoiceGeneratedEvent);
 
-    public override LocalizedString DisplayText => S["Recurring Invoice Generated"];
+    public override LocalizedString DisplayText => S["Recurring invoice generated"];
 }
 
 /// <summary>
@@ -280,7 +280,7 @@ public sealed class RecurringRunFailedEvent : InvoiceEventActivity
 
     public override string Name => nameof(RecurringRunFailedEvent);
 
-    public override LocalizedString DisplayText => S["Recurring Run Failed"];
+    public override LocalizedString DisplayText => S["Recurring run failed"];
 }
 
 internal sealed class RecurringWorkflowObserver : IRecurringPlanObserver

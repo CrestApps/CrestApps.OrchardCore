@@ -46,14 +46,14 @@ When creating an SFTP resource in the admin UI, you can configure:
 | **Port** | The SSH port (default: 22) |
 | **Username** | SSH authentication username |
 | **Password** | SSH authentication password (encrypted in storage) |
-| **Private Key** | SSH private key for key-based authentication (encrypted in storage) |
+| **Private key** | SSH private key for key-based authentication (encrypted in storage) |
 
 ## Usage
 
 ### Creating an SFTP Resource via Admin UI
 
-1. Navigate to **Artificial Intelligence** → **Model Context Protocol** → **Resources**
-2. Click **Add Resource**
+1. Navigate to **Artificial intelligence** → **Model context protocol** → **Resources**
+2. Click **Add resource**
 3. Select **SFTP** as the resource type
 4. Fill in the connection details:
    - Display Text: A friendly name for the resource

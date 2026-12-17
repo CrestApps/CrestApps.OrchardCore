@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Teams.Staff;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Teams.Staff;
 /// </summary>
 internal sealed class StaffTeamsDisplayDriver : DisplayDriver<StaffMember>
 {
+    private static readonly LocalizationSource _teamsSource = LocalizationSource.Create<StaffTeamsDisplayDriver>("Teams");
+
     internal const string DriverPrefix = "StaffTeams";
 
     private const int EmptyMembershipRows = 2;
@@ -131,6 +134,6 @@ internal sealed class StaffTeamsDisplayDriver : DisplayDriver<StaffMember>
         {
             model.Memberships = memberships;
             model.TeamOptions = teamOptions;
-        }).Location(l => l.Zone("Content", "5").Card(S["Teams"], "30"));
+        }).Location(l => l.Zone("Content", "5").Card(_teamsSource, "30"));
     }
 }

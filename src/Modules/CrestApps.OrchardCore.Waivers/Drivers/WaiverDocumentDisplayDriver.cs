@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Waivers.Models;
 using CrestApps.OrchardCore.Waivers.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Waivers.Drivers;
 /// </summary>
 internal sealed class WaiverDocumentDisplayDriver : DisplayDriver<WaiverDocument>
 {
+    private static readonly LocalizationSource _signingSource = LocalizationSource.Create<WaiverDocumentDisplayDriver>("Signing");
+
     internal readonly IStringLocalizer S;
 
     public WaiverDocumentDisplayDriver(IStringLocalizer<WaiverDocumentDisplayDriver> stringLocalizer)
@@ -53,9 +56,9 @@ internal sealed class WaiverDocumentDisplayDriver : DisplayDriver<WaiverDocument
     public override IDisplayResult Edit(WaiverDocument document, BuildEditorContext context)
         => Combine(
             Initialize<WaiverDocumentViewModel>("WaiverDocumentGeneral_Edit", model => Populate(model, document))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<WaiverDocumentViewModel>("WaiverDocumentSigning_Edit", model => Populate(model, document))
-                .Location(l => l.Zone("Content", "1").Card(S["Signing"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(_signingSource, "20")));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(WaiverDocument document, UpdateEditorContext context)

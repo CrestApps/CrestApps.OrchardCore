@@ -34,15 +34,15 @@ public sealed class AIQualityManagementToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAITestRunsTool>(ListAITestRunsTool.TheName)
-            .WithTitle(S["List AI Test Runs"])
+            .WithTitle(S["List AI test runs"])
             .WithDescription(S["Lists test runs of a batch or a test case with status, score, pass or fail, the judge's findings, the pass rate and how many are still pending. Use it after runAITests."])
-            .WithCategory(S["AI Quality"])
+            .WithCategory(S["AI quality"])
             .Selectable();
 
         services.AddCoreAITool<CreateAITestCaseFromConversationTool>(CreateAITestCaseFromConversationTool.TheName)
-            .WithTitle(S["Create AI Test Case From Conversation"])
+            .WithTitle(S["Create AI test case from conversation"])
             .WithDescription(S["Turns a real conversation into a simulation test case, so a conversation that went wrong can be replayed until the AI handles it: the customer's lines become the scenario and the conversation's profile and variables are kept. Change the test later with saveRecord (kind aiTestCase); saving runs nothing, so run it with runAITests."])
-            .WithCategory(S["AI Quality"])
+            .WithCategory(S["AI quality"])
             .Selectable();
 
         // The alert rules, QA cohorts and test cases are kept in stores, not behind a catalog manager, so every hook
@@ -50,7 +50,7 @@ public sealed class AIQualityManagementToolsStartup : StartupBase
         // in a list, so the checks add that the profiles exist.
         services.AddAIRecordKind<AIAlertRule>("aiAlertRule", kind => kind
             .WithTitle(S["AI alert rule"])
-            .WithDescription(S["an AI alert rule: a conversation metric (QA failure rate, resolution rate, negative feedback rate, tool failure rate, average QA score, handle time, response latency or the number of conversations) of one AI profile or all of them, measured over a time window and compared with a threshold; when it crosses, the rule opens and emails the addresses in NotifyEmails (separated by commas), and it closes when the metric is back. NotifyEmails can keep or remove the addresses a rule already has; a new address is not added from the chat, a person adds it on the Alert Rules admin page. Rates are percentages from 0 to 100. Use listAIAlerts for which rules are open now and their incidents"])
+            .WithDescription(S["an AI alert rule: a conversation metric (QA failure rate, resolution rate, negative feedback rate, tool failure rate, average QA score, handle time, response latency or the number of conversations) of one AI profile or all of them, measured over a time window and compared with a threshold; when it crosses, the rule opens and emails the addresses in NotifyEmails (separated by commas), and it closes when the metric is back. NotifyEmails can keep or remove the addresses a rule already has; a new address is not added from the chat, a person adds it on the 'Alert rules' admin page. Rates are percentages from 0 to 100. Use listAIAlerts for which rules are open now and their incidents"])
             .WithPermission(AIPermissions.ManageAIQuality)
             .FindUsing(AIQualityRecordKinds.FindAsync<IAIAlertRuleStore, AIAlertRule>)
             .NewUsing((serviceProvider, _) => AIQualityRecordKinds.NewAlertRuleAsync(serviceProvider))

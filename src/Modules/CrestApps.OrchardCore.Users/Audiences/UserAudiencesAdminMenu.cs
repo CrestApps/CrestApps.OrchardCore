@@ -25,7 +25,7 @@ public sealed class UserAudiencesAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Content"], content => content
-                .Add(S["User Audiences"], S["User Audiences"].PrefixPosition(), audiences => audiences
+                .Add(S["User audiences"], S["User audiences"].PrefixPosition(), audiences => audiences
                     .AddClass("user-audiences")
                     .Id("userAudiences")
                     .Action("Index", "UserAudiences", UsersConstants.Feature.Area)

@@ -33,7 +33,7 @@ public sealed class AIKnowledgeAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["AI Knowledge Agent"];
+            agent.DisplayText = S["AI knowledge agent"];
             agent.Description = S["Works with the knowledge the AI answers from: lists, creates, edits, deletes, synchronizes and test-searches AI data sources (knowledge bases), lists, creates, edits, runs and deletes the file sources and web crawlers that fill them from folders, FTP servers and websites, and lists the documents an AI profile answers from. Hand it any job about AI knowledge bases, data sources, file sources, web crawlers or a profile's documents. Pass the data source, file source, crawler or profile names or ids, and the folders, websites and schedules the user gave."];
             agent.Instructions = """
                 You work with the site's AI data sources and what fills them.
