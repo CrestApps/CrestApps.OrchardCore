@@ -18,7 +18,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 
 | | |
 | --- | --- |
-| **Menu** | **Artificial Intelligence** → **Tool instances**; **Artificial Intelligence** → **Model context protocol** → **MCP hosts**; **Artificial Intelligence** → **Agent to agent hosts** |
+| **Menu** | **Artificial intelligence** → **Tool instances**; **Artificial intelligence** → **Model context protocol** → **MCP hosts**; **Artificial intelligence** → **Agent to agent hosts** |
 | **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
 | **Feature** | Orchard Core AI Agent (every built-in tool and agent, with the feature of its area), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
 
@@ -46,6 +46,7 @@ With the **Orchard Core AI Agent** feature on, the **Tools** section of the **Ca
 | **Design** / **Deployment** | Admin color schemes; deployment plans |
 | **AI models** / **AI Tool Instances** | AI deployments, voices and pricing; tool instances |
 | **System** | List time zones |
+| **Time Tracker** | My time status, clock my time, list time entries, get time totals, save time entry and delete time entry: see [Time Tracker tools](../../ai/tools.md#time-tracker-tools) |
 
 The list grows with the features on: a category only appears while its feature is on.
 
@@ -157,6 +158,10 @@ Each of these agents looks after one part of the site and carries at most 20 too
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
 | **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
 
+The workforce agents are named on screen **Workforce scheduling agent**, **Workforce requests agent**, **Time and attendance agent** and **My work agent**. They show with **Workforce** and **Orchard Core AI Agent** on, and the timesheet and attendance tools of the Time and Attendance Agent only with **Workforce Time Clock**. This video gives an assistant the Time and Attendance Agent and asks it about timesheets:
+
+<YouTube video="workforce-time-and-attendance-agent" title="Video of the Time and Attendance Agent answering questions about timesheets" start={116} end={179} />
+
 The five **AI** agents each look after one part of the AI setup: **AI profiles** makes, changes and checks profiles, **AI models** works with deployments and their prices, **AI Integrations** adds MCP connections, **AI Operations** reads conversations and the chat figures, and **AI knowledge** works with data sources. **AI knowledge** needs a search service for the knowledge base index, such as Elasticsearch or Azure AI Search.
 
 Two of the platform agents show only in one place: **Parent Tenants** only on the Default tenant, with Tenant Hierarchy Platform on, and **Tenant hierarchy** only inside a parent tenant, where its child tenants live.
@@ -248,7 +253,7 @@ The Agent-to-Agent (A2A) protocol lets AI agents on different systems work toget
 
 ## Share your tools with other AI apps
 
-With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the site, such as a desktop AI assistant, can use selected tools of this site. You choose the **Authentication type** and tick the tools to share in the **Authentication** and **Exposed tools** cards of **Settings** → **Artificial Intelligence**, and you can offer reusable prompts and files as well. See [Share your tools with other AI apps](mcp.md#share-your-tools-with-other-ai-apps), [Share prompts](mcp.md#share-prompts) and [Share resources](mcp.md#share-resources).
+With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the site, such as a desktop AI assistant, can use selected tools of this site. You choose the **Authentication type** and tick the tools to share in the **Authentication** and **Exposed tools** cards of **Settings** → **Artificial intelligence**, and you can offer reusable prompts and files as well. See [Share your tools with other AI apps](mcp.md#share-your-tools-with-other-ai-apps), [Share prompts](mcp.md#share-prompts) and [Share resources](mcp.md#share-resources).
 
 <YouTube video="ai-mcp" title="Video of the MCP Server section of the AI settings: the authentication type and the tools to share" start={267} end={324} />
 
@@ -259,4 +264,4 @@ With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the
 
 You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).
 
-The server can also share reusable prompts and data with those apps. Manage them under **Artificial Intelligence** → **Model context protocol** → **Prompts** (**Add prompt**: a **Title**, a **Name**, a **Description**, optional **Arguments**, and the **Messages** with their **Role** and **Content**) and **Resources** (**Add resource**, then a type (**File**, **Content item**, **Content type**, **Media**, **Recipe**, **Recipe schema** or **Recipe step schema**, and **FTP** or **SFTP** when their features are on), and a **Display text**, **Name**, **Path**, **Description** and **MIME type**). These menus appear only with the MCP Server feature on.
+The server can also share reusable prompts and data with those apps. Manage them under **Artificial intelligence** → **Model context protocol** → **Prompts** (**Add prompt**: a **Title**, a **Name**, a **Description**, optional **Arguments**, and the **Messages** with their **Role** and **Content**) and **Resources** (**Add resource**, then a type (**File**, **Content item**, **Content type**, **Media**, **Recipe**, **Recipe schema** or **Recipe step schema**, and **FTP** or **SFTP** when their features are on), and a **Display text**, **Name**, **Path**, **Description** and **MIME type**). These menus appear only with the MCP Server feature on.

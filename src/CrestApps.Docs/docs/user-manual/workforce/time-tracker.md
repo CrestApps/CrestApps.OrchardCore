@@ -32,7 +32,7 @@ Time Tracker records what people do through their working day, such as Work, Bre
 
 Go to **Time tracker** → **My time**. Choose a stage in the list and select **Clock in** to start. When you change what you are doing, such as going to *Lunch*, choose the stage and select **Switch**, and switch back to *Work* when you return; your time moves from one to the next without a gap. Select **Clock out** at the end of the day.
 
-**Track one's own time** is not given to any role by default, so give it to the roles whose people use **My time**. **Use the My Work portal**, **Request time off** and **Clock in and out**, by contrast, come with the Authenticated role.
+**Track one's own time** is not given to any role by default, so give it to the roles whose people use **My time**. **Use the My work portal**, **Request time off** and **Clock in and out**, by contrast, come with the Authenticated role.
 
 **Today** shows the day's stages as a bar and a list, and **This week** your hours in each category by day. An entry a manager changed says so.
 
@@ -73,3 +73,9 @@ With Workforce Time Off on, every day of approved time off is kept here once the
 In a deployment plan, the step **Time stages, categories and entries** exports the time categories and stages and, with **Include the time entries** ticked, the entries of the last **Days back**.
 
 <YouTube video="time-tracker-other-clocks" title="Video of moving the time stages and categories to another site" start={192} end={214} />
+
+## Ask the assistant
+
+With **AI** and **Orchard Core AI Agent** on, six **Time Tracker** tools can be ticked on an AI profile's **Capabilities** tab. **My time status** and **Clock my time** work on the signed-in person's own time and need **Track one's own time**. **List time entries** and **Get time totals** need **View anyone's time and the time report**, and **Save time entry** and **Delete time entry** need **Edit anyone's time**. A correction needs a reason, which is kept in the entry's history, and deleting an entry asks you to **Allow** it first. Who may use each tool is set with the permission **Access AI tool** followed by its name, and **Query AI profile** for the profile, in the role editor. See [Time Tracker tools](../../ai/tools.md#time-tracker-tools) for what each one does.
+
+<YouTube video="time-tracker-ai-tools" title="Video overview of the Time Tracker AI tools: clock in, totals and corrections in a chat" />

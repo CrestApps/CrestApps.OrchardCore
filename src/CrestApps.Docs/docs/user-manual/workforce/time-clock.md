@@ -108,7 +108,11 @@ Each worker has a timesheet for each pay period. It is worked out from their pun
 - approved time off is added under its type's pay code (or paid time off), and approved predictability pay under the predictability pay code;
 - shift differentials add a premium for the hours in their window.
 
-Workers see theirs under **My work** → **Timesheet**: the hours each day, their punches, anything that looks off, and the periods before. **Forgot to punch?** asks the manager for a punch they missed. **Submit** sends the timesheet with their confirmation that the hours are right.
+Workers see theirs under **My work** → **Timesheet**: the hours each day, their punches, anything that looks off, and the periods before. A timesheet reads **Open**, **Sent to your manager** once submitted, **Sent back to you** (with "Your manager asks: ..." and what to fix), **Approved**, **Reopened** when a manager reopens an approved one, and **Paid** once it is locked. **Forgot to punch?** asks the manager for a punch they missed: they choose **Clocked in**, **Clocked out**, **Meal** or **Back from meal** (no break punches), a day of the open pay period and a reason. **Submit** sends the timesheet with their confirmation that the hours are right.
+
+<YouTube video="workforce-timesheets-in-my-work" title="Video of asking for a missed punch from My Work" start={113} end={150} />
+
+The worker is told in My Work when a punch is missing, when a punch they asked for is added or declined, and when the timesheet is sent back or approved. A manager decides on the punches workers asked for, and on submitted timesheets, from **Approvals** in My Work as well as from the Timesheets page (see [Pages for managers](./my-work-portal.md#pages-for-managers)).
 
 Managers open **Workforce** → **Time management** → **Timesheets**, choose the pay period, and open a timesheet. It shows each day's punches, hours and exceptions, the totals by pay code, and the punches the worker asked for. From there a manager can:
 
@@ -122,6 +126,8 @@ Several timesheets can be approved at once from the list. **Make this period's t
 **Lock** the approved timesheets of a period once it has ended. Locked timesheets go to payroll and no longer change; add any later change to the next period.
 
 <YouTube video="workforce-pay-codes-and-payroll-export" title="Video of locking a pay period" start={260} end={287} />
+
+<YouTube video="workforce-timesheets-in-my-work" title="Video overview of timesheets in My Work: missed punches, send back and approve" />
 
 ## Attendance
 
@@ -163,3 +169,10 @@ Pay codes are kept under **Payroll** → **Management** → **Pay codes** and sh
 
 <YouTube video="workforce-pay-codes-and-payroll-export" title="Video of pay codes and a shift differential" start={94} end={167} />
 
+## Ask an assistant
+
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Time and attendance agent**. Open **Artificial intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which timesheets are still open, read one, approve or send back timesheets, prepare the timesheets of a team, add, correct or remove punches, add hours by hand under a pay code, decide the punches workers asked for, list, confirm or excuse attendance exceptions, and read a worker's time clock setup. It keeps to the teams the person manages, as the pages do, and asks you to **Allow** an action that changes a worker's punches, hours or timesheet before it runs. It never shows a kiosk PIN, and it does not lock a pay period, export payroll or change a pay rate.
+
+Who may use it is set with the permission **Access AI agent - Time and attendance agent** in the role editor. Its tools still check the person: reading and deciding timesheets needs **Approve timesheets**, and changing punches needs **Edit punches** as well.
+
+<YouTube video="workforce-time-and-attendance-agent" title="Video overview of the Time and Attendance Agent: timesheets, punches and attendance from the chat" />
