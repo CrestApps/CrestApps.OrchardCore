@@ -3,8 +3,10 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.Infrastructure;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.DataSources.AI;
 using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
 using Microsoft.Extensions.AI;
@@ -28,6 +30,16 @@ public sealed class DataSourceAIToolTests
 
     private readonly FakeSourceCatalogManager<AIDataSource> _dataSources = new();
     private readonly Mock<IAIDataSourceIndexingQueue> _queue = new();
+
+    [Theory]
+    [InlineData(ListAIDataSourcesTool.TheName)]
+    [InlineData(SyncAIDataSourceTool.TheName)]
+    [InlineData(SearchAIDataSourceTool.TheName)]
+    public void TheRegistration_SaysWhichPermissionTheCallerNeeds(string toolName)
+    {
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(AIPermissions.ManageAIDataSources, toolName);
+    }
 
     [Fact]
     public async Task Sync_QueuesTheSynchronizationForACallerWhoIsNotSignedIn()

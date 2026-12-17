@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -54,6 +56,7 @@ internal static class AgentToolTestContext
         var services = new ServiceCollection();
 
         services.AddSingleton(httpContextAccessor.Object);
+        services.AddSingleton<IUserAccessor>(provider => new UserAccessor(provider.GetRequiredService<IHttpContextAccessor>()));
         services.AddSingleton(new FakeAuthorizationService(authorize ?? ((_, _) => true)));
         services.AddSingleton<IAuthorizationService>(provider => provider.GetRequiredService<FakeAuthorizationService>());
         services.AddSingleton(Options.Create(new DocumentJsonSerializerOptions()));

@@ -8,7 +8,9 @@ using CrestApps.Core.AI.WebCrawlers.Strategies.Sitemap;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.WebCrawlers;
 using CrestApps.OrchardCore.AI.WebCrawlers.AI;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +34,17 @@ public sealed class WebCrawlerAIToolTests
     public WebCrawlerAIToolTests()
     {
         _dataSources.Add(new AIDataSource { ItemId = "web-ds", DisplayText = "Docs", Source = AIDataSourceSourceTypes.Web });
+    }
+
+    [Theory]
+    [InlineData(ListAIWebCrawlersTool.TheName)]
+    [InlineData(SaveAIWebCrawlerTool.TheName)]
+    [InlineData(DeleteAIWebCrawlerTool.TheName)]
+    [InlineData(RunAIWebCrawlerTool.TheName)]
+    public void TheRegistration_SaysWhichPermissionTheCallerNeeds(string toolName)
+    {
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(WebCrawlerPermissions.ManageWebCrawlers, toolName);
     }
 
     [Fact]

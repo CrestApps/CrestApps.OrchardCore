@@ -97,6 +97,10 @@ public sealed partial class VoiceAgentConversationLoop
         // with its values) and while the model's tools run (they read the caller, the contact and the variables).
         var conversation = await _conversationContextFactory.CreateAsync(activity, session, profile, cancellationToken);
         using var conversationScope = AIConversationScope.Begin(conversation);
+
+        // The tools run for the person on the line, whatever started this turn.
+        _userAccessor.SetVisitor();
+
         using var invocationScope = AIInvocationScope.Begin();
         invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);
         invocationScope.Context.ChatSession = session;

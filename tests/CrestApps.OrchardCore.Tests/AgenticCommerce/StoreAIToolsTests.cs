@@ -5,7 +5,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AgenticCommerce;
 using CrestApps.OrchardCore.AgenticCommerce.AI;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
-using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using Microsoft.AspNetCore.Http;
@@ -44,15 +44,15 @@ public sealed class StoreAIToolsTests
 
         // Assert
         var provider = services.BuildServiceProvider();
-        var selectable = provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.GetSelectableTools();
-        var anonymous = provider.GetRequiredService<IOptions<AnonymousAIToolOptions>>().Value;
+        var tools = provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
+        var selectable = tools.GetSelectableTools();
 
         Assert.All(_storeTools, name =>
         {
             Assert.True(selectable.ContainsKey(name), name);
-            Assert.True(anonymous.IsSafe(name), name);
+            Assert.True(tools.IsSafeForVisitors(name), name);
         });
-        Assert.Equal(_storeTools.Length, anonymous.Tools.Count);
+        Assert.Equal(_storeTools.Length, tools.Tools.Keys.Count(tools.IsSafeForVisitors));
     }
 
     [Fact]

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.NLWeb.Models;
 using CrestApps.OrchardCore.NLWeb.Protocol;
 using CrestApps.OrchardCore.NLWeb.Services;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,8 +12,8 @@ namespace CrestApps.OrchardCore.NLWeb.AI;
 /// <summary>
 /// The NLWeb <c>ask</c> tool: asks the site a question in natural language and returns the NLWeb response, with the
 /// matching content items as schema.org objects. It is an AI tool, so the MCP server, WebMCP and AI profiles can
-/// offer it. It does not check permissions; who may use it is decided by the AI profile, MCP server or WebMCP
-/// setting that offers it. The results are the ones the calling user (or an anonymous visitor) may see on the site.
+/// offer it. Its registration says who may ask. The results are the ones the calling user (or an anonymous visitor) may
+/// see on the site.
 /// </summary>
 public sealed class NLWebAskTool : AIFunction
 {
@@ -99,7 +99,6 @@ public sealed class NLWebAskTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = arguments.Services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
         var builder = new NLWebResponseBuilder();
 
         if (!NLWebRequestReader.TryRead(ToJsonObject(arguments), out var request, out var error))
@@ -111,7 +110,7 @@ public sealed class NLWebAskTool : AIFunction
 
         var askService = arguments.Services.GetRequiredService<INLWebAskService>();
 
-        await foreach (var nlwebEvent in askService.AskAsync(request, user, cancellationToken))
+        await foreach (var nlwebEvent in askService.AskAsync(request, AIToolCaller.Get(arguments.Services), cancellationToken))
         {
             builder.Add(nlwebEvent);
         }
