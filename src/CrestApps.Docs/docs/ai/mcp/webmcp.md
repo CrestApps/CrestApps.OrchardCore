@@ -184,7 +184,7 @@ services.AddCoreAITool<SearchStoreProductsTool>(SearchStoreProductsTool.ToolName
     .Selectable();
 ```
 
-Do this only when anyone may run the tool: it reads public data or acts on the caller's own data (such as their own cart), never shows another person's data, and never pays, deletes or changes the site. A tool that asks for an approval is not given to visitors, because a visitor's approval protects nobody. The [store's commerce tools](../../modules/agentic-commerce.md#ai-tools) are declared this way. See [Who may call a tool](../tools.md#who-may-call-a-tool) for the other rules.
+Do this only when anyone may run the tool: it reads public data or acts on the caller's own data (such as their own cart), never shows another person's data, and never pays, deletes or changes the site. A tool that asks for an approval is not given to visitors, because a visitor's approval protects nobody. A tool that needs a permission is for the people who hold it: do not grant a manage permission to the **Anonymous** role to offer its tools to visitors (see [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients)). The [store's commerce tools](../../modules/agentic-commerce.md#ai-tools) are declared this way. See [Who may call a tool](../tools.md#who-may-call-a-tool) for the other rules.
 
 `MarkAIToolAnonymousSafe(toolName)` sets the same rule and is obsolete.
 

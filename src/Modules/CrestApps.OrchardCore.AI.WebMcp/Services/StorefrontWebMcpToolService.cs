@@ -12,9 +12,9 @@ using Microsoft.Extensions.Options;
 namespace CrestApps.OrchardCore.AI.WebMcp.Services;
 
 /// <summary>
-/// Lists and calls the storefront tools: the registered, selectable AI tools that are marked safe for anonymous
-/// callers (<see cref="AnonymousAIToolOptions"/>) and that the WebMCP settings select. Tool instances and unmarked
-/// tools are never offered, whoever calls.
+/// Lists and calls the storefront tools: the registered AI tools that count as safe for visitors
+/// (<see cref="AIToolDefinitionAccessExtensions.IsSafeForVisitors"/>) and that the WebMCP settings select. Tool instances
+/// and all other tools are never offered, whoever calls.
 /// </summary>
 internal sealed class StorefrontWebMcpToolService
 {

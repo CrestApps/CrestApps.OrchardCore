@@ -2821,7 +2821,7 @@ A tool declares one rule where it is registered:
 
 | Rule | Who may call the tool |
 | --- | --- |
-| `.RequirePermission(permission)` | Anyone who holds the Orchard Core permission, which is the permission of the admin action the tool does. Visitors may call it when the **Anonymous** role holds the permission. |
+| `.RequirePermission(permission)` | The people who hold the Orchard Core permission, which is the permission of the admin action the tool does. See [Visitors and MCP clients](#visitors-and-mcp-clients) for callers who are not signed in as a person. |
 | `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
 | `.RequireSignedInUser()` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. |
 | `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
@@ -2865,8 +2865,30 @@ public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
 - A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
 - The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCaller.Get(services)` to act in their name or to find their own records.
 - A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
-- The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they get what the **Anonymous** role may do.
+- The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do.
 - See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.
+
+#### Visitors and MCP clients
+
+A tool that needs a permission is for the people who hold it. A visitor holds only what every visitor of the site may do, such as asking questions with NLWeb (the `ask` tool).
+
+What an MCP client may call depends on how it signs in to the [MCP server](./mcp/server.md#authentication-and-authorization):
+
+| Authentication | What the client may call |
+| --- | --- |
+| OpenID Connect | The client has the roles of the user or the OpenID application it signs in as, so it can call the tools that those roles allow. |
+| The API key of the MCP server settings | The key has no roles. It holds only what every visitor and every signed-in user may do, so it cannot call a tool that needs a manage permission. |
+| None | The client is a visitor, so it cannot call a tool that needs a manage permission. |
+
+The MCP server does not accept the [API keys of the AI API](./conversations-api.md#api-keys), which can have roles.
+
+:::warning[Do not grant a manage permission to Anonymous]
+Granting a manage permission, such as **Manage file sources**, to the **Anonymous** or the **Authenticated** role is not the way to let a visitor or an MCP client use a tool. It opens the admin pages and the APIs behind that permission to everyone who has the role.
+:::
+
+A way to run such tools for a service identity, such as an MCP client with an API key or a workflow, is planned.
+
+#### Which tools declare a rule
 
 The tools are being moved to these rules module by module. [`docs/engineering/ai/tool-access-rules.md`](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) lists the rule of every tool. A tool that is listed as "not declared" runs for whoever may use the profile that offers it.
 

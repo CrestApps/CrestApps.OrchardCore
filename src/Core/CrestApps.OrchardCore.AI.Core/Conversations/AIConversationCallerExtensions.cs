@@ -10,7 +10,7 @@ public static class AIConversationCallerExtensions
 {
     /// <summary>
     /// Makes the customer on the other end of a phone call or a text conversation the caller of the tools: a visitor, who
-    /// gets what the Anonymous role may do. Call it where the conversation's turn begins.
+    /// holds only what every visitor of the site may do. Call it where the conversation's turn begins.
     /// </summary>
     /// <remarks>
     /// The turn may be started by a provider's webhook, by a background task, or by a staff member's request. Without this,

@@ -55,8 +55,8 @@ public sealed class StorefrontWebMcpToolsTests
         var services = new ServiceCollection();
 
         // Act
-        services.AddCoreAITool<SafeTool>(SafeTool.ToolName).AnonymousSafe();
-        services.AddCoreAITool<OtherSafeTool>(OtherSafeTool.ToolName).AsExternal().AnonymousSafe();
+        services.AddCoreAITool<SafeTool>(SafeTool.ToolName).AnonymousSafe().Selectable();
+        services.AddCoreAITool<OtherSafeTool>(OtherSafeTool.ToolName).AsExternal().AnonymousSafe().Selectable();
 
         // Assert
         var tools = services.BuildServiceProvider().GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
@@ -65,6 +65,23 @@ public sealed class StorefrontWebMcpToolsTests
         Assert.False(tools.IsSafeForVisitors(OtherSafeTool.ToolName));
         Assert.False(tools.IsSafeForVisitors("unknown"));
         Assert.False(tools.IsSafeForVisitors(null));
+    }
+
+    [Fact]
+    public void AToolNobodyCanSelect_IsNotGivenToVisitors()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddCoreAITool<SafeTool>(SafeTool.ToolName).AnonymousSafe();
+        services.AddCoreAITool<HiddenSafeTool>(HiddenSafeTool.ToolName).AnonymousSafe().Hidden();
+
+        // Assert
+        var tools = services.BuildServiceProvider().GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
+
+        Assert.False(tools.IsSafeForVisitors(SafeTool.ToolName));
+        Assert.False(tools.IsSafeForVisitors(HiddenSafeTool.ToolName));
     }
 
     [Fact]

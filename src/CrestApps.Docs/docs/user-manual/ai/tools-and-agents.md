@@ -228,7 +228,7 @@ Being allowed to chat with an assistant does not give a person its agents. Each 
 
 <YouTube video="ai-agents-ai-setup" title="Video of who may use the AI agents" start={381} end={415} />
 
-You set permissions per agent, not per tool. The tools inside an agent don't check the person's own permissions: whoever may use the agent can use every tool it has, so the agent permission is the only thing to set up.
+You set permissions per agent, not per tool. Whoever may use the agent can use every tool it has, except a tool that needs a permission the person does not have. Give such a permission only to the roles that do that work, never to **Anonymous**.
 
 **Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 
