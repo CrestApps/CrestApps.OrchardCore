@@ -263,6 +263,78 @@ public sealed class AgreementBillingTests
         Assert.Equal(RecurringPlanStatus.Canceled, plan.Status);
     }
 
+    [Theory]
+    [InlineData(AdditionTiming.Advance, AdditionProRata.None, 0, 310)]
+    [InlineData(AdditionTiming.Advance, AdditionProRata.Daily, 140, 170)]
+    [InlineData(AdditionTiming.Arrears, AdditionProRata.None, 0, 310)]
+    [InlineData(AdditionTiming.Arrears, AdditionProRata.Daily, 140, 170)]
+    public async Task MidMonthRenewal_TheMonthIsBilledOnce(AdditionTiming timing, AdditionProRata proRata, int oldAgreementBills, int renewalBills)
+    {
+        // Arrange: next year, an agreement from 1 January to 14 May with a line of 310.00 a month, renewed before its end;
+        // the renewal starts on 15 May. May has 31 days: 14 are the old agreement's, 17 the renewal's.
+        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing);
+        var agreement = await CreateUpToMidMayAsync(tenant, timing, proRata);
+        await ActivateAsync(tenant, agreement.ItemId);
+        await LeaveInvoicesDraftAsync(tenant, agreement.ItemId);
+        var renewal = await RenewAsync(tenant, agreement.ItemId);
+        await LeaveInvoicesDraftAsync(tenant, renewal.ItemId);
+
+        // Act: both agreements are billed on each day either could bill May.
+        var may = new DateOnly(agreement.StartDate.Year, 5, 1);
+        var invoices = await RunOnAsync(tenant, [agreement.ItemId, renewal.ItemId], may.AddDays(-1), may, may.AddDays(13), may.AddDays(14), may.AddDays(30));
+
+        // Assert: pro-rata, each bills its days; otherwise the renewal, in force for the rest of the month, bills it whole
+        // and the old agreement nothing. Never both.
+        Assert.Equal(oldAgreementBills, BilledFor(invoices, agreement.ItemId, may));
+        Assert.Equal(renewalBills, BilledFor(invoices, renewal.ItemId, may));
+    }
+
+    [Theory]
+    [InlineData(AdditionProRata.None, 310)]
+    [InlineData(AdditionProRata.Daily, 140)]
+    public async Task EndsMidMonth_ArrearsLineBillsItsLastPartMonthWhenItEnds(AdditionProRata proRata, int lastMonth)
+    {
+        // Arrange: next year, an agreement from 1 January to 14 May with a line of 310.00 a month billed at the end of
+        // each month, not renewed.
+        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing);
+        var agreement = await CreateUpToMidMayAsync(tenant, AdditionTiming.Arrears, proRata);
+        await ActivateAsync(tenant, agreement.ItemId);
+        await LeaveInvoicesDraftAsync(tenant, agreement.ItemId);
+        var end = agreement.EndDate.Value;
+
+        // Act: billed on the last day of April, on its end and on the last day of May.
+        var invoices = await RunOnAsync(tenant, [agreement.ItemId], end.AddDays(-14), end, end.AddDays(17));
+
+        // Assert: April whole, and May on the agreement's last day: by its 14 days pro-rata, whole otherwise.
+        Assert.Equal(310, BilledFor(invoices, agreement.ItemId, end.AddMonths(-1)));
+        var last = Assert.Single(invoices, invoice => invoice.ServiceStart?.Month == 5);
+        Assert.Equal(end, last.ServiceStart);
+        Assert.Equal(lastMonth, BilledFor(invoices, agreement.ItemId, end));
+    }
+
+    [Fact]
+    public async Task RenewedAfterTheOldAgreementBilledTheMonth_TheRenewalBillsFromTheNextMonth()
+    {
+        // Arrange: the old agreement billed May in advance, whole, before it was renewed.
+        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing);
+        var agreement = await CreateUpToMidMayAsync(tenant, AdditionTiming.Advance, AdditionProRata.None);
+        await ActivateAsync(tenant, agreement.ItemId);
+        await LeaveInvoicesDraftAsync(tenant, agreement.ItemId);
+        var may = new DateOnly(agreement.StartDate.Year, 5, 1);
+        var before = await RunOnAsync(tenant, [agreement.ItemId], may);
+
+        // Act
+        var renewal = await RenewAsync(tenant, agreement.ItemId);
+        await LeaveInvoicesDraftAsync(tenant, renewal.ItemId);
+        var after = await RunOnAsync(tenant, [agreement.ItemId, renewal.ItemId], may, may.AddDays(14), may.AddMonths(1));
+
+        // Assert: May is the old agreement's, billed once; the renewal starts with June.
+        Assert.Equal(310, BilledFor(before, agreement.ItemId, may));
+        Assert.Equal(0, BilledFor(after, agreement.ItemId, may));
+        Assert.Equal(0, BilledFor(after, renewal.ItemId, may));
+        Assert.Equal(310, BilledFor(after, renewal.ItemId, may.AddMonths(1)));
+    }
+
     internal static Task<Agreement> CreateDraftAsync(PsaTestHost host, PsaTenant tenant)
         => host.InTenantAsync(tenant, async services =>
         {
@@ -317,6 +389,52 @@ public sealed class AgreementBillingTests
             agreement.EndDate = new DateOnly(year, 12, 31);
             agreement.Additions = [.. additions];
         });
+
+    // A draft from 1 January to 14 May next year with one line of 310.00 a month.
+    private Task<Agreement> CreateUpToMidMayAsync(PsaTenant tenant, AdditionTiming timing, AdditionProRata proRata)
+        => CreateDraftAsync(tenant, agreement =>
+        {
+            var year = agreement.StartDate.Year + 1;
+            agreement.StartDate = new DateOnly(year, 1, 1);
+            agreement.EndDate = new DateOnly(year, 5, 14);
+            agreement.Additions = [new AgreementAddition { Id = "fw", Description = "Firewall", Quantity = 1, UnitPrice = 310m, Timing = timing, ProRata = proRata }];
+        });
+
+    private async Task<Agreement> RenewAsync(PsaTenant tenant, string agreementId)
+    {
+        var renewed = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(agreementId, 0, TestContext.Current.CancellationToken));
+
+        Assert.True(renewed.Succeeded, string.Join(" ", renewed.Errors));
+
+        return renewed.Created;
+    }
+
+    // Runs the agreements' billing on each day, in order, and gives the invoices made.
+    private async Task<List<Invoice>> RunOnAsync(PsaTenant tenant, string[] agreementIds, params DateOnly[] days)
+    {
+        var invoices = new List<Invoice>();
+
+        foreach (var day in days)
+        {
+            foreach (var agreementId in agreementIds)
+            {
+                var run = await _host.InTenantAsync(tenant, services => services.GetRequiredService<AgreementBillingService>().RunAsync(agreementId, day, TestContext.Current.CancellationToken));
+
+                Assert.True(run?.Succeeded != false, string.Join(" ", run?.Errors ?? []));
+                invoices.AddRange(run?.Invoices ?? []);
+            }
+        }
+
+        return invoices;
+    }
+
+    // What the invoices bill for an agreement's lines for the calendar month of a day.
+    private static decimal BilledFor(List<Invoice> invoices, string agreementId, DateOnly month)
+        => invoices
+            .Where(invoice => invoice.ServiceStart is { } start && start.Year == month.Year && start.Month == month.Month)
+            .SelectMany(invoice => invoice.Lines)
+            .Where(line => line.SourceId?.StartsWith(agreementId + ":", StringComparison.Ordinal) == true)
+            .Sum(line => line.Quantity * line.UnitPrice);
 
     private async Task ActivateAsync(PsaTenant tenant, string agreementId)
     {

@@ -64,14 +64,18 @@ public static class AgreementAdditionCalculator
     }
 
     /// <summary>
-    /// Computes one period of a line.
+    /// Computes one period of a line. A period the agreement covers only in part is billed by its share of days when the
+    /// line is pro-rata (<see cref="AdditionProRata.Daily"/>), and whole otherwise, once: when the agreement was renewed
+    /// and ends before the period does, the renewal, in force for the rest of the period, bills it whole, and the
+    /// agreement bills nothing for it.
     /// </summary>
     /// <param name="agreement">The agreement, whose dates bound the line's.</param>
     /// <param name="addition">The line.</param>
     /// <param name="periodStart">The period's first day.</param>
     /// <param name="quantity">The quantity read on the run day.</param>
-    /// <returns>The charge, or <see langword="null"/> when the line doesn't run in the period.</returns>
-    public static AdditionCharge Charge(Agreement agreement, AgreementAddition addition, DateOnly periodStart, decimal quantity)
+    /// <param name="renewed">Whether the agreement has a renewal, which starts the day after its end.</param>
+    /// <returns>The charge, or <see langword="null"/> when the line doesn't run in the period or its renewal bills it.</returns>
+    public static AdditionCharge Charge(Agreement agreement, AgreementAddition addition, DateOnly periodStart, decimal quantity, bool renewed = false)
     {
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(addition);
@@ -80,7 +84,7 @@ public static class AgreementAdditionCalculator
         var first = Max(start, addition.Start ?? agreement.StartDate, agreement.StartDate);
         var last = Min(end, addition.End ?? agreement.EndDate ?? end, agreement.EndDate ?? end);
 
-        if (last < first)
+        if (last < first || renewed && addition.ProRata != AdditionProRata.Daily && agreement.EndDate is { } agreementEnd && agreementEnd < end)
         {
             return null;
         }

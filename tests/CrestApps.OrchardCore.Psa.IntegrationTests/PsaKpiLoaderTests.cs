@@ -85,30 +85,16 @@ public sealed class PsaKpiLoaderTests
         Assert.Equal(2, unbilled.Items);
         Assert.Contains(calculator.Issues, issue => issue.Kind == KpiDataIssueKind.NoExchangeRate && issue.Currency == "GBP" && issue.DataSet == "BillingReviewItems");
 
-        // Renewing A5 makes Agreements Billing invoice what A5's plan had due within its term, and nothing before. The plan
-        // began with the month A5 was activated in (this month), so this month is billed in advance, on its first day, when
-        // it began on or before A5's last day; otherwise A5 bills nothing. That 200 dollar invoice is owed and not paid.
-        var monthStart = new DateOnly(today.Year, today.Month, 1);
-        var lastMonthOfA5 = 0m;
+        // Renewing A5 makes Agreements Billing invoice what A5's plan had due within its term, and nothing before. Its plan
+        // began with the month A5 was activated in (this month); when that month began on or before A5's last day, A5
+        // ended in it and was renewed before it billed it, so the renewal, in force for the rest of the month, bills it
+        // whole and A5 nothing (lines billed whole are never billed by both). A5 bills nothing either way.
+        Assert.Empty(renewedBills);
 
-        if (monthStart <= records.RenewedEnd)
-        {
-            var invoice = Assert.Single(renewedBills);
-            Assert.Equal(monthStart, invoice.IssueDate);
-            Assert.Equal("USD", invoice.Currency);
-            Assert.Equal(200m, invoice.AmountDue);
-            lastMonthOfA5 = invoice.AmountDue;
-        }
-        else
-        {
-            Assert.Empty(renewedBills);
-        }
-
-        // The 1,000 euro invoice issued 15 days ago was still owed at the end of yesterday: it was paid today. A5's last
-        // month, when it was billed, is owed on both days, and a sale of the past period when it was issued in it.
-        Assert.Equal(1100m + lastMonthOfA5, pastDso.Receivables);
-        Assert.Equal(1100m + (monthStart >= pastPeriod.Start ? lastMonthOfA5 : 0m), pastDso.CreditSales);
-        Assert.Equal(lastMonthOfA5, dsoToday.Receivables);
+        // The 1,000 euro invoice issued 15 days ago was still owed at the end of yesterday: it was paid today.
+        Assert.Equal(1100m, pastDso.Receivables);
+        Assert.Equal(1100m, pastDso.CreditSales);
+        Assert.Equal(0m, dsoToday.Receivables);
 
         // Capacity covers the whole period, not the four weeks from today.
         var person = Assert.Single(utilization.Staff, row => row.Staff == records.TechnicianUserId);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -167,6 +168,74 @@ public sealed class RecurringPlanTests
 
         // Assert
         Assert.Equal([new DateOnly(2026, 11, 15), new DateOnly(2026, 11, 29), new DateOnly(2026, 12, 13), new DateOnly(2026, 12, 27)], upcoming);
+    }
+
+    [Theory]
+    [InlineData(false, new[] { "2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30" })]
+    [InlineData(true, new[] { "2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-14" })]
+    public async Task APlanThatRunsOnItsEndDate_RunsOnceMoreThere_ForThePartPeriod(bool runsOnEndDate, string[] expected)
+    {
+        // Arrange: on the last day of each month from 31 January, ending on 14 May.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var plan = await CreateDraftAsync(harness, new DateOnly(2027, 1, 31), configure: draft =>
+        {
+            draft.Rule = "FREQ=MONTHLY;BYMONTHDAY=-1";
+            draft.EndDate = new DateOnly(2027, 5, 14);
+            draft.RunsOnEndDate = runsOnEndDate;
+        });
+
+        // Act
+        var upcoming = await harness.InScopeAsync(services => Task.FromResult(services.GetRequiredService<IRecurringPlanService>().GetUpcoming(plan, 10)));
+
+        // Assert
+        Assert.Equal(expected.Select(day => DateOnly.Parse(day, CultureInfo.InvariantCulture)).ToArray(), upcoming.ToArray());
+    }
+
+    [Fact]
+    public async Task APlanThatRunsOnItsEndDate_DoesNotRunTwiceWhenTheEndIsARunDay()
+    {
+        // Arrange: on the last day of each month from 31 March, ending on 30 April.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var plan = await CreateDraftAsync(harness, new DateOnly(2027, 3, 31), configure: draft =>
+        {
+            draft.Rule = "FREQ=MONTHLY;BYMONTHDAY=-1";
+            draft.EndDate = new DateOnly(2027, 4, 30);
+            draft.RunsOnEndDate = true;
+        });
+
+        // Act
+        var upcoming = await harness.InScopeAsync(services => Task.FromResult(services.GetRequiredService<IRecurringPlanService>().GetUpcoming(plan, 10)));
+
+        // Assert
+        Assert.Equal([new DateOnly(2027, 3, 31), new DateOnly(2027, 4, 30)], upcoming);
+    }
+
+    [Fact]
+    public async Task ARunWithNothingToBill_MakesNoInvoice_AndMovesOn()
+    {
+        // Arrange: a plan whose lines were all taken off after it started, as a plan whose lines are set for each run
+        // can be.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var plan = await CreateActiveAsync(harness, new DateOnly(2026, 11, 1));
+        await harness.InScopeAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IRecurringPlanManager>();
+            var stored = await manager.FindByIdAsync(plan.ItemId, TestContext.Current.CancellationToken);
+            stored.Lines.Clear();
+            await manager.UpdateAsync(stored, null, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        var made = await RunDueAsync(harness);
+
+        // Assert
+        var stored = await FindAsync(harness, plan.ItemId);
+        Assert.Equal(0, made);
+        var run = Assert.Single(stored.Runs);
+        Assert.Equal((RecurringRunOutcome.Skipped, null), (run.Outcome, run.InvoiceId));
+        Assert.Equal(new DateOnly(2026, 12, 1), stored.NextRunDate);
     }
 
     [Theory]

@@ -18,6 +18,10 @@ what they bill each period, and how they renew.
   name (`AgreementCoverageChoices`) and folds each rule, entitlement, recurring line and milestone behind its own Add
   or Edit button.
 - **Recurring lines** with quantity sources (`AddAdditionQuantitySource`), pro-rata and advance or arrears billing.
+  The first and last part periods are billed once: pro-rata lines bill their days (the agreement up to its end, its
+  renewal from its start); other lines bill a part period whole, by the renewal when there is one (unless the old
+  agreement invoiced it before it was renewed), otherwise by the ending agreement. An arrears line bills its last part
+  period on the agreement's last day.
 - **Life cycle**: draft, pending signature, active, suspended, expired, cancelled and renewed; renewals with uplift,
   amendments, top-ups, milestones; observers, workflow events and tasks. The editor shows the status and changes it
   only through the Lifecycle card's moves; **Copy as a Draft** keeps the terms and none of the history or billing.
