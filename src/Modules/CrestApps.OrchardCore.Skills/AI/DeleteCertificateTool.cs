@@ -3,15 +3,13 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
 /// Deletes a certificate through <see cref="ICertificationRecordService.DeleteAsync"/>, as the Certificates page's Delete
-/// does. The copy in the media library is not deleted. A staff member must be among the people the caller manages. A
-/// certificate the site issued (one with a verification code) is refused, as the Certificates page refuses it: it is
-/// withdrawn with setCertificateStatus. It needs <see cref="SkillsPermissions.AssignSkills"/> and asks for approval.
+/// does. The copy in the media library is not deleted. A certificate the site issued (one with a verification code) is
+/// refused, as the Certificates page refuses it: it is withdrawn with setCertificateStatus. It asks for approval.
 /// </summary>
 internal sealed class DeleteCertificateTool : SkillsAIToolBase
 {
@@ -45,9 +43,6 @@ internal sealed class DeleteCertificateTool : SkillsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.AssignSkills;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var certificateId = ReadString(arguments, "certificateId");
@@ -63,11 +58,6 @@ internal sealed class DeleteCertificateTool : SkillsAIToolBase
         if (record is null)
         {
             return $"Nothing was deleted: there is no certificate with the id '{certificateId}'. Use listCertificates to find it.";
-        }
-
-        if (!await CanChangeAsync(services, caller, record, cancellationToken))
-        {
-            return $"Nothing was deleted: you are not allowed to change the certificates of {record.SubjectName ?? record.SubjectId}.";
         }
 
         // The public verification page vouches for a certificate the site issued, so it is withdrawn and never deleted.

@@ -11,41 +11,66 @@ using TimelineAIToolsStartup = CrestApps.OrchardCore.Timeline.AIToolsStartup;
 namespace CrestApps.OrchardCore.Tests.Timeline.AI;
 
 /// <summary>
-/// <c>addTimelineNote</c> adds an internal note as the timeline card's Add note button does: only for a signed-in person
-/// the record's access provider lets add a note, under their name, committed at once, and it says whom the note
-/// mentions. It never asks for approval.
+/// <c>addTimelineNote</c> adds an internal note as the timeline card's Add note button does, without checking
+/// permissions: under the caller's name (no author when nobody is signed in), committed at once, and it says whom the
+/// note mentions. It never asks for approval.
 /// </summary>
 public sealed class AddTimelineNoteToolTests
 {
     private static readonly RecordRef _workOrder = new("WorkOrder", "wo-1");
 
     [Fact]
-    public async Task ACallerWhoIsNotSignedIn_IsRefused_AndNothingIsAdded()
+    public async Task ACallerWhoIsNotSignedIn_AddsTheNote_WithNoAuthor_AndItIsCommitted()
     {
         // Arrange
         var kit = new TimelineAIToolTestKit { User = TimelineAIToolTestKit.Anonymous() };
 
         // Act
-        var result = await kit.InvokeAsync(new AddTimelineNoteTool(), new() { ["recordKind"] = "WorkOrder", ["recordId"] = "wo-1", ["text"] = "Hi" });
+        var result = JsonElement.Parse(await kit.InvokeAsync(new AddTimelineNoteTool(), new() { ["recordKind"] = "WorkOrder", ["recordId"] = "wo-1", ["text"] = "Hi" }));
 
         // Assert
-        Assert.Equal(TimelineAIToolBase.SignInRequired, result);
-        Assert.Empty(kit.Timeline.Entries);
+        var entry = Assert.Single(kit.Timeline.Entries);
+        Assert.Equal(_workOrder, entry.Subject);
+        Assert.True(entry.Author.IsEmpty);
+        Assert.Null(entry.AuthorName);
+        Assert.Equal("Hi", entry.Body);
+        Assert.True(result.GetProperty("added").GetBoolean());
+        kit.Session.Verify(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task ACallerTheProviderDoesNotLetAddANote_IsRefused_AndNothingIsAddedOrCommitted()
+    public async Task TheTimelineAccessService_IsNotAsked_AndTheNoteIsAdded()
     {
         // Arrange
         var kit = new TimelineAIToolTestKit();
-        kit.Access.Add = (_, _, _) => false;
+        var asked = false;
+        kit.Access.Add = (_, _, _) =>
+        {
+            asked = true;
+
+            return false;
+        };
+
+        // Act
+        var result = JsonElement.Parse(await kit.InvokeAsync(new AddTimelineNoteTool(), new() { ["recordKind"] = "WorkOrder", ["recordId"] = "wo-1", ["text"] = "Hi" }));
+
+        // Assert
+        Assert.False(asked);
+        Assert.Single(kit.Timeline.Entries);
+        Assert.True(result.GetProperty("added").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ATicket_IsRefused_WithAddTicketReply_AndNothingIsAddedOrCommitted()
+    {
+        // Arrange
+        var kit = new TimelineAIToolTestKit();
 
         // Act
         var result = await kit.InvokeAsync(new AddTimelineNoteTool(), new() { ["recordKind"] = "Ticket", ["recordId"] = "t-1", ["text"] = "Hi" });
 
         // Assert
-        Assert.Equal(AddTimelineNoteTool.NotAllowed, result);
-        Assert.Contains("addTicketReply", result, StringComparison.Ordinal);
+        Assert.Equal(AddTimelineNoteTool.TicketsTakeReplies, result);
         Assert.Empty(kit.Timeline.Entries);
         kit.Session.Verify(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -55,15 +80,6 @@ public sealed class AddTimelineNoteToolTests
     {
         // Arrange
         var kit = new TimelineAIToolTestKit();
-        string askedKind = null;
-        TimelineVisibility? askedVisibility = null;
-        kit.Access.Add = (_, kind, visibility) =>
-        {
-            askedKind = kind;
-            askedVisibility = visibility;
-
-            return true;
-        };
 
         // Act
         var result = JsonElement.Parse(await kit.InvokeAsync(new AddTimelineNoteTool(), new() { ["recordKind"] = "workorder", ["recordId"] = "wo-1", ["text"] = "  Parts arrive Tuesday, @bob please call them.  " }));
@@ -76,8 +92,6 @@ public sealed class AddTimelineNoteToolTests
         Assert.Equal(TimelineAIToolTestKit.Ana, entry.Author);
         Assert.Equal("ana", entry.AuthorName);
         Assert.Equal("Parts arrive Tuesday, @bob please call them.", entry.Body);
-        Assert.Equal(TimelineConstants.Kinds.Note, askedKind);
-        Assert.Equal(TimelineVisibility.Internal, askedVisibility);
         kit.Session.Verify(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
 
         Assert.True(result.GetProperty("added").GetBoolean());

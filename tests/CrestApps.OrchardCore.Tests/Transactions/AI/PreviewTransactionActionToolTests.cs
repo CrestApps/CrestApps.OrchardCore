@@ -1,13 +1,11 @@
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Transactions.AI;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Transactions.AI;
 
 /// <summary>
-/// <c>previewTransactionAction</c> refuses a caller who is not signed in or lacks Manage transactions, shows what taking
+/// <c>previewTransactionAction</c> checks no permission (whoever may chat with the AI profile may use it), shows what taking
 /// back an entry, paying with customer credit or adjusting would do without changing anything, refuses what the action
 /// would refuse (a payment taken online, an entry already taken back, an amount that is not the entry's, more than the
 /// credit, everything owed without entireBalance), and asks for no approval.
@@ -17,20 +15,17 @@ public sealed class PreviewTransactionActionToolTests
     private readonly TransactionActionToolContext _context = new();
 
     [Fact]
-    public async Task PreviewTransactionAction_RefusesACallerWhoIsNotSignedIn_OrWithoutManageTransactions()
+    public async Task PreviewTransactionAction_RunsForAnAnonymousCaller_AndForACallerHoldingNoPermission()
     {
-        // Arrange
-        var services = _context.Build(authorize: (asked, _) => asked.Name != TransactionsPermissions.ManageTransactions.Name);
-
         // Act
-        var anonymous = await TransactionActionToolContext.InvokeAsync(new PreviewTransactionActionTool(), _context.Build(signedIn: false), Reverse("check-1", 40m));
-        var refused = await TransactionActionToolContext.InvokeAsync(new PreviewTransactionActionTool(), services, Reverse("check-1", 40m));
+        var anonymous = AgentToolTestContext.ReadJson(await TransactionActionToolContext.InvokeAsync(new PreviewTransactionActionTool(), _context.Build(signedIn: false), Reverse("check-1", 40m)));
+        var denied = AgentToolTestContext.ReadJson(await TransactionActionToolContext.InvokeAsync(new PreviewTransactionActionTool(), _context.Build(authorize: (_, _) => false), Reverse("check-1", 40m)));
 
         // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, anonymous);
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, refused);
-        Assert.Equal(TransactionsPermissions.ManageTransactions.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_context.Transactions.Invocations);
+        Assert.Equal(90m, anonymous.GetProperty("after").GetProperty("outstanding").GetDecimal());
+        Assert.False(string.IsNullOrEmpty(anonymous.GetProperty("previewToken").GetString()));
+        Assert.Equal(90m, denied.GetProperty("after").GetProperty("outstanding").GetDecimal());
+        Assert.Empty(_context.Commands.Invocations);
     }
 
     [Fact]

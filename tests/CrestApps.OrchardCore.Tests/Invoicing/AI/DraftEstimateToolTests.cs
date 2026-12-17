@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
@@ -12,25 +11,12 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>draftEstimate</c> saves a draft estimate through the editor of the New estimate page, with its lines, deposit and
-/// what accepting it invoices; it never sends it, refuses a caller without the permission, and refuses a customer that
+/// what accepting it invoices; it never sends it, and refuses a customer that
 /// does not exist.
 /// </summary>
 public sealed class DraftEstimateToolTests
 {
     private readonly InvoicingCreditToolContext _context = new();
-
-    [Fact]
-    public async Task Draft_IsRefused_WithoutThePermission()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-
-        // Act
-        var answer = await _context.InvokeAsync(harness, new DraftEstimateTool(), Training(), InvoicingCreditToolContext.AllBut(InvoicingPermissions.ManageEstimates));
-
-        // Assert
-        Assert.Contains("not allowed", answer, StringComparison.Ordinal);
-    }
 
     [Fact]
     public async Task Draft_SavesADraftWithItsLinesAndDeposit()

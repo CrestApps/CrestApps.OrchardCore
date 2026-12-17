@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,10 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Creates or revokes a share link of a designed report through the same service as the designer's Share links. Both
-/// need the permission that changes the report, with the report as the resource, and the permission that shares reports
-/// publicly. A created link's address holds a secret token, so the tool never returns it: the link reaches its
-/// recipients by email only, and opens for them once they sign in.
+/// Creates or revokes a share link of a designed report through the same service as the designer's Share links. A
+/// created link's address holds a secret token, so the tool never returns it: the link reaches its recipients by email
+/// only, and opens for them once they sign in.
 /// </summary>
 internal sealed class SetReportShareLinkTool : ReportsAIToolBase
 {
@@ -127,17 +125,11 @@ internal sealed class SetReportShareLinkTool : ReportsAIToolBase
             return ReportToolCatalog.NotFoundMessage(id);
         }
 
-        if (!await ReportToolCatalog.CanManageAsync(services, user, design) ||
-            !await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ShareReportsPublicly))
-        {
-            return NotAllowedMessage;
-        }
-
         var shareLinks = services.GetRequiredService<ReportShareLinkService>();
 
         if (action == "revoke")
         {
-            var revoked = await shareLinks.RevokeAsync(design, linkId, user.Identity?.Name, cancellationToken);
+            var revoked = await shareLinks.RevokeAsync(design, linkId, user?.Identity?.Name, cancellationToken);
 
             if (revoked is null)
             {
@@ -165,7 +157,7 @@ internal sealed class SetReportShareLinkTool : ReportsAIToolBase
 
             // The address is never given to the model, so the email is the only way the link reaches its recipients.
             NotifyByEmail = true,
-        }, user.Identity?.Name, cancellationToken);
+        }, user?.Identity?.Name, cancellationToken);
 
         if (outcome.Result is null)
         {

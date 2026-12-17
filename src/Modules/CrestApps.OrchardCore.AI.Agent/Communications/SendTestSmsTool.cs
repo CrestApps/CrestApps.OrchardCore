@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -70,11 +69,6 @@ public sealed class SendTestSmsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SmsPermissions.ManageSmsSettings))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // The providers the SMS Test page offers: the enabled ones. A settings save refreshes these options without a
         // restart, so they are read through the monitor.

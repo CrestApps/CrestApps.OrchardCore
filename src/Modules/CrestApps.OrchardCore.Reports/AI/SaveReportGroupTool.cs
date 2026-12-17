@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.Extensions.AI;
@@ -10,7 +9,7 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Creates or changes a report group through the same service as the Report Groups page, which checks the name, the
-/// parent and that no sibling has the same name. It needs the permission that manages report groups.
+/// parent and that no sibling has the same name.
 /// </summary>
 public sealed class SaveReportGroupTool : ReportsAIToolBase
 {
@@ -58,11 +57,6 @@ public sealed class SaveReportGroupTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageReportGroups))
-        {
-            return NotAllowedMessage;
-        }
-
         var groupService = services.GetRequiredService<ReportGroupService>();
         var id = ReadString(arguments, "id");
         ReportGroup existing = null;

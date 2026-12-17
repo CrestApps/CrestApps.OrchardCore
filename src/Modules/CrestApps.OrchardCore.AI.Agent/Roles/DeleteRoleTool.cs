@@ -1,11 +1,9 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Data.Documents;
-using OrchardCore.Roles;
 using OrchardCore.Security;
 using OrchardCore.Security.Services;
 using OrchardCore.Users;
@@ -63,11 +61,6 @@ public sealed class DeleteRoleTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, RolesPermissions.ManageRoles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("roleName", out var roleName))
         {

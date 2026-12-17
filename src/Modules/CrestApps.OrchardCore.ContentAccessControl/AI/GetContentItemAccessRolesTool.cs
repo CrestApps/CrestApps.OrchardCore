@@ -1,17 +1,15 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.AI;
 
 /// <summary>
 /// Tells which roles may view a content item, read the way the content access authorization handler reads them, and
-/// whether its content type restricts access at all. It needs <c>EditContent</c> on the item, as its editor does.
+/// whether its content type restricts access at all. It checks no permission.
 /// </summary>
 internal sealed class GetContentItemAccessRolesTool : ContentAccessControlAIToolBase
 {
@@ -45,7 +43,7 @@ internal sealed class GetContentItemAccessRolesTool : ContentAccessControlAITool
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var contentItemId = ReadString(arguments, "contentItemId");
         var contentManager = services.GetRequiredService<IContentManager>();
@@ -54,11 +52,6 @@ internal sealed class GetContentItemAccessRolesTool : ContentAccessControlAITool
         if (latest is null)
         {
             return $"No content item has the id '{contentItemId}'.";
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, latest))
-        {
-            return NotAllowedMessage;
         }
 
         var definition = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(latest.ContentType);

@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Diagnostics;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using Microsoft.Extensions.AI;
@@ -16,7 +15,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
 /// Starts loading a saved activity load, as the Load action of the Load Activities page does: the load is marked as
-/// started by the caller, and the activities are created in the background through the load coordinator.
+/// started by the signed-in caller (by nobody when no one is signed in), and the activities are created in the
+/// background through the load coordinator.
 /// </summary>
 public sealed class LoadActivityBatchTool : AIFunction
 {
@@ -62,12 +62,6 @@ public sealed class LoadActivityBatchTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageActivityBatches))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var id = AIModuleTools.ReadString(arguments, "id");
 
         if (id is null)
@@ -99,9 +93,10 @@ public sealed class LoadActivityBatchTool : AIFunction
             return $"The load '{batch.DisplayText}' could not be started here. A person can start it with the Load button on the Load Activities page: {OmnichannelToolSupport.GetPath(services, "ActivityBatches", "Index")}";
         }
 
+        // The signed-in caller, when there is one, is recorded as the person who started the load.
         var caller = AIModuleTools.GetCaller(services);
-        var loaderId = caller.FindFirstValue(ClaimTypes.NameIdentifier);
-        var loaderUserName = caller.Identity?.Name;
+        var loaderId = caller?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var loaderUserName = caller?.Identity?.Name;
 
         ActivityBatchRules.MarkStarted(batch, loaderId, loaderUserName, services.GetRequiredService<IClock>().UtcNow);
         await manager.UpdateAsync(batch, cancellationToken: cancellationToken);

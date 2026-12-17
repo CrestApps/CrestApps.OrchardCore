@@ -99,7 +99,6 @@ public sealed class SaveAIWebCrawlerTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
         var secret = AIModuleTools.FindSecretArgument(arguments);
 
         if (secret is not null)

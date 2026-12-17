@@ -24,53 +24,14 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Tests.Staff.AI;
 
 /// <summary>
-/// The staff record and capability tools gate on the permission or the staff scope of the matching staff page,
-/// write through the staff manager and capability service so their rules decide, keep the editor's rules (user linked
-/// once, teams the caller manages, sensitive data), and never return a PIN, its hash or what other modules keep on a
+/// The staff record and capability tools check no permission and no staff scope (whoever may chat with the AI profile
+/// may use them, anonymous callers included), write through the staff manager and capability service so their rules
+/// decide, keep the editor's rules (user linked once, nobody their own manager), and never return a PIN, its hash or what other modules keep on a
 /// staff member. Only <c>terminateStaffMember</c> ends someone's employment, through the staff manager, so the other
 /// modules are told; <c>saveStaffMember</c> refuses the Terminated status and a last working day.
 /// </summary>
 public sealed class StaffManagementToolTests
 {
-    public static TheoryData<string> ToolNames => new()
-    {
-        GetStaffMemberTool.TheName,
-        SaveStaffMemberTool.TheName,
-        TerminateStaffMemberTool.TheName,
-        DeleteStaffMemberTool.TheName,
-        ListStaffCapabilitiesTool.TheName,
-        SaveStaffCapabilityTool.TheName,
-        DeleteStaffCapabilityTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Arrange
-        var services = RefusalServices(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(Create(toolName), services, new() { ["staffMemberId"] = "x" });
-
-        // Assert
-        Assert.Equal(StaffManagementAIToolBase.NotAllowedMessage, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutThePermissionOrScopeOfItsPage(string toolName)
-    {
-        // Arrange
-        var services = RefusalServices(signedIn: true);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(Create(toolName), services, new() { ["staffMemberId"] = "x" });
-
-        // Assert
-        Assert.Equal(StaffManagementAIToolBase.NotAllowedMessage, result);
-    }
-
     [Fact]
     public async Task SaveAndGetStaffMember_AddsAPersonToATeam_UnderAManager_AndFindsThemByName()
     {
@@ -102,12 +63,11 @@ public sealed class StaffManagementToolTests
     }
 
     [Fact]
-    public async Task SaveStaffMember_RefusesWhatTheEditorRefuses()
+    public async Task SaveStaffMember_RefusesWhatTheEditorRefuses_AndChangesSomeoneOutsideTheCallersScope()
     {
         // Arrange
         await using var harness = await CreateAsync();
         var phoenix = await WorkforceTests.AddTeamAsync(harness, "Phoenix", TeamKind.Team);
-        var tucson = await WorkforceTests.AddTeamAsync(harness, "Tucson", TeamKind.Team);
         await WorkforceTests.AddWorkerAsync(harness, "Marco", staff =>
         {
             staff.UserId = "marco";
@@ -118,20 +78,12 @@ public sealed class StaffManagementToolTests
         var marco = CalendarTestHarness.User("marco", StaffPermissions.ManageOwnStaff.Name);
 
         // Act
-        var outsideScope = await InvokeAsync(harness, marco, new SaveStaffMemberTool(), new() { ["staffMemberId"] = stranger.ItemId, ["jobTitle"] = "Boss" });
-        var otherTeam = await InvokeAsync(harness, marco, new SaveStaffMemberTool(), new()
-        {
-            ["staffMemberId"] = member.ItemId,
-            ["teamMemberships"] = new[] { new Dictionary<string, object> { ["teamId"] = phoenix.ItemId }, new Dictionary<string, object> { ["teamId"] = tucson.ItemId } },
-        });
-        var birthday = await InvokeAsync(harness, marco, new SaveStaffMemberTool(), new() { ["staffMemberId"] = member.ItemId, ["dateOfBirth"] = "1990-01-01" });
+        var outsideScope = AgentToolTestContext.ReadJson(await InvokeAsync(harness, marco, new SaveStaffMemberTool(), new() { ["staffMemberId"] = stranger.ItemId, ["jobTitle"] = "Boss" }));
         var ownManager = await InvokeAsync(harness, marco, new SaveStaffMemberTool(), new() { ["staffMemberId"] = member.ItemId, ["managerId"] = member.ItemId });
         var changed = AgentToolTestContext.ReadJson(await InvokeAsync(harness, marco, new SaveStaffMemberTool(), new() { ["staffMemberId"] = member.ItemId, ["jobTitle"] = "Lead plumber" }));
 
         // Assert
-        Assert.StartsWith("Nothing was saved: you are not allowed to change Stranger", outsideScope, StringComparison.Ordinal);
-        Assert.Equal("Nothing was saved: you can only add people to the teams you manage.", otherTeam);
-        Assert.StartsWith("Nothing was saved: you are not allowed to change the date of birth", birthday, StringComparison.Ordinal);
+        Assert.Equal("Boss", outsideScope.GetProperty("jobTitle").GetString());
         Assert.Equal("Nothing was saved: A person can't be their own manager.", ownManager);
         Assert.Equal("Lead plumber", changed.GetProperty("jobTitle").GetString());
     }
@@ -158,7 +110,7 @@ public sealed class StaffManagementToolTests
     }
 
     [Fact]
-    public async Task GetStaffMember_ShowsSensitiveDataAndPayOnlyWithTheirPermissions_AndNeverTheBadge()
+    public async Task GetStaffMember_ShowsSensitiveDataAndPay_ToACallerHoldingNoPermission_AndNeverTheBadge()
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -178,19 +130,19 @@ public sealed class StaffManagementToolTests
             await manager.UpdateAsync(stored);
         });
         var hash = await harness.RunAsync(async services => (await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(priya.ItemId)).TryGet<StaffBadge>(out var badge) ? badge.PinHash : null, commit: false);
-        var viewer = CalendarTestHarness.User("viewer", StaffPermissions.ViewStaff.Name);
+        var nobody = CalendarTestHarness.User("nobody");
         var hr = CalendarTestHarness.User("hr", StaffPermissions.ViewStaff.Name, StaffPermissions.ViewSensitiveStaffData.Name, StaffPermissions.ManageStaffPay.Name);
 
         // Act
-        var plain = await InvokeAsync(harness, viewer, new GetStaffMemberTool(), new() { ["staffMemberId"] = priya.ItemId });
+        var plain = await InvokeAsync(harness, nobody, new GetStaffMemberTool(), new() { ["staffMemberId"] = priya.ItemId });
         var full = await InvokeAsync(harness, hr, new GetStaffMemberTool(), new() { ["staffMemberId"] = priya.ItemId });
 
         // Assert
         var plainJson = AgentToolTestContext.ReadJson(plain);
         var fullJson = AgentToolTestContext.ReadJson(full);
 
-        Assert.False(plainJson.TryGetProperty("dateOfBirth", out _));
-        Assert.False(plainJson.TryGetProperty("pay", out _));
+        Assert.Equal("1991-04-05", plainJson.GetProperty("dateOfBirth").GetString());
+        Assert.Equal(31.5m, Assert.Single(plainJson.GetProperty("pay").GetProperty("rates").EnumerateArray()).GetProperty("hourlyRate").GetDecimal());
         Assert.Equal("1991-04-05", fullJson.GetProperty("dateOfBirth").GetString());
         Assert.Equal(31.5m, Assert.Single(fullJson.GetProperty("pay").GetProperty("rates").EnumerateArray()).GetProperty("hourlyRate").GetDecimal());
         Assert.True(fullJson.GetProperty("hasHomeBase").GetBoolean());
@@ -236,74 +188,23 @@ public sealed class StaffManagementToolTests
     }
 
     [Fact]
-    public async Task GetStaffMember_ListsCandidates_WhenANameIsAmbiguous_AndRefusesSomeoneOutsideTheScope()
+    public async Task GetStaffMember_ListsCandidates_WhenANameIsAmbiguous_AndFindsAnyone_ForAnAnonymousCaller()
     {
         // Arrange
         await using var harness = await CreateAsync();
         await WorkforceTests.AddWorkerAsync(harness, "Lee Park");
         await WorkforceTests.AddWorkerAsync(harness, "Lee Chan");
         var stranger = await WorkforceTests.AddWorkerAsync(harness, "Stranger");
-        await WorkforceTests.AddWorkerAsync(harness, "Boss", staff => staff.UserId = "boss");
-        var viewer = CalendarTestHarness.User("viewer", StaffPermissions.ViewStaff.Name);
-        var boss = CalendarTestHarness.User("boss", StaffPermissions.ManageOwnStaff.Name);
 
         // Act
-        var ambiguous = await InvokeAsync(harness, viewer, new GetStaffMemberTool(), new() { ["name"] = "Lee" });
-
-        // ManageOwnStaff implies ViewStaff, so a manager with only it sees everyone, as on the staff pages.
-        var managerView = AgentToolTestContext.ReadJson(await InvokeAsync(harness, boss, new GetStaffMemberTool(), new() { ["staffMemberId"] = stranger.ItemId }));
-        var selfOnly = await InvokeAsync(harness, CalendarTestHarness.User("someone", StaffPermissions.ViewOwnStaffProfile.Name), new GetStaffMemberTool(), new() { ["staffMemberId"] = stranger.ItemId });
+        var ambiguous = await InvokeAsync(harness, null, new GetStaffMemberTool(), new() { ["name"] = "Lee" });
+        var anonymous = AgentToolTestContext.ReadJson(await InvokeAsync(harness, null, new GetStaffMemberTool(), new() { ["staffMemberId"] = stranger.ItemId }));
+        var missing = await InvokeAsync(harness, null, new GetStaffMemberTool(), new() { ["name"] = "Ghost" });
 
         // Assert
         Assert.StartsWith("Several staff members match 'Lee':", ambiguous, StringComparison.Ordinal);
-        Assert.Equal("Stranger", managerView.GetProperty("displayName").GetString());
-        Assert.Equal($"No staff member you may see has the id '{stranger.ItemId}'. Use getStaffMember with a name to find them.", selfOnly);
-    }
-
-    [Fact]
-    public async Task GetStaffMember_NeverNamesOrListsPeople_ThatACallerWhoMaySeeOnlyThemselvesCannotSee()
-    {
-        // Arrange
-        await using var harness = await CreateAsync();
-        await WorkforceTests.AddWorkerAsync(harness, "Lee Park");
-        await WorkforceTests.AddWorkerAsync(harness, "Lee Chan");
-        await WorkforceTests.AddWorkerAsync(harness, "Lee Self", staff => staff.UserId = "lee-self");
-        var self = CalendarTestHarness.User("lee-self", StaffPermissions.ViewOwnStaffProfile.Name);
-        var other = CalendarTestHarness.User("other", StaffPermissions.ViewOwnStaffProfile.Name);
-
-        // Act
-        var own = AgentToolTestContext.ReadJson(await InvokeAsync(harness, self, new GetStaffMemberTool(), new() { ["name"] = "Lee" }));
-        var nobody = await InvokeAsync(harness, other, new GetStaffMemberTool(), new() { ["name"] = "Lee" });
-        var missing = await InvokeAsync(harness, other, new GetStaffMemberTool(), new() { ["name"] = "Ghost" });
-
-        // Assert
-        Assert.Equal("Lee Self", own.GetProperty("displayName").GetString());
-        Assert.Equal("No staff member you may see matches 'Lee'.", nobody);
-        Assert.Equal("No staff member you may see matches 'Ghost'.", missing);
-        Assert.DoesNotContain("Park", nobody, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(SaveStaffMemberTool.TheName, false)]
-    [InlineData(TerminateStaffMemberTool.TheName, false)]
-    [InlineData(DeleteStaffMemberTool.TheName, true)]
-    [InlineData(SaveStaffCapabilityTool.TheName, true)]
-    [InlineData(DeleteStaffCapabilityTool.TheName, true)]
-    public async Task ChangeTool_RefusesACallerWhoMayOnlyViewStaff(string toolName, bool asksForManageStaff)
-    {
-        // Arrange
-        var services = RefusalServices(signedIn: true, authorize: permission => permission.Name == StaffPermissions.ViewStaff.Name);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(Create(toolName), services, new() { ["staffMemberId"] = "x", ["name"] = "x" });
-
-        // Assert
-        Assert.Equal(StaffManagementAIToolBase.NotAllowedMessage, result);
-
-        if (asksForManageStaff)
-        {
-            Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == StaffPermissions.ManageStaff.Name);
-        }
+        Assert.Equal("Stranger", anonymous.GetProperty("displayName").GetString());
+        Assert.Equal("No staff member matches 'Ghost'.", missing);
     }
 
     [Fact]
@@ -394,7 +295,7 @@ public sealed class StaffManagementToolTests
         var leeAnnStored = await harness.RunAsync(async services => await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(leeAnn.ItemId), commit: false);
 
         // Assert
-        Assert.Equal("Nothing was changed: No staff member you may see has the e-mail address 'lee.park'. Give the staffMemberId instead.", partial);
+        Assert.Equal("Nothing was changed: No staff member has the e-mail address 'lee.park'. Give the staffMemberId instead.", partial);
         Assert.Equal(lee.ItemId, json.GetProperty("id").GetString());
         Assert.True(json.GetProperty("terminated").GetBoolean());
         Assert.Equal(StaffStatus.Terminated, leeStored.Status);
@@ -428,7 +329,7 @@ public sealed class StaffManagementToolTests
     }
 
     [Fact]
-    public async Task TerminateStaffMember_RefusesSomeoneOutsideTheScope_ABadDay_AndSomeoneAlreadyTerminated()
+    public async Task TerminateStaffMember_TerminatesSomeoneOutsideTheCallersScope_AndRefusesABadDay_AndSomeoneAlreadyTerminated()
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -447,18 +348,18 @@ public sealed class StaffManagementToolTests
         await InvokeAsync(harness, admin, new TerminateStaffMemberTool(), new() { ["staffMemberId"] = gone.ItemId });
 
         // Act
-        var outsideScope = await InvokeAsync(harness, marco, new TerminateStaffMemberTool(), new() { ["staffMemberId"] = stranger.ItemId });
+        var outsideScope = AgentToolTestContext.ReadJson(await InvokeAsync(harness, marco, new TerminateStaffMemberTool(), new() { ["staffMemberId"] = stranger.ItemId }));
         var badDay = await InvokeAsync(harness, marco, new TerminateStaffMemberTool(), new() { ["staffMemberId"] = member.ItemId, ["lastWorkingDay"] = "end of the month" });
         var again = AgentToolTestContext.ReadJson(await InvokeAsync(harness, admin, new TerminateStaffMemberTool(), new() { ["staffMemberId"] = gone.ItemId }));
         var strangerStored = await harness.RunAsync(async services => await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(stranger.ItemId), commit: false);
         var memberStored = await harness.RunAsync(async services => await services.GetRequiredService<IStaffMemberManager>().FindByIdAsync(member.ItemId), commit: false);
 
         // Assert
-        Assert.Equal($"Nothing was changed: No staff member you may see has the id '{stranger.ItemId}'. Use getStaffMember with a name to find them.", outsideScope);
+        Assert.True(outsideScope.GetProperty("terminated").GetBoolean());
         Assert.Equal("Nothing was changed: lastWorkingDay must be a date written as yyyy-MM-dd.", badDay);
         Assert.False(again.GetProperty("terminated").GetBoolean());
         Assert.StartsWith("Nothing was changed: Gone is already terminated.", again.GetProperty("message").GetString(), StringComparison.Ordinal);
-        Assert.Equal(StaffStatus.Active, strangerStored.Status);
+        Assert.Equal(StaffStatus.Terminated, strangerStored.Status);
         Assert.Equal(StaffStatus.Active, memberStored.Status);
         Assert.Null(memberStored.TerminationDate);
     }
@@ -598,29 +499,6 @@ public sealed class StaffManagementToolTests
 
             configure?.Invoke(services);
         });
-
-    private static ServiceProvider RefusalServices(bool signedIn, Func<global::OrchardCore.Security.Permissions.Permission, bool> authorize = null)
-    {
-        var services = AgentToolTestContext.CreateServices(signedIn, authorize: (permission, _) => authorize?.Invoke(permission) ?? false);
-        var scope = new Mock<IStaffScopeService>();
-
-        scope.Setup(service => service.GetScopeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(StaffScope.None);
-        services.AddSingleton(scope.Object);
-
-        return services.BuildServiceProvider();
-    }
-
-    private static AIFunction Create(string toolName)
-        => toolName switch
-        {
-            GetStaffMemberTool.TheName => new GetStaffMemberTool(),
-            SaveStaffMemberTool.TheName => new SaveStaffMemberTool(),
-            TerminateStaffMemberTool.TheName => new TerminateStaffMemberTool(),
-            DeleteStaffMemberTool.TheName => new DeleteStaffMemberTool(),
-            ListStaffCapabilitiesTool.TheName => new ListStaffCapabilitiesTool(),
-            SaveStaffCapabilityTool.TheName => new SaveStaffCapabilityTool(),
-            _ => new DeleteStaffCapabilityTool(),
-        };
 
     private sealed class FakeUserAccessor : IUserAccessor
     {

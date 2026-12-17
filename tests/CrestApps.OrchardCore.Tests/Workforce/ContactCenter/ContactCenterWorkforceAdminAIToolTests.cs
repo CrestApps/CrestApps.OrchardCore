@@ -35,8 +35,8 @@ namespace CrestApps.OrchardCore.Tests.Workforce.ContactCenter;
 
 /// <summary>
 /// The contact center workforce AI tools (adherence, intraday, forecast reads, agents' workers and Time Tracker stages):
-/// they refuse a caller who is not signed in or lacks the permission, keep to the workers the caller manages, and act
-/// through the same services as the admin pages. The forecasting and adherence record kinds are read-only.
+/// they do not check permissions or the workers the caller manages, so they also run for a caller who is not signed in,
+/// and they act through the same services as the admin pages. The forecasting and adherence record kinds are read-only.
 /// </summary>
 public sealed class ContactCenterWorkforceAdminAIToolTests
 {
@@ -75,26 +75,27 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task AdherenceException_IsRecordedAndListed_ForACallerWhoIsNotSignedIn()
     {
+        // Arrange
         await using var setup = await SetupAsync();
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
 
-        var result = await InvokeAsync(setup, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["workerId"] = "x" });
+        // Act
+        var added = await InvokeAsync(setup, AddAdherenceExceptionTool.ToolName, anonymous, new()
+        {
+            ["workerId"] = setup.Ben.ItemId,
+            ["date"] = "2026-11-09",
+            ["start"] = "10:00",
+            ["end"] = "10:30",
+            ["reason"] = "Coaching",
+        });
+        var listed = JsonElement.Parse(await InvokeAsync(setup, ListAdherenceExceptionsTool.ToolName, anonymous, new()));
 
-        Assert.Equal(ContactCenterWorkforceToolBase.SignInRequired, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName)
-    {
-        await using var setup = await SetupAsync();
-
-        var result = await InvokeAsync(setup, toolName, CalendarTestHarness.User("someone", WorkforcePermissions.UseWorkforcePortal.Name), new() { ["workerId"] = "x" });
-
-        Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
+        // Assert
+        Assert.True(JsonElement.Parse(added).GetProperty("recorded").GetBoolean());
+        Assert.Equal("Ben", Assert.Single(listed.GetProperty("items").EnumerateArray()).GetProperty("worker").GetString());
     }
 
     [Fact]
@@ -136,7 +137,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
     }
 
     [Fact]
-    public async Task AddAdherenceException_RefusesAWorkerOfATeamTheCallerDoesNotManage_AndABadReason()
+    public async Task AddAdherenceException_RecordsForAWorkerOfAnyTeam_AndRefusesABadReason()
     {
         await using var setup = await SetupAsync();
         var manager = await AddManagerAsync(setup);
@@ -158,21 +159,21 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
             ["reason"] = "1",
         });
 
-        Assert.Contains("doesn't manage", other, StringComparison.Ordinal);
+        Assert.True(JsonElement.Parse(other).GetProperty("recorded").GetBoolean());
         Assert.StartsWith("The reason must be", badReason, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task GetAdherenceDay_SaysWhenTheWorkerIsNotAnAgent_AndRefusesAWorkerOutOfScope()
+    public async Task GetAdherenceDay_SaysWhenTheWorkerIsNotAnAgent_ForAWorkerOfAnyTeam()
     {
         await using var setup = await SetupAsync();
         var manager = await AddManagerAsync(setup);
 
         var notAgent = await InvokeAsync(setup, GetAdherenceDayTool.ToolName, manager, new() { ["workerId"] = setup.Ana.ItemId, ["date"] = "2026-11-09" });
-        var outOfScope = await InvokeAsync(setup, GetAdherenceDayTool.ToolName, manager, new() { ["workerId"] = setup.Ben.ItemId });
+        var otherTeam = await InvokeAsync(setup, GetAdherenceDayTool.ToolName, manager, new() { ["workerId"] = setup.Ben.ItemId });
 
         Assert.Equal("Ana is not a contact center agent, so there is no adherence to show.", notAgent);
-        Assert.Contains("doesn't manage", outOfScope, StringComparison.Ordinal);
+        Assert.DoesNotContain("doesn't manage", otherTeam, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.ViewModels;
@@ -10,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Lists the saved report views, as the Report Views page does: it needs the permission that designs reports. A view's
-/// query is returned only to someone who may change the view, as its designer page does.
+/// Lists the saved report views, as the Report Views page does, or describes one view with its query and the reports
+/// that read it.
 /// </summary>
 public sealed class ListReportViewsTool : ReportsAIToolBase
 {
@@ -62,11 +61,6 @@ public sealed class ListReportViewsTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageOwnReportDesigns))
-        {
-            return NotAllowedMessage;
-        }
-
         var designService = services.GetRequiredService<ReportDesignService>();
         var snapshots = services.GetRequiredService<ReportViewSnapshotStore>();
         var id = ReadString(arguments, "id");
@@ -85,13 +79,10 @@ public sealed class ListReportViewsTool : ReportsAIToolBase
                 return $"There is no report view with the id '{id}'. Call listReportViews to find it.";
             }
 
-            var canEdit = await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageAllReportDesigns, view);
-
             return Json(new
             {
-                view = await DescribeAsync(services, view, canEdit, await snapshots.GetStatusAsync(view.ItemId)),
-                query = canEdit ? JsonSerializer.SerializeToElement(view.Query, ReportDesignerJson.Options) : (JsonElement?)null,
-                queryNote = canEdit ? null : "The query is shown only to people who may change the view.",
+                view = await DescribeAsync(services, view, await snapshots.GetStatusAsync(view.ItemId)),
+                query = JsonSerializer.SerializeToElement(view.Query, ReportDesignerJson.Options),
                 usedBy = await designService.FindViewUsagesAsync(view.ItemId),
             });
         }
@@ -108,9 +99,7 @@ public sealed class ListReportViewsTool : ReportsAIToolBase
 
         foreach (var view in views.Skip((page - 1) * pageSize).Take(pageSize))
         {
-            var canEdit = await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageAllReportDesigns, view);
-
-            items.Add(await DescribeAsync(services, view, canEdit, statuses.GetValueOrDefault(view.ItemId)));
+            items.Add(await DescribeAsync(services, view, statuses.GetValueOrDefault(view.ItemId)));
         }
 
         return Json(new
@@ -123,7 +112,7 @@ public sealed class ListReportViewsTool : ReportsAIToolBase
         });
     }
 
-    private static async Task<object> DescribeAsync(IServiceProvider services, ReportView view, bool canEdit, ReportViewSnapshotStatus snapshot)
+    private static async Task<object> DescribeAsync(IServiceProvider services, ReportView view, ReportViewSnapshotStatus snapshot)
     {
         var scheduled = view.RefreshIntervalMinutes > ReportViewRefreshIntervals.Live;
 
@@ -147,7 +136,6 @@ public sealed class ListReportViewsTool : ReportsAIToolBase
                     lastErrorAt = await ToLocalAsync(services, snapshot.LastErrorUtc),
                 }
                 : null,
-            canEdit,
         };
     }
 }

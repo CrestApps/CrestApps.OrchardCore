@@ -68,7 +68,6 @@ public sealed class SearchAIDataSourceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
         var id = AIModuleTools.ReadString(arguments, "id");
         var query = AIModuleTools.ReadString(arguments, "query");
 

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -9,7 +8,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
 
@@ -73,18 +71,13 @@ internal sealed class SaveAccountLocationTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"), AccountsConstants.ContentParts.Locations);
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         var locations = GetPart<AccountLocationsPart>(account)?.Locations?.Where(location => location is not null).ToList() ?? [];
@@ -151,7 +144,7 @@ internal sealed class SaveAccountLocationTool : AccountsAIToolBase
             ? [.. locations, location]
             : locations.Select(item => item.LocationId == existing.LocationId ? location : item).ToList();
 
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<AccountLocationsPart>(part => part.Locations = updated));
 
         if (item is null)

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,8 +8,7 @@ using OrchardCore.Deployment;
 namespace CrestApps.OrchardCore.AI.Agent.Deployment;
 
 /// <summary>
-/// Lists the deployment plans from the deployment plan service, as the Deployment Plans page does, with the same two
-/// permissions that page asks for: managing deployment plans and exporting.
+/// Lists the deployment plans from the deployment plan service, as the Deployment Plans page does.
 /// </summary>
 public sealed class ListDeploymentPlansTool : AIFunction
 {
@@ -71,13 +69,6 @@ public sealed class ListDeploymentPlansTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        // As the Deployment Plans page does: both permissions are needed to see the plans.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, DeploymentPermissions.ManageDeploymentPlan) ||
-            !await AgentToolAuthorization.IsAuthorizedAsync(services, DeploymentPermissions.Export))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("search", out var search);
         search = search?.Trim();

@@ -1,11 +1,9 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Products.Feeds;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Products.AI;
@@ -13,7 +11,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// <summary>
 /// Makes a new access key for the product feed addresses, or removes it, as the key buttons of Settings › Commerce ›
 /// Product feeds do (<see cref="ProductFeedAddresses.NewKey"/>). The key is a secret and is never returned: the settings
-/// page shows the new addresses in full. It needs <c>ManageProductFeeds</c> and asks for approval, because a new key stops
+/// page shows the new addresses in full. It asks for approval, because a new key stops
 /// every address already given to a shopping channel.
 /// </summary>
 internal sealed class RegenerateProductFeedKeyTool : ProductsAIToolBase
@@ -49,10 +47,7 @@ internal sealed class RegenerateProductFeedKeyTool : ProductsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ProductFeedPermissions.ManageProductFeeds;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var action = ReadString(arguments, "action")?.ToLowerInvariant();
 

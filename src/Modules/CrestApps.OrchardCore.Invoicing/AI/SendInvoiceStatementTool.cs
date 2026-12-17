@@ -13,8 +13,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// E-mails a customer their statement with its PDF, as the Send button of the Statements page does
 /// (<see cref="IInvoiceStatementService.BuildAsync"/> then <see cref="IInvoiceStatementService.SendAsync"/>), to the
 /// customer's billing address from their invoices: the tool takes no address, so a statement never goes anywhere a model
-/// chose. It needs <see cref="InvoicingPermissions.ManageInvoices"/>, stricter than the page, which sends with
-/// <see cref="InvoicingPermissions.ViewInvoices"/> only.
+/// chose.
 /// </summary>
 internal sealed class SendInvoiceStatementTool : InvoiceAIToolBase
 {
@@ -52,11 +51,6 @@ internal sealed class SendInvoiceStatementTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageInvoices))
-        {
-            return NotAllowedMessage;
-        }
-
         if (!PartyRef.TryParse(Read(arguments, "customer"), out var party) || party.IsEmpty)
         {
             return "Nothing was sent: give the customer as a party, such as Account:7 or User:42 (getInvoice's billTo.party).";

@@ -13,8 +13,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.Calendars;
 
 /// <summary>
-/// The calendars API and AI tools ask the same questions as the calendar screens: the right to use calendars, then the
-/// person's access to the calendar the event is on.
+/// The calendars API asks the same questions as the calendar screens: the right to use calendars, then the person's
+/// access to the calendar the event is on. The AI tools check no permission of their own; they work on the signed-in
+/// person's calendars and change only events on calendars that person can write to.
 /// </summary>
 public sealed class CalendarEntryPointAuthorizationTests
 {
@@ -149,29 +150,19 @@ public sealed class CalendarEntryPointAuthorizationTests
     }
 
     [Fact]
-    public async Task AITools_RefuseSomeoneWhoMayNotUseCalendars_WithoutMakingThemACalendar()
+    public async Task AITools_SayNobodyIsSignedIn_WhenThereIsNoUser_AndAddToTheSignedInPersonsCalendar()
     {
         // Arrange
         await using var harness = await CreateAsync();
         var arguments = new Dictionary<string, object> { ["title"] = "Dentist", ["start"] = "2026-11-04T10:00:00-05:00", ["end"] = "2026-11-04T11:00:00-05:00" };
 
         // Act
-        var strangerResult = await InvokeAsync(harness, CalendarTestHarness.User("stranger"), new CreateCalendarEventTool(), arguments);
-        var strangerCalendars = await OwnedCalendarsAsync(harness, "stranger");
-        var strangerFreeTime = await InvokeAsync(harness, CalendarTestHarness.User("stranger"), new FindFreeTimeTool(), new Dictionary<string, object>
-        {
-            ["from"] = "2026-11-04T09:00:00Z",
-            ["to"] = "2026-11-04T17:00:00Z",
-            ["durationMinutes"] = "30",
-            ["userIds"] = "john",
-        });
+        var anonymousResult = await InvokeAsync(harness, new ClaimsPrincipal(new ClaimsIdentity()), new CreateCalendarEventTool(), arguments);
         var johnResult = await InvokeAsync(harness, CalendarTestHarness.User("john", _access), new CreateCalendarEventTool(), arguments);
         var johnCalendars = await OwnedCalendarsAsync(harness, "john");
 
         // Assert
-        Assert.Equal("The user isn't allowed to use calendars.", strangerResult);
-        Assert.Equal("The user isn't allowed to use calendars.", strangerFreeTime);
-        Assert.Empty(strangerCalendars);
+        Assert.Equal(CalendarAIToolBase.NoSignedInUserMessage, anonymousResult);
         Assert.Contains("Dentist", johnResult?.ToString(), StringComparison.Ordinal);
         Assert.Single(johnCalendars);
     }

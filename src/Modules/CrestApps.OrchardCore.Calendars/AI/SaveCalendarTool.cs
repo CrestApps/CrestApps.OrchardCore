@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Services;
@@ -37,7 +36,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
         "timeZoneId": { "type": "string", "description": "The IANA time zone, such as America/New_York. An empty text uses the site's time zone." },
         "visibility": { "type": "string", "enum": ["Private", "Shared", "Public"], "description": "Private: only the owner and the people it is shared with. Shared: everyone sees when it is busy, not the details. Public: everyone sees its events." },
         "enabled": { "type": "boolean", "description": "Whether events can be added to the calendar." },
-        "ownerId": { "type": "string", "description": "For a Team calendar, the role whose members it belongs to. For a Personal calendar, the user ID of its owner, which only a calendar administrator may set. Other types have no owner." },
+        "ownerId": { "type": "string", "description": "For a Team calendar, the role whose members it belongs to. For a Personal calendar, the user ID of its owner. Other types have no owner." },
         "limitOverlaps": { "type": "boolean", "description": "Whether to limit how many events may overlap." },
         "capacity": { "type": "integer", "minimum": 1, "description": "How many events may overlap when overlaps are limited." },
         "parentCalendarId": { "type": "string", "description": "Room and Equipment calendars only: the ID of the room or equipment calendar this one is a part of, such as the ground a field belongs to. Booking the parent blocks every part, and booking a part blocks the parent. An empty text makes it stand alone." },
@@ -121,7 +120,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
         }
 
         // Every argument is checked before the calendar is touched, so a refused call leaves it as it was.
-        var error = await ValidateAsync(arguments, services, user, calendar, isNew);
+        var error = await ValidateAsync(arguments, services, calendar, isNew);
 
         if (error is not null)
         {
@@ -171,7 +170,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
         });
     }
 
-    private static async Task<string> ValidateAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, Calendar calendar, bool isNew)
+    private static async Task<string> ValidateAsync(AIFunctionArguments arguments, IServiceProvider services, Calendar calendar, bool isNew)
     {
         var name = CalendarToolSupport.ReadRaw(arguments, "name");
 
@@ -224,10 +223,10 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
             return "The number of seats must be 0 or more.";
         }
 
-        return await ValidateOwnerAsync(arguments, services, user, calendar, isNew);
+        return await ValidateOwnerAsync(arguments, services, calendar, isNew);
     }
 
-    private static async Task<string> ValidateOwnerAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, Calendar calendar, bool isNew)
+    private static async Task<string> ValidateOwnerAsync(AIFunctionArguments arguments, IServiceProvider services, Calendar calendar, bool isNew)
     {
         var ownerId = Read(arguments, "ownerId");
 
@@ -250,12 +249,6 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
                 if (ownerId is null || string.Equals(ownerId, calendar.OwnerId, StringComparison.Ordinal))
                 {
                     return null;
-                }
-
-                // As on the Owner card, only a calendar administrator chooses whose calendar it is.
-                if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, CalendarPermissions.ManageAllCalendars))
-                {
-                    return "Only a calendar administrator can choose whose calendar it is.";
                 }
 
                 var userLookup = services.GetService<CalendarUserLookup>();

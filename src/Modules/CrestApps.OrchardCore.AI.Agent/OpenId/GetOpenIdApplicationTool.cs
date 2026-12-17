@@ -1,9 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.OpenId;
 using OrchardCore.OpenId.Abstractions.Managers;
 
 namespace CrestApps.OrchardCore.AI.Agent.OpenId;
@@ -60,11 +58,6 @@ public sealed class GetOpenIdApplicationTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OpenIdPermissions.ManageApplications))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("id", out var id);
         arguments.TryGetFirstString("clientId", out var clientId);

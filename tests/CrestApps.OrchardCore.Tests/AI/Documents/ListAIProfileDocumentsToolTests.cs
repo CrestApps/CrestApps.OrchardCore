@@ -4,26 +4,57 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Documents.AI;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
-using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.AI.Documents;
 
 /// <summary>
-/// The profile documents tool checks the caller's permission and lists a profile's documents, as the profile documents
-/// API does.
+/// The profile documents tool checks no permission (it runs for whoever may use the AI profile, signed in or not) and
+/// lists a profile's documents, as the profile documents API does.
 /// </summary>
 public sealed class ListAIProfileDocumentsToolTests
 {
     private readonly InMemoryProfileManager _profiles = new();
 
-    [Fact]
-    public void List_NeedsManageAIProfiles()
+    [Theory]
+    [InlineData(ListAIProfileDocumentsTool.TheName)]
+    public void TheRegistration_SaysWhichPermissionTheCallerNeeds(string toolName)
     {
         // Act & Assert
-        AIToolAccessTestServices.AssertNeeds(AIPermissions.ManageAIProfiles, ListAIProfileDocumentsTool.TheName);
+        AIToolAccessTestServices.AssertNeeds(AIPermissions.ManageAIProfiles, toolName);
+    }
+
+    [Fact]
+    public async Task List_ReturnsTheDocumentsToACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        var services = BuildServices(signedIn: false);
+        AddProfile();
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListAIProfileDocumentsTool(), services, new() { ["profileId"] = "support" }));
+
+        // Assert
+        Assert.Equal("doc-1", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public async Task List_ReturnsTheDocumentsToACallerWithoutAnyPermission_AndChecksNone()
+    {
+        // Arrange
+        var services = BuildServices(authorize: (_, _) => false);
+        AddProfile();
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListAIProfileDocumentsTool(), services, new() { ["profileId"] = "support" }));
+
+        // Assert
+        Assert.Equal(1, json.GetProperty("total").GetInt32());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -73,9 +104,9 @@ public sealed class ListAIProfileDocumentsToolTests
         _profiles.Add(profile);
     }
 
-    private ServiceProvider BuildServices()
+    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
-        var services = AgentToolTestContext.CreateServices();
+        var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
         services.AddSingleton<IAIProfileManager>(_profiles);
 

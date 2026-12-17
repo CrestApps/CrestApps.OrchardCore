@@ -1,11 +1,9 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.AI.Agent.Menus;
 
@@ -61,11 +59,6 @@ public sealed class GetMenuTreeTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("menu", out var menuName))
         {
             return await ListMenusAsync(services);
@@ -76,11 +69,6 @@ public sealed class GetMenuTreeTool : AIFunction
         if (error is not null)
         {
             return error;
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, menu))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var definition = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(menu.ContentType);
@@ -113,17 +101,9 @@ public sealed class GetMenuTreeTool : AIFunction
     private static async Task<string> ListMenusAsync(IServiceProvider services)
     {
         var menus = new List<object>();
-        var found = false;
 
         foreach (var menu in await ContentItemLookup.ListLatestAsync(services, MenuContentType))
         {
-            found = true;
-
-            if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, menu))
-            {
-                continue;
-            }
-
             menus.Add(new
             {
                 menuContentItemId = menu.ContentItemId,
@@ -131,11 +111,6 @@ public sealed class GetMenuTreeTool : AIFunction
                 alias = MenuContent.GetAlias(NestedContentItemTree.ToJson(services, menu)),
                 published = menu.Published,
             });
-        }
-
-        if (found && menus.Count == 0)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         return AgentToolResults.Json(new

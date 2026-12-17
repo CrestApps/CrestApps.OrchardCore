@@ -98,18 +98,6 @@ internal sealed class MediaToolHarness
     public IReadOnlyList<string> TempFiles => _tempFiles;
 
     /// <summary>
-    /// Refuses the folder permission on the paths that start with a prefix and grants everything else.
-    /// </summary>
-    /// <param name="prefix">The start of the refused paths.</param>
-    public void RefuseFolder(string prefix)
-    {
-        Authorize = (permission, resource) =>
-            permission.Name != MediaPermissions.ManageMediaFolder.Name ||
-            resource is not string path ||
-            !path.StartsWith(prefix, StringComparison.Ordinal);
-    }
-
-    /// <summary>
     /// Refuses one permission and grants everything else.
     /// </summary>
     /// <param name="refused">The refused permission.</param>

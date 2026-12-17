@@ -158,7 +158,7 @@ internal sealed class RefundOrderTool : OrderRefundAIToolBase
         var amount = request.Amount;
         var asStoreCredit = request.AsStoreCredit;
         var operations = services.GetRequiredService<IOrderOperationsService>();
-        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{TheName}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{TheName}|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
 
         var outcome = await IdempotentOperation.RunAsync(cache, locks, scope, key, request.RequestFingerprint, _keyLifetime, async token =>
         {

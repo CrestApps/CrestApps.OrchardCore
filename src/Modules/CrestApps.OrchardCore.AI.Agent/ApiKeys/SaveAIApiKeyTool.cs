@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,11 +76,6 @@ public sealed class SaveAIApiKeyTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIApiKeys))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("apiKeyId", out var apiKeyId) || string.IsNullOrWhiteSpace(apiKeyId))
         {

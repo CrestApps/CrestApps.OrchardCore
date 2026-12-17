@@ -111,7 +111,7 @@ public sealed class AIToolAccessRuleListTests
         var list = new StringBuilder();
 
         list.Append("# Who may call each AI tool\n\n");
-        list.Append("`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool that is \"not declared\" still checks access in its own code.\n\n");
+        list.Append("`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool that is \"not declared\" runs for whoever may use the profile that offers it.\n\n");
         list.Append("| Tool | Module | Kind | Who may call it |\n| --- | --- | --- | --- |\n");
 
         foreach (var tool in AIAgentRosterTests.RegisteredTools.Tools.Values.OrderBy(tool => tool.Name, StringComparer.Ordinal))

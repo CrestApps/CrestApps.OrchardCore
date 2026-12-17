@@ -2,21 +2,19 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Deletes one Contact Center queue, inbound entry point, business-hours calendar or voice media clip, as the Delete
-/// action of its admin page does, after checking the permission that page checks. A queue or a business-hours calendar
-/// that routing still uses is kept unless the caller says to delete it anyway. These are the records the generic
+/// action of its admin page does. A queue or a business-hours calendar that routing still uses is kept unless the
+/// caller says to delete it anyway. These are the records the generic
 /// <c>deleteRecord</c> tool cannot delete: queues, entry points and calendars are read-only record kinds, because their
 /// editors post lists of objects the editor replay cannot post, and voice media clips are uploaded files. Queue groups,
 /// agent state reason codes and dialer profiles are deleted with <c>deleteRecord</c>.
@@ -68,26 +66,16 @@ internal sealed class DeleteContactCenterRecordTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
-    // The permission depends on the kind, so it is checked in the tool.
-    /// <inheritdoc/>
-    protected override Permission Permission => null;
-
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var reader = new ContactCenterToolArguments(arguments);
         var kind = _kinds.FirstOrDefault(candidate => string.Equals(candidate, reader.GetString("kind"), StringComparison.OrdinalIgnoreCase));
-        var permission = GetPermission(kind);
 
-        if (permission is null)
+        if (kind is null)
         {
-            // Nothing is read before the caller's permission is known, so an unknown kind is refused without a lookup.
+            // An unknown kind is refused without a lookup.
             return $"Nothing was deleted: kind must be one of {string.Join(", ", _kinds)}.";
-        }
-
-        if (!await IsAuthorizedAsync(services, user, permission))
-        {
-            return NotAllowedMessage;
         }
 
         var id = reader.GetString("id");
@@ -115,15 +103,6 @@ internal sealed class DeleteContactCenterRecordTool : ContactCenterSetupToolBase
                 : "Nothing was deleted: the voice media library is not available.",
         };
     }
-
-    private static Permission GetPermission(string kind)
-        => kind switch
-        {
-            QueueKind or EntryPointKind => ContactCenterPermissions.ManageQueues,
-            BusinessHoursCalendarKind => BusinessHoursPermissions.ManageBusinessHoursSchedules,
-            VoiceMediaKind => ContactCenterPermissions.ManageVoiceMedia,
-            _ => null,
-        };
 
     private static async Task<string> DeleteAsync<T>(
         ICatalogManager<T> manager,

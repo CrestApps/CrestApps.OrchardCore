@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -17,24 +16,6 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 public sealed class PreviewCreditNoteToolTests
 {
     private readonly InvoicingCreditToolContext _context = new();
-
-    [Fact]
-    public async Task Preview_IsRefused_WithoutThePermission_OrWhenNobodyIsSignedIn()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var invoice = await InvoicingCreditToolContext.IssueInvoiceAsync(harness);
-        var arguments = PartOfTheLine(invoice, 40m);
-
-        // Act
-        var denied = await _context.InvokeAsync(harness, new PreviewCreditNoteTool(), arguments, InvoicingCreditToolContext.AllBut(InvoicingPermissions.ManageCreditNotes));
-        var anonymous = await _context.InvokeAsync(harness, new PreviewCreditNoteTool(), arguments, signedIn: false);
-
-        // Assert
-        Assert.Contains("not allowed", denied, StringComparison.Ordinal);
-        Assert.Contains("not allowed", anonymous, StringComparison.Ordinal);
-        Assert.Empty(await ListCreditNotesAsync(harness, invoice));
-    }
 
     [Fact]
     public async Task Preview_WithOnlyTheInvoice_ListsWhatIsLeftToCredit()

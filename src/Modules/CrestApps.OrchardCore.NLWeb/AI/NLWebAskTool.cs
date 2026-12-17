@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.NLWeb.AI;
 /// <summary>
 /// The NLWeb <c>ask</c> tool: asks the site a question in natural language and returns the NLWeb response, with the
 /// matching content items as schema.org objects. It is an AI tool, so the MCP server, WebMCP and AI profiles can
-/// offer it, and it answers as the user who calls it.
+/// offer it. Its registration says who may ask. The results are the ones the calling user (or an anonymous visitor) may
+/// see on the site.
 /// </summary>
 public sealed class NLWebAskTool : AIFunction
 {

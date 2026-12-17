@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -65,13 +64,6 @@ public sealed class GetUserTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var userManager = services.GetRequiredService<UserManager<IUser>>();
         IUser found;
         string searched;
@@ -98,24 +90,10 @@ public sealed class GetUserTool : AIFunction
 
         if (found is not User user)
         {
-            return await UserToolAccess.GetNotFoundMessageAsync(
-                services,
-                UsersPermissions.ViewUsers,
-                $"There is no user with {searched}. Use listUsers to find the user.");
+            return $"There is no user with {searched}. Use listUsers to find the user.";
         }
 
-        // The View page checks the permission on the user. A person may always read their own account.
-        if (!UserToolAccess.IsCaller(caller, user) &&
-            !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.ViewUsers, user))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
-        // The user editor shows a custom user settings type to a caller who holds the permission of that type.
-        var customSettings = await UserToolProjection.ReadCustomSettingsAsync(
-            services,
-            user,
-            settingsType => AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.CreateManageOwnCustomUserSettings(settingsType)));
+        var customSettings = await UserToolProjection.ReadCustomSettingsAsync(services, user);
 
         return AgentToolResults.Json(new
         {

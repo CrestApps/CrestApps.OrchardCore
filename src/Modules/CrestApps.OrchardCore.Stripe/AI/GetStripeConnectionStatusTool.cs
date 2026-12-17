@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Stripe.Models;
 using CrestApps.OrchardCore.Stripe.Services;
@@ -42,7 +41,7 @@ internal sealed class GetStripeConnectionStatusTool : StripeAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<StripeSettings>();
         var configuration = services.GetService<IOptions<StripeConfigurationOptions>>()?.Value ?? new StripeConfigurationOptions();

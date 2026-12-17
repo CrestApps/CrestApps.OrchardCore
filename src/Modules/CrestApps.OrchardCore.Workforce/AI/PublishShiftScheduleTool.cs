@@ -2,16 +2,14 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
 /// Publishes a schedule to the team's calendar, as the planner board's Publish button does: with an override reason it
-/// goes ahead despite labor rules that need an override, which also needs the Override labor rules permission.
+/// goes ahead despite labor rules that need an override.
 /// </summary>
 internal sealed class PublishShiftScheduleTool : WorkforceAdminToolBase
 {
@@ -22,7 +20,7 @@ internal sealed class PublishShiftScheduleTool : WorkforceAdminToolBase
       "type": "object",
       "properties": {
         "scheduleId": { "type": "string", "description": "The schedule to publish, from listShiftSchedules." },
-        "overrideReason": { "type": "string", "description": "Optional. Why to publish despite labor rules that need an override; it is recorded with each overridden rule. Needs the Override labor rules permission. Rules that block can't be overridden." }
+        "overrideReason": { "type": "string", "description": "Optional. Why to publish despite labor rules that need an override; it is recorded with each overridden rule. Rules that block can't be overridden." }
       },
       "required": ["scheduleId"],
       "additionalProperties": false
@@ -35,11 +33,9 @@ internal sealed class PublishShiftScheduleTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.PublishSchedules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, user, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
+        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
 
         if (error is not null)
         {
@@ -48,12 +44,7 @@ internal sealed class PublishShiftScheduleTool : WorkforceAdminToolBase
 
         var overrideReason = WorkforceAdminTools.Read(arguments, "overrideReason");
 
-        if (overrideReason is not null && !await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkforcePermissions.OverrideLaborRules))
-        {
-            return NotAllowed(WorkforcePermissions.OverrideLaborRules) + " Publish without an override reason, or ask someone who may override labor rules.";
-        }
-
-        var result = await services.GetRequiredService<ISchedulePlanningService>().PublishAsync(period.ItemId, user.Identity?.Name, overrideReason, cancellationToken);
+        var result = await services.GetRequiredService<ISchedulePlanningService>().PublishAsync(period.ItemId, user?.Identity?.Name, overrideReason, cancellationToken);
 
         if (result.NeedsOverride || result.Violations.Any(violation => violation.Enforcement == LaborRuleEnforcement.Block))
         {

@@ -1,12 +1,10 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -33,8 +31,6 @@ internal sealed class DeleteServiceAgreementTool : WorkOrderToolBase
     public override string Description => "Deletes a service agreement whose status is Draft. An agreement in any other status cannot be deleted; cancel it with saveServiceAgreement instead. It cannot be undone; the work orders it made are kept.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => AgreementsPermissions.ManageAgreements;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

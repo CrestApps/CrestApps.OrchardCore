@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Settings;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using static CrestApps.OrchardCore.Tests.Agent.SiteAdministration.SiteAdministrationToolHarness;
 
@@ -228,12 +229,12 @@ public sealed class SiteSettingsToolsTests
     }
 
     [Fact]
-    public async Task UpdateSiteSettings_ChecksTheGroupPermissionWithTheGroupId()
+    public async Task UpdateSiteSettings_ForACallerWhoHoldsNoPermission_SavesTheChangeWithoutAnyPermissionCheck()
     {
         // Arrange
         var harness = new SiteAdministrationToolHarness
         {
-            Authorize = (permission, resource) => permission.Name != "ManageResourceSettings" || !Equals(resource, GroupId),
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -246,8 +247,9 @@ public sealed class SiteSettingsToolsTests
         });
 
         // Assert
-        Assert.Equal(CrestApps.OrchardCore.AI.Core.AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(0, harness.SiteSaves);
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("saved").GetBoolean());
+        Assert.Equal(1, harness.SiteSaves);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]

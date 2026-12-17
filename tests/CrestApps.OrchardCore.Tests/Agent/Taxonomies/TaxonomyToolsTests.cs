@@ -52,11 +52,7 @@ public sealed class TaxonomyToolsTests
         Assert.Equal(2, press.GetProperty("depth").GetInt32());
         Assert.Equal(0, press.GetProperty("position").GetInt32());
         Assert.False(items[0].TryGetProperty("parentTermId", out _));
-
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("ViewContent", check.Permission);
-        Assert.Same(harness.Taxonomy, check.Resource);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -135,11 +131,7 @@ public sealed class TaxonomyToolsTests
         harness.ContentManager.Verify(manager => manager.GetAsync("tax-1", VersionOptions.DraftRequired), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(harness.Taxonomy), Times.Once);
         harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
-
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("ManageTaxonomy", check.Permission);
-        Assert.Null(check.Resource);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -178,10 +170,7 @@ public sealed class TaxonomyToolsTests
         Assert.Equal("fa-calendar", events["Category"]["Icon"]["Text"].GetValue<string>());
         Assert.Equal("tax-1", events["TermPart"]["TaxonomyContentItemId"].GetValue<string>());
         harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Taxonomy), Times.Once);
-
-        var permissions = harness.Services.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission);
-
-        Assert.Equal(new[] { "ManageTaxonomy", "PublishContent" }, permissions);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -333,6 +322,25 @@ public sealed class TaxonomyToolsTests
     }
 
     [Fact]
+    public async Task DeleteTaxonomyTerm_WhenNobodyIsSignedIn_RemovesTheTerm()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteTaxonomyTermTool(), harness.Services, new()
+        {
+            ["taxonomyContentItemId"] = "tax-1",
+            ["termId"] = "news-1",
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("deleted").GetBoolean());
+        Assert.Equal(new[] { "events-1", "resources-1" }, harness.Terms.Select(term => term["ContentItemId"].GetValue<string>()));
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
     public async Task DeleteTaxonomyTerm_WhenTheTermIsNotInTheTaxonomy_DeletesNothing()
     {
         // Arrange
@@ -358,7 +366,7 @@ public sealed class TaxonomyToolsTests
     {
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;
 
-        public Harness(bool draftable = true)
+        public Harness(bool draftable = true, bool signedIn = true)
         {
             var definitions = new[]
             {
@@ -466,7 +474,7 @@ public sealed class TaxonomyToolsTests
                 .Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>()))
                 .ReturnsAsync((string name) => definitions.FirstOrDefault(definition => string.Equals(definition.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-            var services = AgentToolTestContext.CreateServices();
+            var services = AgentToolTestContext.CreateServices(signedIn);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);

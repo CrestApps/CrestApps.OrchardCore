@@ -49,11 +49,6 @@ internal sealed class SendEstimateTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageEstimates))
-        {
-            return NotAllowedMessage;
-        }
-
         var estimate = await EstimateToolSupport.FindAsync(services, Read(arguments, "estimate"), cancellationToken);
 
         if (estimate is null)

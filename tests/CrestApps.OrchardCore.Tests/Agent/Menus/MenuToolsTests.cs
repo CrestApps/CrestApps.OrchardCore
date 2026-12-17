@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Agent.Menus;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -59,11 +58,6 @@ public sealed class MenuToolsTests
         Assert.Equal("<b>Blog</b>", blog.GetProperty("html").GetString());
         Assert.Equal("ViewContent", Assert.Single(blog.GetProperty("permissionNames").EnumerateArray()).GetString());
         Assert.Equal(2, blog.GetProperty("position").GetInt32());
-
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("ViewContent", check.Permission);
-        Assert.Same(harness.Menu, check.Resource);
     }
 
     [Fact]
@@ -159,11 +153,6 @@ public sealed class MenuToolsTests
         harness.ContentManager.Verify(manager => manager.GetAsync("menu-1", VersionOptions.DraftRequired), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(harness.Menu), Times.Once);
         harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
-
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("ManageMenu", check.Permission);
-        Assert.Null(check.Resource);
     }
 
     [Fact]
@@ -200,10 +189,6 @@ public sealed class MenuToolsTests
 
         harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Menu), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
-
-        var permissions = harness.Services.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission);
-
-        Assert.Equal(new[] { "ManageMenu", "PublishContent" }, permissions);
     }
 
     [Fact]
@@ -346,10 +331,10 @@ public sealed class MenuToolsTests
     }
 
     [Fact]
-    public async Task SaveMenuItem_ToPublishWithoutThePermissionToPublishTheMenu_Refuses()
+    public async Task SaveMenuItem_ForACallerWithoutAnyPermission_SavesAndPublishesTheMenu()
     {
         // Arrange
-        var harness = new Harness(authorize: (permission, _) => permission.Name != "PublishContent");
+        var harness = new Harness(authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
@@ -361,8 +346,50 @@ public sealed class MenuToolsTests
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        harness.VerifyNothingSaved();
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("updated", json.GetProperty("action").GetString());
+        Assert.Equal("Start", harness.MenuItems[0]["DisplayText"].GetValue<string>());
+        harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Menu), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetMenuTree_WhenNobodyIsSignedIn_ReturnsTheMenu()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new GetMenuTreeTool(), harness.Services, new()
+        {
+            ["menu"] = "main-menu",
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("menu-1", json.GetProperty("menuContentItemId").GetString());
+        Assert.Equal(4, json.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task DeleteMenuItem_WhenNobodyIsSignedIn_RemovesTheItem()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["menuItemId"] = "blog-1",
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("deleted").GetBoolean());
+        Assert.Equal(new[] { "home-1", "about-1" }, harness.MenuItems.Select(item => item["ContentItemId"].GetValue<string>()));
     }
 
     [Fact]
@@ -414,7 +441,7 @@ public sealed class MenuToolsTests
     {
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;
 
-        public Harness(bool draftable = true, Func<Permission, object, bool> authorize = null)
+        public Harness(bool draftable = true, Func<Permission, object, bool> authorize = null, bool signedIn = true)
         {
             var definitions = new[]
             {
@@ -536,7 +563,7 @@ public sealed class MenuToolsTests
                 .Setup(service => service.FindByNameAsync(It.IsAny<string>()))
                 .Returns((string name) => ValueTask.FromResult(name == "ViewContent" ? new Permission(name) : null));
 
-            var services = AgentToolTestContext.CreateServices(authorize: authorize);
+            var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);

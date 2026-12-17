@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
@@ -11,8 +10,7 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// Verifies or revokes a certificate through <see cref="ICertificationRecordService.VerifyAsync"/> and
 /// <see cref="ICertificationRecordService.RevokeAsync"/>, as the Certificates page's Verify and Revoke do; a revoke keeps
 /// its reason, who revoked it and when on the certificate, apart from the notes. Verifying is refused when the certificate's type requires a copy and none is attached.
-/// The caller is recorded as the person who verified it. A staff member must be among the people the caller manages. It
-/// needs <see cref="SkillsPermissions.AssignSkills"/>.
+/// The signed-in caller, when there is one, is recorded as the person who verified it.
 /// </summary>
 internal sealed class SetCertificateStatusTool : SkillsAIToolBase
 {
@@ -55,9 +53,6 @@ internal sealed class SetCertificateStatusTool : SkillsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.AssignSkills;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var certificateId = ReadString(arguments, "certificateId");
@@ -76,16 +71,11 @@ internal sealed class SetCertificateStatusTool : SkillsAIToolBase
             return $"Nothing was changed: there is no certificate with the id '{certificateId}'. Use listCertificates to find it.";
         }
 
-        if (!await CanChangeAsync(services, caller, record, cancellationToken))
-        {
-            return $"Nothing was changed: you are not allowed to change the certificates of {record.SubjectName ?? record.SubjectId}.";
-        }
-
         var result = action switch
         {
-            "verify" => await recordService.VerifyAsync(certificateId, caller.Identity?.Name, cancellationToken),
-            "reject" => await recordService.RejectAsync(certificateId, caller.Identity?.Name, ReadString(arguments, "reason"), cancellationToken),
-            _ => await recordService.RevokeAsync(certificateId, caller.Identity?.Name, ReadString(arguments, "reason"), cancellationToken),
+            "verify" => await recordService.VerifyAsync(certificateId, caller?.Identity?.Name, cancellationToken),
+            "reject" => await recordService.RejectAsync(certificateId, caller?.Identity?.Name, ReadString(arguments, "reason"), cancellationToken),
+            _ => await recordService.RevokeAsync(certificateId, caller?.Identity?.Name, ReadString(arguments, "reason"), cancellationToken),
         };
 
         if (!result.Succeeded)

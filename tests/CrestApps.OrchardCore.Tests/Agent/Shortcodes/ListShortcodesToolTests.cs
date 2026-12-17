@@ -44,6 +44,20 @@ public sealed class ListShortcodesToolTests
         Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
+    [Fact]
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_ReturnsTheCatalog()
+    {
+        // Arrange
+        using var services = CreateServices(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListShortcodesTool(), services);
+
+        // Assert
+        Assert.Equal(3, AgentToolTestContext.ReadJson(result).GetProperty("total").GetInt32());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
     [Theory]
     [InlineData("IMAGE", "image")]
     [InlineData("language", "locale")]
@@ -106,7 +120,7 @@ public sealed class ListShortcodesToolTests
         Assert.Equal(2, json.GetProperty("page").GetInt32());
     }
 
-    private static ServiceProvider CreateServices()
+    private static ServiceProvider CreateServices(bool signedIn = true)
     {
         var descriptors = new[]
         {
@@ -137,7 +151,7 @@ public sealed class ListShortcodesToolTests
 
         descriptorManager.Setup(manager => manager.GetShortcodeDescriptors()).ReturnsAsync(descriptors);
 
-        var services = AgentToolTestContext.CreateServices();
+        var services = AgentToolTestContext.CreateServices(signedIn);
 
         services.AddSingleton(descriptorManager.Object);
 

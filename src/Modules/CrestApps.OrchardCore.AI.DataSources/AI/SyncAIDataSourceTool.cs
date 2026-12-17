@@ -56,7 +56,6 @@ public sealed class SyncAIDataSourceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
         var id = AIModuleTools.ReadString(arguments, "id");
 
         if (id is null)

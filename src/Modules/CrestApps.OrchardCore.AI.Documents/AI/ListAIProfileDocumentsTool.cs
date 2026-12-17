@@ -71,7 +71,6 @@ public sealed class ListAIProfileDocumentsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
         var profileId = AIModuleTools.ReadString(arguments, "profileId");
         var profileName = AIModuleTools.ReadString(arguments, "profileName");
 

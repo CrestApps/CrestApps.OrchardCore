@@ -1,10 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.AuditTrail;
 using OrchardCore.AuditTrail.Services;
 using OrchardCore.AuditTrail.Services.Models;
 using OrchardCore.AuditTrail.ViewModels;
@@ -109,11 +107,6 @@ public sealed class ListAuditTrailEventsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AuditTrailPermissions.ViewAuditTrail))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var manager = services.GetRequiredService<IAuditTrailManager>();
         var localClock = services.GetRequiredService<ILocalClock>();

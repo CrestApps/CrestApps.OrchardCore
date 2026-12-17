@@ -72,11 +72,6 @@ internal sealed class ListChildTenantsTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ViewChildTenants))
-        {
-            return NotAllowedMessage;
-        }
-
         if (!TryReadEnum<ChildTenantStateFilter>(arguments, "state", out var state))
         {
             return "The state must be All, Running, Suspended, SettingUp, Failed, PendingRemoval or ChangedByPlatform.";
@@ -97,10 +92,11 @@ internal sealed class ListChildTenantsTool : TenantHierarchyAIToolBase
             OrderBy = orderBy ?? ChildTenantSort.Name,
         }).ToList();
 
-        // The open link is offered only for the child tenants the caller may enter now, as on the list page.
-        HashSet<string> enterable = await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.EnterChildTenants)
-            ? (await services.GetRequiredService<DelegatedAccessIssuer>().GetEnterableChildrenAsync(user)).Select(info => info.Entry.EntryId).ToHashSet(StringComparer.Ordinal)
-            : [];
+        // The open link is offered only for the child tenants the signed-in caller has been granted entry to, as on the
+        // list page; a caller who is not signed in has no grant.
+        var enterable = (await services.GetRequiredService<DelegatedAccessIssuer>().GetEnterableChildrenAsync(user))
+            .Select(info => info.Entry.EntryId)
+            .ToHashSet(StringComparer.Ordinal);
         var pathBase = services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.PathBase.Value ?? string.Empty;
 
         var items = new List<object>();

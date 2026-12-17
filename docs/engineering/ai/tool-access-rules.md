@@ -1,6 +1,6 @@
 # Who may call each AI tool
 
-`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool that is "not declared" still checks access in its own code.
+`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool that is "not declared" runs for whoever may use the profile that offers it.
 
 | Tool | Module | Kind | Who may call it |
 | --- | --- | --- | --- |

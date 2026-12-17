@@ -70,7 +70,6 @@ public sealed class ListAIFileSourcesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
         var manager = services.GetRequiredService<ISourceCatalogManager<FileSource>>();
         var id = AIModuleTools.ReadString(arguments, "id");
 

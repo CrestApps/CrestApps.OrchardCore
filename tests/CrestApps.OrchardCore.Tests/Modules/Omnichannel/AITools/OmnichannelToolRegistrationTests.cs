@@ -1,11 +1,8 @@
 using System.Globalization;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Managements;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI;
-using CrestApps.OrchardCore.Tests.Agent;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -15,7 +12,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.AITools;
 
 /// <summary>
 /// The omnichannel tools are registered by the Omnichannel Management feature with a title, a description and a
-/// category, ask for approval where the catalog says so, and refuse a caller who is not signed in or lacks the permission.
+/// category, and ask for approval where the catalog says so.
 /// </summary>
 public sealed class OmnichannelToolRegistrationTests
 {
@@ -43,21 +40,6 @@ public sealed class OmnichannelToolRegistrationTests
             foreach (var (name, requiresApproval) in _tools)
             {
                 data.Add(name, requiresApproval);
-            }
-
-            return data;
-        }
-    }
-
-    public static TheoryData<string> ToolNames
-    {
-        get
-        {
-            var data = new TheoryData<string>();
-
-            foreach (var (name, _) in _tools)
-            {
-                data.Add(name);
             }
 
             return data;
@@ -102,74 +84,6 @@ public sealed class OmnichannelToolRegistrationTests
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(OmnichannelConstants.Features.Managements, feature.FeatureName);
     }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Arrange
-        var harness = new OmnichannelToolHarness();
-        harness.AddContact();
-        harness.AddActivity("activity-1");
-        var services = harness.Build(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(harness.UpdatedActivities);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
-    {
-        // Arrange
-        var harness = new OmnichannelToolHarness();
-        harness.AddContact();
-        harness.AddActivity("activity-1");
-        var services = harness.Build(authorize: (_, _) => false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(harness.UpdatedActivities);
-        Assert.Empty(harness.Campaigns.Created);
-        Assert.Empty(harness.Dispositions.Created);
-        Assert.Empty(harness.Cadences.Created);
-        Assert.Empty(harness.Batches.Created);
-        Assert.Empty(harness.Batches.Deleted);
-    }
-
-    private static Dictionary<string, object> Arguments()
-        => new()
-        {
-            ["id"] = "activity-1",
-            ["ids"] = new[] { "activity-1" },
-            ["kind"] = "cadence",
-            ["cloneFromId"] = "batch-1",
-            ["displayText"] = "Something",
-            ["name"] = "Something",
-        };
-
-    internal static AIFunction CreateTool(string toolName)
-        => toolName switch
-        {
-            ListOmnichannelActivitiesTool.TheName => new ListOmnichannelActivitiesTool(),
-            GetOmnichannelActivityTool.TheName => new GetOmnichannelActivityTool(),
-            CompleteOmnichannelActivityTool.TheName => new CompleteOmnichannelActivityTool(),
-            PurgeOmnichannelActivitiesTool.TheName => new PurgeOmnichannelActivitiesTool(),
-            ListActivityBatchesTool.TheName => new ListActivityBatchesTool(),
-            SaveActivityBatchTool.TheName => new SaveActivityBatchTool(),
-            PreviewActivityBatchTool.TheName => new PreviewActivityBatchTool(),
-            LoadActivityBatchTool.TheName => new LoadActivityBatchTool(),
-            DeleteActivityBatchTool.TheName => new DeleteActivityBatchTool(),
-            SaveOmnichannelCadenceTool.TheName => new SaveOmnichannelCadenceTool(),
-            _ => new DeleteOmnichannelRecordTool(),
-        };
 
     private static IReadOnlyDictionary<string, AIToolDefinitionEntry> GetTools()
     {

@@ -1,5 +1,4 @@
 using CrestApps.Core;
-using CrestApps.OrchardCore.PointOfSale;
 using CrestApps.OrchardCore.PointOfSale.AI;
 using CrestApps.OrchardCore.PointOfSale.Models;
 using CrestApps.OrchardCore.PointOfSale.Services;
@@ -11,7 +10,7 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.PointOfSale.AI;
 
 /// <summary>
-/// <c>listRegisterShifts</c> refuses a caller who is not signed in or lacks Manage registers, lists a register's
+/// <c>listRegisterShifts</c> checks no permission (whoever may chat with the AI profile may use it), lists a register's
 /// shifts, and returns a closed shift's takings with the difference between counted and expected cash and the tips the
 /// cashier declared.
 /// </summary>
@@ -42,29 +41,14 @@ public sealed class PointOfSaleToolTests
     }
 
     [Fact]
-    public async Task ListRegisterShifts_RefusesACallerWhoIsNotSignedIn()
+    public async Task ListRegisterShifts_ListsTheShifts_ForAnAnonymousCallerHoldingNoPermission()
     {
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListRegisterShiftsTool(), Build(signedIn: false), []);
+        var list = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListRegisterShiftsTool(), Build(signedIn: false, authorize: (_, _) => false), new() { ["registerId"] = "register-1" }));
 
         // Assert
-        Assert.Equal(ListRegisterShiftsTool.NotAllowedMessage, result);
-        Assert.Empty(_shifts.Invocations);
-    }
-
-    [Fact]
-    public async Task ListRegisterShifts_RefusesACallerWithoutManageRegisters()
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != PosPermissions.ManageRegisters.Name);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListRegisterShiftsTool(), services, []);
-
-        // Assert
-        Assert.Equal(ListRegisterShiftsTool.NotAllowedMessage, result);
-        Assert.Equal(PosPermissions.ManageRegisters.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_shifts.Invocations);
+        Assert.Equal("register-1", _registerId);
+        Assert.Equal(1, list.GetProperty("total").GetInt32());
     }
 
     [Fact]

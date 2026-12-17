@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Products.Core.Indexes;
@@ -10,9 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSql.Services;
 using YesSqlSession = YesSql.ISession;
@@ -21,8 +18,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 
 /// <summary>
 /// Lists products, the content items whose type has the Product part, as Commerce › Products does: the latest version
-/// of each, for a caller with <c>ListContent</c>, and only of the product types the caller may view
-/// (<c>ViewContent</c>, checked per type as the Catalog API does). Units available come from the stock providers
+/// of each, of every product type. Units available come from the stock providers
 /// (<see cref="IProductAvailabilityProvider"/>) and are left out when nothing counts stock.
 /// </summary>
 internal sealed class ListProductsTool : ProductsAIToolBase
@@ -85,23 +81,11 @@ internal sealed class ListProductsTool : ProductsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => CommonPermissions.ListContent;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var definitions = services.GetRequiredService<IContentDefinitionManager>();
         var productTypes = await services.GetRequiredService<ProductContentTypes>().GetProductTypesAsync(definitions);
-        var types = new List<string>();
-
-        foreach (var type in productTypes)
-        {
-            // Checked once per type, as the Catalog API does: a caller never sees a type they may not view.
-            if (await IsAuthorizedAsync(services, caller, CommonPermissions.ViewContent, new ContentItem { ContentType = type }))
-            {
-                types.Add(type);
-            }
-        }
+        var types = productTypes.ToList();
 
         var contentType = ReadString(arguments, "contentType");
 
@@ -109,7 +93,7 @@ internal sealed class ListProductsTool : ProductsAIToolBase
         {
             if (!types.Contains(contentType, StringComparer.Ordinal))
             {
-                return $"Nothing was listed: '{contentType}' is not a product type you may view. The product types are: {(types.Count == 0 ? "none" : string.Join(", ", types))}.";
+                return $"Nothing was listed: '{contentType}' is not a product type. The product types are: {(types.Count == 0 ? "none" : string.Join(", ", types))}.";
             }
 
             types = [contentType];

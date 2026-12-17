@@ -13,9 +13,8 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Runs a report the caller may open and returns its numbers and rows, as the report page shows them. A built-in report
-/// needs its own permission and runs for a period only; a designed report needs to be viewable by the caller and runs
-/// with its owner's access, as it does on its page and for the people it is shared with.
+/// Runs a report and returns its numbers and rows, as the report page shows them. A built-in report runs for a period
+/// only; a designed report runs with its owner's access, as it does on its page and for the people it is shared with.
 /// </summary>
 public sealed class RunReportTool : ReportsAIToolBase
 {
@@ -77,11 +76,6 @@ public sealed class RunReportTool : ReportsAIToolBase
 
         if (report is not null)
         {
-            if (!await IsAuthorizedAsync(services, user, report.Permission))
-            {
-                return NotAllowedMessage;
-            }
-
             return await RunBuiltInAsync(services, report, run, maxRows, cancellationToken);
         }
 
@@ -97,12 +91,7 @@ public sealed class RunReportTool : ReportsAIToolBase
             return ReportToolCatalog.NotFoundMessage(id);
         }
 
-        if (!await ReportToolCatalog.CanViewAsync(services, user, design))
-        {
-            return NotAllowedMessage;
-        }
-
-        return await RunDesignedAsync(services, user, design, run, maxRows, cancellationToken);
+        return await RunDesignedAsync(services, design, run, maxRows, cancellationToken);
     }
 
     private static async Task<object> RunBuiltInAsync(IServiceProvider services, ReportDescriptor report, ReportRunArguments run, int maxRows, CancellationToken cancellationToken)
@@ -157,7 +146,7 @@ public sealed class RunReportTool : ReportsAIToolBase
         });
     }
 
-    private static async Task<object> RunDesignedAsync(IServiceProvider services, ClaimsPrincipal user, ReportDesign design, ReportRunArguments run, int maxRows, CancellationToken cancellationToken)
+    private static async Task<object> RunDesignedAsync(IServiceProvider services, ReportDesign design, ReportRunArguments run, int maxRows, CancellationToken cancellationToken)
     {
         var problem = run.CheckFor(design);
 
@@ -166,7 +155,7 @@ public sealed class RunReportTool : ReportsAIToolBase
             return problem;
         }
 
-        // The report reads its data with its owner's access, as on its page; the caller was checked above.
+        // The report reads its data with its owner's access, as on its page.
         var result = await services.GetRequiredService<ReportDesignRunner>().RunAsync(
             design,
             run.Filters,

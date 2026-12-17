@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DataPipelines.SharedLinks;
@@ -58,11 +57,6 @@ public sealed class DeleteSharedLinkTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageSharedLinks))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var linkId = arguments.GetFirstValueOrDefault<string>("linkId")?.Trim();
 

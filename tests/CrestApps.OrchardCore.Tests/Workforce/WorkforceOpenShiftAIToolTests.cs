@@ -16,9 +16,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Workforce;
 
 /// <summary>
-/// The open shift and shift trade AI tools for managers, and the worker's own open shift tools: they refuse a caller who
-/// is not signed in or lacks the permission, keep managers to the teams they manage and workers to their own account, and
-/// act through the same services as the admin and My Work pages.
+/// The open shift and shift trade AI tools for managers, and the worker's own open shift tools: they do not check
+/// permissions or the teams the caller manages, the worker's own tools need a signed-in person linked to a worker and
+/// keep to that worker, and all of them act through the same services as the admin and My Work pages.
 /// </summary>
 public sealed class WorkforceOpenShiftAIToolTests
 {
@@ -46,47 +46,14 @@ public sealed class WorkforceOpenShiftAIToolTests
     public static TheoryData<string> SelfServiceToolNames => Names(SelfServiceTools);
 
     [Theory]
-    [MemberData(nameof(ManagerToolNames))]
-    public async Task ManagerTool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [MemberData(nameof(SelfServiceToolNames))]
+    public async Task SelfServiceTool_SaysNobodyIsSignedIn_WhenTheCallerIsNotSignedIn(string toolName)
     {
         await using var harness = await CreateAsync();
 
         var result = await InvokeAsync(harness, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["openShiftId"] = "x" });
 
-        Assert.Equal(WorkforceAdminToolBase.SignInRequired, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ManagerToolNames))]
-    public async Task ManagerTool_RefusesACallerWithoutThePermission(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, CalendarTestHarness.User("someone", WorkforcePermissions.UseWorkforcePortal.Name), new() { ["openShiftId"] = "x" });
-
-        Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [MemberData(nameof(SelfServiceToolNames))]
-    public async Task SelfServiceTool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["openShiftId"] = "x" });
-
-        Assert.Equal(WorkforceSelfServiceToolBase.SignInRequired, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(SelfServiceToolNames))]
-    public async Task SelfServiceTool_RefusesACallerWithoutTheMyWorkPermission(string toolName)
-    {
-        await using var harness = await CreateAsync();
-
-        var result = await InvokeAsync(harness, toolName, CalendarTestHarness.User("user-ana", WorkforcePermissions.ManageOpenShifts.Name), new() { ["openShiftId"] = "x" });
-
-        Assert.Equal(WorkforceSelfServiceToolBase.NotAllowed, result);
+        Assert.Equal(WorkforceSelfServiceToolBase.NoSignedInUserMessage, result);
     }
 
     [Theory]
@@ -101,7 +68,7 @@ public sealed class WorkforceOpenShiftAIToolTests
     }
 
     [Fact]
-    public async Task PostOpenShift_PostsAShiftForAManagedTeam_AndRefusesATeamTheCallerDoesNotManage()
+    public async Task PostOpenShift_PostsAShiftForAnyTeam()
     {
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
@@ -122,7 +89,8 @@ public sealed class WorkforceOpenShiftAIToolTests
         Assert.Equal("2026-11-10", shift.GetProperty("date").GetString());
         Assert.Equal("2026-11-10T08:00", shift.GetProperty("start").GetString());
         Assert.Equal("Cover for Sam", Assert.Single(stored).Notes);
-        Assert.Contains("doesn't manage Lab", other, StringComparison.Ordinal);
+        Assert.True(JsonElement.Parse(other).GetProperty("posted").GetBoolean());
+        Assert.Single(await ListAsync(harness, setup.Lab));
     }
 
     [Fact]
@@ -138,7 +106,7 @@ public sealed class WorkforceOpenShiftAIToolTests
     }
 
     [Fact]
-    public async Task ListOpenShifts_ListsTheManagedTeamsShifts_AndRefusesAnotherTeam()
+    public async Task ListOpenShifts_ListsEveryTeamsShifts_AndFiltersByTeam()
     {
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
@@ -149,12 +117,11 @@ public sealed class WorkforceOpenShiftAIToolTests
         var result = await InvokeAsync(harness, ListOpenShiftsTool.ToolName, setup.Manager, new());
         var lab = await InvokeAsync(harness, ListOpenShiftsTool.ToolName, setup.Manager, new() { ["teamName"] = "Lab" });
         var root = JsonElement.Parse(result);
-        var item = Assert.Single(root.GetProperty("items").EnumerateArray());
+        var item = Assert.Single(JsonElement.Parse(lab).GetProperty("items").EnumerateArray());
 
-        Assert.Equal("Clinic", item.GetProperty("team").GetString());
+        Assert.Equal(2, root.GetProperty("total").GetInt32());
+        Assert.Equal("Lab", item.GetProperty("team").GetString());
         Assert.Equal("Open", item.GetProperty("status").GetString());
-        Assert.Equal(1, root.GetProperty("total").GetInt32());
-        Assert.Contains("doesn't manage Lab", lab, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -190,16 +157,19 @@ public sealed class WorkforceOpenShiftAIToolTests
     }
 
     [Fact]
-    public async Task CancelOpenShift_DoesNotCancelAShiftOfATeamTheCallerDoesNotManage()
+    public async Task CancelOpenShift_CancelsAShiftForACallerWhoIsNotSignedIn()
     {
+        // Arrange
         await using var harness = await CreateAsync();
         var setup = await SetUpAsync(harness);
         var shift = await PostAsync(harness, setup.Lab, _monday);
 
-        var result = await InvokeAsync(harness, CancelOpenShiftTool.ToolName, setup.Manager, new() { ["openShiftId"] = shift.ItemId });
+        // Act
+        var result = await InvokeAsync(harness, CancelOpenShiftTool.ToolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["openShiftId"] = shift.ItemId });
 
-        Assert.Equal("The user doesn't manage this open shift's team.", result);
-        Assert.Equal(OpenShiftStatus.Open, (await FindAsync(harness, shift.ItemId)).Status);
+        // Assert
+        Assert.True(JsonElement.Parse(result).GetProperty("canceled").GetBoolean());
+        Assert.Equal(OpenShiftStatus.Canceled, (await FindAsync(harness, shift.ItemId)).Status);
     }
 
     [Fact]

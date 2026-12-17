@@ -6,14 +6,13 @@ using CrestApps.OrchardCore.ContactCenter.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Returns the transcript so far of a live AI voice call, as the live dashboard's transcript panel does. Only a call
-/// that is still live and in the caller's scope (see <see cref="LiveCallTargets"/>) is read: the transcript of an
-/// ended call is a recording, which the call recording tools read under their own permissions.
+/// that is still live (see <see cref="LiveCallTargets"/>) is read: the transcript of an ended call is a recording, which
+/// the call recording tools read.
 /// </summary>
 internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolBase
 {
@@ -50,26 +49,16 @@ internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolB
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns the transcript so far of one live AI voice call, optionally only the turns after a given index. Only calls still in progress, of campaigns whose queue the caller supervises. The transcript is what the customer said and may hold personal data; it is sent to the AI model provider with the rest of the result.";
+    public override string Description => "Returns the transcript so far of one live AI voice call, optionally only the turns after a given index. Only calls still in progress. The transcript is what the customer said and may hold personal data; it is sent to the AI model provider with the rest of the result.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.MonitorContactCenter;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var supervisorId = ContactCenterOperationsSupport.GetUserId(user);
-
-        if (supervisorId is null)
-        {
-            return NotAllowedMessage;
-        }
-
         var reader = new ContactCenterToolArguments(arguments);
-        var (target, error) = await LiveCallTargets.FindAICallAsync(services, user, supervisorId, reader.GetString("activityId"), cancellationToken);
+        var (target, error) = await LiveCallTargets.FindAICallAsync(services, reader.GetString("activityId"), cancellationToken);
 
         if (target is null)
         {

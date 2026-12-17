@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Approvals.AI;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -6,44 +5,56 @@ using CrestApps.OrchardCore.Tests.Doubles;
 namespace CrestApps.OrchardCore.Tests.Approvals.AI;
 
 /// <summary>
-/// <c>decideApprovalRequest</c> decides as the Approve and Reject buttons do: only for a request that opens for the person
-/// at the Manage level, and then only as the approval rules allow (the current stage names them, they may act on the
+/// <c>decideApprovalRequest</c> decides as the signed-in person, as the Approve and Reject buttons do, without checking
+/// permissions: only as the approval rules allow (the current stage names them, they may act on the
 /// record, they did not ask for it, a rejection has a note). The subject's handler is told, and the tool asks for
 /// approval because a decision cannot be undone.
 /// </summary>
 public sealed class DecideApprovalRequestToolTests
 {
     [Fact]
-    public async Task RefusesACallerWhoIsNotSignedIn_OrWithoutTheAdminPermission()
+    public async Task TellsAnAnonymousCallerThatNobodyIsSignedIn_AndStaysPending()
     {
         // Arrange
         var (context, payRun, _) = await SeedAsync();
         var arguments = new Dictionary<string, object> { ["requestId"] = payRun.ItemId, ["decision"] = "approve" };
 
         // Act
-        var anonymous = await ApprovalsAIToolHarness.InvokeAsync(new DecideApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, ApprovalsAIToolHarness.Anonymous(), ApprovalsAIToolHarness.Admin), arguments);
-        var noAdmin = await ApprovalsAIToolHarness.InvokeAsync(new DecideApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, TestSecurity.User("pat"), ApprovalsPermissions.ManageApprovalRequests), arguments);
+        var anonymous = await ApprovalsAIToolHarness.InvokeAsync(new DecideApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, ApprovalsAIToolHarness.Anonymous()), arguments);
 
         // Assert
-        Assert.Equal(ApprovalsAIToolBase.NotAllowedMessage, anonymous);
-        Assert.Equal(ApprovalsAIToolBase.NotAllowedMessage, noAdmin);
+        Assert.Equal("Nothing was decided: a decision is recorded as the signed-in user's own, and nobody is signed in to this chat.", anonymous);
         Assert.Equal(ApprovalStatus.Pending, (await FindAsync(context, payRun)).Status);
     }
 
     [Fact]
-    public async Task ARequestThePersonMayNotActOn_IsAnsweredAsOneThatDoesNotExist_AndStaysPending()
+    public async Task AnApproverHoldingNoPermission_Approves()
+    {
+        // Arrange
+        var (context, payRun, _) = await SeedAsync();
+        var arguments = new Dictionary<string, object> { ["requestId"] = payRun.ItemId, ["decision"] = "approve" };
+
+        // Act
+        var result = ApprovalsAIToolHarness.Json(await ApprovalsAIToolHarness.InvokeAsync(new DecideApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, TestSecurity.User("pat")), arguments));
+
+        // Assert
+        Assert.Equal("approved", result.GetProperty("status").GetString());
+        Assert.Equal(ApprovalStatus.Approved, (await FindAsync(context, payRun)).Status);
+    }
+
+    [Fact]
+    public async Task APersonTheApprovalRulesDoNotLetDecide_IsRefused_AndTheRequestStaysPending()
     {
         // Arrange: no rule names Sam; the rule names Lee, but Lee may not act on group A's pay runs.
         var (context, payRun, _) = await SeedAsync();
-        var expected = $"Nothing was decided: no approval request has the id '{payRun.ItemId}' that you can act on. Use listApprovalRequests to find it.";
 
         // Act
         var sam = await DecideAsync(context, "sam", payRun.ItemId, "approve");
         var lee = await DecideAsync(context, "lee", payRun.ItemId, "approve");
 
         // Assert
-        Assert.Equal(expected, sam);
-        Assert.Equal(expected, lee);
+        Assert.StartsWith("Nothing was decided:", sam, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was decided:", lee, StringComparison.Ordinal);
         Assert.Equal(ApprovalStatus.Pending, (await FindAsync(context, payRun)).Status);
         Assert.Empty((await FindAsync(context, payRun)).Decisions);
     }

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.Extensions.AI;
@@ -8,8 +7,7 @@ namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
 /// Deletes a custom capability, or resets a built-in one to its module's defaults, through
-/// <see cref="IStaffCapabilityService.DeleteAsync"/>, as Staff &gt; Capabilities does. It needs
-/// <see cref="StaffPermissions.ManageStaff"/> and asks for approval.
+/// <see cref="IStaffCapabilityService.DeleteAsync"/>, as Staff &gt; Capabilities does. It asks for approval.
 /// </summary>
 internal sealed class DeleteStaffCapabilityTool : StaffManagementAIToolBase
 {
@@ -43,11 +41,7 @@ internal sealed class DeleteStaffCapabilityTool : StaffManagementAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-        => HasAsync(services, caller, StaffPermissions.ManageStaff);
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var name = ReadString(arguments, "name");
 

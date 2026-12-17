@@ -1,7 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Roles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
@@ -74,12 +73,6 @@ public sealed class ListShapeAlternatesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        // The names reveal the type's parts and fields, which the content definition pages show to this permission.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ViewContentTypes))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("contentType", out var contentType) || string.IsNullOrWhiteSpace(contentType))
         {

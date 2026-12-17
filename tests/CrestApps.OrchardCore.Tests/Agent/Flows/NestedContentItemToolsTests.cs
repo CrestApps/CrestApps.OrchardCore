@@ -14,13 +14,14 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Flows.Models;
 using OrchardCore.Json;
+using OrchardCore.Security.Permissions;
 using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Flows;
 
 /// <summary>
 /// The tools that list (getContentItem with include nested), add, update, move and remove the content items nested in a page's Flow and Bag parts. They
-/// change one nested item and leave the rest of the page as it was.
+/// change one nested item and leave the rest of the page as it was, for any caller, anonymous or holding no permission.
 /// </summary>
 public sealed class NestedContentItemToolsTests
 {
@@ -136,10 +137,6 @@ public sealed class NestedContentItemToolsTests
         Assert.Equal("First paragraph", harness.Widgets[0]["ParagraphPart"]["Text"].GetValue<string>());
         harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Page), Times.Once);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
-
-        var permissions = harness.Services.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission);
-
-        Assert.Equal(new[] { "EditContent", "PublishContent" }, permissions);
     }
 
     [Fact]
@@ -288,6 +285,56 @@ public sealed class NestedContentItemToolsTests
     }
 
     [Fact]
+    public async Task RemoveNestedContentItem_WhenNobodyIsSignedIn_RemovesTheItemAndPublishesThePage()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new RemoveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "widget-1",
+            ["isDraft"] = false,
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("removed").GetBoolean());
+        Assert.Equal("section-1", Assert.Single(harness.Widgets)["ContentItemId"].GetValue<string>());
+        harness.ContentManager.Verify(manager => manager.PublishAsync(harness.Page), Times.Once);
+    }
+
+    [Fact]
+    public async Task SaveNestedContentItem_WhenTheCallerHoldsNoPermission_UpdatesTheNestedItem()
+    {
+        // Arrange
+        var harness = new Harness(authorize: (_, _) => false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveNestedContentItemTool(), harness.Services, new()
+        {
+            ["contentItemId"] = "page-1",
+            ["nestedContentItemId"] = "widget-1",
+            ["contentItem"] = new JsonObject
+            {
+                ["ParagraphPart"] = new JsonObject
+                {
+                    ["Text"] = "Changed paragraph",
+                },
+            },
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("updated", json.GetProperty("action").GetString());
+        Assert.Equal("Changed paragraph", harness.Widgets[0]["ParagraphPart"]["Text"].GetValue<string>());
+        harness.ContentManager.Verify(manager => manager.SaveDraftAsync(harness.Page), Times.Once);
+    }
+
+    [Fact]
     public async Task RemoveNestedContentItem_WhenTheNestedItemIsNotOnThePage_RemovesNothing()
     {
         // Arrange
@@ -314,7 +361,7 @@ public sealed class NestedContentItemToolsTests
     {
         private static readonly JsonSerializerOptions _serializerOptions = new DocumentJsonSerializerOptions().SerializerOptions;
 
-        public Harness()
+        public Harness(bool signedIn = true, Func<Permission, object, bool> authorize = null)
         {
             var definitions = new[]
             {
@@ -393,7 +440,7 @@ public sealed class NestedContentItemToolsTests
                 .Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>()))
                 .ReturnsAsync((string name) => definitions.FirstOrDefault(definition => string.Equals(definition.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-            var services = AgentToolTestContext.CreateServices();
+            var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
             services.AddSingleton(ContentManager.Object);
             services.AddSingleton(contentDefinitionManager.Object);

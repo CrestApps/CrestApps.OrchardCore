@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +12,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 /// </summary>
 internal sealed class SetMessagingAvailabilityTool : MessagingAIToolBase
 {
+    /// <summary>
+    /// The answer when nobody is signed in to the chat, so there is no agent whose availability to set.
+    /// </summary>
+    public const string NoSignedInUserMessage = "Nothing was changed: this sets the signed-in user's own availability, and nobody is signed in to this chat.";
+
     /// <summary>
     /// The name of the tool.
     /// </summary>
@@ -50,7 +54,12 @@ internal sealed class SetMessagingAvailabilityTool : MessagingAIToolBase
             return "Nothing was changed: say with available whether you want new conversations (true) or not (false).";
         }
 
-        var agent = await services.GetRequiredService<MessagingWorkspaceBuilder>().GetCurrentAgentAsync(user);
+        if (user is null)
+        {
+            return NoSignedInUserMessage;
+        }
+
+        var agent = await GetCurrentAgentAsync(services, user);
 
         if (agent is null)
         {

@@ -1,7 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Editors;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,9 +12,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.AI.Agent.Settings;
 
 /// <summary>
-/// Changes fields of one site settings page the way the Settings admin page saves it: the same permission check with
-/// the group ID, then the site display drivers bind and validate the posted values, apply their own permission,
-/// protect credentials, run their side effects and ask for the tenant reload. Nothing is saved when a driver reports
+/// Changes fields of one site settings page the way the Settings admin page saves it: the site display drivers bind and
+/// validate the posted values, protect credentials, run their side effects and ask for the tenant reload. Nothing is saved when a driver reports
 /// an error, and the errors are returned as the drivers wrote them.
 /// </summary>
 public sealed class UpdateSiteSettingsTool : AIFunction
@@ -90,23 +88,12 @@ public sealed class UpdateSiteSettingsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("groupId", out var groupId) || string.IsNullOrWhiteSpace(groupId))
         {
             return "Nothing was saved: give the groupId of a settings page. Use listSiteSettingsGroups to find it.";
         }
 
         groupId = groupId.Trim();
-
-        // As the settings page does: the permission to manage this group, with the group ID as the resource.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SettingsPermissions.ManageGroupSettings, groupId))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // One wrong value on these pages locks people out or hands the site to someone else, so a chat never changes them
         // (review of pull request 1334, F4).

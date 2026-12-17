@@ -141,11 +141,6 @@ internal sealed class SaveParentTenantTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageTenantHierarchy))
-        {
-            return NotAllowedMessage;
-        }
-
         var tenantName = ReadString(arguments, "tenantName");
 
         if (tenantName is null || !services.GetRequiredService<IShellHost>().TryGetSettings(tenantName, out var settings))

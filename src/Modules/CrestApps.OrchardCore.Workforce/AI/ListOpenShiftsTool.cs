@@ -4,12 +4,11 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists the open shifts of the teams the user manages, as the Open Shifts page does.
+/// Lists the open shifts, as the Open Shifts page does.
 /// </summary>
 internal sealed class ListOpenShiftsTool : WorkforceAdminToolBase
 {
@@ -22,7 +21,7 @@ internal sealed class ListOpenShiftsTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team's name or ID: only its open shifts and its sub-teams'. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team's name or ID: only its open shifts and its sub-teams'. Leave out for every team." },
         "status": { "type": "string", "enum": ["Open", "Claimed", "Filled", "Canceled"], "description": "Optional. Open: nobody has claimed it; Claimed: claims wait for a decision; Filled; Canceled. Leave out for open and claimed shifts." },
         "from": { "type": "string", "description": "Optional. The first day, as yyyy-MM-dd: shifts on or after it." },
         "includeEligible": { "type": "boolean", "description": "Optional. Also list, for each open or claimed shift, the workers who could take it. Only with a page size of 10 or less." },
@@ -36,15 +35,13 @@ internal sealed class ListOpenShiftsTool : WorkforceAdminToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Lists open shifts of the teams the user manages, filtered by team, status and date, soonest first, each with its claims and, when asked, the workers who are eligible to take it.";
+    public override string Description => "Lists open shifts, filtered by team, status and date, soonest first, each with its claims and, when asked, the workers who are eligible to take it.";
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageOpenShifts;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, error) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, error) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (error is not null)
         {

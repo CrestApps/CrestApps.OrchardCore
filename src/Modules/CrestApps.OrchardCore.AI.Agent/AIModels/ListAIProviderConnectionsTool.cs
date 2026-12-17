@@ -78,11 +78,6 @@ public sealed class ListAIProviderConnectionsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageProviderConnections))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("search", out var search);
         arguments.TryGetFirstString("provider", out var provider);
         var includeProviders = arguments.GetFirstValueOrDefault("includeProviders", false);

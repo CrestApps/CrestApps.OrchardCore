@@ -4,42 +4,37 @@ using CrestApps.OrchardCore.AI.Agent.AdminMenus;
 using CrestApps.OrchardCore.AI.Agent.Deployment;
 using CrestApps.OrchardCore.AI.Agent.Settings;
 using CrestApps.OrchardCore.AI.Agent.TenantFeatureProfiles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Agent.SiteAdministration;
 
 /// <summary>
-/// Every site administration tool acts for the person in the chat: it refuses a caller who is not signed in without
-/// checking anything, and a caller who lacks the permission the matching admin page asks for, with the resource that
-/// page passes, and it changes nothing when it refuses.
+/// The site administration tools check no permission: whoever can chat with the profile may run them, a visitor who is
+/// not signed in and a signed-in caller who holds no permission alike.
 /// </summary>
 public sealed class SiteAdministrationToolCallerTests
 {
-    public static TheoryData<string, string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { ListSiteSettingsGroupsTool.TheName, "AccessAdminPanel", null },
-        { GetSiteSettingsTool.TheName, "ManageResourceSettings", SiteAdministrationToolHarness.GroupId },
-        { UpdateSiteSettingsTool.TheName, "ManageResourceSettings", SiteAdministrationToolHarness.GroupId },
-        { FindAdminPageTool.TheName, "AccessAdminPanel", null },
-        { ListAdminMenusTool.TheName, "ManageAdminMenu", null },
-        { SaveAdminMenuTool.TheName, "ManageAdminMenu", null },
-        { ListTenantFeatureProfilesTool.TheName, "ManageTenantFeatureProfiles", null },
-        { SaveTenantFeatureProfileTool.TheName, "ManageTenantFeatureProfiles", null },
-        { ListDeploymentPlansTool.TheName, "ManageDeploymentPlan", null },
-        { SaveDeploymentPlanTool.TheName, "ManageDeploymentPlan", null },
-        { DeleteDeploymentPlanTool.TheName, "ManageDeploymentPlan", null },
+        ListSiteSettingsGroupsTool.TheName,
+        GetSiteSettingsTool.TheName,
+        UpdateSiteSettingsTool.TheName,
+        FindAdminPageTool.TheName,
+        ListAdminMenusTool.TheName,
+        SaveAdminMenuTool.TheName,
+        ListTenantFeatureProfilesTool.TheName,
+        SaveTenantFeatureProfileTool.TheName,
+        ListDeploymentPlansTool.TheName,
+        SaveDeploymentPlanTool.TheName,
+        DeleteDeploymentPlanTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName, string permission, string resource)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
-        _ = permission;
-        _ = resource;
-
         var harness = new SiteAdministrationToolHarness
         {
             SignedIn = false,
@@ -52,14 +47,14 @@ public sealed class SiteAdministrationToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
-        AssertNothingChanged(harness);
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminPage_Refuses(string toolName, string permission, string resource)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = new SiteAdministrationToolHarness
@@ -74,19 +69,28 @@ public sealed class SiteAdministrationToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, check.Permission);
-        Assert.Equal(resource, check.Resource);
-        AssertNothingChanged(harness);
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
-    private static void AssertNothingChanged(SiteAdministrationToolHarness harness)
+    [Fact]
+    public async Task UpdateSiteSettings_WhenNobodyIsSignedIn_SavesTheChange()
     {
-        Assert.Equal(0, harness.SiteSaves);
-        Assert.Empty(harness.RecipeSteps);
-        Assert.Empty(harness.DeletedPlans);
+        // Arrange
+        var harness = new SiteAdministrationToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+        var (tool, arguments) = Create(UpdateSiteSettingsTool.TheName);
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+
+        // Assert
+        Assert.Equal(1, harness.SiteSaves);
     }
 
     private static (AIFunction Tool, Dictionary<string, object> Arguments) Create(string toolName)

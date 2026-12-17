@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Memberships.AI;
 
@@ -52,9 +51,6 @@ internal sealed class EndMembershipTool : MembershipsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => MembershipsPermissions.ManageMemberships;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         if (ReadString(arguments, "membershipId") is not { } membershipId)
@@ -81,8 +77,9 @@ internal sealed class EndMembershipTool : MembershipsAIToolBase
             return $"Nothing was ended: the membership of {membership.UserName} to {membership.Title} is {ListMembershipsTool.DescribeStatus(membership.Status)}, and only an active membership can be ended.";
         }
 
-        var actor = caller.Identity?.Name;
-        var recorded = reason is null ? $"Ended by {actor}." : $"Ended by {actor}: {reason}";
+        var actor = caller?.Identity?.Name;
+        var ended = actor is null ? "Ended" : $"Ended by {actor}";
+        var recorded = reason is null ? $"{ended}." : $"{ended}: {reason}";
 
         await services.GetRequiredService<MembershipService>().EndAsync(membership, MembershipStatus.Revoked, recorded, cancellationToken);
 

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,15 +5,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Timesheet lookups shared by the time clock administration AI tools: a timesheet in the teams the user manages, and
+/// Timesheet lookups shared by the time clock administration AI tools: a timesheet, and
 /// the time zone its punches are entered in.
 /// </summary>
 internal static class TimeClockAdminTools
 {
     /// <summary>
-    /// Finds a timesheet by its ID and checks the user manages its team, as the Timesheets pages do.
+    /// Finds a timesheet by its ID, as the Timesheets pages do.
     /// </summary>
-    public static async Task<(Timesheet Timesheet, string Error)> FindTimesheetAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    public static async Task<(Timesheet Timesheet, string Error)> FindTimesheetAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         if (id is null)
         {
@@ -26,13 +25,6 @@ internal static class TimeClockAdminTools
         if (timesheet is null)
         {
             return (null, $"No timesheet has the ID '{id}'.");
-        }
-
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        if (!scope.Covers(timesheet.TeamId))
-        {
-            return (null, "The user doesn't manage this timesheet's team.");
         }
 
         return (timesheet, null);

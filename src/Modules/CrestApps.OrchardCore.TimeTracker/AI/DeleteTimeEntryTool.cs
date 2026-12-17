@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.TimeTracker.AI;
 
@@ -33,8 +32,6 @@ internal sealed class DeleteTimeEntryTool : TimeTrackerToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => TimeTrackerPermissions.ManageTimeEntries;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var entryId = TimeTrackerTools.Read(arguments, "entryId");
@@ -44,7 +41,7 @@ internal sealed class DeleteTimeEntryTool : TimeTrackerToolBase
             return "Give the ID of the entry to delete, from listTimeEntries.";
         }
 
-        var result = await services.GetRequiredService<ITimeTrackerService>().DeleteAsync(entryId, user.Identity?.Name, TimeTrackerTools.Read(arguments, "reason"), cancellationToken);
+        var result = await services.GetRequiredService<ITimeTrackerService>().DeleteAsync(entryId, user?.Identity?.Name, TimeTrackerTools.Read(arguments, "reason"), cancellationToken);
 
         if (!result.Succeeded)
         {

@@ -1,14 +1,11 @@
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using CrestApps.OrchardCore.DncRegistry.Services;
 using CrestApps.OrchardCore.PhoneNumbers;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.FileStorage;
 using OrchardCore.Media;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DncRegistry.AI;
 
@@ -78,10 +75,7 @@ internal sealed class ImportLocalDncListTool : DncToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => DncRegistryPermissions.ManageDncRegistrySettings;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var name = arguments.GetString("name");
         var countryCode = arguments.GetString("countryCode")?.ToUpperInvariant();
@@ -110,7 +104,7 @@ internal sealed class ImportLocalDncListTool : DncToolBase
 
         if (mediaPath is not null)
         {
-            var (store, path, error) = await FindFileAsync(services, user, mediaPath);
+            var (store, path, error) = await FindFileAsync(services, mediaPath);
 
             if (error is not null)
             {
@@ -162,8 +156,8 @@ internal sealed class ImportLocalDncListTool : DncToolBase
     private static bool IsPhoneCharacter(char value)
         => char.IsAsciiDigit(value) || value is '+' or ' ' or '-' or '(' or ')' or '.';
 
-    // The CSV file the numbers are read from: a media library file the caller may manage.
-    private static async Task<(IMediaFileStore Store, string Path, string Error)> FindFileAsync(IServiceProvider services, ClaimsPrincipal user, string mediaPath)
+    // The CSV file the numbers are read from: a media library file.
+    private static async Task<(IMediaFileStore Store, string Path, string Error)> FindFileAsync(IServiceProvider services, string mediaPath)
     {
         var store = services.GetService<IMediaFileStore>();
 
@@ -197,15 +191,6 @@ internal sealed class ImportLocalDncListTool : DncToolBase
             return (null, null, $"there is no media file at '{path}'.");
         }
 
-        // The Media Library checks the folder permission with the path as the resource.
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
-
-        if (!await authorizationService.AuthorizeAsync(user, MediaPermissions.ManageMedia) ||
-            !await authorizationService.AuthorizeAsync(user, MediaPermissions.ManageMediaFolder, (object)path))
-        {
-            return (null, null, $"you are not allowed to use the media file '{path}'.");
-        }
-
         if (!_fileExtensions.Contains(Path.GetExtension(file.Name), StringComparer.OrdinalIgnoreCase))
         {
             return (null, null, $"'{path}' is not a CSV file. Use a .csv or .txt file with one number per row.");
@@ -228,7 +213,7 @@ internal sealed class ImportLocalDncListTool : DncToolBase
     {
         path = store.NormalizePath(value.Trim().Replace('\\', '/').Trim('/')) ?? string.Empty;
 
-        // A path the permission check could read as another folder than the store does is refused: a drive or scheme,
+        // A path the store could read as another folder than intended is refused: a drive or scheme,
         // a '.' or '..' segment, an empty segment and URL-encoded or control characters.
         return path.Length > 0 &&
             !path.Contains(':', StringComparison.Ordinal) &&

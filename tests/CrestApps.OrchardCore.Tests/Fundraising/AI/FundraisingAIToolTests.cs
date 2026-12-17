@@ -1,6 +1,5 @@
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Commerce.Emails;
-using CrestApps.OrchardCore.Fundraising;
 using CrestApps.OrchardCore.Fundraising.AI;
 using CrestApps.OrchardCore.Fundraising.Models;
 using CrestApps.OrchardCore.Fundraising.Services;
@@ -18,7 +17,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.Fundraising.AI;
 
 /// <summary>
-/// <c>getFundraisingCampaignProgress</c> needs Manage fundraising, reports the progress the donation service computes,
+/// <c>getFundraisingCampaignProgress</c> runs for whoever may use the AI profile, signed in or not, reports the progress the donation service computes,
 /// and lists the campaign's donations largest first, filtered by a least amount, only when asked.
 /// </summary>
 public sealed class FundraisingAIToolTests
@@ -43,29 +42,27 @@ public sealed class FundraisingAIToolTests
     }
 
     [Fact]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn()
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn()
     {
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetFundraisingCampaignProgressTool(), Build(signedIn: false), new() { ["campaignId"] = "library" });
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new GetFundraisingCampaignProgressTool(), Build(signedIn: false), new() { ["campaignId"] = "library" }));
 
         // Assert
-        Assert.Equal(FundraisingAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_donations.Invocations);
+        Assert.Equal(700m, json.GetProperty("raised").GetDecimal());
     }
 
     [Fact]
-    public async Task Tool_RefusesACallerWithoutManageFundraising()
+    public async Task Tool_RunsForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != FundraisingPermissions.ManageFundraising.Name);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetFundraisingCampaignProgressTool(), services, new() { ["campaignId"] = "library" });
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new GetFundraisingCampaignProgressTool(), services, new() { ["campaignId"] = "library" }));
 
         // Assert
-        Assert.Equal(FundraisingAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(FundraisingPermissions.ManageFundraising.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_donations.Invocations);
+        Assert.Equal(10000m, json.GetProperty("goal").GetDecimal());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

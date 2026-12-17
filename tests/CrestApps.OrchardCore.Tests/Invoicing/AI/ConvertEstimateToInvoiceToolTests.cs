@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,26 +8,12 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>convertEstimateToInvoice</c> turns a sent estimate into a draft invoice, as the estimate's Invoice buttons and Invoice
-/// part form do: it needs both the estimates and the invoices permissions, returns the same invoice when asked again, and
+/// part form do: it returns the same invoice when asked again, and
 /// bills a percent of the lines for progress invoicing.
 /// </summary>
 public sealed class ConvertEstimateToInvoiceToolTests
 {
     private readonly InvoicingCreditToolContext _context = new();
-
-    [Fact]
-    public async Task Convert_IsRefused_WithoutTheInvoicesPermission()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var estimate = await SendAsync(harness);
-
-        // Act
-        var answer = await _context.InvokeAsync(harness, new ConvertEstimateToInvoiceTool(), new() { ["estimate"] = estimate.Number, ["conversion"] = "full" }, InvoicingCreditToolContext.AllBut(InvoicingPermissions.ManageInvoices));
-
-        // Assert
-        Assert.Contains("not allowed", answer, StringComparison.Ordinal);
-    }
 
     [Fact]
     public async Task Convert_MakesADraftInvoice_AndReturnsItAgainTheSecondTime()

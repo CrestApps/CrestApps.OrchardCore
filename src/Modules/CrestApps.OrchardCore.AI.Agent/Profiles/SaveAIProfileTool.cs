@@ -157,11 +157,6 @@ public sealed class SaveAIProfileTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIProfiles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var profileManager = services.GetRequiredService<IAIProfileManager>();
         arguments.TryGetFirstString("profileId", out var profileId);
         arguments.TryGetFirstString("templateId", out var templateId);
@@ -278,7 +273,7 @@ public sealed class SaveAIProfileTool : AIFunction
             return $"Nothing was saved: {string.Join(" ", validation.Errors.Select(e => e.ErrorMessage))}";
         }
 
-        var caller = AgentToolAuthorization.GetCaller(services);
+        var caller = AIModuleTools.GetCaller(services);
 
         profile.OwnerId ??= caller?.FindFirstValue(ClaimTypes.NameIdentifier);
         profile.Author ??= caller?.Identity?.Name;
@@ -376,7 +371,7 @@ public sealed class SaveAIProfileTool : AIFunction
             return refusal;
         }
 
-        var caller = AgentToolAuthorization.GetCaller(services);
+        var caller = AIModuleTools.GetCaller(services);
 
         profile.OwnerId ??= caller?.FindFirstValue(ClaimTypes.NameIdentifier);
         profile.Author ??= caller?.Identity?.Name;

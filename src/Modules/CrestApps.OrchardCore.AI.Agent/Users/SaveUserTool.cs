@@ -14,8 +14,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Users;
 
 /// <summary>
 /// Updates the user name, email and phone number of a user, the way the Edit page of the Users admin area does: the
-/// same permission on the user, the same site settings that lock a field, the same phone number check, and the user
-/// manager to validate and store. It takes no password and no role, and it does not create a user.
+/// same site settings that lock a field, the same phone number check, and the user manager to validate and store. It takes no password and no role, and it does not create a user.
 /// </summary>
 public sealed class SaveUserTool : AIFunction
 {
@@ -75,19 +74,14 @@ public sealed class SaveUserTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         if (!arguments.TryGetFirstString("userId", out var userId))
         {
             return "Nothing was saved: give the userId of the user to update. This tool does not create a user: a person creates one, with a password, on the Users page (Access Control > Users > Add User).";
         }
 
-        var (user, error) = await UserToolAccess.FindAsync(services, userId, UsersPermissions.EditUsers);
+        var (user, error) = await UserToolAccess.FindAsync(services, userId);
 
         if (error is not null)
         {
@@ -123,12 +117,6 @@ public sealed class SaveUserTool : AIFunction
         }
 
         var isOwnAccount = UserToolAccess.IsCaller(caller, user);
-
-        // As on the Edit page, a person changes their own user information only with the permission for it.
-        if (isOwnAccount && !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.EditOwnUser))
-        {
-            return "Nothing was saved: you are not allowed to change your own user information.";
-        }
 
         // The Edit page shows a locked field as read-only, to administrators too. A locked field is refused, not skipped.
         var loginSettings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<LoginSettings>();

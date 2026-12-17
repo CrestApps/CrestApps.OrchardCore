@@ -1,10 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
@@ -70,11 +68,6 @@ public sealed class ListContentItemVersionsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
             return "The contentItemId argument is required.";
@@ -95,11 +88,6 @@ public sealed class ListContentItemVersionsTool : AIFunction
         var current = versions.FirstOrDefault(version => version.Latest)
             ?? versions.FirstOrDefault(version => version.Published)
             ?? versions[0];
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, current))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
         var localClock = services.GetRequiredService<ILocalClock>();

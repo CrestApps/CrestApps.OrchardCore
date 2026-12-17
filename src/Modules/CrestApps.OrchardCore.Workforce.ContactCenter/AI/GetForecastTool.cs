@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services.Forecasting;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
@@ -35,8 +34,6 @@ internal sealed class GetForecastTool : ContactCenterWorkforceToolBase
     public override string Description => "Gets a forecast: its planning group, dates, model and status, its adjustments, its accuracy against history and, for one day, each 15-minute interval's contacts, handle time, agents needed and to schedule, service level and occupancy, with the day's totals and busiest interval.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ManageForecasts;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

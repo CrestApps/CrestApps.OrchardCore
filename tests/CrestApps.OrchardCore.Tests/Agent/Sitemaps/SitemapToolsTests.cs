@@ -5,6 +5,7 @@ using Moq;
 using OrchardCore.ContentManagement.Metadata.Builders;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Modules;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Sitemaps.Cache;
 using OrchardCore.Sitemaps.Models;
 using OrchardCore.Sitemaps.Services;
@@ -362,12 +363,43 @@ public sealed class SitemapToolsTests
         Assert.Empty(harness.SitemapManager.Deleted);
     }
 
+    [Fact]
+    public async Task ListSitemaps_WhenNobodyIsSignedIn_ListsTheSitemapsWithoutAnyPermissionCheck()
+    {
+        // Arrange
+        var harness = new Harness(signedIn: false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListSitemapsTool(), harness.Services);
+
+        // Assert
+        Assert.Equal(2, AgentToolTestContext.ReadJson(result).GetProperty("total").GetInt32());
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task DeleteSitemap_WhenTheCallerHoldsNoPermission_DeletesTheSitemap()
+    {
+        // Arrange
+        var harness = new Harness(authorize: (_, _) => false);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteSitemapTool(), harness.Services, new()
+        {
+            ["sitemapId"] = "main-1",
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("deleted").GetBoolean());
+        Assert.Equal("main-1", Assert.Single(harness.SitemapManager.Deleted));
+    }
+
     /// <summary>
     /// A site with one sitemap, which lists every content type and one custom path, and one sitemap index.
     /// </summary>
     private sealed class Harness
     {
-        public Harness()
+        public Harness(bool signedIn = true, Func<Permission, object, bool> authorize = null)
         {
             SitemapManager.Sitemaps["main-1"] = new Sitemap
             {
@@ -421,7 +453,7 @@ public sealed class SitemapToolsTests
 
             CacheProvider.Setup(provider => provider.ListAsync()).ReturnsAsync(["Main_abc.xml", "Old_def.xml"]);
 
-            var services = AgentToolTestContext.CreateServices();
+            var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
             services.AddSingleton<ISitemapManager>(SitemapManager);
             services.AddSingleton<ISitemapIdGenerator>(idGenerator);

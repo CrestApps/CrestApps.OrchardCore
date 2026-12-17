@@ -129,7 +129,6 @@ public sealed class SaveAIFileSourceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
         var manager = services.GetRequiredService<ISourceCatalogManager<FileSource>>();
         var id = AIModuleTools.ReadString(arguments, "id");
         FileSource existing = null;

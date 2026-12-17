@@ -6,17 +6,15 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 
 /// <summary>
-/// Lists the messaging conversations the caller may see, with the inbox's own visibility rules: a supervisor sees every
-/// conversation, an agent their own and the unclaimed ones of the queues they serve. Like the workspace's menu count, it
-/// looks the caller's agent profile up without creating one.
+/// Lists the messaging conversations, as a supervisor's inbox does: every conversation, narrowed by the filters. The
+/// <c>mine</c> scope lists the signed-in caller's own; like the workspace's menu count, it looks the caller's agent
+/// profile up without creating one.
 /// </summary>
 internal sealed class ListMessagingConversationsTool : MessagingAIToolBase
 {
@@ -24,6 +22,11 @@ internal sealed class ListMessagingConversationsTool : MessagingAIToolBase
     /// The name of the tool.
     /// </summary>
     public const string TheName = "listMessagingConversations";
+
+    /// <summary>
+    /// The answer to the <c>mine</c> scope when nobody is signed in to the chat.
+    /// </summary>
+    public const string NoSignedInUserMessage = "Nothing was listed: the mine scope lists the signed-in user's own conversations, and nobody is signed in to this chat. Use the scope all or unassigned.";
 
     private static readonly JsonElement _jsonSchema = Schema(
     """
@@ -33,7 +36,7 @@ internal sealed class ListMessagingConversationsTool : MessagingAIToolBase
         "scope": {
           "type": "string",
           "enum": ["mine", "unassigned", "all"],
-          "description": "mine lists the conversations assigned to the caller, unassigned those nobody holds yet, all every conversation the caller may see. Defaults to all."
+          "description": "mine lists the conversations assigned to the caller, unassigned those nobody holds yet, all every conversation. Defaults to all."
         },
         "channel": {
           "type": "string",
@@ -49,7 +52,7 @@ internal sealed class ListMessagingConversationsTool : MessagingAIToolBase
         },
         "holderAgentId": {
           "type": "string",
-          "description": "Only the conversations one agent holds. Applies only to a caller who may see every conversation."
+          "description": "Only the conversations one agent holds."
         },
         "queueId": {
           "type": "string",
@@ -80,7 +83,7 @@ internal sealed class ListMessagingConversationsTool : MessagingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists messaging conversations the caller may see, filtered by scope (mine, unassigned, all), channel, unread, holder, queue, campaign and open, with last message preview and first-response state. The previews are customer messages and are sent to the model provider.";
+    public override string Description => "Lists messaging conversations, filtered by scope (mine, unassigned, all), channel, unread, holder, queue, campaign and open, with last message preview and first-response state. The previews are customer messages and are sent to the model provider.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -109,43 +112,27 @@ internal sealed class ListMessagingConversationsTool : MessagingAIToolBase
             return $"No messaging channel named '{channelName}' is enabled.";
         }
 
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (filter == MessagingInboxFilter.Mine && string.IsNullOrEmpty(userId))
+        {
+            return NoSignedInUserMessage;
+        }
+
         var agent = string.IsNullOrEmpty(userId)
             ? null
             : await services.GetRequiredService<IAgentProfileManager>().FindByUserIdAsync(userId, cancellationToken);
-        var scope = await MessagingInboxScope.ResolveAsync(
-            services.GetRequiredService<IAuthorizationService>(),
-            services.GetRequiredService<IAgentEntitlementPolicy>(),
-            user,
-            agent);
         var (page, pageSize) = ReadPaging(arguments);
-
-        // Without an agent profile and without the permission to see every conversation, nothing is the caller's to see.
-        if (scope.AgentId is null && !scope.IncludeAll)
-        {
-            return Json(new
-            {
-                items = Array.Empty<object>(),
-                total = 0,
-                page,
-                pageSize,
-                truncated = false,
-                message = "You have no messaging conversations: you have no agent profile yet (it is created when you first open the messaging workspace) and may not see every conversation.",
-            });
-        }
 
         MessagingInboxQuery BuildQuery(int skip, int take) => new()
         {
-            AgentId = scope.AgentId,
-            QueueIds = scope.QueueIds,
-            IncludeAll = scope.IncludeAll,
+            AgentId = agent?.ItemId,
+            IncludeAll = true,
             Filter = filter.Value,
             Channel = channel?.Name,
             UnreadOnly = arguments.TryGetFirst<bool>("unreadOnly", out var unreadOnly) && unreadOnly,
             OpenOnly = arguments.TryGetFirst<bool>("openOnly", out var openOnly) && openOnly,
-
-            // Only a supervisor sees other people's conversations, so only they can narrow the list to one person's.
-            HolderAgentId = scope.IncludeAll ? ReadString(arguments, "holderAgentId") : null,
+            HolderAgentId = ReadString(arguments, "holderAgentId"),
             QueueId = ReadString(arguments, "queueId"),
             CampaignId = ReadString(arguments, "campaignId"),
             Skip = skip,

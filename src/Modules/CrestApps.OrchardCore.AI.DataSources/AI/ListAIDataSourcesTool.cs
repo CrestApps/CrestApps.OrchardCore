@@ -79,7 +79,6 @@ public sealed class ListAIDataSourcesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
         var manager = services.GetRequiredService<ISourceCatalogManager<AIDataSource>>();
         var id = AIModuleTools.ReadString(arguments, "id");
 

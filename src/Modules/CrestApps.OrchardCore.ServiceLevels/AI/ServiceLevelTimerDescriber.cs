@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
@@ -40,37 +39,24 @@ internal sealed class ServiceLevelTimerDescriber
     }
 
     /// <summary>
-    /// Reads the titles and links of the records the user may see, with one lookup per kind. A record's title is shown
-    /// only when its kind's access provider grants that record to the user, also to those who manage service level
-    /// policies: they see every timer, but the record sources describe a record without asking who reads it, so a title
-    /// could name a draft or a record the user may not open. The Service-level timers report shows only the kind and id.
+    /// Reads the titles and links of the records, with one lookup per kind. The tools check no permission, so every record
+    /// of a kind that has service-level timers is described, whoever uses the AI.
     /// </summary>
-    /// <param name="user">The user.</param>
-    /// <param name="providers">The access providers by kind.</param>
+    /// <param name="providers">The access providers by kind, which name the kinds that have timers.</param>
     /// <param name="subjects">The records.</param>
     /// <param name="cancellationToken">A token to cancel the lookup.</param>
-    /// <returns>The summaries of the records found that the user may see.</returns>
+    /// <returns>The summaries of the records found.</returns>
     public async Task<IReadOnlyDictionary<RecordRef, RecordSummary>> GetSummariesAsync(
-        ClaimsPrincipal user,
         IReadOnlyDictionary<string, IServiceLevelTimerAccessProvider> providers,
         IEnumerable<RecordRef> subjects,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(providers);
 
-        var granted = new List<RecordRef>();
-
-        foreach (var kind in subjects.Where(subject => !subject.IsEmpty).Distinct().GroupBy(subject => subject.Kind, StringComparer.Ordinal))
-        {
-            if (!providers.TryGetValue(kind.Key, out var provider))
-            {
-                continue;
-            }
-
-            var visible = await provider.GetVisibleAsync(user, [.. kind.Select(subject => subject.Id)], cancellationToken);
-
-            granted.AddRange(kind.Where(subject => visible?.Contains(subject.Id) == true));
-        }
+        var granted = subjects
+            .Where(subject => !subject.IsEmpty && providers.ContainsKey(subject.Kind))
+            .Distinct()
+            .ToList();
 
         if (_records is null || granted.Count == 0)
         {
