@@ -37,7 +37,14 @@ public abstract class AIToolRecordPolicy<TRecord> : AIToolPermissionPolicy
 
         var record = await FindAsync(context, cancellationToken);
 
-        return record is not null && await IsAuthorizedAsync(context, record)
+        if (record is null)
+        {
+            return await CanRunWithoutRecordAsync(context)
+                ? AIToolAccessDecision.Allow()
+                : AIToolAccessDecision.Refuse(GetRefusal(context));
+        }
+
+        return await IsAuthorizedAsync(context, record)
             ? AIToolAccessDecision.Allow(record)
             : AIToolAccessDecision.Refuse(GetRefusal(context));
     }
@@ -60,6 +67,22 @@ public abstract class AIToolRecordPolicy<TRecord> : AIToolPermissionPolicy
     protected virtual Task<bool> IsAuthorizedAsync(AIToolAccessContext context, TRecord record)
     {
         return AuthorizationService.AuthorizeAsync(context.User, Permission, record);
+    }
+
+    /// <summary>
+    /// Determines whether the call may run when <see cref="FindAsync"/> finds no record. The default is no. Override it for
+    /// a tool that also works without a record, such as one that lists the menus when the call names none, and check here
+    /// what the caller needs for that: no permission was checked yet.
+    /// </summary>
+    /// <remarks>
+    /// Answer yes only when the call names no record. A record that was named and not found stays a refusal, so the caller
+    /// can't tell it from one they may not use.
+    /// </remarks>
+    /// <param name="context">The call.</param>
+    /// <returns><see langword="true"/> when the call may run without a record.</returns>
+    protected virtual Task<bool> CanRunWithoutRecordAsync(AIToolAccessContext context)
+    {
+        return Task.FromResult(false);
     }
 
     /// <summary>

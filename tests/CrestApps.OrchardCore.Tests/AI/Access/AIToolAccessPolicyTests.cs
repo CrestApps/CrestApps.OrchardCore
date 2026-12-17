@@ -104,6 +104,24 @@ public sealed class AIToolAccessPolicyTests
     }
 
     [Theory]
+    [InlineData(null, true, true)]
+    [InlineData(null, false, false)]
+    [InlineData("nothing", true, false)]
+    public async Task ARecordPolicy_ThatWorksWithoutARecord_AllowsOnlyACallThatNamesNone(string number, bool holdsPermission, bool expected)
+    {
+        // Arrange
+        var services = AgentToolTestContext.CreateServices(authorize: (permission, resource) => permission == _manageInvoices && resource is null && holdsPermission).BuildServiceProvider();
+        var policy = new OptionalInvoicePolicy(services.GetRequiredService<IAuthorizationService>());
+
+        // Act
+        var decision = await policy.AuthorizeAsync(CreateContext(number), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+        Assert.Null(decision.Record);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task APolicy_LetsAUserPickTheTool_WithItsPermission(bool holdsPermission)
@@ -138,7 +156,20 @@ public sealed class AIToolAccessPolicyTests
 
     private sealed record Invoice(string Number);
 
-    private sealed class InvoicePolicy : AIToolRecordPolicy<Invoice>
+    private sealed class OptionalInvoicePolicy : InvoicePolicy
+    {
+        public OptionalInvoicePolicy(IAuthorizationService authorizationService)
+            : base(authorizationService)
+        {
+        }
+
+        protected override async Task<bool> CanRunWithoutRecordAsync(AIToolAccessContext context)
+        {
+            return context.Arguments["number"] is null && await AuthorizationService.AuthorizeAsync(context.User, Permission);
+        }
+    }
+
+    private class InvoicePolicy : AIToolRecordPolicy<Invoice>
     {
         public InvoicePolicy(IAuthorizationService authorizationService)
             : base(authorizationService)

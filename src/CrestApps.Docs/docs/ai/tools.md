@@ -2857,6 +2857,7 @@ public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
 ```
 
 - The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
+- A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
 - The check runs once, before the tool. A tool that lists records still leaves out the ones its caller may not see, and reads the caller with `AIToolCaller.Get(services)`.
 - A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
 - The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they get what the **Anonymous** role may do.
