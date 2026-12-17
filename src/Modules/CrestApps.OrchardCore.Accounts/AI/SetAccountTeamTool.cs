@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Accounts.AI;
 /// <summary>
 /// Sets the staff who look after an account as the account team editor does: the owner, and the rest of the team without
 /// the owner and without repeats. Stricter than the editor, whose pickers only offer staff: every id must be a staff
-/// member. It needs <c>EditContent</c> on the account.
+/// member.
 /// </summary>
 internal sealed class SetAccountTeamTool : AccountsAIToolBase
 {

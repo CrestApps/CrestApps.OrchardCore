@@ -6,8 +6,7 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
-/// Removes a location from an account, as clearing its row in the locations editor does. It needs <c>EditContent</c> on
-/// the account. Orders and work orders keep the address they were given: they store a copy of it, not the location id.
+/// Removes a location from an account, as clearing its row in the locations editor does. Orders and work orders keep the address they were given: they store a copy of it, not the location id.
 /// </summary>
 internal sealed class DeleteAccountLocationTool : AccountsAIToolBase
 {
