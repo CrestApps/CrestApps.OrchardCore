@@ -22,14 +22,17 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
 {
     private const string TimeEntryKind = "TimeEntry";
 
-    private readonly ITimeTrackerService _time;
-    private readonly ITimeApprovalService _approvals;
+    private readonly IServiceProvider _services;
     private readonly IRateResolver _rates;
 
-    public ProjectTimeCostSource(ITimeTrackerService time, ITimeApprovalService approvals, IRateResolver rates)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ProjectTimeCostSource"/> class. The time tracker and the time
+    /// approval service are resolved when costs are read: both reach project budgets, and project budgets read every
+    /// cost source, so taking them in the constructor makes a dependency cycle that never resolves.
+    /// </summary>
+    public ProjectTimeCostSource(IServiceProvider services, IRateResolver rates)
     {
-        _time = time;
-        _approvals = approvals;
+        _services = services;
         _rates = rates;
     }
 
@@ -42,7 +45,7 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
             return [];
         }
 
-        var entries = await _time.ListAsync(new TimeEntryQuery
+        var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
         {
             Source = ProjectsConstants.TimeSource,
             SourceRefs = [.. taskIds.Select(ProjectTime.SourceRefOf)],
@@ -89,7 +92,7 @@ internal sealed class ProjectTimeCostSource : IProjectCostSource
 
         if (!approvals.TryGetValue(entry.ApprovalId, out var approval))
         {
-            approvals[entry.ApprovalId] = approval = await _approvals.FindByIdAsync(entry.ApprovalId, cancellationToken);
+            approvals[entry.ApprovalId] = approval = await _services.GetRequiredService<ITimeApprovalService>().FindByIdAsync(entry.ApprovalId, cancellationToken);
         }
 
         return approval;

@@ -20,12 +20,17 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Projects;
 /// </summary>
 internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvider
 {
-    private readonly ITimeTrackerService _tracker;
+    private readonly IServiceProvider _services;
     private readonly TimeStageBilling _billing;
 
-    public ProjectTimeAgreementUsageProvider(ITimeTrackerService tracker, TimeStageBilling billing)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ProjectTimeAgreementUsageProvider"/> class. The time tracker is
+    /// resolved when usage is read: its project task charge resolver reads agreement coverage, which reads every usage
+    /// provider, so taking the tracker here makes a dependency cycle that never resolves.
+    /// </summary>
+    public ProjectTimeAgreementUsageProvider(IServiceProvider services, TimeStageBilling billing)
     {
-        _tracker = tracker;
+        _services = services;
         _billing = billing;
     }
 
@@ -35,7 +40,7 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
     {
         ArgumentNullException.ThrowIfNull(agreement);
 
-        var entries = await _tracker.ListAsync(new TimeEntryQuery
+        var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
         {
             Source = ProjectsConstants.TimeSource,
             ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 
@@ -24,11 +25,16 @@ internal sealed class TimeAgreementUsageProvider : IAgreementUsageProvider
     /// </summary>
     public const string SourceRefPrefix = TimeTrackerConstants.EntryRecordKind + ":";
 
-    private readonly ITimeTrackerService _tracker;
+    private readonly IServiceProvider _services;
 
-    public TimeAgreementUsageProvider(ITimeTrackerService tracker)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TimeAgreementUsageProvider"/> class. The time tracker is resolved
+    /// when usage is read, not here: the tracker's charge resolvers read agreement coverage, which reads every usage
+    /// provider, so taking the tracker in the constructor makes a dependency cycle that never resolves.
+    /// </summary>
+    public TimeAgreementUsageProvider(IServiceProvider services)
     {
-        _tracker = tracker;
+        _services = services;
     }
 
     public string Name => "Time";
@@ -42,7 +48,7 @@ internal sealed class TimeAgreementUsageProvider : IAgreementUsageProvider
             return [];
         }
 
-        var entries = await _tracker.ListAsync(new TimeEntryQuery
+        var entries = await _services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery
         {
             ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),
             ApprovalState = TimeEntryApprovalState.Posted,
