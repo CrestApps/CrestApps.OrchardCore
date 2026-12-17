@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Shortcodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -30,6 +31,8 @@ public sealed class ShortcodesToolsStartup : StartupBase
             .WithTitle(S["List shortcodes"])
             .WithDescription(S["Lists every shortcode available on the site (built-in and template-based) with its hint, usage, default value and categories. Use it to learn which shortcodes can be used in HTML or Markdown bodies before writing content."])
             .WithCategory(S["Design"])
+            .AsRead()
+            .RequireSignedInUser()
             .Selectable();
     }
 }

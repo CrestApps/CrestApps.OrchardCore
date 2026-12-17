@@ -134,7 +134,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
-`createOrUpdateContentItem` publishes the item unless `isDraft` is set. It checks no permission, and it also works when nobody is signed in.
+`createOrUpdateContentItem` publishes the item unless `isDraft` is set. Its caller needs **Edit content** on the item, or on a new item of that type, and **Publish content** too unless `isDraft` is set. Having them for one content type, or for your own content, is enough for those items.
 
 `createOrUpdateContentItem` must be called for the parent content item only. When the payload contains nested or contained content items such as `BagPart`, `FlowPart`, widgets, or blocks, include those child items inside the parent JSON instead of invoking the tool once per child item. During creation, the tool now initializes each nested content item with Orchard Core's `NewAsync()` flow before merging the authored payload, so nested handlers run for child items too. The tool also rejects payloads when the submitted JSON does not match the expected Orchard Core content-item shape. By default it uses dropped-value detection after `ContentItem` mapping to catch misplaced or unmapped values. If `CrestApps.OrchardCore.Recipes` is enabled, the tool validates the payload against the content type's recipe-backed JSON schema as authored, uses the registered contained-part schema metadata to find nested child payloads recursively, and returns the same schema contract in its corrective guidance so the model can retry with the correct structure.
 
@@ -158,7 +158,7 @@ When `createOrUpdateContentItem` is available alongside recipe-backed content sc
 
 `compareContentItemVersions` serializes both versions the way the audit trail's diff does and lists every value that was added, removed or changed, by its path (`TitlePart.Title`, `BagPart.ContentItems[0].HtmlBodyPart.Html`), at most 100 changes and 500 characters a value, with `truncated` when there are more. The version ID, flags and dates are reported once per version instead of as changes. Both versions must belong to the item. The values are the item's own text, returned as data.
 
-These tools, and the content type, localization, nested item and scheduling tools below, check no permission: they list, read and change any content item and content definition, also when nobody is signed in. Comparing versions reads the drafts and earlier versions the item's editor sees. Dates are returned in the user's or the site's time zone, with the zone named.
+These tools, and the localization, nested item and scheduling tools below, need the permission the same action of the **Content items** page needs, on the item the call names: for example **Delete content** to delete it or discard its draft, and **Publish content** to schedule it. Having it for one content type, or for your own content, is enough for those items. `listContentItems` needs **List content** for at least one content type. The content type tools need **View content types** or **Edit content types**. A change inside an item, such as a nested widget, needs the permission on that item; the permissions of the nested item's own content type are not checked. Comparing versions reads the drafts and earlier versions the item's editor sees. Dates are returned in the user's or the site's time zone, with the zone named.
 
 ### Content definition tools
 
@@ -312,7 +312,7 @@ Use it to read back the effect of a change to the robots settings.
 | `moveMediaFiles` | Moves, renames or copies up to 50 media files: `action` (`move`, the default, or `copy`) and each file's current path and new path. |
 | `deleteMedia` | Permanently deletes up to 50 media files by path. Folders are not deleted: delete them in the Media Library. Asks for approval. |
 
-The file tools check no permission: they work on every folder of the media library, the attached media folder and the folders of other users included, and `listMediaFiles` lists every folder.
+The file tools need what the Media Library needs for every file and folder a call names: **Manage media**, and for the attached media folder, your own folder or the folders of other users the permission for that folder. With Secure Media on, the permission to view the folder is needed too. Storing a file with an extension the site restricts needs **Upload restricted media**. Listing the whole library at once (`recursive` without a `path`) needs the permission for every folder.
 
 A path is given from the root of the media library, for example `brand/logo.png`, as the media library stores it and not URL-encoded. A path with a drive or a `..` segment is refused, and so is a path that names another folder or file when it is URL-decoded. The tools move, copy and import only into a folder that exists, and none of them creates or deletes a folder: do that in the Media Library. A new file must have an extension the site allows or one of its restricted extensions (`.css`, `.js` and `.svg` by default). No tool replaces a file unless `overwrite` is set, and `moveMediaFiles` never replaces one. `moveMediaFiles` and `deleteMedia` check every file before they change the first one. Content that references a moved or deleted file is not updated, because media fields and HTML or Markdown bodies store the path as text.
 
@@ -336,7 +336,7 @@ A path is given from the root of the media library, for example `brand/logo.png`
 | --- | --- |
 | `listShortcodes` | Lists every shortcode available on the site (built-in and template-based) with its hint, usage, default value and categories, with an optional search on the name, hint or category. |
 
-The list is the catalog the shortcode picker of the HTML and Markdown editors shows. Like that picker, the tool checks no permission. It does not return the Liquid content of a shortcode template.
+The list is the catalog the shortcode picker of the HTML and Markdown editors shows. Like that picker, the tool asks for no permission, only for a signed-in user. It does not return the Liquid content of a shortcode template.
 
 ### Search index tools
 
@@ -367,7 +367,7 @@ The six tools call the index profile manager and the index manager of the provid
 | --- | --- |
 | `searchIndex` | Runs a plain-text search against an index profile, or the default index of the site search settings when none is named, and returns the matching content items with highlights, a page at a time. |
 
-It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. It checks no permission, so every index can be searched. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
+It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. Its caller needs **Query search index**, for every index or for that one. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
 
 ### Query tools
 
@@ -378,7 +378,7 @@ It searches the way the search page of the site does: the search service of the 
 | `listQueries` | Lists the saved queries with their name, source, template, index, result schema and whether they return content items, with a name filter and paging, and the query sources enabled on the site. |
 | `runQuery` | Executes a saved query by name with optional parameters and returns its rows or content items. |
 
-`listQueries` and `runQuery` check no permission, so every saved query can be listed and run, without the **Execute Api** permission the query API asks for.
+`listQueries` needs **Manage queries**. `runQuery` needs the permission the query API asks for: **Execute Api** for every query, or for that one.
 
 Queries are created, changed and deleted on the **Search > Queries** page.
 
@@ -414,6 +414,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
 | `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
 
+Anyone may call these three tools, a visitor included, because a public chat or a text conversation may send a message. Each one asks for approval, and the person in the chat is the one who approves it. `sendEmail` and `sendSmsMessage` send to any address or number the call gives, and `sendNotification` to any user of the site, so a visitor who reaches a profile with one of them can make the site send a message from its own address or number. Tick them only on a profile whose users may do that. Ticking one on a profile, a template or a chat interaction needs its own **Access AI tool** permission, or **Access any AI tool**. A way to limit who they send to is planned.
+
 ### User and role tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching user-management feature
@@ -438,10 +440,10 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `setUserAccountState` | Enables, disables or unlocks up to 20 user accounts, or marks their email as confirmed without sending an email (`action`: `enable`, `disable`, `unlock`, `confirmEmail`), and reports the outcome for each. Use `enable` to approve registrations that wait for moderation. Asks for approval. |
 | `deleteUser` | Permanently deletes a user account. Asks for approval. |
 
-These tools are added beside `getUserInfo` and `searchForUsers`. They check no permission, so they read and change every user, whatever role the user is in:
+These tools are added beside `getUserInfo` and `searchForUsers`. They need the permission the **Users** page asks for: to list, view, edit or delete users. Where Orchard Core offers it for the users of one role, that is enough for those users, except for `listUsers`, which needs it for all. Everyone may see their own account with `getUser`. A call that names several users is refused as a whole when one of them is out of reach:
 
 - `listUsers` builds the filter text of the page's search box and runs it through the page's parser and query service. Every user on the page is listed, and any role can be the filter.
-- `getUser` reads any account, with every custom user settings type.
+- `getUser` reads any account, with every custom user settings type. A caller who may not manage one of those types is refused for a user who has values in it.
 - `saveUser`, `setUserAccountState` and `deleteUser` act on any account.
 
 
@@ -464,7 +466,7 @@ The tools refuse what the admin page leaves to the person:
 | --- | --- |
 | `setUserRoles` | Adds roles to a user and removes roles from a user. Asks for approval. |
 
-It checks no permission: it gives and takes away any role, on any user. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
+Its caller needs to be allowed to edit that user and to assign each role the call adds or removes. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
 
 - the signed-in caller's own account, which the role editor allows;
 - a role that cannot be given to a user (Anonymous, Authenticated or a name that is not a role), with the list of roles that can;
@@ -490,7 +492,7 @@ It builds the user's own principal with the claims principal factory, as sign-in
 | --- | --- |
 | `resetUserSignInFactors` | Resets the second sign-in factors of a user who lost them: `twoFactor` switches off two-factor authentication, and `authenticatorApp` also forgets their authenticator app key so the codes of a lost device stop working. Asks for approval. |
 
-It checks no permission and refuses the signed-in caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); no admin page does that for another user. It is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
+Its caller needs **Disable two-factor authentication for any user**, and to be allowed to edit that user when the call resets the authenticator app. It refuses the signed-in caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); no admin page does that for another user. It is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
 
 ### Role and permission tools
 
@@ -504,7 +506,7 @@ It checks no permission and refuses the signed-in caller's own account. `twoFact
 | `saveRole` | Creates a role, or changes the description and the permissions of a role (add, remove or replace; a new role can copy the permissions of another role). A permission name no enabled feature provides is refused with the closest names that exist. Asks for approval. |
 | `deleteRole` | Deletes a role that is not a system role and takes it from the users and OpenID applications that have it. Asks for approval. |
 
-These tools are added beside `getRoleInfo`. They check no permission (the admin pages ask for **View Roles**, and **Manage Roles**, which Orchard Core marks as security critical), so only tick `saveRole` and `deleteRole` on a profile that only administrators can reach. They use the role manager and the role service of the **Access Control > Roles** page.
+These tools are added beside `getRoleInfo`. They need the permission the admin pages ask for: **View Roles** to read, and **Manage Roles**, which Orchard Core marks as security critical, for `saveRole` and `deleteRole`. They use the role manager and the role service of the **Access Control > Roles** page.
 
 `getRole` asks the authorization service what a user who holds only the role may do, as the View page of a role does, so `effectivePermissions` holds the assigned permissions, the ones they imply and the ones every user gets from Anonymous and Authenticated. A list holds at most 200 names; `filter` narrows the lists. For the administrator role it says that the role holds every permission.
 
@@ -624,7 +626,7 @@ Secrets are never shown or accepted: a text field whose name holds a password, s
 | `saveRecord` | Creates a record of a kind, or changes one when an id is given, through the record's admin editor. Returns the saved record, or the errors and the field schema. With `dryRun` it only checks the values. |
 | `deleteRecord` | Deletes records of a kind by their ids (at most 50). A record that is still in use is kept and the reason is returned. Asks for approval. |
 
-The four tools work on every **record kind** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. The tools check no permission: the permission each kind registers guards its admin pages, not the tools, and the tools also work when nobody is signed in. An unknown kind returns every registered kind.
+The four tools work on every **record kind** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. The caller needs the permission the kind registers for its admin pages: the one to read for `listRecords` and `getRecord`, and the one to manage as well for `saveRecord` and `deleteRecord`. A call with an unknown kind returns every registered kind to a caller who may use at least one.
 
 `listRecords` and `getRecord` return only the fields the kind's owner allow-listed; the record and its `Properties` are never serialized. `saveRecord` replays the record's admin editor, as `updateSiteSettings` does for a settings page: it builds the editor through the record's display drivers, merges the given values over the fields the editor shows, posts them back through the same drivers (so their binding, trimming and other normalization run), then checks the record's own rules, the ones the admin page checks before it saves. The values are first posted to a copy of the record; only when the drivers and the rules accept them, and it is not a dry run, are they posted to the record itself, which is then saved, as the admin page saves it. Nothing is saved when a driver or a rule reports an error; the errors are returned with the JSON schema of the editor's fields, so the model can correct the call. A save, and a dry run, return the fields that changed (`changed`) and the requested fields that kept their value (`unchanged`): some editors set a field only when the record is created, or normalize the value. `values` is keyed by the editor's field names (for example `{ "Name": "Food", "Code": "FOOD" }`); an editor with several sections takes the values keyed by section. Call `saveRecord` with empty `values` to get the schema. A field that holds a secret (its name contains password, secret, token, API key, connection string or private key, or the kind names it) is never returned or accepted. A record changed or deleted earlier in the same chat message is read back as changed or deleted.
 
@@ -760,7 +762,7 @@ The record type must be a `CatalogItem`. Writes need the record's editor to be b
 | --- | --- |
 | `findAdminPage` | Searches the admin menu the caller can see and returns the matching pages with their menu path and link. |
 
-The tool checks no permission itself. It walks the admin menu the same way the quick navigation palette (Ctrl+K) does, and Orchard Core builds that menu for the caller and filters it by the caller's permissions, so it never returns a page the caller cannot open (with nobody signed in, the pages the Anonymous role can open).
+Its caller needs **Access admin panel**. It walks the admin menu the same way the quick navigation palette (Ctrl+K) does, and Orchard Core builds that menu for the caller and filters it by the caller's permissions, so it never returns a page the caller cannot open.
 
 ### Admin menu tools
 
@@ -794,7 +796,7 @@ Both tools work from the Default tenant only. `saveTenantFeatureProfile` runs th
 | `saveDeploymentPlan` | Creates a plan or replaces the steps of the plan with the same name. Asks for approval. |
 | `deleteDeploymentPlan` | Deletes a plan. Asks for approval. |
 
-`saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
+`listDeploymentPlans` needs **Manage deployment plans** and **Export**, as the list of plans does. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
 
 ### Background task tools
 
@@ -1037,7 +1039,7 @@ The tools apply the checks of the key editor, except that a call that only disab
 | --- | --- |
 | `deleteAIConversation` | Deletes one of the user's own conversations and its transcript by session ID. It cannot be undone. Asks for approval. |
 
-Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` checks no permission; when nobody is signed in to the chat, it answers that nobody is signed in and deletes nothing. The conversation the assistant is answering in is never deleted.
+Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` needs the permissions that page asks for: to delete a conversation, and to chat with the profile of the conversation. The conversation the assistant is answering in is never deleted.
 
 ### MCP connection tools
 
@@ -1088,7 +1090,7 @@ The tools handle credentials and check the endpoint as the MCP connection tools 
 | --- | --- |
 | `clearAIUserMemory` | Deletes everything the AI has remembered about one user, by user name or ID, or about the user in the chat, and returns how many memories were removed. It cannot be undone. Asks for approval. |
 
-The tool checks no permission: it clears the memory of any user named by user name or ID. Without a user, it clears the signed-in user's own memory, and when nobody is signed in to the chat it answers that nobody is signed in and clears nothing. Each memory is deleted through the memory manager, so it leaves the memory index too.
+Without a user, the tool clears the signed-in user's own memory, which needs **Clear AI memory**. Clearing the memory of another user, named by user name or ID, needs **Clear AI memory for others**. Each memory is deleted through the memory manager, so it leaves the memory index too.
 
 ### AI data source tools
 

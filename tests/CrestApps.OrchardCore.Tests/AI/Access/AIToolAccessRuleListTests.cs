@@ -24,13 +24,13 @@ public sealed class AIToolAccessRuleListTests
     /// raise it: a new tool declares <c>RequirePermission</c>, <c>RequirePolicy</c>, <c>RequireSignedInUser</c> or
     /// <c>AnonymousSafe</c>.
     /// </summary>
-    private const int ToolsWithoutARule = 697;
+    private const int ToolsWithoutARule = 483;
 
     /// <summary>
     /// The tools a visitor may call by default, because the Anonymous role holds their permission on a new site. Each one was
     /// reviewed: it shows a visitor nothing they could not see on the site.
     /// </summary>
-    private static readonly string[] _openToVisitorsByPermission = ["ask"];
+    private static readonly string[] _openToVisitorsByPermission = ["ask", "getLinkForContentItem"];
 
     /// <summary>
     /// The tools that count as safe for visitors. The assistant may add them to a profile that visitors can reach, and a
@@ -44,6 +44,7 @@ public sealed class AIToolAccessRuleListTests
         "current_date_time",
         "getStoreCart",
         "getStoreProduct",
+        "listTimeZones",
         "searchStoreProducts",
         "startStoreCheckout",
     ];

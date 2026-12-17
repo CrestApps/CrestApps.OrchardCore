@@ -17,7 +17,7 @@ public sealed class GetMenuTreeTool : AIFunction
     /// </summary>
     public const string TheName = "getMenuTree";
 
-    private const string MenuContentType = "Menu";
+    internal const string MenuContentType = "Menu";
 
     private const int MaxItems = 200;
 
