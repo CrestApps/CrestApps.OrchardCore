@@ -2,12 +2,10 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.Users;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,21 +70,6 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AIModuleTools.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
-        var mayCompleteOwn = await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.CompleteOwnActivity);
-
-        if (!mayCompleteOwn && !await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.CompleteActivity))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var id = AIModuleTools.ReadString(arguments, "id");
 
         if (id is null)
@@ -99,23 +82,6 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
         if (activity is null)
         {
             return $"Nothing was completed: no activity has the ID '{id}'. Call listOmnichannelActivities to find it.";
-        }
-
-        // The same resource check as the Complete page: Complete activity, or Complete own activity on an activity
-        // assigned to or reserved by the caller.
-        if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.CompleteActivity, activity))
-        {
-            if (!string.IsNullOrEmpty(activity.DialerProfileId) && mayCompleteOwn && !activity.Status.IsTerminal())
-            {
-                return "Nothing was completed: this record is no longer reserved for you. Its offer ran out and it went back to the queue for another agent.";
-            }
-
-            if (!string.IsNullOrEmpty(activity.DialerProfileId) && mayCompleteOwn)
-            {
-                return "Nothing was completed: this activity was already completed.";
-            }
-
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         if (activity.Status is ActivityStatus.Completed or ActivityStatus.Cancelled or ActivityStatus.Purged)
@@ -140,14 +106,16 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
             }
         }
 
+        // The signed-in caller, when there is one, is recorded as the person who completed the activity.
+        var caller = AIModuleTools.GetCaller(services);
         var request = new ActivityDispositionRequest
         {
             Activity = activity,
             DispositionId = dispositionId,
             Notes = AIModuleTools.ReadString(arguments, "notes"),
             Source = ActivityDispositionSource.Agent,
-            ActorId = caller.FindFirstValue(ClaimTypes.NameIdentifier),
-            ActorDisplayName = await GetDisplayNameAsync(services, caller, cancellationToken),
+            ActorId = caller?.FindFirstValue(ClaimTypes.NameIdentifier),
+            ActorDisplayName = caller is null ? null : await GetDisplayNameAsync(services, caller, cancellationToken),
         };
         var result = await services.GetRequiredService<IActivityDispositionService>().ApplyAsync(request, cancellationToken);
 

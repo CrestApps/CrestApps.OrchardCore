@@ -7,12 +7,10 @@ using CrestApps.Core.AI.Ingestion;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.AI.FileSources;
 using CrestApps.OrchardCore.AI.FileSources.AI;
 using CrestApps.OrchardCore.AI.FileSources.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Security.Permissions;
@@ -20,8 +18,9 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Modules.AI.FileSources;
 
 /// <summary>
-/// The file source tools check the caller's permission, never return or take a password, key or passphrase, apply the
-/// file source editors' checks, keep a stored credential bound to its host, and queue a run instead of running it.
+/// The file source tools check no permission (they run for whoever may use the AI profile, signed in or not), never
+/// return or take a password, key or passphrase, apply the file source editors' checks, keep a stored credential bound
+/// to its host, and queue a run instead of running it.
 /// </summary>
 public sealed class FileSourceAIToolTests
 {
@@ -36,43 +35,34 @@ public sealed class FileSourceAIToolTests
         _dataSources.Add(new AIDataSource { ItemId = "file-ds", DisplayText = "Manuals", Source = AIDataSourceSourceTypes.File });
     }
 
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListAIFileSourcesTool.TheName,
-        SaveAIFileSourceTool.TheName,
-        DeleteAIFileSourceTool.TheName,
-        RunAIFileSourceTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task Delete_DeletesTheFileSourceForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var services = BuildServices(signedIn: false);
+        var source = AddSftpSource();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "fs-1" });
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new DeleteAIFileSourceTool(), services, new() { ["id"] = source.ItemId }));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.Equal(source.ItemId, json.GetProperty("deleted").GetProperty("id").GetString());
+        Assert.Same(source, Assert.Single(_fileSources.Deleted));
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageFileSources(string toolName)
+    [Fact]
+    public async Task List_RunsForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != FileSourcePermissions.ManageFileSources.Name);
+        var services = BuildServices(authorize: (_, _) => false);
         AddSftpSource();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "fs-1" });
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListAIFileSourcesTool(), services));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_fileSources.Deleted);
-        Assert.Empty(_fileSources.Updated);
+        Assert.Equal("fs-1", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -586,13 +576,4 @@ public sealed class FileSourceAIToolTests
         public string ToStoredValue(string resolvedPath)
             => resolvedPath[Root.Length..];
     }
-
-    private static AIFunction CreateTool(string toolName)
-        => toolName switch
-        {
-            ListAIFileSourcesTool.TheName => new ListAIFileSourcesTool(),
-            SaveAIFileSourceTool.TheName => new SaveAIFileSourceTool(),
-            DeleteAIFileSourceTool.TheName => new DeleteAIFileSourceTool(),
-            _ => new RunAIFileSourceTool(),
-        };
 }

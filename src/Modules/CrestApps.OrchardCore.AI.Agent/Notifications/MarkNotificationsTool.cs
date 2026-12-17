@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Notifications;
@@ -76,9 +75,9 @@ public sealed class MarkNotificationsTool : AIFunction
         var services = arguments.Services;
         var callerId = NotificationToolSupport.GetCallerId(services);
 
-        if (callerId is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, NotificationPermissions.ManageNotifications))
+        if (callerId is null)
         {
-            return AIToolCallerAuthorization.NotAllowedMessage;
+            return NotificationToolSupport.NoSignedInUserMessage;
         }
 
         arguments.TryGetFirstString("action", out var action);

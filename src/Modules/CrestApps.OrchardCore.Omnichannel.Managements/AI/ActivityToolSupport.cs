@@ -1,9 +1,6 @@
-using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
@@ -11,67 +8,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
-/// What the activity tools share: who may read an activity, and the fields a tool returns. Activities are customer work
-/// items, so a result carries only the listed fields: never the contact's numbers or addresses, the subject's form, the
-/// AI session or the reservation.
+/// What the activity tools share: the fields a tool returns. Activities are customer work items, so a result carries
+/// only the listed fields: never the contact's numbers or addresses, the subject's form, the AI session or the
+/// reservation.
 /// </summary>
 internal static class ActivityToolSupport
 {
-    /// <summary>
-    /// Whether the caller may read the activity. The admin pages that show one activity are the caller's own activity
-    /// list (List activities, the activities assigned to them), the contact's activity page (List contact activities on
-    /// that contact) and Manage Activities (Manage activities). None of them scopes activities by queue or campaign,
-    /// so neither does this.
-    /// </summary>
-    public static async Task<bool> CanReadAsync(IServiceProvider services, OmnichannelActivity activity, CancellationToken cancellationToken)
-    {
-        var caller = AIModuleTools.GetCaller(services);
-
-        if (caller is null)
-        {
-            return false;
-        }
-
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
-
-        if (await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ManageActivities))
-        {
-            return true;
-        }
-
-        if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ListActivities))
-        {
-            return false;
-        }
-
-        if (IsOwnedBy(activity, caller))
-        {
-            return true;
-        }
-
-        if (string.IsNullOrEmpty(activity.ContactContentItemId))
-        {
-            return false;
-        }
-
-        var contact = await services.GetRequiredService<IContentManager>().GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
-
-        return contact is not null &&
-            await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ListContactActivities, contact);
-    }
-
-    /// <summary>
-    /// Whether the activity is assigned to or reserved by the caller.
-    /// </summary>
-    public static bool IsOwnedBy(OmnichannelActivity activity, ClaimsPrincipal caller)
-    {
-        var userId = caller?.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        return !string.IsNullOrEmpty(userId) &&
-            (string.Equals(activity.AssignedToId, userId, StringComparison.Ordinal) ||
-                string.Equals(activity.ReservedById, userId, StringComparison.Ordinal));
-    }
-
     /// <summary>
     /// Loads the display names of the activities' contacts.
     /// </summary>

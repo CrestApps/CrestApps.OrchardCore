@@ -96,11 +96,6 @@ public sealed class SaveAIPersonaTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIPersonas))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var personaManager = services.GetRequiredService<IAIPersonaManager>();
         var catalog = services.GetService<INamedCatalog<AIPersona>>();
         arguments.TryGetFirstString("personaId", out var personaId);
@@ -177,7 +172,7 @@ public sealed class SaveAIPersonaTool : AIFunction
 
         if (isNew)
         {
-            var caller = AgentToolAuthorization.GetCaller(services);
+            var caller = AIModuleTools.GetCaller(services);
             target.OwnerId ??= caller?.FindFirstValue(ClaimTypes.NameIdentifier);
             target.Author ??= caller?.Identity?.Name;
 

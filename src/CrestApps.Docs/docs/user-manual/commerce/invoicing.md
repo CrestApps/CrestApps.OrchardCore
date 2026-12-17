@@ -161,7 +161,7 @@ A subscription paid with **Pay Later** is invoiced for its first period when the
 
 ## Ask the AI assistant about invoices
 
-With AI on, tick the **Invoicing** tools on an AI profile's **Capabilities** tab. The assistant can then find invoices (for example *which invoices are overdue?*), sum up what customers owe and how late it is, draft an invoice for you to check and issue, and e-mail an open invoice to its customer again. It acts as you, with your permissions, and never issues an invoice itself.
+With AI on, tick the **Invoicing** tools on an AI profile's **Capabilities** tab. The assistant can then find invoices (for example *which invoices are overdue?*), sum up what customers owe and how late it is, draft an invoice for you to check and issue, and e-mail an open invoice to its customer again. It never issues an invoice itself. The tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so add them only to a profile your billing staff use.
 
 ## Approve large invoices
 

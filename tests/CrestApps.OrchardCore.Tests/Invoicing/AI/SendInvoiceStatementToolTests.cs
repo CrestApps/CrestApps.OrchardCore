@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -10,31 +9,13 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>sendInvoiceStatement</c> e-mails a customer's statement to the address the statement service finds for them, never
-/// one the model gives, and needs Manage invoices, stricter than the Statements page.
+/// one the model gives.
 /// </summary>
 public sealed class SendInvoiceStatementToolTests
 {
     private static readonly PartyRef _customer = new(PartyKinds.User, "user-7");
 
     private readonly InvoicingLifecycleToolContext _context = new();
-
-    [Fact]
-    public async Task SendInvoiceStatement_NeedsManageInvoices_AndASignedInCaller()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var statements = new Mock<IInvoiceStatementService>();
-        var arguments = new Dictionary<string, object> { ["customer"] = _customer.ToString() };
-
-        // Act
-        var viewOnly = await _context.InvokeAsync(harness, new SendInvoiceStatementTool(), arguments, allow: InvoicingLifecycleToolContext.Only(InvoicingPermissions.ViewInvoices), services: Services(statements));
-        var anonymous = await _context.InvokeAsync(harness, new SendInvoiceStatementTool(), arguments, signedIn: false, services: Services(statements));
-
-        // Assert
-        Assert.Contains("not allowed", viewOnly, StringComparison.Ordinal);
-        Assert.Contains("not allowed", anonymous, StringComparison.Ordinal);
-        statements.Verify(service => service.SendAsync(It.IsAny<InvoiceStatement>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 
     [Fact]
     public async Task SendInvoiceStatement_SendsTheOpenItemStatementOfToday_ToTheCustomersOwnAddress()

@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -47,11 +46,9 @@ internal sealed class SaveDraftShiftTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageSchedules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, user, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
+        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
 
         if (error is not null)
         {
@@ -114,7 +111,7 @@ internal sealed class SaveDraftShiftTool : WorkforceAdminToolBase
         }
         else if (WorkforceAdminTools.Has(arguments, "workerId") || WorkforceAdminTools.Has(arguments, "workerName"))
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {
@@ -187,7 +184,7 @@ internal sealed class SaveDraftShiftTool : WorkforceAdminToolBase
         }
 
         var planning = services.GetRequiredService<ISchedulePlanningService>();
-        var result = await planning.SaveDraftShiftAsync(shift, user.Identity?.Name, cancellationToken);
+        var result = await planning.SaveDraftShiftAsync(shift, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

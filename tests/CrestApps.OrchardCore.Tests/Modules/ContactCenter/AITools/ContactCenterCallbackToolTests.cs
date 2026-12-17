@@ -8,7 +8,8 @@ using CrestApps.OrchardCore.Tests.Agent;
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AITools;
 
 /// <summary>
-/// <c>listCallbackRequests</c> shows an agent only their own callbacks, checks its filters before it reads anything, and
+/// <c>listCallbackRequests</c> shows every callback to whoever runs it (it does not check permissions), checks its
+/// filters before it reads anything, and
 /// explains where a callback is from the callback and the call activity it was promoted to.
 /// </summary>
 public sealed class ContactCenterCallbackToolTests
@@ -18,31 +19,30 @@ public sealed class ContactCenterCallbackToolTests
     private readonly ContactCenterSetupToolHarness _harness = new();
 
     [Fact]
-    public async Task ListCallbacks_TellsAnAgentWithoutAProfileThatNoneIsTheirs()
+    public async Task ListCallbacks_ListsEveryonesCallbacks_ForACallerWhoIsNotSignedIn()
     {
-        // Arrange: an agent who may sign in to queues but not see everyone's callbacks.
-        var services = _harness.Build(authorize: (permission, _) => permission.Name == ContactCenterPermissions.SignIntoQueues.Name);
+        // Arrange
+        var services = _harness.Build(signedIn: false);
 
         // Act
         var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListCallbackRequestsTool(), services));
 
         // Assert
-        Assert.True(json.GetProperty("onlyOwnCallbacks").GetBoolean());
+        Assert.False(json.GetProperty("onlyOwnCallbacks").GetBoolean());
         Assert.Equal(0, json.GetProperty("total").GetInt32());
-        Assert.Contains("no agent profile", json.GetProperty("note").GetString());
     }
 
     [Fact]
-    public async Task ListCallbacks_RefusesACallerWhoIsNeitherAgentNorSupervisor()
+    public async Task ListCallbacks_ListsEveryonesCallbacks_ForACallerWithNoPermission()
     {
         // Arrange
-        var services = _harness.Build(authorize: (permission, _) => permission.Name == ContactCenterPermissions.ManageQueues.Name);
+        var services = _harness.Build(authorize: (_, _) => false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListCallbackRequestsTool(), services);
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListCallbackRequestsTool(), services));
 
         // Assert
-        Assert.Equal(ContactCenterSetupToolBase.NotAllowedMessage, result);
+        Assert.False(json.GetProperty("onlyOwnCallbacks").GetBoolean());
     }
 
     [Fact]

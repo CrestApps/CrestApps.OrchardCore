@@ -1,14 +1,12 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Users;
 
 /// <summary>
-/// The tool that changes the roles of a user makes the checks of the role editor and refuses what a chat must
-/// not do: changing the roles of the caller, giving a role the caller may not assign, and taking the
-/// administrator role from the last enabled administrator.
+/// The tool that changes the roles of a user checks no permission and refuses what a chat must not do: changing the
+/// roles of the caller and taking the administrator role from the last enabled administrator.
 /// </summary>
 public sealed class SetUserRolesToolTests
 {
@@ -31,10 +29,6 @@ public sealed class SetUserRolesToolTests
 
         // Assert
         var json = AgentToolTestContext.ReadJson(result);
-        var roleChecks = services.GetRequiredService<FakeAuthorizationService>().Checks
-            .Where(check => check.Resource is IRole)
-            .Select(check => $"{check.Permission} on {((IRole)check.Resource).RoleName}")
-            .ToArray();
 
         Assert.Equal(new[] { "Author", "Moderator" }, harness.Jane.RoleNames);
         Assert.Equal(new[] { "Author", "Moderator" }, json.GetProperty("added").EnumerateArray().Select(name => name.GetString()).ToArray());
@@ -43,10 +37,8 @@ public sealed class SetUserRolesToolTests
         // A role the user did not have is reported, not treated as an error.
         Assert.Equal("Administrator", Assert.Single(json.GetProperty("unchanged").EnumerateArray()).GetString());
 
-        // The permission to assign is checked on each role the call touches, as the role editor does.
-        Assert.Equal(
-            new[] { "AssignRoleToUsers on Author", "AssignRoleToUsers on Moderator", "AssignRoleToUsers on Editor", "AssignRoleToUsers on Administrator" },
-            roleChecks);
+        // No permission is checked, on the user or on a role.
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
 
         // A removed role changes the security stamp, which signs the user out.
         Assert.NotEqual(stamp, harness.Jane.SecurityStamp);
@@ -76,28 +68,26 @@ public sealed class SetUserRolesToolTests
     }
 
     [Fact]
-    public async Task SetUserRoles_ForARoleTheCallerMayNotAssign_RefusesTheWholeCall()
+    public async Task SetUserRoles_WhenNobodyIsSignedIn_ChangesTheRoles()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            // The caller may assign every role except Moderator.
-            Authorize = (permission, resource) => !(permission.Name == "AssignRoleToUsers" && resource is IRole { RoleName: "Moderator" }),
+            SignedIn = false,
         };
 
         using var services = harness.Build();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
+        await AgentToolTestContext.InvokeAsync(new SetUserRolesTool(), services, new()
         {
             ["userId"] = "user-jane",
             ["add"] = new[] { "Author", "Moderator" },
         });
 
         // Assert
-        Assert.Equal("Nothing was changed: you are not allowed to assign the role 'Moderator'.", result);
-        Assert.Equal(new[] { "Editor" }, harness.Jane.RoleNames);
-        harness.VerifyNothingChanged();
+        Assert.Equal(new[] { "Author", "Editor", "Moderator" }, harness.Jane.RoleNames.Order(StringComparer.Ordinal));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]

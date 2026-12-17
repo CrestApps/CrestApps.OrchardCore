@@ -26,7 +26,6 @@ namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 /// <list type="bullet">
 /// <item>From inside an AI turn, nothing the running assistant is built from can be changed or deleted (rule A).</item>
 /// <item>A profile that callers who are not signed in can reach may only gain tools marked safe for them (rule B).</item>
-/// <item>Each added tool needs the caller's own permission to use it, as the profile editor asks (rule C).</item>
 /// </list>
 /// </summary>
 internal static class AIConfigurationGuard
@@ -165,8 +164,7 @@ internal static class AIConfigurationGuard
 
     /// <summary>
     /// Checks the tools a change gives a profile: on a profile untrusted callers can reach, directly or as an agent of
-    /// a profile they can reach, only tools marked safe for them may be added, and the caller must be allowed to use
-    /// every tool and tool instance added (rules B and C).
+    /// a profile they can reach, only tools marked safe for them may be added (rule B).
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="before">The profile before the change, or <see langword="null"/> for a new profile.</param>
@@ -181,14 +179,6 @@ internal static class AIConfigurationGuard
         var current = AIProfileCapabilities.Read(before);
         var next = AIProfileCapabilities.Read(after);
         var gained = next.Except(current);
-
-        var denied = await GetToolsTheCallerMayNotUseAsync(services, gained, cancellationToken);
-
-        if (denied.Count > 0)
-        {
-            return $"Nothing was changed: you are not allowed to use {Join(denied)}, so you cannot give it to a profile either. A person with that permission can add it on the profile's Capabilities tab.";
-        }
-
         var startsRunningTools = next.AllowsToolInvocation && !current.AllowsToolInvocation;
 
         // An agent also works for the callers of every profile that names it as an agent. Those profiles are only
@@ -286,54 +276,6 @@ internal static class AIConfigurationGuard
         return reasons;
     }
 
-    private static async Task<List<string>> GetToolsTheCallerMayNotUseAsync(IServiceProvider services, AIProfileCapabilities added, CancellationToken cancellationToken)
-    {
-        var denied = new List<string>();
-
-        if (added.ToolNames.Count == 0 && added.ToolInstanceNames.Count == 0)
-        {
-            return denied;
-        }
-
-        var caller = AgentToolAuthorization.GetCaller(services);
-        var evaluator = services.GetService<IAIToolAccessEvaluator>();
-
-        if (caller is null || evaluator is null)
-        {
-            denied.AddRange(added.ToolNames.Select(name => $"the tool '{name}'"));
-            denied.AddRange(added.ToolInstanceNames.Select(name => $"the tool instance '{name}'"));
-
-            return denied;
-        }
-
-        foreach (var toolName in added.ToolNames.Order(StringComparer.OrdinalIgnoreCase))
-        {
-            if (!await evaluator.IsAuthorizedAsync(caller, toolName))
-            {
-                denied.Add($"the tool '{toolName}'");
-            }
-        }
-
-        if (added.ToolInstanceNames.Count == 0)
-        {
-            return denied;
-        }
-
-        var instances = services.GetService<INamedCatalog<AIToolInstance>>();
-
-        foreach (var instanceName in added.ToolInstanceNames.Order(StringComparer.OrdinalIgnoreCase))
-        {
-            var instance = instances is null ? null : await instances.FindByNameAsync(instanceName, cancellationToken);
-
-            if (instance is null || !await evaluator.IsAuthorizedAsync(caller, instance.GetFunctionName()))
-            {
-                denied.Add($"the tool instance '{instanceName}'");
-            }
-        }
-
-        return denied;
-    }
-
     private static async Task<List<string>> GetUnsafeForUntrustedCallersAsync(IServiceProvider services, AIProfileCapabilities added, CancellationToken cancellationToken)
     {
         var anonymousTools = services.GetService<IOptions<AnonymousAIToolOptions>>()?.Value;
@@ -358,8 +300,8 @@ internal static class AIConfigurationGuard
                 var agent = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken);
                 var agentCapabilities = AIProfileCapabilities.Read(agent);
 
-                // An agent that is not found, or that runs tools of its own, could do on the caller's behalf what the
-                // caller may not.
+                // An agent that is not found, or that runs tools of its own, could run tools that are not marked safe
+                // for callers who are not signed in.
                 if (agent is null || (agentCapabilities.AllowsToolInvocation && agentCapabilities.HasAnyTool))
                 {
                     unsafeItems.Add($"the agent '{agentName}', which runs tools");

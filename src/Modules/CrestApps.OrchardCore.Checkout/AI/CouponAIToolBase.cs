@@ -1,22 +1,16 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Checkout.Core;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Checkout.AI;
 
 /// <summary>
-/// A coupon AI tool. Every coupon tool needs <see cref="CheckoutPermissions.ManageCoupons"/>, as Commerce › Coupons. A
-/// coupon is found by its id or its own code; a generated code is never looked up, listed or returned, because each one
-/// is a discount anyone holding it can spend.
+/// A coupon AI tool. A coupon is found by its id or its own code; a generated code is never looked up, listed or
+/// returned, because each one is a discount anyone holding it can spend.
 /// </summary>
 internal abstract class CouponAIToolBase : CheckoutAIToolBase
 {
-    /// <inheritdoc/>
-    protected override Permission Permission => CheckoutPermissions.ManageCoupons;
-
     /// <summary>
     /// Finds a coupon by its id, or by its own code.
     /// </summary>

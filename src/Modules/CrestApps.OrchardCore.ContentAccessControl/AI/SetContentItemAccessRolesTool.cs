@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using CrestApps.OrchardCore.Roles.Core;
@@ -8,15 +7,13 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Contents;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.AI;
 
 /// <summary>
 /// Sets the roles that may view a content item, in a Role Picker part with "Restrict content" on, with the rules of the
-/// part's editor (Required, Allow select multiple, Excluded roles). It needs <c>EditContent</c> on the item, and
-/// <c>PublishContent</c> to publish the change, as the content editor's buttons do. A published item with no pending
+/// part's editor (Required, Allow select multiple, Excluded roles). It checks no permission. A published item with no pending
 /// draft is published again with the new roles; a pending draft is never published by this tool, because it would ship
 /// someone's unrelated edits. A published item whose type is not versionable has one version and keeps no draft, so
 /// roles asked for as a draft are refused: saving them would take the item offline.
@@ -66,7 +63,7 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var contentItemId = ReadString(arguments, "contentItemId");
         var contentManager = services.GetRequiredService<IContentManager>();
@@ -75,11 +72,6 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
         if (latest is null)
         {
             return $"No content item has the id '{contentItemId}'.";
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, latest))
-        {
-            return NotAllowedMessage;
         }
 
         var requested = ReadStringList(arguments, "roles");
@@ -152,7 +144,7 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
 
         if (keepsNoDrafts && ReadBool(arguments, "saveAsDraft") == true)
         {
-            return $"Nothing was changed: the content type '{latest.ContentType}' keeps no drafts, so new roles for a published item are published at once. Leave saveAsDraft out to publish them, which needs the permission to publish this item.";
+            return $"Nothing was changed: the content type '{latest.ContentType}' keeps no drafts, so new roles for a published item are published at once. Leave saveAsDraft out to publish them.";
         }
 
         var saveAsDraft = ReadBool(arguments, "saveAsDraft") == true || published is null;
@@ -160,13 +152,6 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
         if (hasPendingDraft && !saveAsDraft)
         {
             return "Nothing was changed: the item has unpublished changes, and publishing the new roles would publish them too. Publish or discard the draft first, or pass saveAsDraft: true to save the roles in the draft; the published item keeps its current roles until the draft is published.";
-        }
-
-        if (!saveAsDraft && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
-        {
-            return keepsNoDrafts
-                ? $"Nothing was changed: publishing the new roles needs the permission to publish this item, and the content type '{latest.ContentType}' keeps no drafts to save them in."
-                : "Nothing was changed: publishing the new roles needs the permission to publish this item. Pass saveAsDraft: true to save them in a draft that a publisher can publish.";
         }
 
         // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change

@@ -3,14 +3,12 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Lists purchase orders as Commerce › Purchase orders does (<see cref="IPurchaseOrderStore.PageAsync"/>): the open
-/// ones by default, or one status, or all, searched by the start of a number or a supplier's name, newest first. It
-/// needs <see cref="InventoryPermissions.ViewInventory"/>.
+/// ones by default, or one status, or all, searched by the start of a number or a supplier's name, newest first.
 /// </summary>
 internal sealed class ListPurchaseOrdersTool : PurchaseOrderAIToolBase
 {
@@ -55,9 +53,6 @@ internal sealed class ListPurchaseOrdersTool : PurchaseOrderAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ViewInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

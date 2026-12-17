@@ -17,8 +17,8 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Modules.ContentAccessControl.AI;
 
 /// <summary>
-/// The content access tools need <c>EditContent</c> on the item, read the restricting Role Picker parts as the access
-/// handler does, apply the part editor's rules, never publish someone's pending draft, never take a published item
+/// The content access tools check no permission (anonymous callers included), read the restricting Role Picker parts as
+/// the access handler does, apply the part editor's rules, never publish someone's pending draft, never take a published item
 /// offline to make a draft its type does not keep, and save nothing of a change that is not valid.
 /// </summary>
 public sealed class ContentAccessAIToolTests
@@ -39,38 +39,18 @@ public sealed class ContentAccessAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn_AndChecksNoPermission(string toolName)
     {
         // Arrange
         UsePublished(["Editor"]);
-        var services = Build(signedIn: false);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, toolName == GetContentItemAccessRolesTool.TheName ? new() { ["contentItemId"] = "minutes" } : new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Editor" } });
 
         // Assert
-        Assert.Equal(ContentAccessControlAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_actions);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutEditContentOnTheItem(string toolName)
-    {
-        // Arrange
-        UsePublished(["Editor"]);
-        var services = Build(authorize: (permission, _) => permission.Name != "EditContent");
-
-        // Act
-        var result = await InvokeAsync(toolName, services, toolName == GetContentItemAccessRolesTool.TheName ? new() { ["contentItemId"] = "minutes" } : new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Editor" } });
-
-        // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(ContentAccessControlAIToolBase.NotAllowedMessage, result);
-        Assert.Equal("EditContent", check.Permission);
-        Assert.Same(_latest, check.Resource);
-        Assert.Empty(_actions);
+        Assert.Equal("minutes", AgentToolTestContext.ReadJson(result).GetProperty("contentItemId").GetString());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -124,7 +104,6 @@ public sealed class ContentAccessAIToolTests
         Assert.True(json.GetProperty("published").GetBoolean());
         Assert.Equal(new[] { "update", "validate", "publish" }, _actions);
         Assert.Equal(new[] { "Editor", "Board" }, _draft.Get<RolePickerPart>(nameof(RolePickerPart)).RoleNames);
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "PublishContent");
     }
 
     [Fact]
@@ -146,18 +125,19 @@ public sealed class ContentAccessAIToolTests
     }
 
     [Fact]
-    public async Task SetContentItemAccessRoles_NeedsPublishContentToPublish()
+    public async Task SetContentItemAccessRoles_PublishesForACallerHoldingNoPermission()
     {
         // Arrange
         UsePublished([]);
-        var services = Build(authorize: (permission, _) => permission.Name != "PublishContent");
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var result = await InvokeAsync(SetContentItemAccessRolesTool.TheName, services, new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" } });
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SetContentItemAccessRolesTool.TheName, services, new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" } }));
 
         // Assert
-        Assert.Contains("permission to publish", result, StringComparison.Ordinal);
-        Assert.Empty(_actions);
+        Assert.True(json.GetProperty("published").GetBoolean());
+        Assert.Equal(new[] { "update", "validate", "publish" }, _actions);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -168,12 +148,9 @@ public sealed class ContentAccessAIToolTests
 
         // Act
         var draft = await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" }, ["saveAsDraft"] = true });
-        var noPublish = await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(authorize: (permission, _) => permission.Name != "PublishContent"), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" } });
 
         // Assert
         Assert.StartsWith("Nothing was changed: the content type 'Minutes' keeps no drafts", draft, StringComparison.Ordinal);
-        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
-        Assert.DoesNotContain("saveAsDraft", noPublish, StringComparison.Ordinal);
         Assert.Empty(_actions);
         Assert.Null(_draft);
     }
@@ -186,11 +163,9 @@ public sealed class ContentAccessAIToolTests
         UsePublished(["Editor"]);
 
         // Act
-        var noPublish = await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(authorize: (permission, _) => permission.Name != "PublishContent"), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" } });
         var draft = AgentToolTestContext.ReadJson(await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" }, ["saveAsDraft"] = true }));
 
         // Assert
-        Assert.Contains("Pass saveAsDraft: true", noPublish, StringComparison.Ordinal);
         Assert.True(draft.GetProperty("savedAsDraft").GetBoolean());
         Assert.Equal(new[] { "update", "validate", "saveDraft" }, _actions);
     }

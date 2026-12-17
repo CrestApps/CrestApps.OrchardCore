@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.ContactCenter.IntervalStatistics;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
@@ -53,9 +52,6 @@ internal sealed class RebuildIntervalStatisticsTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.ManageContactCenter;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var reader = new ContactCenterToolArguments(arguments);
@@ -74,7 +70,7 @@ internal sealed class RebuildIntervalStatisticsTool : ContactCenterSetupToolBase
 
         try
         {
-            state = await services.GetRequiredService<IntervalStatisticsRoller>().RequestRebuildAsync(from, to, user.Identity?.Name, cancellationToken);
+            state = await services.GetRequiredService<IntervalStatisticsRoller>().RequestRebuildAsync(from, to, user?.Identity?.Name, cancellationToken);
         }
         catch (ConcurrencyException)
         {

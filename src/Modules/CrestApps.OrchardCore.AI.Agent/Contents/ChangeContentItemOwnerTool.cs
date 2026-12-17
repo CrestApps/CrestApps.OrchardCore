@@ -1,19 +1,16 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
 /// <summary>
 /// Changes the owner of a content item. The admin sets the owner in the owner editor of the content item; this tool sets
-/// the same value for a caller who holds the same permissions: to edit the item, to set its owner and, when the
-/// published version changes, to publish it.
+/// the same value on the latest version and, when it is a separate version, on the published one.
 /// </summary>
 public sealed class ChangeContentItemOwnerTool : AIFunction
 {
@@ -74,11 +71,6 @@ public sealed class ChangeContentItemOwnerTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
             return "The contentItemId argument is required.";
@@ -92,26 +84,11 @@ public sealed class ChangeContentItemOwnerTool : AIFunction
             return $"No content item with the ID '{contentItemId}' was found.";
         }
 
-        // The owner editor is on the edit page, which checks EditContent on the item before any editor runs. Without
-        // that check a caller who holds EditContentOwner and the "own content" permissions could take someone else's
-        // item (review of pull request 1334, M7).
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem)
-            || !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContentOwner, contentItem))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         // The published version gets the same owner: it is the latest version, or a separate one when the latest is a
-        // draft. Changing it changes the live item, which needs PublishContent as publishing an edit does. It is checked
-        // here, before any write, so a refusal changes nothing.
+        // draft.
         var published = contentItem.Published
             ? contentItem
             : await contentManager.GetAsync(contentItemId, VersionOptions.Published);
-
-        if (published is not null && !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, published))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var userManager = services.GetService<UserManager<IUser>>();
 

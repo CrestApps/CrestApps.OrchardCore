@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Services;
 using CrestApps.OrchardCore.PhoneNumbers;
 using CrestApps.OrchardCore.Tests.Agent;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Media;
@@ -15,8 +14,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.DncRegistry.AITools;
 
 /// <summary>
 /// The local do-not-call tools go through the list manager the Local DNC Registry page uses, with the page's state
-/// checks. Every tool refuses a caller who is not signed in or lacks <b>Manage DNC registry settings</b> before
-/// anything is read or changed.
+/// checks. They do not check permissions: whoever may use the AI profile that includes them may run them, a caller who
+/// is not signed in included.
 /// </summary>
 public sealed class DncRegistryAIToolTests
 {
@@ -35,33 +34,36 @@ public sealed class DncRegistryAIToolTests
         _phoneNumbers.Setup(service => service.GetCountryCode("US")).Returns(1);
     }
 
-    public static TheoryData<string> ToolNames
-        => new()
-        {
-            ListLocalDncListsTool.TheName,
-            ImportLocalDncListTool.TheName,
-            SetLocalDncListImportStateTool.TheName,
-            DeleteLocalDncListTool.TheName,
-        };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task ListLocalDncLists_RunsForACallerWhoIsNotSignedIn()
     {
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), Build(signedIn: false), Arguments());
+        // Arrange
+        _lists.Setup(manager => manager.GetCountAsync(null, It.IsAny<CancellationToken>())).ReturnsAsync(0);
+        _lists.Setup(manager => manager.GetListsAsync(1, 20, null, It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
-        Assert.Equal(DncToolBase.NotAllowedMessage, result);
-        AssertNothingReached();
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListLocalDncListsTool(), Build(signedIn: false)));
+
+        // Assert
+        Assert.Empty(result.GetProperty("items").EnumerateArray());
+        _lists.Verify(manager => manager.GetListsAsync(1, 20, null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
+    [Fact]
+    public async Task DeleteLocalDncList_RunsForACallerWithNoPermission()
     {
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), Build(authorize: (_, _) => false), Arguments());
+        // Arrange
+        _lists.Setup(manager => manager.FindByIdAsync("list-1", It.IsAny<CancellationToken>())).ReturnsAsync(new LocalDncList { ListId = "list-1", Name = "State list", Status = LocalDncListStatus.Completed, PhoneNumberCount = 40 });
 
-        Assert.Equal(DncToolBase.NotAllowedMessage, result);
-        AssertNothingReached();
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new DeleteLocalDncListTool(), Build(authorize: (_, _) => false), new Dictionary<string, object>
+        {
+            ["listId"] = "list-1",
+        }));
+
+        // Assert
+        Assert.Equal(40, result.GetProperty("deleting").GetProperty("phoneNumberCount").GetInt32());
+        _lists.Verify(manager => manager.MarkAsDeletingAsync("list-1", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -212,25 +214,6 @@ public sealed class DncRegistryAIToolTests
         _lists.Verify(manager => manager.MarkAsDeletingAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private static AIFunction CreateTool(string toolName)
-        => toolName switch
-        {
-            ListLocalDncListsTool.TheName => new ListLocalDncListsTool(),
-            ImportLocalDncListTool.TheName => new ImportLocalDncListTool(),
-            SetLocalDncListImportStateTool.TheName => new SetLocalDncListImportStateTool(),
-            _ => new DeleteLocalDncListTool(),
-        };
-
-    private static Dictionary<string, object> Arguments()
-        => new()
-        {
-            ["listId"] = "list-1",
-            ["action"] = "pause",
-            ["name"] = "State list",
-            ["countryCode"] = "US",
-            ["phoneNumbers"] = new[] { "+17025550123" },
-        };
-
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
@@ -242,12 +225,5 @@ public sealed class DncRegistryAIToolTests
         services.AddSingleton(_media.Object);
 
         return services.BuildServiceProvider();
-    }
-
-    private void AssertNothingReached()
-    {
-        Assert.Empty(_lists.Invocations);
-        _local.Verify(registry => registry.GetRegisteredNumbersAsync(It.IsAny<IEnumerable<PhoneNumber>>(), It.IsAny<CancellationToken>()), Times.Never);
-        _phoneNumbers.Verify(service => service.TryFormatToE164(It.IsAny<string>(), It.IsAny<string>(), out It.Ref<string>.IsAny), Times.Never);
     }
 }

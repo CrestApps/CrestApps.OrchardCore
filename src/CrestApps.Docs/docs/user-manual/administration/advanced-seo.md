@@ -68,7 +68,7 @@ When AI is on, the AI assistant can do this for you, if its profile has the **Se
 - *"Set up the Event content type for schema.org events; editors should enter the event status."*
 - *"Our site is published by the organization Contoso, with the logo /media/logo.png and our LinkedIn page."*
 
-It chooses the type, maps the properties to the content type's fields, and tells you which required properties are still missing. It needs the same permissions you do: **Edit content types** for content types, and **Manage the advanced SEO settings** for the site.
+It chooses the type, maps the properties to the content type's fields, and tells you which required properties are still missing. The tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so add them only to a profile that your site administrators use.
 
 ## The SEO part
 

@@ -4,13 +4,11 @@ using System.Text.Json.Settings;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Contents;
 using OrchardCore.Taxonomies.Models;
 
 namespace CrestApps.OrchardCore.AI.Agent.Taxonomies;
@@ -106,11 +104,6 @@ public sealed class SaveTaxonomyTermTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageTaxonomies))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("taxonomyContentItemId", out var taxonomyContentItemId))
         {
             return "The taxonomyContentItemId argument is required.";
@@ -130,11 +123,6 @@ public sealed class SaveTaxonomyTermTool : AIFunction
         if (taxonomy is null)
         {
             return $"No content item with the ID '{taxonomyContentItemId}' was found. Use getTaxonomyTerms to list the taxonomies.";
-        }
-
-        if (publish && !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, taxonomy))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         if (!taxonomy.TryGet<TaxonomyPart>(out var taxonomyPart))

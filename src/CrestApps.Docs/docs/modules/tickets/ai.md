@@ -7,11 +7,11 @@ user_manual: user-manual/service-desk/ai-assistant
 
 ## AI tools
 
-With AI on, these tools can be picked on AI profiles (category **Tickets**). Each acts as the signed-in user, within their scope and permissions.
+With AI on, these tools can be picked on AI profiles (category **Tickets**). They check no permission: whoever can chat with a profile that has them can run them, on every ticket and desk. When someone is signed in, they are recorded as the author or actor. Tick them only on profiles that the service desk staff use.
 
 | Tool | Does |
 | --- | --- |
-| `listTicketOptions` | Lists the desks the user may open tickets in, the statuses, the priorities and the categories of the default ticket type, with their ids |
+| `listTicketOptions` | Lists the desks, the statuses, the priorities and the categories of the default ticket type, with their ids |
 | `searchTickets` | Finds tickets by number or subject, status category, desk and assignee |
 | `getTicket` | Reads a ticket and its latest 20 entries |
 | `createTicket` | Opens a ticket on a desk, with a category |

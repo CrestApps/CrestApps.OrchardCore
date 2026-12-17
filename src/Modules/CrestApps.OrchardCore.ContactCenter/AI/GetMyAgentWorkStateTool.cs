@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -42,16 +41,13 @@ internal sealed class GetMyAgentWorkStateTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.SignIntoQueues;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var userId = ContactCenterOperationsSupport.GetUserId(user);
 
         if (userId is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         return Json(await DescribeAsync(services, userId, cancellationToken));

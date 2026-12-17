@@ -1,11 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Workflows;
 using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.AI.Agent.Workflows;
@@ -135,11 +133,6 @@ public sealed class EditWorkflowDraftTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ManageWorkflows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var store = services.GetRequiredService<IWorkflowTypeStore>();
 

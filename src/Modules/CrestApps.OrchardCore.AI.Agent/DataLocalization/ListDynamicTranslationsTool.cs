@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Localization.Data;
@@ -79,11 +78,6 @@ public sealed class ListDynamicTranslationsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, DataLocalizationPermissions.ViewDynamicTranslations))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // Reading now would load the translations from the document as it was before the save, and the site would keep
         // showing them after the save commits.

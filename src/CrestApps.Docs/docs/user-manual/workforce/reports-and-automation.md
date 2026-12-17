@@ -66,11 +66,11 @@ Each event can be limited to some teams. The workflow's input has the worker and
 
 ## The AI assistant
 
-With **AI** on, these tools can be chosen for an AI profile, under **Workforce**. They run as the person chatting, with the same permissions and teams as in the admin:
+With **AI** on, these tools can be chosen for an AI profile, under **Workforce**. They don't check the person's permissions and aren't limited to the teams the person manages, so anyone who can chat with the profile can use them across every team. Add them only to profiles your managers and workers use. The tools about the person's own schedule and time off answer that nobody is signed in when a visitor uses them:
 
 | Tool | Ask it |
 | --- | --- |
-| **Who is working** | "Who's working at the front desk right now?" Lists who is on shift in the teams the person manages, and whether they are clocked in. |
+| **Who is working** | "Who's working at the front desk right now?" Lists who is on shift, and whether they are clocked in. |
 | **My schedule** | "When am I working next week?" |
 | **My time-off balance** | "How much vacation do I have?" |
 | **Request time off** | "Book me Friday off as vacation." The request follows the same rules and approvals as one made in My Work. |

@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
 using CrestApps.OrchardCore.Transactions.AI;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
@@ -23,8 +22,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Transactions.AI;
 
 /// <summary>
-/// The transaction and payment ledger tools refuse a caller who is not signed in or lacks the page's permission, follow
-/// the owner's money rules (an amount in the record's currency, an explicit flag for the whole balance, more than is owed
+/// The transaction and payment ledger tools check no permission (whoever may chat with the AI profile may use them),
+/// follow the owner's money rules (an amount in the record's currency, an explicit flag for the whole balance, more than is owed
 /// only when it is kept as credit, and an idempotency key), record a payment with how and when it was received as the
 /// Record payment form does, show what the transaction's page shows, refuse to refund a payment that belongs to an order,
 /// and require a reference to settle a refund by hand.
@@ -77,57 +76,6 @@ public sealed class TransactionToolTests
                 },
                 CreditedAmount = request.CreditExcess ? Math.Max(0m, request.Amount - 60m) : 0m,
             });
-    }
-
-    public static TheoryData<string, string> Tools => new()
-    {
-        { ListTransactionsTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { GetTransactionTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { RecordTransactionPaymentTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { AdjustTransactionTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { CancelTransactionTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { SendTransactionNoticeTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { AddTransactionNoteTool.TheName, TransactionsPermissions.ManageTransactions.Name },
-        { ListPaymentsTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { RefundPaymentTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ListRefundsTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ResolveRefundTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ListPaymentIssuesTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-        { ResolvePaymentIssueTool.TheName, TransactionsPermissions.ManageRefunds.Name },
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
-    {
-        // Arrange
-        _ = permission;
-
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), []);
-
-        // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_transactions.Invocations);
-        Assert.Empty(_attempts.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutThePagesPermission(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, []);
-
-        // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_transactions.Invocations);
-        Assert.Empty(_commands.Invocations);
-        Assert.Empty(_refundService.Invocations);
     }
 
     [Fact]

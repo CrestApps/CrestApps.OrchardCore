@@ -12,8 +12,8 @@ using Moq;
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// The invoicing AI tools act as the signed-in user: they find invoices, sum what is owed by currency and lateness,
-/// draft (never issue) an invoice, and e-mail an open invoice again; without the permission they do nothing.
+/// The invoicing AI tools find invoices, sum what is owed by currency and lateness, draft (never issue) an invoice, and
+/// e-mail an open invoice again. They check no permission: whoever may chat with the AI profile may use them.
 /// </summary>
 public sealed class InvoicingAIToolsTests
 {
@@ -41,7 +41,7 @@ public sealed class InvoicingAIToolsTests
     }
 
     [Fact]
-    public async Task DraftInvoice_MakesADraft_AndNothingIsDoneWithoutThePermission()
+    public async Task DraftInvoice_MakesADraft_ForACallerHoldingNoPermission()
     {
         // Arrange
         await using var harness = await InvoicingTestHarness.CreateAsync();
@@ -53,11 +53,9 @@ public sealed class InvoicingAIToolsTests
         };
 
         // Act
-        var refused = await InvokeAsync(harness, new DraftInvoiceTool(), arguments, allowed: false);
-        var drafted = await InvokeAsync(harness, new DraftInvoiceTool(), arguments);
+        var drafted = await InvokeAsync(harness, new DraftInvoiceTool(), arguments, allowed: false);
 
         // Assert
-        Assert.Contains("not allowed", refused, StringComparison.Ordinal);
         using var result = JsonDocument.Parse(drafted);
         var invoice = await harness.FindInvoiceAsync(result.RootElement.GetProperty("id").GetString());
         Assert.Equal((InvoiceStatus.Draft, 60m, "Contoso Ltd."), (invoice.Status, invoice.Totals.Total, invoice.BillTo.Contact.Name));

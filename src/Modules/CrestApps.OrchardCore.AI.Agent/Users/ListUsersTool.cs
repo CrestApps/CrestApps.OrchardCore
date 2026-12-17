@@ -1,12 +1,10 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Security.Services;
-using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
 using OrchardCore.Users.ViewModels;
@@ -97,13 +95,6 @@ public sealed class ListUsersTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        // The check of the Users admin page: the permission is checked on a blank user, so a caller who may list the
-        // users of one role only gets in, and the role restriction below limits what is listed.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.ListUsers, new User()))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // Each entry is one term of the filter text, with the name the parser gives it.
         var terms = new List<(string Name, string Text)>();
@@ -201,22 +192,9 @@ public sealed class ListUsersTool : AIFunction
             .Take(pageSize)
             .ListAsync(cancellationToken);
 
-        var items = new List<object>();
-        var notListed = 0;
-
-        foreach (var user in users)
-        {
-            // The list of the admin page shows the users of every role to a caller who may list one role. The tool
-            // returns personal data to a model, so it keeps to the users the caller may list.
-            if (!await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.ListUsers, user))
-            {
-                notListed++;
-
-                continue;
-            }
-
-            items.Add(UserToolProjection.Summarize(user));
-        }
+        var items = users
+            .Select(UserToolProjection.Summarize)
+            .ToList();
 
         return AgentToolResults.Json(new
         {
@@ -228,12 +206,6 @@ public sealed class ListUsersTool : AIFunction
                 ? true
                 : (bool?)null,
             filter = filterText,
-            notListed = notListed > 0
-                ? notListed
-                : (int?)null,
-            note = notListed > 0
-                ? "Some users on this page are not listed because you may not list the users of their roles."
-                : null,
         });
     }
 
@@ -256,12 +228,6 @@ public sealed class ListUsersTool : AIFunction
         if (roleName is null)
         {
             return (null, $"Nothing was listed: there is no role named '{role}'. Use listRoles to get the exact role names.");
-        }
-
-        // The role filter of the admin page offers the roles whose users the caller may list.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.CreateListUsersInRolePermission(roleName)))
-        {
-            return (null, $"Nothing was listed: you are not allowed to list the users of the role '{roleName}'.");
         }
 
         return (roleName, null);

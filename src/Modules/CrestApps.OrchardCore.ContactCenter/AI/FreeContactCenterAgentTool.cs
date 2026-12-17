@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -44,16 +43,13 @@ internal sealed class FreeContactCenterAgentTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.InterveneInCalls;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var supervisorId = ContactCenterOperationsSupport.GetUserId(user);
 
-        if (supervisorId is null || !await IsAuthorizedAsync(services, user, ContactCenterPermissions.MonitorContactCenter))
+        if (supervisorId is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         var agentText = new ContactCenterToolArguments(arguments).GetString("agentId");

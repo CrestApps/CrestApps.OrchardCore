@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.ServiceLevels.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -12,9 +11,9 @@ namespace CrestApps.OrchardCore.ServiceLevels.AI;
 
 /// <summary>
 /// Lists the work whose service-level targets are past due, past their warning point or due soon, the most overdue
-/// first, across every kind of record with service levels (tickets, work orders...), within what the user may see:
-/// those who manage service level policies see every timer, anyone else the timers of the records each kind's access
-/// provider lets them see, as on the Service-level timers report.
+/// first, across every kind of record with service levels (tickets, work orders...). The tool checks no permissions: it
+/// lists every timer, as the Service-level timers report does for those who manage service level policies. A record's
+/// title and link are given only when its module lets the caller see it.
 /// </summary>
 internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
 {
@@ -22,10 +21,6 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
     /// The name of the tool.
     /// </summary>
     public const string TheName = "listServiceLevelRisks";
-
-    // How many index rows are read at a time, and at most, for a user who sees only some records.
-    private const int BatchSize = 200;
-    private const int MaxScanned = 1000;
 
     private static readonly JsonElement _jsonSchema = Schema(
     """
@@ -71,7 +66,7 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Lists the work (tickets, work orders...) whose service-level targets are past due or past their warning point, or due within the minutes given, most overdue first: the record, the metric (first response, resolution...), the policy and priority, and when it is or was due. Paused targets are left out. Only records the user may see.";
+    public override string Description => "Lists the work (tickets, work orders...) whose service-level targets are past due or past their warning point, or due within the minutes given, most overdue first: the record, the metric (first response, resolution...), the policy and priority, and when it is or was due. Paused targets are left out.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -80,13 +75,6 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var providers = ServiceLevelTimerVisibility.ByKind(services.GetServices<IServiceLevelTimerAccessProvider>());
-        var seesAll = await ServiceLevelTimerVisibility.SeesEveryTimerAsync(services.GetRequiredService<IAuthorizationService>(), user);
-
-        // As the Service-level timers report: without the permission, only the kinds whose module says who sees them.
-        if (!seesAll && providers.Count == 0)
-        {
-            return "The user may not see any service-level timers.";
-        }
 
         if (!TryReadStatus(arguments, out var status))
         {
@@ -99,13 +87,6 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
         if (kind is not null && providers.Keys.FirstOrDefault(key => string.Equals(key, kind, StringComparison.OrdinalIgnoreCase)) is { } providerKind)
         {
             kind = providerKind;
-        }
-
-        if (kind is not null && !seesAll && !providers.ContainsKey(kind))
-        {
-            var visibleKinds = string.Join(", ", providers.Keys.Order(StringComparer.Ordinal));
-
-            return $"The user may not see the service-level timers of '{kind}' records. Kinds they may see: {visibleKinds}.";
         }
 
         var page = Math.Max(1, arguments.GetFirstValueOrDefault("page", 1));
@@ -124,49 +105,9 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
         };
         var due = services.GetRequiredService<ServiceLevelDueTimers>();
         var skip = (page - 1) * pageSize;
-        List<ServiceLevelTimer> timers;
-        int? total = null;
-        var more = false;
-        var truncated = false;
-
-        if (seesAll)
-        {
-            total = await due.CountAsync(filter, cancellationToken);
-            timers = [.. await due.ListAsync(filter, skip, pageSize, cancellationToken)];
-            more = skip + timers.Count < total;
-        }
-        else
-        {
-            // A page of what the user may see: read the index in batches and keep the visible timers until the page and
-            // one more are found, or the scan reaches its cap. No total is given, as the rows not read are not counted.
-            var known = new Dictionary<(string, string), bool>();
-            var visible = new List<ServiceLevelTimer>();
-            var scanned = 0;
-            var exhausted = false;
-
-            while (visible.Count <= skip + pageSize && scanned < MaxScanned)
-            {
-                var batch = await due.ListAsync(filter, scanned, BatchSize, cancellationToken);
-                scanned += batch.Count;
-                visible.AddRange(await ServiceLevelTimerVisibility.KeepVisibleAsync(user, providers, known, [.. batch], cancellationToken));
-
-                if (batch.Count < BatchSize)
-                {
-                    exhausted = true;
-
-                    break;
-                }
-            }
-
-            timers = [.. visible.Skip(skip).Take(pageSize)];
-            more = visible.Count > skip + pageSize;
-            truncated = !exhausted && !more;
-
-            if (exhausted)
-            {
-                total = visible.Count;
-            }
-        }
+        var total = await due.CountAsync(filter, cancellationToken);
+        List<ServiceLevelTimer> timers = [.. await due.ListAsync(filter, skip, pageSize, cancellationToken)];
+        var more = skip + timers.Count < total;
 
         var describer = new ServiceLevelTimerDescriber(services);
         var summaries = await describer.GetSummariesAsync(user, providers, timers.Select(timer => timer.Subject), cancellationToken);
@@ -204,7 +145,6 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
             pageSize,
             total,
             more,
-            truncated,
             note = UntrustedNote,
         });
     }

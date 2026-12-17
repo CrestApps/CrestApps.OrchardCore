@@ -315,7 +315,7 @@ For example: when an **Out of office** event is created on a team calendar, emai
 
 ## Ask an AI assistant
 
-With the AI features on, an AI profile can use calendar tools. Edit the profile (**Artificial Intelligence** → **Profiles**), open its **Capabilities** tab and tick the tools in the **Calendar** group: **List calendars**, **Find calendar events**, **Find free time**, **Create calendar event**, **Move calendar event** and **Cancel calendar event**. The assistant can then answer what's on your calendar, find a time when you and others are free, and book, move or cancel events. The tools act for the person who is signed in, with that person's access to each calendar, and refuse anyone who isn't signed in.
+With the AI features on, an AI profile can use calendar tools. Edit the profile (**Artificial Intelligence** → **Profiles**), open its **Capabilities** tab and tick the tools in the **Calendar** group: **List calendars**, **Find calendar events**, **Find free time**, **Create calendar event**, **Move calendar event** and **Cancel calendar event**. The assistant can then answer what's on your calendar, find a time when you and others are free, and book, move or cancel events. The tools work on the calendars of the person who is signed in, with that person's access to each calendar. Anyone who can chat with the profile can use them; when nobody is signed in, they answer that nobody is signed in.
 
 ## Copy calendars to another site
 

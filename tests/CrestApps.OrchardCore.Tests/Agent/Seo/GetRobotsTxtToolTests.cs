@@ -31,7 +31,7 @@ public sealed class GetRobotsTxtToolTests
             $"Sitemap: https://example.com/sitemap.xml{Environment.NewLine}User-agent: *\nDisallow: /admin{Environment.NewLine}",
             json.GetProperty("content").GetString());
         Assert.False(json.TryGetProperty("truncated", out _));
-        Assert.Equal("ManageSeoSettings", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Reviews;
 using CrestApps.OrchardCore.Reviews.AI;
 using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.Extensions.AI;
@@ -8,43 +7,34 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Reviews.AI;
 
 /// <summary>
-/// The review tools need Moderate product reviews (code name <c>ManageProductReviews</c>) and check their arguments
+/// The review tools run for whoever may chat with the AI, without checking permissions, and check their arguments
 /// before they read a review. <c>ReviewService</c> reads reviews through YesSql index queries, so its list, moderate and
 /// delete paths are not run here.
 /// </summary>
 public sealed class ReviewsAIToolTests
 {
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListProductReviewsTool.TheName,
-        ModerateProductReviewTool.TheName,
-        DeleteProductReviewTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task ModerateProductReview_RunsForACallerWhoIsNotSignedIn()
     {
         // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
+        var result = await InvokeAsync(ModerateProductReviewTool.TheName, Build(signedIn: false), new() { ["reviewId"] = "review-1", ["action"] = "hide" });
 
         // Assert
-        Assert.Equal(ReviewsAIToolBase.NotAllowedMessage, result);
+        Assert.Equal("Nothing was changed: action must be approve or reject.", result);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutModerateProductReviews(string toolName)
+    [Fact]
+    public async Task ListProductReviews_RunsForACallerHoldingNoPermission_AndChecksNone()
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != ReviewsPermissions.ManageReviews.Name);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
+        var result = await InvokeAsync(ListProductReviewsTool.TheName, services, new() { ["status"] = "flagged" });
 
         // Assert
-        Assert.Equal(ReviewsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal("ManageProductReviews", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
+        Assert.StartsWith("Nothing was listed: status must be", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -76,14 +66,6 @@ public sealed class ReviewsAIToolTests
         // Assert
         Assert.Contains("'force' is not an argument of deleteProductReview", result, StringComparison.Ordinal);
     }
-
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
-        {
-            ModerateProductReviewTool.TheName => new() { ["reviewId"] = "review-1", ["action"] = "approve" },
-            DeleteProductReviewTool.TheName => new() { ["reviewId"] = "review-1" },
-            _ => [],
-        };
 
     private static ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
         => AgentToolTestContext.CreateServices(signedIn, authorize).BuildServiceProvider();

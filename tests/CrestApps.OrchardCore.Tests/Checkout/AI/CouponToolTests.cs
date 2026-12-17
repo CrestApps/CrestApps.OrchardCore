@@ -1,6 +1,5 @@
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Checkout.AI;
-using CrestApps.OrchardCore.Checkout.Core;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -15,9 +14,9 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Checkout.AI;
 
 /// <summary>
-/// The coupon tools need Manage coupons, save a coupon with the coupon editor's rules starting from the stored coupon,
-/// take dates in the site's time zone, never return a generated code, and generate and delete codes as the coupon page
-/// does.
+/// The coupon tools check no permission (whoever may chat with the AI profile may use them), save a coupon with the
+/// coupon editor's rules starting from the stored coupon, take dates in the site's time zone, never return a generated
+/// code, and generate and delete codes as the coupon page does.
 /// </summary>
 public sealed class CouponToolTests
 {
@@ -52,42 +51,16 @@ public sealed class CouponToolTests
         _store.Generated["spring"] = [new CouponCode { ItemId = "g1", CouponId = "spring", Code = "VIP-SECRET1", CreatedUtc = _now }];
     }
 
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListCouponsTool.TheName,
-        GetCouponTool.TheName,
-        SaveCouponTool.TheName,
-        DeleteCouponTool.TheName,
-        GenerateCouponCodesTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task ListCoupons_RunsForAnAnonymousCaller_AndForACallerHoldingNoPermission()
     {
         // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
+        var anonymous = AgentToolTestContext.ReadJson(await InvokeAsync(ListCouponsTool.TheName, Build(signedIn: false), new() { ["status"] = "active" }));
+        var denied = AgentToolTestContext.ReadJson(await InvokeAsync(ListCouponsTool.TheName, Build(authorize: (_, _) => false), new() { ["status"] = "active" }));
 
         // Assert
-        Assert.Equal(CheckoutAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(2, _store.Items.Count);
-        Assert.Single(_store.Generated["spring"]);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageCoupons(string toolName)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != CheckoutPermissions.ManageCoupons.Name);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        Assert.Equal(CheckoutAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(CheckoutPermissions.ManageCoupons.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.True(_store.Items["spring"].IsEnabled);
+        Assert.Equal("SPRING15", Assert.Single(anonymous.GetProperty("items").EnumerateArray()).GetProperty("code").GetString());
+        Assert.Equal("SPRING15", Assert.Single(denied.GetProperty("items").EnumerateArray()).GetProperty("code").GetString());
     }
 
     [Fact]
@@ -214,14 +187,19 @@ public sealed class CouponToolTests
         Assert.Contains("no coupon has the id 'nope'", missing, StringComparison.Ordinal);
     }
 
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
+    private static Task<string> InvokeAsync(string toolName, IServiceProvider services, Dictionary<string, object> arguments)
+    {
+        AIFunction tool = toolName switch
         {
-            ListCouponsTool.TheName => [],
-            SaveCouponTool.TheName => new() { ["couponId"] = "spring", ["enabled"] = false },
-            GenerateCouponCodesTool.TheName => new() { ["couponId"] = "spring", ["count"] = 5 },
-            _ => new() { ["couponId"] = "spring" },
+            ListCouponsTool.TheName => new ListCouponsTool(),
+            GetCouponTool.TheName => new GetCouponTool(),
+            SaveCouponTool.TheName => new SaveCouponTool(),
+            DeleteCouponTool.TheName => new DeleteCouponTool(),
+            _ => new GenerateCouponCodesTool(),
         };
+
+        return AgentToolTestContext.InvokeAsync(tool, services, arguments);
+    }
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
@@ -240,20 +218,6 @@ public sealed class CouponToolTests
         services.AddSingleton(redemptions.Object);
 
         return services.BuildServiceProvider();
-    }
-
-    private static Task<string> InvokeAsync(string toolName, IServiceProvider services, Dictionary<string, object> arguments)
-    {
-        AIFunction tool = toolName switch
-        {
-            ListCouponsTool.TheName => new ListCouponsTool(),
-            GetCouponTool.TheName => new GetCouponTool(),
-            SaveCouponTool.TheName => new SaveCouponTool(),
-            DeleteCouponTool.TheName => new DeleteCouponTool(),
-            _ => new GenerateCouponCodesTool(),
-        };
-
-        return AgentToolTestContext.InvokeAsync(tool, services, arguments);
     }
 
     private sealed class InMemoryCouponStore : ICouponStore

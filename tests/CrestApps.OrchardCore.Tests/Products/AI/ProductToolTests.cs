@@ -18,7 +18,6 @@ using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Records;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -31,7 +30,7 @@ using StoreFactory = YesSql.StoreFactory;
 namespace CrestApps.OrchardCore.Tests.Products.AI;
 
 /// <summary>
-/// The product and feed tools check the permissions of the pages they stand for, list products as the Products list
+/// The product and feed tools check no permission (whoever may chat with the AI profile may use them), list products as the Products list
 /// does, change prices and variants with the product editor's rules and every amount at its currency's scale, and never
 /// show the feed's access key. A change never makes a product that was never published live, never takes a published
 /// product out of the shop to make a draft its type does not keep, and saves nothing when it is not valid. Currencies
@@ -55,15 +54,6 @@ public sealed class ProductToolTests : IAsyncLifetime
 
     // Set by a test that checks what the tool does to the session; the other tests use the database's own.
     private Mock<ISession> _session;
-
-    public static TheoryData<string, string> ToolsAndPermissions => new()
-    {
-        { ListProductsTool.TheName, CommonPermissions.ListContent.Name },
-        { UpdateProductPricingTool.TheName, CommonPermissions.EditContent.Name },
-        { SaveProductVariantsTool.TheName, CommonPermissions.EditContent.Name },
-        { GetProductFeedStatusTool.TheName, ProductFeedPermissions.ManageProductFeeds.Name },
-        { RegenerateProductFeedKeyTool.TheName, ProductFeedPermissions.ManageProductFeeds.Name },
-    };
 
     public async ValueTask InitializeAsync()
     {
@@ -132,37 +122,6 @@ public sealed class ProductToolTests : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(ProductsAIToolBase.NotAllowedMessage, result);
-        Assert.NotNull(permission);
-        Assert.Empty(_actions);
-        Assert.Equal(FeedKey, _feedSettings.Key);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName, string permission)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, Arguments(toolName));
-
-        // Assert
-        Assert.Equal(ProductsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, services.GetRequiredService<FakeAuthorizationService>().Checks.Last().Permission);
-        Assert.Empty(_actions);
-        Assert.Equal(FeedKey, _feedSettings.Key);
-    }
-
     [Fact]
     public async Task ListProducts_ListsTheLatestVersions_WithPricesSalesAndStock()
     {
@@ -182,14 +141,13 @@ public sealed class ProductToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ListProducts_FiltersBySkuOfAVariant_ByOnSale_ByStatus_AndByTheTypesTheCallerMayView()
+    public async Task ListProducts_FiltersBySkuOfAVariant_ByOnSale_AndByStatus_AndListsEveryTypeForACallerHoldingNoPermission()
     {
         // Act
         var bySku = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, Build(), new() { ["sku"] = "SHIRT-M" }));
         var onSale = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, Build(), new() { ["onSale"] = true }));
         var drafts = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, Build(), new() { ["status"] = "draft" }));
-        var viewable = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, Build(authorize: (permission, resource) =>
-            permission.Name != CommonPermissions.ViewContent.Name || (resource as ContentItem)?.ContentType != "Shirt"), []));
+        var denied = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, Build(authorize: (_, _) => false), []));
         var unknownType = await InvokeAsync(ListProductsTool.TheName, Build(), new() { ["contentType"] = "Article" });
 
         // Assert
@@ -198,7 +156,7 @@ public sealed class ProductToolTests : IAsyncLifetime
         Assert.Equal("v-m", shirt.GetProperty("matchedVariantId").GetString());
         Assert.Equal("shirt", Assert.Single(onSale.GetProperty("items").EnumerateArray()).GetProperty("contentItemId").GetString());
         Assert.Equal("cap", Assert.Single(drafts.GetProperty("items").EnumerateArray()).GetProperty("contentItemId").GetString());
-        Assert.Equal(2, viewable.GetProperty("total").GetInt32());
+        Assert.Equal(3, denied.GetProperty("total").GetInt32());
         Assert.StartsWith("Nothing was listed: 'Article' is not a product type", unknownType, StringComparison.Ordinal);
     }
 
@@ -240,14 +198,12 @@ public sealed class ProductToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UpdateProductPricing_KeepsThreeDecimalsForADinarPrice_AndPublishesOnlyWithThePermission()
+    public async Task UpdateProductPricing_KeepsThreeDecimalsForADinarPrice_AndPublishes_ForAnAnonymousCallerHoldingNoPermission()
     {
         // Act
-        var refused = await InvokeAsync(UpdateProductPricingTool.TheName, Build(authorize: (permission, _) => permission.Name != CommonPermissions.PublishContent.Name), new() { ["contentItemId"] = "dinar", ["price"] = 12.345m, ["publish"] = true });
-        var published = AgentToolTestContext.ReadJson(await InvokeAsync(UpdateProductPricingTool.TheName, Build(), new() { ["contentItemId"] = "dinar", ["price"] = 12.345m, ["publish"] = true }));
+        var published = AgentToolTestContext.ReadJson(await InvokeAsync(UpdateProductPricingTool.TheName, Build(signedIn: false, authorize: (_, _) => false), new() { ["contentItemId"] = "dinar", ["price"] = 12.345m, ["publish"] = true }));
 
         // Assert
-        Assert.StartsWith("Nothing was changed: publishing the change needs the permission", refused, StringComparison.Ordinal);
         Assert.True(published.GetProperty("published").GetBoolean());
         Assert.Equal(12.345m, Part<ProductPart>(_items["dinar"]).Price);
         Assert.Equal(["validate", "publish"], _actions);
@@ -267,7 +223,6 @@ public sealed class ProductToolTests : IAsyncLifetime
         Assert.Contains("saved in a draft", json.GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.Equal(["validate", "saveDraft"], _actions);
         Assert.Equal(9m, Part<ProductPart>(_items["cap"]).Price);
-        Assert.DoesNotContain(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == CommonPermissions.PublishContent.Name);
     }
 
     [Fact]
@@ -278,14 +233,11 @@ public sealed class ProductToolTests : IAsyncLifetime
 
         // Act
         var draft = await InvokeAsync(UpdateProductPricingTool.TheName, Build(), new() { ["contentItemId"] = "mug", ["price"] = 11m });
-        var noPublish = await InvokeAsync(UpdateProductPricingTool.TheName, Build(authorize: (permission, _) => permission.Name != CommonPermissions.PublishContent.Name), new() { ["contentItemId"] = "mug", ["price"] = 11m, ["publish"] = true });
         var unchanged = Part<ProductPart>(_items["mug"]).Price;
         var published = AgentToolTestContext.ReadJson(await InvokeAsync(UpdateProductPricingTool.TheName, Build(), new() { ["contentItemId"] = "mug", ["price"] = 11m, ["publish"] = true }));
 
         // Assert
         Assert.StartsWith("Nothing was changed: the product type 'Product' keeps no drafts", draft, StringComparison.Ordinal);
-        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
-        Assert.DoesNotContain("Leave publish out", noPublish, StringComparison.Ordinal);
         Assert.Equal(10m, unchanged);
         Assert.True(published.GetProperty("published").GetBoolean());
         Assert.Equal(["validate", "publish"], _actions);
@@ -436,15 +388,6 @@ public sealed class ProductToolTests : IAsyncLifetime
 
     private static JsonElement JsonElement(string json)
         => JsonSerializer.Deserialize<JsonElement>(json);
-
-    private static Dictionary<string, object> Arguments(string toolName)
-        => toolName switch
-        {
-            UpdateProductPricingTool.TheName => new() { ["contentItemId"] = "mug", ["price"] = 11m },
-            SaveProductVariantsTool.TheName => new() { ["contentItemId"] = "shirt", ["options"] = JsonElement("""{ "Size": ["S"] }""") },
-            RegenerateProductFeedKeyTool.TheName => new() { ["action"] = "new" },
-            _ => [],
-        };
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {

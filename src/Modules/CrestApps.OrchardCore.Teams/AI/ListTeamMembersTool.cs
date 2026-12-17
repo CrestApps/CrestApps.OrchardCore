@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Teams.AI;
 /// <summary>
 /// Lists who is in a team through <see cref="ITeamMembershipService"/>, the service every module asks: the memberships
 /// every member provider (such as Staff) reports for the team and, by default, its sub-teams, on one day. Names come from
-/// the staff directory when Staff is on. It needs <see cref="TeamsPermissions.ManageTeams"/>, as the Teams pages do.
+/// the staff directory when Staff is on.
 /// </summary>
 internal sealed class ListTeamMembersTool : TeamsAIToolBase
 {

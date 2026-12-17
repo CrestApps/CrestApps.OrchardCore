@@ -8,13 +8,14 @@ using static CrestApps.OrchardCore.Tests.KnowledgeBase.AI.KnowledgeBaseAIToolHar
 namespace CrestApps.OrchardCore.Tests.KnowledgeBase.AI;
 
 /// <summary>
-/// <c>getKnowledgeArticle</c> reads the published version of an article the signed-in caller may view, in full, with the
-/// allow-listed fields and the text marked as data; anything else gets the same answer as an id that does not exist.
+/// <c>getKnowledgeArticle</c> reads the published version of an article, in full, for whoever may use the AI profile,
+/// signed in or not and without checking a permission, with the allow-listed fields and the text marked as data; anything
+/// else gets the same answer as an id that does not exist.
 /// </summary>
 public sealed class GetKnowledgeArticleToolTests
 {
     [Fact]
-    public async Task Get_RefusesACallerWhoIsNotSignedIn()
+    public async Task Get_ReadsTheArticle_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
         await using var harness = await SeedAsync();
@@ -24,21 +25,34 @@ public sealed class GetKnowledgeArticleToolTests
         var result = await harness.InvokeAsync(new GetKnowledgeArticleTool(), new() { ["articleId"] = "a1" });
 
         // Assert
-        Assert.Equal(KnowledgeBaseAIToolBase.NotSignedInMessage, result);
-        harness.ContentManager.Verify(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()), Times.Never);
+        Assert.Equal("Reset your password", ReadJson(result).GetProperty("title").GetString());
+        harness.ContentManager.Verify(manager => manager.GetAsync("a1", It.IsAny<VersionOptions>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Get_ChecksNoViewContentPermission()
+    {
+        // Arrange: the authorization service would refuse a3.
+        await using var harness = await SeedAsync();
+        harness.Caller = Dana();
+        harness.Refused.Add("a3");
+
+        // Act
+        var result = await harness.InvokeAsync(new GetKnowledgeArticleTool(), new() { ["articleId"] = "a3" });
+
+        // Assert
+        Assert.Equal("a3", ReadJson(result).GetProperty("id").GetString());
     }
 
     [Theory]
     [InlineData("missing")]
     [InlineData("a5")]
     [InlineData("page")]
-    [InlineData("a3")]
-    public async Task Get_AnswersTheSame_ForAnythingButAPublishedArticleTheCallerMayView(string articleId)
+    public async Task Get_AnswersTheSame_ForAnythingButAPublishedArticle(string articleId)
     {
-        // Arrange: a5 is a draft, page is not an article, and the caller may not view a3.
+        // Arrange: a5 is a draft and page is not an article.
         await using var harness = await SeedAsync();
         harness.Caller = Dana();
-        harness.Refused.Add("a3");
 
         // Act
         var result = await harness.InvokeAsync(new GetKnowledgeArticleTool(), new() { ["articleId"] = articleId });

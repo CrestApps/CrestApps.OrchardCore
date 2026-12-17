@@ -1,43 +1,24 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 
 /// <summary>
 /// A contact center workforce AI tool: adherence, intraday, forecasts, agents' workers and their Time Tracker stages. It
-/// works only for a signed-in person who holds the permission the matching admin page asks for, and acts as that person.
+/// does not check permissions: whoever may use the AI profile that includes the tool may run it. It acts as the
+/// signed-in person when there is one.
 /// </summary>
 internal abstract class ContactCenterWorkforceToolBase : AIFunction
 {
-    /// <summary>
-    /// What a tool says when nobody is signed in.
-    /// </summary>
-    public const string SignInRequired = "Only a signed-in person who manages the contact center's workforce can use this tool.";
-
     /// <inheritdoc />
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
     {
         ["Strict"] = false,
     };
-
-    /// <summary>
-    /// Gets the permission the matching admin page asks for.
-    /// </summary>
-    protected abstract Permission Permission { get; }
-
-    /// <summary>
-    /// Gets what a tool says when the person lacks <paramref name="permission"/>.
-    /// </summary>
-    /// <param name="permission">The permission.</param>
-    /// <returns>The sentence.</returns>
-    public static string NotAllowed(Permission permission)
-        => $"The user isn't allowed to do this: it needs the '{permission?.Name}' permission.";
 
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
@@ -50,26 +31,20 @@ internal abstract class ContactCenterWorkforceToolBase : AIFunction
             ? published
             : arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        // Refused before the permission check, so a permission granted to the Anonymous role never opens an admin tool.
         if (user?.Identity?.IsAuthenticated != true)
         {
-            return SignInRequired;
-        }
-
-        if (!await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, Permission))
-        {
-            return NotAllowed(Permission);
+            user = null;
         }
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in person who holds the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The request's services.</param>
-    /// <param name="user">The person using the AI.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);

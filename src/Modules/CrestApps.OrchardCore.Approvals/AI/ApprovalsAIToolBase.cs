@@ -4,28 +4,18 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Admin;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Approvals.AI;
 
 /// <summary>
-/// An approvals AI tool. It acts as the person using the AI, read through <see cref="IUserAccessor"/>: it refuses a
-/// caller who is not signed in or who lacks <see cref="AdminPermissions.AccessAdminPanel"/>, the only permission the
-/// Approvals › Requests pages ask for, before it reads an argument, and refuses any argument its schema does not declare.
-/// Who may see or decide each request is the request's own rule (<c>ApprovalRequestAccess</c> and
-/// <c>IApprovalService</c>), as on the pages.
+/// An approvals AI tool. It does not check permissions: whoever may chat with the AI profile may run it. It acts as the
+/// person using the AI when one is signed in, read through <see cref="IUserAccessor"/>, and refuses any argument its
+/// schema does not declare. Who may decide each request is the approval policy's own rule (<c>IApprovalService</c>).
 /// </summary>
 internal abstract class ApprovalsAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
@@ -59,11 +49,6 @@ internal abstract class ApprovalsAIToolBase : AIFunction
         var services = arguments.Services;
         var caller = GetCaller(services);
 
-        if (caller is null || !await IsAuthorizedAsync(services, caller, AdminPermissions.AccessAdminPanel))
-        {
-            return NotAllowedMessage;
-        }
-
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
@@ -75,11 +60,11 @@ internal abstract class ApprovalsAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who may use the admin.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
@@ -97,20 +82,6 @@ internal abstract class ApprovalsAIToolBase : AIFunction
         return user?.Identity?.IsAuthenticated == true
             ? user
             : null;
-    }
-
-    /// <summary>
-    /// Checks a permission for the caller.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="permission">The permission.</param>
-    /// <returns><see langword="true"/> when the caller has the permission.</returns>
-    protected static async Task<bool> IsAuthorizedAsync(IServiceProvider services, ClaimsPrincipal caller, Permission permission)
-    {
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        return authorizationService is not null && await authorizationService.AuthorizeAsync(caller, permission);
     }
 
     /// <summary>

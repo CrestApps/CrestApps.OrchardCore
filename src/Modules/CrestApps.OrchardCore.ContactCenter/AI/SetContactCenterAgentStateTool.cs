@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -94,20 +93,13 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// The permission depends on whose state changes: the caller's own needs Sign into queues; another agent's needs
-    /// Intervene in calls and Monitor contact center, as the live dashboard's agent state action does.
-    /// </remarks>
-    protected override Permission Permission => null;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var userId = ContactCenterOperationsSupport.GetUserId(user);
 
         if (userId is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         var reader = new ContactCenterToolArguments(arguments);
@@ -117,11 +109,6 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
         if (agentText is not null)
         {
             return await SetOtherAgentStateAsync(services, user, userId, reader, agentText, action, cancellationToken);
-        }
-
-        if (!await IsAuthorizedAsync(services, user, ContactCenterPermissions.SignIntoQueues))
-        {
-            return NotAllowedMessage;
         }
 
         var presenceManager = services.GetRequiredService<IAgentPresenceManager>();
@@ -179,12 +166,6 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
         string action,
         CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ContactCenterPermissions.InterveneInCalls) ||
-            !await IsAuthorizedAsync(services, user, ContactCenterPermissions.MonitorContactCenter))
-        {
-            return NotAllowedMessage;
-        }
-
         var signOut = string.Equals(action, "signOut", StringComparison.OrdinalIgnoreCase);
 
         if (!signOut && !string.Equals(action, "setPresence", StringComparison.OrdinalIgnoreCase))

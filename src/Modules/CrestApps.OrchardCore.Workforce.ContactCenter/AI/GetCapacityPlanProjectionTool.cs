@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Services.Forecasting;
 using CrestApps.OrchardCore.Workforce.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
@@ -34,8 +33,6 @@ internal sealed class GetCapacityPlanProjectionTool : ContactCenterWorkforceTool
     public override string Description => "Gives a capacity plan's week-by-week projection: the workload, the full-time agents needed, those available and those in training, the gap, and the first and worst weeks the plan runs short.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ManageForecasts;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

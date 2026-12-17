@@ -2,13 +2,11 @@ using System.Net.Mail;
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Consent;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Endpoints.Api;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
@@ -81,15 +79,6 @@ internal sealed class RecordContactOptOutTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        // Recording an opt-out stops the site contacting someone, the safe direction, so it takes the permission that
-        // lets a person create and edit activities (the one startAIActivity checks), and the contact's own edit
-        // permission when a contact is named.
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.EditActivity))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var channel = AIModuleTools.ReadString(arguments, "channel")?.ToLowerInvariant() switch
         {
             "phone" or "call" => ConsentChannels.Phone,
@@ -126,11 +115,6 @@ internal sealed class RecordContactOptOutTool : AIFunction
             if (contact is null || !contact.Has<OmnichannelContactPart>())
             {
                 return $"Nothing was recorded: no CRM contact has the ID '{contactId}'. Leave contactId out to record the opt-out against the address.";
-            }
-
-            if (!await AIModuleTools.IsAuthorizedAsync(services, CommonPermissions.EditContent, contact))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
             }
         }
 

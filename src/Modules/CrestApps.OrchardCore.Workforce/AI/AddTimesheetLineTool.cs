@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -36,11 +35,9 @@ internal sealed class AddTimesheetLineTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (timesheet, error) = await TimeClockAdminTools.FindTimesheetAsync(services, user, WorkforceAdminTools.Read(arguments, "timesheetId"), cancellationToken);
+        var (timesheet, error) = await TimeClockAdminTools.FindTimesheetAsync(services, WorkforceAdminTools.Read(arguments, "timesheetId"), cancellationToken);
 
         if (error is not null)
         {
@@ -69,7 +66,7 @@ internal sealed class AddTimesheetLineTool : WorkforceAdminToolBase
             PayCodeId = WorkforceAdminTools.Read(arguments, "payCodeId"),
             Hours = hours.Value,
             Note = WorkforceAdminTools.Read(arguments, "note"),
-        }, user.Identity?.Name, cancellationToken);
+        }, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

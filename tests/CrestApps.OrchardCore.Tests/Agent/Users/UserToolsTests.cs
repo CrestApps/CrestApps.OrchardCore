@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.ViewModels;
 
@@ -73,13 +74,15 @@ public sealed class UserToolsTests
     }
 
     [Fact]
-    public async Task ListUsers_ForARoleWhoseUsersTheCallerMayNotList_Refuses()
+    public async Task ListUsers_ForARole_WhenTheCallerHoldsNoPermission_ListsItsUsers()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "ListUsersInRole_Editor",
+            Authorize = (_, _) => false,
         };
+
+        harness.QueryResult = [harness.Jane];
 
         using var services = harness.Build();
 
@@ -90,18 +93,18 @@ public sealed class UserToolsTests
         });
 
         // Assert
-        Assert.StartsWith("Nothing was listed: you are not allowed to list the users of the role 'Editor'", result, StringComparison.Ordinal);
-        Assert.Null(harness.QueriedOptions);
+        Assert.Equal("user-jane", Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("items").EnumerateArray()).GetProperty("userId").GetString());
+        Assert.NotNull(harness.QueriedOptions);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task ListUsers_LeavesOutTheUsersTheCallerMayNotList()
+    public async Task ListUsers_WhenNobodyIsSignedIn_ListsEveryUserOfThePage()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            // The caller may list editors only: the permission is refused on every other user.
-            Authorize = (_, resource) => resource is not User user || user.UserId is null || user.RoleNames.Contains("Editor"),
+            SignedIn = false,
         };
 
         harness.QueryResult = [harness.Jane, harness.Sam, harness.Root];
@@ -114,9 +117,9 @@ public sealed class UserToolsTests
         // Assert
         var json = AgentToolTestContext.ReadJson(result);
 
-        Assert.Equal("user-jane", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("userId").GetString());
-        Assert.Equal(2, json.GetProperty("notListed").GetInt32());
-        Assert.DoesNotContain("sam@fabrikam.com", result, StringComparison.Ordinal);
+        Assert.Equal(3, json.GetProperty("items").GetArrayLength());
+        Assert.False(json.TryGetProperty("notListed", out _));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]
@@ -228,7 +231,7 @@ public sealed class UserToolsTests
     }
 
     [Fact]
-    public async Task GetUser_ForAUserThatDoesNotExist_SaysSoToACallerWhoMayViewUsers()
+    public async Task GetUser_ForAUserThatDoesNotExist_SaysSo()
     {
         // Arrange
         var harness = new UserRoleToolHarness();
@@ -246,12 +249,12 @@ public sealed class UserToolsTests
     }
 
     [Fact]
-    public async Task GetUser_ReturnsTheCustomSettingsOfATypeOnlyToACallerWhoHoldsItsPermission()
+    public async Task GetUser_ForACallerWhoHoldsNoPermission_ReturnsTheCustomSettings()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "ManageOwnCustomUserSettings_UserProfile",
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -263,8 +266,9 @@ public sealed class UserToolsTests
         });
 
         // Assert
-        Assert.False(AgentToolTestContext.ReadJson(result).GetProperty("user").TryGetProperty("customSettings", out _));
-        Assert.DoesNotContain("Sales", result, StringComparison.Ordinal);
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("user").TryGetProperty("customSettings", out _));
+        Assert.Contains("Sales", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -395,29 +399,6 @@ public sealed class UserToolsTests
         Assert.Contains("'sam' is already taken", result, StringComparison.Ordinal);
         Assert.Equal("jane", harness.Jane.UserName);
         Assert.Equal("jane@contoso.com", harness.Jane.Email);
-        harness.VerifyNothingChanged();
-    }
-
-    [Fact]
-    public async Task SaveUser_OnTheCallersOwnAccount_NeedsThePermissionToEditOwnUserInformation()
-    {
-        // Arrange
-        var harness = new UserRoleToolHarness
-        {
-            Authorize = (permission, _) => permission.Name != "ManageOwnUserInformation",
-        };
-
-        using var services = harness.Build();
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
-        {
-            ["userId"] = AgentToolTestContext.UserId,
-            ["email"] = "new@contoso.com",
-        });
-
-        // Assert
-        Assert.Equal("Nothing was saved: you are not allowed to change your own user information.", result);
         harness.VerifyNothingChanged();
     }
 

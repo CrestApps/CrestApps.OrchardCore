@@ -57,7 +57,7 @@ Who can use a tool depends on where it is ticked.
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of who can use a tool, and granting the permissions" start={107} end={170} />
 
-- **On an AI profile** (and on the agents it calls), the profile decides. Everyone who can chat with the profile gets every tool ticked on it, including visitors who are not signed in. The tools do not check the person's own permissions, so a tool that changes the site, such as deleting content, can be used by anyone who can reach the assistant. Only tick tools that are safe for everyone the profile serves.
+- **On an AI profile** (and on the agents it calls), the profile decides. Everyone who can chat with the profile gets every tool ticked on it, including visitors who are not signed in. The tools do not check the person's own permissions, so a tool that changes the site, such as deleting content, can be used by anyone who can reach the assistant. Only tick tools that are safe for everyone the profile serves. A tool that works on the person's own information, such as their notifications or their time clock, answers that nobody is signed in when a visitor uses it.
 - **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only use a tool when their role has **Access any AI tool**, or the permission for that one tool, **Access AI tool - *tool name***. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
 
 When a chat interaction works for an administrator but not for someone else, check that person's role under **Access Control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the individual tools.
@@ -110,7 +110,7 @@ A data source search tool cannot force the AI to answer only from your data. Whe
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of giving a tool instance to a profile" start={249} end={265} />
 
-Tick the instance under **Tool Instances** on the **Capabilities** tab of a profile, a profile template or a chat interaction, and save. People also need permission to use it (see [Who can use tools](#who-can-use-tools)).
+Tick the instance under **Tool Instances** on the **Capabilities** tab of a profile, a profile template or a chat interaction, and save. In a chat interaction, people also need permission to use it (see [Who can use tools](#who-can-use-tools)).
 
 ## Agents
 
@@ -162,7 +162,7 @@ Being allowed to chat with an assistant does not give a person its agents. Each 
 - A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile.
 - An agent set to **Always available** is not ticked anywhere, so it has no permission of its own and runs for everyone.
 
-You set permissions per agent, not per tool. The tools inside an agent still check that the person may change the item they work on, so there is nothing else to set up.
+You set permissions per agent, not per tool. The tools inside an agent don't check the person's own permissions: whoever may use the agent can use every tool it has, so the agent permission is the only thing to set up.
 
 **Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 

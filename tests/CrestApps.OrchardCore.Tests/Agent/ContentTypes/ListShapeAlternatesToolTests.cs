@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -90,10 +89,10 @@ public sealed class ListShapeAlternatesToolTests
     }
 
     [Fact]
-    public async Task ListShapeAlternates_WithoutTheRightToViewContentTypes_Refuses()
+    public async Task ListShapeAlternates_WhenNobodyIsSignedInAndNoPermissionIsGranted_ListsTheShapes()
     {
         // Arrange
-        using var services = CreateServices(authorized: false);
+        using var services = CreateServices(authorized: false, signedIn: false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new ListShapeAlternatesTool(), services, new()
@@ -102,8 +101,10 @@ public sealed class ListShapeAlternatesToolTests
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("ViewContentTypes", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
+        var shapes = AgentToolTestContext.ReadJson(result).GetProperty("shapes").EnumerateArray().ToList();
+
+        Assert.Contains(shapes, shape => shape.GetProperty("kind").GetString() == "contentItem");
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     private static List<(string Name, string File)> Alternates(JsonElement shape)
@@ -111,7 +112,7 @@ public sealed class ListShapeAlternatesToolTests
             .Select(alternate => (alternate.GetProperty("name").GetString(), alternate.GetProperty("file").GetString()))
             .ToList();
 
-    private static ServiceProvider CreateServices(bool authorized)
+    private static ServiceProvider CreateServices(bool authorized, bool signedIn = true)
     {
         var blogPostPart = new ContentPartDefinitionBuilder()
             .Named("BlogPost")
@@ -140,7 +141,7 @@ public sealed class ListShapeAlternatesToolTests
         fieldDrivers.Setup(resolver => resolver.GetDisplayModeDrivers(It.IsAny<string>(), It.IsAny<string>()))
             .Returns((string fieldName, string _) => fieldName == "TextField" ? [Mock.Of<IContentFieldDisplayDriver>()] : []);
 
-        var services = AgentToolTestContext.CreateServices(authorize: (_, _) => authorized);
+        var services = AgentToolTestContext.CreateServices(signedIn, (_, _) => authorized);
 
         services.AddSingleton(definitionManager.Object);
         services.AddSingleton(partDrivers.Object);

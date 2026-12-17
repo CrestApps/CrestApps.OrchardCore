@@ -1,15 +1,13 @@
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Transactions.AI;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Transactions.AI;
 
 /// <summary>
-/// <c>reverseTransactionEntry</c> refuses a caller who is not signed in or lacks Manage transactions, takes an entry
+/// <c>reverseTransactionEntry</c> checks no permission (whoever may chat with the AI profile may use it), takes an entry
 /// back only with the token <c>previewTransactionAction</c> issued for the same entry and the same state of the
 /// transaction, uses a token once, refuses a reason that holds a card number, and asks for approval.
 /// </summary>
@@ -29,20 +27,18 @@ public sealed class ReverseTransactionEntryToolTests
     }
 
     [Fact]
-    public async Task ReverseTransactionEntry_RefusesACallerWhoIsNotSignedIn_OrWithoutManageTransactions()
+    public async Task ReverseTransactionEntry_TakesTheEntryBack_ForAnAnonymousCallerHoldingNoPermission_WithTheTokenOfTheirOwnPreview()
     {
         // Arrange
-        var services = _context.Build(authorize: (asked, _) => asked.Name != TransactionsPermissions.ManageTransactions.Name);
+        var services = _context.Build(signedIn: false, authorize: (_, _) => false);
+        var token = await TransactionActionToolContext.PreviewAsync(services, PreviewTransactionActionToolTests.Reverse("check-1", 40m));
 
         // Act
-        var anonymous = await TransactionActionToolContext.InvokeAsync(new ReverseTransactionEntryTool(), _context.Build(signedIn: false), Arguments("token"));
-        var refused = await TransactionActionToolContext.InvokeAsync(new ReverseTransactionEntryTool(), services, Arguments("token"));
+        var answer = AgentToolTestContext.ReadJson(await TransactionActionToolContext.InvokeAsync(new ReverseTransactionEntryTool(), services, Arguments(token)));
 
         // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, anonymous);
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, refused);
-        Assert.Equal(TransactionsPermissions.ManageTransactions.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_context.Commands.Invocations);
+        Assert.Equal("reversal-1", answer.GetProperty("reversalId").GetString());
+        _context.Commands.Verify(commands => commands.ReverseAsync("tx-1", "check-1", "Check returned unpaid", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

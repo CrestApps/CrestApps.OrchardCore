@@ -6,8 +6,8 @@ namespace CrestApps.OrchardCore.Tests.Agent.AuditTrail;
 
 /// <summary>
 /// The audit trail tools list with the filter of the Audit Trail admin page and read one event through the audit
-/// trail manager. The details of an event are built from an explicit list of fields, and the details of an event
-/// about a user need the permission the Users module checks for them.
+/// trail manager. The details of an event are built from an explicit list of fields, and the tools check no
+/// permission: whoever may chat with the profile that includes them gets the same answer.
 /// </summary>
 public sealed class AuditTrailToolsTests
 {
@@ -168,7 +168,6 @@ public sealed class AuditTrailToolsTests
         var result = AgentToolTestContext.ReadJson(text);
         var user = result.GetProperty("user");
         var snapshot = user.GetProperty("snapshot");
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
 
         Assert.Equal("event-user-updated", result.GetProperty("auditTrailEvent").GetProperty("eventId").GetString());
         Assert.Equal("203.0.113.7", result.GetProperty("clientIpAddress").GetString());
@@ -177,19 +176,17 @@ public sealed class AuditTrailToolsTests
         Assert.Equal(["Email", "IsEnabled", "RoleNames", "UserId", "UserName"], snapshot.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Equal("j***@contoso.com", snapshot.GetProperty("Email").GetString());
         Assert.DoesNotContain(SecurityToolHarness.Canary, text, StringComparison.OrdinalIgnoreCase);
-
-        // The page permission, then the permission of the Users module for the events about any user.
-        Assert.Equal(["ViewAuditTrail", "ViewUserAuditTrailEvents"], checks.Select(check => check.Permission));
-        Assert.All(checks, check => Assert.Null(check.Resource));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task GetAuditTrailEvent_AboutAnotherUser_WithoutThePermissionForUserEvents_ReturnsTheHeaderOnly()
+    public async Task GetAuditTrailEvent_AboutAUser_WhenNobodyIsSignedIn_ReturnsTheDetails()
     {
         // Arrange
         var harness = new SecurityToolHarness
         {
-            Authorize = (permission, _) => permission.Name == "ViewAuditTrail",
+            SignedIn = false,
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -202,17 +199,17 @@ public sealed class AuditTrailToolsTests
 
         // Assert
         Assert.Equal("Updated", result.GetProperty("auditTrailEvent").GetProperty("event").GetString());
-        Assert.False(result.TryGetProperty("user", out _));
-        Assert.Contains("you are not allowed to view audit trail events about users", result.GetProperty("detailsNote").GetString(), StringComparison.Ordinal);
+        Assert.Equal("user-jane", result.GetProperty("user").GetProperty("userId").GetString());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task GetAuditTrailEvent_AboutTheCallersOwnAccount_NeedsThePermissionForOwnEventsOnly()
+    public async Task GetAuditTrailEvent_AboutTheCallersOwnAccount_WhenTheCallerHoldsNoPermission_ReturnsTheDetails()
     {
         // Arrange
         var harness = new SecurityToolHarness
         {
-            Authorize = (permission, _) => permission.Name is "ViewAuditTrail" or "ViewOwnUserAuditTrailEvents",
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -225,7 +222,7 @@ public sealed class AuditTrailToolsTests
 
         // Assert
         Assert.Equal(AgentToolTestContext.UserId, result.GetProperty("user").GetProperty("userId").GetString());
-        Assert.Equal(["ViewAuditTrail", "ViewOwnUserAuditTrailEvents"], services.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -255,8 +252,7 @@ public sealed class AuditTrailToolsTests
         Assert.Equal("2026-11-10T10:00:00+00:00", content.GetProperty("modifiedAt").GetString());
         Assert.DoesNotContain(SecurityToolHarness.Canary, text, StringComparison.OrdinalIgnoreCase);
 
-        // A content event has no permission of its own on the admin page.
-        Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

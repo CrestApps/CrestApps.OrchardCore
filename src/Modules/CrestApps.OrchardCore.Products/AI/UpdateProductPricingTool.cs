@@ -1,12 +1,9 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Services;
 using Microsoft.Extensions.AI;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Contents;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Products.AI;
 
@@ -60,7 +57,7 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
         },
         "publish": {
           "type": "boolean",
-          "description": "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once."
+          "description": "true to publish the change at once; it is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once."
         }
       },
       "required": ["contentItemId"],
@@ -80,21 +77,13 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => null;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (latest, type, error) = await LoadProductAsync(services, ReadString(arguments, "contentItemId"));
 
         if (latest is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, latest))
-        {
-            return NotAllowedMessage;
         }
 
         if (!_priceFields.Any(field => Has(arguments, field)) && !Has(arguments, "saleStarts") && !Has(arguments, "saleEnds"))
@@ -131,14 +120,13 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
         var variantId = ReadString(arguments, "variantId");
 
         return variantId is null
-            ? await UpdateProductAsync(arguments, services, caller, latest, type, product, currency, amounts)
-            : await UpdateVariantAsync(arguments, services, caller, latest, product, currency, variantId, amounts);
+            ? await UpdateProductAsync(arguments, services, latest, type, product, currency, amounts)
+            : await UpdateVariantAsync(arguments, services, latest, product, currency, variantId, amounts);
     }
 
     private static async Task<object> UpdateProductAsync(
         AIFunctionArguments arguments,
         IServiceProvider services,
-        ClaimsPrincipal caller,
         ContentItem latest,
         ContentTypeDefinition type,
         ProductPart stored,
@@ -200,7 +188,7 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
             }));
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, latest, ReadBool(arguments, "publish") == true, version =>
             version.Alter<ProductPart>(part =>
             {
                 part.Price = price;
@@ -233,7 +221,6 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
     private static async Task<object> UpdateVariantAsync(
         AIFunctionArguments arguments,
         IServiceProvider services,
-        ClaimsPrincipal caller,
         ContentItem latest,
         ProductPart product,
         string currency,
@@ -261,7 +248,7 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
             return "Nothing was changed: enter a price of zero or more.";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, latest, ReadBool(arguments, "publish") == true, version =>
             version.Alter<ProductVariantsPart>(part =>
             {
                 var target = part.Variants.First(entry => string.Equals(entry.VariantId, variantId, StringComparison.Ordinal));

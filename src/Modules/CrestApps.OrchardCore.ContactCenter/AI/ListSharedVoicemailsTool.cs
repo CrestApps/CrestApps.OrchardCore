@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -66,17 +65,17 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.AccessSharedVoicemail;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var access = await services.GetRequiredService<ISharedVoicemailAuthorizationService>().GetAccessAsync(user, cancellationToken);
-
-        if (!access.CanAccess)
+        // Every queue's box, with every action, as for someone who manages shared voicemail.
+        var access = new SharedVoicemailAccess
         {
-            return NotAllowedMessage;
-        }
+            UserId = ContactCenterOperationsSupport.GetUserId(user),
+            UserName = user?.Identity?.Name,
+            CanAccess = true,
+            AllQueues = true,
+            CanManage = true,
+        };
 
         var reader = new ContactCenterToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
@@ -103,7 +102,7 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
             if (matches.Count != 1)
             {
                 return matches.Count == 0
-                    ? $"No queue you may see voicemail of has the id or name '{queueText}'."
+                    ? $"No queue has the id or name '{queueText}'."
                     : $"More than one queue is named '{queueText}'. Give its id.";
             }
 

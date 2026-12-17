@@ -5,7 +5,6 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -14,7 +13,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 
 /// <summary>
 /// Sends one message to an AI profile with its tools turned off and returns the reply, the way the A2A host answers a
-/// message, so an edit can be checked. It makes a paid model call, and only for a profile the caller may chat with.
+/// message, so an edit can be checked. It makes a paid model call.
 /// </summary>
 public sealed class TestAIProfileTool : AIFunction
 {
@@ -70,22 +69,11 @@ public sealed class TestAIProfileTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("profileId", out var profileId);
         arguments.TryGetFirstString("message", out var message);
 
         var profileManager = services.GetRequiredService<IAIProfileManager>();
         var profile = string.IsNullOrWhiteSpace(profileId) ? null : await profileManager.FindByIdAsync(profileId.Trim(), cancellationToken);
-
-        // The permission is checked on the profile, as the chat checks it, so a profile-specific grant counts.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.QueryAnyAIProfile, profile))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (profile is null)
         {

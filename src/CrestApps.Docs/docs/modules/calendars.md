@@ -393,7 +393,7 @@ The user search behind the calendar user pickers (`users/search`, route name `Ca
 
 ## AI tools
 
-With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They act for the signed-in person using the AI, with that person's calendar access, and refuse anonymous callers and callers without **Use calendars** (`AccessCalendars`). Without that permission, `createCalendarEvent` doesn't create the person's personal calendar either.
+With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They work on the calendars of the person signed in to the chat and check no permission themselves, so **Use calendars** (`AccessCalendars`) is not asked for: who may use them is decided by the AI profile they are ticked on. When nobody is signed in, they answer that nobody is signed in and do nothing. Which calendars and events the person reaches is still decided by `ICalendarAccessService`, the calendar access rules the calendar pages use.
 
 | Function | Title | Description |
 | --- | --- | --- |

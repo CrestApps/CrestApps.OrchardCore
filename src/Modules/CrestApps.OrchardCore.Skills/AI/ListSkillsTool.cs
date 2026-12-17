@@ -3,15 +3,12 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
 /// Lists the skill catalog through the skill manager, as the Skills page does, or the certification types through the
-/// certification manager, as the Certification Types page does (<c>kind</c>). It needs
-/// <see cref="SkillsPermissions.ViewSkills"/>, the catalogs' read permission; the pages themselves need
-/// <see cref="SkillsPermissions.ManageSkills"/>.
+/// certification manager, as the Certification Types page does (<c>kind</c>).
 /// </summary>
 internal sealed class ListSkillsTool : SkillsAIToolBase
 {
@@ -66,9 +63,6 @@ internal sealed class ListSkillsTool : SkillsAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ViewSkills;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

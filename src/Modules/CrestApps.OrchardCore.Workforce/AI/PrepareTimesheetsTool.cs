@@ -5,12 +5,11 @@ using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Makes and works out the timesheets of a pay period for the workers of the teams the user manages, as the Prepare
+/// Makes and works out the timesheets of a pay period for the workers, as the Prepare
 /// button of the Timesheets page does.
 /// </summary>
 internal sealed class PrepareTimesheetsTool : WorkforceAdminToolBase
@@ -24,7 +23,7 @@ internal sealed class PrepareTimesheetsTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team the user manages, by name or ID; its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team, by name or ID; its sub-teams are included. Leave out for every team." },
         "date": { "type": "string", "description": "A day in the pay period (yyyy-MM-dd); today by default. Each worker's time clock policy decides which pay period that is." },
         "payPeriodCalendarId": { "type": "string", "description": "Optional. Count only the timesheets of these pay periods, as the page does for the pay periods it shows." }
       },
@@ -38,11 +37,9 @@ internal sealed class PrepareTimesheetsTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (teamError is not null)
         {

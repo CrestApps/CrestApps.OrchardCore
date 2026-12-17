@@ -8,14 +8,12 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// Lists the calls AI voice agents are holding right now, as the live dashboard's AI calls panel does, limited to the
-/// calls of the campaigns the caller supervises (see <see cref="LiveCallTargets"/>).
+/// Lists the calls AI voice agents are holding right now, as the live dashboard's AI calls panel does.
 /// </summary>
 internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
 {
@@ -63,18 +61,8 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.MonitorContactCenter;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var supervisorId = ContactCenterOperationsSupport.GetUserId(user);
-
-        if (supervisorId is null)
-        {
-            return NotAllowedMessage;
-        }
-
         var reader = new ContactCenterToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
         var number = reader.GetString("customerNumber");
@@ -82,8 +70,7 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
 
         foreach (var call in await LiveAIVoiceCalls.ListAsync(services.GetRequiredService<ISession>(), MaxLiveCalls, cancellationToken))
         {
-            if ((number is null || ContactCenterOperationsSupport.MatchesNumber(call.Activity.PreferredDestination, number)) &&
-                await LiveCallTargets.IsAICallInScopeAsync(services, user, supervisorId, call.Activity, cancellationToken))
+            if (number is null || ContactCenterOperationsSupport.MatchesNumber(call.Activity.PreferredDestination, number))
             {
                 calls.Add(call);
             }
@@ -125,7 +112,7 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
             page,
             pageSize,
             truncated,
-            canIntervene = await IsAuthorizedAsync(services, user, ContactCenterPermissions.InterveneInCalls),
+            canIntervene = true,
         });
     }
 

@@ -125,10 +125,10 @@ The **Workforce** report data source gains **Forecast intervals** (`WorkforceFor
 
 ## AI tools
 
-When the AI feature is on, two tools join the Workforce tools:
+When the AI feature is on, two tools join the Workforce tools. Like them, they check no permission and are not limited to the teams the caller manages; the permission in brackets is that of the matching admin page:
 
-- `workforceForecastSummary` (**Workforce Forecasting**, needs **Manage forecasts**): the active forecast of each planning group, or a named one, for a day in its team's time zone: the contacts, the average handle time, when the work starts and ends, the agent hours, and the most agents to schedule and when.
-- `workforceOutOfAdherence` (**Workforce Adherence**, needs **View adherence**): the agents scheduled now in the teams the user manages, or a named team, and those out of adherence, with the scheduled activity, their state and reason, the minutes out and whether an alert was raised.
+- `workforceForecastSummary` (**Workforce Forecasting**; admin page: **Manage forecasts**): the active forecast of each planning group, or a named one, for a day in its team's time zone: the contacts, the average handle time, when the work starts and ends, the agent hours, and the most agents to schedule and when.
+- `workforceOutOfAdherence` (**Workforce Adherence**; admin page: **View adherence**): the agents scheduled now in every team, or a named team, and those out of adherence, with the scheduled activity, their state and reason, the minutes out and whether an alert was raised.
 
 ## Recipes
 

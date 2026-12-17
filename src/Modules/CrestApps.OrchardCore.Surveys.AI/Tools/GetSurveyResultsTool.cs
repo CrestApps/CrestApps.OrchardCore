@@ -43,7 +43,7 @@ public sealed class GetSurveyResultsTool : SurveysAIToolBase
     {
         var reader = services.GetRequiredService<SurveyResultsReader>();
         var survey = await reader.FindAsync(Read(arguments, "survey"), cancellationToken);
-        var result = await reader.ReadAsync(user, survey, IncludeSamples(arguments), cancellationToken);
+        var result = await reader.ReadAsync(survey, IncludeSamples(arguments), cancellationToken);
 
         return result as string ?? Json(result);
     }

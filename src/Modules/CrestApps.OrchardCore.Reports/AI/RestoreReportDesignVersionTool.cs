@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +8,7 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Restores an earlier version of a designed report and publishes it, as restoring a version in the designer and then
-/// publishing does. It needs the permission that changes the report, with the report as the resource. A version also
+/// publishing does, for a signed-in caller, whom the new version records as its author. A version also
 /// holds who the report was shared with then; the report keeps who it is shared with now, so restoring never changes
 /// sharing, which only <c>shareReportDesign</c> does.
 /// </summary>
@@ -74,9 +73,10 @@ public sealed class RestoreReportDesignVersionTool : ReportsAIToolBase
             return ReportToolCatalog.NotFoundMessage(id);
         }
 
-        if (!await ReportToolCatalog.CanManageAsync(services, user, design))
+        // The restored version is recorded with the person who restores it.
+        if (user is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         var (revision, problem) = await ReportDesignPublishing.GetRevisionAsync(services, design);
@@ -108,8 +108,7 @@ public sealed class RestoreReportDesignVersionTool : ReportsAIToolBase
         incoming.SharedUserNames = design.SharedUserNames?.ToList() ?? [];
         incoming.SharedRoles = design.SharedRoles?.ToList() ?? [];
 
-        var canSharePublicly = await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ShareReportsPublicly);
-        var published = await history.PublishAsync(incoming, design, workingCopy.Revision, force: false, user, canSharePublicly);
+        var published = await history.PublishAsync(incoming, design, workingCopy.Revision, force: false, user, canSharePublicly: true);
 
         failure = await ReportDesignPublishing.DescribeFailureAsync(services, published);
 

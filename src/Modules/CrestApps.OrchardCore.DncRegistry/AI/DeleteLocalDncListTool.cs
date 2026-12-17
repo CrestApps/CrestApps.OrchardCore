@@ -1,9 +1,7 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DncRegistry.AI;
 
@@ -43,10 +41,7 @@ internal sealed class DeleteLocalDncListTool : DncToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => DncRegistryPermissions.ManageDncRegistrySettings;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(Arguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var listId = arguments.GetString("listId");
 

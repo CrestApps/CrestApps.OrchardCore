@@ -21,8 +21,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.TimeTracker;
 
 /// <summary>
-/// The Time Tracker AI tools: they refuse a caller who is not signed in or lacks the page's permission, keep a person's
-/// clock to their own time, punch on the Workforce time clock when it keeps the time, and act through the Time Tracker
+/// The Time Tracker AI tools: they do not check permissions, keep a person's clock to their own time (and say so when
+/// nobody is signed in), punch on the Workforce time clock when it keeps the time, and act through the Time Tracker
 /// service as the pages do. Stages and categories are read-only record kinds.
 /// </summary>
 public sealed class TimeTrackerAIToolTests
@@ -56,26 +56,52 @@ public sealed class TimeTrackerAIToolTests
     }
 
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [InlineData(GetMyTimeStatusTool.ToolName)]
+    [InlineData(ClockMyTimeTool.ToolName)]
+    public async Task SelfServiceTool_SaysNobodyIsSignedIn_WhenTheCallerIsNotSignedIn(string toolName)
     {
+        // Arrange
         await using var harness = await CreateAsync();
 
-        var result = await InvokeAsync(harness, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["entryId"] = "x" });
-        var selfService = NewTools.Single(tool => tool.Name == toolName).SelfService;
+        // Act
+        var result = await InvokeAsync(harness, toolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["clockOut"] = true });
 
-        Assert.Equal(selfService ? TimeTrackerToolBase.SelfSignInRequired : TimeTrackerToolBase.SignInRequired, result);
+        // Assert
+        Assert.Equal(TimeTrackerToolBase.SelfSignInRequired, result);
     }
 
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName)
+    [Fact]
+    public async Task ListTimeEntries_RunsForACallerWhoIsNotSignedIn()
     {
+        // Arrange
         await using var harness = await CreateAsync();
+        var work = await AddStageAsync(harness, "Work", selfService: true);
 
-        var result = await InvokeAsync(harness, toolName, CalendarTestHarness.User("ana", "SomethingElse"), new() { ["entryId"] = "x" });
+        await AddEntryAsync(harness, "ana", "Ana", work, _sundayNine, 120);
 
-        Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
+        // Act
+        var result = JsonElement.Parse(await InvokeAsync(harness, ListTimeEntriesTool.ToolName, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["from"] = "2026-11-01", ["to"] = "2026-11-01" }));
+
+        // Assert
+        var item = Assert.Single(result.GetProperty("items").EnumerateArray());
+        Assert.Equal("Ana", item.GetProperty("user").GetString());
+    }
+
+    [Fact]
+    public async Task DeleteTimeEntry_RunsForACallerWithNoPermission()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var work = await AddStageAsync(harness, "Work", selfService: true);
+        var entry = await AddEntryAsync(harness, "ana", "Ana", work, _sundayNine, 60);
+
+        // Act
+        var deleted = JsonElement.Parse(await InvokeAsync(harness, DeleteTimeEntryTool.ToolName, CalendarTestHarness.User("ana", "SomethingElse"), new() { ["entryId"] = entry.ItemId, ["reason"] = "Entered twice." }));
+
+        // Assert
+        var stored = await harness.RunAsync(services => services.GetRequiredService<ITimeTrackerService>().FindAsync(entry.ItemId), commit: false);
+        Assert.True(deleted.GetProperty("deleted").GetBoolean());
+        Assert.Null(stored);
     }
 
     [Fact]
@@ -127,7 +153,7 @@ public sealed class TimeTrackerAIToolTests
     }
 
     [Fact]
-    public async Task ClockMyTime_LetsAWorkerOnThePunchClockPunchWithoutTheTimeTrackerPermission()
+    public async Task ClockMyTime_PunchesOnThePunchClockForAWorkerWithoutTheTimeTrackerPermission()
     {
         var punches = new Mock<IExternalTimeClockPunches>();
 
@@ -140,10 +166,8 @@ public sealed class TimeTrackerAIToolTests
         // Only the time clock's own permission, as the Authenticated role has it by default; the clock checks it.
         var worker = CalendarTestHarness.User("ana", "PunchTime");
         var punched = JsonElement.Parse(await InvokeAsync(harness, ClockMyTimeTool.ToolName, worker, new() { ["clockOut"] = true }));
-        var stranger = await InvokeAsync(harness, ClockMyTimeTool.ToolName, CalendarTestHarness.User("ben", "PunchTime"), new() { ["clockOut"] = true });
 
         Assert.Equal("Out", punched.GetProperty("punched").GetString());
-        Assert.StartsWith("The user isn't allowed to do this", stranger, StringComparison.Ordinal);
     }
 
     [Fact]

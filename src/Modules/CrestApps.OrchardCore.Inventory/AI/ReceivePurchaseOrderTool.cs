@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
@@ -14,7 +13,7 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// (<see cref="PurchaseOrderReceiver.ReceiveAsync"/>): by line and quantity, or everything still outstanding, each never
 /// more than is still to come, added to stock at the order's location as movements with the caller as actor. It is
 /// committed at once, as the page does, so stock someone else changed at the same moment is reported instead of
-/// overwritten. It needs <see cref="InventoryPermissions.ManageInventory"/>.
+/// overwritten.
 /// </summary>
 internal sealed class ReceivePurchaseOrderTool : PurchaseOrderAIToolBase
 {
@@ -71,9 +70,6 @@ internal sealed class ReceivePurchaseOrderTool : PurchaseOrderAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var (order, error) = await FindOrderAsync(services, ReadString(arguments, "purchaseOrderId"), cancellationToken);
@@ -113,7 +109,7 @@ internal sealed class ReceivePurchaseOrderTool : PurchaseOrderAIToolBase
             return earlierError;
         }
 
-        var received = await services.GetRequiredService<PurchaseOrderReceiver>().ReceiveAsync(order, quantities, StockActor.ForUser(caller), cancellationToken);
+        var received = await services.GetRequiredService<PurchaseOrderReceiver>().ReceiveAsync(order, quantities, GetActor(caller), cancellationToken);
 
         if (received == 0)
         {

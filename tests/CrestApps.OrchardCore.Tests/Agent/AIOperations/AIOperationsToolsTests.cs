@@ -9,7 +9,6 @@ using CrestApps.OrchardCore.AI.Agent.ChatSessions;
 using CrestApps.OrchardCore.AI.Agent.Connections;
 using CrestApps.OrchardCore.AI.Agent.McpServer;
 using CrestApps.OrchardCore.AI.Agent.Memory;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using ModelContextProtocol.Protocol;
 
@@ -213,7 +212,6 @@ public sealed class AIOperationsToolsTests
         // Assert
         Assert.Equal(["session-1"], harness.DeletedSessions);
         Assert.Contains("Returns", result, StringComparison.Ordinal);
-        Assert.Contains(harness.ResourceChecks, check => check.Permission == AIPermissions.QueryAnyAIProfile.Name && check.Resource is AIProfile);
     }
 
     [Fact]
@@ -259,26 +257,24 @@ public sealed class AIOperationsToolsTests
         // Assert
         Assert.Equal(2, AgentToolTestContext.ReadJson(result).GetProperty("removed").GetInt32());
         Assert.Equal(["m-3"], harness.Memories.Select(m => m.ItemId));
-        Assert.Contains(harness.ResourceChecks, check => check.Permission == AIPermissions.ClearAIMemory.Name && Equals(check.Resource, AgentToolTestContext.UserId));
     }
 
     [Fact]
-    public async Task ClearAIUserMemory_ForAnotherUserWithoutTheForOthersPermission_Refuses()
+    public async Task ClearAIUserMemory_ForAnotherUser_ClearsTheirMemoryWithoutAnyPermission()
     {
         // Arrange
         var harness = new AIOperationsToolHarness();
         harness.Memories.Add(new AIMemoryEntry { ItemId = "m-3", UserId = AIOperationsToolHarness.OtherUserId });
-
-        // A role that grants clearing one's own memory is not limited by the resource.
-        harness.Authorize = (permission, _) => permission.Name != AIPermissions.ClearAIMemoryForOthers.Name;
+        harness.Authorize = (_, _) => false;
         using var services = harness.Build();
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new ClearAIUserMemoryTool(), services, new() { ["userName"] = "jsmith" });
 
         // Assert
-        Assert.StartsWith("Nothing was cleared: clearing another user's AI memory needs", result, StringComparison.Ordinal);
-        Assert.Single(harness.Memories);
+        Assert.Equal(1, AgentToolTestContext.ReadJson(result).GetProperty("removed").GetInt32());
+        Assert.Empty(harness.Memories);
+        Assert.Empty(harness.Checks);
     }
 
     [Fact]

@@ -65,16 +65,11 @@ public sealed class DeleteUserTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         arguments.TryGetFirstString("userId", out var userId);
 
-        var (user, error) = await UserToolAccess.FindAsync(services, userId, UsersPermissions.DeleteUsers);
+        var (user, error) = await UserToolAccess.FindAsync(services, userId);
 
         if (error is not null)
         {

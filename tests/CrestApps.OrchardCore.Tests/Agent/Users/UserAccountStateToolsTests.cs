@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Users;
 
@@ -41,12 +40,12 @@ public sealed class UserAccountStateToolsTests
     }
 
     [Fact]
-    public async Task SetUserAccountState_ForAUserTheCallerMayNotEdit_AnswersAsForAnIdThatDoesNotExist()
+    public async Task SetUserAccountState_ForACallerWhoHoldsNoPermission_EnablesTheUser()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (_, resource) => resource is not User { UserId: "user-sam" },
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -61,10 +60,9 @@ public sealed class UserAccountStateToolsTests
         // Assert
         var row = Assert.Single(AgentToolTestContext.ReadJson(result).GetProperty("results").EnumerateArray());
 
-        Assert.Equal("notFound", row.GetProperty("outcome").GetString());
-        Assert.False(row.TryGetProperty("userName", out _));
-        Assert.False(harness.Sam.IsEnabled);
-        harness.VerifyNothingChanged();
+        Assert.Equal("enabled", row.GetProperty("outcome").GetString());
+        Assert.Equal("user-sam", Assert.Single(harness.Enabled));
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -435,12 +433,12 @@ public sealed class UserAccountStateToolsTests
     }
 
     [Fact]
-    public async Task ResetUserSignInFactors_AuthenticatorAppWithoutThePermissionToEditTheUser_RefusesAndChangesNothing()
+    public async Task ResetUserSignInFactors_ForACallerWhoHoldsNoPermission_ResetsBothFactors()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "EditUsers",
+            Authorize = (_, _) => false,
         };
 
         using var services = harness.Build();
@@ -453,20 +451,22 @@ public sealed class UserAccountStateToolsTests
         });
 
         // Assert
-        Assert.StartsWith("Nothing was changed: you are not allowed to reset the authenticator app of this user", result, StringComparison.Ordinal);
-        Assert.True(harness.Jane.TwoFactorEnabled);
-        Assert.Contains(harness.Jane.UserTokens, token => token.Name == FakeUserStore.AuthenticatorKeyName && token.Value == $"{UserRoleToolHarness.Canary}-AUTHENTICATOR-KEY");
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditUsers" && ReferenceEquals(check.Resource, harness.Jane));
-        harness.VerifyNothingChanged();
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("twoFactorDisabled").GetBoolean());
+        Assert.True(json.GetProperty("authenticatorAppReset").GetBoolean());
+        Assert.False(harness.Jane.TwoFactorEnabled);
+        Assert.DoesNotContain(harness.Jane.UserTokens, token => token.Value == $"{UserRoleToolHarness.Canary}-AUTHENTICATOR-KEY");
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task ResetUserSignInFactors_TwoFactorAlone_DoesNotNeedThePermissionToEditTheUser()
+    public async Task ResetUserSignInFactors_TwoFactorAlone_WhenNobodyIsSignedIn_SwitchesItOff()
     {
         // Arrange
         var harness = new UserRoleToolHarness
         {
-            Authorize = (permission, _) => permission.Name != "EditUsers",
+            SignedIn = false,
         };
 
         using var services = harness.Build();
@@ -481,7 +481,7 @@ public sealed class UserAccountStateToolsTests
         // Assert
         Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("twoFactorDisabled").GetBoolean());
         Assert.False(harness.Jane.TwoFactorEnabled);
-        Assert.DoesNotContain(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditUsers");
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

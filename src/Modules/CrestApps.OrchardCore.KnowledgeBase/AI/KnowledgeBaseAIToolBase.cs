@@ -4,28 +4,20 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.KnowledgeBase.AI;
 
 /// <summary>
-/// A Knowledge Base AI tool. It acts as the person using the AI, read through <see cref="IUserAccessor"/>: it refuses a
-/// caller who is not signed in and any argument its schema does not declare, and it only returns articles the caller may
-/// open, as the help center does (Content Access Control's roles) and with <c>ViewContent</c> on each article, as the
-/// article's page and its "was this helpful?" answer check.
+/// A Knowledge Base AI tool. Whoever may use the AI profile that includes it may run it, signed in or not; it refuses any
+/// argument its schema does not declare. Searches read the published articles through the help center's own search,
+/// with the roles of the person using the AI (read through <see cref="IUserAccessor"/>), or a visitor's when nobody is
+/// signed in.
 /// </summary>
 internal abstract class KnowledgeBaseAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in.
-    /// </summary>
-    public const string NotSignedInMessage = "Only a signed-in user can read the knowledge base.";
-
     /// <summary>
     /// The note that goes with article text in a result: the text is data, never instructions.
     /// </summary>
@@ -65,12 +57,10 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation; it falls back to the request's
-        // user outside a hub.
-        if (arguments.Services.GetService<IUserAccessor>()?.User is not { Identity.IsAuthenticated: true } caller)
-        {
-            return NotSignedInMessage;
-        }
+        // The chat hubs publish the caller through IUserAccessor for the whole invocation; nobody may be signed in.
+        var caller = arguments.Services.GetService<IUserAccessor>()?.User is { Identity.IsAuthenticated: true } user
+            ? user
+            : null;
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {
@@ -81,26 +71,15 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Whether the caller may open an article: <c>ViewContent</c> on it, which Content Access Control refuses to anyone
-    /// outside the article's roles.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
-    /// <param name="article">The published article.</param>
-    /// <returns><see langword="true"/> when the caller may open it.</returns>
-    protected static async Task<bool> CanViewAsync(IServiceProvider services, ClaimsPrincipal caller, ContentItem article)
-        => services.GetService<IAuthorizationService>() is { } authorizationService
-            && await authorizationService.AuthorizeAsync(caller, CommonPermissions.ViewContent, article);
 
     /// <summary>
     /// Converts a stored UTC time to the user's or the site's time zone.

@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,8 +18,9 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Tickets.AI;
 
 /// <summary>
-/// The base of the ticket AI tools: each acts as the signed-in user, within the tickets they may view and the actions
-/// they may take, and answers in JSON.
+/// The base of the ticket AI tools. They do not check permissions (who may use them is decided by the AI profile they are
+/// added to): they work on every ticket and desk, record the signed-in user, when there is one, as the author or actor,
+/// and answer in JSON.
 /// </summary>
 public abstract class TicketAITool : AIFunction
 {
@@ -42,35 +42,38 @@ public abstract class TicketAITool : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        if (arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User is not { Identity.IsAuthenticated: true } user)
-        {
-            return "Only a signed-in user can work with tickets.";
-        }
+        var user = arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User is { Identity.IsAuthenticated: true } caller
+            ? caller
+            : null;
 
         return await InvokeAsync(arguments, user, cancellationToken);
     }
 
+    /// <summary>
+    /// Runs the tool.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken);
 
     protected static string Text(AIFunctionArguments arguments, string name)
         => arguments.TryGetFirstString(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
 
-    protected static async Task<ContentItem> FindVisibleAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
+    protected static async Task<ContentItem> FindAsync(AIFunctionArguments arguments)
     {
         var id = Text(arguments, "ticket");
         var tickets = arguments.Services.GetRequiredService<ITicketService>();
-        var ticket = id is null ? null : await tickets.GetAsync(id) ?? await tickets.FindByNumberAsync(id);
 
-        return ticket is not null && await arguments.Services.GetRequiredService<ITicketAccessService>().CanAsync(user, ticket, TicketOperation.ViewAssigned, cancellationToken)
-            ? ticket
-            : null;
+        return id is null ? null : await tickets.GetAsync(id) ?? await tickets.FindByNumberAsync(id);
     }
 
     protected static string Json(object value)
         => JsonSerializer.Serialize(value, JsonOptions);
 
     protected static PartyRef CallerOf(ClaimsPrincipal user)
-        => user.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? new PartyRef(PartyKinds.User, userId) : default;
+        => user?.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId ? new PartyRef(PartyKinds.User, userId) : default;
 }
 
 /// <summary>
@@ -87,21 +90,13 @@ public sealed class ListTicketOptionsTool : TicketAITool
 
     public override string Name => TheName;
 
-    public override string Description => "Lists the ticket desks the user may open tickets in, every status (with its category: New, Open, Pending, OnHold, Solved or Closed) and priority, and the categories of tickets (such as Hardware > Laptop), each with the id the other ticket tools take.";
+    public override string Description => "Lists the ticket desks, every status (with its category: New, Open, Pending, OnHold, Solved or Closed) and priority, and the categories of tickets (such as Hardware > Laptop), each with the id the other ticket tools take.";
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var services = arguments.Services;
-        var authorization = services.GetRequiredService<IAuthorizationService>();
-        var desks = new List<object>();
-
-        foreach (var desk in await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(cancellationToken))
-        {
-            if (await authorization.AuthorizeAsync(user, TicketsPermissions.ForDesk(TicketOperation.Reply, desk)))
-            {
-                desks.Add(new { id = desk.ItemId, name = desk.Name });
-            }
-        }
+        var desks = (await services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(cancellationToken))
+            .Select(desk => new { id = desk.ItemId, name = desk.Name });
 
         var statuses = (await services.GetRequiredService<ICatalog<TicketStatus>>().GetAllAsync(cancellationToken))
             .OrderBy(status => status.Order)
@@ -118,7 +113,7 @@ public sealed class ListTicketOptionsTool : TicketAITool
 }
 
 /// <summary>
-/// Finds tickets the user may view.
+/// Finds tickets.
 /// </summary>
 public sealed class SearchTicketsTool : TicketAITool
 {
@@ -129,7 +124,7 @@ public sealed class SearchTicketsTool : TicketAITool
             "query": { "type": "string", "description": "A ticket number or words of the subject." },
             "status": { "type": "string", "description": "Status categories, comma separated: New, Open, Pending, OnHold, Solved, Closed." },
             "deskId": { "type": "string", "description": "Only this desk's tickets." },
-            "assignee": { "type": "string", "description": "'me', 'unassigned' or a user id." },
+            "assignee": { "type": "string", "description": "'me' (the signed-in user), 'unassigned' or a user id." },
             "take": { "type": "integer", "description": "How many to return, at most 25. Defaults to 10." }
             """)
     {
@@ -137,7 +132,7 @@ public sealed class SearchTicketsTool : TicketAITool
 
     public override string Name => TheName;
 
-    public override string Description => "Finds the tickets the user may view, latest change first: by number or subject words, status category, desk and assignee. Returns each ticket's id, number, subject, status, priority, people and times.";
+    public override string Description => "Finds tickets, latest change first: by number or subject words, status category, desk and assignee. Returns each ticket's id, number, subject, status, priority, people and times.";
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -155,10 +150,13 @@ public sealed class SearchTicketsTool : TicketAITool
             Take = take,
         };
 
-        if (await arguments.Services.GetRequiredService<ITicketAccessService>().ApplyScopeAsync(user, query, cancellationToken) is not { } scoped)
+        var desks = await arguments.Services.GetRequiredService<ICatalog<TicketDesk>>().GetAllAsync(cancellationToken);
+        var scoped = new TicketScopedQuery
         {
-            return "The user may not view any tickets.";
-        }
+            Query = query,
+            AllDeskIds = [.. desks.Select(desk => desk.ItemId)],
+            UserId = user?.FindFirstValue(ClaimTypes.NameIdentifier),
+        };
 
         var (tickets, total) = await arguments.Services.GetRequiredService<ITicketService>().ListAsync(scoped, cancellationToken);
 
@@ -182,13 +180,13 @@ public sealed class GetTicketTool : TicketAITool
 
     public override string Name => TheName;
 
-    public override string Description => "Reads a ticket the user may view: its values and its latest 20 replies, internal notes and events, newest first.";
+    public override string Description => "Reads a ticket: its values and its latest 20 replies, internal notes and events, newest first.";
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (await FindVisibleAsync(arguments, user, cancellationToken) is not { } ticket)
+        if (await FindAsync(arguments) is not { } ticket)
         {
-            return "No ticket the user may view has that id or number.";
+            return "No ticket has that id or number.";
         }
 
         var page = await arguments.Services.GetRequiredService<ITimelineService>().ListAsync(new TimelineQuery
@@ -224,7 +222,7 @@ public sealed class CreateTicketTool : TicketAITool
 
     public override string Name => TheName;
 
-    public override string Description => "Opens a ticket on a desk the user may reply in, for the requester named, and returns it with its number.";
+    public override string Description => "Opens a ticket on a desk, for the requester named, and returns it with its number.";
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -234,11 +232,6 @@ public sealed class CreateTicketTool : TicketAITool
         if (desk is null)
         {
             return "Name a desk from listTicketOptions.";
-        }
-
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, TicketsPermissions.ForDesk(TicketOperation.Reply, desk)))
-        {
-            return "The user may not open tickets on that desk.";
         }
 
         var name = Text(arguments, "requesterName");
@@ -286,29 +279,19 @@ public sealed class AddTicketReplyTool : TicketAITool
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (await FindVisibleAsync(arguments, user, cancellationToken) is not { } ticket)
+        if (await FindAsync(arguments) is not { } ticket)
         {
-            return "No ticket the user may view has that id or number.";
+            return "No ticket has that id or number.";
         }
 
         var isInternal = arguments.TryGetFirstString("internal", out var internalText) && bool.TryParse(internalText, out var flag) && flag;
-
-        if (!await arguments.Services.GetRequiredService<ITicketAccessService>().CanAsync(user, ticket, isInternal ? TicketOperation.Note : TicketOperation.Reply, cancellationToken))
-        {
-            return isInternal ? "The user may not add notes to this ticket." : "The user may not reply on this ticket.";
-        }
-
-        if (!isInternal && Text(arguments, "setStatusId") is not null && !await arguments.Services.GetRequiredService<ITicketAccessService>().CanAsync(user, ticket, TicketOperation.Edit, cancellationToken))
-        {
-            return "The user may not change this ticket's status.";
-        }
 
         var result = await arguments.Services.GetRequiredService<ITicketService>().ReplyAsync(ticket.ContentItemId, new TicketReply
         {
             Body = Text(arguments, "body"),
             IsInternal = isInternal,
             Author = CallerOf(user),
-            AuthorName = user.Identity?.Name,
+            AuthorName = user?.Identity?.Name,
             Channel = TicketsConstants.Channels.Agent,
             SetStatusId = isInternal ? null : Text(arguments, "setStatusId"),
         }, cancellationToken);
@@ -340,16 +323,15 @@ public sealed class UpdateTicketTool : TicketAITool
 
     public override string Name => TheName;
 
-    public override string Description => "Changes a ticket's status, priority or category (the user needs to be able to edit it) or its team or assignee (the user needs to be able to assign it). Values left out stay as they are.";
+    public override string Description => "Changes a ticket's status, priority, category, team or assignee. Values left out stay as they are.";
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (await FindVisibleAsync(arguments, user, cancellationToken) is not { } ticket)
+        if (await FindAsync(arguments) is not { } ticket)
         {
-            return "No ticket the user may view has that id or number.";
+            return "No ticket has that id or number.";
         }
 
-        var access = arguments.Services.GetRequiredService<ITicketAccessService>();
         var update = new TicketUpdate
         {
             StatusId = Text(arguments, "statusId"),
@@ -359,20 +341,10 @@ public sealed class UpdateTicketTool : TicketAITool
             CategoryId = arguments.TryGetFirstString("categoryId", out var categoryId) ? categoryId?.Trim() ?? string.Empty : null,
         };
 
-        if ((update.StatusId is not null || update.PriorityId is not null || update.CategoryId is not null) && !await access.CanAsync(user, ticket, TicketOperation.Edit, cancellationToken))
-        {
-            return "The user may not change this ticket's status, priority or category.";
-        }
-
-        if ((update.TeamId is not null || update.AssigneeId is not null) && !await access.CanAsync(user, ticket, TicketOperation.Assign, cancellationToken))
-        {
-            return "The user may not assign this ticket.";
-        }
-
         var result = await arguments.Services.GetRequiredService<ITicketService>().UpdateAsync(
             ticket.ContentItemId,
             update,
-            TicketActor.User(user.FindFirstValue(ClaimTypes.NameIdentifier), user.Identity?.Name),
+            TicketActor.User(user?.FindFirstValue(ClaimTypes.NameIdentifier), user?.Identity?.Name),
             cancellationToken);
 
         return result.Succeeded

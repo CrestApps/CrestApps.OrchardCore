@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.TimeTracker.AI;
 
@@ -42,8 +41,6 @@ internal sealed class GetTimeTotalsTool : TimeTrackerToolBase
     public override string Description => "Totals tracked time per person, optionally per day, by category (such as Payable or Billable, with each category's factor) and by stage, for a range of days. Use it for \"how many hours did X work\". Time still running counts up to now.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => TimeTrackerPermissions.ViewTimeEntries;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

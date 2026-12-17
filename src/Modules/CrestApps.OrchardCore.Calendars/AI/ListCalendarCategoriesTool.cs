@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -44,7 +43,6 @@ internal sealed class ListCalendarCategoriesTool : CalendarAIToolBase
         var userId = CalendarUser.GetId(user);
         var search = Read(arguments, "search");
         var (page, pageSize) = CalendarToolSupport.ReadPaging(arguments);
-        var canManageShared = await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, CalendarPermissions.ManageAllCalendars);
         var categories = (await services.GetRequiredService<ICalendarCategoryService>().ListAsync(userId, cancellationToken))
             .Where(category => search is null || category.Name?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)
             .ToList();
@@ -54,7 +52,7 @@ internal sealed class ListCalendarCategoriesTool : CalendarAIToolBase
             name = category.Name,
             color = category.Color,
             shared = category.IsShared,
-            canChange = CalendarCategoryRules.CanChange(category, userId, canManageShared),
+            canChange = CalendarCategoryRules.CanChange(category, userId, canManageShared: true),
         }).ToList();
 
         return CalendarToolSupport.Json(new

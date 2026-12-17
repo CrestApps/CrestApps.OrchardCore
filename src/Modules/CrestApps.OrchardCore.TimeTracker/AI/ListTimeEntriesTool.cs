@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.TimeTracker.AI;
@@ -38,8 +37,6 @@ internal sealed class ListTimeEntriesTool : TimeTrackerToolBase
     public override string Description => "Lists anyone's time entries, newest first, filtered by person, stage and a range of days, with the stage, start, end, note, the clock that keeps an entry and who changed it, when and why.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => TimeTrackerPermissions.ViewTimeEntries;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

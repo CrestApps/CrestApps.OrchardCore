@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -47,9 +46,6 @@ internal sealed class CallBackSharedVoicemailTool : ContactCenterSetupToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.AccessSharedVoicemail;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var userId = ContactCenterOperationsSupport.GetUserId(user);
@@ -57,7 +53,7 @@ internal sealed class CallBackSharedVoicemailTool : ContactCenterSetupToolBase
 
         if (userId is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         if (id is null)

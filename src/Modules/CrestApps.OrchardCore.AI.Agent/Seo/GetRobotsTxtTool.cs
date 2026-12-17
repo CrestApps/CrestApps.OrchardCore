@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -54,11 +53,6 @@ public sealed class GetRobotsTxtTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SeoConstants.ManageSeoSettings))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // The site serves a robots.txt file of its static files as it is, and the settings then have no effect.
         var file = services.GetService<IStaticFileProvider>()?.GetFileInfo(SeoConstants.RobotsFileName);
