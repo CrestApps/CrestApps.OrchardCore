@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Learning.Programs.Core.Services;
 using CrestApps.OrchardCore.Learning.Programs.Core.Targets;
 using CrestApps.OrchardCore.Learning.Programs.Services;
+using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -50,6 +51,19 @@ public static class LearningProgramsCoreServiceCollectionExtensions
     {
         services.AddRequiredLearningTarget<CertificationPathRequiredLearningTarget>();
         services.AddCertificationPathObserver<RequiredLearningCertificationObserver>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the target that requires a certification of Skills to be held, for sites with Skills.
+    /// </summary>
+    public static IServiceCollection AddRequiredLearningCertificationHeldTarget(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddRequiredLearningTarget<CertificationHeldRequiredLearningTarget>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICertificationRecordObserver, RequiredLearningCertificateHeldObserver>());
 
         return services;
     }

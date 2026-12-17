@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.ContactCenter.Workflows.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.ContactCenter.Workflows.Drivers;
@@ -34,7 +35,7 @@ public sealed class ContactCenterEventDisplayDriver : ActivityDisplayDriver<Cont
     public override IDisplayResult Edit(ContactCenterEvent activity, BuildEditorContext context)
     {
         return Initialize<ContactCenterEventViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "10"));
     }
 
     /// <inheritdoc/>

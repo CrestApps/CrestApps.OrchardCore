@@ -15,7 +15,7 @@ public sealed partial class TelnyxTelephonyProvider
     public async Task<TelephonyResult> SendToVoicemailAsync(CallReference call, CancellationToken cancellationToken = default)
     {
         var callId = call?.CallId;
-        var invalid = RequireCallId(callId, S["A call id is required to send the call to voicemail."].Value);
+        var invalid = RequireCallId(callId, S["A call ID is required to send the call to voicemail."].Value);
 
         if (invalid is not null)
         {

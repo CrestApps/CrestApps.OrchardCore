@@ -135,7 +135,7 @@ public sealed class LaborRulesAIToolsStartup : StartupBase
 
         services.AddAIRecordKind<LaborRuleSet>("laborRuleSet", kind => kind
             .WithTitle(S["Labor rule set"])
-            .WithDescription(S["a set of labor rules (rest between shifts, maximum hours, breaks, overtime, schedule notice...) with the teams, workers and employment types it applies to; read-only here, changed on the Labor Rules page"])
+            .WithDescription(S["a set of labor rules (rest between shifts, maximum hours, breaks, overtime, schedule notice...) with the teams, workers and employment types it applies to; read-only here, changed on the 'Labor rules' page"])
             .WithPermission(WorkforcePermissions.ManageLaborRules)
             .UseCatalogManager<ILaborRuleSetManager>()
             .WithProjection(set => new

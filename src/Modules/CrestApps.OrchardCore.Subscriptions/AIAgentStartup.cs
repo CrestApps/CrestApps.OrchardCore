@@ -36,8 +36,8 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Subscriptions Agent"];
-            agent.Description = S["Works with recurring and installment billing: finds and reads subscription agreements and pauses, resumes or cancels them, finds and reads installment plans, creates draft plans, charges a scheduled payment and cancels plans, retries or closes the jobs that create the sites customers bought, and lists and ends memberships. Hand it any job about subscriptions, paused or past-due billing, installment or payment plans, sold sites that weren't created, or memberships. Pass the subscription, plan or membership id, the customer's user id, the amounts, currency and dates, the payment number, and the reason the user gave."];
+            agent.DisplayText = S["Subscriptions agent"];
+            agent.Description = S["Works with recurring and installment billing: finds and reads subscription agreements and pauses, resumes or cancels them, finds and reads installment plans, creates draft plans, charges a scheduled payment and cancels plans, retries or closes the jobs that create the sites customers bought, and lists and ends memberships. Hand it any job about subscriptions, paused or past-due billing, installment or payment plans, sold sites that weren't created, or memberships. Pass the subscription, plan or membership ID, the customer's user ID, the amounts, currency and dates, the payment number, and the reason the user gave."];
             agent.Instructions = """
                 You work with subscriptions, installment plans, site provisioning jobs and memberships.
                 - Find the agreement with listSubscriptions and read it with getSubscription before you pause, resume or cancel it. Resuming bills the customer again; cancelSubscription can't be undone and never refunds.

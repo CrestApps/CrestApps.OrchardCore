@@ -38,7 +38,7 @@ public sealed class GetAppointmentTask : AppointmentTaskActivity<GetAppointmentT
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Get Appointment"];
+    public override LocalizedString DisplayText => S["Get appointment"];
 
     /// <summary>
     /// Gets or sets the appointment id field, a Liquid expression.

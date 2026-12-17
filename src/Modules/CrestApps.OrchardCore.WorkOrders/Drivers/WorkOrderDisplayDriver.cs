@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.WorkOrders.Drivers;
@@ -20,6 +21,13 @@ namespace CrestApps.OrchardCore.WorkOrders.Drivers;
 /// </summary>
 internal sealed class WorkOrderDisplayDriver : DisplayDriver<WorkOrder>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<WorkOrderDisplayDriver>("Details");
+    private static readonly LocalizationSource _whoSource = LocalizationSource.Create<WorkOrderDisplayDriver>("Who");
+    private static readonly LocalizationSource _whereSource = LocalizationSource.Create<WorkOrderDisplayDriver>("Where");
+    private static readonly LocalizationSource _whenSource = LocalizationSource.Create<WorkOrderDisplayDriver>("When");
+    private static readonly LocalizationSource _assetsSource = LocalizationSource.Create<WorkOrderDisplayDriver>("Assets");
+    private static readonly LocalizationSource _linesSource = LocalizationSource.Create<WorkOrderDisplayDriver>("Lines");
+
     private const int BlankLines = 2;
 
     private static readonly PropertyInfo[] _editProperties = [.. typeof(WorkOrderEditViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.CanRead && property.CanWrite)];
@@ -65,17 +73,17 @@ internal sealed class WorkOrderDisplayDriver : DisplayDriver<WorkOrder>
 
         return Combine(
             Initialize<WorkOrderEditViewModel>("WorkOrderFields_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<WorkOrderEditViewModel>("WorkOrderWho_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "1").Card(S["Who"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_whoSource, "20")),
             Initialize<WorkOrderEditViewModel>("WorkOrderWhere_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "1").Card(S["Where"], "30")),
+                .Location(l => l.Zone("Content", "1").Card(_whereSource, "30")),
             Initialize<WorkOrderEditViewModel>("WorkOrderWhen_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "1").Card(S["When"], "40")),
+                .Location(l => l.Zone("Content", "1").Card(_whenSource, "40")),
             Initialize<WorkOrderEditViewModel>("WorkOrderAssets_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "1").Card(S["Assets"], "50")),
+                .Location(l => l.Zone("Content", "1").Card(_assetsSource, "50")),
             Initialize<WorkOrderEditViewModel>("WorkOrderLines_Edit", CopyAsync)
-                .Location(l => l.Zone("Content", "1").Card(S["Lines"], "60")));
+                .Location(l => l.Zone("Content", "1").Card(_linesSource, "60")));
     }
 
     private async Task<WorkOrderEditViewModel> PopulateAsync(WorkOrder workOrder)

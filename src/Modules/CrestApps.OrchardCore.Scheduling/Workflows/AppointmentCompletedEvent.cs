@@ -20,5 +20,5 @@ public sealed class AppointmentCompletedEvent : AppointmentEventActivity
     public override string Name => nameof(AppointmentCompletedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Appointment Completed"];
+    public override LocalizedString DisplayText => S["Appointment completed"];
 }

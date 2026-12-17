@@ -53,7 +53,7 @@ internal sealed class MessagingLineEndpointDisplayDriver : DisplayDriver<Omnicha
         // name it is placed on, which is the same text the channel's own drivers place their settings under.
         var cardName = channels
             .Select(channel => _addressOptions.Capabilities.TryGetValue(channel, out var capability) ? capability.CardName?.Value : null)
-            .FirstOrDefault(name => !string.IsNullOrEmpty(name)) ?? S["Text Messages"].Value;
+            .FirstOrDefault(name => !string.IsNullOrEmpty(name)) ?? S["Text messages"].Value;
 
         return Initialize<MessagingLineEndpointViewModel>("MessagingLineEndpoint_Edit", model =>
         {

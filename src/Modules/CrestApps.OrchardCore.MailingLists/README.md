@@ -13,7 +13,7 @@ The module knows nothing of commerce. Other features give new subscribers a welc
 
 ## Dependencies
 
-- Mailing Lists: E-mail Preferences (`CrestApps.OrchardCore.Consent`), CrestApps Resources (`CrestApps.OrchardCore.Resources`), Orchard Core Email (`OrchardCore.Email`).
+- Mailing Lists: E-mail Preferences (`CrestApps.OrchardCore.Consent`), CrestApps Resources (`CrestApps.OrchardCore.Resources`), Orchard Core Email (`OrchardCore.Email`), E-mail Outbox (`CrestApps.OrchardCore.EmailOutbox`).
 - Mailing List Sign-up Widget: Mailing Lists, Orchard Core Widgets, Orchard Core Rate Limits.
 - Optional: Timeline (member history), Orchard Core Workflows (events and tasks), Orchard Core Recipes and Deployment, CrestApps Recipes (schemas).
 
@@ -41,11 +41,11 @@ Optional, in `OrchardCore:CrestApps:MailingLists` (a tenant's own `appsettings.j
 }
 ```
 
-The e-mail templates are under **Settings** → **Mailing Lists** (permission `ManageMailingListSettings`).
+The e-mail templates are under **Settings** → **Mailing lists** (permission `ManageMailingListSettings`).
 
 ## Usage
 
-1. Create a list under **Mailing Lists** → **Lists**: its name, consent text, how sign-ups are confirmed, and where it lives.
+1. Create a list under **Mailing lists** → **Lists**: its name, consent text, how sign-ups are confirmed, and where it lives.
 2. Add a **Mailing List Sign-up** widget to a page, or sign people up from a workflow with the **Subscribe to Mailing List** task.
 3. See and manage members on the list's **Members** page.
 

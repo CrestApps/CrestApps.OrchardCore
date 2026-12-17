@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,12 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class TimeOffTypeEditDisplayDriver : DisplayDriver<TimeOffTypeEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TimeOffTypeEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _countingSource = LocalizationSource.Create<TimeOffTypeEditDisplayDriver>("Counting");
+    private static readonly LocalizationSource _paySource = LocalizationSource.Create<TimeOffTypeEditDisplayDriver>("Pay");
+    private static readonly LocalizationSource _requestRulesSource = LocalizationSource.Create<TimeOffTypeEditDisplayDriver>("Request rules");
+    private static readonly LocalizationSource _timeTrackerSource = LocalizationSource.Create<TimeOffTypeEditDisplayDriver>("Time tracker");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -27,19 +34,19 @@ internal sealed class TimeOffTypeEditDisplayDriver : DisplayDriver<TimeOffTypeEd
         var results = new List<IDisplayResult>
         {
             Initialize<TimeOffTypeEditViewModel>("TimeOffTypeDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<TimeOffTypeEditViewModel>("TimeOffTypeCounting_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Counting"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_countingSource, "20")),
             Initialize<TimeOffTypeEditViewModel>("TimeOffTypePay_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Pay"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_paySource, "30")),
             Initialize<TimeOffTypeEditViewModel>("TimeOffTypeRules_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Request Rules"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(_requestRulesSource, "40")),
         };
 
         if (model.StageOptions is not null)
         {
             results.Add(Initialize<TimeOffTypeEditViewModel>("TimeOffTypeTimeTracker_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Time Tracker"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(_timeTrackerSource, "50")));
         }
 
         return Combine([.. results]);

@@ -42,7 +42,7 @@ internal sealed class EmailNotificationChannel : IWorkforceNotificationChannel
 
         if (link is not null)
         {
-            body += $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">{WebUtility.HtmlEncode(S["Open My Work"])}</a></p>";
+            body += $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">{WebUtility.HtmlEncode(S["Open my work"])}</a></p>";
         }
 
         await _emailService.SendAsync(new MailMessage

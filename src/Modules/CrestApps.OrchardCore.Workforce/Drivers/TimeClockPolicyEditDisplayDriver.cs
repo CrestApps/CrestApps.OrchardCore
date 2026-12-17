@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,14 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class TimeClockPolicyEditDisplayDriver : DisplayDriver<TimeClockPolicyEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TimeClockPolicyEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _roundingAndGraceSource = LocalizationSource.Create<TimeClockPolicyEditDisplayDriver>("Rounding and grace");
+    private static readonly LocalizationSource _clockingInSource = LocalizationSource.Create<TimeClockPolicyEditDisplayDriver>("Clocking in");
+    private static readonly LocalizationSource _mealsSource = LocalizationSource.Create<TimeClockPolicyEditDisplayDriver>("Meals");
+    private static readonly LocalizationSource _overtimeSource = LocalizationSource.Create<TimeClockPolicyEditDisplayDriver>("Overtime");
+    private static readonly LocalizationSource _holidaysAndWeekendsSource = LocalizationSource.Create<TimeClockPolicyEditDisplayDriver>("Holidays and weekends");
+    private static readonly LocalizationSource _attendancePointsSource = LocalizationSource.Create<TimeClockPolicyEditDisplayDriver>("Attendance points");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,19 +35,19 @@ internal sealed class TimeClockPolicyEditDisplayDriver : DisplayDriver<TimeClock
     {
         return Combine(
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyRounding_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Rounding And Grace"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_roundingAndGraceSource, "20")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyClocking_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Clocking In"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_clockingInSource, "30")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyMeals_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Meals"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(_mealsSource, "40")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyOvertime_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Overtime"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_overtimeSource, "50")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyHolidays_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "6").Card(S["Holidays And Weekends"], "60")),
+                .Location(l => l.Zone("Content", "6").Card(_holidaysAndWeekendsSource, "60")),
             Initialize<TimeClockPolicyEditViewModel>("TimeClockPolicyPoints_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "7").Card(S["Attendance Points"], "70")));
+                .Location(l => l.Zone("Content", "7").Card(_attendancePointsSource, "70")));
     }
 
     /// <inheritdoc />

@@ -49,6 +49,16 @@ Under **Options**, add what a unit can be, such as a **Double room** for 2 peopl
 
 An add-on can be priced **per person**, such as meals for each traveler, or as a **percent of the price**, such as travel insurance. Choose it under the product's **Add-ons**.
 
+A developer can add rules that change the price of a date, night or time for whoever books it, such as more at peak hours or on weekends, or less for members. The product page shows a date's or a time's price beside it when it isn't the product's price, and the cart and checkout charge the same price.
+
+## Times that repeat
+
+A time can be booked to repeat, such as a field every Tuesday at 18:00 for a season. On a product that offers **A time**, enter **Repeats up to**, such as 26. On the product's page, the buyer then chooses **Repeats** (every week, or every 2, 3 or 4 weeks) and either how many **Times** or the last date (**Or until**).
+
+Every time is checked before the series goes in the cart: each one must be open, within **Days ahead**, and free, the resource included when the product reserves one. When a time is taken, the cart says which, so the buyer can choose another time or end the series before then. The series is one cart line priced for all of its times, and one order. Its times are in your site's time zone, so 18:00 stays 18:00 when the clocks change.
+
+Each time is a booking of its own under **Commerce** → **Bookings**. Its page shows the whole series. **Cancel this time** cancels that one time and refunds its share. **Cancel the rest of the series** cancels that time and every later one, with one refund and one email. Times already past stay as they are. With a deposit, canceling some times lets go of only their part of what's still owed.
+
 ## Deposits
 
 <YouTube video="bookings" title="Video of deposits, cancellation policies and requests" start={213} end={263} />
@@ -78,6 +88,18 @@ Tick **Confirm each booking before it's paid** for bookings you accept one by on
 
 Tick **Ask for each traveler's details at checkout** to ask for each person's details, such as their name as it is on their passport. Add the fields to the **Traveler** content type under **Content Definition** → **Content Types**. The details show on the booking's page.
 
+## Attendees
+
+A booking can say who each person is: a user, a contact or a customer, such as the child going to camp. A signed-in buyer chooses who each traveler is at checkout, among the people they look after. On the booking's page, **Attendees** lets you choose each person yourself. The booking stays linked to the person's record.
+
+## Waitlist
+
+Tick **Keep a waitlist for full dates** on a departure to let shoppers join a waitlist when a date is full. They give their name and email, how many places they need and, when signed in, who the places are for.
+
+When places free up, the first person waiting is sent an email with a link to book them. The places are kept for them for the **Offer hours** you set (24 by default). If they don't book in time, the places go to the next person.
+
+**Commerce** → **Booking waitlist** shows who is waiting and who was offered places. Choose **Remove** to take someone off the list. A departure's **Dates** page shows how many people wait for each date.
+
 ## Bookings
 
 <YouTube video="bookings" title="Video of the bookings list and calendar" start={305} end={331} />
@@ -104,7 +126,7 @@ When the **Calendars** feature is on too, every booking also goes on a **Booking
 - When a booking moves to other dates, its event moves too. When it's canceled or its hold runs out, the event is cancelled.
 - Each event shows the product and the buyer's name. It can't be changed on the calendar: change the booking under **Commerce** → **Bookings** instead.
 
-The Bookings calendar is created with the first booking after Calendars is turned on. It's private: calendar administrators see it, and they can share it with your staff under **Calendars** → **Manage Calendars**. See [Calendars](../calendars/calendars.md) for how to share and view calendars.
+The Bookings calendar is created with the first booking after Calendars is turned on. It's private: calendar administrators see it, and they can share it with your staff under **Calendars** → **Manage calendars**. See [Calendars](../calendars/calendars.md) for how to share and view calendars.
 
 On **Commerce** → **Bookings** → **Calendar**:
 
@@ -120,6 +142,17 @@ With Calendars on, a booking product's **Booking** settings have **Block with ca
 
 For example, two tours that use the same boat can both be blocked with the boat's calendar, and a team's **Out of office** days close the dates its guide is away. The Bookings calendar itself isn't offered, since every booking is busy on it.
 
+### Reserve a resource with each time slot
+
+A time slot product's **Booking** settings also have **Reserve resource**, which lists your resource calendars, such as a field's, a court's or a room's. Choose one, and each booking of the product reserves that resource on its calendar:
+
+- The booking's event on the Bookings calendar invites the resource, so the time shows as taken on the resource's calendar too.
+- A time the resource can't take shows as full on the product's page. When two buyers check out the last time at once, only one gets it; the other is told the time is no longer available.
+- Other products that reserve the same resource, and events added to the resource's calendar, can't take a time that is booked, and a booking can't take a time those already took.
+- Canceling the booking, or its hold running out, frees the resource.
+
+The resource calendar decides how many bookings it takes at once: tick **Limit overlapping events** on it and set **Events that may overlap** (see [Overlaps](../calendars/calendars.md#overlaps)). Room and equipment calendars start with a limit of 1. A resource calendar that allows overlaps doesn't refuse anything.
+
 ## Workflows
 
 With the **Workflows** feature on, the **Commerce** category of the workflow editor has these booking events:
@@ -128,16 +161,16 @@ With the **Workflows** feature on, the **Commerce** category of the workflow edi
 
 | Event | Starts when |
 | --- | --- |
-| **Booking Created** | A booking is made, whether it's held, requested or paid. |
-| **Booking Confirmed** | A booking is booked, such as when its order is paid. |
-| **Booking Rescheduled** | A booking moves to other dates. |
-| **Booking Canceled** | A booking is canceled. |
-| **Booking Completed** | A booking is marked **Complete**. |
-| **Booking No-Show** | A booking is marked **No-show**. |
-| **Booking Expired** | A hold or a request runs out. |
-| **Booking Payment Received** | An order with bookings is paid in full or by deposit, or a payment is made on a booking's balance. An order with two bookings starts it twice, once for each booking, and the amount it hands over is the amount of the whole order. |
-| **Booking Payment Failed** | Charging a booking's balance to the kept card fails. The event says whether the charge is tried again. |
-| **Booking Refunded** | Money is refunded on an order with confirmed bookings, including a refund made from the order. |
+| **Booking created** | A booking is made, whether it's held, requested or paid. |
+| **Booking confirmed** | A booking is booked, such as when its order is paid. |
+| **Booking rescheduled** | A booking moves to other dates. |
+| **Booking canceled** | A booking is canceled. |
+| **Booking completed** | A booking is marked **Complete**. |
+| **Booking no-show** | A booking is marked **No-show**. |
+| **Booking expired** | A hold or a request runs out. |
+| **Booking payment received** | An order with bookings is paid in full or by deposit, or a payment is made on a booking's balance. An order with two bookings starts it twice, once for each booking, and the amount it hands over is the amount of the whole order. |
+| **Booking payment failed** | Charging a booking's balance to the kept card fails. The event says whether the charge is tried again. |
+| **Booking refunded** | Money is refunded on an order with confirmed bookings, including a refund made from the order. |
 
 The booking events have no settings of their own, so a workflow that starts on one cannot be limited to a single product. To act on only some products, add an **If/Else** task after the event that checks the product.
 

@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.AI.Chat.Copilot;
 /// </summary>
 public sealed class CopilotPermissionProvider : IPermissionProvider
 {
-    public static readonly Permission ManageCopilotSettings = new("ManageCopilotSettings", LocalizationSource.Create<CopilotPermissionProvider>("Manage Copilot Settings"));
+    public static readonly Permission ManageCopilotSettings = new("ManageCopilotSettings", LocalizationSource.Create<CopilotPermissionProvider>("Manage Copilot settings"));
 
     private readonly IEnumerable<Permission> _allPermissions =
     [

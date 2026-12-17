@@ -21,6 +21,10 @@ This video shows guest customers and merged accounts, how long guest data is kep
 
 <YouTube video="customers-guests-privacy" title="Narrated video overview of customers, guests and privacy" />
 
+This video follows the customers list: finding, adding and editing a customer, the address book, the settings and privacy requests.
+
+<YouTube video="customers-companies" title="Narrated video overview of customers: find, add, addresses, settings and privacy requests" />
+
 ## Customers and accounts
 
 A customer's sign-in, password and email stay on their **account**, which is managed under **Security** → **Users** like any other user. The customer record keeps what your store needs on top of that: how to address them, their company and tax id, and whether they want news and offers.
@@ -37,21 +41,23 @@ When someone who bought as a guest creates an account with the same email, or si
 
 When that happens:
 
-- the guest's orders and Pay Later balances move to the account, and appear under **My Orders** and **My Transactions**;
+- the guest's orders and Pay Later balances move to the account, and appear under **My orders** and **My transactions**;
 - their addresses join the account's address book, without repeating one already there;
 - the guest customer is marked **Merged**, links to the account's customer, and can no longer be edited. The account's customer lists the guest checkouts merged into it.
 
 ## Find a customer
 
+<YouTube video="customers-companies" title="Video of finding a customer" start={76} end={107} />
+
 1. Open **Commerce** → **Customers**. The most recently active customers come first.
 2. Type the start of a name, company or email in the search box and press Enter.
-3. Use the list beside the count to show only customers **With an account**, **Guests**, **Businesses**, **Disabled** ones, or **All customers**.
+3. Use the list beside the count to show only **Active** customers (the default), customers **With an account**, **Guests**, **Businesses**, **Disabled** ones, or **All customers**.
 
 Each customer shows their email and when they were last active, with badges for guests, businesses and disabled customers.
 
 ## Add a customer
 
-<YouTube video="customers-companies" title="Video of finding a customer" start={109} end={148} />
+<YouTube video="customers-companies" title="Video of adding and editing a customer" start={107} end={168} />
 
 For a customer you deal with outside the site, for example someone who orders by phone:
 
@@ -61,18 +67,16 @@ For a customer you deal with outside the site, for example someone who orders by
 
 ## Edit a customer
 
-<YouTube video="customers-companies" title="Video of adding and editing a customer" start={148} end={211} />
-
 Click a customer to open them, change their details, and click **Save**.
 
 | Field | What it does |
 | --- | --- |
-| **Kind** | **Person** or **Business**. A business shows **Company** and **Tax id**. |
+| **Kind** | **Person** or **Business**. A business shows **Company** and **Tax ID**. |
 | **Status** | **Active**, or **Disabled** when you stop doing business with them. A disabled customer keeps their orders and history. |
 | **First name**, **Last name** | The person's name. |
 | **Display name** | How your store addresses the customer. Leave it empty to use their name, or a business's company. |
 | **Company** | Required for a business. |
-| **Tax id** | Such as a VAT number. |
+| **Tax ID** | Such as a VAT number. |
 | **Exempt from tax** | For a business that pays no tax, such as a reseller or a charity you hold a certificate for. When they check out signed in, no tax is charged. Guests are always taxed. |
 | **Why they are exempt** | Such as the resale certificate number, for your records. |
 | **Email** | For a guest, the email you write to. For a customer with an account, it's the account's email and is changed on the account. |
@@ -94,7 +98,7 @@ Both need **Manage customers** to change, and a reason for every change. Only cu
 
 ## Addresses
 
-<YouTube video="customers-companies" title="Video of a customer's address book" start={211} end={268} />
+<YouTube video="customers-companies" title="Video of a customer's address book" start={168} end={212} />
 
 A customer keeps an address book of up to 20 addresses, such as a home and an office. One can be the **default billing** address and one the **default shipping** address; they're the ones offered first when the customer buys.
 
@@ -119,11 +123,13 @@ To remove an address, click **Delete** and confirm. Orders keep their own copy o
 
 ### Address suggestions
 
-Typing an address is slow, and typos send parcels astray. With address suggestions on, every address form, at checkout, in **My Account** and in the admin, suggests addresses as the street is typed, from Google Places. Picking one fills in the rest of the address.
+<YouTube video="customers-companies" title="Video of the customer settings: the billing address at checkout and address suggestions" start={212} end={247} />
+
+Typing an address is slow, and typos send parcels astray. With address suggestions on, every address form, at checkout, in **My account** and in the admin, suggests addresses as the street is typed, from Google Places. Picking one fills in the rest of the address.
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Address Suggestions** |
+| **Menu** | **Settings** → **Address suggestions** |
 | **Permission** | Manage address suggestions |
 | **Feature** | Address Suggestions (Google Places) |
 
@@ -132,7 +138,7 @@ Typing an address is slow, and typos send parcels astray. With address suggestio
 To set it up:
 
 1. In the Google Cloud console, create an API key for the **Places API (New)**, restricted to that API.
-2. Open **Settings** → **Address Suggestions**, paste it into **Google Places API key**, and save.
+2. Open **Settings** → **Address suggestions**, paste it into **Google Places API key**, and save.
 
 The key is kept on your server and never sent to shoppers' browsers. Once saved it's never shown again: leave the field blank to keep it, or enter a new key to replace it. To stop suggesting addresses, tick **Remove the key** and save. Without a key, shoppers type their address themselves.
 
@@ -143,12 +149,12 @@ How shoppers use it:
 - Picking an address fills in the street, the second line, the city, the state or province, and the postal code, and switches the country when the address is in another one. The shopper checks it and adds what's missing, such as an apartment number.
 
 :::note[Google bills each search]
-Google charges your account for the searches. To keep a visitor from running up the bill, turn on the **Rate Limits** feature: each visitor can then ask for suggestions at most 60 times a minute; typing an address takes about a dozen. Without it, suggestions aren't limited.
+Google charges your account for the searches. To keep a visitor from running up the bill, turn on the **Rate limits** feature: each visitor can then ask for suggestions at most 60 times a minute; typing an address takes about a dozen. Without it, suggestions aren't limited.
 :::
 
 ## Privacy requests
 
-<YouTube video="customers-companies" title="Video of a privacy request: download or erase" start={401} end={448} />
+<YouTube video="customers-companies" title="Video of a privacy request: download or erase" start={247} end={289} />
 
 People can ask what you hold on them, or ask you to erase it. Open the customer; the **Privacy** section at the bottom has both, for those with **Manage customers**:
 
@@ -174,14 +180,16 @@ Enter **0** to keep the data. Customers with an account are kept while the accou
 
 ## My Account
 
-A signed-in customer manages their own details under **My Account**, with the **Manage own customer profile and addresses** permission. Every signed-in user has it by default. Staff open it under **Commerce** → **My Account**.
+A signed-in customer manages their own details under **My account**, with the **Manage own customer profile and addresses** permission. Every signed-in user has it by default. Staff open it under **Commerce** → **My account**.
 
 <YouTube video="customers-guests-privacy" title="Video of staff's My Account page" start={237} end={247} />
+
+<YouTube video="customers-companies" title="Video of the Account details and Addresses pages a customer manages" start={289} end={323} />
 
 - The top of the page edits how the store addresses them: **I buy for** (**Myself** or **A business**), their name, **Name we call you by**, company, tax id, phone and **Send me news and offers**. Their email is shown but is changed on their account.
 - **Addresses** lists their address book, where they add, edit and delete addresses the same way as above.
 
-The first time a user opens **My Account**, their customer record is made from their account, just as it is on their first order.
+The first time a user opens **My account**, their customer record is made from their account, just as it is on their first order.
 
 On the storefront the same details are on **Account details** and **Addresses** in the buyer's account; see [The buyer's account](carts-and-orders.md#the-buyers-account). With Store Credit, Loyalty Points or Referrals on, the account also has **Store credit**, **Rewards** and **Refer a friend**.
 
@@ -190,7 +198,7 @@ On the storefront the same details are on **Account details** and **Addresses** 
 The **Product listing: online store sample** recipe (**Configuration** → **Recipes**) enables Customers and adds two sample customers: *Sam Carter*, a person with a home and a work address, and *Contoso Supplies*, a business in Canada with a tax id. Open them under **Commerce** → **Customers** to see the details, address book and privacy actions.
 
 :::note[A site set up with the Online store recipe]
-That setup recipe already made a **Shop** page at `/shop`, and so does the sample, so the sample stops with *Your permalink is already in use.* Delete the **Shop** listing under **Commerce** → **Product Listings** first.
+That setup recipe already made a **Shop** page at `/shop`, and so does the sample, so the sample stops with *Your permalink is already in use.* Delete the **Shop** listing under **Commerce** → **Product listings** first.
 :::
 
 ## Related pages

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class SalesTaxFormSettingsDisplayDriver : DisplayDriver<TaxForm>
 {
+    private static readonly LocalizationSource _salesTaxReturnSource = LocalizationSource.Create<SalesTaxFormSettingsDisplayDriver>("Sales tax return");
+
     internal readonly IStringLocalizer S;
 
     public SalesTaxFormSettingsDisplayDriver(IStringLocalizer<SalesTaxFormSettingsDisplayDriver> stringLocalizer)
@@ -27,7 +30,7 @@ internal sealed class SalesTaxFormSettingsDisplayDriver : DisplayDriver<TaxForm>
             model.FilingFields = [.. form.Fields
                 .Where(field => field.Level == TaxFormFieldLevel.Filing && !string.IsNullOrWhiteSpace(field.Number))
                 .Select(field => field.Number)];
-        }).Location(l => l.Zone("Content", "2").Card(S["Sales Tax Return"], "70"))
+        }).Location(l => l.Zone("Content", "2").Card(_salesTaxReturnSource, "70"))
         .RenderWhen(() => Task.FromResult(IsSalesTax(form.Source)));
 
     public override async Task<IDisplayResult> UpdateAsync(TaxForm form, UpdateEditorContext context)

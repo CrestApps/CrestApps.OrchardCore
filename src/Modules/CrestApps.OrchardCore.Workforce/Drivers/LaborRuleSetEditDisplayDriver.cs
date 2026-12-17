@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class LaborRuleSetEditDisplayDriver : DisplayDriver<LaborRuleSetEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<LaborRuleSetEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _appliesToSource = LocalizationSource.Create<LaborRuleSetEditDisplayDriver>("Applies to");
+    private static readonly LocalizationSource _rulesSource = LocalizationSource.Create<LaborRuleSetEditDisplayDriver>("Rules");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,11 +31,11 @@ internal sealed class LaborRuleSetEditDisplayDriver : DisplayDriver<LaborRuleSet
     {
         return Combine(
             Initialize<LaborRuleSetEditViewModel>("LaborRuleSetDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<LaborRuleSetEditViewModel>("LaborRuleSetScope_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Applies To"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_appliesToSource, "20")),
             Initialize<LaborRuleSetEditViewModel>("LaborRuleSetRules_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Rules"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_rulesSource, "30")));
     }
 
     /// <inheritdoc />

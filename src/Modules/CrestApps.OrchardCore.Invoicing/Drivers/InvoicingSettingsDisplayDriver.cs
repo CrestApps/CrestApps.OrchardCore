@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -19,6 +20,11 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 public sealed class InvoicingSettingsDisplayDriver : SiteDisplayDriver<InvoicingSettings>
 {
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<InvoicingSettingsDisplayDriver>("General");
+    private static readonly LocalizationSource _behaviorSource = LocalizationSource.Create<InvoicingSettingsDisplayDriver>("Behavior");
+    private static readonly LocalizationSource _linksAndValiditySource = LocalizationSource.Create<InvoicingSettingsDisplayDriver>("Links and validity");
+    private static readonly LocalizationSource _printedTextSource = LocalizationSource.Create<InvoicingSettingsDisplayDriver>("Printed text");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IPaymentTermManager _paymentTerms;
@@ -52,13 +58,13 @@ public sealed class InvoicingSettingsDisplayDriver : SiteDisplayDriver<Invoicing
     public override IDisplayResult Edit(ISite site, InvoicingSettings settings, BuildEditorContext context)
     {
         return Combine(
-            CardShape("InvoicingSettingsGeneral_Edit", settings, "1", S["General"], "10"),
-            CardShape("InvoicingSettingsBehavior_Edit", settings, "2", S["Behavior"], "15"),
-            CardShape("InvoicingSettingsLinks_Edit", settings, "3", S["Links and Validity"], "20"),
-            CardShape("InvoicingSettingsText_Edit", settings, "4", S["Printed Text"], "30"));
+            CardShape("InvoicingSettingsGeneral_Edit", settings, "1", _generalSource, "10"),
+            CardShape("InvoicingSettingsBehavior_Edit", settings, "2", _behaviorSource, "15"),
+            CardShape("InvoicingSettingsLinks_Edit", settings, "3", _linksAndValiditySource, "20"),
+            CardShape("InvoicingSettingsText_Edit", settings, "4", _printedTextSource, "30"));
     }
 
-    private ShapeResult CardShape(string shapeType, InvoicingSettings settings, string position, LocalizedString card, string cardPosition)
+    private ShapeResult CardShape(string shapeType, InvoicingSettings settings, string position, LocalizationSource card, string cardPosition)
     {
         return Initialize<InvoicingSettingsViewModel>(shapeType, async model =>
         {

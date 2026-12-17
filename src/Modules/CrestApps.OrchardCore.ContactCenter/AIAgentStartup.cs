@@ -46,7 +46,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(SetupAgentName, agent =>
         {
-            agent.DisplayText = S["Contact Center Setup Agent"];
+            agent.DisplayText = S["Contact center setup agent"];
             agent.Description = S["Works with how the contact center is set up: creates and changes queues, inbound entry points with their phone menus, and business-hours calendars, tells whether a calendar is open, lists agents and changes the queues, campaigns and skills an agent may work, lists, saves and re-syncs voice media clips such as greetings, prompts and hold audio, deletes queues, entry points, calendars and clips, and checks or rebuilds the interval statistics. It also reads and changes queue groups, agent state reason codes and dialer profiles. Hand it any job about contact center queues, IVR phone menus, opening hours and holidays, agent skills and queue access, greetings and prompts, or statistics that look wrong. Pass the names and ids, the phone numbers, the hours and time zone, the skills, the audio file's media library path and the dates the user gave."];
             agent.Instructions = """
                 You work with the contact center's setup: queues, entry points, business hours, agents, voice media and interval statistics.
@@ -79,7 +79,7 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(SupervisorAgentName, agent =>
         {
-            agent.DisplayText = S["Contact Center Supervisor Agent"];
+            agent.DisplayText = S["Contact center supervisor agent"];
             agent.Description = S["Works with the contact center's live operations for a supervisor: lists the AI voice calls in progress, reads a call's transcript so far and sends the AI on the call a private note, frees an agent stuck on ended work and shows an agent a message, finds callback requests and what became of them, claims, releases, resolves, calls back and deletes shared queue voicemails, finds, reads, shares and erases call recordings, and checks the contact center's health, the agents' states and whether a business-hours calendar is open. Hand it any job a supervisor asks about calls in progress, agents' states, callbacks, voicemails, call recordings, or calls and routing that misbehave. Pass the agent, queue, call, voicemail or recording ids or names, the customer numbers, the dates, and the exact words of any note the user typed."];
             agent.Instructions = """
                 You work with the contact center's live operations for a supervisor.
@@ -112,7 +112,7 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(WorkspaceAgentName, agent =>
         {
-            agent.DisplayText = S["Contact Center Workspace Agent"];
+            agent.DisplayText = S["Contact center workspace agent"];
             agent.Description = S["Works with the signed-in contact center agent's own workspace: reads their agent state (presence, signed-in queues and campaigns, current interaction and pending wrap-up), signs them in to or out of queues and campaigns, changes their presence, such as available, break or away, turns their availability for new messaging conversations on or off, and dials a number or extension from their soft phone. Hand it any job where a contact center agent asks about or changes their own status, queues, campaigns or availability, or wants to place a call. Pass the queues or campaigns, the presence and its reason, and the number or extension the user gave."];
             agent.Instructions = """
                 You work with the calling user's own contact center workspace: their agent state, their messaging availability and their soft phone.

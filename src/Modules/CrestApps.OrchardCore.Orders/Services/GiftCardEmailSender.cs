@@ -79,7 +79,7 @@ public sealed class GiftCardEmailSender
         var subject = S["Your {0} gift card from {1}", value, site.SiteName].Value;
         var greeting = string.IsNullOrWhiteSpace(card.RecipientName) ? S["Hello,"].Value : S["Hello {0},", card.RecipientName].Value;
         var intro = S["You've been given a gift card worth {0} to spend at {1}.", value, site.SiteName].Value;
-        var howTo = S["At checkout, enter the code under Gift card and click Apply. It pays toward your order, and what's left stays on the card for next time."].Value;
+        var howTo = S["At checkout, enter the code under 'Gift card' and click 'Apply'. It pays toward your order, and what's left stays on the card for next time."].Value;
         var expires = card.ExpiresUtc.HasValue
             ? S["It can be used until {0:d}.", (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(card.ExpiresUtc.Value, DateTimeKind.Utc))).DateTime].Value
             : null;

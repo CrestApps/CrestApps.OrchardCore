@@ -27,7 +27,7 @@
             <div class="ocat-end">
                 <select asp-for="DataConnectionId" asp-items="Model.DataConnections" class="form-select" data-ai-data-source-data-connection></select>
                 <span asp-validation-for="DataConnectionId" class="text-danger"></span>
-                <span class="hint">@T["Reach the index through an Elasticsearch connection of Data Connectors, which holds the URL and the credentials, instead of storing them on this data source."]</span>
+                <span class="hint">@T["Reach the index through an Elasticsearch connection of 'Data connectors', which holds the URL and the credentials, instead of storing them on this data source."]</span>
             </div>
         </div>
     }
@@ -81,7 +81,7 @@
 
         <div data-ai-data-source-elasticsearch-cloud-id-settings hidden>
             <div class="ocat-wrapper">
-                <label asp-for="CloudId" class="ocat-label ocat-label-required">@T["Elastic Cloud ID"]</label>
+                <label asp-for="CloudId" class="ocat-label ocat-label-required">@T["Elastic cloud ID"]</label>
                 <div class="ocat-end">
                     <input asp-for="CloudId" class="form-control" />
                     <span asp-validation-for="CloudId" class="text-danger"></span>

@@ -261,7 +261,7 @@ public sealed class FulfillmentAdminController : Controller
 
         var sentence = string.IsNullOrEmpty(request.Message)
             ? H["{0}: {1}", partner, _text.Reason(request)]
-            : H["{0}: {1} The partner said: {2}", partner, _text.Reason(request), request.Message];
+            : H["{0}: {1} the partner said: {2}", partner, _text.Reason(request), request.Message];
 
         switch (request.Status)
         {

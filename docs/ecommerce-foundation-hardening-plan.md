@@ -203,7 +203,7 @@ cast; matches Taxation/refund which are already `decimal`.
 - **Not executed in this environment (honest blockers, not shortcuts):**
   - The full **Stripe** customer flow requires Stripe test API keys (publishable/secret/webhook
     signing secret) that are not provisioned here.
-  - The authenticated **Pay Later** completion and the **admin** subscription-management walk require
+  - The authenticated **Pay later** completion and the **admin** subscription-management walk require
     tenant credentials that are not available, and completing them would write test users/subscriptions
     into the maintainer's existing dev database. These are covered at the unit level by the existing
     subscription/checkout/refund/idempotency tests, which pass.

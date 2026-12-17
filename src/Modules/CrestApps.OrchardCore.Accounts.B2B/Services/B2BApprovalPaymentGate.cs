@@ -37,6 +37,6 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return;
         }
 
-        context.Refuse(S["This order needs approval first: {0}. Ask for it in the Business account step.", reason]);
+        context.Refuse(S["This order needs approval first: {0}. Ask for it in the 'Business account' step.", reason]);
     }
 }

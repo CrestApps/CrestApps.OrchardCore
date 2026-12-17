@@ -9,12 +9,15 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Drivers;
 
 internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIDataSource>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<PostgreSQLAIDataSourceDisplayDriver>("Connection");
+
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly PostgreSQLDataSourceOptions _options;
 
@@ -53,7 +56,7 @@ internal sealed class PostgreSQLAIDataSourceDisplayDriver : DisplayDriver<AIData
             model.HasConnectionString = ProtectedSettingExtensions.HasSecret(metadata.ConnectionString);
             model.HasDefaultConnectionString = HasDefaultConnectionString;
             model.UseDefaultConnectionString = HasDefaultConnectionString && !model.HasConnectionString;
-        }).Location(l => l.Zone("Content", "11").Card(S["Connection"], "20"));
+        }).Location(l => l.Zone("Content", "11").Card(_connectionSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDataSource dataSource, UpdateEditorContext context)

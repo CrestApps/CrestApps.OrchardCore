@@ -16,7 +16,9 @@ A mailing list can thank each new subscriber with a discount code, such as *15% 
 
 <AskYourAdmin />
 
-The welcome coupon belongs to Checkout, where your coupons live. With only Mailing Lists on, or only Checkout, no coupon option shows anywhere: turn on **Mailing List Welcome Coupon** under **Tools** â†’ **Features** to get the **Welcome Coupon** card on each list.
+<YouTube video="mailing-lists-welcome-coupon" title="Video of the welcome coupon of a mailing list" />
+
+The welcome coupon belongs to Checkout, where your coupons live. With only Mailing Lists on, or only Checkout, no coupon option shows anywhere: turn on **Mailing List Welcome Coupon** under **Tools** → **Features** to get the **Welcome coupon** card on each list.
 
 ## Before you start: the coupon
 
@@ -27,8 +29,10 @@ The codes are made from one of your [coupons](../commerce/coupons.md), and work 
 
 ## Turn on the welcome coupon
 
-1. On **Mailing Lists** → **Lists**, click **Edit** on the list.
-2. In the **Welcome Coupon** card, tick **Give each new address a welcome coupon**.
+<YouTube video="mailing-lists-welcome-coupon" title="Video of turning on the welcome coupon of a list" start={92} end={145} />
+
+1. On **Mailing lists** → **Lists**, click **Edit** on the list.
+2. In the **Welcome coupon** card, tick **Give each new address a welcome coupon**.
 3. Fill in the fields below.
 4. Click **Save**.
 
@@ -41,6 +45,8 @@ The codes are made from one of your [coupons](../commerce/coupons.md), and work 
 | **Delivered by** | **The site e-mails the code**, or **The list's provider sends it from the member's profile** (for a list at an outside service such as Mailchimp, whose own welcome e-mail sends it). You can choose it only once the list's **Mailchimp** card maps **Welcome code** to a merge field; otherwise the code would never reach anyone. If the mapping is removed later, the site e-mails the code instead. |
 
 ## What a person gets
+
+<YouTube video="mailing-lists-welcome-coupon" title="Video of what a subscriber gets" start={145} end={196} />
 
 It depends on the list's **Confirm sign-ups** setting and on **Issue the code**:
 
@@ -57,16 +63,16 @@ More things to know:
 - A code shows on a web page only after the person confirmed their address.
 - A signed-in user who signs up with the confirmed e-mail of their account gets the code by e-mail at once. The sign-up form doesn't show it.
 - The welcome coupon is always e-mailed, even when the list's **Send a welcome e-mail** is off.
-- People you add yourself or import, and people who joined through the outside service's own form (or whom its admins added), never get a code, even when the service confirms them later.
+- People you add yourself or import never get a code, even when they confirm later. People who joined through the outside service's own form (or whom its admins added) don't get one either, as for an import; see [Mailchimp](mailchimp.md#things-to-know).
 
 ## One code per address, ever
 
 Each address gets one code per list, ever. Unsubscribing and signing up again gives no second code. Neither does another spelling of the same mailbox, such as *john.smith+news@contoso.com* for *john.smith@contoso.com*, or a Gmail address written with or without its dots.
 
-People you add yourself with **Add Member**, or that a recipe brings in, never get a code. People who join through a workflow, or at the outside service (a Mailchimp form, or added by a Mailchimp admin), do.
+People you add yourself with **Add member**, that you import, or that a recipe brings in, never get a code, and neither do people who join at the outside service (a Mailchimp form, or added by a Mailchimp admin). People who join through a workflow do.
 
 ## See the codes
 
 On the coupon's page, **Download them (CSV)** gives every code made from it. A welcome code shows the e-mail address it is for, when it ends, and the person it was given to.
 
-A person's page under the list's [members](members.md) shows **Welcome offer** with their code when they got one.
+A person's page under the list's [members](members.md) shows **Welcome code** and **Welcome code end** when they got a code.

@@ -337,7 +337,7 @@ public sealed class CalendarsController : Controller
     {
         var descriptor = _typeManager.FindType(type);
 
-        return descriptor is null ? S["New Calendar"] : S["New {0} Calendar", _localizerFactory.Localize(descriptor.DisplayName).Value];
+        return descriptor is null ? S["New calendar"] : S["New {0} calendar", _localizerFactory.Localize(descriptor.DisplayName).Value];
     }
 
     private void AddErrors(IEnumerable<CalendarError> errors)

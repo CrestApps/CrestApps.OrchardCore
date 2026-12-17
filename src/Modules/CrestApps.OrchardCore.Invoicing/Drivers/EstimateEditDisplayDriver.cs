@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Invoicing.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Invoicing.Drivers;
@@ -11,6 +12,11 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditViewModel>
 {
+    private static readonly LocalizationSource _preparedForSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Prepared for");
+    private static readonly LocalizationSource _linesSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Lines");
+    private static readonly LocalizationSource _offerSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Offer");
+    private static readonly LocalizationSource _printedTextSource = LocalizationSource.Create<EstimateEditDisplayDriver>("Printed text");
+
     internal readonly IStringLocalizer S;
 
     public EstimateEditDisplayDriver(IStringLocalizer<EstimateEditDisplayDriver> stringLocalizer)
@@ -23,13 +29,13 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
     {
         return Combine(
             Initialize<EstimateEditViewModel>("EstimatePreparedFor_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Prepared For"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_preparedForSource, "10")),
             Initialize<EstimateEditViewModel>("EstimateLines_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Lines"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_linesSource, "20")),
             Initialize<EstimateEditViewModel>("EstimateOffer_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Offer"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_offerSource, "30")),
             Initialize<EstimateEditViewModel>("EstimatePrintedText_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Printed Text"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_printedTextSource, "40")));
     }
 
     /// <inheritdoc/>

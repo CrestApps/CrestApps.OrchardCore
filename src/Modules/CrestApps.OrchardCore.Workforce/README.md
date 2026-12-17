@@ -21,12 +21,12 @@ Workforce depends on Calendars (`CrestApps.OrchardCore.Calendars`) and Skills (`
 - **Workforce > Workers**: the workers of the teams you manage, with their teams, hours, availability, skills and certificates.
 - **Teams** (from the Teams module): the team tree, with a **Workforce** card for each team's site, scheduling and time clock settings.
 - **Workforce > Activity Codes**: what workers do in each part of a shift.
-- **Workforce > Schedules**, **Open Shifts**, **Shift Trades**, **Rotations**, **Coverage** and **Shift Templates** (Shift Planning): plan, auto-schedule and publish team schedules, fill open shifts and approve trades.
-- **Workforce > Time Off**, **Time-Off Types**, **Time-Off Policies**, **Time-Off Allotments** and **Blackout Dates** (Time Off): decide on requests and set up how time off is earned and limited. A worker's balances and ledger are under **Time off** in their row's menu.
+- **Workforce > Schedules**, **Open shifts**, **Shift trades**, **Rotations**, **Coverage** and **Shift templates** (Shift Planning): plan, auto-schedule and publish team schedules, fill open shifts and approve trades.
+- **Workforce > Time Off**, **Time-off types**, **Time-off policies**, **Time-off allotments** and **Blackout dates** (Time Off): decide on requests and set up how time off is earned and limited. A worker's balances and ledger are under **Time off** in their row's menu.
 - **Workforce > Timesheets, Attendance, Payroll Export, Time Clock Policies, Pay Periods, Pay Codes, Time Clock Kiosks** (Time Clock), and the kiosk page at **/workforce/kiosk/{address}**.
 - **Workforce > Get Started**, a checklist of the setup, and the **Workforce sample** recipe.
 - **/my-work** (My Work Portal): the workers' own portal, and approvals and who's working for managers.
-- **Workforce > Labor Rules**, **Rule Overrides** and **Predictability Pay** (Labor Rules): set up rule sets, see the rules gone ahead with, and approve the premium owed for late changes.
+- **Workforce > Labor Rules**, **Rule overrides** and **Predictability pay** (Labor Rules): set up rule sets, see the rules gone ahead with, and approve the premium owed for late changes.
 
 ## Extending
 

@@ -8,6 +8,12 @@ user_manual:
 
 Every question has a **question type** (in code, a *control*), registered by name. Everything a type does with its questions and answers goes through its handler: reading the form, checking answers, condition values, piping text, scoring, export columns, the answer index and the results summary. No code outside the type switches on its name, so a module adds a type without changing Surveys.
 
+<YouTube video="surveys-question-types-choice-and-text" title="Video overview of question types for choices and text: single and multiple choice, yes or no, ranking, short and long text, multiple text, contact information and validation" />
+
+<YouTube video="surveys-question-types-numbers-grids-and-more" title="Video overview of question types for numbers, grids and dates: number, slider, constant sum, rating, matrix, drop-down matrix and date and time" />
+
+<YouTube video="surveys-question-types-files-content-and-advanced" title="Video overview of file upload, signature, text block, hidden value, calculated value and the quiz question types" />
+
 ## Built-in question types
 
 | Name | Shown as | Category | Scored | Notes |
@@ -24,7 +30,7 @@ Every question has a **question type** (in code, a *control*), registered by nam
 | `Slider` | Slider | Number | Yes | Script shows the value |
 | `ConstantSum` | Constant sum | Number | No | Numbers that must add up to a total |
 | `Date` | Date and time | Date | No | Date, time or both, with limits; only the part the mode asks for is compared (the time of day in Time mode, the day in Date mode) and saved for Earliest and Latest; when the mode changes, Earliest and Latest are cleared, unless the question asked for a date and a time, whose limits keep the part the new mode asks for |
-| `Rating` | Rating | Rating | No | Stars, numbers or smileys; presets **Net Promoter Score** (`Nps`, 0 to 10) and **Customer satisfaction** (`Csat`, 1 to 5), whose results show the NPS and CSAT scores; publishing refuses the NPS metric on any scale other than 0 to 10 (`rating-nps-scale`), the scale its bands are defined on |
+| `Rating` | Rating | Rating | No | Stars, numbers or smileys; presets **Net promoter score** (`Nps`, 0 to 10) and **Customer satisfaction** (`Csat`, 1 to 5), whose results show the NPS and CSAT scores; publishing refuses the NPS metric on any scale other than 0 to 10 (`rating-nps-scale`), the scale its bands are defined on |
 | `Matrix` | Matrix | Matrix | Yes | Rows by columns, one or several per row |
 | `MatrixDropdown` | Drop-down matrix | Matrix | No | A drop-down in each cell |
 | `Matching` | Matching | Assessment | Yes | Prompts matched to answers |

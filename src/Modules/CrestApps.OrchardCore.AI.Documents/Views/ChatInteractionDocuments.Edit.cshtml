@@ -8,6 +8,7 @@
 @model ChatInteractionDocumentsViewModel
 
 @inject IOptions<ChatDocumentsOptions> ChatInteractionOptions
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var allowImageUploads = Model.AllowImageUploads && Model.VisionEnabled;
     var allowUploads = Model.AllowDocumentUploads || allowImageUploads;
@@ -21,7 +22,7 @@
         <i class="fa-solid fa-triangle-exclamation me-2"></i>
         <strong>@T["Index not configured"]</strong>
         <p class="mb-0">
-            @T["No document index is configured. Please navigate to Settings > Artificial Intelligence and select an index profile to enable document embedding."]
+            @T["No document index is configured. Please navigate to 'Settings' > 'Artificial intelligence' and select an index profile to enable document embedding."]
         </p>
     </div>
 }
@@ -29,7 +30,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
 {
     <div class="alert alert-warning" role="alert">
         <i class="fa-solid fa-triangle-exclamation me-2"></i>
-        <strong>@T["Vector Search Service Not Available"]</strong>
+        <strong>@T["Vector search service not available"]</strong>
         <p class="mb-0">
             @T["The configured index profile \"{0}\" does not have a registered embedding search service.", Model.IndexProfileName]
         </p>
@@ -82,7 +83,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                     <div class="text-muted mb-2">@T["or"]</div>
                     <button type="button" class="btn btn-primary" id="browseBtn-@Model.ItemId">
                         <i class="fa-solid fa-folder-open me-1"></i>
-                        @T["Browse Files"]
+                        @T["Browse files"]
                     </button>
                 </div>
                 <div class="drop-zone-active d-none d-flex flex-column align-items-center" id="dropZoneActive-@Model.ItemId">
@@ -120,13 +121,13 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                         <div class="d-flex gap-1 me-2 flex-shrink-0">
                             <a class="btn btn-sm btn-outline-secondary"
                                href="@Url.Content($"~/ai/documents/{doc.DocumentId}/download")"
-                               title="@T["Download File"]">
+                               title="@T["Download file"]">
                                 <i class="fa-solid fa-download"></i>
                             </a>
                             <button type="button"
                                     class="btn btn-sm btn-outline-danger remove-document"
                                     data-document-id="@doc.DocumentId"
-                                    title="@T["Remove File"]">
+                                    title="@T["Remove file"]">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </div>
@@ -175,6 +176,8 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
         const dropZoneContent = document.getElementById('dropZoneContent-' + itemId);
         const dropZoneActive = document.getElementById('dropZoneActive-' + itemId);
         const browseBtn = document.getElementById('browseBtn-' + itemId);
+        // The upload and the removal are POSTs: the server rejects them without the antiforgery token.
+        const antiforgeryToken = '@Antiforgery.GetAndStoreTokens(Context).RequestToken';
         const uploadUrl = '@Url.RouteUrl(AIConstants.RouteNames.ChatInteractionUploadDocument)';
         const removeUrl = '@Url.RouteUrl(AIConstants.RouteNames.ChatInteractionRemoveDocument)';
         const downloadBaseUrl = '@Url.Content("~/ai/documents/")';
@@ -296,6 +299,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             try {
                 const formData = new FormData();
                 formData.append('chatInteractionId', itemId);
+                formData.append('__RequestVerificationToken', antiforgeryToken);
 
                 for (let i = 0; i < files.length; i++) {
                     formData.append('files', files[i]);
@@ -303,6 +307,9 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
 
                 const response = await fetch(uploadUrl, {
                     method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': antiforgeryToken
+                    },
                     body: formData
                 });
 
@@ -389,13 +396,13 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             <div class="d-flex gap-1 me-2 flex-shrink-0">
             <a class="btn btn-sm btn-outline-secondary"
             href="${escapeHtml(downloadUrl)}"
-            title="@T["Download File"]">
+            title="@T["Download file"]">
             <i class="fa-solid fa-download"></i>
             </a>
             <button type="button"
             class="btn btn-sm btn-outline-danger remove-document"
             data-document-id="${doc.documentId}"
-            title="@T["Remove File"]">
+            title="@T["Remove file"]">
             <i class="fa-solid fa-trash-can"></i>
             </button>
             </div>
@@ -477,7 +484,8 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 const response = await fetch(removeUrl, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': antiforgeryToken
                     },
                     body: JSON.stringify({ itemId: itemId, documentId: documentId })
                 });

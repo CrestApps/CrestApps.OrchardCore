@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Controls.Date;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using CrestApps.OrchardCore.Surveys.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -12,6 +14,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class DateSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<DateSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<DateSettingsDisplayDriver>("Date and time settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="DateSettingsDisplayDriver"/> class.
     /// </summary>
@@ -25,7 +29,8 @@ public sealed class DateSettingsDisplayDriver : SurveyControlSettingsDisplayDriv
     protected override string ControlType => SurveyControlNames.Date;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Date and Time Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     /// <inheritdoc />
     protected override Task UpdateSettingsAsync(SurveyQuestion question, DateSettings settings, UpdateEditorContext context)

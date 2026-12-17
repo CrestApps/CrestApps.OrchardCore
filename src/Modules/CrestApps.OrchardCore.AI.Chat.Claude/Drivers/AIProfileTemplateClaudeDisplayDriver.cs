@@ -11,12 +11,15 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Claude.Drivers;
 
 internal sealed class AIProfileTemplateClaudeDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _parametersSource = LocalizationSource.Create<AIProfileTemplateClaudeDisplayDriver>("Parameters");
+
     private readonly ClaudeClientService _claudeClientService;
     private readonly ISiteService _siteService;
 
@@ -50,7 +53,7 @@ internal sealed class AIProfileTemplateClaudeDisplayDriver : DisplayDriver<AIPro
             var siteSettings = await _siteService.GetSettingsAsync<ClaudeSettings>();
             model.IsClaudeConfigured = siteSettings.IsConfigured();
             model.AvailableModels = await LoadModelsAsync(siteSettings, model.ClaudeModel);
-        }).Location(l => l.Zone("Content", "3").Card(S["Parameters"], "5"))
+        }).Location(l => l.Zone("Content", "3").Card(_parametersSource, "5"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 

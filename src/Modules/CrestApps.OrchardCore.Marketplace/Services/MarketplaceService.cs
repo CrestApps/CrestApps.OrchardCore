@@ -259,7 +259,7 @@ public sealed class MarketplaceService
         {
             return (0m, [_payoutProviders.Any()
                 ? S["Choose the payout provider in the marketplace settings: more than one is enabled, or the one chosen is not."].Value
-                : S["No payout provider is enabled, such as Marketplace payouts with Stripe Connect."].Value]);
+                : S["No payout provider is enabled, such as 'Marketplace payouts' with Stripe Connect."].Value]);
         }
 
         if (vendor.Status != VendorStatus.Active || !vendor.PayoutsEnabled)
@@ -269,7 +269,7 @@ public sealed class MarketplaceService
 
         if (_serviceProvider.GetService<IDisbursementService>() is not { } disbursements)
         {
-            return (0m, [S["Turn on Disbursements: vendor payouts are sent as disbursements."].Value]);
+            return (0m, [S["Turn on 'Disbursements': vendor payouts are sent as disbursements."].Value]);
         }
 
         // One payout of a vendor at a time, committed before the next one reads the earnings, so two payouts started

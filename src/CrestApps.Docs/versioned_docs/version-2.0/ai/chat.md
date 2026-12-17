@@ -12,9 +12,11 @@ description: AI chat capabilities for Orchard Core with admin and frontend chat 
 
 Provides UI to interact with AI models using the profiles.
 
-The screencast below creates a chat-type AI profile on the `gpt-4.1-mini` deployment, shows it on the admin menu, and then opens its chat to ask the model a question — all starting from the admin dashboard.
+The video below is an overview of AI chat.
 
-<YouTube video="ai-walkthroughs" title="Video of creating a chat AI profile and chatting with the model" start={46} end={75} />
+<YouTube video="ai-chat" title="Video overview of AI chat (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## AI Chat Feature
 
@@ -162,7 +164,9 @@ This linked citation rendering now applies consistently across the admin chat UI
 
 ### Admin Chat User Interface
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat" start={78} end={98} />
+<YouTube video="ai-chat" title="Video of chatting with a profile on the admin chat page (recorded on a later version)" start={108} end={163} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### Invoking Utility and Agent Profiles
 
@@ -209,9 +213,11 @@ Navigate to **Settings** → **Artificial Intelligence** → **Admin Widget** to
 It's best to enable **Orchard Core AI Agent** (i.e., `CrestApps.OrchardCore.AI.Agent`). Then when creating a profile, select all available capabilities to allow the profile to perform tasks on your website.
 :::
 
-The screencast below enables the **AI Chat Admin Widget** feature, creates a chat profile with **all tool capabilities selected**, points the widget at that profile in **Settings** → **Artificial Intelligence** → **Admin Widget**, and then opens the floating widget to ask the assistant a question it answers using its tools.
+The video below shows choosing the admin widget profile in the AI settings and using the floating assistant.
 
-<YouTube video="ai-walkthroughs" title="Video of enabling the admin widget, creating an all-tools profile, and using the floating admin assistant" start={503} end={574} />
+<YouTube video="ai-chat" title="Video of choosing the admin widget profile in the AI settings and using the floating assistant (recorded on a later version)" start={204} end={258} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ---
 
@@ -246,9 +252,11 @@ To show the widget on every page of the site, place it in a layer whose rule alw
 
 #### Frontend Widget Screen Cast
 
-The following screen cast walks through creating a public-facing profile, adding an always-on layer with a Boolean rule, placing the AI Chat widget in the footer zone, and chatting with it from the site's home page.
+The video below shows placing the AI chat widget on the Always layer and chatting from the website.
 
-<YouTube video="ai-walkthroughs" title="Video of adding the frontend widget with an always-on layer" start={577} end={615} />
+<YouTube video="ai-chat" title="Video of placing the AI chat widget on the Always layer and chatting from the website (recorded on a later version)" start={258} end={326} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ---
 

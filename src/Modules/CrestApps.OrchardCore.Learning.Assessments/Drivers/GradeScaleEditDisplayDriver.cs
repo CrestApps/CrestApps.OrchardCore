@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Assessments.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Assessments.Drivers;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Learning.Assessments.Drivers;
 /// </summary>
 internal sealed class GradeScaleEditDisplayDriver : DisplayDriver<GradeScaleEditViewModel>
 {
+    private static readonly LocalizationSource _bandsSource = LocalizationSource.Create<GradeScaleEditDisplayDriver>("Bands");
+
     internal readonly IStringLocalizer S;
 
     public GradeScaleEditDisplayDriver(IStringLocalizer<GradeScaleEditDisplayDriver> stringLocalizer)
@@ -21,9 +24,9 @@ internal sealed class GradeScaleEditDisplayDriver : DisplayDriver<GradeScaleEdit
     {
         return Combine(
             Initialize<GradeScaleEditViewModel>("GradeScaleGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<GradeScaleEditViewModel>("GradeScaleBands_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Bands"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_bandsSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(GradeScaleEditViewModel model, UpdateEditorContext context)

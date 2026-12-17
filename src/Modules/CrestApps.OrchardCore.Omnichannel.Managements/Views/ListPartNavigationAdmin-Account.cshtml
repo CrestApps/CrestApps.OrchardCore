@@ -46,12 +46,12 @@
 
             @if (actionName != "Display" && await AuthorizationService.AuthorizeContentTypeDefinitionsAsync(User, CommonPermissions.ViewContent, containedContentTypeDefinitions, ContentManager))
             {
-                <a class="btn btn-secondary me-1" asp-action="Display" asp-controller="Admin" asp-route-contentItemId="@Model.Container.ContentItemId" asp-route-area="OrchardCore.Contents">@T["List Items"]</a>
+                <a class="btn btn-secondary me-1" asp-action="Display" asp-controller="Admin" asp-route-contentItemId="@Model.Container.ContentItemId" asp-route-area="OrchardCore.Contents">@T["List items"]</a>
             }
 
             @if (!isAccountActivities && await AuthorizationService.AuthorizeAsync(User, OmnichannelConstants.Permissions.ListContactActivities, Model.Container))
             {
-                <a class="btn btn-secondary me-1" asp-action="Account" asp-controller="Activities" asp-route-contentItemId="@Model.Container.ContentItemId" asp-route-area="@OmnichannelConstants.Features.Managements">@T["List Activities"]</a>
+                <a class="btn btn-secondary me-1" asp-action="Account" asp-controller="Activities" asp-route-contentItemId="@Model.Container.ContentItemId" asp-route-area="@OmnichannelConstants.Features.Managements">@T["List activities"]</a>
             }
 
             @if (actionName != "Edit" && await AuthorizationService.AuthorizeAsync(User, CommonPermissions.EditContent, Model.Container))

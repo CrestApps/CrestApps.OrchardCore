@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AIConversationStartingEventDisplayDriver : ActivityDisplayDriver<AIConversationStartingEvent, AIConversationStartingEventViewModel>
 {
+    private static readonly LocalizationSource _filterSource = LocalizationSource.Create<AIConversationStartingEventDisplayDriver>("Filter");
+
     private readonly IAIProfileStore _profileStore;
 
     internal readonly IStringLocalizer S;
@@ -47,7 +50,7 @@ public sealed class AIConversationStartingEventDisplayDriver : ActivityDisplayDr
     public override IDisplayResult Edit(AIConversationStartingEvent activity, BuildEditorContext context)
     {
         return Initialize<AIConversationStartingEventViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Filter"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_filterSource, "10"));
     }
 
     /// <inheritdoc/>

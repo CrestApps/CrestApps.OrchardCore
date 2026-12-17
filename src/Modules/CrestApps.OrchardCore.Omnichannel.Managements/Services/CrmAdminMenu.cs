@@ -44,7 +44,7 @@ internal sealed class CrmAdminMenu : AdminNavigationProvider
         var opportunityTypes = _contentTypeProvider.GetOpportunityContentTypes();
 
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter =>
+            .Add(S["Interaction center"], "80", interactionCenter =>
             {
                 interactionCenter
                     .AddClass("interaction-center")
@@ -85,19 +85,19 @@ internal sealed class CrmAdminMenu : AdminNavigationProvider
                 interactionCenter.Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Lead Statuses"], S["Lead Statuses"].PrefixPosition(), statuses => statuses
+                    .Add(S["Lead statuses"], S["Lead statuses"].PrefixPosition(), statuses => statuses
                         .AddClass("lead-statuses")
                         .Id("leadStatuses")
                         .Action("Index", "LeadStatuses", OmnichannelConstants.Features.Managements)
                         .Permission(OmnichannelConstants.Permissions.ManageLeadStatuses)
                         .LocalNav())
-                    .Add(S["Lead Sources"], S["Lead Sources"].PrefixPosition(), sources => sources
+                    .Add(S["Lead sources"], S["Lead sources"].PrefixPosition(), sources => sources
                         .AddClass("lead-sources")
                         .Id("leadSources")
                         .Action("List", "Admin", ContentList([OmnichannelConstants.ContentTypes.LeadSource]))
                         .Permission(CommonPermissions.ListContent)
                         .LocalNav())
-                    .Add(S["Opportunity Stages"], S["Opportunity Stages"].PrefixPosition(), stages => stages
+                    .Add(S["Opportunity stages"], S["Opportunity stages"].PrefixPosition(), stages => stages
                         .AddClass("opportunity-stages")
                         .Id("opportunityStages")
                         .Action("Index", "OpportunityStages", OmnichannelConstants.Features.Managements)

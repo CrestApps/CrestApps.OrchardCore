@@ -1,6 +1,6 @@
 @model AssetTypeEditViewModel
 
-<zone Name="Title"><breadcrumb name="AssetTypesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add an Asset Type"] : T["Edit {0}", Model.Name])" /></zone>
+<zone Name="Title"><breadcrumb name="AssetTypesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add an asset type"] : T["Edit {0}", Model.Name])" /></zone>
 
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="no-multisubmit">
     <div asp-validation-summary="All" class="text-danger"></div>

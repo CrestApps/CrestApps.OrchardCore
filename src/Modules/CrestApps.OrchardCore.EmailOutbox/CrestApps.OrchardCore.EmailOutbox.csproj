@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <RootNamespace>$(MSBuildProjectName.Replace(" ", "_"))</RootNamespace>
+    <Title>CrestApps OrchardCore Templated Email Outbox</Title>
+    <Description>
+      $(OCCMSDescription)
+
+      The durable templated e-mail outbox: the one feature that stores e-mails a person waits for, tries them at once,
+      retries the ones the e-mail service didn't take, and prunes sent and given-up e-mails. Tickets and Mailing Lists
+      send through it.
+    </Description>
+    <PackageTags>$(PackageTags) CrestApps OrchardCoreCMS Email Outbox Retry</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Module.Targets" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Core\CrestApps.OrchardCore.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -30,45 +30,45 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListCustomersTool>(ListCustomersTool.TheName)
-            .WithTitle(S["List Customers"])
-            .WithDescription(S["Finds customers by the start of their name, company or email, with filters for status, guests or account holders and businesses, and paging. Returns id, name, kind, status, email and last activity."])
+            .WithTitle(S["List customers"])
+            .WithDescription(S["Finds customers by the start of their name, company or email, with filters for status, guests or account holders and businesses, and paging. Returns ID, name, kind, status, email and last activity."])
             .WithCategory(S["Customers"])
             .Selectable();
 
         services.AddCoreAITool<GetCustomerTool>(GetCustomerTool.TheName)
-            .WithTitle(S["Get Customer"])
+            .WithTitle(S["Get customer"])
             .WithDescription(S["Returns one customer's profile, addresses, recent orders, merge history, privacy log and, when those features are on, store credit balances and loyalty points."])
             .WithCategory(S["Customers"])
             .Selectable();
 
         services.AddCoreAITool<SaveCustomerTool>(SaveCustomerTool.TheName)
-            .WithTitle(S["Save Customer"])
-            .WithDescription(S["Creates a person as a customer or updates one: status (Active or Disabled), names, tax exemption, phone, marketing consent, and email for guests only. Only the fields given change; an anonymized customer cannot be edited. It does not create or change businesses: a business is an Account (use listAccounts and getAccount), and a customer stored as a business is changed on its admin page."])
+            .WithTitle(S["Save customer"])
+            .WithDescription(S["Creates a person as a customer or updates one: status ('Active' or 'Disabled'), names, tax exemption, phone, marketing consent, and email for guests only. Only the fields given change; an anonymized customer cannot be edited. It does not create or change businesses: a business is an account (use listAccounts and getAccount), and a customer stored as a business is changed on its admin page."])
             .WithCategory(S["Customers"])
             .Selectable();
 
         services.AddCoreAITool<SaveCustomerAddressTool>(SaveCustomerAddressTool.TheName)
-            .WithTitle(S["Save Customer Address"])
-            .WithDescription(S["Adds an address to a customer's address book or updates one by id, after checking it against the country's rules; can mark it as the default billing or shipping address."])
+            .WithTitle(S["Save customer address"])
+            .WithDescription(S["Adds an address to a customer's address book or updates one by ID, after checking it against the country's rules; can mark it as the default billing or shipping address."])
             .WithCategory(S["Customers"])
             .Selectable();
 
         services.AddCoreAITool<DeleteCustomerAddressTool>(DeleteCustomerAddressTool.TheName)
-            .WithTitle(S["Delete Customer Address"])
+            .WithTitle(S["Delete customer address"])
             .WithDescription(S["Deletes one address from a customer's address book."])
             .WithCategory(S["Customers"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<ExportCustomerDataTool>(ExportCustomerDataTool.TheName)
-            .WithTitle(S["Export Customer Data"])
+            .WithTitle(S["Export customer data"])
             .WithDescription(S["Returns the link that downloads everything the store holds on a customer, for a data access request. Opening the link builds the file, checks the permission again and records the export in the customer's privacy log; the data never passes through the conversation."])
             .WithCategory(S["Customers"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<EraseCustomerDataTool>(EraseCustomerDataTool.TheName)
-            .WithTitle(S["Erase Customer Data"])
+            .WithTitle(S["Erase customer data"])
             .WithDescription(S["Erases a customer's personal data for an erasure request, everywhere the site keeps it: every module that holds personal data about the customer (orders, and any other module's records) erases its part too, orders keep their totals without the personal details, and the customer record is anonymized. This cannot be undone."])
             .WithCategory(S["Customers"])
             .AsDestructive()
@@ -99,7 +99,7 @@ public sealed class StoreCreditAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<AdjustCustomerStoreCreditTool>(AdjustCustomerStoreCreditTool.TheName)
-            .WithTitle(S["Adjust Customer Store Credit"])
+            .WithTitle(S["Adjust customer store credit"])
             .WithDescription(S["Adds or removes store credit for a customer in a currency, with a reason shown in the credit history. A positive amount is money the store gives away."])
             .WithCategory(S["Customers"])
             .AsExternal()
@@ -130,7 +130,7 @@ public sealed class LoyaltyAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<AdjustCustomerLoyaltyPointsTool>(AdjustCustomerLoyaltyPointsTool.TheName)
-            .WithTitle(S["Adjust Customer Loyalty Points"])
+            .WithTitle(S["Adjust customer loyalty points"])
             .WithDescription(S["Adds or removes loyalty points for a customer, with a reason shown in the points history."])
             .WithCategory(S["Customers"])
             .AsExternal()

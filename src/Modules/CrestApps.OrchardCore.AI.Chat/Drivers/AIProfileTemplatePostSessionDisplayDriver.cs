@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Chat.Drivers;
@@ -18,6 +19,9 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIProfileTemplatePostSessionDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _dataProcessingAndMetricsSource = LocalizationSource.Create<AIProfileTemplatePostSessionDisplayDriver>("Data processing and metrics");
+    private static readonly LocalizationSource _postSessionProcessingSource = LocalizationSource.Create<AIProfileTemplatePostSessionDisplayDriver>("Post-session processing");
+
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
 
@@ -105,7 +109,7 @@ public sealed class AIProfileTemplatePostSessionDisplayDriver : DisplayDriver<AI
                     .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
             }
-        }).Location(l => l.Zone("Content", "10").Tab(S["Data Processing & Metrics"], "10").Card(S["Post-Session Processing"], "10"))
+        }).Location(l => l.Zone("Content", "10").Tab(_dataProcessingAndMetricsSource, "10").Card(_postSessionProcessingSource, "10"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
 
@@ -153,7 +157,7 @@ public sealed class AIProfileTemplatePostSessionDisplayDriver : DisplayDriver<AI
                 {
                     if (task.Options.Count == 0)
                     {
-                        context.Updater.ModelState.AddModelError(Prefix, nameof(model.Tasks), S["Task '{0}' requires at least one option when using Predefined Options type.", task.Name]);
+                        context.Updater.ModelState.AddModelError(Prefix, nameof(model.Tasks), S["Task '{0}' requires at least one option when using 'Predefined options' type.", task.Name]);
                     }
 
                     var duplicateOptions = task.Options

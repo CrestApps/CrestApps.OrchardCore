@@ -18,7 +18,7 @@ Provides recipe steps for all modules.
 
 ## In the admin
 
-Under **Tools** → **Recipes**, the feature adds a description and tags to every recipe, and a search box, so an administrator can read what a recipe does before running it. Under **Tools** → **Deployments** → **JSON Import**, the **Recipe JSON** editor uses the step schemas to suggest step names and settings as you type and to underline mistakes before anything is imported. To export the setup of a site as a recipe, build a deployment plan under **Tools** → **Deployments** → **Plans** and execute it to a file.
+Under **Tools** → **Recipes**, the feature adds a description and tags to every recipe, and a search box, so an administrator can read what a recipe does before running it. Under **Tools** → **Deployments** → **JSON import**, the **Recipe JSON** editor uses the step schemas to suggest step names and settings as you type and to underline mistakes before anything is imported. To export the setup of a site as a recipe, build a deployment plan under **Tools** → **Deployments** → **Plans** and execute it to a file.
 
 <YouTube video="recipes" title="Video of the recipe catalog, the JSON editor and a deployment plan" />
 
@@ -96,7 +96,7 @@ More broadly, the exported recipe-step schemas now attach descriptions to the kn
 
 The feature also exports dedicated schemas for the Contact Center, Omnichannel and phone system configuration steps, each gated on the feature that provides the step so tooling only suggests steps the tenant can actually import. Each schema describes every member the matching deployment step exports, including the `Properties` extension data an entry carries:
 
-- **Contact Center** (`CrestApps.OrchardCore.ContactCenter`): `ContactCenterVoiceMedia`, and the `ContactCenterExternalTransferSettings` site settings.
+- **Contact center** (`CrestApps.OrchardCore.ContactCenter`): `ContactCenterVoiceMedia`, and the `ContactCenterExternalTransferSettings` site settings.
 - **Contact Center queues** (`CrestApps.OrchardCore.ContactCenter.Queues`): `ContactCenterSkill`, `ContactCenterQueueGroup`, and `ContactCenterQueue`.
 - **Contact Center business hours** (`CrestApps.OrchardCore.ContactCenter.BusinessHours`): `ContactCenterBusinessHoursCalendar`, the step of older recipes, read as Business Hours schedules (new recipes use `BusinessHoursSchedules`).
 - **Contact Center agent entitlements** (`CrestApps.OrchardCore.ContactCenter.AgentEntitlements`): `ContactCenterAgentEntitlement`.
@@ -118,7 +118,7 @@ The Contact Center workflows bridge (available automatically when `OrchardCore.W
 
 The schemas describe the Orchard Core 4.0 recipe steps, settings, parts, fields and workflow activities as the Orchard Core step handlers read them:
 
-- **New steps**: `ReloadTenant`, `Secrets` (with the `OrchardCore.Secrets` feature), `DataPipelines` (with `OrchardCore.DataPipelines`) and `CreateOrUpdateRateLimitPolicies` (with `OrchardCore.RateLimits`), plus the schemas of the **Secrets**, **Data Pipelines** and **All Rate Limit Policies** deployment steps.
+- **New steps**: `ReloadTenant`, `Secrets` (with the `OrchardCore.Secrets` feature), `DataPipelines` (with `OrchardCore.DataPipelines`) and `CreateOrUpdateRateLimitPolicies` (with `OrchardCore.RateLimits`), plus the schemas of the **Secrets**, **Data pipelines** and **All Rate Limit Policies** deployment steps.
 - **Secrets in settings**: the site settings that hold a credential (SMTP, Azure Email, Azure SMS, Twilio, Azure AI Search, OpenID Connect client, Facebook, GitHub, Google, Microsoft Account and Twitter) describe the `...SecretName` property that references a secret of the Secrets module. A secret reference takes precedence over the protected value, which the generic `Settings` step stores exactly as given, so a clear value there does not work. With `OrchardCore.OpenId.Secrets`, the `OpenIdSecretSettings` site settings reference the signing and encryption keys of the OpenID Connect server.
 - **Settings**: `AllowPageSizeSelection` and `PageSizeOptions` at the root of the `Settings` step, where `BaseUrl` and `CdnBaseUrl` must be absolute URLs (or empty to clear them); `AdminSettings` adds `DisplayQuickNavigation`, `ShowBreadcrumb`, `MenuBehavior`, `ListLayout`, `ActionsLayout` and `AllowUserListLayoutSelection`; `LoginSettings` adds `UsePersistentAuthenticationCookie`; `HttpsSettings` uses `StrictTransportSecurityMode`; `OpenIdServerSettings` adds `RequireEndSessionConfirmation`.
 - **Parts and fields**: `RenderLiquid` is gone from the HTML and Markdown body parts and fields, `TextFieldSettings` adds `MinLength` and `MaxLength`, and the `LiquidPart` and `LiquidField` schemas describe the only places that execute Liquid.

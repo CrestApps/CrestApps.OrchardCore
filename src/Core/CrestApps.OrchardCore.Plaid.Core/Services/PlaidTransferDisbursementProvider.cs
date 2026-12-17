@@ -97,7 +97,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
 
         if (credentials is null)
         {
-            return DisbursementSubmitResult.Failed(S["Plaid isn't set up on this site. Enter the client id and secret in Settings > Plaid."]);
+            return DisbursementSubmitResult.Failed(S["Plaid isn't set up on this site. Enter the client ID and secret in 'Settings' > 'Plaid'."]);
         }
 
         if (!string.Equals(batch.Currency, "USD", StringComparison.OrdinalIgnoreCase))
@@ -295,7 +295,7 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
 
         if (!settings.SendToAccountsEnteredByNumber)
         {
-            return (default, S["The bank account of {0} wasn't linked through Plaid. Ask them to link it with Plaid, or turn on sending to accounts entered by number in Settings > Plaid.", payeeName]);
+            return (default, S["The bank account of {0} wasn't linked through Plaid. Ask them to link it with Plaid, or turn on sending to accounts entered by number in 'Settings' > 'Plaid'.", payeeName]);
         }
 
         var number = await _bankAccountService.RevealAccountNumberAsync(destination, reason, cancellationToken);

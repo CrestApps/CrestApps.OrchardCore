@@ -2,13 +2,15 @@
 sidebar_label: AI API
 title: AI API
 description: Manage AI profiles, knowledge and phone numbers, start and control AI calls and texts, read and evaluate conversations, and run tests over a REST API with OpenID tokens or scoped API keys.
+user_manual:
+  - user-manual/ai/api-keys
 ---
 
 # AI API
 
-The **AI Chat WebAPI** feature (`CrestApps.OrchardCore.AI.Chat.Api`) maps a JSON API under `/api/ai/v1` for back-office systems: a CRM that starts AI calls and shows their conversations, a test pipeline that runs simulated conversations before a profile change ships, a script that keeps profiles and their knowledge in source control, or a privacy tool that deletes a customer's conversations. The endpoints are minimal API endpoints, so Orchard Core's **OpenApi** feature describes them in the tenant's OpenAPI document (`/swagger/v1/swagger.json`), grouped by tag (**AI Profiles**, **AI Conversations**, **AI Calls and Texts**, **AI Knowledge**, **Phone Numbers**, **AI Tests** and **AI Chat**), with an operation name and summary each, and its **Swagger UI**, **ReDoc** and **Scalar** features show them. To try the endpoints in Swagger UI or Scalar, run Orchard Core's **OpenApiPkce** recipe, which lets the documentation pages sign in with your admin session.
+The **AI Chat WebAPI** feature (`CrestApps.OrchardCore.AI.Chat.Api`) maps a JSON API under `/api/ai/v1` for back-office systems: a CRM that starts AI calls and shows their conversations, a test pipeline that runs simulated conversations before a profile change ships, a script that keeps profiles and their knowledge in source control, or a privacy tool that deletes a customer's conversations. The endpoints are minimal API endpoints, so Orchard Core's **OpenApi** feature describes them in the tenant's OpenAPI document (`/swagger/v1/swagger.json`), grouped by tag (**AI profiles**, **AI conversations**, **AI Calls and Texts**, **AI knowledge**, **Phone numbers**, **AI tests** and **AI Chat**), with an operation name and summary each, and its **Swagger UI**, **ReDoc** and **Scalar** features show them. To try the endpoints in Swagger UI or Scalar, run Orchard Core's **OpenApiPkce** recipe, which lets the documentation pages sign in with your admin session.
 
-Some groups appear only with their feature: calls and texts need **Omnichannel Management**, live calls need the **Contact Center** supervisor dashboard, numbers need **Omnichannel Addresses**, documents need **AI Profile Documents**, and data sources, file sources and web crawlers need their own features.
+Some groups appear only with their feature: calls and texts need **Omnichannel Management**, live calls need the **Contact Center** supervisor dashboard, numbers need **Omnichannel addresses**, documents need **AI Profile Documents**, and data sources, file sources and web crawlers need their own features.
 
 ## Authentication
 
@@ -29,7 +31,11 @@ A client with no `ai.` scope may call every area its roles allow, as before. To 
 
 ### API keys
 
-Under **Artificial Intelligence** → **API Keys**, an admin with **Manage AI API keys** makes two kinds of key:
+This video makes a server key and a browser key and manages them. The User Manual describes the screens under [API Keys](../user-manual/ai/api-keys.md).
+
+<YouTube video="ai-api-keys" title="Video of API keys: a server key, a browser key and managing your keys" />
+
+Under **Artificial intelligence** → **API keys**, an admin with **Manage AI API keys** makes two kinds of key:
 
 - A **server key** (`cak_...`) is secret. It acts with the permissions of the roles you choose, in the areas (scopes) you tick, and can expire. It is shown once, when it is made; the list shows only its start and when it was last used.
 - A **browser key** (`cpk_...`) is public, for a web page. It may only chat with the profiles you choose through `POST /api/ai/completion/chat`, only from the web sites (origins) you list; a request from another site, or with no `Origin` header, is refused. Allow the same sites in a CORS policy (Orchard Core's **CORS** feature) so browsers may call the API.
@@ -47,7 +53,7 @@ X-Api-Key: cak_1a2b3c4d_...
 | --- | --- | --- |
 | `ai.profiles` | `profiles`, `profiles/{id}/versions` | **Manage AI profiles** |
 | `ai.conversations` | `conversations`, `profiles/{id}/simulations` | **Manage AI profiles**; deleting needs **Delete all chat sessions** |
-| `ai.tests` | `tests` | **Manage AI quality** |
+| `ai.tests` | `tests` | **Manage AI tests, QA cohorts and alert rules** |
 | `ai.calls` | `calls`, `texts`, `batches`, `activities` | **Create and edit activities**; reading needs **List activities** |
 | `ai.calls` | `live-calls` | **Monitor the Contact Center** to list; **Take over, end, transfer and record live calls** to act; a transfer to a number also needs **Transfer calls externally** |
 | `ai.knowledge` | `profiles/{id}/documents`, `data-sources`, `file-sources`, `web-crawlers` | **Manage AI profiles**, **Manage AI data sources**, **Manage file sources**, **Manage web crawlers** |

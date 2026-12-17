@@ -34,7 +34,7 @@ The management experience layers a lightweight Customer Relationship Management 
 | Leads, accounts and opportunities (**Omnichannel CRM**) | [CRM](crm.md) |
 | SMS automation (AI) | [SMS](sms.md) |
 | Automated Voice (AI voice conversations over any telephony provider) | [Telnyx AI Voice Agent](../telephony/telnyx.md#telnyx-ai-voice-agent) |
-| Omnichannel Channel Endpoints (the **Omnichannel Addresses** screen, turned on by the features that need it) | [Management](management.md#omnichannel-address) |
+| Omnichannel Channel Endpoints (the **Omnichannel addresses** screen, turned on by the features that need it) | [Management](management.md#omnichannel-address) |
 | Omnichannel Messaging - Azure Blob Storage | [Messaging - Azure Blob Storage](messaging-azure-blob-storage.md) |
 | Messaging workspace (human two-way, every non-voice channel) and its **SMS Messaging Channel** | [Messaging Workspace](messaging-workspace.md) |
 | DNC Registry (national and local do-not-call screening) | [DNC Registry](../modules/dnc-registry.md) |

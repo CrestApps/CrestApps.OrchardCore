@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Indexing;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Documents.Drivers;
@@ -21,6 +22,9 @@ namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 /// </summary>
 internal sealed class ChatInteractionDocumentsDisplayDriver : DisplayDriver<ChatInteraction>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<ChatInteractionDocumentsDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<ChatInteractionDocumentsDisplayDriver>("Documents");
+
     private readonly ISiteService _siteService;
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IAIDeploymentManager _deploymentManager;
@@ -80,7 +84,7 @@ internal sealed class ChatInteractionDocumentsDisplayDriver : DisplayDriver<Chat
                     model.HasVectorSearchService = searchService != null;
                 }
             }
-        }).Location(l => l.Zone("Parameters", "6").Tab(S["Knowledge"], "3").Card(S["Documents"], "20"));
+        }).Location(l => l.Zone("Parameters", "6").Tab(_knowledgeSource, "3").Card(_documentsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChatInteraction interaction, UpdateEditorContext context)

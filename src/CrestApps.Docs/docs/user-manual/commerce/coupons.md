@@ -125,6 +125,8 @@ The link opens the home page. To land somewhere else, add `?redirect=` and a pag
 
 ### Generate unique codes
 
+<YouTube video="mailing-lists-welcome-coupon" title="Video of preparing a coupon for welcome codes" start={69} end={92} />
+
 To give each customer their own code, for example single-use codes printed on cards or sent one per email, generate them from a coupon:
 
 1. Create the coupon with the discount and rules the codes share. Tick **Only the generated codes work** if its own code shouldn't work.
@@ -153,7 +155,7 @@ The coupon then takes its discount off those products only, and only they count 
 
 ### Coupons on a payment for a transaction
 
-A customer can use a promotion code when paying a transaction, from **My Transactions** or a pay link. What the code takes off is recorded on the transaction as a **Discount** adjustment, so the customer owes that much less:
+A customer can use a promotion code when paying a transaction, from **My transactions** or a pay link. What the code takes off is recorded on the transaction as a **Discount** adjustment, so the customer owes that much less:
 
 - A 100% code pays the whole balance: the transaction becomes **Paid** without any money being collected.
 - A smaller code takes its share off, and the customer pays the rest. Once that payment arrives, the transaction is **Paid** in full.

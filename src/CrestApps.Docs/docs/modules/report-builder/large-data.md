@@ -11,7 +11,7 @@ Every data source gets joins, formulas and aggregation for free. To keep that fa
 
 ## Bounded memory
 
-<YouTube video="report-builder-administration" title="Video of what the limits mean on large data" start={145} end={187} />
+<YouTube video="report-builder-administration" title="Video of what the limits mean on large data" start={217} end={262} />
 
 A run never holds a whole data set in memory. Its rows stream from the data sources through the joins, calculations, filters and groupings a batch at a time, and every step that must see many rows at once is one of Orchard Core's data operations, which keep up to `MemoryLimitMegabytes` of rows in memory and write the others to temporary files:
 
@@ -66,7 +66,7 @@ Users, content items, Omnichannel activities, Contact Center records, AI chat se
 
 A view's **Refresh** setting (`ReportView.RefreshIntervalMinutes`: `0` for live; the builder offers 15, 60, 360 and 1440 minutes, and any other value, such as one from a recipe, is raised to at least 15) stores its result instead of running the view every time a report reads it:
 
-- The **Report view refresh** background task runs every 5 minutes and refreshes each due view in its own scope, with a distributed lock so two nodes never refresh the same view. A failed refresh keeps the previous rows and records the error. Tenants can turn the task off under **Background Tasks**.
+- The **Report view refresh** background task runs every 5 minutes and refreshes each due view in its own scope, with a distributed lock so two nodes never refresh the same view. A failed refresh keeps the previous rows and records the error. Tenants can turn the task off under **Background tasks**.
 - A scheduled view runs with its **owner's** current access, since there is no reader at refresh time; it does not refresh when its owner is deleted or disabled or can no longer read it. Reports that read the view still need to be allowed to read it and to plan its query, but they get the rows the owner's access produced. Schedule only views whose data everyone who can read the view may see.
 - Reports read the stored rows (at most `MaxRowsPerDataSet`, held in memory while they're read) while the stored fields match the view. Editing the view's query, switching it to live, or importing a changed view drops the stored rows, and reports run the view live until the next refresh.
 - **Refresh now** (`POST /Admin/reports/views/{id}/refresh`, which needs `ManageAllReportDesigns` on the view) refreshes a view at once and returns its status.

@@ -54,7 +54,7 @@ By default a connector can't reach the site's own network (loopback, private, li
 ## Recipes and deployment plans
 
 - The `DataConnection` and `ConnectedDataSet` recipe steps create or update connections and data sets, matched by `ItemId`, then by `Name`. Secrets are given in clear text under `Secrets` and stored protected.
-- The **Data Connections** and **Connected Data Sets** deployment steps export them in the same shape, without secrets (they are protected with this tenant's keys) and without imported rows (the importing site queues its own first import).
+- The **Data connections** and **Connected data sets** deployment steps export them in the same shape, without secrets (they are protected with this tenant's keys) and without imported rows (the importing site queues its own first import).
 - With **CrestApps Recipes** enabled, both steps have JSON schemas.
 
 ## Writing a connector

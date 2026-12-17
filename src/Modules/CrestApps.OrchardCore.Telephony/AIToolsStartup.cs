@@ -72,7 +72,7 @@ public sealed class SoftPhoneAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<DialFromSoftPhoneTool>(DialFromSoftPhoneTool.TheName)
-            .WithTitle(S["Dial From Soft Phone"])
+            .WithTitle(S["Dial from soft phone"])
             .WithDescription(S["Asks the calling user's own soft phone to dial a number. Nothing happens when their soft phone is not open; outbound screening (do-not-call, short codes) still applies in the phone."])
             .WithCategory(S["Telephony"])
             .AsExternal()

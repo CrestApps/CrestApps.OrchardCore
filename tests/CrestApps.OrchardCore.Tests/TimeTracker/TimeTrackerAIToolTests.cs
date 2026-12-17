@@ -145,7 +145,7 @@ public sealed class TimeTrackerAIToolTests
         var asked = await InvokeAsync(harness, ClockMyTimeTool.ToolName, Ana(), new() { ["stage"] = "Work" });
         var punched = JsonElement.Parse(await InvokeAsync(harness, ClockMyTimeTool.ToolName, Ana(), new() { ["punch"] = "In" }));
 
-        Assert.Equal("The user's time is kept by the Time Clock, so give the punch to make: In.", asked);
+        Assert.Equal("The user's time is kept by the time clock, so give the punch to make: In.", asked);
         Assert.Equal("In", punched.GetProperty("punched").GetString());
         Assert.Equal("2026-11-02T06:00", punched.GetProperty("at").GetString());
         Assert.Equal("America/Chicago", punched.GetProperty("timeZone").GetString());
@@ -177,7 +177,7 @@ public sealed class TimeTrackerAIToolTests
 
         var result = await InvokeAsync(harness, ClockMyTimeTool.ToolName, Ana(), new() { ["clockOut"] = true });
 
-        Assert.Equal("Nothing changed: the user's time is kept by the Time Clock; they clock in and out at /my-work.", result);
+        Assert.Equal("Nothing changed: the user's time is kept by the time clock; they clock in and out at /my-work.", result);
     }
 
     [Fact]
@@ -275,7 +275,7 @@ public sealed class TimeTrackerAIToolTests
         Assert.True(tools.TryGetValue(toolName, out var tool), $"The tool '{toolName}' is not registered.");
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Time Tracker", tool.Category);
+        Assert.Equal("Time tracker", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.Equal(requiresApproval, tool.RequiresApproval);
         Assert.Equal(toolName, Create(toolName).Name);
@@ -352,9 +352,9 @@ public sealed class TimeTrackerAIToolTests
         var externalClock = new Mock<IExternalTimeClock>();
 
         externalClock.Setup(clock => clock.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string userId, CancellationToken _) => keepsAna && userId == "ana" ? new ExternalTimeClockInfo { Id = ClockId, Name = "the Time Clock", Url = "/my-work" } : null);
+            .ReturnsAsync((string userId, CancellationToken _) => keepsAna && userId == "ana" ? new ExternalTimeClockInfo { Id = ClockId, Name = "the time clock", Url = "/my-work" } : null);
         externalClock.Setup(clock => clock.FindByIdAsync(ClockId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExternalTimeClockInfo { Id = ClockId, Name = "the Time Clock", Url = "/my-work" });
+            .ReturnsAsync(new ExternalTimeClockInfo { Id = ClockId, Name = "the time clock", Url = "/my-work" });
 
         return CalendarTestHarness.CreateAsync(
             services =>

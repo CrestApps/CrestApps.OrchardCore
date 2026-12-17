@@ -247,6 +247,12 @@ refund of a whole payment that settled several transactions is split back over t
 
 Each command returns a `TransactionCommandResult`: `Succeeded`, `Errors` (messages ready to show), the `Transaction` as saved (`null` when no transaction has that id), the timeline `Event` it recorded, the `Refunds` it requested, and, for a charge of a kept card, its `ChargeStatus`. A command takes a distributed lock on the transaction (`IDistributedLock`), loads it, checks the transaction accepts the command (`TransactionStateMachine`), saves it through `ITransactionManager` (which raises the lifecycle events) and commits the session before releasing the lock, so concurrent commands never overwrite each other; a conflict comes back as an error. Payment handlers run after that commit. The service does not check permissions; the caller decides who may run a command. The signed-in user is recorded as the event's actor.
 
+### Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking about balances and subscriptions" start={258} end={304} />
+
+The **Transactions agent** lists what a customer still owes and adds a note to a transaction; the **Subscriptions agent** lists subscriptions and pauses, resumes or cancels one. Tick them on the profile; each needs its own **Access AI agent** permission.
+
 ### Customer credit
 
 No money is left unaccounted. What a payer pays above a balance can be kept as their **customer credit**, and their credit pays toward a balance like any other payment. The credit is the payer's [store credit](customers.md#store-credit): the Customers **Store Credit** feature registers `ICustomerCreditService` (Customers.Abstractions, `StoreCreditCustomerCreditService`), and Transactions offers credit only when it is registered.
@@ -385,9 +391,9 @@ The request and the reminders pass `{{ PayUrl }}` (the link that pays it without
 
 <YouTube video="transactions-automation" title="Video of the workflow events and tasks of transactions" start={249} end={293} />
 
-With **Workflows** on, the ledger starts these events, all in the **Transactions** category: **Transaction Created**, **Transaction Payment Recorded**, **Transaction Settled** (nothing more is owed), **Transaction Overdue**, **Transaction Canceled**, **Transaction Refunded** and **Transaction Entry Taken Back** (a payment recorded by hand or an adjustment was taken back; its input adds `Reason`, `ReversedEventId` and `ReversedEventType`). Each can be limited to some sources and some reference types (comma-separated, without regard to case). The workflow input holds `TransactionId`, `Title`, `Source`, `Status`, `Currency`, `TotalAmount`, `AmountPaid`, `AmountAdjusted`, `AmountRefunded`, `OutstandingAmount`, `OwnerId`, `PayerKind`, `PayerId`, `ReferenceType`, `ReferenceId`, `InvoiceNumber` and `DueUtc`; a payment or a refund also gives `EventId`, `Amount`, `Method` and `Reference`, and a cancellation `Reason`. The events start after the request's work is saved, so a workflow that runs a command on the same transaction never waits on the lock of the command that raised the event.
+With **Workflows** on, the ledger starts these events, all in the **Transactions** category: **Transaction created**, **Transaction payment recorded**, **Transaction settled** (nothing more is owed), **Transaction overdue**, **Transaction canceled**, **Transaction refunded** and **Transaction entry taken back** (a payment recorded by hand or an adjustment was taken back; its input adds `Reason`, `ReversedEventId` and `ReversedEventType`). Each can be limited to some sources and some reference types (comma-separated, without regard to case). The workflow input holds `TransactionId`, `Title`, `Source`, `Status`, `Currency`, `TotalAmount`, `AmountPaid`, `AmountAdjusted`, `AmountRefunded`, `OutstandingAmount`, `OwnerId`, `PayerKind`, `PayerId`, `ReferenceType`, `ReferenceId`, `InvoiceNumber` and `DueUtc`; a payment or a refund also gives `EventId`, `Amount`, `Method` and `Reference`, and a cancellation `Reason`. The events start after the request's work is saved, so a workflow that runs a command on the same transaction never waits on the lock of the command that raised the event.
 
-Three tasks run ledger commands: **Record Transaction Payment** (amount, payment method, reference, note), **Cancel Transaction** (reason) and **Adjust Transaction** (amount, kind `Discount`, `Waiver`, `Credit` or `WriteOff`, reason). Their fields are Liquid. Each ends with `Done`, `NotFound` or `Failed`, and writes the transaction and the command's `Errors` to the output named `Transaction` (or the name you give). The tasks have schemas for the CrestApps Recipes feature.
+Three tasks run ledger commands: **Record transaction payment** (amount, payment method, reference, note), **Cancel transaction** (reason) and **Adjust transaction** (amount, kind `Discount`, `Waiver`, `Credit` or `WriteOff`, reason). Their fields are Liquid. Each ends with `Done`, `NotFound` or `Failed`, and writes the transaction and the command's `Errors` to the output named `Transaction` (or the name you give). The tasks have schemas for the CrestApps Recipes feature.
 
 ### Webhooks
 
@@ -418,7 +424,7 @@ public sealed class InvoiceTransactionDisplayDriver : DisplayDriver<Transaction>
 
 ### Customer statement — "My Transactions"
 
-Authenticated users with the **View own transactions** permission get a **My Transactions** entry in the admin navigation. Consistent with the administrator report, it offers a search bar, a status filter in the list header (including an *outstanding* view), and a pager, and lets them open a transaction and **Pay** an outstanding balance online. Paying opens the checkout straight on the payment step: the balance being paid is shown in the order summary, so there is no separate step for it.
+Authenticated users with the **View own transactions** permission get a **My transactions** entry in the admin navigation. Consistent with the administrator report, it offers a search bar, a status filter in the list header (including an *outstanding* view), and a pager, and lets them open a transaction and **Pay** an outstanding balance online. Paying opens the checkout straight on the payment step: the balance being paid is shown in the order summary, so there is no separate step for it.
 
 The same statement, and the customer's invoices and receipts, are also available in the site theme; see [Customer pages in the site theme](#customer-pages-in-the-site-theme).
 
@@ -588,6 +594,8 @@ The recipe step and the deployment step have schemas for the CrestApps Recipes f
 
 ## Keeping a party out of reminders and late fees
 
+<YouTube video="invoicing-late-fees-and-statements" title="Video of keeping a customer out of late fees" start={208} end={233} />
+
 `PartyCollectionSettings` (Transactions.Abstractions; `PartyCollectionSettingsIndex` in the `Transactions` collection, migration step 6) is kept once per party: **reminders paused** and **late fees exempt**. `IPartyCollectionSettingsService` gets and saves it, and `GetExclusionsAsync` reads the excluded parties for a sweep (`PartyCollectionExclusions.AreRemindersPaused(transaction)` for the owner user or the payer, `IsLateFeeExempt(party)`). `PartyCollectionSettingsBillingProfileSource` puts both into the party's billing profile (`PartyBillingProfile.RemindersPaused` and `LateFeesExempt`) for any kind of party: a billing profile source of kind `PartyKinds.Any` (`*`) contributes to every party. Nothing is copied onto debts or invoices; the reminder sweep and Invoicing's late fees read it when they run. An account's page (Overview section, with Accounts) and a customer's page (with Customers) have a **Reminders and late fees** card (**Manage transactions**) to change it.
 
 ## Moving the ledger between sites
@@ -652,7 +660,7 @@ It is also the only place a refund starts. **Refund** isn't offered on a payment
 
 **Commerce** → **Refunds** lists what came of them. A refund against a payment method that has no executable refund operation is recorded as **needing manual settlement** rather than silently dropped, and this screen is where an operator records the reference once they have moved the money by hand. Only a refund in that state can be closed this way; marking a failed gateway refund as done would tell the ledger the customer was paid when they were not.
 
-**Commerce** → **Payment Issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), and a promotion code whose use was not counted after a settled payment. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
+**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), and a promotion code whose use was not counted after a settled payment. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
 
 <YouTube video="payments-issues" title="Video of the Payment Issues list and of marking an issue resolved" />
 

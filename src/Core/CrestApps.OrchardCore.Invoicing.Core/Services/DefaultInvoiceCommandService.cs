@@ -430,7 +430,7 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
             {
                 if (_serviceProvider.GetService<CrestApps.OrchardCore.Subscriptions.Services.IInstallmentPlanService>() is null)
                 {
-                    result.Fail(S["A payment schedule needs the Installment Plans feature. Enable it, or take the schedule off."]);
+                    result.Fail(S["A payment schedule needs the 'Installment plans' feature. Enable it, or take the schedule off."]);
 
                     return null;
                 }
@@ -496,7 +496,7 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
 
             if (number is null)
             {
-                result.Fail(S["The invoice number series keeps giving numbers other invoices already hold. Change its format under Settings > Business Documents > Number Series."]);
+                result.Fail(S["The invoice number series keeps giving numbers other invoices already hold. Change its format under 'Settings' > 'Business documents' > 'Number series'."]);
 
                 return null;
             }

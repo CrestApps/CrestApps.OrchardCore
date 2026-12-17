@@ -73,6 +73,18 @@ public sealed class RosterTeamDisplayDriver : DisplayDriver<Team>
 }
 ```
 
+## User audience rules
+
+With User Audiences on, Teams adds the rule **Member of a team or its sub-teams** to the audience editor: pick the teams, and everyone whose membership holds today in them or in a team below them is in the audience.
+
+<YouTube video="staff-user-audiences" title="Video of the audience rule that Teams adds" start={119} end={158} />
+
+## AI tools
+
+<YouTube video="staff-and-skills-ai-agents" title="Video of asking the assistant about teams" start={195} end={223} />
+
+The tool **List team members** answers who is in a team today, with its sub-teams, and the **Team** record kind lets the assistant create and change teams through the same rules as the team editor, such as a crew under a site. They belong to the **Staff agent**, and need **Manage teams**.
+
 ## Recipes and deployment
 
 <YouTube video="staff-reports-workflows-and-deployment" title="Video of the Teams, Staff and Skills deployment steps" start={336} end={386} />

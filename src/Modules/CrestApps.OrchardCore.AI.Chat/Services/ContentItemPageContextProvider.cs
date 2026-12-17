@@ -94,6 +94,6 @@ public sealed class ContentItemPageContextProvider : IAIChatPageContextProvider
             : S["Content item being viewed"].Value;
         var title = string.IsNullOrWhiteSpace(contentItem.DisplayText) ? S["(no title)"].Value : contentItem.DisplayText;
 
-        context.Add(description, S["\"{0}\", a {1} (content type {2}, content item id {3}, {4})", title, typeDisplayName, contentItem.ContentType, contentItem.ContentItemId, status].Value);
+        context.Add(description, S["\"{0}\", a {1} (content type {2}, content item ID {3}, {4})", title, typeDisplayName, contentItem.ContentType, contentItem.ContentItemId, status].Value);
     }
 }

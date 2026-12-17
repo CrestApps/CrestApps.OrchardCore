@@ -9,6 +9,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
@@ -78,7 +79,7 @@ internal sealed class OmnichannelSubjectPartSettingsDisplayDriver : ContentTypeP
             model.Campaigns = (await _campaignCatalog.GetAllAsync())
                 .Select(campaign => new SelectListItem(campaign.DisplayText, campaign.ItemId))
                 .OrderBy(item => item.Text);
-        }).Location(l => l.Zone("Content", "1").Card(S["Settings"], "20"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.Settings, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)

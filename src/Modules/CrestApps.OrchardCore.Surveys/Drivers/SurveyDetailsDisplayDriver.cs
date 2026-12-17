@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Surveys.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers;
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyDetailsDisplayDriver : DisplayDriver<Survey>
 {
+    private static readonly LocalizationSource _surveySource = LocalizationSource.Create<SurveyDetailsDisplayDriver>("Survey");
+
     /// <summary>
     /// The editor group of the access and settings page.
     /// </summary>
@@ -38,7 +41,7 @@ internal sealed class SurveyDetailsDisplayDriver : DisplayDriver<Survey>
             model.Name = survey.Name;
             model.Description = survey.Description;
             model.Tags = string.Join(", ", survey.Tags ?? []);
-        }).Location(l => l.Zone("Content", "1").Card(S["Survey"], "10")).OnGroup(GroupId);
+        }).Location(l => l.Zone("Content", "1").Card(_surveySource, "10")).OnGroup(GroupId);
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(Survey survey, UpdateEditorContext context)

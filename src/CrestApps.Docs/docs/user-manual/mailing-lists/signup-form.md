@@ -16,9 +16,11 @@ A **Mailing List Sign-up** widget puts a newsletter sign-up form on a page of yo
 
 <AskYourAdmin />
 
+<YouTube video="mailing-lists-sign-up-form" title="Video of the Mailing List Sign-up widget and the confirmation page" />
+
 ## Add the form
 
-1. Create the list first, under **Mailing Lists** → **Lists**. See [Mailing Lists](index.md).
+1. Create the list first, under **Mailing lists** → **Lists**. See [Mailing Lists](index.md).
 2. Add a **Mailing List Sign-up** widget where visitors should find it (a layer, or a page's flow).
 3. Fill in the **Sign-up form** card (see below).
 4. Publish.
@@ -34,6 +36,8 @@ A **Mailing List Sign-up** widget puts a newsletter sign-up form on a page of yo
 | **After signing up** | What the visitor reads once they sign up. Leave it empty for the default: *Thank you! If your address needs to be confirmed, we sent you an e-mail with a link.* |
 
 ## What visitors see
+
+<YouTube video="mailing-lists-sign-up-form" title="Video of what a visitor sees when signing up" start={134} end={193} />
 
 The form asks for **Your e-mail** (filled in for a signed-in visitor), and **Your name** when you ask for it. With several lists, it shows **Choose what you want to receive** with each list's name and description. It shows each list's **Consent text**.
 

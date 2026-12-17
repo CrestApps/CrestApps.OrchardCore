@@ -41,7 +41,7 @@ The built-in **Haversine** provider (`HaversineTravelTimeProvider`) is always re
 
 ## Providers
 
-Each provider is its own module and feature, adds its section to **Settings** → **Maps and Geocoding**, and is then chosen there. Keys are kept encrypted with data protection and never shown again. A provider throws `GeoProviderException` when it has no key or address, when its key is refused, or when it finds no route between two points; `IGeoService` then falls back to the built-in estimate for travel times and routes, and the geocoding queue retries.
+Each provider is its own module and feature, adds its section to **Settings** → **Maps and geocoding**, and is then chosen there. Keys are kept encrypted with data protection and never shown again. A provider throws `GeoProviderException` when it has no key or address, when its key is refused, or when it finds no route between two points; `IGeoService` then falls back to the built-in estimate for travel times and routes, and the geocoding queue retries.
 
 | Provider | Geocoding | Travel times | Routes | Notes |
 | --- | --- | --- | --- | --- |
@@ -54,6 +54,10 @@ Each provider is its own module and feature, adds its section to **Settings** �
 Choosing a geocoding provider wakes the addresses that waited for one (`IGeocodeQueue.WakeAsync`).
 
 ## Service territories
+
+With the **Orchard Core AI Agent** feature on, the **Field service setup agent** lists, saves and deletes territories, and finds the territory of an address or postal code only when the profile also has the **Find service territory** tool ticked; the **Dispatch agent** carries it.
+
+<YouTube video="field-service-ai-setup-agent" title="Video of adding and finding service territories by chat" start={292} end={330} />
 
 A `ServiceTerritory` has a name, an optional parent, a shape (GeoJSON Polygon or MultiPolygon, as a geometry, Feature or FeatureCollection), postal codes (a code ending with `*` matches every code that starts with the rest), a time zone, a travel speed and `Members` (teams or people by the identifiers of the modules that own them, Primary or Secondary). The handler tidies postal codes, checks the shape can be read (`GeoShape.TryParse`) and refuses a territory inside itself.
 
@@ -92,7 +96,7 @@ The Geo module's `_GeoMap` partial renders a map element with the site's tile se
 
 ## Settings
 
-**Settings** → **Maps and Geocoding** (`GeoSettings`, permission **Manage maps and geocoding settings**): the geocoding, travel-time and route providers, the built-in estimate's average speed and road factor, how long travel times are cached, the tile address and attribution, and where maps open. The default tile server is OpenStreetMap's, for trying things out only: a live site must use its own tiles or a commercial tile service, under the OpenStreetMap tile usage policy.
+**Settings** → **Maps and geocoding** (`GeoSettings`, permission **Manage maps and geocoding settings**): the geocoding, travel-time and route providers, the built-in estimate's average speed and road factor, how long travel times are cached, the tile address and attribution, and where maps open. The default tile server is OpenStreetMap's, for trying things out only: a live site must use its own tiles or a commercial tile service, under the OpenStreetMap tile usage policy.
 
 ## Recipes and deployment
 

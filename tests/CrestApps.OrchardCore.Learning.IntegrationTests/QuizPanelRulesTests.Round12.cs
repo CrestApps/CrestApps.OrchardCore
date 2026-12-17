@@ -69,8 +69,8 @@ public sealed partial class QuizPanelRulesTests
         var after = await learner.GetStringAsync(setup.PlayerPath, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Contains("Answer the Survey", player, StringComparison.Ordinal);
-        Assert.DoesNotContain("Answer the Survey", after, StringComparison.Ordinal);
+        Assert.Contains("Answer the survey", player, StringComparison.Ordinal);
+        Assert.DoesNotContain("Answer the survey", after, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed partial class QuizPanelRulesTests
             services.GetRequiredService<ILearningSurveyService>().ListEnrollmentResponsesAsync(setup.SurveyId, setup.EnrollmentId));
 
         // Assert
-        Assert.Contains("Change Your Answers", answered, StringComparison.Ordinal);
+        Assert.Contains("Change your answers", answered, StringComparison.Ordinal);
         var response = Assert.Single(responses);
         Assert.Equal(SurveyResponseStatus.InProgress, response.Status);
         Assert.Equal(HttpStatusCode.Redirect, change.StatusCode);
@@ -146,7 +146,7 @@ public sealed partial class QuizPanelRulesTests
             services.GetRequiredService<ILearningSurveyService>().ListEnrollmentResponsesAsync(setup.SurveyId, setup.EnrollmentId));
 
         // Assert: the one response stays completed, and no second one starts.
-        Assert.DoesNotContain("Change Your Answers", answered, StringComparison.Ordinal);
+        Assert.DoesNotContain("Change your answers", answered, StringComparison.Ordinal);
         var only = Assert.Single(responses);
         Assert.Equal(SurveyResponseStatus.Completed, only.Status);
     }

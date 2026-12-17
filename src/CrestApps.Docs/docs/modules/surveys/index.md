@@ -9,6 +9,8 @@ user_manual:
 
 **Surveys** (`CrestApps.OrchardCore.Surveys`, with `Surveys.Abstractions` and `Surveys.Core`) is a building block for surveys, polls, forms and quizzes. It owns the survey definitions, their published versions, the question types (controls), logic, randomization, question banks, collectors, access rules and limits, responses, scoring and grading, results, and every integration. It needs no other product module. Other modules build on it: [Learning](../learning.md) runs ([how](./learning.md)) its course surveys and quizzes on Surveys.
 
+<YouTube video="surveys-create-a-survey" title="Video overview of surveys: why use them, how the pages are organized, creating a survey from a template, the survey list and the site defaults" />
+
 ## Features
 
 | Feature | Id | Depends on | Adds |
@@ -43,7 +45,7 @@ Access settings, retention and anonymity (`Survey.Access`, `Survey.Retention`) a
 
 ## Admin pages
 
-The **Surveys** menu holds **Surveys**, **Question Banks**, **Grading** and **Templates**. The site settings are under **Settings** → **Surveys**. Reports are under **Reports** → **Surveys**. The User Manual walks through the screens: [Surveys](../../user-manual/surveys/index.md).
+The **Surveys** menu holds **Surveys**, **Question banks**, **Grading** and **Templates**. The site settings are under **Settings** → **Surveys**. Reports are under **Reports** → **Surveys**. The User Manual walks through the screens: [Surveys](../../user-manual/surveys/index.md).
 
 | Route (under the admin prefix) | Page |
 | --- | --- |
@@ -65,6 +67,10 @@ The **Surveys** menu holds **Surveys**, **Question Banks**, **Grading** and **Te
 | `surveys/banks` | Question banks |
 
 ## Permissions
+
+The video below shows the **Surveys** section of a role, what the Administrator, Editor and Authenticated roles start with, and the deployment steps.
+
+<YouTube video="surveys-permissions-and-deployment" title="Video of the survey permissions in the role editor" start={77} end={178} />
 
 `SurveysPermissions` lives in `Surveys.Abstractions`, so consumers check it without the core library.
 
@@ -106,6 +112,8 @@ Checks on one survey go through `ISurveyAuthorizationService`: the global permis
 
 ## Site settings
 
+<YouTube video="surveys-create-a-survey" title="Video of the defaults for the site" start={341} end={384} />
+
 **Settings** → **Surveys** (permission `ManageSurveySettings`) sets the defaults of new surveys (retention days, idle hours before an unfinished response is abandoned, minimum group size), the smallest minimum group size any anonymous survey may use (`MinimumGroupSizeFloor`, 5 by default), the largest upload in MB (a file upload question takes the smaller of its own **Largest file** and this; a question without its own limit takes this), the hosts an ending may redirect to besides the site, and the most invitation and reminder e-mails the site sends a day (`InvitationEmailsPerDay`, 2,000 by default, counted from midnight in the site's time zone; invitations over it are held back and the hourly reminder task sends them on a later day, and invitations to users, which go to their notifications, don't count; the limit is exact across servers under a lock per site day, which on a web farm needs the Redis Lock feature; see [Invitations](./collecting.md#invitations)). The settings travel in Orchard Core's `Settings` recipe step under `SurveySettings`.
 
 ## Privacy and security
@@ -134,7 +142,7 @@ Checks on one survey go through `ISurveyAuthorizationService`: the global permis
 
 ## Known gaps
 
-- The **Survey Response Matches Condition** workflow event takes its rule as JSON, and its optional formula is not evaluated yet.
+- The **Survey response matches condition** workflow event takes its rule as JSON, and its optional formula is not evaluated yet.
 - The accommodation grant form takes a user name rather than the user picker, because Surveys does not depend on the CrestApps Users module.
 - Invitations are sent by Surveys and its reminder task rather than as Outreach runs, so they don't show in Outreach's run history; they honor the same opt-outs ([collecting](./collecting.md#opt-outs-and-unsubscribes)).
 - QTI import copies every image of an item, feedback images included, into the public media library (`surveys/qti/{content hash}/{file name}`, so importing the same image again reuses the file), so anyone with an image's address can open it.

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -75,7 +76,7 @@ internal sealed partial class DataConnectionDisplayDriver : DisplayDriver<DataCo
             model.Description = connection.Description;
             model.ConnectorDisplayName = descriptor?.DisplayName.Value ?? connection.Connector;
             model.ConnectorDescription = descriptor?.Description.Value;
-        }).Location(l => l.Zone("Content", "1").Card(S["General"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(DataConnection connection, UpdateEditorContext context)

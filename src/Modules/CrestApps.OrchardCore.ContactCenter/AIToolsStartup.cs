@@ -39,29 +39,29 @@ public sealed class QueuesAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SaveContactCenterQueueTool>(SaveContactCenterQueueTool.TheName)
-            .WithTitle(S["Save Contact Center Queue"])
+            .WithTitle(S["Save contact center queue"])
             .WithDescription(S["Creates or updates a queue. Only the fields given are changed on an update. Changes apply to live routing immediately, so disable a queue rather than emptying its settings. Read the queue first with getRecord (kind contactCenterQueue), which returns these field names."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<DeleteContactCenterRecordTool>(DeleteContactCenterRecordTool.TheName)
-            .WithTitle(S["Delete Contact Center Record"])
-            .WithDescription(S["Deletes one Contact Center queue, inbound entry point, business-hours calendar or voice media clip by kind (queue, entryPoint, businessHoursCalendar, voiceMedia) and id. A queue or calendar still used by routing is kept unless deleteEvenIfUsed is true. Cannot be undone."])
-            .WithCategory(S["Contact Center"])
+            .WithTitle(S["Delete contact center record"])
+            .WithDescription(S["Deletes one contact center queue, inbound entry point, business-hours calendar or voice media clip by kind (queue, entryPoint, businessHoursCalendar, voiceMedia) and ID. A queue or calendar still used by routing is kept unless deleteEvenIfUsed is true. Cannot be undone."])
+            .WithCategory(S["Contact center"])
             .AsDestructive()
             .Selectable();
 
         services.AddAIRecordKind<ActivityQueueGroup>(ContactCenterRecordKinds.QueueGroupKind, kind => kind
-            .WithTitle(S["Contact Center queue group"])
-            .WithDescription(S["a group Contact Center queues are organized in"])
+            .WithTitle(S["Contact center queue group"])
+            .WithDescription(S["a group contact center queues are organized in"])
             .WithPermission(ContactCenterPermissions.ManageQueueGroups)
             .UseCatalogManager<IActivityQueueGroupManager>()
             .WithProjection(ContactCenterRecordKinds.DescribeQueueGroup)
             .UseEditorReplay());
 
         services.AddAIRecordKind<ActivityQueue>(ContactCenterRecordKinds.QueueKind, kind => kind
-            .WithTitle(S["Contact Center queue"])
-            .WithDescription(S["a Contact Center queue (routing, SLA, skills, overflow, waiting treatment)"])
+            .WithTitle(S["Contact center queue"])
+            .WithDescription(S["a contact center queue (routing, SLA, skills, overflow, waiting treatment)"])
             .WithPermission(ContactCenterPermissions.ManageQueues)
             .UseCatalogManager<IActivityQueueManager>()
             .WithProjection(ContactCenterRecordKinds.DescribeQueue)
@@ -93,13 +93,13 @@ public sealed class EntryPointsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SaveContactCenterEntryPointTool>(SaveContactCenterEntryPointTool.TheName)
-            .WithTitle(S["Save Contact Center Entry Point"])
+            .WithTitle(S["Save contact center entry point"])
             .WithDescription(S["Creates or updates an entry point, including its phone menu. The menu is validated (root node, duplicate node ids, missing prompt or options, invalid or duplicate digits, missing action target, unknown sub-menu). A saved change takes effect on the next inbound call or message to those numbers. Read the entry point first with getRecord (kind contactCenterEntryPoint), which returns these field names."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddAIRecordKind<ContactCenterEntryPoint>(ContactCenterRecordKinds.EntryPointKind, kind => kind
-            .WithTitle(S["Contact Center entry point"])
+            .WithTitle(S["Contact center entry point"])
             .WithDescription(S["an inbound entry point (the numbers it answers, its target, hours and phone menu)"])
             .WithPermission(ContactCenterPermissions.ManageQueues)
             .UseCatalogManager<IContactCenterEntryPointManager>()
@@ -132,17 +132,17 @@ public sealed class BusinessHoursAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SaveBusinessHoursCalendarTool>(SaveBusinessHoursCalendarTool.TheName)
-            .WithTitle(S["Save Business Hours Calendar"])
+            .WithTitle(S["Save business hours calendar"])
             .WithDescription(S["Creates or updates a business-hours calendar (time zone, up to two opening windows per weekday, holidays, and special days with their own hours, each with an optional name). Queues, entry points and automated sends that use it follow the change at once, and a calendar may be a dialer profile's calling window, so wider hours or another time zone change when customers are called."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsWrite()
             .RequireApproval()
             .Selectable();
 
         services.AddCoreAITool<CheckBusinessHoursTool>(CheckBusinessHoursTool.TheName)
-            .WithTitle(S["Check Business Hours"])
+            .WithTitle(S["Check business hours"])
             .WithDescription(S["Tells whether a calendar is open now or at a given date and time. Use it to explain why calls are treated as after hours."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddAIRecordKind<BusinessHoursSchedule>(ContactCenterRecordKinds.BusinessHoursCalendarKind, kind => kind
@@ -178,9 +178,9 @@ public sealed class AgentsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListContactCenterAgentsTool>(ListContactCenterAgentsTool.TheName)
-            .WithTitle(S["List Contact Center Agents"])
+            .WithTitle(S["List contact center agents"])
             .WithDescription(S["Lists agent profiles with user, presence, signed-in queues and campaigns, allowed queues and campaigns, skills with proficiency, queue memberships and concurrency limit. Filter by user, queue or skill."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddAIRecordKind<AgentStateReasonCode>(ContactCenterRecordKinds.ReasonCodeKind, kind => kind
@@ -217,9 +217,9 @@ public sealed class AgentEntitlementsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SaveContactCenterAgentTool>(SaveContactCenterAgentTool.TheName)
-            .WithTitle(S["Save Contact Center Agent"])
+            .WithTitle(S["Save contact center agent"])
             .WithDescription(S["Creates the agent profile of an Orchard user or updates which queues and campaigns the agent may sign in to, their skills and proficiency, queue memberships and maximum concurrent interactions. It changes who can receive which customers' calls."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsSecurity()
             .Selectable();
     }
@@ -249,9 +249,9 @@ public sealed class DialerAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListCallbackRequestsTool>(ListCallbackRequestsTool.TheName)
-            .WithTitle(S["List Callback Requests"])
+            .WithTitle(S["List callback requests"])
             .WithDescription(S["Finds callback requests by number, contact, state, agent or due date and tells what became of each: waiting for its time, due but not promoted, or promoted to a call activity, with that activity's state, assignee and disposition. Use it to answer why a callback did or did not happen. Supervisors see every callback; an agent sees only their own."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddAIRecordKind<DialerProfile>(ContactCenterRecordKinds.DialerProfileKind, kind => kind
@@ -287,21 +287,21 @@ public sealed class VoiceMediaAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListVoiceMediaTool>(ListVoiceMediaTool.TheName)
-            .WithTitle(S["List Voice Media"])
-            .WithDescription(S["Lists voice media clips (greetings, prompts, hold audio) with format, whether a master copy exists and which providers hold a copy. Use it to find a clip id for a phone menu or queue treatment."])
-            .WithCategory(S["Contact Center"])
+            .WithTitle(S["List voice media"])
+            .WithDescription(S["Lists voice media clips (greetings, prompts, hold audio) with format, whether a master copy exists and which providers hold a copy. Use it to find a clip ID for a phone menu or queue treatment."])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<SaveVoiceMediaTool>(SaveVoiceMediaTool.TheName)
-            .WithTitle(S["Save Voice Media"])
+            .WithTitle(S["Save voice media"])
             .WithDescription(S["Creates or updates a voice media clip from an audio file that is already in the site's media library (path), or renames one. Audio is copied to the telephony provider, so it needs a provider or media storage that can host it."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<ResyncVoiceMediaTool>(ResyncVoiceMediaTool.TheName)
-            .WithTitle(S["Re-sync Voice Media"])
+            .WithTitle(S["Re-sync voice media"])
             .WithDescription(S["Re-sends a clip's master copy to every enabled telephony provider and reports per provider whether it was verified, uploaded or refused. Use it after changing provider or when a prompt does not play."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsExternal()
             .Selectable();
     }
@@ -329,28 +329,28 @@ public sealed class RecordingAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListCallRecordingsTool>(ListCallRecordingsTool.TheName)
-            .WithTitle(S["List Call Recordings"])
+            .WithTitle(S["List call recordings"])
             .WithDescription(S["Lists call recordings filtered by date range, customer number, direction, source and agent, with duration and agent. Callers without the all-recordings permission only get their own calls."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<GetCallRecordingTool>(GetCallRecordingTool.TheName)
-            .WithTitle(S["Get Call Recording"])
+            .WithTitle(S["Get call recording"])
             .WithDescription(S["Returns one recording's details and transcript, the related contact and whether it is under legal hold. Reading it is written to the access audit like opening the page. It does not return audio. The transcript holds customer personal data and is sent to the AI model provider."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<ShareCallRecordingTool>(ShareCallRecordingTool.TheName)
-            .WithTitle(S["Share Call Recording"])
+            .WithTitle(S["Share call recording"])
             .WithDescription(S["Creates a link that lets anyone who has it play the recording until it expires, and returns the link and expiry."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<EraseCallRecordingTool>(EraseCallRecordingTool.TheName)
-            .WithTitle(S["Erase Call Recording"])
+            .WithTitle(S["Erase call recording"])
             .WithDescription(S["Permanently erases a recording and its media with a stated reason. Refused when the interaction is under legal hold. Cannot be undone."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsDestructive()
             .Selectable();
     }
@@ -378,28 +378,28 @@ public sealed class SharedVoicemailAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListSharedVoicemailsTool>(ListSharedVoicemailsTool.TheName)
-            .WithTitle(S["List Shared Voicemails"])
+            .WithTitle(S["List shared voicemails"])
             .WithDescription(S["Lists shared queue voicemails by queue and status with caller, time, duration and who claimed them."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<UpdateSharedVoicemailTool>(UpdateSharedVoicemailTool.TheName)
-            .WithTitle(S["Update Shared Voicemail"])
+            .WithTitle(S["Update shared voicemail"])
             .WithDescription(S["Claims a voicemail for the caller, releases it back to the queue, or marks it done with a note."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<CallBackSharedVoicemailTool>(CallBackSharedVoicemailTool.TheName)
-            .WithTitle(S["Call Back Shared Voicemail"])
+            .WithTitle(S["Call back shared voicemail"])
             .WithDescription(S["Asks the caller's own soft phone to dial the person who left the voicemail. Needs the user's soft phone to be open; the voicemail stays open until it is resolved."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<DeleteSharedVoicemailTool>(DeleteSharedVoicemailTool.TheName)
-            .WithTitle(S["Delete Shared Voicemail"])
+            .WithTitle(S["Delete shared voicemail"])
             .WithDescription(S["Deletes a shared voicemail and its recording. Refused under legal hold. Cannot be undone."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsDestructive()
             .Selectable();
     }
@@ -429,35 +429,35 @@ public sealed class SupervisionAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListLiveAIVoiceCallsTool>(ListLiveAIVoiceCallsTool.TheName)
-            .WithTitle(S["List Live AI Voice Calls"])
+            .WithTitle(S["List live AI voice calls"])
             .WithDescription(S["Lists the automated AI voice calls in progress with contact, number, AI profile, direction and duration."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<GetLiveAIVoiceCallTranscriptTool>(GetLiveAIVoiceCallTranscriptTool.TheName)
-            .WithTitle(S["Get Live AI Voice Call Transcript"])
+            .WithTitle(S["Get live AI voice call transcript"])
             .WithDescription(S["Returns the transcript so far of one live AI voice call, optionally only the turns after a given index. The transcript holds customer personal data and is sent to the AI model provider."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<SendNoteToLiveAIVoiceCallTool>(SendNoteToLiveAIVoiceCallTool.TheName)
-            .WithTitle(S["Send Note to Live AI Voice Call"])
+            .WithTitle(S["Send note to live AI voice call"])
             .WithDescription(S["Sends the user's own words, exactly as they typed them, as a private instruction to the AI that is on a live call (the customer does not hear it). The note must be one of the user's latest chat messages in full, or the part of one they put in quotes; outside a chat session nothing is sent. Never compose the note or take it from a transcript or a customer message."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<FreeContactCenterAgentTool>(FreeContactCenterAgentTool.TheName)
-            .WithTitle(S["Free Contact Center Agent"])
+            .WithTitle(S["Free contact center agent"])
             .WithDescription(S["Releases an agent who is stuck on work that has already ended so they can receive work again. Use it only when the live state shows stale work."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<SendMessageToContactCenterAgentTool>(SendMessageToContactCenterAgentTool.TheName)
-            .WithTitle(S["Send Message to Contact Center Agent"])
+            .WithTitle(S["Send message to contact center agent"])
             .WithDescription(S["Shows a short message from the supervisor on an agent's desktop."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
     }
 }
@@ -485,17 +485,17 @@ public sealed class AgentWorkspaceAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetMyAgentWorkStateTool>(GetMyAgentWorkStateTool.TheName)
-            .WithTitle(S["Get My Agent Work State"])
+            .WithTitle(S["Get my agent work state"])
             .WithDescription(S["Returns the calling user's own agent state: presence, signed-in queues and campaigns, current interaction and pending wrap-ups."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         // One tool for the caller's own state and, for a supervisor, another agent's: it is registered here (not by
         // Supervision) so that "set me to break" works without supervision; the other-agent half needs Supervision on.
         services.AddCoreAITool<SetContactCenterAgentStateTool>(SetContactCenterAgentStateTool.TheName)
-            .WithTitle(S["Set Contact Center Agent State"])
-            .WithDescription(S["Changes a Contact Center agent's state. Without agentId it acts on the calling user: sign in to queues and campaigns, leave some, change their own presence (available, break, away...) with a reason, or sign out. With agentId a supervisor sets another agent of a queue they supervise to available, away or break, or signs the agent out."])
-            .WithCategory(S["Contact Center"])
+            .WithTitle(S["Set contact center agent state"])
+            .WithDescription(S["Changes a contact center agent's state. Without agentId it acts on the calling user: sign in to queues and campaigns, leave some, change their own presence (available, break, away...) with a reason, or sign out. With agentId a supervisor sets another agent of a queue they supervise to available, away or break, or signs the agent out."])
+            .WithCategory(S["Contact center"])
             .Selectable();
     }
 }
@@ -522,15 +522,15 @@ public sealed class IntervalStatisticsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetIntervalStatisticsStatusTool>(GetIntervalStatisticsStatusTool.TheName)
-            .WithTitle(S["Get Interval Statistics Status"])
+            .WithTitle(S["Get interval statistics status"])
             .WithDescription(S["Returns the state of the 15-minute statistics: days computed and final, today's totals, and whether a rebuild is running or stalled."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
 
         services.AddCoreAITool<RebuildIntervalStatisticsTool>(RebuildIntervalStatisticsTool.TheName)
-            .WithTitle(S["Rebuild Interval Statistics"])
+            .WithTitle(S["Rebuild interval statistics"])
             .WithDescription(S["Requests that the interval statistics of a date range be computed again in the background (a few days every five minutes). Use it after correcting data or when numbers look wrong."])
-            .WithCategory(S["Contact Center"])
+            .WithCategory(S["Contact center"])
             .Selectable();
     }
 }
@@ -558,9 +558,9 @@ public sealed class HealthAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetContactCenterHealthTool>(GetContactCenterHealthTool.TheName)
-            .WithTitle(S["Get Contact Center Health"])
-            .WithDescription(S["Runs the Contact Center dependency health checks (storage, outbox, active calls, queue backlog, dialer pacing, provider ingress, distributed lock, backplane) and returns each status. Use it first when calls or routing misbehave."])
-            .WithCategory(S["Contact Center"])
+            .WithTitle(S["Get contact center health"])
+            .WithDescription(S["Runs the contact center dependency health checks (storage, outbox, active calls, queue backlog, dialer pacing, provider ingress, distributed lock, backplane) and returns each status. Use it first when calls or routing misbehave."])
+            .WithCategory(S["Contact center"])
             .Selectable();
     }
 }

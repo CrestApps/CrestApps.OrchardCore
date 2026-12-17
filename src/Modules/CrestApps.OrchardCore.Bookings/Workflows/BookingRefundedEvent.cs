@@ -23,5 +23,5 @@ public sealed class BookingRefundedEvent : BookingEvent
     public override string Name => nameof(BookingRefundedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Booking Refunded"];
+    public override LocalizedString DisplayText => S["Booking refunded"];
 }

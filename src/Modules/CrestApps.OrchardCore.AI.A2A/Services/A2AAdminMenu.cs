@@ -20,8 +20,8 @@ internal sealed class A2AAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Agent to Agent Hosts"], S["Agent to Agent Hosts"].PrefixPosition(), a2a => a2a
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Agent to agent hosts"], S["Agent to agent hosts"].PrefixPosition(), a2a => a2a
                     .AddClass("ai-a2a-connections")
                     .Id("aiA2AConnections")
                     .Action("Index", "Connections", OrchardCore.AI.A2A.A2AConstants.Feature.Area)

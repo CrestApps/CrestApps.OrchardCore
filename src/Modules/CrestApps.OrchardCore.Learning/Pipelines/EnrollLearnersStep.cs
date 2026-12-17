@@ -222,7 +222,7 @@ public sealed class EnrollLearnersStep : DataPipelineStepType<EnrollLearnersStep
         return result.Succeeded ? null : result.ErrorCode switch
         {
             EnrollmentErrors.CourseNotFound => "The course does not exist or is not published.",
-            EnrollmentErrors.PrerequisitesNotMet => "The learner has not completed the prerequisite courses.",
+            EnrollmentErrors.PrerequisitesNotMet => "The learner does not meet the course's prerequisites.",
             _ => "The learner could not be enrolled: " + result.ErrorCode,
         };
     }
@@ -233,7 +233,7 @@ public sealed class EnrollLearnersStep : DataPipelineStepType<EnrollLearnersStep
 
         if (string.IsNullOrEmpty(settings.UserIdField))
         {
-            errors.Add(S["Choose the field that holds the user id of the learner."]);
+            errors.Add(S["Choose the field that holds the user ID of the learner."]);
         }
         else if (!fields.Any(field => field.Name == settings.UserIdField))
         {

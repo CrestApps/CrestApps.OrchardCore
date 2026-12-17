@@ -20,7 +20,7 @@ When the **Attachments** feature is on, you can attach files to the notes and co
 
 1. Open the record and find the **Notes** card.
 2. Type your note, or leave the box empty to send only files.
-3. Choose **Browse** (or the file box) and pick one or more files.
+3. Drag and drop files onto the box under your note, paste them, or choose **browse** and pick one or more files.
 4. Select **Add note** or **Add comment**.
 
 The note shows each file with its name and size. Select a file to open it: pictures open in a new tab, other files download.

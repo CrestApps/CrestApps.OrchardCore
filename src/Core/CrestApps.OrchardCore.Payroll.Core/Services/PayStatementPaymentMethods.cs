@@ -68,7 +68,7 @@ public sealed class DirectDepositPaymentMethod : IPayStatementPaymentMethod
 
         if (string.IsNullOrEmpty(context.Employer?.FundingBankAccountId))
         {
-            result.Errors.Add(S["The employer has no account to pay from: choose one under its Funding account."]);
+            result.Errors.Add(S["The employer has no account to pay from: choose one under its 'Funding account'."]);
 
             return result;
         }
@@ -173,7 +173,7 @@ public sealed class PaycheckPaymentMethod : IPayStatementPaymentMethod
 
         if (string.IsNullOrEmpty(context.Employer?.FundingBankAccountId))
         {
-            result.Errors.Add(S["The employer has no account to pay from: choose one under its Funding account."]);
+            result.Errors.Add(S["The employer has no account to pay from: choose one under its 'Funding account'."]);
 
             return result;
         }

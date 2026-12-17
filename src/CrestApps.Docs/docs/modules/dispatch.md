@@ -27,11 +27,11 @@ It works with other features when they are on:
 | Feature on | What it adds |
 | --- | --- |
 | SignalR (`OrchardCore.SignalR`) | Open boards reload when any visit changes (`DispatchHub`); without it, they reload each minute. |
-| Workflows | The **Visit Assigned** and **Visit Status Changed** events. |
+| Workflows | The **Visit Assigned**, **Visit Status Changed** and **Visit At Risk** events. |
 | Skills | Work order types can need skills (with a lowest level) and certifications; the candidate finder checks them on the day. |
 | Fleet (`CrestApps.OrchardCore.Assets.Fleet`) | Work order types can need equipment (asset types); assigning books a free one on its Equipment calendar. |
 | SMS (`OrchardCore.Sms`), Email (`OrchardCore.Email`) | Customer notices, by text when the contact has a phone, else by email. |
-| CrestApps AI (`CrestApps.OrchardCore.AI`) | The field service [AI tools](#ai-tools). |
+| Orchard Core AI Agent (`CrestApps.OrchardCore.AI.Agent`) | The field service [AI tools](#ai-tools) and the **Dispatch agent**. |
 | Data Pipelines (`OrchardCore.DataPipelines.Core`) | The **Field Service** report data source, with work orders and visits, and with Assets on, assets, meter readings and service history ([Reports and KPIs](#reports-and-kpis)). |
 | Scheduling (`CrestApps.OrchardCore.Scheduling`) | Appointment types that make work orders offer only the times a technician can take the job ([Booking capacity](#booking-capacity)). |
 | Inventory, with Technician Mobile | The technician app lists stock locations for parts used, the van the technician drives first (`IFieldStockSource`). |
@@ -83,13 +83,15 @@ Every five minutes `VisitRiskMonitor` flags today's open visits that are running
 
 ## The board
 
-**Field Service** → **Dispatch Board** shows a day: a row per technician (filtered by team) with their shift bands, time off and visits colored by status, the trip before each, and the time now; the unscheduled visits, most urgent first; and every visit on a Leaflet map. A visit is dragged onto a row at its start (to the quarter hour), which assigns it through `AssignAsync`, or **Find technician** lists the best candidates to assign with a click. **Optimize the day** shows a proposal for the day and team shown, with a box for each move, and applies the ones kept. The board reads `dispatch/board/data` and moves with `dispatch/board/move`.
+**Field service** → **Dispatch board** shows a day: a row per technician (filtered by team) with their shift bands, time off and visits colored by status, the trip before each, and the time now; the unscheduled visits, most urgent first; and every visit on a Leaflet map. A visit is dragged onto a row at its start (to the quarter hour), which assigns it through `AssignAsync`, or **Find technician** lists the best candidates to assign with a click. **Optimize the day** shows a proposal for the day and team shown, with a box for each move, and applies the ones kept. The board reads `dispatch/board/data` and moves with `dispatch/board/move`.
 
 ## Territories
 
 Geo's territory page lists who serves a territory through `ITerritoryMemberSource`; Dispatch adds **Technicians** (kind `Worker`) and **Teams** (kind `Team`, whose members serve it).
 
 ## Workflow events
+
+<YouTube video="field-service-workflows-and-ai" title="Video of the visit events of a workflow" start={157} end={207} />
 
 | Event | Starts when | Input |
 | --- | --- | --- |
@@ -98,6 +100,8 @@ Geo's territory page lists who serves a territory through `ITerritoryMemberSourc
 | Visit At Risk | A visit becomes at risk. | `Reason` |
 
 Each has `VisitId`, `Number`, `WorkOrderId`, `WorkOrderNumber`, `Status`, `LeadWorkerId`, `WorkerIds`, `StartUtc`, `EndUtc`, `ArrivalStartUtc` and `ArrivalEndUtc`.
+
+In the workflow editor the three events are cards of the **Dispatch** group of the **Activities** list. Only **Visit Status Changed** has settings, the **Statuses** it reacts to; **Visit Assigned** and **Visit At Risk** have none.
 
 ## Technician Mobile
 
@@ -162,7 +166,7 @@ With Scheduling on, `DispatchCapacitySlotFilter` (an `IAppointmentSlotFilter`) n
 
 <YouTube video="field-service-administration" title="Video of the Field Service data sets of the Report Builder" start={256} end={298} />
 
-**Reports** → **Field Service** → **KPIs** (`FieldServiceKpisController`, View visits and the dispatch board) shows, for a range of days (the last 30 by default, at most a year) in the dispatch time zone, from the visits that started and the work orders made in it:
+**Reports** → **Field service** → **KPIs** (`FieldServiceKpisController`, View visits and the dispatch board) shows, for a range of days (the last 30 by default, at most a year) in the dispatch time zone, from the visits that started and the work orders made in it:
 
 | KPI | Counted as |
 | --- | --- |
@@ -181,7 +185,7 @@ Below the tiles, **Parts used by stock location** lists the parts the completed 
 
 `FieldServiceKpiService` reads at most 5,000 visits and 5,000 work orders a range; the page says so when there are more.
 
-With **Data Pipelines** on, the **Field Service** report data source (`FieldServiceReportDataSource`) has these data sets for the Report Builder:
+With **Data pipelines** on, the **Field service** report data source (`FieldServiceReportDataSource`) has these data sets for the Report Builder:
 
 - **Work orders** (`FieldServiceWorkOrders`, View work orders): number, type, status, priority, summary, territory, customer, source, when made, answered and completed, the response and resolution times and whether they were met, hours to complete, parts used, and the work order followed up.
 - **Visits** (`FieldServiceVisits`, View visits and the dispatch board): number, work order, status, lead technician, crew size, territory, start and end, travel minutes and kilometers, when they arrived and whether in the window, minutes on site, whether the job was done the first time, and why not finished.
@@ -195,7 +199,11 @@ They filter by the day they were made (or read), and by their id, type, worker, 
 
 ## AI tools
 
-With CrestApps AI on, these tools can be chosen for an AI profile, under **Field Service**. The tools check no permission: whoever can chat with a profile that has them can run them, so tick the staff tools only on profiles that staff use. When someone is signed in, a change is recorded under their name. The **Admin page permission** column names the permission of the matching admin page, for reference.
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of asking the Work Orders and Dispatch agents in the admin chat" />
+
+<YouTube video="field-service-workflows-and-ai" title="Video of the field service tools in an AI profile" start={207} end={294} />
+
+With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on, these tools can be chosen for an AI profile, under **Field Service**. The tools check no permission: whoever can chat with a profile that has them can run them, so tick the staff tools only on profiles that staff use. When someone is signed in, a change is recorded under their name. The **Admin page permission** column names the permission of the matching admin page, for reference.
 
 | Tool | Name | Admin page permission | Does |
 | --- | --- | --- | --- |
@@ -209,6 +217,9 @@ With CrestApps AI on, these tools can be chosen for an AI profile, under **Field
 
 Times are given and read in the dispatch time zone.
 
+The **Dispatch agent** carries these tools together with the eight visit and board tools listed under [Dispatch administration tools](../ai/tools.md#dispatch-administration-tools): List visits, Get visit, Create visits, Update visit, Set visit status, Close visit, Get dispatch board and Get field service KPIs. Ticked on a profile, it lets the people of a role with **Access AI agent - Dispatch Agent** ask about the board, find a technician, give a visit to one, and propose a better day. Setting a visit's status asks the person to allow the action first.
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 ## Field Service API
 
 The **Field Service API** feature maps HTTP endpoints for other systems and apps, with the API authentication scheme (`OrchardCoreConstants.AuthenticationSchemes.Api`, such as an OpenID token). Each endpoint checks the same permission as the admin page, and answers JSON with enum names as strings. Errors come back as RFC 9457 problem details with the reason. When OpenAPI is on, the endpoints are listed under the **Work Orders**, **Dispatch**, **Geo** and **Assets** tags.

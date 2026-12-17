@@ -27,7 +27,7 @@ namespace CrestApps.OrchardCore.Reports.Designer.Deployments;
 public sealed class ReportDesignsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<ReportDesignsDeploymentStep>("Reporting");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<ReportDesignsDeploymentStep>("Designed Reports and Views");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ReportDesignsDeploymentStep>("Designed reports and views");
 
     /// <inheritdoc />
     public override string Name => ReportDesignsRecipeStep.Name;
@@ -219,6 +219,8 @@ internal sealed class ReportDesignsDeploymentSource : DeploymentSourceBase<Repor
 /// </summary>
 internal sealed class ReportDesignsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, ReportDesignsDeploymentStep>
 {
+    private static readonly LocalizationSource _designedReportsAndViewsSource = LocalizationSource.Create<ReportDesignsDeploymentStepDisplayDriver>("Designed reports and views");
+
     private readonly ICatalog<ReportDesign> _designs;
     private readonly ICatalog<ReportView> _views;
 
@@ -248,7 +250,7 @@ internal sealed class ReportDesignsDeploymentStepDisplayDriver : DisplayDriver<D
             model.IncludeAll = step.IncludeAll;
             model.Reports = Entries(await _designs.GetAllAsync(), step.ReportIds);
             model.Views = Entries(await _views.GetAllAsync(), step.ViewIds);
-        }).Location(l => l.Zone("Content", "1").Card(S["Designed Reports and Views"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_designedReportsAndViewsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ReportDesignsDeploymentStep step, UpdateEditorContext context)

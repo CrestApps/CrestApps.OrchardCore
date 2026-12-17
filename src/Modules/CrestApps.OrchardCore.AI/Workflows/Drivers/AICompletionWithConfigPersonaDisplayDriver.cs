@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Workflows.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigPersonaDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _contentSource = LocalizationSource.Create<AICompletionWithConfigPersonaDisplayDriver>("Content");
+    private static readonly LocalizationSource _modelSource = LocalizationSource.Create<AICompletionWithConfigPersonaDisplayDriver>("Model");
+
     private readonly IAIPersonaManager _personaManager;
 
     internal readonly IStringLocalizer S;
@@ -36,7 +40,7 @@ public sealed class AICompletionWithConfigPersonaDisplayDriver : DisplayDriver<I
     public override IDisplayResult Edit(AICompletionWithConfigTask activity, BuildEditorContext context)
     {
         return Initialize<AIPersonaPickerViewModel>("AIPersonaPicker_Edit", model => _personaManager.PopulatePersonaPickerAsync(model, activity.Interaction))
-            .Location(l => l.Zone("Content", "2.5").Tab(S["Content"], "1").Card(S["Model"], "20"));
+            .Location(l => l.Zone("Content", "2.5").Tab(_contentSource, "1").Card(_modelSource, "20"));
     }
 
     /// <inheritdoc />

@@ -2,6 +2,7 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Agreements.Deployments;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Agreements.Deployments;
 /// </summary>
 internal sealed class AgreementsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AgreementsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<AgreementsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public AgreementsDeploymentStepDisplayDriver(IStringLocalizer<AgreementsDeploymentStepDisplayDriver> stringLocalizer)
@@ -24,5 +27,5 @@ internal sealed class AgreementsDeploymentStepDisplayDriver : DisplayDriver<Depl
 
     public override IDisplayResult Edit(AgreementsDeploymentStep step, BuildEditorContext context)
         => View("AgreementsDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }

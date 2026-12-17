@@ -2,11 +2,11 @@
 @model EnrollLearnersStepViewModel
 
 <div class="ocat-wrapper">
-    <label asp-for="UserIdField" class="ocat-label">@T["User id field"]</label>
+    <label asp-for="UserIdField" class="ocat-label">@T["User ID field"]</label>
     <div class="ocat-end">
         <input asp-for="UserIdField" class="form-control" />
         <span asp-validation-for="UserIdField"></span>
-        <span class="hint">@T["The input field that holds the user id of each learner, for example one joined from the Users data set by e-mail."]</span>
+        <span class="hint">@T["The input field that holds the user ID of each learner, for example one joined from the 'Users' data set by e-mail."]</span>
     </div>
 </div>
 <div class="ocat-wrapper">
@@ -22,6 +22,6 @@
     <label asp-for="CourseIdField" class="ocat-label">@T["Course field"]</label>
     <div class="ocat-end">
         <input asp-for="CourseIdField" class="form-control" />
-        <span class="hint">@T["Optional. The input field that holds the content item id of each row's course, instead of one course for every row."]</span>
+        <span class="hint">@T["Optional. The input field that holds the content item ID of each row's course, instead of one course for every row."]</span>
     </div>
 </div>

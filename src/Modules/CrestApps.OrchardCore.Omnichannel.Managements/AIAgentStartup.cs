@@ -41,18 +41,24 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(CrmAgentName, agent =>
         {
-            agent.DisplayText = S["CRM Agent"];
-            agent.Description = S["Works with the omnichannel CRM's day-to-day work: lists, reads, completes and purges activities, copies, previews, loads and deletes activity loads (batches), converts leads into contacts, queues and cancels automated AI calls and texts, checks and records a person's opt-out from calls, texts or e-mail, marks phone numbers as not in service, and lists and retries phone number verifications. Hand it any job about CRM activities, call lists, leads, AI calls or texts to customers, consent and do-not-contact requests, or bad phone numbers. Pass the activity, load, lead or contact ids or names, the phone numbers with their country code, the disposition, the AI profile, the dates and the notes the user gave."];
+            agent.DisplayText = S["CRM agent"];
+            agent.Description = S["Works with the omnichannel CRM's day-to-day work: lists, reads, completes and purges activities, copies, previews, loads and deletes activity loads (batches), converts leads into contacts, queues and cancels automated AI calls and texts, checks and records a person's opt-out from calls, texts or e-mail, and marks phone numbers as not in service. Hand it any job about CRM activities, call lists, leads, AI calls or texts to customers, consent and do-not-contact requests, or bad phone numbers. Pass the activity, load, lead or contact ids or names, the phone numbers with their country code, the disposition, the AI profile, the dates and the notes the user gave."];
             agent.Instructions = """
                 You work with the omnichannel CRM's activities, activity loads, leads, automated AI calls and texts, consent and phone numbers.
+                - To find a contact or lead by name, use listContentItems with the content types Contact or Lead and the name as text; it gives the content item ID that convertLead, checkContactConsent, recordContactOptOut and listOmnichannelActivities (scope contact) take. Look the person up yourself and never ask the user for an ID.
+                - A disposition's ID comes from listRecords with the kind omnichannelDisposition, by its name; completeOmnichannelActivity takes that ID.
+                - A contact's or lead's phone numbers and e-mail addresses are on its content item: read it with getContentItemById and give checkContactConsent and recordContactOptOut the number in E.164 form (+ and country code, digits only, such as +12015550142). Never guess a number.
                 - Find activities with listOmnichannelActivities and read one with getOmnichannelActivity before you complete or purge it. completeOmnichannelActivity runs the subject actions of the disposition it is given (follow-ups, retries, do-not-contact flags), so use the disposition the job names.
                 - Run previewActivityBatch and report how many activities a load would create before loadActivityBatch: a load runs only once and can lead to real calls and texts. saveActivityBatch only copies an existing load.
                 - Check the number with checkContactConsent before startAIActivity, and give it in E.164 form. cancelAIActivity stops only a call or text that has not started yet.
                 - When a person asks not to be contacted, use recordContactOptOut; it never opts anyone back in. Run convertLead with preview first to see the matching contacts and accounts, then convert.
-                - setNumberNotInService marks or clears numbers that campaigns skip. Find failed or stuck verifications with listPhoneNumberVerifications; retryPhoneNumberVerifications runs billable lookups.
+                - setNumberNotInService marks or clears numbers that campaigns skip. Phone number verifications are not among your tools, so say so when a job asks for them.
                 """;
 
             agent.AddTools(
+                "listContentItems",
+                "getContentItemById",
+                "listRecords",
                 ListOmnichannelActivitiesTool.TheName,
                 GetOmnichannelActivityTool.TheName,
                 CompleteOmnichannelActivityTool.TheName,
@@ -68,15 +74,13 @@ public sealed class AIAgentStartup : StartupBase
                 CheckContactConsentTool.TheName,
                 RecordContactOptOutTool.TheName,
                 ListNotInServiceNumbersTool.TheName,
-                SetNumberNotInServiceTool.TheName,
-                "listPhoneNumberVerifications",
-                "retryPhoneNumberVerifications");
+                SetNumberNotInServiceTool.TheName);
         });
 
         services.AddAIAgent(OmnichannelSetupAgentName, agent =>
         {
-            agent.DisplayText = S["Omnichannel Setup Agent"];
-            agent.Description = S["Works with how the omnichannel CRM is set up: lists subject flows and saves the action a disposition triggers, saves follow-up cadences and the business's own numbers and addresses, deletes cadences and subject actions, checks the Telnyx connection, lists the Telnyx numbers, searches available numbers and sets a number's caller name, imports, pauses, resumes and deletes local do-not-call lists, and reads and changes campaigns, campaign groups, dispositions, lead statuses and opportunity stages. Hand it any job about subject flows, dispositions, cadences, campaigns, the business's phone numbers and addresses, Telnyx or do-not-call lists. Pass the names and ids, the subject type, the disposition, the cadence steps, the phone numbers with their country code and the settings the user gave."];
+            agent.DisplayText = S["Omnichannel setup agent"];
+            agent.Description = S["Works with how the omnichannel CRM is set up: lists subject flows and saves the action a disposition triggers, saves follow-up cadences and the business's own numbers and addresses, deletes cadences and subject actions, checks the Telnyx connection, lists the Telnyx numbers, searches available numbers and sets a number's caller name, imports, pauses, resumes and deletes local do-not-call lists, lists phone number verifications and retries the failed or stuck ones, and reads and changes campaigns, campaign groups, dispositions, lead statuses and opportunity stages. Hand it any job about subject flows, dispositions, cadences, campaigns, the business's phone numbers and addresses, Telnyx, do-not-call lists or phone number verifications. Pass the names and ids, the subject type, the disposition, the cadence steps, the phone numbers with their country code and the settings the user gave."];
             agent.Instructions = """
                 You work with the omnichannel CRM's setup: subject flows, cadences, addresses, Telnyx numbers and do-not-call lists.
                 - Read a subject's flow with listSubjectFlows before saveSubjectAction. An action's type cannot be changed once it is created, and an action can't clear a contact's do-not-contact flags.
@@ -84,6 +88,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Delete cadences and subject actions with deleteOmnichannelRecord, and dispositions, lead statuses and opportunity stages with deleteRecord. Campaigns, campaign groups and addresses are never deleted.
                 - For campaigns, campaign groups, dispositions, lead statuses and opportunity stages, which have no tool of their own, use listRecords and getRecord (and saveRecord / deleteRecord) with the record kind; listRecords with no kind lists the kinds.
                 - Check getTelnyxConnectionStatus first when Telnyx numbers or caller names misbehave. searchTelnyxAvailableNumbers only finds numbers; it does not buy them.
+                - Find failed or stuck verifications with listPhoneNumberVerifications; retryPhoneNumberVerifications runs billable lookups.
                 - Read the lists with listLocalDncLists first. To stop an import, pause it with setLocalDncListImportState; deleteLocalDncList lets every number on the list be dialed again.
                 """;
 
@@ -101,6 +106,8 @@ public sealed class AIAgentStartup : StartupBase
                 "importLocalDncList",
                 "setLocalDncListImportState",
                 "deleteLocalDncList",
+                "listPhoneNumberVerifications",
+                "retryPhoneNumberVerifications",
                 "listRecords",
                 "getRecord",
                 "saveRecord",

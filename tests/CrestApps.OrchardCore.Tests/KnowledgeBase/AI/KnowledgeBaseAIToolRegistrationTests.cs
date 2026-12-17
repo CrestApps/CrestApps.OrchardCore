@@ -29,7 +29,7 @@ public sealed class KnowledgeBaseAIToolRegistrationTests
         Assert.Equal(toolName, tool.Name);
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Knowledge Base", tool.Category);
+        Assert.Equal("Knowledge base", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.False(tool.RequiresApproval);
     }

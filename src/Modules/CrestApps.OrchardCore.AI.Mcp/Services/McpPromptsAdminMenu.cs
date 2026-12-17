@@ -20,8 +20,8 @@ internal sealed class McpPromptsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
-                .Add(S["Model Context Protocol"], S["Model Context Protocol"].PrefixPosition(), mcp => mcp
+            .Add(S["Artificial intelligence"], ai => ai
+                .Add(S["Model context protocol"], S["Model context protocol"].PrefixPosition(), mcp => mcp
                     .AddClass("ai-mcp")
                     .Id("aiMcp")
                     .Add(S["Prompts"], S["Prompts"].PrefixPosition(), prompts => prompts

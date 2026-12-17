@@ -155,6 +155,8 @@ Products participate in taxation through the [Taxation](taxation) framework — 
 - the taxable-item kind derived from the product type,
 - the tax category, classification, and external tax code from the **Taxation** part.
 
+A product whose **Taxable** box is unticked is sold with no tax, whatever its tax category. The product snapshot carries it as `ISellableProduct.Taxable`, an order line keeps it as `OrderLine.ExcludeFromTax`, and checkout bills the line with `BillingItem.ExcludeFromTax`, so no tax rule is applied to it.
+
 Because taxation is an optional feature dependency, products keep working normally when Taxation is disabled. See the [Taxation](taxation) module for how tax is then determined, snapshotted, and refunded.
 
 ## The sellable snapshot
@@ -273,13 +275,13 @@ The price, the content type, whether a product can be bought online and whether 
 The **Commerce** admin menu has two lists:
 
 - **Products** lists every content item whose type carries the Product part, such as goods, listed items and subscription plans, with a filter by type. Its **New** button offers only product types.
-- **Product Listings** lists the listing pages. It appears when the Product Listing feature is enabled.
+- **Product listings** lists the listing pages. It appears when the Product Listing feature is enabled.
 
 Both are Orchard Core's content list narrowed to those types. The type names are kept in a per-tenant cache that is refreshed whenever a content type or its parts change.
 
 ### Adding a listing page
 
-Create a **Product Listing** content item, from **Commerce** → **Product Listings** or **Content** → **New**. Its editor sets:
+Create a **Product listing** content item, from **Commerce** → **Product listings** or **Content** → **New**. Its editor sets:
 
 - the product types it lists: **Every product type**, which also lists types added later, or **Only these product types** with at least one ticked. The filters, the sorts and the default sort's options are grouped by type: what every product has (the price, the type, whether it can be bought online), then each type's own fields, then fields several types share. Only the groups of the listed types show, and saving drops the filters and sorts of types that are not listed, so a vehicle listing shows the vehicle's filters and not the property's;
 - **Show filters**: turn it off to list the products without filters, for example a short list of plans. A listing without filters and without keyword search has no filters panel, and its results take the full width;
@@ -463,7 +465,7 @@ Keyword search behaves a little differently on a search server: it matches the s
 
 ### Search engines
 
-Search engine tags come from Orchard Core's [SEO](https://docs.orchardcore.net/en/latest/reference/modules/Seo/) module. Enable it and attach the **SEO** part to the **Product Listing** type and to your product types:
+Search engine tags come from Orchard Core's [SEO](https://docs.orchardcore.net/en/latest/reference/modules/Seo/) module. Enable it and attach the **SEO** part to the **Product listing** type and to your product types:
 
 - The listing's SEO part sets its title, description and social tags, and its canonical URL points every filtered, sorted or paged state of the listing at the listing's own URL.
 - When the address carries a filter or a keyword, the listing asks for `noindex, follow`, so crawlers follow its links to the products without indexing every combination of filters. The page number, sort, page size and layout do not count as filters.
@@ -476,6 +478,12 @@ Three recipes show the feature end to end. They need a front-end theme on Bootst
 - **Product listing: online store sample** creates a *Store Product* type with category and brand taxonomies, color, size, material and rating attributes, 30 products that can all be bought online, and a **Shop** listing page at `/shop`. It enables [Carts](carts-and-orders), so every product has *Add to cart*, plus Orders and [Customers](customers), and adds two sample customers: a person with a home and a work address, and a business in Canada with a tax id. It also enables [Inventory](inventory) and [Shipping](shipping): every product is counted (25 of most, a few at 2 to 4 so they show *Only N left*, and the *Adventure Works Everyday Backpack* sold out) and has a shipping weight, with boots in a *Bulky* class; the `Stock`, `ShippingZones` and `Settings` steps add the counts, zones for the United States (standard, express by weight, free from $100), Canada and the rest of the world, and three carriers with tracking links. The category filter offers the top level of the category tree, and a *Type* filter offers the level below once a category is picked.
 - **Product listing: real estate sample** creates a *Property* type that is listed but never sold online, with a city and neighborhood taxonomy, type, bedrooms, bathrooms, living area, year built, features and status, 20 properties (some with the price on request and an inquiry button that schedules a viewing), and a **Homes for sale** listing page at `/homes`.
 - **Product listing: vehicle dealership sample** creates a *Vehicle* product type with make and model, body style, year, mileage, fuel, drivetrain and color attributes, 28 vehicles (some for sale online, the rest listed only), and a **Vehicles** listing page at `/vehicles`.
+
+## Ask an assistant
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Catalog Agent about products" start={116} end={162} />
+
+With **Orchard Core AI Agent** on, the **Catalog agent** lists the products with their prices, sets a sale price and publishes a product; tick it on the **Capabilities** tab of an AI profile, and give the role **Access AI agent - Catalog Agent**. Ask it for the products with their prices, or to put one on sale until the end of the month.
 
 ## Product feeds
 
@@ -500,7 +508,7 @@ Both take `?currency=` (a market's currency, converted with `IShopperCurrency`) 
 | `color`, `size` | A variant's options named Color or Size, or a text field named Color. |
 | `shipping_weight`, `shipping_length`, `shipping_width`, `shipping_height` | The Shipping part's weight and size, when they are known (see below). |
 
-`ProductFeedValidator` checks each item against Merchant Center's rules: the lengths, absolute links, a photo, an availability and condition it knows, a price above zero, a sale price below it, and a GTIN's check digit. An item that fails is left out and listed. **Settings** → **Commerce** → **Product Feeds** (`ManageProductFeeds`) shows the feed addresses, the items in and why the others aren't, and the defaults.
+`ProductFeedValidator` checks each item against Merchant Center's rules: the lengths, absolute links, a photo, an availability and condition it knows, a price above zero, a sale price below it, and a GTIN's check digit. An item that fails is left out and listed. **Settings** → **Commerce** → **Product feeds** (`ManageProductFeeds`) shows the feed addresses, the items in and why the others aren't, and the defaults.
 
 The attachable **Product Feed** part (`ProductFeedPart`: `Brand`, `Gtin`, `VariantGtins`, `Mpn`, `Condition`, `GoogleProductCategory`, `ExcludeFromFeeds`, `ShowToAgents`, `AgentCheckout`) goes on the product types that need them.
 

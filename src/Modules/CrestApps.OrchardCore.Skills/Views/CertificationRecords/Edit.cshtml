@@ -1,12 +1,12 @@
 @model CertificationRecordEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="CertificationRecordsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Certificate"] : T["Edit Certificate"])">
+    <breadcrumb name="CertificationRecordsEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New certificate"] : T["Edit certificate"])">
         <breadcrumb-item id="CertificationRecords" action="Index" controller="CertificationRecords" area="CrestApps.OrchardCore.Skills">@T["Certificates"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
-<form method="post" asp-action="Edit" asp-route-id="@Model.Id" class="no-multisubmit">
+<form method="post" asp-action="Edit" asp-route-id="@Model.Id" enctype="multipart/form-data" class="no-multisubmit">
     <input type="hidden" asp-for="Id" />
     @Html.ValidationSummary()
     @await DisplayAsync(Model.Editor)

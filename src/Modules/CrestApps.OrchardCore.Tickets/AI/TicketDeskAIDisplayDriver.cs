@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.Tickets.AI;
 [RequireFeatures(AIFeatureIds.Area)]
 internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
 {
+    private static readonly LocalizationSource _aIAssistantSource = LocalizationSource.Create<TicketDeskAIDisplayDriver>("AI assistant");
+
     private readonly IAIProfileManager _profiles;
     private readonly ISiteService _siteService;
 
@@ -46,7 +49,7 @@ internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
             model.Profiles = [.. profiles
                 .OrderBy(profile => profile.DisplayText ?? profile.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(profile => new SelectListItem(profile.DisplayText ?? profile.Name, profile.ItemId, profile.ItemId == settings.ProfileId && !settings.Disabled))];
-        }).Location(l => l.Zone("Content", "7").Card(S["AI Assistant"], "80"));
+        }).Location(l => l.Zone("Content", "7").Card(_aIAssistantSource, "80"));
 
     public override async Task<IDisplayResult> UpdateAsync(TicketDesk desk, UpdateEditorContext context)
     {

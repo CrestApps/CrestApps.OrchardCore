@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Workflows.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
@@ -20,6 +21,9 @@ namespace CrestApps.OrchardCore.AI.Workflows.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigToolInstancesDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AICompletionWithConfigToolInstancesDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _toolsSource = LocalizationSource.Create<AICompletionWithConfigToolInstancesDisplayDriver>("Tools");
+
     private readonly IAIToolInstanceAccessor _instanceAccessor;
 
     internal readonly IStringLocalizer S;
@@ -61,7 +65,7 @@ public sealed class AICompletionWithConfigToolInstancesDisplayDriver : DisplayDr
                 })
                 .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-        }).Location(l => l.Zone("Content", "4").Tab(S["Capabilities"], "3").Card(S["Tools"], "10"));
+        }).Location(l => l.Zone("Content", "4").Tab(_capabilitiesSource, "3").Card(_toolsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

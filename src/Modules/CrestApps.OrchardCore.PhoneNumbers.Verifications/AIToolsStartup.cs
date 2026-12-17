@@ -29,15 +29,15 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListPhoneNumberVerificationsTool>(ListPhoneNumberVerificationsTool.TheName)
-            .WithTitle(S["List Phone Number Verifications"])
+            .WithTitle(S["List phone number verifications"])
             .WithDescription(S["Lists the phone numbers queued for or checked by verification, with status, provider, attempts, last error and next due date, and the count per status; filter by number, status and sort. Use it to find failed or stuck verifications."])
-            .WithCategory(S["Phone Numbers"])
+            .WithCategory(S["Phone numbers"])
             .Selectable();
 
         services.AddCoreAITool<RetryPhoneNumberVerificationsTool>(RetryPhoneNumberVerificationsTool.TheName)
-            .WithTitle(S["Retry Phone Number Verifications"])
+            .WithTitle(S["Retry phone number verifications"])
             .WithDescription(S["Re-queues phone verifications for the given content item ids, or for all failed ones, and runs them against the enabled lookup provider. Each lookup is a billable provider call; fails when no provider is enabled."])
-            .WithCategory(S["Phone Numbers"])
+            .WithCategory(S["Phone numbers"])
             .AsExternal()
             .Selectable();
     }

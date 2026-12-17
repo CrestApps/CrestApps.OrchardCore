@@ -11,10 +11,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.KnowledgeBase.AI;
 
 /// <summary>
-/// A Knowledge Base AI tool. Whoever may use the AI profile that includes it may run it, signed in or not; it refuses any
-/// argument its schema does not declare. Searches read the published articles through the help center's own search,
-/// with the roles of the person using the AI (read through <see cref="IUserAccessor"/>), or a visitor's when nobody is
-/// signed in.
+/// A Knowledge Base AI tool. Whoever may use the AI profile that includes it may run it, signed in or not; it checks no
+/// permission and refuses any argument its schema does not declare. Searches read the published articles through the
+/// help center's own search, with the roles of the person using the AI (read through <see cref="IUserAccessor"/>), or a
+/// visitor's when nobody is signed in.
 /// </summary>
 internal abstract class KnowledgeBaseAIToolBase : AIFunction
 {
@@ -57,10 +57,9 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation; nobody may be signed in.
-        var caller = arguments.Services.GetService<IUserAccessor>()?.User is { Identity.IsAuthenticated: true } user
-            ? user
-            : null;
+        // The chat hubs publish the caller through IUserAccessor for the whole invocation; it falls back to the request's
+        // user outside a hub. Nobody signed in is a visitor, who reads the articles for everyone.
+        var caller = arguments.Services.GetService<IUserAccessor>()?.User ?? new ClaimsPrincipal(new ClaimsIdentity());
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {
@@ -71,11 +70,11 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool.
+    /// Runs the tool for the caller, who is a visitor when nobody is signed in.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <param name="caller">The caller: an unauthenticated user when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);

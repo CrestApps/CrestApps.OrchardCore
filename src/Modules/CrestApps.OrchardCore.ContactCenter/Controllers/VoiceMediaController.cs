@@ -61,11 +61,11 @@ public sealed class VoiceMediaController : CatalogAdminController<VoiceMediaItem
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName
-        => S["Voice Media"];
+        => S["Voice media"];
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Voice Media"];
+        => S["New voice media"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification

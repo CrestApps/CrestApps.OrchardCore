@@ -24,12 +24,12 @@ public sealed class CreateTicketWorkOrderTask : TicketTaskActivity
     public override string Name => nameof(CreateTicketWorkOrderTask);
 
     /// <inheritdoc/>
-    public override LocalizedString DisplayText => S["Create Work Order From Ticket"];
+    public override LocalizedString DisplayText => S["Create work order from ticket"];
 
     /// <inheritdoc/>
     public override IReadOnlyList<TicketTaskField> Fields =>
     [
-        new("Type", S["Work order type"], S["Liquid giving the type's name or id."], TicketTaskFieldKind.Liquid),
+        new("Type", S["Work order type"], S["Liquid giving the type's name or ID."], TicketTaskFieldKind.Liquid),
         new("Priority", S["Priority"], S["Leave empty for the type's."], TicketTaskFieldKind.Choice,
             [
                 new(nameof(WorkOrderPriority.Low), S["Low"]),

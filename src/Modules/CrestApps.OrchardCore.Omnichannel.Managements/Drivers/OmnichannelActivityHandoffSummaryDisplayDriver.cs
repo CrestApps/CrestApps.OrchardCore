@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </remarks>
 internal sealed class OmnichannelActivityHandoffSummaryDisplayDriver : DisplayDriver<OmnichannelActivity>
 {
+    private static readonly LocalizationSource _aISummarySource = LocalizationSource.Create<OmnichannelActivityHandoffSummaryDisplayDriver>("AI summary");
+
     private readonly ILocalClock _localClock;
 
     internal readonly IStringLocalizer S;
@@ -43,7 +46,7 @@ internal sealed class OmnichannelActivityHandoffSummaryDisplayDriver : DisplayDr
             model.WrittenLocal = activity.HandoffSummaryUtc.HasValue
                 ? (await _localClock.ConvertToLocalAsync(activity.HandoffSummaryUtc.Value)).DateTime
                 : null;
-        }).Location(l => l.Zone("Content", "4").Card(S["AI Summary"], "10"))
+        }).Location(l => l.Zone("Content", "4").Card(_aISummarySource, "10"))
         .OnGroup(OmnichannelConstants.CompleteActivityGroup);
 
         // A completed activity is shown outside the completion group, and its summary still explains the call.

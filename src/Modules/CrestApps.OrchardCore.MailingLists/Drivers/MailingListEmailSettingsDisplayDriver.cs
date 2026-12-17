@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.MailingLists.Drivers;
 /// </summary>
 internal sealed class MailingListEmailSettingsDisplayDriver : SiteDisplayDriver<MailingListEmailSettings>
 {
+    private static readonly LocalizationSource _eMailLayoutSource = LocalizationSource.Create<MailingListEmailSettingsDisplayDriver>("E-mail layout");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly TemplatedEmailOptions _emailOptions;
@@ -61,7 +64,7 @@ internal sealed class MailingListEmailSettingsDisplayDriver : SiteDisplayDriver<
             {
                 Fill(model, 0);
                 model.Introduction =S["Write the e-mails people get when they sign up to a mailing list. In each, {{ Content }} is the e-mail as the site would send it and {{ Subject }} its subject; {{ List.Name }}, {{ List.Description }}, {{ Member.Name }}, {{ Member.Email }}, {{ Links.Verify }} and {{ Links.Unsubscribe }} describe the sign-up, and {{ Values.Name }} and {{ Blocks }} (each with Title, Highlight, Text, Until, LinkText and LinkUrl) what other features add, such as a welcome offer; each feature's documentation names its values. Dates show in the site's time zone. Keep the unsubscribe link in every template. An e-mail whose template can't render is sent as built."];
-            }).Location(l => l.Zone("Content", "5").Card(S["E-mail Layout"], "10"))
+            }).Location(l => l.Zone("Content", "5").Card(_eMailLayoutSource, "10"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MailingListsPermissions.ManageMailingListSettings))
             .OnGroup(SettingsGroupId),
         };

@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Asterisk.Deployments.Steps;
 public sealed class AsteriskSettingsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AsteriskSettingsDeploymentStep>("Telephony");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<AsteriskSettingsDeploymentStep>("Asterisk Settings");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<AsteriskSettingsDeploymentStep>("Asterisk settings");
 
     /// <inheritdoc />
     public override string Name => AsteriskDeploymentSteps.Settings;

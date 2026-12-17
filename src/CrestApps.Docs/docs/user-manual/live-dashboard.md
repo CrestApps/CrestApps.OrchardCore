@@ -12,7 +12,7 @@ The **live dashboard** is the supervisor's real-time view of the contact center:
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Live Dashboard** |
+| **Menu** | **Interaction center** → **Live dashboard** |
 | **Permissions** | Monitor the Contact Center in real time (to watch, listen, whisper, barge and message). Take over, end, transfer and record live Contact Center calls, and set agents' state (for the other actions). The *Supervisor* role has both. |
 | **Feature** | Contact Center Supervision & Live Dashboard |
 
@@ -88,6 +88,12 @@ When three of an agent's last five calls were rated poor, the dashboard raises a
 
 Alerts appear only while the dashboard is open: a supervisor who opens it later sees none. The cross on an alert (**Dismiss**) hides it in your browser only; reloading the page brings the dashboard back without it.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-contact-center" title="Video of asking the Contact Center Supervisor Agent" start={181} end={236} />
+
+The **Contact center supervisor agent** gives a health check, the state of each agent, callbacks and shared voicemails, and recordings. Tick it on a supervisor's profile; the role needs **Access AI agent - Contact Center Supervisor Agent**. Freeing an agent asks you to click **Allow** first.
+
 ## Free agent
 
 <YouTube video="contact-center-dashboard-diagnostics" title="Video of Free agent for an agent stuck on work that is already over" start={231} end={281} />
@@ -150,7 +156,7 @@ Open the **⋮** menu at the right of the agent's name (*More actions for (agent
 
 These are in the same **⋮** menu, and work whether or not the agent is on a call.
 
-- **Set Available**, **Set Not ready** or **Set Break** changes the agent's state under the same rules as their own change: an agent on a call gets the new state when their work ends. **Set Not ready** puts them in **Away**.
+- **Set available**, **Set not ready** or **Set break** changes the agent's state under the same rules as their own change: an agent on a call gets the new state when their work ends. **Set not ready** puts them in **Away**.
 - **Sign out of queues** asks *Sign (agent) out of their queues?* and signs them out of everything.
 - **Message…** sends a short note (up to 500 characters). It appears on the agent's soft phone as *Message from (your name)* until they dismiss it.
 
@@ -170,7 +176,7 @@ The **Live AI calls** panel lists every phone call an AI voice agent is on right
 
 A call leaves the list when it ends or a person takes it over.
 
-With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List Live AI Voice Calls**, **Get Live AI Voice Call Transcript** and **Send Note to Live AI Voice Call**, which are in the **Contact Center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. Unlike the buttons, the tools don't check the person's permissions and see every live AI call, whoever supervises its campaign: anyone who can chat with the profile can list the calls, read a transcript and send a note. Add them only to a profile your supervisors use.
+With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List live AI voice calls**, **Get live AI voice call transcript** and **Send note to live AI voice call**, which are in the **Contact Center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. Unlike the buttons, the tools don't check the person's permissions and see every live AI call, whoever supervises its campaign: anyone who can chat with the profile can list the calls, read a transcript and send a note. Add them only to a profile your supervisors use.
 
 <YouTube video="contact-center-live-ai-calls" title="Video of an AI profile with the live AI call tools answering which calls the AI is on" start={197} end={253} />
 
@@ -190,7 +196,7 @@ A live (speech-to-speech) AI call runs on the server that answered it. When the 
 | **Message…** | **⋮** menu | Monitor |
 | **Take over** | Agent card | Take over calls |
 | **End call…**, **Transfer…**, **Start recording** / **Stop recording** | **⋮** menu | Take over calls |
-| **Set Available**, **Set Not ready**, **Set Break**, **Sign out of queues**, **Free agent…** | **⋮** menu | Take over calls |
+| **Set available**, **Set not ready**, **Set break**, **Sign out of queues**, **Free agent…** | **⋮** menu | Take over calls |
 | **Open activity** | Agent card | Complete activity (other users' activities) |
 
 *Monitor* is *Monitor the Contact Center in real time*; *Take over calls* is *Take over, end, transfer and record live Contact Center calls, and set agents' state*. Every action is recorded in the audit trail under your name.

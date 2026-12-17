@@ -21,11 +21,15 @@ The channel works with any email provider. Each address picks how it sends, and 
 | **Sending** | Orchard Core's email service (SMTP, Azure Communication Services or any other Orchard Core email provider), or the address's own SMTP server. |
 | **Receiving** | A webhook the provider posts each email to (SendGrid, Mailgun, Postmark, Amazon SES, raw MIME, JSON), or reading the address's mailbox over IMAP for providers that cannot post (Microsoft 365, Google Workspace, any IMAP host). |
 
+<YouTube video="messaging-email-setup" title="Video of setting up the email channel: the features, the webhook key, an address, receiving mail and the entry point" />
+
+<YouTube video="omnichannel-email-ai-automation" title="Video of letting the AI answer email: the profile, the entry point and the automatic load" />
+
 ## What the features provide
 
 **Email Messaging Channel**
 
-- Email addresses in **Omnichannel Addresses**, each with its sender name, signature, default subject, sending transport and receiving mode.
+- Email addresses in **Omnichannel addresses**, each with its sender name, signature, default subject, sending transport and receiving mode.
 - Two-way email in the workspace: subjects, threaded replies (`Re:` and, with the SMTP transport, `In-Reply-To` and `References`), attachments of any document or picture format the workspace knows, and the history a reply quoted folded away under **Show quoted text**.
 - Email **entry points** that route each address's mail with the workspace's distribution, opening hours and auto-replies.
 - Inbound email from provider webhooks and from mailboxes, committed to the durable provider inbox and recognised by its `Message-ID`, so a redelivered email is never recorded or answered twice.
@@ -38,7 +42,7 @@ The channel works with any email provider. Each address picks how it sends, and 
 
 **Email Omnichannel Automation**
 
-- The AI sends an automated activity's opening email, answers the customer's replies in the same thread, judges when a reply is warranted, concludes with a disposition, and hands the customer to a person or a queue.
+- The AI sends an automated activity's opening email, answers the customer's replies in the same thread, judges when a reply is warranted, and, when an inbound **Email** subject is set up for the address, concludes with a disposition and hands the customer to a person or a queue.
 - An **AI agent** routing choice on email entry points, so an AI profile answers the first email a customer sends to an address.
 - Follow-up emails on the campaign's [cadence](cadences.md), within business hours.
 - Recovery of a reply lost to a restart (only for a customer email from the last 30 minutes).
@@ -50,25 +54,35 @@ The channel works with any email provider. Each address picks how it sends, and 
 2. Enable **Email Messaging Channel**. It brings in the Omnichannel Messaging workspace, the Contact Center provider inbox and Orchard Core's Email feature.
 3. To let the AI work email, enable **Email Omnichannel Automation**. It brings in the AI features, Omnichannel Management and Contact Center Business Hours.
 
+<YouTube video="messaging-email-setup" title="Video of turning on the email features" start={102} end={120} />
+
 ## Add an email address
 
-1. Go to **Interaction Center** → **Management** → **Omnichannel Addresses** and add an address of type **Email address**, such as `support@contoso.com`. Tick **Email**.
+<YouTube video="messaging-email-setup" title="Video of adding an email address: the sending settings and the sender" start={184} end={253} />
+
+1. Go to **Interaction center** → **Management** → **Omnichannel addresses** and add an address of type **Email address**, such as `support@contoso.com`. Tick **Email**.
 2. On the **Email** card, set how it sends:
    - **Sender name**, shown to the customer, and a **Signature** added below every email.
    - **Send through**:
      - **Orchard Core email service** uses the site's email settings (**Settings** → **Communication** → **Email**). Pick a provider, or leave it on the site's default. The provider must be allowed to send from this address (for SMTP, the mailbox's credentials; for Azure Communication Services, a verified sender domain). It cannot add the one-click unsubscribe header (`List-Unsubscribe`) that Gmail and Yahoo require of bulk senders, and the card warns about it, so an address that sends broadcasts or campaigns should use its own SMTP server.
-     - **The address's own SMTP server** sends from the mailbox itself, for example `smtp.office365.com` on port 587 with STARTTLS, or `smtp.gmail.com`. Use **Test Connection** to check the sign-in before saving. This transport sets the threading headers, so replies stay threaded in every mail client, and the one-click unsubscribe header on bulk mail. A sending service's SMTP relay (Amazon SES, SendGrid, Mailgun, Postmark) works here too.
-   - The SMTP and IMAP passwords are stored and never shown again; leave the box empty to keep the stored one. The stored password is used (by **Test Connection**, on save, and when the site connects) only while the host, port, security and user name are the ones it was saved with. It is stored sealed to them and to its server (SMTP or IMAP), so a password copied next to other settings or into the other server's box (through the API, a recipe or an import) is never sent; the address then says the stored password was saved for other settings. Change any of them and type the password again. A user name with no password stored never connects either; the address asks for the password. With **Auto** security, a server that wants a sign-in but offers no encryption gets no password: choose STARTTLS or SSL/TLS, or **None** to send it unencrypted on purpose.
+     - **The address's own SMTP server** sends from the mailbox itself, for example `smtp.office365.com` on port 587 with STARTTLS, or `smtp.gmail.com`. Use **Test connection** to check the sign-in before saving. This transport sets the threading headers, so replies stay threaded in every mail client, and the one-click unsubscribe header on bulk mail. A sending service's SMTP relay (Amazon SES, SendGrid, Mailgun, Postmark) works here too.
+   - The SMTP and IMAP passwords are stored and never shown again; leave the box empty to keep the stored one. The stored password is used (by **Test connection**, on save, and when the site connects) only while the host, port, security and user name are the ones it was saved with. It is stored sealed to them and to its server (SMTP or IMAP), so a password copied next to other settings or into the other server's box (through the API, a recipe or an import) is never sent; the address then says the stored password was saved for other settings. Change any of them and type the password again. A user name with no password stored never connects either; the address asks for the password. With **Automatic** security, a server that wants a sign-in but offers no encryption gets no password: choose STARTTLS or SSL/TLS, or **None** to send it unencrypted on purpose.
    - **Default subject**, used for a new email that is not a reply and was given none.
 3. Set how mail reaches the workspace in **Receive mail by** (see below), and save.
-4. Add the address to an **email entry point** (**Interaction Center** → **Management** → **Inbound Entry Points**, then **Create** → **Email**) to say who answers it: a queue, an agent or an AI agent.
+4. Add the address to an **email entry point** (**Interaction center** → **Management** → **Inbound entry points**, then **Add inbound entry point**; the window asks **What does the entry point answer?**, so choose **Email**) to say who answers it: a queue, an agent or an AI agent.
 5. Optionally list the agents who send from the address on the same card, so the composer starts their new email conversations from it.
+
+<YouTube video="messaging-email-setup" title="Video of the email entry point and who answers an address" start={316} end={378} />
 
 Addresses are stored and matched in lower case, so mail to `Support@Contoso.com` reaches `support@contoso.com`.
 
 ## Receive mail
 
+<YouTube video="messaging-email-setup" title="Video of choosing how mail reaches the workspace" start={253} end={316} />
+
 ### Webhook
+
+<YouTube video="messaging-email-setup" title="Video of the webhook key and the inbound email settings" start={120} end={184} />
 
 Choose **My email provider posts it to a webhook**. The webhook addresses are on the address's Email card and on **Settings** → **Communication** → **Email**, under **Inbound Email**. Save that settings page once to create the site's webhook key; every webhook address carries it, so keep the addresses private, and use **Create a new webhook key** if one leaks.
 
@@ -109,7 +123,7 @@ When `raw` is present, the message is read from it. The body may also be an arra
 
 ### Mailbox (IMAP)
 
-Choose **Reading the mailbox (IMAP)** when the provider cannot post inbound mail. Enter the IMAP server (for example `outlook.office365.com` or `imap.gmail.com`, port 993 with SSL/TLS), the user name and the password, and use **Test Connection**. For Google, use an app password; for Microsoft 365, the tenant must allow IMAP sign-in for the mailbox.
+Choose **Reading the mailbox (IMAP)** when the provider cannot post inbound mail. Enter the IMAP server (for example `outlook.office365.com` or `imap.gmail.com`, port 993 with SSL/TLS), the user name and the password, and use **Test connection**. For Google, use an app password; for Microsoft 365, the tenant must allow IMAP sign-in for the mailbox.
 
 The **Email Mailbox Reader** background task reads each mailbox every minute, receives the mail that arrived since the last read, then marks it as read or moves it to a folder. The first read receives only mail that arrives after the mailbox is connected, unless **On first connect** asks for the unread mail of the last few days. A mailbox that fails (a changed password, a server that is down) is retried less and less often, up to once an hour, and the error shows on the address's Email card.
 
@@ -142,9 +156,11 @@ The customer is matched to the contact or lead that holds the address among any 
 
 ## Answer email in the workspace
 
+<YouTube video="messaging-email-inbox" title="Video of finding, reading and answering email in the messaging workspace" start={78} end={248} />
+
 Email conversations show under the envelope tab of a customer. Each message shows its subject, and **Show quoted text** opens the history it quoted. The reply composer suggests `Re:` and the latest subject, is taller than the SMS one, and keeps Enter for new lines: press **Ctrl+Enter** to send. Files of any document or picture format can be attached, up to ten and 20 MB per email.
 
-**New message** shows a **Subject** line when the address picked is an email address, and so do broadcasts. A broadcast email carries the unsubscribe link unless the address turns it off, and the one-click unsubscribe header when the address sends through its own SMTP server.
+**New conversation** opens a pane titled **New message**, which shows a **Subject** line when the address picked is an email address, and so do broadcasts. A broadcast email carries the unsubscribe link unless the address turns it off, and the one-click unsubscribe header when the address sends through its own SMTP server.
 
 A broadcast opens no conversation for each recipient. Each recipient gets the email on their own, and a conversation opens when one of them replies, with the broadcast in it. A recipient who already has a conversation gets the email in it, without it being reopened, marked read or given to someone else. An email refused for good (a suppressed or opted-out address) to someone who has no conversation leaves nothing behind. An email the address's sending limits hold back is counted on the broadcast list as queued, apart from the sent ones, and the broadcast shows **Sending** until the queued emails have gone out. A broadcast or campaign email leaves from the address it was sent from, also to a recipient whose conversation is on another of the business's addresses.
 
@@ -152,15 +168,17 @@ A broadcast opens no conversation for each recipient. Each recipient gets the em
 
 ## Automate email (AI)
 
+<YouTube video="omnichannel-email-ai-automation" title="Video of routing an address to an AI agent, reading its conversation and loading activities by email" start={150} end={255} />
+
 With **Email Omnichannel Automation** on:
 
-- **Load Activities** offers the **Email** channel. An automated (**Automatic** source) load sends each contact an opening email from the address picked on the load, or from the subject flow's address. The contact's destination is their first valid email address, in lower case.
+- **Load activities** offers the **Email** channel. An automated (**Automatic** source) load sends each contact an opening email from the address picked on the load, or from the subject flow's address. The contact's destination is their first valid email address, in lower case.
 - The opening email is the AI profile's **Start the conversation automatically** message. When its first line is `Subject: …`, that line becomes the email's subject; otherwise the address's default subject is used. The email starting points ship with such a first line.
 - The AI answers each reply in the same thread, after a short settle (15 seconds, or the load's reply delay, at most five minutes) that gathers several emails sent together into one answer. It has no typing pause.
 - A reply that only asks to unsubscribe ("unsubscribe", "remove me", "stop") marks the contact **Do not email** and cancels the activity.
 - Cadence follow-ups reply under the opening email's subject, within business hours, and carry the unsubscribe link.
 - A handoff copies the transcript and a short summary to a workspace conversation on the target queue, as for SMS.
-- On an email entry point, choosing **AI agent** under **Route to** lets an AI profile answer a customer's first email. The same rules as for texts decide when a person takes the message instead: the entry point is closed, a person already has an open conversation with the customer, or the customer's last AI conversation ended less than an hour ago.
+- On an email entry point, choosing **AI agent** under **Route to** lets an AI profile answer a customer's first email. The same rules as for texts decide when a person takes the message instead: the entry point is closed, a person already has an open conversation with the customer, or the customer's last AI conversation ended less than an hour ago. The AI always answers, but it only has dispositions to choose from, and someone to hand the customer to, when an inbound **Email** subject names the address; without one the conversation is not completed, so it never shows under **Completed activities** with **Review AI conversation**.
 
 Anybody can write to an address, so automated replies have safeguards:
 
@@ -174,6 +192,8 @@ Anybody can write to an address, so automated replies have safeguards:
 The AI's requests are recorded under the **Email** category of the AI usage report.
 
 ## Send email at volume
+
+<YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of sending limits, sending health, the unsubscribe link, a broadcast by email and the suppression list" />
 
 Mailbox providers (Gmail, Outlook, Yahoo) judge a sender by its sending history: how much it sends and how steadily, how many of its emails bounce, and how many people report them as spam. A campaign that ignores that is throttled, then sent to spam, then blocked, and the block lands on the address and the domain, not just the campaign. The channel does the parts that live in the platform; the rest is set up at your domain and your sending provider.
 
@@ -195,7 +215,9 @@ Mailbox providers (Gmail, Outlook, Yahoo) judge a sender by its sending history:
 
   Bounce reports, from a provider's webhook or back in a mailbox, are read by the same codes: a refusal of the sender pauses the address instead of suppressing the recipient, a refusal of the one email fails only that email, and a permanent full-mailbox answer (`5.2.2`) counts toward the recipient's soft bounces. A temporary failure (`4.x.x`) is never a hard bounce: one the provider is still retrying, such as each Mailgun temporary failure, is a deferral, and one a provider reports as a hard bounce counts as a soft bounce.
 
-- **Suppression list.** A hard bounce, a third email to soft-bounce within two weeks, or a spam complaint puts the address on **Interaction Center** → **Management** → **Email Suppressions**, and nothing is sent to it again from any address. The list is also a source of consent, so every send path that asks whether an address may be emailed, broadcasts and campaigns among them, skips a suppressed address. Automated activities to a suppressed address are cancelled before anything is composed. An address can be taken off the list, or added by hand, on that page. With [Mailing Lists](../modules/mailing-lists.md#bounces) on, an address the list takes for a bounce, or by hand, is marked **Cleaned** on every mailing list (`IEmailSuppressionObserver`); a complaint is left to consent, which unsubscribes it. The **Email Suppression List** deployment step exports the list, and the `EmailSuppressions` recipe step adds addresses to another site's list (an address already on it keeps its first reason):
+<YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of the suppression list: the reasons, adding an address and removing it" start={293} end={355} />
+
+- **Suppression list.** A hard bounce, a third email to soft-bounce within two weeks, or a spam complaint puts the address on **Interaction center** → **Management** → **Email suppressions**, and nothing is sent to it again from any address. The list is also a source of consent, so every send path that asks whether an address may be emailed, broadcasts and campaigns among them, skips a suppressed address. Automated activities to a suppressed address are cancelled before anything is composed. An address can be taken off the list, or added by hand, on that page. With [Mailing Lists](../modules/mailing-lists.md#bounces) on, an address the list takes for a bounce, or by hand, is marked **Cleaned** on every mailing list (`IEmailSuppressionObserver`); a complaint is left to consent, which unsubscribes it. The **Email suppression list** deployment step exports the list, and the `EmailSuppressions` recipe step adds addresses to another site's list (an address already on it keeps its first reason):
 
   ```json
   {
@@ -210,8 +232,10 @@ Mailbox providers (Gmail, Outlook, Yahoo) judge a sender by its sending history:
 
 - **Bounce and complaint webhooks.** A provider that reports what happened after the email left posts it to `POST ~/api/omnichannel/email/events/{provider}?key=…` (`sendgrid`, `mailgun`, `postmark`, `ses`, `json`), listed under **Settings** → **Communication** → **Email**, **Inbound Email**. Point SendGrid's Event Webhook, Mailgun's webhooks, Postmark's bounce and spam complaint webhooks, or an Amazon SES bounce and complaint SNS topic at it. A complaint also opts the address out of email and marks every contact holding it **Do not email**. Bounce reports that come back to a mailbox the channel reads are handled the same way, once they are checked against the email they name (see [What happens to an inbound email](#what-happens-to-an-inbound-email)).
 - **Receiving domains that push back.** When one receiving domain defers or soft-bounces three emails within half an hour, bulk mail to that domain waits half an hour while mail to every other domain goes on.
-- **Sending health.** The **Email** card shows the last seven days: emails sent, the bounce and complaint rates, and where the address stands against its limits. When 5% of a week's emails bounce, or 0.3% are reported as spam (Gmail asks bulk senders to stay under 0.1%), bulk sending pauses until someone ticks **Resume bulk sending** after cleaning the list. Health is then measured from the resume, so the bounces and complaints before it do not pause the address again. Automated replies wait while bulk mail is paused; a person's replies are never paused. The delivery log these figures are counted from keeps 30 days; the **Email Delivery Log Pruning** background task removes older entries every ten minutes.
-- **Unsubscribe.** Broadcasts and campaign email carry an unsubscribe link, and the one-click unsubscribe header (`List-Unsubscribe`) when the address sends through its own SMTP server (see [Answer email in the workspace](#answer-email-in-the-workspace)). An address that sends through the site's **Email** settings (**Orchard Core email service**) can't add the header, which Gmail and Yahoo require of bulk mail, so bulk mail from it is refused: a Marketing campaign, a broadcast (to an audience such as a mailing list, or to the people picked) and a group message from the workspace can't be sent from it, and the campaign editor says so. The address is checked when the mail is sent or scheduled and again when the send starts, so a scheduled campaign or a queued broadcast whose address moved to the site's **Email** settings since doesn't go out: the campaign goes back to a draft, and the broadcast fails. Give the address its own SMTP server to send bulk mail from it (`IBulkSendCheck`, `EmailBulkSendCheck`). The link opens the site's [e-mail preferences page](../modules/consent.md), which the Email Messaging Channel turns on (it depends on the **E-mail Preferences** feature): opening it changes nothing, and **Unsubscribe**, or a mail app's one-click post, stops the mail. The channel's link has the `AllEmail` scope (`EmailUnsubscribeScopeHandler`, `IUnsubscribeLinks`), which stops every email, so the page offers no separate **Stop All Marketing E-mail** beside it. A link works for 400 days, like a campaign's. Unsubscribing opts the address itself out of email, whoever holds it (a contact's second address, or an address no contact holds), and marks every contact holding it, among any of its email addresses, **Do not email**.
+<YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of the sending health panel and the pause on poor health" start={141} end={196} />
+
+- **Sending health.** The **Email** card shows the last seven days: emails sent, the bounce and complaint rates, and where the address stands against its limits. When 5% of a week's emails bounce, or 0.3% are reported as spam (Gmail asks bulk senders to stay under 0.1%), bulk sending pauses until someone ticks **Resume bulk sending when I save** after cleaning the list. Health is then measured from the resume, so the bounces and complaints before it do not pause the address again. Automated replies wait while bulk mail is paused; a person's replies are never paused. The delivery log these figures are counted from keeps 30 days; the **Email Delivery Log Pruning** background task removes older entries every ten minutes.
+- **Unsubscribe.** Broadcasts and campaign email carry an unsubscribe link, and the one-click unsubscribe header (`List-Unsubscribe`) when the address sends through its own SMTP server (see [Answer email in the workspace](#answer-email-in-the-workspace)). An address that sends through the site's **Email** settings (**Orchard Core email service**) can't add the header, which Gmail and Yahoo require of bulk mail, so bulk mail from it is refused: a Marketing campaign, a broadcast (to an audience such as a mailing list, or to the people picked) and a group message from the workspace can't be sent from it, and the campaign editor says so. The address is checked when the mail is sent or scheduled and again when the send starts, so a scheduled campaign or a queued broadcast whose address moved to the site's **Email** settings since doesn't go out: the campaign goes back to a draft, and the broadcast fails. Give the address its own SMTP server to send bulk mail from it (`IBulkSendCheck`, `EmailBulkSendCheck`). The link opens the site's [e-mail preferences page](../modules/consent.md), which the Email Messaging Channel turns on (it depends on the **E-mail Preferences** feature): opening it changes nothing, and **Unsubscribe**, or a mail app's one-click post, stops the mail. The channel's link has the `AllEmail` scope (`EmailUnsubscribeScopeHandler`, `IUnsubscribeLinks`), which stops every email, so the page offers no separate **Stop all marketing e-mail** beside it. A link works for 400 days, like a campaign's. Unsubscribing opts the address itself out of email, whoever holds it (a contact's second address, or an address no contact holds), and marks every contact holding it, among any of its email addresses, **Do not email**.
 
 :::note[Throughput]
 Limits apply to campaign and broadcast mail, and the hourly and daily limits to automated replies. A campaign larger than the address's daily limit takes more than a day; that is the point. Raise the limits gradually as the address builds a history, and only on a dedicated sending service.

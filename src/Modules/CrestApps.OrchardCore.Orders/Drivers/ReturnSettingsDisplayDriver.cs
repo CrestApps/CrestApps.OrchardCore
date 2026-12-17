@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.Orders.Drivers;
 /// </summary>
 public sealed class ReturnSettingsDisplayDriver : SiteDisplayDriver<ReturnSettings>
 {
+    private static readonly LocalizationSource _policySource = LocalizationSource.Create<ReturnSettingsDisplayDriver>("Policy");
+    private static readonly LocalizationSource _instructionsSource = LocalizationSource.Create<ReturnSettingsDisplayDriver>("Instructions");
+
     private const int MaxWindowDays = 365;
     private const int MaxReasons = 20;
 
@@ -40,7 +44,7 @@ public sealed class ReturnSettingsDisplayDriver : SiteDisplayDriver<ReturnSettin
 
     public override IDisplayResult Edit(ISite site, ReturnSettings settings, BuildEditorContext context)
     {
-        ShapeResult Card(string shapeType, string position, LocalizedString card, string cardPosition)
+        ShapeResult Card(string shapeType, string position, LocalizationSource card, string cardPosition)
             => Initialize<ReturnSettingsViewModel>(shapeType, model =>
             {
                 model.WindowDays = settings.WindowDays;
@@ -52,8 +56,8 @@ public sealed class ReturnSettingsDisplayDriver : SiteDisplayDriver<ReturnSettin
             .OnGroup(SettingsGroupId);
 
         return Combine(
-            Card("ReturnSettingsPolicy_Edit", "1", S["Policy"], "10"),
-            Card("ReturnSettingsInstructions_Edit", "1.1", S["Instructions"], "20"));
+            Card("ReturnSettingsPolicy_Edit", "1", _policySource, "10"),
+            Card("ReturnSettingsInstructions_Edit", "1.1", _instructionsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, ReturnSettings settings, UpdateEditorContext context)

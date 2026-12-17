@@ -14,7 +14,7 @@
 @* Each list, its toolbar and its pager are rendered by the AdminList shape, in the layout (List or Grid) the site or the user picked for it. *@
 <div class="card text-bg-theme mb-3">
     <div class="card-header">
-        @T["Scheduled Activities"]
+        @T["Scheduled activities"]
     </div>
     <div class="card-body">
         <admin-list name="OmnichannelContactScheduledActivities" context="Model.ScheduledList"
@@ -24,7 +24,7 @@
             <admin-list-grid>
                 <admin-list-column name="Subject" position="20" title="@T["Subject"]" />
                 <admin-list-column name="Details" position="30" title="@T["Details"]" />
-                <admin-list-column name="Handler" position="40" title="@T["Handled By"]" width="auto" />
+                <admin-list-column name="Handler" position="40" title="@T["Handled by"]" width="auto" />
                 <admin-list-column type="Actions" title="@T["Actions"]" />
             </admin-list-grid>
         </admin-list>
@@ -33,7 +33,7 @@
 
 <div class="card text-bg-theme mb-3">
     <div class="card-header">
-        @T["Completed Activities"]
+        @T["Completed activities"]
     </div>
     <div class="card-body">
         <admin-list name="OmnichannelContactCompletedActivities" context="Model.CompletedList"
@@ -43,7 +43,7 @@
             <admin-list-grid>
                 <admin-list-column name="Subject" position="20" title="@T["Subject"]" />
                 <admin-list-column name="Details" position="30" title="@T["Details"]" />
-                <admin-list-column name="Handler" position="40" title="@T["Completed By"]" width="auto" />
+                <admin-list-column name="Handler" position="40" title="@T["Completed by"]" width="auto" />
                 <admin-list-column type="Actions" title="@T["Actions"]" />
             </admin-list-grid>
         </admin-list>

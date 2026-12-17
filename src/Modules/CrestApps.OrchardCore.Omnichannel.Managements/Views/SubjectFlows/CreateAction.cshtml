@@ -4,9 +4,9 @@
 @model EditSubjectActionViewModel
 
 <zone Name="Title">
-    <breadcrumb name="OmnichannelSubjectFlowsCreateAction" title="@T["Create Subject Action: {0}", Model.ActionTypeDisplayName]">
-        <breadcrumb-item id="OmnichannelSubjectFlows" action="Index" controller="SubjectFlows" area="CrestApps.OrchardCore.Omnichannel.Managements" permission="@OmnichannelConstants.Permissions.ManageSubjectFlows.Name">@T["Subject Flows"]</breadcrumb-item>
-        <breadcrumb-item id="OmnichannelSubjectFlowsManageActions" action="ManageActions" controller="SubjectFlows" area="CrestApps.OrchardCore.Omnichannel.Managements" route-subjectContentType="@Model.SubjectContentType" permission="@OmnichannelConstants.Permissions.ManageSubjectFlows.Name">@T["Manage Flow: {0}", Model.SubjectDisplayName]</breadcrumb-item>
+    <breadcrumb name="OmnichannelSubjectFlowsCreateAction" title="@T["Create subject action: {0}", Model.ActionTypeDisplayName]">
+        <breadcrumb-item id="OmnichannelSubjectFlows" action="Index" controller="SubjectFlows" area="CrestApps.OrchardCore.Omnichannel.Managements" permission="@OmnichannelConstants.Permissions.ManageSubjectFlows.Name">@T["Subject flows"]</breadcrumb-item>
+        <breadcrumb-item id="OmnichannelSubjectFlowsManageActions" action="ManageActions" controller="SubjectFlows" area="CrestApps.OrchardCore.Omnichannel.Managements" route-subjectContentType="@Model.SubjectContentType" permission="@OmnichannelConstants.Permissions.ManageSubjectFlows.Name">@T["Manage flow: {0}", Model.SubjectDisplayName]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

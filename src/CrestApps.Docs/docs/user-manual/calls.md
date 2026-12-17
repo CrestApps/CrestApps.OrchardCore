@@ -21,8 +21,6 @@ All call controls live in the **soft phone**, which agents run in the [browser e
 
 <YouTube video="telephony-calls" title="Video overview of placing and handling calls: dialing, extensions, answering, hold, transfer and conference" />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the soft phone keypad: typing a number, switching to extension dialing and searching for a colleague by name" start={107} end={127} />
-
 The phone only shows the buttons your phone system supports. If a button described here is missing, your provider does not offer it.
 
 ## Dial a phone number
@@ -74,16 +72,16 @@ An incoming call opens the **Incoming call** window in the soft phone, even when
 | Button | What it does |
 | --- | --- |
 | **Answer** | Connects the call. It reads *Answering…* until the call connects. |
-| **Answer & open** | Shown on each matched record. Connects the call and opens that record. |
+| **Answer and open** | Shown on each matched record. Connects the call and opens that record. |
 | **Open** | Opens the matched record without answering. |
 | **Voicemail** | Sends the caller to voicemail. Shown only when your phone system supports it. |
 | **Ignore** | Declines the call on this phone. |
 
 When you have the phone open in several places, answering in one stops the others ringing. A call from a colleague's extension always rings; the phone never answers it by itself.
 
-A call from a queue arrives as an **offer** first: the workspace and the docked agent bar show the caller, the queue and a countdown, and the soft phone lists the contacts that match the number. This screencast signs in to the *Support* queue, accepts a live call, puts the caller on hold and back, mutes and unmutes, hangs up, and lands in wrap-up with **Complete activity**:
+A call from a queue arrives as an **offer** first: the workspace and the docked agent bar show the caller, the queue and a countdown, and the soft phone lists the contacts that match the number. The video below describes the offer: **Accept**, **Decline**, the countdown and what happens when nobody answers:
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of an agent signing in to a queue, accepting an inbound call from the queue, using hold and mute, hanging up and entering wrap-up" start={130} end={169} />
+<YouTube video="contact-center-agent-calls" title="Video of slides describing an offer from a queue: Accept, Decline, the countdown and what happens when nobody answers" start={40} end={93} />
 
 ### Receive a transferred call
 
@@ -92,8 +90,6 @@ A call a colleague hands to you rings with **Answer** and **Ignore** and shows *
 ## During a call
 
 <YouTube video="telephony-calls" title="Video describing mute, hold, keypad, hang up and adding a second call" start={165} end={202} />
-
-<YouTube video="contact-center-agent-walkthroughs" title="Video of a live call in the soft phone window: mute, hold, keypad, the transfer panel and hang up" start={172} end={222} />
 
 The buttons sit in two rows. The first row holds your own controls, each an icon over its label. The second row holds the actions that bring someone else in or hand the call over.
 

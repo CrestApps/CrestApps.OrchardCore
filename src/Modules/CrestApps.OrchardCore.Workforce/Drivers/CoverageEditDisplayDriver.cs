@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class CoverageEditDisplayDriver : DisplayDriver<CoverageEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<CoverageEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _staffingNeedsSource = LocalizationSource.Create<CoverageEditDisplayDriver>("Staffing needs");
+    private static readonly LocalizationSource _datesSource = LocalizationSource.Create<CoverageEditDisplayDriver>("Dates");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,11 +31,11 @@ internal sealed class CoverageEditDisplayDriver : DisplayDriver<CoverageEditView
     {
         return Combine(
             Initialize<CoverageEditViewModel>("CoverageDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<CoverageEditViewModel>("CoverageNeeds_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Staffing Needs"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_staffingNeedsSource, "20")),
             Initialize<CoverageEditViewModel>("CoverageDates_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Dates"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_datesSource, "30")));
     }
 
     /// <inheritdoc />

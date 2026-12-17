@@ -44,6 +44,7 @@ The feature also registers reusable scripts that other modules can require by na
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `file-drop` | – | The file picker of the `FileDropInput` shape, described below (script and `file-drop` style). |
+| `signature-pad` | – | The signature pad of the `SignaturePad` shape, described below. Its functions are also `window.CrestAppsSignaturePad`. |
 | `email-html-editor` | – | The editor and live preview of the `EmailHtmlEditor` shape, described below (script and `email-html-editor` style). It sets up Orchard Core's `monaco` editor itself. |
 | `fullcalendar` | – | [FullCalendar](https://fullcalendar.io/) 7 global build (`FullCalendar.Calendar`), with the day grid, time grid, list, multi-month and interaction plugins. |
 | `fullcalendar-locales` | `fullcalendar` | Every FullCalendar translation; pass the page culture as the calendar's `locale`. |
@@ -51,7 +52,7 @@ The feature also registers reusable scripts that other modules can require by na
 
 ## Date range picker
 
-`date-range-picker` enhances two machine-formatted date/time inputs (a "from" and a "to") with a single Bootstrap dropdown that offers common presets grouped into **Relative days** (Today, Yesterday, Last 7 Days, Last 30 Days, Last 90 Days), **Calendar periods** (This Week, Last Week, This Month, Last Month, This Quarter, Last Quarter, This Year, Last Year), and **Rolling months** (Last 3 Months, Last 6 Months, Last 12 Months), a **Custom Range** (two Flatpickr date-time inputs), and single **On or before** / **On or after** date-time bounds. The dropdown button always shows the current selection as readable text (for example, _From Jan 1, 2026 to Jan 31, 2026_).
+`date-range-picker` enhances two machine-formatted date/time inputs (a "from" and a "to") with a single Bootstrap dropdown that offers common presets grouped into **Relative days** (Today, Yesterday, Last 7 Days, Last 30 Days, Last 90 Days), **Calendar periods** (This Week, Last Week, This Month, Last Month, This Quarter, Last Quarter, This Year, Last Year), and **Rolling months** (Last 3 Months, Last 6 Months, Last 12 Months), a **Custom range** (two Flatpickr date-time inputs), and single **On or before** / **On or after** date-time bounds. The dropdown button always shows the current selection as readable text (for example, _From Jan 1, 2026 to Jan 31, 2026_).
 
 When a user opens an empty custom or single-bound panel, the picker seeds it with today's local date. Lower-bound inputs default to `00:00`; upper-bound inputs default to `23:59`.
 
@@ -93,7 +94,7 @@ The bound fields should be `DateTime?` so the machine format (`yyyy-MM-ddTHH:mm`
 
 ### Persisting the selected option
 
-The picker enhances two raw from/to date inputs, so on its own it cannot tell whether a reloaded range came from a preset (for example _Last 30 Days_) or a hand-picked custom range — it would default to **Custom Range** every time the page reloads. To keep the originally chosen option selected, bind `selectedRangeName` to a `string` property and echo it back through `selectedRange`. The picker writes the current preset key into a hidden input on every change, the form submits it alongside the dates, and the option is restored on reload. For paginated list filters, also add the key to your driver's route values (next to the from/to values) so it survives page navigation. Named presets keep the exact stored range that was filtered — they are **not** recomputed on reload — while the label still shows the preset name.
+The picker enhances two raw from/to date inputs, so on its own it cannot tell whether a reloaded range came from a preset (for example _Last 30 Days_) or a hand-picked custom range — it would default to **Custom range** every time the page reloads. To keep the originally chosen option selected, bind `selectedRangeName` to a `string` property and echo it back through `selectedRange`. The picker writes the current preset key into a hidden input on every change, the form submits it alongside the dates, and the option is restored on reload. For paginated list filters, also add the key to your driver's route values (next to the from/to values) so it survives page navigation. Named presets keep the exact stored range that was filtered — they are **not** recomputed on reload — while the label still shows the preset name.
 
 ### Requiring the resource manually
 
@@ -123,6 +124,23 @@ The script auto-initializes every element with a `data-date-range-picker` attrib
 
 Presets are computed in the browser using the supplied first day of the week; the resulting range is written into the from/to inputs and the surrounding form submits them. The `DateRangePicker` view component renders this exact contract; see its `Views/Shared/Components/DateRangePicker/Default.cshtml` view for a complete, localized example.
 
+## Signature pad
+
+The `SignaturePad` shape renders a box the signer draws their signature in with a finger, a pen or the mouse, with a **Clear** button. The drawing posts with the form under the input's name as a PNG data URL; without script, the box stays hidden and a note says signing needs JavaScript. A page that adds a pad later calls `CrestAppsSignaturePad.initSignaturePads(element)`, and the control raises a bubbling `signature:change` event when the drawing changes. Waivers' signing page and Surveys' signature question use it.
+
+```cshtml
+@await DisplayAsync(await New.SignaturePad(InputName: "DrawnSignature", Label: T["Draw your signature"].Value))
+```
+
+| Property | Description |
+| --- | --- |
+| `InputName` | The name the drawing posts under. Required. |
+| `InputId` | The hidden input's id. Defaults to the name with dots replaced by underscores. |
+| `Value` | A drawing kept from an earlier post, put back on the pad. |
+| `Label` | The pad's accessible name. |
+| `Height` | The pad's height in pixels, from 80 to 400; 150 by default. |
+| `DescribedBy`, `Invalid` | The pad's `aria-describedby`, and whether it is marked invalid. |
+
 ## File drop input
 
 The `FileDropInput` shape renders a file picker that takes files dropped on it or pasted into it, as well as picked with the browse dialog. The files of each drop or pick add up instead of replacing the ones already chosen, a file chosen twice is kept once, and each chosen file is listed with its size and a button that removes it. The files stay in the form's own file input, so the form posts them under the input's name as it would with a plain `<input type="file">`; without script, or in a browser that can't set an input's files, the plain input shows. The colors come from Bootstrap's variables, so the zone follows the light and dark themes.
@@ -145,7 +163,7 @@ The script raises a `filedrop:change` event on the input, with the chosen files 
 
 ## E-mail HTML editor
 
-The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a newsletter, and shows a live preview of the e-mail. The body is in Orchard Core's Monaco editor, in its Liquid language, which completes HTML and, while the Liquid feature is on, Liquid filters and tags. The preview is the e-mail as the owning module renders it, in a frame with an empty `sandbox`, so nothing in the e-mail runs script or reaches the admin page. A toolbar switches between **Code**, **Side by Side** (the default on a wide screen) and **Preview**, and between **Desktop** and **Mobile** widths. The body posts with the form from a plain textarea under its name, which is all that shows without script; Monaco is read-only inside a disabled fieldset.
+The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a newsletter, and shows a live preview of the e-mail. The body is in Orchard Core's Monaco editor, in its Liquid language, which completes HTML and, while the Liquid feature is on, Liquid filters and tags. The preview is the e-mail as the owning module renders it, in a frame with an empty `sandbox`, so nothing in the e-mail runs script or reaches the admin page. A toolbar switches between **Code**, **Side by side** (the default on a wide screen) and **Preview**, and between **Desktop** and **Mobile** widths. The body posts with the form from a plain textarea under its name, which is all that shows without script; Monaco is read-only inside a disabled fieldset.
 
 ```cshtml
 @await DisplayAsync(await New.EmailHtmlEditor(

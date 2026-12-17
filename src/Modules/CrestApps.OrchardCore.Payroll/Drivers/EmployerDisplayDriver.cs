@@ -29,6 +29,14 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
 {
+    private static readonly LocalizationSource _employerSource = LocalizationSource.Create<EmployerDisplayDriver>("Employer");
+    private static readonly LocalizationSource _companySource = LocalizationSource.Create<EmployerDisplayDriver>("Company");
+
+    private static readonly LocalizationSource _signatoryAndContactSource = LocalizationSource.Create<EmployerDisplayDriver>("Signatory and contact");
+    private static readonly LocalizationSource _taxRegistrationsSource = LocalizationSource.Create<EmployerDisplayDriver>("Tax registrations");
+    private static readonly LocalizationSource _assignedRatesSource = LocalizationSource.Create<EmployerDisplayDriver>("Assigned rates");
+    private static readonly LocalizationSource _addressSource = LocalizationSource.Create<EmployerDisplayDriver>("Address");
+
     private readonly IAddressEditorService _addressEditor;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISiteService _siteService;
@@ -256,7 +264,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 model.LogoPath = employer.LogoPath;
                 model.Active = employer.Status == EmployerStatus.Active;
                 model.ShowStatus = _multipleEmployers;
-            }).Location(l => l.Zone("Content", "1").Card(_multipleEmployers ? S["Employer"] : S["Company"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_multipleEmployers ? _employerSource : _companySource, "10")),
             Initialize<EmployerViewModel>("EmployerContact_Edit", model =>
             {
                 model.SignatoryName = employer.SignatoryName;
@@ -264,7 +272,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 model.ContactName = employer.ContactName;
                 model.ContactEmail = employer.ContactEmail;
                 model.ContactPhone = employer.ContactPhone;
-            }).Location(l => l.Zone("Content", "1").Card(S["Signatory and Contact"], "20")),
+            }).Location(l => l.Zone("Content", "1").Card(_signatoryAndContactSource, "20")),
             Initialize<EmployerViewModel>("EmployerRegistrations_Edit", async model =>
             {
                 model.WorkJurisdictions = [.. employer.WorkJurisdictions ?? []];
@@ -284,11 +292,11 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
                 model.DepositOptions = DepositOptions(employer);
                 model.CategoryOptions = CategoryOptions(employer);
-            }).Location(l => l.Zone("Content", "1").Card(S["Tax Registrations"], "30")),
+            }).Location(l => l.Zone("Content", "1").Card(_taxRegistrationsSource, "30")),
             Initialize<EmployerViewModel>("EmployerTaxValues_Edit", async model =>
             {
                 model.TaxEditors = await TaxValueEditorsAsync(employer);
-            }).Location(l => l.Zone("Content", "1").Card(S["Assigned Rates"], "35")));
+            }).Location(l => l.Zone("Content", "1").Card(_assignedRatesSource, "35")));
 
     /// <summary>
     /// The taxes the Assigned Rates card shows: the income tax rules that take each payer's own value and are collected by
@@ -437,7 +445,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         {
             model.Address = address;
             model.AddressEditor = editor;
-        }).Location(l => l.Zone("Content", "3").Card(S["Address"], "40"));
+        }).Location(l => l.Zone("Content", "3").Card(_addressSource, "40"));
     }
 
     private static AddressEditorOptions AddressOptions(string country)

@@ -8,6 +8,8 @@ user_manual:
 
 **Learning Classes** (`CrestApps.OrchardCore.Learning.Classes`, with `Learning.Classes.Abstractions` and `Learning.Classes.Core`) adds the **Class** course item to [Learning](./learning): "attend a class". A class has dated sessions, and an enrolled learner registers for one of them. The sessions, their places, the waitlist and its offers belong to [Scheduling](./scheduling); Learning keeps no seat counts, holds or waitlist of its own.
 
+<YouTube video="learning-classes" title="Video of Learning Classes" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Learning Classes | `CrestApps.OrchardCore.Learning.Classes` | Learning, [Scheduling](./scheduling) |
@@ -45,6 +47,8 @@ The panel's forms post to `/learning/classes/{classItemId}/register`, `/accept` 
 
 ## Attendance
 
+<YouTube video="learning-class-registration-and-attendance" title="Video of registration and attendance" />
+
 The **Roster** page of a session lists the registered learners with their status, and the waitlist below. Staff mark each learner **Attended**, **Partly attended** with the minutes, **Absent** or **Not marked**, and save; `ISchedulingSessionService.RecordAttendanceAsync` records it, and saving the same roster again changes nothing. After the change is saved, an attendance that counts (attended, or partly attended for at least the class's minimum minutes) completes the class item for the learner through `IAppointmentObserver`.
 
 ## Staff classes on the shift plan
@@ -75,5 +79,5 @@ The instructors and assistants on the staff of a class's course manage the sessi
 ## Not in this version
 
 - **Course offerings** (`CourseOffering`, a dated run of a course with its own staff and enrollment window) are not built yet.
-- Attendance is not written to the **Time Tracker**: it is kept on the session's Scheduling registrations.
+- Attendance is not written to the **Time tracker**: it is kept on the session's Scheduling registrations.
 - Nothing creates online meeting links; paste one on the class or the session.

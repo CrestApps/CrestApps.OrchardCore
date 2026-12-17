@@ -34,8 +34,8 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Webhooks Agent"];
-            agent.Description = S["Works with the site's outbound webhooks: lists them and the events they can send, creates or changes a webhook with its URL and events, turns it on or off, gives it a new signing secret, deletes it, sends a test ping or a logged delivery again, and lists its deliveries. Hand it any job about webhooks, webhook events, webhook deliveries or a receiver that is not getting events. Pass the webhook name or id, the https URL, the events and the delivery the user gave."];
+            agent.DisplayText = S["Webhooks agent"];
+            agent.Description = S["Works with the site's outbound webhooks: lists them and the events they can send, creates or changes a webhook with its URL and events, turns it on or off, gives it a new signing secret, deletes it, sends a test ping or a logged delivery again, and lists its deliveries. Hand it any job about webhooks, webhook events, webhook deliveries or a receiver that is not getting events. Pass the webhook name or ID, the HTTPS URL, the events and the delivery the user gave."];
             agent.Instructions = """
                 You work with the site's outbound webhooks.
                 - Choose the events with listWebhookEvents and use their exact names in saveWebhook. Read an existing webhook with listWebhooks before you change, rotate or delete it.

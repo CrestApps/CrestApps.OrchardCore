@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.Credentials.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Credentials.Drivers;
 
@@ -10,6 +11,9 @@ namespace CrestApps.OrchardCore.Learning.Credentials.Drivers;
 /// </summary>
 internal sealed class AwardCredentialDisplayDriver : DisplayDriver<AwardCredentialViewModel>
 {
+    private static readonly LocalizationSource _credentialAndPersonSource = LocalizationSource.Create<AwardCredentialDisplayDriver>("Credential and person");
+    private static readonly LocalizationSource _reasonSource = LocalizationSource.Create<AwardCredentialDisplayDriver>("Reason");
+
     internal readonly IStringLocalizer S;
 
     public AwardCredentialDisplayDriver(IStringLocalizer<AwardCredentialDisplayDriver> stringLocalizer)
@@ -22,9 +26,9 @@ internal sealed class AwardCredentialDisplayDriver : DisplayDriver<AwardCredenti
     {
         return Combine(
             Initialize<AwardCredentialViewModel>("AwardCredentialRecipient_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Credential and Person"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_credentialAndPersonSource, "10")),
             Initialize<AwardCredentialViewModel>("AwardCredentialReason_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Reason"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_reasonSource, "20")));
     }
 
     /// <inheritdoc/>

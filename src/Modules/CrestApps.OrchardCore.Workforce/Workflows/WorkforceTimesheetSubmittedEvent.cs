@@ -21,5 +21,5 @@ public sealed class WorkforceTimesheetSubmittedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.TimesheetSubmitted;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Timesheet Submitted"];
+    public override LocalizedString DisplayText => S["Timesheet submitted"];
 }

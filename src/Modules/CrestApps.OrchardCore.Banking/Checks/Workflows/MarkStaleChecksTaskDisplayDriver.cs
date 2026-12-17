@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.Banking.Checks.Workflows;
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Banking.Checks.Workflows;
 /// </summary>
 public sealed class MarkStaleChecksTaskDisplayDriver : ActivityDisplayDriver<MarkStaleChecksTask, MarkStaleChecksTaskViewModel>
 {
+    private static readonly LocalizationSource _staleChecksSource = LocalizationSource.Create<MarkStaleChecksTaskDisplayDriver>("Stale checks");
+
     internal readonly IStringLocalizer S;
 
     public MarkStaleChecksTaskDisplayDriver(IStringLocalizer<MarkStaleChecksTaskDisplayDriver> stringLocalizer)
@@ -20,7 +23,7 @@ public sealed class MarkStaleChecksTaskDisplayDriver : ActivityDisplayDriver<Mar
     /// <inheritdoc />
     public override IDisplayResult Edit(MarkStaleChecksTask activity, BuildEditorContext context)
         => Initialize<MarkStaleChecksTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivity(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Stale Checks"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_staleChecksSource, "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(MarkStaleChecksTask activity, MarkStaleChecksTaskViewModel model)

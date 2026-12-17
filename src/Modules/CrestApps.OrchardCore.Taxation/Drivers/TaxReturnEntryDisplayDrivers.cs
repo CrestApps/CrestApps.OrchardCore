@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class TaxReturnPaymentEntryDisplayDriver : DisplayDriver<TaxReturnPaymentEntry>
 {
+    private static readonly LocalizationSource _paymentSource = LocalizationSource.Create<TaxReturnPaymentEntryDisplayDriver>("Payment");
+
     private readonly ILocalClock _localClock;
 
     internal readonly IStringLocalizer S;
@@ -44,7 +47,7 @@ internal sealed class TaxReturnPaymentEntryDisplayDriver : DisplayDriver<TaxRetu
                 : payment.PaidOn;
             model.Reference = payment.Reference;
             model.Method = payment.Method;
-        }).Location(l => l.Zone("Content", "1").Card(S["Payment"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_paymentSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(TaxReturnPaymentEntry entry, UpdateEditorContext context)
     {
@@ -77,6 +80,8 @@ internal sealed class TaxReturnPaymentEntryDisplayDriver : DisplayDriver<TaxRetu
 /// </summary>
 internal sealed class EFileSubmissionRequestDisplayDriver : DisplayDriver<EFileSubmissionRequest>
 {
+    private static readonly LocalizationSource _submissionSource = LocalizationSource.Create<EFileSubmissionRequestDisplayDriver>("Submission");
+
     private readonly IEFilingService _eFiling;
     private readonly IStringLocalizerFactory _localizerFactory;
 
@@ -119,7 +124,7 @@ internal sealed class EFileSubmissionRequestDisplayDriver : DisplayDriver<EFileS
                     .DistinctBy(transport => transport.Name)
                     .Select(transport => _localizerFactory.Localize(transport.DisplayName).Value),
             ];
-        }).Location(l => l.Zone("Content", "1").Card(S["Submission"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_submissionSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(EFileSubmissionRequest request, UpdateEditorContext context)

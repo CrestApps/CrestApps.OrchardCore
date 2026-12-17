@@ -48,7 +48,7 @@ public sealed class CreateAIActivityTask : TaskActivity<CreateAIActivityTask>
     public override LocalizedString DisplayText => S["Create AI Activity"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the channel: <see cref="OmnichannelConstants.Channels.Phone"/> or

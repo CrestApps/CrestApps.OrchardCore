@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.ExchangeRates.Drivers;
 /// </summary>
 public sealed class ExchangeRateSettingsDisplayDriver : SiteDisplayDriver<ExchangeRateSettings>
 {
+    private static readonly LocalizationSource _exchangeRatesSource = LocalizationSource.Create<ExchangeRateSettingsDisplayDriver>("Exchange rates");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<IExchangeRateProvider> _providers;
@@ -50,7 +53,7 @@ public sealed class ExchangeRateSettingsDisplayDriver : SiteDisplayDriver<Exchan
             model.Currencies = string.Join(", ", settings.Currencies ?? []);
             model.ProviderName = settings.ProviderName;
             model.Providers = [.. _providers.Select(provider => new SelectListItem(provider.DisplayName, provider.Name))];
-        }).Location(l => l.Zone("Content", "1").Card(S["Exchange Rates"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_exchangeRatesSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ExchangeRatesPermissions.ManageExchangeRates))
         .OnGroup(SettingsGroupId);
 

@@ -2,7 +2,7 @@
 
 @if (Model.Members.Count == 0)
 {
-    <p class="hint mb-0">@T["Nobody is on this team today. Add the team on a staff member's Teams card."] <a asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Edit" asp-route-teamId="@Model.TeamId">@T["Add a staff member"]</a></p>
+    <p class="hint mb-0">@T["Nobody is on this team today. Add the team on a staff member's teams card."] <a asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Edit" asp-route-teamId="@Model.TeamId">@T["Add a staff member"]</a></p>
 }
 else
 {

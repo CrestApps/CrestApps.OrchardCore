@@ -28,7 +28,7 @@ internal sealed class EmployeesDataSet : RecordDataSet<EmployeePayProfile>, IPay
         : base(new DataSetDescriptor(
             PayrollConstants.EmployeesDataSetName,
             stringLocalizer["Payroll employees"],
-            stringLocalizer["One row per pay profile: the staff member, the employer, the pay schedule, the worker type, overtime and status. The tax id shows only its last characters."]))
+            stringLocalizer["One row per pay profile: the staff member, the employer, the pay schedule, the worker type, overtime and status. The tax ID shows only its last characters."]))
     {
         _profiles = profiles;
         _scope = scope;
@@ -47,7 +47,7 @@ internal sealed class EmployeesDataSet : RecordDataSet<EmployeePayProfile>, IPay
         AddField("WorkerType", S["Worker type"], DataFieldType.Text, profile => profile.WorkerType.ToString(), group);
         AddField("OvertimeStatus", S["Overtime"], DataFieldType.Text, profile => profile.OvertimeStatus.ToString(), group);
         AddField("Status", S["Status"], DataFieldType.Text, profile => profile.Status.ToString(), group);
-        AddField("TaxIdLastFour", S["Tax id, last characters"], DataFieldType.Text, profile => profile.TaxId?.Hint, group);
+        AddField("TaxIdLastFour", S["Tax ID, last characters"], DataFieldType.Text, profile => profile.TaxId?.Hint, group);
         AddField("WorkSiteTeamId", S["Work site ID"], DataFieldType.Text, profile => profile.WorkSiteTeamId, group);
         AddField("CreatedUtc", S["Added"], DataFieldType.DateTime, profile => profile.CreatedUtc, group);
     }

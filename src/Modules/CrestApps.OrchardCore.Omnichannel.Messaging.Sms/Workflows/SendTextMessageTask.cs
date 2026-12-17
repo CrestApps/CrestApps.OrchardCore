@@ -58,7 +58,7 @@ public sealed class SendTextMessageTask : TaskActivity<SendTextMessageTask>
     public override LocalizedString DisplayText => S["Send Text Message"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the number to send from, one of the business's SMS numbers.

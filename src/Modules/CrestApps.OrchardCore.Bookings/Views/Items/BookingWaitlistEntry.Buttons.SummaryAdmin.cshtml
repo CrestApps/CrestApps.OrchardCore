@@ -1,0 +1,10 @@
+@model ShapeViewModel<BookingWaitlistEntry>
+
+@if (Model.Value.Status is BookingWaitlistStatus.Waiting or BookingWaitlistStatus.Offered)
+{
+    <a asp-action="Remove" asp-controller="BookingWaitlistAdmin" asp-route-itemId="@Model.Value.ItemId" asp-route-returnUrl="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)"
+       class="btn btn-danger btn-sm"
+       data-title="@T["Take off the waitlist"]"
+       data-message="@(Model.Value.Status == BookingWaitlistStatus.Offered ? T["The places offered to them pass to the next person waiting."] : T["They won't be offered places on this date."])"
+       data-url-af="RemoveUrl UnsafeUrl">@T["Remove"]</a>
+}

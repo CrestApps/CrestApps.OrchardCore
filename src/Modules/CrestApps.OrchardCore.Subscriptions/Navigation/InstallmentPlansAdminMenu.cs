@@ -41,7 +41,7 @@ public sealed class InstallmentPlansAdminMenu : AdminNavigationProvider
             // The id is what the Subscriptions icon template is keyed on, whichever feature adds the item.
             .Add(S["Subscriptions"], S["Subscriptions"].PrefixPosition(), subscriptions => subscriptions
                 .Id("subscriptions")
-                .Add(S["Installment Plans"], S["Installment Plans"].PrefixPosition("3"), plans => plans
+                .Add(S["Installment plans"], S["Installment plans"].PrefixPosition("3"), plans => plans
                     .Id("installmentPlans")
                     .Action(_routeValues)
                     .Permission(SubscriptionPermissions.ManageInstallmentPlans)
@@ -49,7 +49,7 @@ public sealed class InstallmentPlansAdminMenu : AdminNavigationProvider
                 )
             )
             .Add(S["Settings"], settings => settings
-                .Add(S["Installment Plans"], S["Installment Plans"].PrefixPosition(), plans => plans
+                .Add(S["Installment plans"], S["Installment plans"].PrefixPosition(), plans => plans
                     .Id("installmentPlansSettings")
                     .Action("Index", "Admin", _settingsRouteValues)
                     .Permission(SubscriptionPermissions.ManageInstallmentPlans)

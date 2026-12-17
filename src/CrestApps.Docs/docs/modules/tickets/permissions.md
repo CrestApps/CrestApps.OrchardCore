@@ -9,6 +9,8 @@ user_manual:
 
 A desk keeps its own tickets: every ticket permission exists once over all desks and once for each desk (such as **View all tickets in HR**). Viewing comes with a scope:
 
+<YouTube video="service-desk-getting-started" title="Video of who sees which tickets" start={247} end={305} />
+
 | Scope | Permission | Sees |
 | --- | --- | --- |
 | All | `ViewAllTickets` | Every ticket of the desk |

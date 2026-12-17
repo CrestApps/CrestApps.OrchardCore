@@ -22,9 +22,9 @@ Teams describe how your organization is built: a region, a site, a department, a
 
 <YouTube video="teams" title="Video of building the team tree" start={98} end={138} />
 
-1. Open **Content** → **Teams** and choose **Add Team**.
+1. Open **Content** → **Teams** and choose **Add team**.
 2. Start at the top, such as your organization or a region, and choose **Save**.
-3. Add the teams under it. From a team's **Actions** menu, **Add a Team Under It** starts a new team with that team in **Part of**.
+3. Add the teams under it. From a team's **Actions** menu, **Add a team under it** starts a new team with that team in **Part of**.
 
 **Team**
 
@@ -42,11 +42,11 @@ The fields sit on cards: **General** (name, kind, part of, description, time zon
 
 With Addresses on, the **Address** card holds where the team works, such as a site's street address, laid out for its country. It is optional; an address you start has to be complete for its country. Workforce starts a site's time clock geofence from it and Payroll reads a work site's tax jurisdictions from it.
 
-Other features add their own cards to the team editor. With Workforce on, the team editor gains the **Work Site**, **Time Clock**, **Shift Planning** (with Shift Planning on) and **Members** cards, and each team gets a calendar; see [Workers and Teams](./workers-and-teams.md#the-workforce-card).
+Other features add their own cards to the team editor. With Workforce on, the team editor gains the **Work site**, **Time clock**, **Shift planning** (with Shift Planning on) and **Members** cards, and each team gets a calendar; see [Workers and Teams](./workers-and-teams.md#the-workforce-card).
 
 ## Add people to a team
 
-People join a team from their own staff record, not from the team. Open **Staff** → **All Staff**, edit the person and find the **Teams** card. Each row is one team: choose the **Team** and a **Role** (**Member**, **Lead**, **Scheduler** or **Manager**). The first row is the person's main team. **From** and **Until** are optional dates for when the membership starts and ends, so a move can be entered ahead of time. Save to get more empty rows. The managers and schedulers of a team manage its members, and those of the teams under it, and the team filter of the staff list shows a team together with the teams under it.
+People join a team from their own staff record, not from the team. Open **Staff** → **All staff**, edit the person and find the **Teams** card. Each row is one team: choose the **Team** and a **Role** (**Member**, **Lead**, **Scheduler** or **Manager**). The first row is the person's main team. **From** and **Until** are optional dates for when the membership starts and ends, so a move can be entered ahead of time. Save to get more empty rows. The managers and schedulers of a team manage its members, and those of the teams under it, and the team filter of the staff list shows a team together with the teams under it.
 
 ## Find a team
 

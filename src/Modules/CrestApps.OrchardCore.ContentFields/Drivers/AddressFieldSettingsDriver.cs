@@ -8,11 +8,14 @@ using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.ContentFields.Drivers;
 
 public sealed class AddressFieldSettingsDriver : ContentPartFieldDefinitionDisplayDriver<AddressField>
 {
+    private static readonly LocalizationSource _behaviorSource = LocalizationSource.Create<AddressFieldSettingsDriver>("Behavior");
+
     private readonly ICountryService _countryService;
 
     internal readonly IStringLocalizer S;
@@ -26,14 +29,14 @@ public sealed class AddressFieldSettingsDriver : ContentPartFieldDefinitionDispl
     public override IDisplayResult Edit(ContentPartFieldDefinition model, BuildEditorContext context)
         => Combine(
             Initialize<AddressFieldSettingsViewModel>("AddressFieldSettingsBehavior_Edit", viewModel => FillValues(viewModel, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Behavior"], "15")),
+                .Location(l => l.Zone("Content", "1").Card(_behaviorSource, "15")),
             Initialize<AddressFieldSettingsViewModel>("AddressFieldSettings_Edit", async viewModel =>
             {
                 FillValues(viewModel, model);
                 viewModel.CountryOptions = (await _countryService.GetCountriesAsync())
                     .Select(country => new SelectListItem(country.Name, country.Code))
                     .ToArray();
-            }).Location(l => l.Zone("Content", "2").Card(S["Settings"], "20")));
+            }).Location(l => l.Zone("Content", "2").Card(CommonLocalizationSources.Settings, "20")));
 
     private static void FillValues(AddressFieldSettingsViewModel viewModel, ContentPartFieldDefinition model)
     {

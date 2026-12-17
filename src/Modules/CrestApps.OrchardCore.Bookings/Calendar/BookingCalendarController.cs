@@ -73,7 +73,7 @@ public sealed class BookingCalendarController : Controller
 
         if (await handler.GetCalendarAsync() is null)
         {
-            await _notifier.ErrorAsync(H["The Bookings calendar couldn't be created."]);
+            await _notifier.ErrorAsync(H["The 'Bookings' calendar couldn't be created."]);
 
             return RedirectToCalendar();
         }
@@ -103,7 +103,7 @@ public sealed class BookingCalendarController : Controller
             }
         }
 
-        await _notifier.SuccessAsync(H["{0} bookings were added to or updated on the Bookings calendar.", changed]);
+        await _notifier.SuccessAsync(H["{0} bookings were added to or updated on the 'Bookings' calendar.", changed]);
 
         return RedirectToCalendar();
     }

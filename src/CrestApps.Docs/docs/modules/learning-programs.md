@@ -8,6 +8,8 @@ user_manual:
 
 **Learning Programs** (`CrestApps.OrchardCore.Learning.Programs`, with `Learning.Programs.Abstractions` and `Learning.Programs.Core`) adds what sits above a single course in [Learning](./learning): learning paths and required learning. It has three features.
 
+<YouTube video="learning-paths" title="Narrated video of learning paths" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Learning Paths | `CrestApps.OrchardCore.Learning.Programs` | Learning |
@@ -37,15 +39,19 @@ A course that is not published (hidden or deleted) is never enrolled, and an **A
 
 ## Required learning
 
+<YouTube video="learning-required-learning" title="Video of adding a required learning rule" start={75} end={214} />
+
 A required learning rule (`LearningRequirement`) requires a target of a [user audience](./users#user-audiences) and of named people:
 
 | Setting | Meaning |
 | --- | --- |
-| Target | A `Course`, a `LearningPath` or, with Learning Certifications on, a `CertificationPath`. Targets are open through `IRequiredLearningTarget` (`Kind`, `GetOptionsAsync`, `GetDisplayTextAsync`, `StartAsync`, `GetStatusAsync`), registered with `services.AddRequiredLearningTarget<T>()`. |
+| Target | A `Course`, a `LearningPath`, with Learning Certifications on a `CertificationPath`, or with Skills on a `CertificationHeld` (a certification of Skills: nothing is started, and it is completed while the person holds a valid certificate of it). Targets are open through `IRequiredLearningTarget` (`Kind`, `GetOptionsAsync`, `GetDisplayTextAsync`, `StartAsync`, `GetStatusAsync`), registered with `services.AddRequiredLearningTarget<T>()`. |
 | Audience and people | Everyone in the audience, plus user ids named on the rule. |
 | Due | No due date, a fixed day, some days after the learning is required, or some days after the person's hire date on their staff record (or after it is required when there is none). Due at the last second of the day in the site's time zone. |
 | Reminders | Days before the due date. When the upkeep runs late, only the nearest reminder is sent and the earlier ones are marked as sent. |
 | Escalation | Days after the due date to tell the person's manager, the manager on their staff record. |
+
+The **Certification held** target (`CertificationHeldRequiredLearningTarget`, `ProgramsConstants.TargetKinds.CertificationHeld`, registered by `AddRequiredLearningCertificationHeldTarget()` when Skills is on) asks `ICertificationComplianceService.GetHoldingAsync` (Skills.Abstractions) for the person's certificates, their own or those of a record linked to their user: a valid certificate completes it (on the day it was checked, or issued), and a certificate waiting for a check counts as started. However the person gets the certificate (issued by a certification path, recorded by an administrator, or added on **My certificates** and checked), the state follows: a certificate checked, issued or renewed refreshes it at once (`ICertificationRecordObserver`), and the hourly upkeep catches the rest. A completed assignment stays completed when the certificate later expires; Skills' [required certifications](./skills#required-certifications-and-compliance) tell whether a person holds it today.
 
 Each person under a rule has a `RequiredLearningAssignment`: **Required** (not started), **In progress**, **Completed**, **Overdue**, **Exempt** or **No longer required** (they left the audience before completing it; the record stays). The state follows the target: completing the course or the path, or holding the certificate, completes it through the enrollment and path observers.
 
@@ -57,7 +63,9 @@ An exemption keeps a reason, who granted it and an optional evidence file in the
 
 ## Team learning
 
-**Learning** → **Team Learning** lists the people who report to the signed-in user on their staff records, directly or not (`IStaffHierarchy.GetReportsAsync`), with the state and due date of each piece of their required learning. It shows no answers or attempts.
+<YouTube video="learning-required-learning-exemptions-and-team-learning" title="Narrated video of states, exemptions and team learning" />
+
+**Learning** → **Team learning** lists the people who report to the signed-in user on their staff records, directly or not (`IStaffHierarchy.GetReportsAsync`), with the state and due date of each piece of their required learning. It shows no answers or attempts.
 
 ## Pages
 
@@ -70,9 +78,17 @@ An exemption keeps a reason, who granted it and an optional evidence file in the
 
 ## Integrations
 
+Watch the workflow events and tasks, then the deployment step and the reports.
+
+<YouTube video="learning-paths-and-required-learning-automation" title="Video of the workflow events" start={111} end={160} />
+
+<YouTube video="learning-paths-and-required-learning-automation" title="Video of the workflow tasks" start={160} end={195} />
+
+<YouTube video="learning-paths-and-required-learning-automation" title="Video of the deployment step and the reports" start={195} end={256} />
+
 - **Notifications**: Learning required, Required learning due soon, Required learning overdue (to the person, and to their manager on escalation) and Learning path completed.
 - **Workflows**: the events Learning Required, Required Learning Due Soon, Required Learning Overdue, Required Learning Exemption Granted and Learning Path Completed; the tasks Require Learning (adds a person to a rule and runs it) and Grant Required Learning Exemption.
-- **Data source**: `LearningPrograms`, with the data sets Path progress, Required learning and State per person.
+- **Data source**: `LearningPrograms`, shown as **Learning programs** in the Report Builder, with the data sets **Path progress**, **Required learning** and **State per person**.
 - **Recipes**: the `LearningRequirements` step creates or updates rules, matched by id or name; the **Required learning** deployment step exports them without the states of people.
 
 ```json

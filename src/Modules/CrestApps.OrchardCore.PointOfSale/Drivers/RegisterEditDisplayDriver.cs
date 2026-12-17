@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.PointOfSale.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.PointOfSale.Drivers;
 
@@ -10,6 +11,11 @@ namespace CrestApps.OrchardCore.PointOfSale.Drivers;
 /// </summary>
 internal sealed class RegisterEditDisplayDriver : DisplayDriver<RegisterEditViewModel>
 {
+    private static readonly LocalizationSource _registerSource = LocalizationSource.Create<RegisterEditDisplayDriver>("Register");
+    private static readonly LocalizationSource _storeAddressSource = LocalizationSource.Create<RegisterEditDisplayDriver>("Store address");
+    private static readonly LocalizationSource _whoMaySellHereSource = LocalizationSource.Create<RegisterEditDisplayDriver>("Who may sell here");
+    private static readonly LocalizationSource _departmentKeysSource = LocalizationSource.Create<RegisterEditDisplayDriver>("Department keys");
+
     internal readonly IStringLocalizer S;
 
     public RegisterEditDisplayDriver(IStringLocalizer<RegisterEditDisplayDriver> stringLocalizer)
@@ -21,13 +27,13 @@ internal sealed class RegisterEditDisplayDriver : DisplayDriver<RegisterEditView
     {
         return Combine(
             Initialize<RegisterEditViewModel>("Register_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Register"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_registerSource, "10")),
             Initialize<RegisterEditViewModel>("RegisterAddress_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Store Address"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_storeAddressSource, "20")),
             Initialize<RegisterEditViewModel>("RegisterRoles_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Who May Sell Here"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_whoMaySellHereSource, "30")),
             Initialize<RegisterEditViewModel>("RegisterKeys_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Department Keys"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_departmentKeysSource, "40")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(RegisterEditViewModel model, UpdateEditorContext context)

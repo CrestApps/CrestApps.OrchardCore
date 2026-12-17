@@ -19,7 +19,7 @@ internal sealed class ProgramsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Learning"], learning => learning
-            .Add(S["Required Learning"], S["Required Learning"].PrefixPosition(), required => required
+            .Add(S["Required learning"], S["Required learning"].PrefixPosition(), required => required
                 .AddClass("required-learning")
                 .Id("requiredLearning")
                 .Action("Index", "RequiredLearning", ProgramsConstants.Features.Paths)
@@ -45,7 +45,7 @@ internal sealed class TeamLearningAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Learning"], learning => learning
-            .Add(S["Team Learning"], S["Team Learning"].PrefixPosition(), team => team
+            .Add(S["Team learning"], S["Team learning"].PrefixPosition(), team => team
                 .AddClass("team-learning")
                 .Id("teamLearning")
                 .Action("Index", "TeamLearning", ProgramsConstants.Features.Paths)

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Drivers;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Learning.Drivers;
 /// </summary>
 internal sealed class SurveyCourseGradeDisplayDriver : DisplayDriver<Survey>
 {
+    private static readonly LocalizationSource _anonymitySource = LocalizationSource.Create<SurveyCourseGradeDisplayDriver>("Anonymity");
+
     private readonly ILearningSurveyService _learningSurveys;
 
     internal readonly IStringLocalizer S;
@@ -45,6 +48,6 @@ internal sealed class SurveyCourseGradeDisplayDriver : DisplayDriver<Survey>
 
             model.Gradable = item?.TryGet<CourseItemPart>(out var part) == true && part.Gradable;
             model.Anonymous = survey.Access?.Anonymity == AnonymityMode.Anonymous;
-        }).Location(l => l.Zone("Content", "4").Card(S["Anonymity"], "30")).OnGroup(SurveysConstants.AccessEditorGroupId);
+        }).Location(l => l.Zone("Content", "4").Card(_anonymitySource, "30")).OnGroup(SurveysConstants.AccessEditorGroupId);
     }
 }

@@ -38,7 +38,7 @@ A builder session is a **chat interaction** marked with `ProfileBuilderInteracti
 - **The ledger** is the session document. It holds every piece of feedback (the user message, the reply, the conversation before it, the comment, and whether the reply was regenerated), every revision of the instructions, and the last replay. It is kept out of the chat interaction because the settings panel saves the whole interaction through the hub, and a ledger stored there would be lost whenever an autosave raced a feedback request.
 - **The page** reuses the chat interaction editor. The controller sets a `ChatInteractionChatClientOverrides` request feature that gives the chat client a message template with **Feedback** and **Looks good** under each reply. The panel script (`profile-builder.js`) drives the chat client's own Vue instance: it flushes pending settings saves before feedback, writes the rewritten values back into the settings panel, and sends a user message again to regenerate a reply.
 
-Builder sessions are left out of the **Chat Interactions** list.
+Builder sessions are left out of the **Chat interactions** list.
 
 ## The coach
 

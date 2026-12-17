@@ -273,7 +273,7 @@ The **Gift Cards** feature (`CrestApps.OrchardCore.Orders.GiftCards`, depends on
 
 **Email.** `GiftCardEmailSender.SendAsync(card, message)` sends the card to `RecipientEmail` through `IEmailService`, when one is registered: the value (the current balance), the code, the optional personal message, how to use it, the expiry and a link to the store, all HTML-encoded. It returns whether the email went.
 
-**Admin.** `GiftCardsAdminController` (`Admin/gift-cards`, permission `ManageGiftCards`, menu **Commerce** → **Gift Cards**) lists cards through an `AdminList` (`GiftCardDisplayDriver` renders the row in both `SummaryAdmin` and `SummaryAdminGrid`) with a search in the action bar and the status filter in the toolbar (the shared `CommerceAdminListFilters` shape). `create` issues a card and can email it; `edit/{itemId}` shows the whole code, the balance, the order that bought it and the activity, and saves the recipient, expiry, note and `IsEnabled`; `adjust/{itemId}` posts an `amount` and a required `reason` to `AdjustAsync`; `email/{itemId}` sends the card again.
+**Admin.** `GiftCardsAdminController` (`Admin/gift-cards`, permission `ManageGiftCards`, menu **Commerce** → **Gift cards**) lists cards through an `AdminList` (`GiftCardDisplayDriver` renders the row in both `SummaryAdmin` and `SummaryAdminGrid`) with a search in the action bar and the status filter in the toolbar (the shared `CommerceAdminListFilters` shape). `create` issues a card and can email it; `edit/{itemId}` shows the whole code, the balance, the order that bought it and the activity, and saves the recipient, expiry, note and `IsEnabled`; `adjust/{itemId}` posts an `amount` and a required `reason` to `AdjustAsync`; `email/{itemId}` sends the card again.
 
 `GiftCardPermissionsProvider` declares **Manage gift cards** (`OrderPermissions.ManageGiftCards`), given to Administrator by default.
 
@@ -291,7 +291,8 @@ Money given back is tracked beside the status, so everything that checks for a p
 **Order events.** `IOrderEventHandler` (or `OrderEventHandlerBase`) hears about each order:
 
 - `CreatedAsync` runs right after `IOrderService.CreateFromCartAsync` makes the order; a handler that can't provide what it needs calls `context.Refuse(message)`. The order is then canceled as `Unavailable`, and `OrderCreationResult.Problems` carries the messages, which the cart shows.
-- `PaidAsync` runs in `OrderCheckoutHandler.CompletingAsync`, in the unit of work that marks the order paid, so a handler that throws rolls the completion back for the checkout to retry.
+- `PaidAsync` runs in `OrderCheckoutHandler.CompletingAsync`, in the unit of work that marks the order paid, so a handler that throws rolls the completion back for the checkout to retry. A handler that had to sell something over capacity, because the order was paid after its hold ran out and someone else took it, calls `context.ReportOversold(description)`: the sale stands, the order gets an event note naming what was oversold, and `OversoldAsync` runs.
+- `OversoldAsync` (a default interface method) runs after the handlers' `PaidAsync` when something was reported, with `OrderOversoldContext` (the order and the `Items` described). A handler that fails is logged and doesn't undo the sale. With **Notifications** on, `OrderOversoldNotificationHandler` notifies the users who can manage orders (type `OrderOversold`), linking to the order; with **Workflows** on, the **Order Oversold** event starts workflows with the order's input plus `Items`.
 - `CanceledAsync` runs when an order is canceled. `context.Restock` says whether what it sold goes back into stock.
 - `RefundedAsync` (a default interface method) runs after a refund is recorded on the order; `context.Restock` is true only when the store asked for it and everything is now refunded.
 - `LinesChangedAsync` (a default interface method) runs when a draft's lines are replaced (`IOrderService.ReplaceLinesAsync`), with `OrderLinesChangedContext.PreviousLines`; `context.Refuse(problem)` keeps the old lines.
@@ -306,6 +307,14 @@ Money given back is tracked beside the status, so everything that checks for a p
 **Canceling.** Every cancellation goes through `IOrderService.CancelAsync(order, reason)`, which only cancels a draft or awaiting-payment order (a paid one only with `CanceledByStore`), records the reason and time, and calls every `IOrderEventHandler.CanceledAsync` in the same unit of work, so a module can let go of what the order held. `OrderCheckoutHandler` cancels the order when its checkout fails, is canceled or expires (the checkout's `Failed`, `Canceled` and `Expired` handler stages), unless the order has since moved to another checkout. `AbandonedOrdersBackgroundTask` runs every 15 minutes: `AbandonedOrderSweeper` looks at draft and awaiting-payment orders older than an hour and cancels those whose checkout ended, is gone or never started, up to 500 per run. A completed checkout whose order isn't paid yet is left to the checkout reconciliation sweep.
 
 An order holds lines, not money. The payment, its tax, the payment attempts and any refund belong to the checkout session the order names; the order keeps a record of each refund for its page.
+
+### Ask an assistant
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of asking the Orders Agent about orders" start={112} end={158} />
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of refunds and gift cards by chat" start={201} end={245} />
+
+The **Orders agent** lists orders, says in plain words what holds one back and makes draft orders, and the **Payments agent** previews refunds, makes gift cards and settles payments. Tick them on the profile; each needs its own **Access AI agent** permission. Ask which orders are paid but not shipped, or for a preview of a full refund; making a gift card asks you to click **Allow** first.
 
 ### Managing an order
 
@@ -426,7 +435,7 @@ With Workflows on, **Order Paid**, **Order Canceled** and **Order Refunded** eve
 | Screen | Permission | Default roles |
 | --- | --- | --- |
 | **Commerce** → **Orders**: every order, searchable by order number or customer email, with a status filter | `ManageOrders` | Administrator |
-| **Commerce** → **My Orders**: the signed-in customer's own orders | `ViewOwnOrders` | Authenticated |
+| **Commerce** → **My orders**: the signed-in customer's own orders | `ViewOwnOrders` | Authenticated |
 | **Create order**, an order's **Invoice**, **Packing slip** and **Add items** | `ManageOrders` | Administrator |
 | **Commerce** → **Returns** and **Settings** → **Commerce** → **Returns** (Returns feature) | `ManageOrders` | Administrator |
 | **Commerce** → **Gift Cards** (Gift Cards feature) | `ManageGiftCards` | Administrator |
@@ -465,7 +474,7 @@ The **Wishlists** feature (`CrestApps.OrchardCore.Carts.Wishlists`) keeps a `Wis
 Two features put carts and orders on the commerce JSON API at `api/commerce/v1`:
 
 - **Cart API** (`CrestApps.OrchardCore.Carts.Api`, it needs Carts) maps `cart` and `cart/lines` for guests and signed-in buyers through `ICartService`, and `cart/merge` for a buyer who signed in after shopping as a guest. A guest's cart travels in the `X-Cart-Token` header, issued by the answer that creates the cart.
-- **Orders API** (`CrestApps.OrchardCore.Orders.Api`, it needs Orders, the Cart API and the Checkout API) maps `POST checkout`, which checks the caller's cart out through `CartCheckoutService` (placing the order and holding its stock) and returns the guest's `X-Checkout-Token`; the buyer's `me/orders`; and the staff `orders` endpoints, which list, get, refund and cancel through `OrderOperationsService` with `ManageOrders`. With **Returns** on it adds the buyer's returns under `me/orders/{orderId}/returns`, and with **Gift Cards** on, `checkout/{id}/gift-cards`.
+- **Orders API** (`CrestApps.OrchardCore.Orders.Api`, it needs Orders, the Cart API and the Checkout API) maps `POST checkout`, which checks the caller's cart out through `CartCheckoutService` (placing the order and holding its stock) and returns the guest's `X-Checkout-Token`; the buyer's `me/orders`; and the staff `orders` endpoints, which list, get, refund and cancel through `OrderOperationsService` with `ManageOrders`. With **Returns** on it adds the buyer's returns under `me/orders/{orderId}/returns`, and with **Gift cards** on, `checkout/{id}/gift-cards`.
 
 An order (`ApiOrder`, under `me/orders/{orderId}` and `orders/{orderId}`) has its `culture` (`Order.Culture`) and its `taxes`: `Order.TaxLines` grouped by name (the tax name, else the type), type, jurisdiction, rate and whether it was included in the price, each an `ApiOrderTax` with `name`, `type`, `jurisdiction`, `rate` (a fraction, such as `0.19`), `taxable` and `amount` (`ApiMoney`, summed) and `includedInPrice`.
 
@@ -493,7 +502,7 @@ Handlers run by `Order`, lowest first. Product add-ons are the first handler (or
 
 ## Checkout line details
 
-Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before.
+Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before. A line whose product isn't taxable (its **Taxation** part's **Taxable** is unticked) is kept with `OrderLine.ExcludeFromTax` and billed with `BillingItem.ExcludeFromTax`, so checkout charges it no tax; an order bump does the same through `CheckoutOrderBump.ExcludeFromTax`.
 
 ## Not included
 

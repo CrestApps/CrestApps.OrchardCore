@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class WorkforcePayCodeDisplayDriver : DisplayDriver<PayCode>
 {
+    private static readonly LocalizationSource _shiftDifferentialHoursSource = LocalizationSource.Create<WorkforcePayCodeDisplayDriver>("Shift differential hours");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -34,7 +37,7 @@ internal sealed class WorkforcePayCodeDisplayDriver : DisplayDriver<PayCode>
             model.WindowStart = window.WindowStart;
             model.WindowEnd = window.WindowEnd;
             model.Weekdays = window.Weekdays.Select(day => day.ToString()).ToList();
-        }).Location(l => l.Zone("Content", "5").Card(S["Shift Differential Hours"], "70"));
+        }).Location(l => l.Zone("Content", "5").Card(_shiftDifferentialHoursSource, "70"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(PayCode code, UpdateEditorContext context)

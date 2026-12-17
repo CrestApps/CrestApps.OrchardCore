@@ -18,6 +18,8 @@ user_manual:
 
 Invoicing owns the documents: an invoice is drafted with lines, issued with a number, and posted to [Transactions](transactions) as what the customer owes. Everything about the money (payments, refunds, adjustments, reminders, pay links) stays in the ledger; the invoice mirrors what the ledger says. Prices, discounts and tax are worked out by one calculator (EN 16931 arithmetic) shared with credit notes, estimates and recurring plans.
 
+<YouTube video="invoicing-invoices" title="Video overview of invoicing: finding, creating and issuing invoices, splitting them into payments and what issuing does" />
+
 ## Projects
 
 - **`CrestApps.OrchardCore.Invoicing.Abstractions`** holds the model (`Invoice` and `CreditNote` on the shared `InvoicingDocument` header, `DocumentLine`, `DocumentCharge`, `DocumentTax`, `DocumentTotals`, `DocumentParty`, `DocumentIssuer`, `DocumentEvent`), `InvoicingSettings`, the calculator contract (`IDocumentCalculator`, `IDocumentTaxProvider`), `IInvoiceManager` with `InvoiceQuery`, `IInvoiceCommandService` with `InvoiceCommandResult`, `IInvoiceObserver` and `InvoicingConstants`.
@@ -64,6 +66,8 @@ The invoice's page is built by the display drivers of `Invoice` for `InvoicingCo
 
 ## Payments and credit notes
 
+<YouTube video="invoicing-credit-notes-and-corrections" title="Video overview of credit notes, voids, write-offs and revisions" />
+
 **An issued invoice follows its transaction.** `InvoiceLedgerMirror` (Invoicing.Core) copies onto the invoice what its transaction holds: `AmountPaid` (paid less refunded), `AmountCredited` (the totals of the issued credit notes), `AmountDue` (what the transaction still owes; none once void or canceled) and `Settlement` (`Paid` when what was paid and credited covers the total, `PartiallyPaid` when anything was, else `Unpaid`; a write-off is never counted as paid). It adds a history entry per payment, payment taken back and refund, keyed by the ledger entry's id (`InvoicingConstants.TransactionEventReferenceType`), so each is added once. `InvoiceLedgerSync` runs it under the invoice's lock, once the ledger's change is saved, and only queues the invoice's update: it never saves the session itself, which may carry the ledger command's own work. `InvoiceTransactionHandler` (an `ITransactionPaymentHandler` and `ITransactionEventHandler`, registered by `AddInvoicingCore()`) mirrors at once after a payment is recorded or taken back, which the ledger reports after its save. A status change, a cancel and a refund are reported while the ledger command still has the transaction open, so they are handed to `IInvoiceLedgerSyncScheduler`: `DeferredInvoiceLedgerSyncScheduler` runs them as `DeferredWork` after the request, in a scope of its own that saves only the invoices it changed. A request whose invoice command holds the invoice's lock (`InvoiceCommandLocks`, set by the invoice and credit note commands) skips the mirror without waiting: the command mirrors what it changes itself. Anything missed is caught up when the invoice's page opens. Payments are recorded, and customer credit applied, on the transaction's page; the invoice links to it.
 
 **Credit notes** (`ICreditNoteCommandService`, `DefaultCreditNoteCommandService`, under the invoice's lock):
@@ -76,6 +80,8 @@ The invoice's page is built by the display drivers of `Invoice` for `InvoicingCo
 Draft credit notes are edited (`CreditNotesAdminController`, routes `Admin/credit-notes/{action}/{itemId?}`, permission **Issue credit notes**): the reason, how the credit is given, notes, and each line's quantity, price and discount, or leaving a line out; a credit note adds no line of its own. **Save and issue** issues it. An issued credit note is never deleted. The invoice's page lists its credit notes and offers **New credit note** while something is creditable.
 
 ## Delivery
+
+<YouTube video="invoicing-sending-and-payments" title="Video overview of sending an invoice, printing it, sharing it and taking payments on it" />
 
 - **The document.** `IInvoiceDocumentBuilder` (`InvoiceDocumentBuilder`, Invoicing.Core) turns an invoice or credit note into a `BusinessDocument` of the kind `Invoice` or `CreditNote` (`InvoicingConstants.BusinessDocumentKinds`, registered as *Invoices* and *Credit notes*, so each has its own document template): the issuer and bill-to as the document keeps them (addresses through `IAddressFormatter` when the Addresses feature is on), the date, due date with the term, purchase order and reference (a credit note names its invoice), a row per line (sections and text lines as such, the discount under the line), the tax breakdown (rates in percent) and totals, and for an issued invoice what was paid, credited and is due. A draft carries a *Draft* watermark and a void one *Void*. Every `IInvoiceDocumentContributor` adds to it, then the template of its kind (or the one the document names) is applied.
 - **The PDF.** `IInvoicePdfService` renders it with `IBusinessDocumentPdfRenderer`. When an invoice is issued, `InvoiceArchiveObserver` (an `IInvoiceObserver`) stores its PDF in `InvoiceArchiveFileStore`, a private tenant file store under `App_Data/Sites/{tenant}/InvoiceArchives` (`AddTenantFileStore`), and records the path in `ArchiveFile`; issuing a credit note does the same. Downloads and e-mails use the archived PDF from then on, so they are what was issued whatever the template becomes; a document without one is rendered from what it keeps. A PDF is never replaced.
@@ -113,32 +119,42 @@ An invoice with `AutoCharge` (the editor's **Charge the customer's saved card**,
 
 ## Billing work and costs
 
+<YouTube video="invoicing-billing-time-expenses-and-usage" title="Video overview of billing expenses, tracked time and usage" />
+
 With **Invoicing Billing**, work and costs are billed through billable sources (`IBillableSource`): each offers what is unbilled (`BillableCandidate`), records the invoice line that bills an item, and lets it go. `IBillingService` (`DefaultBillingService`) adds chosen items to a draft as lines (source type `billable:{source}`, the item's id; the item's day as the line's service dates) and keeps the invoice's `BilledItems` (source, id, line). `BillingInvoiceHandler` keeps them in step: a draft saved without an item's line lets it go, a draft deleted or an invoice voided lets all of them go, and a credit note that credits all of a line lets its item go.
 
-- **Charges** (`charges`): `BillableItem` (Invoicing.Abstractions, `BillableItemIndex`) is a charge kept to bill a customer later: the party, kind (expense, time, service, item, fee), day, description, quantity and unit, cost, markup percent (billed at cost plus markup, rounded to the cent), currency and tax category. **Commerce** → **Unbilled Charges** lists, adds and edits them (**Create invoices and change drafts**); a billed charge can't be changed or deleted.
+- **Charges** (`charges`): `BillableItem` (Invoicing.Abstractions, `BillableItemIndex`) is a charge kept to bill a customer later: the party, kind (expense, time, service, item, fee), day, description, quantity and unit, cost, markup percent (billed at cost plus markup, rounded to the cent), currency and tax category. **Commerce** → **Unbilled charges** lists, adds and edits them (**Create invoices and change drafts**); a billed charge can't be changed or deleted.
 - **Time** (`time`, with Time Tracker): ended Time Tracker entries of one person in a period, not billed yet, at an hourly rate given when billing; each becomes a time line in hours. `TimeEntry` gains `BilledInvoiceId` and `BilledLineId` (`ITimeTrackerService.SetBilledAsync`), and Time Tracker refuses to change or remove billed time. There is no second record of the time.
 
 A draft invoice's page has an **Unbilled work** card: the customer's unbilled charges in the invoice's currency to **Add the charges chosen**, and with Time Tracker, **Find time** for a person, days and rate, then **Add the time chosen**. A recurring plan with **Also bill the customer's unbilled charges** (`RecurringPlan.BillUnbilledCharges`) adds the charges up to each run's day.
 
 ### Usage meters and tiers
 
+<YouTube video="invoicing-recurring-invoices" title="Video of billing usage on a recurring plan" start={198} end={235} />
+
+<YouTube video="invoicing-billing-time-expenses-and-usage" title="Video of usage meters and recording usage" start={227} end={320} />
+
 Invoicing Billing also bills usage. A `UsageMeter` (Invoicing.Abstractions, `UsageMeterIndex`) has a name, a `Code` usage is recorded with (lowercase, unique, such as `api-calls`), a `Unit` printed on invoices and an `Aggregation`: **Sum** (calls made), **Maximum** (the most seats at once) or **Last** (storage at the end of the period). `IUsageService` (`DefaultUsageService`) records a `UsageRecord` (meter, party, quantity, when, event id) once per meter and event id, under a distributed lock, so a retry is never counted twice; a meter that is off, an unknown meter, no customer or a negative quantity is refused. `GetTotalAsync` adds up a customer's records in a period from `UsageRecordIndex` alone, as the meter says.
 
 A recurring plan's `UsageCharges` (`RecurringUsageCharge`: meter, line name, tax category, `TierMode` and `Tiers`) bill a meter's usage **in arrears**: each run bills the period from the previous run up to the day before this one (midnight to midnight in the site's time zone), so the first run bills none. `UsagePricing.Price` prices the total by tiers (each an `UpTo` quantity and a `UnitPrice`, the last without a limit): **graduated** puts each band on its own `Usage` line at its tier's price (**API calls (1,000 – 5,000)**), and **volume** puts all of it on one line at the price of the tier it reaches. The lines carry the meter's unit, the period as their service dates and the source `UsageMeter`/meter id; the line name can carry the period like any plan line. A plan with only usage charges makes no invoice for a period without usage (the run is recorded as skipped). The plan editor validates the tiers (rising limits, only the last open, prices not negative).
 
-**Commerce** → **Usage Meters** lists, adds and edits meters (**Create invoices and change drafts**). A meter's **Usage** page lists its latest 50 records in the site's time and records usage by hand (customer, quantity, when, an optional event id). With **Invoicing API**, `POST usage` records usage from another system. The **Usage meters** deployment step and the `UsageMeters` recipe step move the meters (not their usage).
+**Commerce** → **Usage meters** lists, adds and edits meters (**Create invoices and change drafts**). A meter's **Usage** page lists its latest 50 records in the site's time and records usage by hand (customer, quantity, when, an optional event id). With **Invoicing API**, `POST usage` records usage from another system. The **Usage meters** deployment step and the `UsageMeters` recipe step move the meters (not their usage).
 
 ## Late fees and debit notes
 
+<YouTube video="invoicing-late-fees-and-statements" title="Video of late-fee policies, charging a late fee and keeping someone out of late fees" start={80} end={233} />
+
 A party kept out of late fees (**Charge no late fees** on its account or customer page; see [Transactions](transactions#keeping-a-party-out-of-reminders-and-late-fees)) gets no fee on any invoice billed to it, besides an invoice's own **No late fees**.
 
-With **Invoicing Collections** enabled, `LateFeePolicy` (Invoicing.Abstractions, a catalog record with `LateFeePolicyIndex`) says how late fees are charged: a fixed `Amount` or a `Percent` of what is still due, after `GraceDays`, once or again every `RepeatEveryDays` up to `MaxFees`, within `CapAmount` per invoice, while at least `MinimumBalance` is due; `Taxable` (otherwise the fee line is `OutOfScope`) and `SendDebitNote`. `LateFeePolicyHandler` refuses a policy with no name, no amount or percent, or a cap or count below one. **Commerce** → **Late Fees** lists and edits them (`CatalogAdminController`, both list layouts); they need **Manage invoicing settings**.
+With **Invoicing Collections** enabled, `LateFeePolicy` (Invoicing.Abstractions, a catalog record with `LateFeePolicyIndex`) says how late fees are charged: a fixed `Amount` or a `Percent` of what is still due, after `GraceDays`, once or again every `RepeatEveryDays` up to `MaxFees`, within `CapAmount` per invoice, while at least `MinimumBalance` is due; `Taxable` (otherwise the fee line is `OutOfScope`) and `SendDebitNote`. `LateFeePolicyHandler` refuses a policy with no name, no amount or percent, or a cap or count below one. **Commerce** → **Late fees** lists and edits them (`CatalogAdminController`, both list layouts); they need **Manage invoicing settings**.
 
 A late fee is its own document (ID16), never a line added to an issued invoice: `ILateFeeService` (`DefaultLateFeeService`, under the lock `Invoicing:LateFee:{invoiceId}`) charges the next step due under each enabled policy as a debit note, an `Invoice` with `Kind` `DebitNote`, `RelatedInvoiceId` the invoice (indexed as `InvoiceIndex.RelatedInvoiceId`, migration `UpdateFrom2Async`), `SourceType` `LateFee` and `SourceId` `{invoiceId}:{policyId}:{step}`, so a step is never charged twice. It reads the balance from the ledger right before each fee, takes one step per invoice and policy at a time, makes the draft, then issues it (and sends it) in a unit of work of its own, due on the day. A debit note is numbered in the invoice series, titled **Debit note** on its page, PDF and customer pages, and is paid, reminded and reported like any invoice. An invoice with `LateFeesExempt` (the editor's **No late fees**), a debit note, or one paid, void or within its grace gets none.
 
-`LateFeeBackgroundTask` (**Invoice Late Fees**, hourly at quarter past) assesses up to 200 overdue invoices on the site's date. The invoice's page lists its late fees and, when it is overdue, offers **Charge the late fee due now** (**Issue invoices**); the debit note's page links back to the invoice. Recipes and deployment plans carry the `LateFeePolicies` step. Per-party exclusion is not built yet; exempt an invoice instead.
+`LateFeeBackgroundTask` (**Invoice Late Fees**, hourly at quarter past) assesses up to 200 overdue invoices on the site's date. The invoice's page lists its late fees and, when it is overdue, offers **Charge the late fee due now** (**Issue invoices**); the debit note's page links back to the invoice. Recipes and deployment plans carry the `LateFeePolicies` step.
 
 ## Statements
+
+<YouTube video="invoicing-late-fees-and-statements" title="Video of showing and e-mailing a customer statement" start={233} end={285} />
 
 Also with **Invoicing Collections**, `IInvoiceStatementService` (`DefaultInvoiceStatementService`) builds a customer's statement (`InvoiceStatement`) in one currency from their issued invoices (void ones left out), their credit notes and the ledger:
 
@@ -176,12 +192,14 @@ With [Exchange Rates](exchange-rates) on and a reporting currency set, an invoic
 
 A debt a customer was let to pay later gets an invoice, as billing systems send one for every charge collected by invoice. `DeferredDebtInvoiceHandler` hears the debt created on the ledger and, after the request saves it, `DeferredDebtInvoiceBuilder` makes its invoice once (source id the transaction's) for two kinds of debt:
 
-- **A renewal** (source `Renewal`, `InvoicingConstants.RenewalReferenceType`): an agreement no gateway bills (a subscription paid with **Pay Later**) has its next cycle's debt written on the ledger by its provider when the period ends: a transaction with a `Recurrence` whose `CycleNumber` is above 1.
+- **A renewal** (source `Renewal`, `InvoicingConstants.RenewalReferenceType`): an agreement no gateway bills (a subscription paid with **Pay later**) has its next cycle's debt written on the ledger by its provider when the period ends: a transaction with a `Recurrence` whose `CycleNumber` is above 1.
 - **What a checkout left owing for a purchase that is not an order** (source `CheckoutDebt`, `InvoicingConstants.CheckoutDebtReferenceType`): a debt with a `CheckoutSessionId`, written by a payment method whose capabilities say `DefersPayment` (Pay Later, account terms), for the first cycle when it recurs, such as a subscription or a membership bought on its own. An order's debt gets the order's invoice instead ([Orders paid on account](#orders-paid-on-account)), and a debt a card method left is not invoiced: the gateway's receipt stands.
 
 The invoice has one service line named after what was bought at the debt's amount, and, when the debt bills a cycle, over the period it covers in the site's time zone (the last day being the day before the next period starts). It is billed to whoever owes the debt (the payer, else the user, with a guest's name and e-mail), due when the debt is, and issued taking the debt over, as an order's invoice is, so the customer owes once and the debt's reminders give the invoice's number. When the invoice does not come to the debt (tax worked out differently), it stays a draft for staff to correct and issue. `OrderInvoiceBuilder` never invoices a renewal's debt as its order. An invoice that took over a debt is corrected with a credit note rather than revised.
 
 ## Estimates
+
+<YouTube video="invoicing-estimates" title="Video overview of estimates: writing, sending, revising, the customer's page, recording an answer and turning it into an invoice" />
 
 With **Invoicing Estimates** enabled, `Estimate` (Invoicing.Abstractions) is a catalog record with the invoice's header and lines, `EstimateIndex`, and the commands of `IEstimateCommandService` (`DefaultEstimateCommandService`, each under the estimate's lock, idempotent, refusing with reasons):
 
@@ -191,13 +209,17 @@ With **Invoicing Estimates** enabled, `Estimate` (Invoicing.Abstractions) is a c
 - **Convert** makes a draft invoice: `Full` copies the lines (`SourceType` `Estimate`, `Reference` the estimate's number) and marks it `Invoiced`; `Deposit` makes a `Prepayment` invoice with one `Deposit` line of the deposit percent or amount. Converting again returns the invoice made the first time.
 - **Expire**: `EstimateExpiryBackgroundTask` (hourly) expires the sent estimates whose expiry date has passed in the site's time zone.
 
-`IEstimateObserver` hears sent, accepted, declined, expired and converted. The admin pages are **Commerce** → **Estimates** (an `AdminList`, the draft editor with the invoice's line rows, and the estimate's page with the document, its history, the actions and the customer's link). The customer's page is `estimates/view/{token}` (`EstimateShareLinkService`, signed), where they read it, download its PDF, and accept or decline it while it is valid. `EstimateSender` e-mails it (the `estimate-sent` kind, with the PDF and the link); without e-mail, **Mark sent** numbers it so its link can be shared. The PDF and pages render through `IInvoiceDocumentBuilder` (business document kind `Estimate`, with **Valid until**, the deposit asked and the acceptance). Workflows get **Estimate Sent**, **Accepted**, **Declined** and **Expired**; webhooks get `estimate.sent`, `estimate.accepted`, `estimate.declined`, `estimate.expired` and `estimate.converted`; recipes and deployment plans the `Estimates` step; the Invoicing data source the **Estimates** data set. Permission: **Manage estimates** (create, send, revise, cancel, record an answer, invoice; making the invoice also needs **Create invoices and change drafts**).
+`IEstimateObserver` hears sent, accepted, declined, expired and converted. The admin pages are **Commerce** → **Estimates** (an `AdminList`, the draft editor with the invoice's line rows, and the estimate's page with the document, its history, the actions and the customer's link). The customer's page is `estimates/view/{token}` (`EstimateShareLinkService`, signed), where they read it, download its PDF, and accept or decline it while it is valid. `EstimateSender` e-mails it (the `estimate-sent` kind, with the PDF and the link); without e-mail, **Mark sent** numbers it so its link can be shared. The PDF and pages render through `IInvoiceDocumentBuilder` (business document kind `Estimate`, with **Valid until**, the deposit asked and the acceptance). Workflows get **Estimate sent**, **Accepted**, **Declined** and **Expired**; webhooks get `estimate.sent`, `estimate.accepted`, `estimate.declined`, `estimate.expired` and `estimate.converted`; recipes and deployment plans the `Estimates` step; the Invoicing data source the **Estimates** data set. Permission: **Manage estimates** (create, send, revise, cancel, record an answer, invoice; making the invoice also needs **Create invoices and change drafts**).
 
 ### Progress invoicing
+
+<YouTube video="invoicing-estimates" title="Video of turning an estimate into an invoice" start={324} end={374} />
 
 `IEstimateCommandService.InvoiceProgressAsync(estimateId, percentByLine)` invoices part of a sent or accepted estimate: each line chosen goes on a draft invoice at the percent given of its quantity (and of a fixed discount), named **Design (30%)**, with the estimate line as its source. `GetInvoicedPercentsAsync` works out how much of each line is invoiced from the estimate's invoices that are not void, so a void invoice gives its share back. A line is never invoiced past 100%; the estimate becomes **Invoiced** once every line is; and once part is invoiced, **Make the invoice** (the whole estimate) is refused. The estimate's page has an **Invoice in part** card with each line's percent invoiced and a percent to invoice now.
 
 ## Recurring plans
+
+<YouTube video="invoicing-recurring-invoices" title="Video overview of recurring invoices: the plans list, the schedule, who and what it bills, starting the plan, pausing, resuming and canceling" />
 
 With **Invoicing Recurring** enabled, `RecurringPlan` (Invoicing.Abstractions) is a catalog record with the invoice's header and lines and a schedule: a recurrence rule (RFC 5545, expanded by the [Calendars](calendars) recurrence engine), a start date, an optional end date and number of runs, what each run does (`Mode`: `Draft`, `Issue`, `IssueAndSend` or `IssueAndCharge`), and an optional price rise (a percent every so many runs). `RecurringPlanIndex` keeps its status and next run; `RecurringPlanHandler` refuses a plan with no name, a rule that does not parse, an end before its start, or lines out of range.
 
@@ -208,7 +230,7 @@ With **Invoicing Recurring** enabled, `RecurringPlan` (Invoicing.Abstractions) i
 - The draft is saved first; issuing and sending run in a unit of work of their own, so a run that can't issue keeps its draft and is recorded as **Failed** with the reason, and the plan moves to its next occurrence. `IssueAndCharge` marks the invoice `AutoCharge` for the saved-method charge.
 - The plan completes after its last run (end date or number of runs). `GetUpcoming` lists the next occurrences.
 
-`RecurringInvoiceBackgroundTask` runs the due plans every 30 minutes on the site's date. `IRecurringPlanObserver` hears an invoice generated and a run failed. The admin pages are **Commerce** → **Recurring Invoices**: an `AdminList` with a status filter, the editor (the schedule, the bill-to and the invoice's line rows), and the plan's page with its next runs, the runs it made with links to their invoices, and **Start**, **Run what is due now**, **Pause**, **Resume**, **Cancel** and **Delete** (a draft only). A draft may be saved half done, but **Start** refuses a plan with nothing to bill (no line or usage charge) or no one to bill (no customer, name or e-mail). A change to a running plan applies to the runs after it. Workflows get **Recurring Invoice Generated** and **Recurring Run Failed**; webhooks get `recurring-plan.invoice-generated` and `recurring-plan.run-failed`; recipes and deployment plans the `RecurringPlans` step; the Invoicing data source the **Recurring plans** data set. Permission: **Manage recurring invoices** (security critical, since its plans issue and charge on their own).
+`RecurringInvoiceBackgroundTask` runs the due plans every 30 minutes on the site's date. `IRecurringPlanObserver` hears an invoice generated and a run failed. The admin pages are **Commerce** → **Recurring invoices**: an `AdminList` with a status filter, the editor (the schedule, the bill-to and the invoice's line rows), and the plan's page with its next runs, the runs it made with links to their invoices, and **Start the plan**, **Run what is due now**, **Pause**, **Resume from today**, **Cancel the plan** and **Delete** (a draft only). A draft may be saved half done, but **Start the plan** refuses a plan with nothing to bill (no line or usage charge) or no one to bill (no customer, name or e-mail). A change to a running plan applies to the runs after it. Workflows get **Recurring invoice generated** and **Recurring run failed**; webhooks get `recurring-plan.invoice-generated` and `recurring-plan.run-failed`; recipes and deployment plans the `RecurringPlans` step; the Invoicing data source the **Recurring plans** data set. Permission: **Manage recurring invoices** (security critical, since its plans issue and charge on their own).
 
 ## API
 
@@ -231,6 +253,10 @@ A refused command answers `409` with the code `invalid-state` and the reasons; a
 
 ## AI tools
 
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Invoicing Agent about invoices" start={211} end={258} />
+
+The four tools belong to the **Invoicing agent**: tick it on the profile, and give the role **Access AI agent - Invoicing Agent**.
+
 With the AI feature on, `InvoicingAIToolsStartup` registers four tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab (they are not marked safe for anonymous visitors). The tools check no permission: whoever can chat with a profile that has them can run them, so tick them only on profiles that the invoicing staff use. The **Admin page permission** column names the permission of the matching admin page, for reference:
 
 | Tool | Admin page permission | What it does |
@@ -250,12 +276,12 @@ The tasks run the commands staff run. Their fields are Liquid, amounts are writt
 
 | Task | Fields | Outcomes |
 | --- | --- | --- |
-| **Create Invoice** | Bill to (`Kind:Id`), Currency, Description, Amount, Reference | Done, Failed |
-| **Issue Invoice** | Invoice id | Done, NotFound, Failed |
-| **Send Invoice** | Invoice id, To | Done, NotFound, Failed |
-| **Record Invoice Payment** | Invoice id, Amount (what is due when empty), Payment method, Reference, Note | Done, NotFound, Failed |
-| **Void Invoice** | Invoice id, Reason | Done, NotFound, Failed |
-| **Create Credit Note** | Invoice id, Reason, Disposition (`ReduceBalance`, `Refund` or `CustomerCredit`) | Done, NotFound, Failed |
+| **Create invoice** | Bill to (`Kind:Id`), Currency, Description, Amount, Reference | Done, Failed |
+| **Issue invoice** | Invoice id | Done, NotFound, Failed |
+| **Send invoice** | Invoice id, To | Done, NotFound, Failed |
+| **Record invoice payment** | Invoice id, Amount (what is due when empty), Payment method, Reference, Note | Done, NotFound, Failed |
+| **Void invoice** | Invoice id, Reason | Done, NotFound, Failed |
+| **Create credit note** | Invoice id, Reason, Disposition (`ReduceBalance`, `Refund` or `CustomerCredit`) | Done, NotFound, Failed |
 
 Create Invoice drafts one line; Issue Invoice issues it. Create Credit Note credits everything still creditable and issues the credit note. With CrestApps Recipes, each activity has its schema for the `WorkflowType` step.
 
@@ -311,9 +337,11 @@ The contributor does not take part in the guest retention expiry. Invoices saved
 
 ## Tax
 
-Everything about tax is the [Taxation](taxation) module's, which the Invoicing feature depends on. Invoicing's calculator works out each line's net and spreads the document discounts; it asks the `IDocumentTaxProvider`s in order for the lines' taxes, and Invoicing registers `TaxationDocumentTaxProvider` itself: it builds a `TaxCalculationContext` from the lines (the line discount as an amount, services as `Service` items), the bill-to's party tax profile (`IPartyTaxProfileService`) and its shipping address, and maps the tax lines back, the rate in percent. Taxation's `ITaxBreakdownCalculator` then works out the breakdown (see [Taxation: document tax breakdown](taxation#document-tax-breakdown)), which the calculator writes back to the lines, charges and totals. It rounds at the site's level, **Settings** → **Commerce** → **Tax Calculation** (see [Taxation: rounding](taxation#rounding)), the one the checkout rounds at, so a cart and an invoice with the same lines come to the same tax. A line the rules give no tax is untaxed; there is no typed-tax path of Invoicing's own. A credit note keeps the taxes its lines carry (`DocumentCalculationContext.KeepTypedTaxes`), so it credits the tax charged; its refunds use `ITaxRefundCalculator`. Charges keep the taxes typed on them. A document without a currency yet (a draft order in the admin) is left to its typed taxes rather than refused.
+Everything about tax is the [Taxation](taxation) module's, which the Invoicing feature depends on. Invoicing's calculator works out each line's net and spreads the document discounts; it asks the `IDocumentTaxProvider`s in order for the lines' taxes, and Invoicing registers `TaxationDocumentTaxProvider` itself: it builds a `TaxCalculationContext` from the lines (the line discount as an amount, services as `Service` items), the bill-to's party tax profile (`IPartyTaxProfileService`) and its shipping address, and maps the tax lines back, the rate in percent. Taxation's `ITaxBreakdownCalculator` then works out the breakdown (see [Taxation: document tax breakdown](taxation#document-tax-breakdown)), which the calculator writes back to the lines, charges and totals. It rounds at the site's level, **Settings** → **Commerce** → **Tax calculation** (see [Taxation: rounding](taxation#rounding)), the one the checkout rounds at, so a cart and an invoice with the same lines come to the same tax. A line the rules give no tax is untaxed; there is no typed-tax path of Invoicing's own. A credit note keeps the taxes its lines carry (`DocumentCalculationContext.KeepTypedTaxes`), so it credits the tax charged; its refunds use `ITaxRefundCalculator`. Charges keep the taxes typed on them. A document without a currency yet (a draft order in the admin) is left to its typed taxes rather than refused.
 
 ## Settings
+
+<YouTube video="invoicing-settings-and-automation" title="Video overview of the invoicing settings, approvals, workflows, the AI assistant, reports and deployment" />
 
 `InvoicingSettings` (**Settings** → **Commerce** → **Invoicing**, group `invoicing`, permission **Manage invoicing settings**): the default payment term (none means due on issue), the default currency, whether prices include tax, whether customers may pay part of an invoice, whether sending a draft issues it, whether an issue date after today is allowed (`AllowFutureIssueDate`, off), whether invoices must be dated in the order they are numbered (`ChronologicalIssueDates`, off), cash rounding, how long share links last, and the default notes, terms and footer. With CrestApps Recipes, `InvoicingSettingsSchema` describes them for the Settings step.
 

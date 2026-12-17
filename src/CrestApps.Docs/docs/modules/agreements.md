@@ -15,6 +15,8 @@ It is three projects:
 | `CrestApps.OrchardCore.Agreements.Core` | The YesSql store and `AgreementIndex`, the numbering and rules (`AgreementHandler`), `AgreementBalanceService`, `AgreementLifecycle`, `AgreementPeriods`, `AddAgreementsCore()` |
 | `CrestApps.OrchardCore.Agreements` | The **Agreements** feature: the admin list and editor, the account tab, the background task, the recipe and deployment step |
 
+<YouTube video="agreements" title="Video overview of agreements: the list, adding an agreement, covered hours, the account page, copying and deleting, reports and warnings" />
+
 ## The agreement
 
 | Value | Meaning |

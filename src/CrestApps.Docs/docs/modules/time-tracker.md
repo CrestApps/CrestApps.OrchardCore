@@ -6,9 +6,11 @@ user_manual:
   - user-manual/workforce/time-tracker
 ---
 
-The **Time Tracker** module (`CrestApps.OrchardCore.TimeTracker`, with `TimeTracker.Abstractions` and `TimeTracker.Core`) records how people spend their working time. A person is always in at most one **stage**, such as Work, Break or Lunch; each stage counts toward any number of **categories**, such as Payable, Billable, Break or Vacation, and the report totals each category. It needs only Users, so it works on sites without workforce planning.
+The **Time tracker** module (`CrestApps.OrchardCore.TimeTracker`, with `TimeTracker.Abstractions` and `TimeTracker.Core`) records how people spend their working time. A person is always in at most one **stage**, such as Work, Break or Lunch; each stage counts toward any number of **categories**, such as Payable, Billable, Break or Vacation, and the report totals each category. It needs only Users, so it works on sites without workforce planning.
 
-The admin screens are described in the User Manual: [Time Tracker](../user-manual/workforce/time-tracker.md).
+The admin screens are described in the User Manual: [Time Tracker](../user-manual/workforce/time-tracker.md). With Orchard Core AI Agent on, six AI tools read and change time: see [Time Tracker tools](../ai/tools.md#time-tracker-tools).
+
+<YouTube video="time-tracker" title="Video overview of Time Tracker" />
 
 ## Features
 
@@ -49,6 +51,8 @@ All live in the `TimeTracker` YesSql collection, each with its own index table.
 - `ITimeEntryObserver` hears about every change after it is saved; the Audit Trail is one.
 
 ### Billed time
+
+<YouTube video="invoicing-billing-time-expenses-and-usage" title="Video of billing tracked time on an invoice" start={190} end={227} />
 
 With [Invoicing Billing](invoicing#billing-work-and-costs), ended entries can be billed to a customer at an hourly rate. An entry billed on an invoice records it (`TimeEntry.BilledInvoiceId` and `BilledLineId`, set and cleared through `ITimeTrackerService.SetBilledAsync`), and can't be changed or removed until the invoice lets it go: the line taken off, the draft deleted or the invoice voided.
 

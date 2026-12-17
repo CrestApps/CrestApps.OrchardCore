@@ -155,7 +155,9 @@ public sealed class SurveyDraftAssistant
 
             var definition = json.Deserialize<SurveyDefinition>(_definitionOptions);
 
-            return definition?.Pages is { Count: > 0 } ? definition : null;
+            // A draft with no questions is no draft: answering null sends the model's mistake back to it, so it can write the
+            // questions it left out.
+            return definition?.Pages is { Count: > 0 } pages && pages.Any(page => page.Questions.Count > 0 || page.Pools.Count > 0) ? definition : null;
         }
         catch (JsonException)
         {

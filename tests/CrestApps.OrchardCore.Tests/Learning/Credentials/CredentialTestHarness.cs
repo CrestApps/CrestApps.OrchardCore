@@ -199,12 +199,20 @@ internal sealed class CredentialTestHarness : IAsyncDisposable
         {
         }
 
-        // "ghost" is no user; "nomail" has no e-mail address; everyone else is userId@Example.com.
+        // "ghost" is no user; "nomail" has no e-mail address; "child" has none either and is named by their guardian's
+        // address; "oddtype" is named by an identity type Open Badges does not know; everyone else is userId@Example.com.
         public override Task<CredentialRecipient> FindAsync(string userId)
             => Task.FromResult(userId switch
             {
                 "ghost" => null,
                 "nomail" => new CredentialRecipient(userId, null),
+                "child" => new CredentialRecipient(userId, null)
+                {
+                    IdentityType = "emailAddress",
+                    Identifier = " Guardian@Example.com ",
+                    IdentityDescription = "Guardian's e-mail address",
+                },
+                "oddtype" => new CredentialRecipient(userId, null) { IdentityType = "memberNumber", Identifier = "M-1001" },
                 _ => new CredentialRecipient(userId, userId + "@Example.com"),
             });
 

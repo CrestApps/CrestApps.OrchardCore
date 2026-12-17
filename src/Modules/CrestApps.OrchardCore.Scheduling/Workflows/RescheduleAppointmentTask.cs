@@ -38,7 +38,7 @@ public sealed class RescheduleAppointmentTask : AppointmentTaskActivity<Reschedu
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Reschedule Appointment"];
+    public override LocalizedString DisplayText => S["Reschedule appointment"];
 
     /// <summary>
     /// Gets or sets the appointment id field, a Liquid expression.

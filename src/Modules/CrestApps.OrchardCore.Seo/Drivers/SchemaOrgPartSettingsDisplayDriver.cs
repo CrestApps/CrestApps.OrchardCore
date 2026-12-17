@@ -9,6 +9,7 @@ using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Seo.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Seo.Drivers;
 /// </summary>
 internal sealed class SchemaOrgPartSettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<SchemaOrgPart>
 {
+    private static readonly LocalizationSource _schemaOrgStructuredDataSource = LocalizationSource.Create<SchemaOrgPartSettingsDisplayDriver>("Schema.org structured data");
+
     /// <summary>
     /// The serializer options of the JSON the editor's script reads and writes.
     /// </summary>
@@ -59,7 +62,7 @@ internal sealed class SchemaOrgPartSettingsDisplayDriver : ContentTypePartDefini
             model.SchemaType = settings.SchemaType;
             model.Properties = JsonSerializer.Serialize(settings.Properties ?? [], EditorJsonOptions);
             model.EditorData = BuildEditorData(contentTypePartDefinition.ContentTypeDefinition);
-        }).Location(l => l.Zone("Content", "5").Card(S["Schema.org Structured Data"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_schemaOrgStructuredDataSource, "20"));
     }
 
     /// <inheritdoc/>

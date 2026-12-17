@@ -63,10 +63,10 @@ Use the MCP base endpoint (`/mcp`). The sample client auto-detects the transport
 
 ### Authentication
 
-The MCP server requires authentication by default (OpenId mode). The sample client supports **API Key** authentication. To connect:
+The MCP server requires authentication by default (OpenId mode). The sample client supports **API key** authentication. To connect:
 
-1. In the Orchard Core admin dashboard, navigate to **Settings** → **Artificial Intelligence**.
-2. Set the MCP server authentication type to **API Key** and define a key.
+1. In the Orchard Core admin dashboard, navigate to **Settings** → **Artificial intelligence**.
+2. Set the MCP server authentication type to **API key** and define a key.
 3. Set the same key in the sample client's `appsettings.json` under `Mcp:ApiKey`.
 
 Alternatively, for local development, you can disable authentication on the server by setting the authentication type to **None**. You can do this by uncommenting the relevant section in the CMS app's `appsettings.development.json`, or by setting the environment variable:

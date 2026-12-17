@@ -14,9 +14,11 @@ Provides a way to control who can access content items.
 
 ## Overview
 
-The screencast below shows the **Restrict content?** setting on the *Page* content type's **Role Picker** part, then creates a page and uses the improved role selector — a searchable multi-select with **Select All / Deselect All** actions and tick indicators — to grant access to specific roles before publishing.
+The video below is an overview of restricting content by role.
 
-<YouTube video="site-administration-walkthroughs" title="Video of the Restrict content setting and the improved role selector picking roles on a page" start={75} end={102} />
+<YouTube video="content-access-control" title="Video overview of restricting content by role (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 This feature allows you to restrict access to content items based on user roles. Once enabled, you can add the `RolePickerPart` to any content type. This part lets you specify one or more roles required to access the content item. You can attach the part using the content definitions user interface or by adding a migration, as shown below:
 

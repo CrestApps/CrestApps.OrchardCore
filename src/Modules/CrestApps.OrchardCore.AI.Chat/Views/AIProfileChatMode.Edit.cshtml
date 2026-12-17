@@ -27,7 +27,7 @@
         <select asp-for="ConversationDeploymentName" asp-items="Model.AvailableConversationDeployments" class="form-select" id="chatModeConversationDeploymentSelect">
             <option value="">@T["Use the site's default realtime deployment"]</option>
         </select>
-        <span class="hint">@T["The model that carries this profile's spoken conversations: in the chat when the chat mode is Conversation, and on every phone call the profile answers or places. Leave this empty to use the site's default realtime deployment. With no realtime deployment, the chat falls back to speech-to-text plus text-to-speech, and a call takes turns."]</span>
+        <span class="hint">@T["The model that carries this profile's spoken conversations: in the chat when the chat mode is 'Conversation', and on every phone call the profile answers or places. Leave this empty to use the site's default realtime deployment. With no realtime deployment, the chat falls back to speech-to-text plus text-to-speech, and a call takes turns."]</span>
     </div>
 </div>
 

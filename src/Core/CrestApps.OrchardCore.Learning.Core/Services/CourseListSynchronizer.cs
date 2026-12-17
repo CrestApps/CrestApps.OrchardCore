@@ -30,22 +30,24 @@ public sealed class CourseListSynchronizer
     /// <returns>The names of the content types that carry the course item part.</returns>
     public async Task<string[]> GetCourseItemTypesAsync()
     {
-        return (await _contentDefinitionManager.ListTypeDefinitionsAsync())
-            .Where(type => type.Parts.Any(part => part.PartDefinition?.Name == nameof(CourseItemPart)))
-            .Select(type => type.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
+        return GetCourseItemTypes(await _contentDefinitionManager.ListTypeDefinitionsAsync());
     }
 
     /// <summary>
     /// Adds every course item type to the list part of every course type, keeping the types a site added by hand.
     /// </summary>
+    /// <remarks>
+    /// It reads the types with <c>LoadTypeDefinitionsAsync</c>, not <c>ListTypeDefinitionsAsync</c>: a migration calls it right
+    /// after it defined its types, and the listed definitions are a snapshot that an earlier read in the same shell activation
+    /// may have taken before those types existed, so they would be missing from the list.
+    /// </remarks>
     /// <returns>A task.</returns>
     public async Task SynchronizeAsync()
     {
-        var itemTypes = await GetCourseItemTypesAsync();
+        var types = (await _contentDefinitionManager.LoadTypeDefinitionsAsync()).ToArray();
+        var itemTypes = GetCourseItemTypes(types);
 
-        foreach (var courseType in (await _contentDefinitionManager.ListTypeDefinitionsAsync()).Where(IsCourseType))
+        foreach (var courseType in types.Where(IsCourseType))
         {
             var list = courseType.Parts.FirstOrDefault(part => part.PartDefinition?.Name == nameof(ListPart));
 
@@ -66,6 +68,13 @@ public sealed class CourseListSynchronizer
                 .WithPart(list.Name, nameof(ListPart), part => part.MergeSettings<ListPartSettings>(listSettings => listSettings.ContainedContentTypes = contained)));
         }
     }
+
+    private static string[] GetCourseItemTypes(IEnumerable<ContentTypeDefinition> types)
+        => types
+            .Where(type => type.Parts.Any(part => part.PartDefinition?.Name == nameof(CourseItemPart)))
+            .Select(type => type.Name)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
 
     private static bool IsCourseType(ContentTypeDefinition type)
         => type.Parts.Any(part => part.PartDefinition?.Name == nameof(CoursePart));

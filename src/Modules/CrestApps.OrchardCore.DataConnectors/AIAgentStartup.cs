@@ -34,7 +34,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Data Connectors Agent"];
+            agent.DisplayText = S["Data connectors agent"];
             agent.Description = S["Works with the site's connections to outside systems and the connected data sets that read from them: lists, tests and deletes connections, creates or changes HTTP API, Elasticsearch and media file connections, lists the tables, views or files a connection offers, and creates, changes, previews, refreshes and deletes data sets. Hand it any job about data connections, connected data sets, importing data from an outside system, or a data set refresh that failed. Pass the connection or data set name, the connector, the address and settings, the table, view or file to read, and the refresh schedule the user gave."];
             agent.Instructions = """
                 You work with data connections and the connected data sets that read from them.

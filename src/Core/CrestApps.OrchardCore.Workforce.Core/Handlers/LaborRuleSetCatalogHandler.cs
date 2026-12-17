@@ -76,7 +76,7 @@ internal sealed class LaborRuleSetCatalogHandler : CatalogEntryHandlerBase<Labor
 
         if (set.Rules.GroupBy(instance => instance.Id, StringComparer.Ordinal).Any(group => group.Count() > 1))
         {
-            context.Result.Fail(new ValidationResult(S["Each rule in a set needs its own id."], [nameof(LaborRuleSet.Rules)]));
+            context.Result.Fail(new ValidationResult(S["Each rule in a set needs its own ID."], [nameof(LaborRuleSet.Rules)]));
         }
 
         return Task.CompletedTask;

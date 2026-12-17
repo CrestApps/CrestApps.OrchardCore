@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarSharingDisplayDriver : DisplayDriver<Calendar>
 {
+    private static readonly LocalizationSource _sharingSource = LocalizationSource.Create<CalendarSharingDisplayDriver>("Sharing");
+
     private static readonly JsonSerializerOptions _jsonOptions = JsonSerializerOptions.Web;
 
     private readonly IRoleService _roleService;
@@ -74,7 +77,7 @@ internal sealed class CalendarSharingDisplayDriver : DisplayDriver<Calendar>
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .Select(role => new SelectListItem(role, role))
                 .ToList();
-        }).Location(l => l.Zone("Content", "10").Card(S["Sharing"], "3"));
+        }).Location(l => l.Zone("Content", "10").Card(_sharingSource, "3"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Calendar calendar, UpdateEditorContext context)

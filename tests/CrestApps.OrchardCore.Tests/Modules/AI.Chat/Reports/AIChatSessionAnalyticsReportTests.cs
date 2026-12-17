@@ -147,7 +147,7 @@ public sealed class AIChatSessionAnalyticsReportTests
         Assert.StartsWith("No performance data available.", performance.EmptyMessage);
         var conversion = document.Sections.Single(section => section.Title == "Resolution and conversion");
         Assert.Empty(conversion.Metrics);
-        Assert.Contains("Enable Resolution Detection", conversion.EmptyMessage);
+        Assert.Contains("Enable 'Resolution detection'", conversion.EmptyMessage);
         Assert.Empty(document.Sections.Single(section => section.Title == "Feedback").Metrics);
     }
 

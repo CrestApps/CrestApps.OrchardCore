@@ -72,13 +72,13 @@ internal sealed class ProductsSetupStep : IStoreSetupStep
         {
             Title = S["Add your first product"],
             Description = types.Count == 0
-                ? S["Products are content items with a price. Add a Product type first, with a title, a description, images and a price, then add your first product of it."]
+                ? S["Products are content items with a price. Add a 'Product' type first, with a title, a description, images and a price, then add your first product of it."]
                 : S["Add a product with its name, price, description and pictures, and publish it. It's on sale as soon as it's published."],
             IsDone = count > 0,
             Status = count == 0 ? null : S.Plural(count, "1 product is on sale.", "{0} products are on sale."),
             Url = type is null ? null : _linkGenerator.GetPathByName(_httpContextAccessor.HttpContext, "CreateContentItem", new { id = type }),
             UrlText = S["Add a product"],
-            ActionText = types.Count == 0 ? S["Add the Product type"] : null,
+            ActionText = types.Count == 0 ? S["Add the product type"] : null,
         };
     }
 
@@ -128,6 +128,6 @@ internal sealed class ProductsSetupStep : IStoreSetupStep
                 .WithPosition("4")
                 .WithDisplayName("Description")));
 
-        return StoreSetupActionResult.Success(S["Added the Product type. Now add your first product."]);
+        return StoreSetupActionResult.Success(S["Added the 'Product' type. Now add your first product."]);
     }
 }

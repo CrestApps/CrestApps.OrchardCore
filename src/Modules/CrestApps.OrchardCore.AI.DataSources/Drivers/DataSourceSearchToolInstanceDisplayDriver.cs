@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.DataSources.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.DataSources.Drivers;
 /// </summary>
 internal sealed class DataSourceSearchToolInstanceDisplayDriver : DisplayDriver<AIToolInstance>
 {
+    private static readonly LocalizationSource _dataSourceSource = LocalizationSource.Create<DataSourceSearchToolInstanceDisplayDriver>("Data source");
+
     private readonly IAIDataSourceStore _dataSourceStore;
     private readonly ISiteService _siteService;
     private readonly IODataValidator _oDataValidator;
@@ -62,7 +65,7 @@ internal sealed class DataSourceSearchToolInstanceDisplayDriver : DisplayDriver<
             model.Strictness = settings.Strictness;
             model.Filter = settings.Filter;
             model.DataSources = await _dataSourceStore.GetAllAsync();
-        }).Location(l => l.Zone("Content", "5").Card(S["Data Source"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_dataSourceSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIToolInstance instance, UpdateEditorContext context)

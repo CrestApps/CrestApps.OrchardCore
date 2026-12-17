@@ -12,6 +12,8 @@ user_manual:
 | --- | --- | --- |
 | Learning Commerce | `CrestApps.OrchardCore.Learning.Commerce` | Learning, Product Listing, Orders, Account Members |
 
+<YouTube video="learning-selling-courses" title="Video of selling courses in the store" />
+
 ## Courses as products
 
 The feature's migration attaches `ProductPart` and `LearningProductPart` to the **Course** type and, when Learning Paths is on, to the **Learning Path** type (also when Learning Paths is turned on later, through `LearningPathProductMigrations`, which runs the Learning Paths migration first when both are turned on together, so paths are for sale without a restart; Orchard Core stops a feature's migrations for the rest of an activation at the first one that returns 0, so this one is registered last, after `LearningCommerceMigrations`), with the product page details turned on (`ProductPageSettings.ShowDetails`), so a priced course or path shows its price and an **Add to cart** button on its page and appears in the Products listing. The price may be left empty (`ProductPartSettings.PriceOptional`): a course or path without a price is simply not for sale and shows no price: `CourseProductPlacementProvider` hides the product box (`ProductSummary`) and the specification table (`ProductSpecifications`) on its page, so it leads with Learning's own top block. Migration step 3 applies both settings to sites made before them. `LearningProductPart` can also be attached to any other product type, for a bundle of courses or a pack of seats.
@@ -75,6 +77,8 @@ A `LicensePool` holds the seats an account bought for one course, under the cour
 
 `/account/learning-seats`, linked as **Course seats** in the storefront account menu for the admins of an account only, shows an account admin each pool with its free seats, the people holding a seat with their progress, and the invited people. The admin gives a seat to a member, invites someone by e-mail and takes a seat back. Anyone who is not an admin of the account is refused, and a pool of another account is refused.
 
+<YouTube video="learning-course-seats" title="Video of giving a seat to a member" start={197} end={249} />
+
 ## Schema.org
 
 With [Advanced SEO](./advanced-seo) on, the Learning module describes a course as a schema.org `Course` with its summary, `courseCode`, `educationalLevel`, `timeRequired` and the site's publisher as `provider`. It runs after the product provider, so a course sold in the store keeps its `offers`. The `provider` refers to the publisher node the site provider adds (`StructuredDataNodeIds.Publisher`), so `CourseProviderStructuredDataProvider` runs after it (`StructuredDataProviderOrder.Site`); a site whose Advanced SEO settings name no publisher gets no `provider`.
@@ -87,6 +91,8 @@ With [Advanced SEO](./advanced-seo) on, the Learning module describes a course a
 | Workflows | Events **Course Seats Purchased**, **Course Seat Given** and **Licence Pool Running Low**, and the **Give Course Seat** task. |
 | Data | The **Learning commerce** data source with the **Licence pools** and **Seat holders** data sets, behind **View learning reports**. Their ids name what they identify (the course and account content items, the pool, the person), so a Report Builder report joins the Contents, Users and Licence pools data sets to show titles and names instead of ids. |
 | Personal data | Exports a person's seats and purchases. Erasing the person takes their seats back (each released on the seat ledger, its enrollment or invitation ended) and clears the person from the seats and the purchases, which stay so the ledger and a later refund still find them; the account keeps its pools. |
+
+<YouTube video="learning-course-seats" title="Video of refunds, workflows and reports" start={281} end={364} />
 
 ## Not in this version
 

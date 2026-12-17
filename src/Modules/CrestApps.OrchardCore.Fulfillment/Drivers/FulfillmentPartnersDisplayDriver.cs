@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Fulfillment.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Fulfillment.Drivers;
 /// </summary>
 public sealed class FulfillmentPartnersDisplayDriver : DisplayDriver<ISite>
 {
+    private static readonly LocalizationSource _partnersSource = LocalizationSource.Create<FulfillmentPartnersDisplayDriver>("Partners");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<IFulfillmentProvider> _providers;
@@ -53,7 +56,7 @@ public sealed class FulfillmentPartnersDisplayDriver : DisplayDriver<ISite>
                 });
             }
         })
-            .Location(l => l.Zone("Content", "1").Card(S["Partners"], "10"))
+            .Location(l => l.Zone("Content", "1").Card(_partnersSource, "10"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, FulfillmentPermissions.ManageFulfillmentPartners))
             .OnGroup(FulfillmentConstants.SettingsGroupId);
 }

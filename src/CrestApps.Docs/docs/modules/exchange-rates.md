@@ -11,6 +11,8 @@ user_manual:
 | --- | --- | --- |
 | **Exchange Rates** | `CrestApps.OrchardCore.ExchangeRates` | Dated exchange rates, their admin pages and settings, the rate lookup, the daily update from a provider, and their recipe and deployment steps. |
 
+<YouTube video="exchange-rates" title="Video of exchange rates: the reporting currency, adding rates, and the rate on the ledger" />
+
 Exchange Rates is the building block for what a currency was worth in another on a day. A rate (`ExchangeRate`, in the `ExchangeRates` collection with `ExchangeRateIndex`) reads `1 {Currency} = {Rate} {BaseCurrency}` and holds from its `Date` until a later rate of the same pair; there is one rate per pair and day, and codes are kept upper case.
 
 ## Looking a rate up
@@ -24,9 +26,9 @@ A module that needs a rate asks this service; it never keeps its own rate table.
 
 ## Entering and fetching rates
 
-**Commerce** → **Exchange Rates** lists, adds, edits and deletes rates (**Manage exchange rates**), newest day first, in both admin list layouts. A rate changed by hand is marked `manual`.
+**Commerce** → **Exchange rates** lists, adds, edits and deletes rates (**Manage exchange rates**), newest day first, in both admin list layouts. A rate changed by hand is marked `manual`.
 
-**Settings** → **Commerce** → **Exchange Rates** sets the reporting currency, the provider that fetches rates and the currencies it fetches. An `IExchangeRateProvider` (`Name`, `DisplayName`, `GetRatesAsync(baseCurrency, currencies, date)`) is the seam for a feed such as a central bank's; none is built in. The **Exchange Rate Update** background task runs hourly and asks the chosen provider for the site's day (`ExchangeRateUpdater`); a rate of a pair the day already has, entered by hand or fetched before, is never replaced.
+**Settings** → **Commerce** → **Exchange rates** sets the reporting currency, the provider that fetches rates and the currencies it fetches. An `IExchangeRateProvider` (`Name`, `DisplayName`, `GetRatesAsync(baseCurrency, currencies, date)`) is the seam for a feed such as a central bank's; none is built in. The **Exchange Rate Update** background task runs hourly and asks the chosen provider for the site's day (`ExchangeRateUpdater`); a rate of a pair the day already has, entered by hand or fetched before, is never replaced.
 
 ## Who uses the rates
 

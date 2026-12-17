@@ -35,7 +35,7 @@ internal sealed class SurveyTrendReport : IReport
 
     public static string Name => SurveyReportNames.Trend;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyTrendReport>("Satisfaction Trend");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyTrendReport>("Satisfaction trend");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyTrendReport>("The average answer to a rating, score or number question by day, week or month.");
 

@@ -1,12 +1,12 @@
 @model AgentWorkerListViewModel
 
-<zone Name="Title"><breadcrumb name="WorkforceAgents" title="@T["Contact Center Agents"]" /></zone>
+<zone Name="Title"><breadcrumb name="WorkforceAgents" title="@T["Contact center agents"]" /></zone>
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
     <div class="card-body">
         <div class="row gx-2 gy-2 align-items-end">
             <div class="col-12 col-lg">
-                <p class="mb-0 text-muted small">@T["Every contact center agent with a user account gets a worker, so it can be scheduled, take time off and be paid like everyone else. New agents get one when they are added; agents added before Workforce for Contact Center was turned on get one here."]</p>
+                <p class="mb-0 text-muted small">@T["Every contact center agent with a user account gets a worker, so it can be scheduled, take time off and be paid like everyone else. New agents get one when they are added; agents added before 'Workforce for contact center' was turned on get one here."]</p>
             </div>
             @if (Model.Missing > 0)
             {
@@ -22,7 +22,7 @@
                                 }
                             </select>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm">@(Model.Missing == 1 ? T["Create 1 Worker"] : T["Create {0} Workers", Model.Missing])</button>
+                        <button type="submit" class="btn btn-primary btn-sm">@(Model.Missing == 1 ? T["Create 1 worker"] : T["Create {0} workers", Model.Missing])</button>
                     </form>
                 </div>
             }

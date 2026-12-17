@@ -94,7 +94,7 @@ public sealed class ContactCenterOperationsToolRegistrationTests
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.NotEqual(toolName, tool.Title);
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Contact Center", tool.Category);
+        Assert.Equal("Contact center", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.Equal(requiresApproval, tool.RequiresApproval);
         Assert.Equal(toolName, CreateTool(toolName).Name);

@@ -21,7 +21,7 @@
         <div class="ocat-end">
             <select asp-for="TaxCategoryCode" asp-items="Model.TaxCategories" class="form-select"></select>
             <span asp-validation-for="TaxCategoryCode"></span>
-            <span class="hint">@T["The tax category this item belongs to, for example Electronics."]</span>
+            <span class="hint">@T["The tax category this item belongs to, for example electronics."]</span>
         </div>
     </div>
 
@@ -32,7 +32,7 @@
             <div class="ocat-end">
                 <select asp-for="TaxClassificationCode" asp-items="Model.TaxCategories" class="form-select"></select>
                 <span asp-validation-for="TaxClassificationCode"></span>
-                <span class="hint">@T["An optional, more specific category that refines the tax category, for example Television."]</span>
+                <span class="hint">@T["An optional, more specific category that refines the tax category, for example television."]</span>
             </div>
         </div>
     }

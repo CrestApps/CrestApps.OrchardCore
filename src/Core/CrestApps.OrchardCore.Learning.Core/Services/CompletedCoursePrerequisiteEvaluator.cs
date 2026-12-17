@@ -11,7 +11,7 @@ public sealed class CompletedCoursePrerequisiteEvaluator : ICoursePrerequisiteEv
     /// <summary>
     /// The kind of prerequisite.
     /// </summary>
-    public const string CourseKind = "Course";
+    public const string CourseKind = CoursePrerequisiteKinds.Course;
 
     private readonly IEnrollmentStore _enrollmentStore;
 

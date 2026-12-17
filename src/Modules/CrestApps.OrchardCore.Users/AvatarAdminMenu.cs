@@ -35,7 +35,7 @@ public sealed class AvatarAdminMenu : AdminNavigationProvider
             builder
                 .Add(S["Configuration"], configuration => configuration
                     .Add(S["Settings"], settings => settings
-                        .Add(S["User Avatars"], S["User Avatars"].PrefixPosition(), userAvatars => userAvatars
+                        .Add(S["User avatars"], S["User avatars"].PrefixPosition(), userAvatars => userAvatars
                             .AddClass("user-avatars")
                             .Id("userAvatars")
                             .Action("Index", "Admin", _routeValues)
@@ -50,7 +50,7 @@ public sealed class AvatarAdminMenu : AdminNavigationProvider
 
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["User Avatars"], S["User Avatars"].PrefixPosition(), userAvatars => userAvatars
+                .Add(S["User avatars"], S["User avatars"].PrefixPosition(), userAvatars => userAvatars
                     .AddClass("user-avatars")
                     .Id("userAvatars")
                     .Action("Index", "Admin", _routeValues)

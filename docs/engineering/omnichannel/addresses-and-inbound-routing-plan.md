@@ -30,7 +30,7 @@ routing of its own.
 
 | | Decision |
 | --- | --- |
-| D-1 | Channel endpoints become **Omnichannel Addresses**: an inventory of the addresses the business owns. Each record is one address of one **address type** (phone number; email address later), with a checkbox list of **capabilities**. |
+| D-1 | Channel endpoints become **Omnichannel addresses**: an inventory of the addresses the business owns. Each record is one address of one **address type** (phone number; email address later), with a checkbox list of **capabilities**. |
 | D-2 | Capabilities are contributed by features, each against an address type: Voice and SMS for phone numbers today, Email for email addresses later. A capability's settings (an SMS provider, the agents who dial from a number) appear on the address only while that capability is ticked. |
 | D-3 | All inbound routing moves to **inbound entry points**. An entry point serves **one channel**, Voice or SMS. A number with both capabilities is assigned to one Voice entry point and one SMS entry point. |
 | D-4 | Entry points pick their numbers from the addresses that have the matching capability. A number belongs to at most one enabled entry point per channel. |
@@ -88,14 +88,14 @@ instead of listing every record.
      retired in phase 2).
   5. Retired records are removed.
 - Recipes and deployment: export the new shape; import both the new shape and the old `Channel` shape.
-- Menu: Interaction Center > Management > **Omnichannel Addresses**. List badges show the address type, the
+- Menu: Interaction Center > Management > **Omnichannel addresses**. List badges show the address type, the
   capabilities and the providers.
 - Bugs fixed here: duplicates allowed; pickers listing every endpoint whatever its channel; every phone record counted
   as an own number whether or not it was used.
 
 ### Phase 2 — Channel-neutral entry points, and voice routing in one place (built)
 
-- New feature, **Inbound Entry Points**, depending only on queues and addresses. It owns the entry point catalog,
+- New feature, **Inbound entry points**, depending only on queues and addresses. It owns the entry point catalog,
   store, manager, index, recipes, deployment and the General, Routing and Hours cards.
 - Entry points get a `Channel` (Voice or SMS) and `AddressIds` (numbers picked from addresses with that capability).
 - Inbound Voice keeps the voice processor, IVR, voicemail and their cards, shown only on Voice entry points.

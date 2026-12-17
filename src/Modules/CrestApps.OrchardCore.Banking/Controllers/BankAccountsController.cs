@@ -51,7 +51,7 @@ public sealed class BankAccountsController : CatalogAdminController<BankAccount>
         => S["Bank account"];
 
     protected override LocalizedString NewDisplayName
-        => S["New Bank Account"];
+        => S["New bank account"];
 
     protected override LocalizedHtmlString CreatedNotification
         => H["The bank account has been added. It can receive payments once it is verified."];

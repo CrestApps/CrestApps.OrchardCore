@@ -39,7 +39,7 @@ internal sealed class SurveyScoresReport : IReport
 
     public static string Name => SurveyReportNames.Scores;
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyScoresReport>("Quiz Results");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SurveyScoresReport>("Quiz results");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SurveyScoresReport>("How the scores of a quiz spread, how many passed, the average of each score category, and each person's best and latest score.");
 

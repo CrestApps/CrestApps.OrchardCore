@@ -57,7 +57,7 @@
         <div class="form-check">
             <input asp-for="CustomerSubmittable" class="form-check-input" type="checkbox" />
             <label asp-for="CustomerSubmittable" class="form-check-label">@T["Customers can submit it"]</label>
-            <span class="hint dashed">@T["With Tickets Portal on, customers see this type under New request in My account, on the desks that serve customers."]</span>
+            <span class="hint dashed">@T["With 'Tickets portal' on, customers see this type under 'New request' in 'My account', on the desks that serve customers."]</span>
         </div>
     </div>
 </div>
@@ -76,7 +76,7 @@
         <select asp-for="CategoryTaxonomyId" asp-items="Model.Taxonomies" class="form-select">
             <option value="">@T["No categories"]</option>
         </select>
-        <span class="hint">@T["The taxonomy whose terms are the categories of this type's tickets, such as Hardware > Laptop. Give its terms the Ticket category part (or use the Ticket category term type) to send each category's tickets to a desk, team, priority and service level."]</span>
+        <span class="hint">@T["The taxonomy whose terms are the categories of this type's tickets, such as hardware > laptop. Give its terms the 'Ticket category' part (or use the 'Ticket category' term type) to send each category's tickets to a desk, team, priority and service level."]</span>
     </div>
 </div>
 
@@ -90,7 +90,7 @@
         <div class="form-check">
             <input asp-for="CategoryLeavesOnly" class="form-check-input" type="checkbox" />
             <label asp-for="CategoryLeavesOnly" class="form-check-label">@T["Only the most specific category"]</label>
-            <span class="hint dashed">@T["A category that has sub-categories can't be chosen itself: people pick Hardware > Laptop, not Hardware."]</span>
+            <span class="hint dashed">@T["A category that has sub-categories can't be chosen itself: people pick hardware > laptop, not hardware."]</span>
         </div>
     </div>
 </div>

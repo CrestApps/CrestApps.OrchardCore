@@ -7,7 +7,7 @@ technical_manual:
   - modules/templated-emails
 ---
 
-Requesters hear from your service desk when their ticket is received, when an agent replies, when it's solved, and when they're asked to rate it. You write those messages once, under **Settings** → **Service Desk**.
+Requesters hear from your service desk when their ticket is received, when an agent replies, when it's solved, and when they're asked to rate it. You write those messages once, under **Settings** → **Service desk**.
 
 | | |
 | --- | --- |
@@ -17,11 +17,16 @@ Requesters hear from your service desk when their ticket is received, when an ag
 
 <AskYourAdmin />
 
+The video writes a template for a message and then looks at who gets these messages.
+
+<YouTube video="service-desk-notifications" title="Video of writing notification templates" start={208} end={269} />
+
 ## Edit the messages
 
-1. Go to **Settings** → **Service Desk** and open **Notification templates**.
-2. Edit the subject and body of each message: **Ticket received**, **Reply from an agent**, **Ticket solved** and **Rate a solved ticket**. A message can use the ticket's number, subject, status, requester's name and category, and a reply's message and author.
-3. Select **Save**.
+1. Go to **Settings** → **Service desk**. The page has a card **Notification layout** and a card for each message: **Ticket received**, **Reply from an agent**, **Ticket solved** and **Rate a solved ticket**.
+2. In **Notification layout**, give the optional **Layout**: the content around every message, such as your logo and address, with `{{ Content }}` where the message goes.
+3. In a message's card, turn on **Use my template** and write its **Subject** and **Body**. A message can use the ticket's number, subject, status, requester's name and category, and a reply's message and author; the card lists the placeholders. With **Use my template** off, the message is sent as the Service Desk builds it, with the layout around it.
+4. Select **Save**.
 
 ## How requesters get them
 
@@ -29,6 +34,8 @@ Requesters hear from your service desk when their ticket is received, when an ag
 - Anyone else (a contact or a guest) gets them by e-mail.
 - Each message ends with **View your request**, which opens the request in their account, or a signed link for someone without a login.
 - A desk sends them only when **Tell the requester** is on. See [Desks](./desks.md).
+
+<YouTube video="service-desk-notifications" title="Video of who gets the messages" start={167} end={208} />
 
 When a reply's e-mail can't be sent, the site tries again after 5 minutes, 15 minutes, an hour, 4 hours and 12 hours, then gives up. Until it's sent, the reply on the ticket shows a "not delivered" notice with the reason.
 

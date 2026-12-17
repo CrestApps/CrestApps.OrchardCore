@@ -30,10 +30,10 @@
             }
         </select>
         <span asp-validation-for="Mode" class="text-danger"></span>
-        <span class="hint">@T["How calls are paced: Preview is agent-initiated (the agent reviews each record, then dials); Power, Progressive and Predictive are system-paced (the dialer places the calls automatically, each with a reserved agent; Predictive with Over-dial places more calls than there are free agents)."]</span>
+        <span class="hint">@T["How calls are paced: 'Preview' is agent-initiated (the agent reviews each record, then dials); 'Power', 'Progressive' and 'Predictive' are system-paced (the dialer places the calls automatically, each with a reserved agent; 'Predictive' with 'Over-dial' places more calls than there are free agents)."]</span>
         @if (!Model.AutomatedDialerEnabled)
         {
-            <span class="hint">@T["Enable the Contact Center Paced Dialing feature to offer the Power, Progressive and Predictive automated pacing modes."]</span>
+            <span class="hint">@T["Enable the 'Contact center paced dialing' feature to offer the 'Power', 'Progressive' and 'Predictive' automated pacing modes."]</span>
         }
     </div>
 </div>
@@ -45,7 +45,7 @@
             <option value="">@T["Default provider"]</option>
         </select>
         <span asp-validation-for="ProviderName" class="text-danger"></span>
-        <span class="hint">@T["The Voice Contact Center Call Router resolves this provider when placing outbound campaign calls. Leave on the default to use the tenant's configured provider."]</span>
+        <span class="hint">@T["The voice contact center call router resolves this provider when placing outbound campaign calls. Leave on the default to use the tenant's configured provider."]</span>
     </div>
 </div>
 
@@ -54,7 +54,7 @@
     <div class="ocat-end">
         <input asp-for="CallsPerAgent" type="number" min="1" max="@Model.MaxCallsPerAgent" class="form-control" />
         <span asp-validation-for="CallsPerAgent" class="text-danger"></span>
-        <span class="hint">@T["The most calls Power dialing may start each time it looks at the campaign, up to {0}. It is a limit per look, not per agent: every call reserves its own available agent first, so no more calls are placed than there are free agents. Predictive dialing uses it too while it reserves an agent for every call.", Model.MaxCallsPerAgent]</span>
+        <span class="hint">@T["The most calls power dialing may start each time it looks at the campaign, up to {0}. It is a limit per look, not per agent: every call reserves its own available agent first, so no more calls are placed than there are free agents. Predictive dialing uses it too while it reserves an agent for every call.", Model.MaxCallsPerAgent]</span>
     </div>
 </div>
 
@@ -63,7 +63,7 @@
     <div class="ocat-end">
         <input asp-for="MaxAttempts" type="number" min="1" class="form-control" />
         <span asp-validation-for="MaxAttempts" class="text-danger"></span>
-        <span class="hint">@T["The fallback limit on how many times a contact is dialed, counting the first call and every follow-up. It applies when the subject flow sets no maximum of its own: when the subject has no disposition rule for how a call ended (for example No answer), the dialer dispositions the call and dials the contact again after the retry delay, up to this many attempts; and when a Try again action leaves its Maximum attempts empty, this caps it. A Try again action that sets a Maximum attempts uses that number instead."]</span>
+        <span class="hint">@T["The fallback limit on how many times a contact is dialed, counting the first call and every follow-up. It applies when the subject flow sets no maximum of its own: when the subject has no disposition rule for how a call ended (for example 'No answer'), the dialer dispositions the call and dials the contact again after the retry delay, up to this many attempts; and when a 'Try again' action leaves its 'Maximum attempts' empty, this caps it. A 'Try again' action that sets a 'Maximum attempts' uses that number instead."]</span>
     </div>
 </div>
 
@@ -72,7 +72,7 @@
     <div class="ocat-end">
         <input asp-for="RetryDelayMinutes" type="number" min="0" class="form-control" />
         <span asp-validation-for="RetryDelayMinutes" class="text-danger"></span>
-        <span class="hint">@T["How long to wait before re-dialing an activity that was not answered on a previous attempt. The subject flow decides first: a date picked when the call is dispositioned, or the Try Again action's Default schedule hours, sets when the next attempt is dialed. When neither is set, the next attempt is dialed after this delay. A retry is never dialed sooner than this delay."]</span>
+        <span class="hint">@T["How long to wait before re-dialing an activity that was not answered on a previous attempt. The subject flow decides first: a date picked when the call is dispositioned, or the 'Try again' action's 'Default schedule hours', sets when the next attempt is dialed. When neither is set, the next attempt is dialed after this delay. A retry is never dialed sooner than this delay."]</span>
     </div>
 </div>
 
@@ -107,12 +107,21 @@
     </div>
 </div>
 
+<div class="ocat-wrapper" asp-validation-class-for="AnsweringMachineDetectionSeconds" data-dialer-modes="Power Progressive Predictive">
+    <label asp-for="AnsweringMachineDetectionSeconds" class="ocat-label">@T["Longest screening time (seconds)"]</label>
+    <div class="ocat-end">
+        <input asp-for="AnsweringMachineDetectionSeconds" type="number" min="@DialerAbandonment.MinimumAnsweringMachineDetectionSeconds" max="@DialerAbandonment.MaximumAnsweringMachineDetectionSeconds" class="form-control" />
+        <span asp-validation-for="AnsweringMachineDetectionSeconds" class="text-danger"></span>
+        <span class="hint">@T["When answering machines are screened out, the most time the provider may take to decide, from {0} to {1} seconds. The person who answers hears silence until then, so keep it short: when the time is up and the provider is still unsure, the agent is connected. Without a limit the provider may listen for up to thirty seconds.", DialerAbandonment.MinimumAnsweringMachineDetectionSeconds, DialerAbandonment.MaximumAnsweringMachineDetectionSeconds]</span>
+    </div>
+</div>
+
 <div class="ocat-wrapper" asp-validation-class-for="ShowDialProgressToAgent" data-dialer-modes="Power Progressive Predictive">
     <div class="ocat-end-offset">
         <div class="form-check">
             <input asp-for="ShowDialProgressToAgent" class="form-check-input" />
             <label asp-for="ShowDialProgressToAgent" class="form-check-label">@T["Show each dial to the agent"]</label>
-            <span class="hint dashed">@T["The agent is Reserved while the dialer calls for them, and on a call once a person answers and they are connected. When enabled, their screens also show who is being dialed and each step (dialing, screening for a machine, connecting). When disabled, they show only that the agent is waiting for a connected call, as most contact-center dialers do."]</span>
+            <span class="hint dashed">@T["The agent is 'Reserved' while the dialer calls for them, and on a call once a person answers and they are connected. When enabled, their screens also show who is being dialed and each step (dialing, screening for a machine, connecting). When disabled, they show only that the agent is waiting for a connected call, as most contact-center dialers do."]</span>
         </div>
     </div>
 </div>

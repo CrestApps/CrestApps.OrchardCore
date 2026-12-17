@@ -71,7 +71,7 @@ public sealed class TransferToAgentTask : TaskActivity<TransferToAgentTask>
     public override LocalizedString DisplayText => S["Hand Off to Live Agent"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Contact Center"];
+    public override LocalizedString Category => S["Contact center"];
 
     /// <summary>
     /// Gets or sets the Liquid expression that resolves the CRM activity identifier to transfer.
@@ -117,8 +117,8 @@ public sealed class TransferToAgentTask : TaskActivity<TransferToAgentTask>
         return
         [
             new Outcome(S["Connected"]),
-            new Outcome(S["Waiting In Queue"]),
-            new Outcome(S["Callback Scheduled"]),
+            new Outcome(S["Waiting in queue"]),
+            new Outcome(S["Callback scheduled"]),
             new Outcome(S["Failed"]),
         ];
     }

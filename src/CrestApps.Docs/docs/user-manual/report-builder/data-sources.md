@@ -104,7 +104,7 @@ These data sets read the newest records first and narrow the read to the period 
 
 ## Reusable views
 
-The **Report views** data source lists the views saved under **Reports** → **Report Views**. A view's columns are its fields. See [Reusable views](views.md).
+The **Report views** data source lists the views saved under **Reports** → **Report views**. A view's columns are its fields. See [Reusable views](views.md).
 
 ## More data sources
 

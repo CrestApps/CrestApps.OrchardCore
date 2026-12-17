@@ -167,6 +167,19 @@ public sealed class BookingsAdminController : Controller
             OrderUrl = Url.RouteUrl("OrdersDetail", new { orderId = booking.OrderId }),
         };
 
+        // A time of a series shows the others, and can cancel the rest of the series with it.
+        if (!string.IsNullOrEmpty(booking.SeriesId))
+        {
+            model.Series = [.. await _service.ListSeriesAsync(booking, HttpContext.RequestAborted)];
+            model.RestOfSeries = [.. await _service.ListRestOfSeriesAsync(booking, HttpContext.RequestAborted)];
+
+            // Only from a time that is still booked: the rest of the series is that time and the later ones.
+            if (model.Cancellation is not null && model.RestOfSeries.Count > 1)
+            {
+                model.SeriesCancellation = await _service.QuoteCancellationAsync([.. model.RestOfSeries], HttpContext.RequestAborted);
+            }
+        }
+
         foreach (var traveler in booking.Travelers ?? [])
         {
             var item = await _contentManager.NewAsync(BookingsConstants.TravelerContentType);
@@ -176,6 +189,47 @@ public sealed class BookingsAdminController : Controller
         }
 
         return View(model);
+    }
+
+    /// <summary>
+    /// Links each person of a booking to the party they are, such as the child who attends, or unlinks them.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> SaveAttendees(string itemId, [FromServices] CrestApps.OrchardCore.Parties.Services.IPartyDirectory directory)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, BookingsPermissions.ManageBookings))
+        {
+            return Forbid();
+        }
+
+        if (await _bookings.FindByIdAsync(itemId) is not { } booking)
+        {
+            return NotFound();
+        }
+
+        var chosen = new List<BookingAttendee>();
+
+        // Each person's picker posts on its own, so one left empty doesn't move the others.
+        var form = Request.HasFormContentType ? await Request.ReadFormAsync(HttpContext.RequestAborted) : null;
+
+        for (var person = 0; form is not null && person < BookingDetailViewModel.MaxAttendees; person++)
+        {
+            if (CrestApps.OrchardCore.Parties.Models.PartyRef.TryParse(form[BookingDetailViewModel.AttendeeField + person].ToString(), out var party))
+            {
+                chosen.Add(new BookingAttendee { Person = person, Party = party });
+            }
+        }
+
+        // Only parties that exist are kept: a value posted by hand can't link a person to nobody.
+        var names = await directory.GetNamesAsync(chosen.Select(attendee => attendee.Party), HttpContext.RequestAborted);
+
+        booking.Attendees = [.. chosen.Where(attendee => names.ContainsKey(attendee.Party))];
+        booking.ModifiedUtc = _clock.UtcNow;
+
+        await _bookings.UpdateAsync(booking, HttpContext.RequestAborted);
+        await _notifier.SuccessAsync(H["The attendees were saved."]);
+
+        return RedirectToAction(nameof(Detail), new { itemId });
     }
 
     [HttpPost]
@@ -204,7 +258,14 @@ public sealed class BookingsAdminController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> Cancel(string itemId, string refund, string reason)
+    public Task<IActionResult> Cancel(string itemId, string refund, string reason)
+        => CancelAsync(itemId, refund, reason, restOfSeries: false);
+
+    [HttpPost]
+    public Task<IActionResult> CancelSeries(string itemId, string refund, string reason)
+        => CancelAsync(itemId, refund, reason, restOfSeries: true);
+
+    private async Task<IActionResult> CancelAsync(string itemId, string refund, string reason, bool restOfSeries)
     {
         if (!await _authorizationService.AuthorizeAsync(User, BookingsPermissions.ManageBookings))
         {
@@ -230,11 +291,15 @@ public sealed class BookingsAdminController : Controller
             amount = parsed;
         }
 
-        var (succeeded, errors) = await _service.CancelAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted);
+        var (succeeded, errors) = restOfSeries
+            ? await _service.CancelRestOfSeriesAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted)
+            : await _service.CancelAsync(booking, amount, reason, User.Identity?.Name, HttpContext.RequestAborted);
 
         if (succeeded)
         {
-            await _notifier.SuccessAsync(H["The booking was canceled, and the buyer was told."]);
+            await _notifier.SuccessAsync(restOfSeries
+                ? H["The rest of the series was canceled, and the buyer was told."]
+                : H["The booking was canceled, and the buyer was told."]);
         }
         else
         {
@@ -415,6 +480,12 @@ public sealed class BookingsAdminController : Controller
         model.Part = item.TryGet<BookingPart>(out var part) ? part : new BookingPart();
         model.Currency = item.TryGet<CrestApps.OrchardCore.Products.Core.Models.ProductPart>(out var product) ? product.Currency : null;
         model.Slots = [.. await _slots.ListAsync(item.ContentItemId, _clock.UtcNow.AddDays(-1), _clock.UtcNow.AddDays(800), HttpContext.RequestAborted)];
+
+        // Who waits for each full departure date, and who was offered places on it.
+        if (model.Part.Kind == BookingKind.Departure && HttpContext.RequestServices?.GetService(typeof(IBookingWaitlistStore)) is IBookingWaitlistStore waitlist)
+        {
+            model.Waitlist = await waitlist.CountOpenAsync(item.ContentItemId, HttpContext.RequestAborted);
+        }
 
         return model;
     }

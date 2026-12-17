@@ -8,6 +8,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Drivers;
 /// </summary>
 public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AIVisitorIdentityOptions>
 {
+    private static readonly LocalizationSource _visitorIdentitySource = LocalizationSource.Create<AIVisitorIdentityOptionsDisplayDriver>("Visitor identity");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShellReleaseManager _shellReleaseManager;
@@ -56,7 +59,7 @@ public sealed class AIVisitorIdentityOptionsDisplayDriver : SiteDisplayDriver<AI
             model.AllowCrossSiteEmbedding = settings.AllowCrossSiteEmbedding;
             model.UsePartitionedCookie = settings.UsePartitionedCookie;
             model.RemoteAddressMode = settings.RemoteAddressMode;
-        }).Location(l => l.Zone("Content", "2.1").Card(S["Visitor Identity"], "1"))
+        }).Location(l => l.Zone("Content", "2.1").Card(_visitorIdentitySource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

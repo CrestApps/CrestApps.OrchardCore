@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Calendar;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Calendar;
 /// </summary>
 internal sealed class OmnichannelActivityCalendarDisplayDriver : DisplayDriver<OmnichannelActivity>
 {
+    private static readonly LocalizationSource _activityInformationSource = LocalizationSource.Create<OmnichannelActivityCalendarDisplayDriver>("Activity information");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -30,7 +33,7 @@ internal sealed class OmnichannelActivityCalendarDisplayDriver : DisplayDriver<O
         }
 
         return View("OmnichannelActivityCalendar_Edit", activity)
-            .Location(l => l.Zone("Content", "9").Card(S["Activity Information"], "20"))
+            .Location(l => l.Zone("Content", "9").Card(_activityInformationSource, "20"))
             .OnGroup(OmnichannelConstants.CompleteActivityGroup);
     }
 }

@@ -93,6 +93,12 @@ This video shows the shipping screens in the admin:
 - **Labels** (`ShipmentLabelsAdminController`, `FulfillOrders`): `shipping/shipments/{shipmentId}/label` for a pending shipment that isn't a pickup, prefilled with the items' weight plus the box; `/label/rates` quotes the parcel; `/label/buy` buys the chosen rate, keeps the label on the shipment and ships it with the label's carrier, tracking number and link, which sends the shipped email. `OrderShipmentsDisplayDriver` shows **Buy label** when there's a default carrier provider.
 - **EasyPost** (feature `CrestApps.OrchardCore.Shipping.EasyPost`): `EasyPostCarrierProvider` calls EasyPost's API through the `EasyPost` named `HttpClient`. `EasyPostSettings` (the **EasyPost** tab of **Settings** → **Commerce** → **Shipping**, for `ManageShipping`) keeps `IsEnabled`, and `ApiKey` and `WebhookSecret` protected with data protection (purpose `EasyPostSettings`). Enabling it while no provider is the default makes it the default; disabling the default clears it. Saving it with a public https `BaseUrl` registers the webhook through EasyPost's API (`RegisterWebhookAsync`) with a secret made for it, again when the address or the key changes, and keeps `WebhookId` and `WebhookUrl`; the store never enters a secret. `POST shipping/easypost/webhook` (route `EasyPostWebhook`, a minimal API in `EasyPostWebhookEndpoint`) accepts only bodies of up to 512 KB signed with the secret (`X-Hmac-Signature`, HMAC-SHA256); `EasyPostTrackingUpdater` applies `tracker.created` and `tracker.updated` events to the shipment with that tracking number, and delivers a shipped shipment when the tracker says `delivered`.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of shipping an order by chat" start={158} end={201} />
+
+The **Fulfillment agent** lists what an order still has to ship and ships it with a carrier and a tracking number. Tick it on the profile; the role needs **Access AI agent - Fulfillment Agent**. It asks you to click **Allow** before it ships.
+
 ## API
 
 The **Shipping API** feature (`CrestApps.OrchardCore.Shipping.Api`, it needs Shipping and the Checkout API) maps into the commerce JSON API at `api/commerce/v1`:
@@ -220,7 +226,7 @@ The **ShippingZones** step creates or updates zones, found by `ItemId` or `Name`
 }
 ```
 
-The **Shipping Zones** deployment step (*Commerce*) exports every zone with its methods.
+The **Shipping zones** deployment step (*Commerce*) exports every zone with its methods.
 
 ## Not included
 

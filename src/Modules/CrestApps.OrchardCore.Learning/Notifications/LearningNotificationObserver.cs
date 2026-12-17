@@ -65,7 +65,7 @@ internal sealed class LearningNotificationObserver : IEnrollmentObserver
 
         var title = await TitleAsync(enrollment);
 
-        Send(enrollment, LearningConstants.NotificationTypes.EnrollmentDeclined, S["Your request to enroll in {0} was declined", title], S["Your request to enroll in the course {0} was declined. Open My learning to see your courses.", title], enrollment.UserId, "~/learning");
+        Send(enrollment, LearningConstants.NotificationTypes.EnrollmentDeclined, S["Your request to enroll in {0} was declined", title], S["Your request to enroll in the course {0} was declined. Open 'My learning' to see your courses.", title], enrollment.UserId, "~/learning");
     }
 
     public async Task DueSoonAsync(Enrollment enrollment, CancellationToken cancellationToken = default)

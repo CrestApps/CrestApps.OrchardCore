@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayProfileEmployerDisplayDriver : DisplayDriver<EmployeePayProfile>
 {
+    private static readonly LocalizationSource _payProfileSource = LocalizationSource.Create<PayProfileEmployerDisplayDriver>("Pay profile");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IPayrollScopeService _scope;
     private readonly EmployerStore _employers;
@@ -66,7 +69,7 @@ internal sealed class PayProfileEmployerDisplayDriver : DisplayDriver<EmployeePa
             model.EmployerId = chosen;
             model.Employers = [.. employers.Select(employer => new SelectListItem(employer.Name, employer.ItemId, employer.ItemId == chosen))];
             model.Hint = S["The legal entity that employs and pays the person. A person has one pay profile with each employer."];
-        }).Location(l => l.Zone("Content", "0").Card(S["Pay Profile"], "10"));
+        }).Location(l => l.Zone("Content", "0").Card(_payProfileSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(EmployeePayProfile profile, UpdateEditorContext context)

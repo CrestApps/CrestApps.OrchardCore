@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers;
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 public sealed class SurveySettingsDisplayDriver : SiteDisplayDriver<SurveySettings>
 {
+    private static readonly LocalizationSource _newSurveysSource = LocalizationSource.Create<SurveySettingsDisplayDriver>("New surveys");
+    private static readonly LocalizationSource _respondingSource = LocalizationSource.Create<SurveySettingsDisplayDriver>("Responding");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -44,11 +48,11 @@ public sealed class SurveySettingsDisplayDriver : SiteDisplayDriver<SurveySettin
     public override IDisplayResult Edit(ISite site, SurveySettings settings, BuildEditorContext context)
         => Combine(
             Initialize<SurveySettingsViewModel>("SurveySettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "1").Card(S["New Surveys"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_newSurveysSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, SurveysPermissions.ManageSurveySettings))
                 .OnGroup(SettingsGroupId),
             Initialize<SurveySettingsViewModel>("SurveySettingsResponding_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Responding"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_respondingSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, SurveysPermissions.ManageSurveySettings))
                 .OnGroup(SettingsGroupId));
 

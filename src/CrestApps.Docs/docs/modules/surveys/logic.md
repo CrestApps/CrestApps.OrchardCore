@@ -8,6 +8,10 @@ user_manual:
 
 Logic uses the shared [Conditions](../content-fields.md) model (`ConditionRule`, with nested groups and the full operator list) and Orchard Core's data pipeline formula language. The server decides on every page post; the browser only spares a round trip.
 
+<YouTube video="surveys-logic" title="Video overview of survey logic: showing questions, choices and pages by rule, formulas, required and read-only rules, branches and the Logic Overview" />
+
+<YouTube video="surveys-variables-quotas-and-pools" title="Video overview of survey variables, quotas, random question order and question pools" />
+
 ## Visibility
 
 Pages, questions and choices carry a `SurveyVisibility`: `Always`, `ShowWhen` or `HideWhen` with a rule, plus an optional `Formula` that must also hold (evaluated on the server only).
@@ -34,7 +38,7 @@ Publishing refuses a rule that reads a question on a later page, a cycle of rule
 
 ### In the browser
 
-The runner script (`survey-runner.js`) evaluates plain rules of the current page with the shared JS evaluator (`crestapps-conditions`). When a rule on the page uses a formula, a calculated variable or piping, it posts the page's answers to `/s/r/{responseId}/evaluate` and shows what the server returns. A slider counts as answered only once the respondent sets it, as on the server, and a choice rule hides ranking items too. In a preview with **Show Hidden Questions**, the script leaves every question and choice shown.
+The runner script (`survey-runner.js`) evaluates plain rules of the current page with the shared JS evaluator (`crestapps-conditions`). When a rule on the page uses a formula, a calculated variable or piping, it posts the page's answers to `/s/r/{responseId}/evaluate` and shows what the server returns. A slider counts as answered only once the respondent sets it, as on the server, and a choice rule hides ranking items too. In a preview with **Show hidden questions**, the script leaves every question and choice shown.
 
 The designer edits the rule of a choice and of an ending only. A formula or an "unless" mode a choice or an ending got from a recipe or an import is kept when the question or the survey settings are saved, and the editor shows it. The page editor and each branch have a formula field next to their rule.
 

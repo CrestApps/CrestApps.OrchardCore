@@ -21,7 +21,7 @@
         ? (DateTimeOffset?)null
         : Clock.ConvertToTimeZone(new DateTimeOffset(Clock.UtcNow, TimeSpan.Zero), leadTimeZone);
     var leadLocalTimeTitle = leadLocalNow.HasValue
-        ? T["Contact current time: {0} | Time zone: {1}", leadLocalNow.Value.ToString("f", CultureInfo.CurrentCulture), leadTimeZone.TimeZoneId]
+        ? T["Contact current time: {0} | time zone: {1}", leadLocalNow.Value.ToString("f", CultureInfo.CurrentCulture), leadTimeZone.TimeZoneId]
         : null;
 }
 

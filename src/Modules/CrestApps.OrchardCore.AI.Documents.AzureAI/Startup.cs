@@ -36,7 +36,7 @@ public sealed class Startup : StartupBase
         services.AddKeyedScoped<IVectorSearchService, AzureAISearchVectorSearchService>(AzureAISearchConstants.ProviderName);
         services.AddAzureAISearchIndexingSource(AIConstants.AIDocumentsIndexingTaskType, o =>
         {
-            o.DisplayName = S["AI Documents (Azure AI Search)"];
+            o.DisplayName = S["AI documents (Azure AI Search)"];
             o.Description = S["Create an Azure AI Search index for AI documents."];
         });
     }

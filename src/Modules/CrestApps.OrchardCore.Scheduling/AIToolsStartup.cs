@@ -67,7 +67,7 @@ public sealed class SchedulingAdminAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<ListAppointmentsTool>(ListAppointmentsTool.ToolName)
             .WithTitle(S["List appointments"])
-            .WithDescription(S["Lists appointments in start time order, filtered by status, a search on the customer's name, email or phone, and a start date, with paging. Use it to find an appointment's id."])
+            .WithDescription(S["Lists appointments in start time order, filtered by status, a search on the customer's name, email or phone, and a start date, with paging. Use it to find an appointment's ID."])
             .WithCategory(S["Scheduling"])
             .Selectable();
 
@@ -118,7 +118,7 @@ public sealed class SchedulingAdminAIToolsStartup : StartupBase
 
         services.AddCoreAITool<RemoveFromAppointmentWaitlistTool>(RemoveFromAppointmentWaitlistTool.ToolName)
             .WithTitle(S["Remove from appointment waitlist"])
-            .WithDescription(S["Takes a customer off the waitlist. The entry is kept with status Removed."])
+            .WithDescription(S["Takes a customer off the waitlist. The entry is kept with status 'Removed'."])
             .WithCategory(S["Scheduling"])
             .Selectable();
 
@@ -126,7 +126,7 @@ public sealed class SchedulingAdminAIToolsStartup : StartupBase
         // its Appointments calendar on save. The page checks nothing before a delete; the calendar and appointments stay.
         services.AddAIRecordKind<SchedulingResource>(SchedulingResourceRecordKind.Name, kind => kind
             .WithTitle(S["Scheduling resource"])
-            .WithDescription(S["a staff member, room, piece of equipment or other resource that takes appointments, with its calendar, time zone and bookable hours. Kind is Staff, Room, Equipment or Other; AvailabilityMode is WorkingHours, or Shifts to follow the ShiftCalendarIds; WorkingHours is one line per day, such as \"Monday 09:00-12:00, 13:00-17:00\" (a day left out is closed); DateOverrides is one line per date, such as \"2026-12-24 closed\" or \"2026-12-31 08:00-12:00\"; times are wall-clock times in the resource's time zone. An empty CalendarId gets the resource its own Appointments calendar; a delete keeps the calendar and appointments"])
+            .WithDescription(S["a staff member, room, piece of equipment or other resource that takes appointments, with its calendar, time zone and bookable hours. Kind is Staff, Room, Equipment or Other; AvailabilityMode is WorkingHours, or Shifts to follow the ShiftCalendarIds; WorkingHours is one line per day, such as \"Monday 09:00-12:00, 13:00-17:00\" (a day left out is closed); DateOverrides is one line per date, such as \"2026-12-24 closed\" or \"2026-12-31 08:00-12:00\"; times are wall-clock times in the resource's time zone. An empty CalendarId gets the resource its own 'Appointments' calendar; a delete keeps the calendar and appointments"])
             .WithPermission(SchedulingPermissions.ManageScheduling)
             .FindUsing(SchedulingResourceRecordKind.FindAsync)
             .NewUsing((_, _) => ValueTask.FromResult(SchedulingResourceEditorRules.NewResource()))

@@ -23,7 +23,7 @@ public sealed class AIProfileAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], "90", ai => ai
+            .Add(S["Artificial intelligence"], "90", ai => ai
                 .AddClass("artificial-intelligence")
                 .Id("artificialIntelligence")
                 .Add(S["Profiles"], S["Profiles"].PrefixPosition(), profiles => profiles

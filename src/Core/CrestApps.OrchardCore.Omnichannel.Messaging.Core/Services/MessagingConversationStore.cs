@@ -360,6 +360,28 @@ public sealed class MessagingConversationStore : DocumentCatalog<MessagingConver
             results = results.Where(index => !index.IsRead);
         }
 
+        // The search runs in the query, like every other filter, so it finds a thread on any page of the inbox rather
+        // than only among the rows already on screen.
+        var searchContactIds = (query.SearchContactIds ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
+        var searchAddressTerms = (query.SearchAddressTerms ?? []).Where(term => !string.IsNullOrEmpty(term)).Distinct(StringComparer.Ordinal).Take(2).ToArray();
+
+        if (searchAddressTerms.Length > 0)
+        {
+            var firstTerm = searchAddressTerms[0];
+            var lastTerm = searchAddressTerms[^1];
+
+            results = searchContactIds.Length == 0
+                ? results.Where(index => index.ContactAddress.Contains(firstTerm) || index.ContactAddress.Contains(lastTerm))
+                : results.Where(index =>
+                    index.ContactContentItemId.IsIn(searchContactIds) ||
+                    index.ContactAddress.Contains(firstTerm) ||
+                    index.ContactAddress.Contains(lastTerm));
+        }
+        else if (searchContactIds.Length > 0)
+        {
+            results = results.Where(index => index.ContactContentItemId.IsIn(searchContactIds));
+        }
+
         return query.Filter switch
         {
             MessagingInboxFilter.Mine => results.Where(index => index.AssignmentStatus == assigned && index.AssignedAgentId == agentId),

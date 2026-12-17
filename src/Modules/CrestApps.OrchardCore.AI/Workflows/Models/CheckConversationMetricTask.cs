@@ -44,7 +44,7 @@ public sealed class CheckConversationMetricTask : TaskActivity<CheckConversation
     public override LocalizedString DisplayText => S["Check AI Conversation Metric"];
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["AI Conversations"];
+    public override LocalizedString Category => S["AI conversations"];
 
     /// <summary>
     /// Gets or sets the metric to measure.

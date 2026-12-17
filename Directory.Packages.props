@@ -2,8 +2,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <OrchardCoreVersion>4.0.0-preview-19250</OrchardCoreVersion>
-    <CrestAppsCoreVersion>2.0.0-preview.403</CrestAppsCoreVersion>
+    <OrchardCoreVersion>4.0.0-preview-19266</OrchardCoreVersion>
+    <CrestAppsCoreVersion>2.0.0-preview.417</CrestAppsCoreVersion>
     <ModelContextProtocolVersion>2.4.0</ModelContextProtocolVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -232,6 +232,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Transitive Packages -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
     <PackageVersion Include="System.Memory.Data" Version="11.0.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />

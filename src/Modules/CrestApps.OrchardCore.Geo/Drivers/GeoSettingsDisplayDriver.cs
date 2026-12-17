@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using ISession = YesSql.ISession;
 
@@ -18,6 +19,10 @@ namespace CrestApps.OrchardCore.Geo.Drivers;
 /// </summary>
 public sealed class GeoSettingsDisplayDriver : SiteDisplayDriver<GeoSettings>
 {
+    private static readonly LocalizationSource _providersSource = LocalizationSource.Create<GeoSettingsDisplayDriver>("Providers");
+    private static readonly LocalizationSource _builtInTravelEstimateSource = LocalizationSource.Create<GeoSettingsDisplayDriver>("Built-in travel estimate");
+    private static readonly LocalizationSource _mapsSource = LocalizationSource.Create<GeoSettingsDisplayDriver>("Maps");
+
     /// <summary>
     /// The settings group.
     /// </summary>
@@ -75,15 +80,15 @@ public sealed class GeoSettingsDisplayDriver : SiteDisplayDriver<GeoSettings>
                 FillValues(model, settings);
                 await FillStatusAsync(model);
             })
-                .Location(l => l.Zone("Content", "1").Card(S["Providers"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_providersSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<GeoSettingsViewModel>("GeoSettingsEstimate_Edit", model => FillValues(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["Built-in Travel Estimate"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_builtInTravelEstimateSource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<GeoSettingsViewModel>("GeoSettingsMaps_Edit", model => FillValues(model, settings))
-                .Location(l => l.Zone("Content", "3").Card(S["Maps"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(_mapsSource, "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
                 .OnGroup(SettingsGroupId));
 

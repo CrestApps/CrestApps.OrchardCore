@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.TimeTracker.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.TimeTracker.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.TimeTracker.Drivers;
 /// </summary>
 internal sealed class TimeStageEditDisplayDriver : DisplayDriver<TimeStageEditViewModel>
 {
+    private static readonly LocalizationSource _stageSource = LocalizationSource.Create<TimeStageEditDisplayDriver>("Stage");
+    private static readonly LocalizationSource _howItsTimeCountsSource = LocalizationSource.Create<TimeStageEditDisplayDriver>("How its time counts");
+    private static readonly LocalizationSource _useSource = LocalizationSource.Create<TimeStageEditDisplayDriver>("Use");
+
     internal readonly IStringLocalizer S;
 
     public TimeStageEditDisplayDriver(IStringLocalizer<TimeStageEditDisplayDriver> stringLocalizer)
@@ -21,11 +26,11 @@ internal sealed class TimeStageEditDisplayDriver : DisplayDriver<TimeStageEditVi
     {
         return Combine(
             Initialize<TimeStageEditViewModel>("TimeStageGeneral_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Stage"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_stageSource, "10")),
             Initialize<TimeStageEditViewModel>("TimeStageCategories_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["How Its Time Counts"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_howItsTimeCountsSource, "20")),
             Initialize<TimeStageEditViewModel>("TimeStageUse_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Use"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_useSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(TimeStageEditViewModel model, UpdateEditorContext context)

@@ -19,6 +19,13 @@ public sealed class MembershipsAdminMenu : AdminNavigationProvider
         { "action", nameof(MembershipsAdminController.Index) },
     };
 
+    private static readonly RouteValueDictionary _checkIn = new()
+    {
+        { "area", MembershipsConstants.Feature },
+        { "controller", typeof(MembershipsAdminController).ControllerName() },
+        { "action", nameof(MembershipsAdminController.CheckIn) },
+    };
+
     internal readonly IStringLocalizer S;
 
     public MembershipsAdminMenu(IStringLocalizer<MembershipsAdminMenu> stringLocalizer)
@@ -34,6 +41,11 @@ public sealed class MembershipsAdminMenu : AdminNavigationProvider
                     .Id("commerceMemberships")
                     .Action(_memberships)
                     .Permission(MembershipsPermissions.ManageMemberships)
+                    .LocalNav())
+                .Add(S["Member check-in"], S["Member check-in"].PrefixPosition("2.61"), checkIn => checkIn
+                    .Id("commerceMemberCheckIn")
+                    .Action(_checkIn)
+                    .Permission(MembershipsPermissions.CheckInMembers)
                     .LocalNav()));
 
         return ValueTask.CompletedTask;

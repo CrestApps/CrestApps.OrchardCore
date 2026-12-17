@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Liquid;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Workflows.Display;
 
@@ -22,6 +23,9 @@ public sealed class AIConversationFlowStartedEventDisplayDriver : ActivityDispla
 /// </summary>
 public sealed class AIConversationStageTaskDisplayDriver : ActivityDisplayDriver<AIConversationStageTask, AIConversationStageTaskViewModel>
 {
+    private static readonly LocalizationSource _stageSource = LocalizationSource.Create<AIConversationStageTaskDisplayDriver>("Stage");
+    private static readonly LocalizationSource _waysOutSource = LocalizationSource.Create<AIConversationStageTaskDisplayDriver>("Ways out");
+
     private readonly ILiquidTemplateManager _liquidTemplateManager;
 
     internal readonly IStringLocalizer S;
@@ -50,9 +54,9 @@ public sealed class AIConversationStageTaskDisplayDriver : ActivityDisplayDriver
     {
         return Combine(
             Initialize<AIConversationStageTaskViewModel>(ActivityName + "_Fields_Edit", model => EditActivityAsync(activity, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Stage"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_stageSource, "10")),
             Initialize<AIConversationStageTaskViewModel>("AIConversationStageTaskWaysOut_Fields_Edit", model => EditActivityAsync(activity, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Ways Out"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(_waysOutSource, "20")));
     }
 
     /// <inheritdoc/>

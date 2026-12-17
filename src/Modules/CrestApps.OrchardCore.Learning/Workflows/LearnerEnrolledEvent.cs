@@ -20,5 +20,5 @@ public sealed class LearnerEnrolledEvent : LearningEventActivity
     public override string Name => nameof(LearnerEnrolledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Learner Enrolled"];
+    public override LocalizedString DisplayText => S["Learner enrolled"];
 }

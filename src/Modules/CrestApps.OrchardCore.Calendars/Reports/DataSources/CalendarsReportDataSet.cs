@@ -62,6 +62,7 @@ internal sealed class CalendarsReportDataSet : IndexedReportDataSet<Calendar, Ca
         AddField(nameof(Calendar.TimeZoneId), S["Time zone"], DataFieldType.Text, record => record.TimeZoneId, calendar);
         AddField(nameof(Calendar.ConflictPolicy), S["Conflicts"], DataFieldType.Text, record => record.ConflictPolicy, calendar).Description = S["What happens when events overlap."].Value;
         AddField(nameof(Calendar.Capacity), S["Capacity"], DataFieldType.Integer, record => record.Capacity, calendar).Description = S["How many events may overlap when the calendar limits them."].Value;
+        AddField(nameof(Calendar.ParentCalendarId), S["Part of"], DataFieldType.Text, record => record.ParentCalendarId, calendar).Description = S["The calendar ID of the room or equipment this one is a part of; empty when it stands alone."].Value;
         AddField(nameof(Calendar.Source), S["Source"], DataFieldType.Text, record => record.Source, calendar).Description = S["The module that owns the calendar; empty for calendars made on the calendar screens."].Value;
 
         AddField(nameof(Calendar.CreatedUtc), S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, dates);

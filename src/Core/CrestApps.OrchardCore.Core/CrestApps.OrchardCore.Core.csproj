@@ -38,6 +38,7 @@
     <PackageReference Include="OrchardCore.Recipes.Abstractions" />
     <PackageReference Include="OrchardCore.Roles.Abstractions" />
     <PackageReference Include="OrchardCore.Secrets.Abstractions" />
+    <PackageReference Include="OrchardCore.Users.Abstractions" />
   </ItemGroup>
 
 </Project>

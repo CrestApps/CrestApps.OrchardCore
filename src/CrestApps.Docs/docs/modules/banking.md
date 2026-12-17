@@ -27,6 +27,8 @@ The **Banking** module keeps one record for a bank account: one of the business'
 
 ### The bank account
 
+<YouTube video="banking-bank-accounts" title="Video overview of bank accounts: adding the business own account and a payee account, verifying, seeing a full number, removing and My Bank Accounts" />
+
 | Field | Notes |
 | --- | --- |
 | `Name` | The name the account is listed by, such as "Payroll funding". |
@@ -94,8 +96,8 @@ A link provider lets a person sign in to their bank in the browser and choose th
 
 | Page | Route | Permission |
 | --- | --- | --- |
-| **My Bank Accounts** → **Add** shows **Link your bank with \{provider\}** per available provider; linking makes a new account | `banking/my-accounts/link/{provider}` | `ManageOwnBankAccounts` |
-| **My Bank Accounts** → **Edit** shows **Link your bank with \{provider\} instead**; the bank's numbers replace the stored ones | `banking/my-accounts/link/{provider}/{id}` | `ManageOwnBankAccounts`, own accounts only |
+| **My bank accounts** → **Add** shows **Link your bank with \{provider\}** per available provider; linking makes a new account | `banking/my-accounts/link/{provider}` | `ManageOwnBankAccounts` |
+| **My bank accounts** → **Edit** shows **Link your bank with \{provider\} instead**; the bank's numbers replace the stored ones | `banking/my-accounts/link/{provider}/{id}` | `ManageOwnBankAccounts`, own accounts only |
 | The admin account page shows **Link with \{provider\}** in the action bar's secondary buttons | `banking/accounts/link/{id}/{provider}` | `ManageBankAccounts` |
 
 The flow (`BankAccountLinkFlow` in the module):
@@ -113,12 +115,14 @@ A closed account can't be linked. A changed number fires `NumberChanged` as a ty
 | Permission | Allows |
 | --- | --- |
 | `ManageBankAccounts` | **Banking** → **Bank Accounts**: add, change, verify, close and delete every account that nothing points to. Full numbers stay hidden. |
-| `ManageOwnBankAccounts` | **Banking** → **My Bank Accounts**: add, change and close one's own accounts (owned by the user or a party the user is). No status, no reveal, nobody else's. |
+| `ManageOwnBankAccounts` | **Banking** → **My bank accounts**: add, change and close one's own accounts (owned by the user or a party the user is). No status, no reveal, nobody else's. |
 | `RevealBankAccountNumbers` | **Show the full number** on the account page. Security critical; every reveal is an Audit Trail event. |
 
-Administrators get all three. The owner picker searches every party kind the enabled features offer, through `{admin prefix}/api/banking/owners/search` (route name `CrestApps.Banking.OwnerSearch`, under the site's admin URL prefix, requires `ManageBankAccounts`). The editor saves an owner only of a kind a module provides and that exists. On **My Bank Accounts** a person can own an account only as one of the parties they are, never sets its status, and can't change a closed account. The reveal page is sent with `Cache-Control: no-store`.
+Administrators get all three. The owner picker searches every party kind the enabled features offer, through `{admin prefix}/api/banking/owners/search` (route name `CrestApps.Banking.OwnerSearch`, under the site's admin URL prefix, requires `ManageBankAccounts`). The editor saves an owner only of a kind a module provides and that exists. On **My bank accounts** a person can own an account only as one of the parties they are, never sets its status, and can't change a closed account. The reveal page is sent with `Cache-Control: no-store`.
 
 ### Recipes and deployment
+
+<YouTube video="banking-automation-and-deployment" title="Video of moving banking to another site with a deployment plan" start={289} end={360} />
 
 The `BankAccounts` recipe step creates accounts, or updates them by `ItemId`:
 
@@ -151,15 +155,21 @@ With Data Pipelines on, the **Banking** data source has a **Bank accounts** data
 
 ### Workflows and Audit Trail
 
+<YouTube video="banking-automation-and-deployment" title="Video of the banking events of the Audit Trail" start={236} end={289} />
+
+<YouTube video="banking-automation-and-deployment" title="Video of starting workflows on banking events" start={184} end={236} />
+
 - **Bank Account Changed** (event, category Banking): input `BankAccountId`, `Name`, `OwnerKind`, `OwnerId`, `Status`, `PreviousStatus`, `Reason`, `Changes`, `Actor`. A reveal does not start it, and the input holds no number.
 - **Bank Account Status Changed** (event, category Banking): starts with Bank Account Changed when the status moves, such as when an account is verified, fails, is closed, or goes back to unverified after a number change. Its **Status** setting limits it to one new status (`Verified`, `Closed`...). Same input.
 - Audit Trail category **Banking**: Bank account added, changed, number changed, status changed, removed, and number shown, with the user id and name of who did it. Each event records the masked number only.
 
 ## Checks
 
-The **Checks** module prints checks for any module that pays by check: paychecks first, then agency and vendor payments or refunds. It keeps a check register numbered per bank account and never writes a bank file itself: the bank's positive pay file is a data pipeline over the **Check Register** data set.
+The **Checks** module prints checks for any module that pays by check: paychecks first, then agency and vendor payments or refunds. It keeps a check register numbered per bank account and never writes a bank file itself: the bank's positive pay file is a data pipeline over the **Check register** data set.
 
 ### Check layouts
+
+<YouTube video="banking-check-layouts" title="Video overview of check layouts: adding a layout, the Check Designer, the payer, the check line, calibration and the default layout" />
 
 A `CheckLayout` (a named catalog record, kept in a document) says how checks print:
 
@@ -182,6 +192,10 @@ The signature images (PNG or JPEG, up to 1 MB) and the check line font (TrueType
 
 ### The check register
 
+<YouTube video="banking-check-register" title="Video overview of the check register: reading it, clearing, voiding, stop payment and reissue, stale checks, positive pay and permissions" />
+
+<YouTube video="banking-writing-and-printing-checks" title="Video overview of writing and printing checks: check numbers, writing a check, editing, printing and reprinting" />
+
 A `CheckRecord` is one check: `BankAccountId` (one of the business's own accounts, `Owner` empty), `BankAccountName`, `Number`, `Numbering`, `Payee` (a `PartyRef`), `PayeeName`, `PayeeAddress` (`Address`), `Amount`, `Currency` (the account's), `CheckDate` (a pure date), `Memo`, `SourceKind` and `SourceId` (what it pays, such as `PayStatement`), `AccessScope` (who within the source may see it, such as the pay group of a paycheck), `Status`, the dates of each change (`VoidedOn` is the void date in the business's calendar, `ClearedOn` the date the bank paid it, `ClearedFrom` the status it cleared from), `ReissuedById`/`ReissueOfId`, `IsSpoiled`/`SpoiledForId` for a misprinted sheet, and `IsHistorical` for imported checks. It never holds an account number. Checks are YesSql documents in the `Checks` collection with `CheckRecordIndex`, which also holds `AccessKey` (the source kind and access scope) and `ModifiedUtc` (when the check last changed, stamped when it is issued too). The fields added for print runs, recorded checks and void dates are new document properties only: existing checks read as numbered from the series (`Numbering` `Next`), with no void date, and no index or data migration is needed.
 
 `CheckStatuses.Transitions`:
@@ -196,6 +210,8 @@ A `CheckRecord` is one check: `BankAccountId` (one of the business's own account
 | `Voided`, `Cleared` | none. `UnclearAsync` is not a move of the table: it returns a cleared check to `ClearedFrom` (`Printed` for a check cleared before it was kept). |
 
 #### How a check gets its number
+
+<YouTube video="banking-writing-and-printing-checks" title="Video of a print run with a misprinted sheet and a reprint" start={292} end={373} />
 
 `CheckIssueRequest.Numbering` (`CheckNumbering`, stored on the check):
 
@@ -284,7 +300,7 @@ A print run lays out the check line of every check before it draws anything, so 
 
 | Permission | Allows |
 | --- | --- |
-| `ManageCheckLayouts` | **Banking** → **Check Layouts**. Security critical. |
+| `ManageCheckLayouts` | **Banking** → **Check layouts**. Security critical. |
 | `ManageChecks` | **Write a check** (the payee's optional address uses the shared address editor, in its country's format, so Checks depends on the Addresses feature; **Check number** picks the account's next number, numbering at print or a check already written by hand; other modules add fields with their own drivers), **Edit** of a check waiting to print (`banking/checks/edit/{id}`), print (the list's bulk actions **Print with the account's default layout** and **Print with** a layout's name), **Print queued checks**, reprint, void (with the void date), reissue, stop payment, mark cleared, mark not cleared, **Next numbers**. Security critical. |
 | `ViewCheckRegister` | **Banking** → **Checks**, the register, filtered by bank account and status and searched by payee or number. |
 
@@ -309,7 +325,9 @@ Both steps have schemas for CrestApps Recipes.
 
 ### Workflows
 
-Events (category Checks): **Check Issued** (also a queued or recorded check), **Check Edited** (a check waiting to print was edited), **Check Printed** (also a reprint, `Change` = `Reprinted`, and each check of a print run), **Check Voided** (also a spoiled sheet of a print run, `Change` = `Spoiled`), **Check Stop Payment** and **Check Reissued** (`ReplacedById` is the new check), **Check Stale** (by hand or by Mark Stale Checks), **Check Cleared** and **Check Uncleared**. Input: `CheckId`, `Number`, `BankAccountId`, `PayeeName`, `Amount`, `Currency`, `CheckDate`, `SourceKind`, `SourceId`, `Status`, `Change`, `ReplacedById`, `Reason`, `Actor`, `VoidedOn` and `ClearedOn` (`yyyy-MM-dd`).
+<YouTube video="banking-automation-and-deployment" title="Video of the workflow that marks stale checks every day" start={87} end={132} />
+
+Events (category Checks): **Check issued** (also a queued or recorded check), **Check edited** (a check waiting to print was edited), **Check printed** (also a reprint, `Change` = `Reprinted`, and each check of a print run), **Check voided** (also a spoiled sheet of a print run, `Change` = `Spoiled`), **Check stop payment** and **Check reissued** (`ReplacedById` is the new check), **Check stale** (by hand or by Mark Stale Checks), **Check cleared** and **Check uncleared**. Input: `CheckId`, `Number`, `BankAccountId`, `PayeeName`, `Amount`, `Currency`, `CheckDate`, `SourceKind`, `SourceId`, `Status`, `Change`, `ReplacedById`, `Reason`, `Actor`, `VoidedOn` and `ClearedOn` (`yyyy-MM-dd`).
 
 Task: **Mark Stale Checks** (`AgeInDays`, 180 by default) marks stale every printed check dated more than that many days before today, in the site's time zone, and writes the count to the workflow output `StaleChecks`. Run it from a Timer Event once a day.
 
@@ -320,6 +338,8 @@ A bank account checks are drawn on can't be deleted (`CheckBankAccountUsage`, an
 The **Disbursements** module records the money the business sends out and sends it in batches through a provider. Payroll net pay and Marketplace vendor payouts (through the Stripe Connect transfer provider) both send money through it. It never holds the business's money: it writes the bank file, issues the checks or records a payment made elsewhere.
 
 ### The disbursement
+
+<YouTube video="banking-disbursements" title="Video overview of disbursements: recording a payment, the list, batching, releasing a batch and who sees which payments" />
 
 A `Disbursement` (YesSql document in the `Disbursements` collection, `DisbursementIndex`) is one payment: `Payee` (a `PartyRef`), `PayeeName`, `IsBusinessPayee`, `Amount`, `Currency`, `Method` (open string: `Ach`, `Check`, `Manual`, or a provider's own), `Provider`, `SourceBankAccountId` (one of the business's accounts), `DestinationBankAccountId` (the payee's account, for a bank file), `SourceKind`, `SourceId` and `AccessScope` (the record it pays and who may see it), `Memo`, `IdempotencyKey`, `IsPrenote`, `Status`, `BatchId`, `EffectiveDate`, `TraceNumber`, `CheckId`, `FailureCode`, `FailureReason`, the dates of each change and `IsHistorical` for imported ones. It never holds an account number; the index holds no amount.
 
@@ -353,6 +373,8 @@ The service checks no permission; the caller does. Observers (`IDisbursementObse
 
 ### Providers
 
+<YouTube video="banking-direct-deposit" title="Video overview of direct deposit: bank files, test entries, release, a data pipeline and returns" />
+
 | Provider | Feature | Does |
 | --- | --- | --- |
 | **Bank file (ACH)** (`Nacha`, method `Ach`) | Bank File (ACH) | Writes the file in the Nacha format: a PPD batch for people and a CCD batch for businesses, prenotes (codes 23 and 33, no amount), an optional offset debit per batch, entry hashes, totals, trace numbers (originating bank and a sequence), and lines of nines to fill the block of ten. The file id modifier letters the files of the business's day (A, B...). United States dollars only. Each account number is read once per file, as a Banking reveal the Audit Trail records. |
@@ -369,7 +391,7 @@ With Bank File (ACH) on, Banking's **Check with** offers **Test entry (prenote)*
 
 #### Return and change files
 
-**Disbursement Batches** → **Import a return file** reads the bank's file (`NachaReturnFileReader`): each return addenda (type 99) marks its disbursement returned, each notice of change (type 98) corrects the payee's account.
+**Disbursement batches** → **Import a return file** reads the bank's file (`NachaReturnFileReader`): each return addenda (type 99) marks its disbursement returned, each notice of change (type 98) corrects the payee's account.
 
 ### Who sees which disbursements
 
@@ -379,7 +401,7 @@ Like Checks, Disbursements applies the shared source access seam (`ISourceAccess
 
 | Permission | Allows |
 | --- | --- |
-| `ManageDisbursements` | **Record a disbursement**, batch (the list's bulk action **Batch to send by** and the provider's name, with the arrival date), cancel, **Banking** → **Disbursement Batches** (release, download the bank file, mark paid, cancel, import a return file). Security critical. |
+| `ManageDisbursements` | **Record a disbursement**, batch (the list's bulk action **Batch to send by** and the provider's name, with the arrival date), cancel, **Banking** → **Disbursement batches** (release, download the bank file, mark paid, cancel, import a return file). Security critical. |
 | `ViewDisbursements` | **Banking** → **Disbursements**, filtered by method and status and searched by payee or trace number. |
 
 A bank file is downloaded with `Cache-Control: no-store`. A bank account money was sent from or to can't be deleted (`DisbursementBankAccountUsage`).
@@ -398,8 +420,10 @@ Both steps have schemas for CrestApps Recipes.
 
 ### Workflows
 
-Events (category Disbursements): **Disbursement Created**, **Disbursement Added to Batch**, **Disbursement Removed from Batch** (its open batch was cancelled or reopened), **Disbursement Submitted**, **Settled**, **Returned**, **Failed**, **Disbursement Canceled** (such as when its check is voided or stopped) and **Disbursement Reversed**. Each change starts exactly one event. Input: `DisbursementId`, `PayeeName`, `Amount`, `Currency`, `Method`, `Status`, `Change`, `SourceKind`, `SourceId`, `BatchId`, `TraceNumber`, `FailureCode`, `FailureReason`, `IsPrenote`, `EffectiveDate`, `Actor`. Never an account number.
+<YouTube video="banking-automation-and-deployment" title="Video of the workflow that settles bank file batches every day" start={132} end={184} />
 
-Batch events (category Disbursements, from `IDisbursementBatchObserver`): **Disbursement Batch Created**, **Released** (a release the provider paid in full starts Settled too), **Reopened** (a batch stuck in sending; `Reason` says why), **Canceled** and **Settled**. Input: `BatchId`, `Provider`, `SourceBankAccountId`, `SourceBankAccountName`, `EffectiveDate`, `Count`, `TotalAmount`, `Currency`, `Status`, `PreviousStatus`, `SourceKind`, `AccessScope`, `FileName`, `ProviderReference`, `Change`, `Reason`, `Settled` (how many it paid), `Actor`. Never the file or an account number. **Disbursement Returns Applied** starts when a returns file is applied, with `Returned`, `Problems` (a count), `ProblemMessages` and `Actor`; each returned disbursement also starts Disbursement Returned.
+Events (category Disbursements): **Disbursement created**, **Disbursement added to batch**, **Disbursement removed from batch** (its open batch was cancelled or reopened), **Disbursement submitted**, **Settled**, **Returned**, **Failed**, **Disbursement canceled** (such as when its check is voided or stopped) and **Disbursement reversed**. Each change starts exactly one event. Input: `DisbursementId`, `PayeeName`, `Amount`, `Currency`, `Method`, `Status`, `Change`, `SourceKind`, `SourceId`, `BatchId`, `TraceNumber`, `FailureCode`, `FailureReason`, `IsPrenote`, `EffectiveDate`, `Actor`. Never an account number.
+
+Batch events (category Disbursements, from `IDisbursementBatchObserver`): **Disbursement batch created**, **Released** (a release the provider paid in full starts Settled too), **Reopened** (a batch stuck in sending; `Reason` says why), **Canceled** and **Settled**. Input: `BatchId`, `Provider`, `SourceBankAccountId`, `SourceBankAccountName`, `EffectiveDate`, `Count`, `TotalAmount`, `Currency`, `Status`, `PreviousStatus`, `SourceKind`, `AccessScope`, `FileName`, `ProviderReference`, `Change`, `Reason`, `Settled` (how many it paid), `Actor`. Never the file or an account number. **Disbursement returns applied** starts when a returns file is applied, with `Returned`, `Problems` (a count), `ProblemMessages` and `Actor`; each returned disbursement also starts Disbursement Returned.
 
 Task: **Settle Disbursement Batches** (`AgeInDays`, 3 by default) records as paid the released batches older than the age that the bank did not return, which also verifies the accounts of their test entries. Run it from a Timer Event once a day; it writes the count to the workflow output `SettledDisbursements`.

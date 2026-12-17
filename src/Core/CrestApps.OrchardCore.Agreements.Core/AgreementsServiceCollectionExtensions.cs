@@ -28,6 +28,7 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<Agreement>>(provider => provider.GetRequiredService<AgreementManager>());
         services.TryAddScoped<IAgreementBalanceService, AgreementBalanceService>();
         services.TryAddScoped<AgreementLifecycle>();
+        services.AddNumberSequence();
 
         return services;
     }

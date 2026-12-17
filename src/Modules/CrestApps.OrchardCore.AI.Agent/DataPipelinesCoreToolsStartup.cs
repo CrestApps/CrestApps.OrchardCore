@@ -28,22 +28,22 @@ public sealed class DataPipelinesCoreToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListSharedLinksTool>(ListSharedLinksTool.TheName)
-            .WithTitle(S["List Shared Links"])
+            .WithTitle(S["List shared links"])
             .WithDescription(S["Lists the shared links of every module with their title, kind, what shared them, recipients, expiry, uses, and whether they still work; optional text filter and paging. It never returns the link's secret URL."])
-            .WithCategory(S["Shared Links"])
+            .WithCategory(S["Shared links"])
             .Selectable();
 
         services.AddCoreAITool<RevokeSharedLinkTool>(RevokeSharedLinkTool.TheName)
-            .WithTitle(S["Revoke Shared Link"])
+            .WithTitle(S["Revoke shared link"])
             .WithDescription(S["Stops a shared link from working for all its recipients. The shared file or resource is kept until the link is deleted."])
-            .WithCategory(S["Shared Links"])
+            .WithCategory(S["Shared links"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DeleteSharedLinkTool>(DeleteSharedLinkTool.TheName)
-            .WithTitle(S["Delete Shared Link"])
+            .WithTitle(S["Delete shared link"])
             .WithDescription(S["Deletes a shared link together with the resource it shared, such as the stored copy of an exported file. Cannot be undone."])
-            .WithCategory(S["Shared Links"])
+            .WithCategory(S["Shared links"])
             .AsSecurity()
             .Selectable();
     }

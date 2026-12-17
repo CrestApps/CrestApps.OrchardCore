@@ -4,6 +4,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Checks.Deployments;
 
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.Banking.Checks.Deployments;
 /// </summary>
 internal sealed class CheckRegisterDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, CheckRegisterDeploymentStep>
 {
+    private static readonly LocalizationSource _checkRegisterSource = LocalizationSource.Create<CheckRegisterDeploymentStepDisplayDriver>("Check register");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -36,7 +39,7 @@ internal sealed class CheckRegisterDeploymentStepDisplayDriver : DisplayDriver<D
 
     public override IDisplayResult Edit(CheckRegisterDeploymentStep step, BuildEditorContext context)
     {
-        return View("CheckRegisterDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Check Register"], "10"));
+        return View("CheckRegisterDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_checkRegisterSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(CheckRegisterDeploymentStep step, UpdateEditorContext context)

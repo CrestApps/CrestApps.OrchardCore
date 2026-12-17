@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 internal sealed class AIDeploymentPricingDisplayDriver : DisplayDriver<AIDeployment>
 {
+    private static readonly LocalizationSource _pricingSource = LocalizationSource.Create<AIDeploymentPricingDisplayDriver>("Pricing");
+
     internal readonly IStringLocalizer S;
 
     public AIDeploymentPricingDisplayDriver(IStringLocalizer<AIDeploymentPricingDisplayDriver> stringLocalizer)
@@ -30,7 +33,7 @@ internal sealed class AIDeploymentPricingDisplayDriver : DisplayDriver<AIDeploym
                 model.Currency = pricing.Currency;
                 model.Prices = pricing.Prices ?? [];
             }
-        }).Location(l => l.Zone("Content", "11").Card(S["Pricing"], "40"));
+        }).Location(l => l.Zone("Content", "11").Card(_pricingSource, "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIDeployment deployment, UpdateEditorContext context)

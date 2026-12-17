@@ -30,6 +30,7 @@ public static class OrderLines
             UnitPrice = line.UnitPrice,
             LineTotal = line.LineTotal,
             ProductType = line.Product?.ProductType ?? default,
+            ExcludeFromTax = line.Product is { Taxable: false },
             TaxCategoryCode = line.Product?.TaxCategoryCode,
             TaxClassificationCode = line.Product?.TaxClassificationCode,
             CategoryIds = ProductCategories.GetIds(line.ContentItem),

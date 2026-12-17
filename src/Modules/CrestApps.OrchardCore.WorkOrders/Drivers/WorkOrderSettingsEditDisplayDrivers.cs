@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.WorkOrders.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.WorkOrders.Drivers;
@@ -33,6 +34,14 @@ internal static class EditorModelCopier<TModel>
 /// </summary>
 internal sealed class WorkOrderTypeEditDisplayDriver : DisplayDriver<WorkOrderTypeEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<WorkOrderTypeEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _billingSource = LocalizationSource.Create<WorkOrderTypeEditDisplayDriver>("Billing");
+    private static readonly LocalizationSource _whoCanDoItSource = LocalizationSource.Create<WorkOrderTypeEditDisplayDriver>("Who can do it");
+    private static readonly LocalizationSource _bookingsSource = LocalizationSource.Create<WorkOrderTypeEditDisplayDriver>("Bookings");
+    private static readonly LocalizationSource _finishingTheJobSource = LocalizationSource.Create<WorkOrderTypeEditDisplayDriver>("Finishing the job");
+    private static readonly LocalizationSource _checklistsSource = LocalizationSource.Create<WorkOrderTypeEditDisplayDriver>("Checklists");
+    private static readonly LocalizationSource _linesEveryWorkOrderStartsWithSource = LocalizationSource.Create<WorkOrderTypeEditDisplayDriver>("Lines every work order starts with");
+
     internal readonly IStringLocalizer S;
 
     public WorkOrderTypeEditDisplayDriver(IStringLocalizer<WorkOrderTypeEditDisplayDriver> stringLocalizer)
@@ -44,21 +53,21 @@ internal sealed class WorkOrderTypeEditDisplayDriver : DisplayDriver<WorkOrderTy
     {
         return Combine(
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeDetails_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeBilling_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Billing"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_billingSource, "20")),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeWho_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Who Can Do It"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(_whoCanDoItSource, "30"))
                 .RenderWhen(() => Task.FromResult(model.SkillOptions.Count + model.CertificationOptions.Count > 0)),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeBookings_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Bookings"], "40"))
+                .Location(l => l.Zone("Content", "4").Card(_bookingsSource, "40"))
                 .RenderWhen(() => Task.FromResult(model.AppointmentTypeOptions.Count > 0)),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeFinishing_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "5").Card(S["Finishing the Job"], "50")),
+                .Location(l => l.Zone("Content", "5").Card(_finishingTheJobSource, "50")),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeChecklists_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "6").Card(S["Checklists"], "60")),
+                .Location(l => l.Zone("Content", "6").Card(_checklistsSource, "60")),
             Initialize<WorkOrderTypeEditViewModel>("WorkOrderTypeLines_Edit", m => EditorModelCopier<WorkOrderTypeEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "7").Card(S["Lines Every Work Order Starts With"], "70")));
+                .Location(l => l.Zone("Content", "7").Card(_linesEveryWorkOrderStartsWithSource, "70")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(WorkOrderTypeEditViewModel model, UpdateEditorContext context)
@@ -82,6 +91,8 @@ internal sealed class WorkOrderTypeEditDisplayDriver : DisplayDriver<WorkOrderTy
 /// </summary>
 internal sealed class ChecklistTemplateEditDisplayDriver : DisplayDriver<ChecklistTemplateEditViewModel>
 {
+    private static readonly LocalizationSource _questionsSource = LocalizationSource.Create<ChecklistTemplateEditDisplayDriver>("Questions");
+
     internal readonly IStringLocalizer S;
 
     public ChecklistTemplateEditDisplayDriver(IStringLocalizer<ChecklistTemplateEditDisplayDriver> stringLocalizer)
@@ -93,9 +104,9 @@ internal sealed class ChecklistTemplateEditDisplayDriver : DisplayDriver<Checkli
     {
         return Combine(
             Initialize<ChecklistTemplateEditViewModel>("ChecklistTemplateGeneral_Edit", m => EditorModelCopier<ChecklistTemplateEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<ChecklistTemplateEditViewModel>("ChecklistTemplateQuestions_Edit", m => EditorModelCopier<ChecklistTemplateEditViewModel>.Copy(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Questions"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_questionsSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ChecklistTemplateEditViewModel model, UpdateEditorContext context)
@@ -117,6 +128,8 @@ internal sealed class ChecklistTemplateEditDisplayDriver : DisplayDriver<Checkli
 /// </summary>
 internal sealed class WorkOrderSubStatusEditDisplayDriver : DisplayDriver<WorkOrderSubStatusEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<WorkOrderSubStatusEditDisplayDriver>("Details");
+
     internal readonly IStringLocalizer S;
 
     public WorkOrderSubStatusEditDisplayDriver(IStringLocalizer<WorkOrderSubStatusEditDisplayDriver> stringLocalizer)
@@ -127,7 +140,7 @@ internal sealed class WorkOrderSubStatusEditDisplayDriver : DisplayDriver<WorkOr
     public override IDisplayResult Edit(WorkOrderSubStatusEditViewModel model, BuildEditorContext context)
     {
         return Initialize<WorkOrderSubStatusEditViewModel>("WorkOrderSubStatusDetails_Edit", m => EditorModelCopier<WorkOrderSubStatusEditViewModel>.Copy(model, m))
-            .Location(l => l.Zone("Content", "1").Card(S["Details"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(WorkOrderSubStatusEditViewModel model, UpdateEditorContext context)

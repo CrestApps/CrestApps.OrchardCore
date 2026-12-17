@@ -6,7 +6,15 @@ technical_manual:
   - modules/tickets/emails-and-notifications
 ---
 
+The video shows what agents are told, how each person chooses how they get it, what a desk sends and how the messages for requesters are written.
+
+<YouTube video="service-desk-notifications" title="Video of Service Desk notifications" />
+
 What happens on your tickets reaches you in the notification center (the bell at the top of the admin) and by e-mail, or the other ways you chose. Each notice names the ticket, with its desk, and opens it. You aren't told about your own changes, and a notice about a ticket you may no longer see disappears from your list.
+
+The chapter below shows an assignment, a note and a mention arriving in the notification center.
+
+<YouTube video="service-desk-notifications" title="Video of what agents are told" start={76} end={131} />
 
 | Notification | When you get it |
 | --- | --- |
@@ -28,10 +36,15 @@ What happens on your tickets reaches you in the notification center (the bell at
 
 ## Choose how you get each one
 
+<YouTube video="service-desk-notifications" title="Video of choosing how you get each notification" start={131} end={167} />
+
 1. Open **Profile** from the user menu at the top right. If you may not edit your own profile, ask your administrator.
-2. Use **Notification Types**: clear a type's box under a method, such as **Email Notifications**, to stop getting it that way.
-3. Save.
+2. In the **Notifications** section, **Notification Methods** lists the methods you can turn on, such as **Email Notifications**. **Notification Types** lists every type with its description, from **Agreement hours** to **Your requests solved**, in alphabetical order.
+3. Clear a type's box under a method to stop getting it that way.
+4. Select **Save**.
 
-The notification center still lists every notice, so nothing is lost. A desk can stop assignment and team notices for all its tickets with **Tell the assignee** in its settings. See [Desks](./desks.md).
+The notification center still lists every notice, so nothing is lost. A desk can stop assignment and team notices for all its tickets with **Tell the assignee** in its settings, and the messages to requesters with **Tell the requester**. See [Desks](./desks.md).
 
-What requesters get, and the words of those messages, are set under **Settings** → **Service Desk**. See [Notification templates](./notification-templates.md).
+<YouTube video="service-desk-notifications" title="Video of what a desk sends" start={167} end={208} />
+
+What requesters get, and the words of those messages, are set under **Settings** → **Service desk**. See [Notification templates](./notification-templates.md).

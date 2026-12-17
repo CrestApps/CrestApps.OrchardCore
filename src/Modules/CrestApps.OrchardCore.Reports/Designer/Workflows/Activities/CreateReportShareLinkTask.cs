@@ -45,7 +45,7 @@ public sealed class CreateReportShareLinkTask : ReportTaskActivity<CreateReportS
     }
 
     /// <inheritdoc/>
-    public override LocalizedString DisplayText => S["Create Report Share Link"];
+    public override LocalizedString DisplayText => S["Create report share link"];
 
     /// <inheritdoc/>
     protected override string TelemetryName => "share_link";

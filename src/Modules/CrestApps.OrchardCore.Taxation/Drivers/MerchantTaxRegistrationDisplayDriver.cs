@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class MerchantTaxRegistrationDisplayDriver : DisplayDriver<MerchantTaxRegistration>
 {
+    private static readonly LocalizationSource _registrationSource = LocalizationSource.Create<MerchantTaxRegistrationDisplayDriver>("Registration");
+    private static readonly LocalizationSource _whenItAppliesSource = LocalizationSource.Create<MerchantTaxRegistrationDisplayDriver>("When it applies");
+
     private readonly INamedCatalog<TaxJurisdiction> _jurisdictions;
     private readonly INamedCatalog<TaxType> _types;
 
@@ -84,9 +88,9 @@ internal sealed class MerchantTaxRegistrationDisplayDriver : DisplayDriver<Merch
                 {
                     model.TaxTypes.Add(new SelectListItem(registration.TaxType, registration.TaxType));
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["Registration"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_registrationSource, "10")),
             Initialize<MerchantTaxRegistrationViewModel>("MerchantTaxRegistrationDates_Edit", model => Populate(model, registration))
-                .Location(l => l.Zone("Content", "2").Card(S["When It Applies"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_whenItAppliesSource, "20")));
 
     private static void Populate(MerchantTaxRegistrationViewModel model, MerchantTaxRegistration registration)
     {

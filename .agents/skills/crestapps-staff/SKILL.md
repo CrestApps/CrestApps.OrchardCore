@@ -42,7 +42,7 @@ Implement `IStaffLifecycleObserver.ChangedAsync(StaffChangedContext)` and regist
 ## Other extension points
 
 - `AddStaffScopePermissions(manageEveryone, manageOwn)`: your module's permissions that let people manage staff.
-- `AddStaffHomeLinkProvider<T>()`: links on **My Profile**.
+- `AddStaffHomeLinkProvider<T>()`: links on **My profile**.
 - `IStaffBadgeService`: badge (employee number) and PIN sign-in.
 - `StaffPayRates` (Compensation feature): `RateOn(date, activityCodeId)` and `CostOn(date)` for payroll and labor costing.
 

@@ -237,6 +237,34 @@ public sealed class OpenBadgeCredentialTests
         Assert.NotEqual(salt, CredentialIdentityHash.NewSalt());
     }
 
+    [Fact]
+    public void IdentityHash_OfAUserId_KeepsItsCase_AndOnlyMatchesTheSameType()
+    {
+        // Arrange
+        var salt = CredentialIdentityHash.NewSalt();
+        var hash = CredentialIdentityHash.Hash(CredentialIdentityHash.SystemId, "4Xk9AbC", salt);
+
+        // Act and assert
+        Assert.StartsWith("sha256$", hash, StringComparison.Ordinal);
+        Assert.True(CredentialIdentityHash.Matches(CredentialIdentityHash.SystemId, " 4Xk9AbC ", salt, hash));
+        Assert.False(CredentialIdentityHash.Matches(CredentialIdentityHash.SystemId, "4xk9abc", salt, hash));
+        Assert.Equal(CredentialIdentityHash.Hash("ana@example.com", salt), CredentialIdentityHash.Hash(CredentialIdentityHash.EmailAddress, "ANA@example.com", salt));
+    }
+
+    [Theory]
+    [InlineData("emailAddress", true)]
+    [InlineData("systemId", true)]
+    [InlineData("sourcedId", true)]
+    [InlineData("ext:guardianEmail", true)]
+    [InlineData("ext:", false)]
+    [InlineData("ext:has space", false)]
+    [InlineData("memberNumber", false)]
+    [InlineData("EmailAddress", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IdentityTypes_AreTheOpenBadgesIdentifierTypes_OrExtensions(string identityType, bool valid)
+        => Assert.Equal(valid, CredentialIdentityHash.IsValidIdentityType(identityType));
+
     private static OpenBadgeCredentialInput Input()
         => new()
         {

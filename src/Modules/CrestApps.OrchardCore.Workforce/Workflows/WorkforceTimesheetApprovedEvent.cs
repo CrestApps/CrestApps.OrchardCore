@@ -21,5 +21,5 @@ public sealed class WorkforceTimesheetApprovedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.TimesheetApproved;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Timesheet Approved"];
+    public override LocalizedString DisplayText => S["Timesheet approved"];
 }

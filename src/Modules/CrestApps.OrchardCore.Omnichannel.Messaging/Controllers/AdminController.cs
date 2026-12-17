@@ -89,7 +89,7 @@ public sealed class AdminController : Controller
     }
 
     [Admin("messaging", "MessagingIndex")]
-    public async Task<IActionResult> Index(string show, string channel, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null)
+    public async Task<IActionResult> Index(string show, string channel, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null, string q = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
         {
@@ -101,14 +101,14 @@ public sealed class AdminController : Controller
         return View("Workspace", new WorkspaceViewModel
         {
             Inbox = await _workspaceBuilder.BuildInboxAsync(
-                User, currentAgent, show, channel, unread, page, null, new MessagingInboxNarrowing(agent, queue, campaign), includeFilterOptions: true, HttpContext.RequestAborted),
+                User, currentAgent, show, channel, unread, page, null, new MessagingInboxNarrowing(agent, queue, campaign) { Search = q }, includeFilterOptions: true, HttpContext.RequestAborted),
         });
     }
 
     // Re-renders the customer list alone, so a new message can reorder it live without reloading the conversation
     // the agent is typing in.
     [Admin("messaging/inbox", "MessagingInboxList")]
-    public async Task<IActionResult> InboxList(string show, string channel, string selected, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null)
+    public async Task<IActionResult> InboxList(string show, string channel, string selected, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null, string q = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
         {
@@ -118,7 +118,7 @@ public sealed class AdminController : Controller
         var currentAgent = await _workspaceBuilder.GetCurrentAgentAsync(User);
 
         return PartialView("_InboxList", await _workspaceBuilder.BuildInboxAsync(
-            User, currentAgent, show, channel, unread, page, selected, new MessagingInboxNarrowing(agent, queue, campaign), includeFilterOptions: false, HttpContext.RequestAborted));
+            User, currentAgent, show, channel, unread, page, selected, new MessagingInboxNarrowing(agent, queue, campaign) { Search = q }, includeFilterOptions: false, HttpContext.RequestAborted));
     }
 
     // The count on the Messaging admin menu item. The menu is on every admin page, so the pages ask for the number
@@ -135,7 +135,7 @@ public sealed class AdminController : Controller
     }
 
     [Admin("messaging/conversation/{id}", "MessagingConversation"), Filters.EndAbortedRequest]
-    public async Task<IActionResult> Conversation(string id, string show, string channel, bool unread = false, int page = 1, long beforeTicks = 0, string agent = null, string queue = null, string campaign = null)
+    public async Task<IActionResult> Conversation(string id, string show, string channel, bool unread = false, int page = 1, long beforeTicks = 0, string agent = null, string queue = null, string campaign = null, string q = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
         {
@@ -173,7 +173,7 @@ public sealed class AdminController : Controller
         return View("Workspace", new WorkspaceViewModel
         {
             Inbox = await _workspaceBuilder.BuildInboxAsync(
-                User, currentAgent, show, channel, unread, page, conversation.GetCustomerKey(), new MessagingInboxNarrowing(agent, queue, campaign), includeFilterOptions: true, HttpContext.RequestAborted),
+                User, currentAgent, show, channel, unread, page, conversation.GetCustomerKey(), new MessagingInboxNarrowing(agent, queue, campaign) { Search = q }, includeFilterOptions: true, HttpContext.RequestAborted),
             Thread = await _workspaceBuilder.BuildThreadAsync(
                 User,
                 conversation,

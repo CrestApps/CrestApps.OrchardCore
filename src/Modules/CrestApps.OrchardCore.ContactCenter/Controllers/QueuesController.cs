@@ -58,7 +58,7 @@ public sealed class QueuesController : CatalogAdminController<ActivityQueue>
 
     /// <inheritdoc/>
     protected override LocalizedString NewDisplayName
-        => S["New Queue"];
+        => S["New queue"];
 
     /// <inheritdoc/>
     protected override LocalizedHtmlString CreatedNotification

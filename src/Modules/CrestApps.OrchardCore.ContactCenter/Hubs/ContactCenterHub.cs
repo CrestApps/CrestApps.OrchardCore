@@ -617,7 +617,7 @@ public sealed partial class ContactCenterHub : Hub<IContactCenterHubClient>
 
         if (string.IsNullOrEmpty(userId))
         {
-            throw new HubException(S["The current connection is not associated with an authenticated Contact Center user."].Value);
+            throw new HubException(S["The current connection is not associated with an authenticated contact center user."].Value);
         }
 
         return userId;

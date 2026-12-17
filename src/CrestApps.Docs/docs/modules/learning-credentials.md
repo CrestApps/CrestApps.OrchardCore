@@ -8,6 +8,10 @@ user_manual:
 
 **Learning Digital Credentials** (`CrestApps.OrchardCore.Learning.Credentials`, with `Learning.Credentials.Abstractions` and `Learning.Credentials.Core`) awards digital credentials for learning done in [Learning](./learning). It implements Open Badges 3.0 (issuer) on the W3C Verifiable Credentials Data Model 2.0, with the JSON Web Token proof format and a W3C Bitstring Status List for revocation. It makes no certification or conformance claim (see [Conformance](#conformance)).
 
+<YouTube video="learning-digital-credentials" title="Video overview of defining a digital credential, choosing what awards it and the first award" />
+
+<YouTube video="learning-credential-awards-and-verification" title="Video overview of the credential awards, My Credentials and the verification page" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Digital Credentials | `CrestApps.OrchardCore.Learning.Credentials` | Learning, Secrets (`OrchardCore.Secrets`) |
@@ -16,7 +20,7 @@ A digital credential is not a Staff badge (the staff member's employee number an
 
 ## Credential definitions
 
-A credential definition is a content item of the type **Credential definition** (`CredentialDefinition`), made by the feature's migration, so it gets drafts, versions, the content list and the `Content` recipe step. **Learning** → **Credential Definitions** opens the content list filtered to the type. Holders of **Manage credential definitions** (`ManageCredentialDefinitions`) get the content permissions on definitions; the type is also securable.
+A credential definition is a content item of the type **Credential definition** (`CredentialDefinition`), made by the feature's migration, so it gets drafts, versions, the content list and the `Content` recipe step. **Learning** → **Credential definitions** opens the content list filtered to the type. Holders of **Manage credential definitions** (`ManageCredentialDefinitions`) get the content permissions on definitions; the type is also securable.
 
 | Field | What it is |
 | --- | --- |
@@ -40,7 +44,7 @@ The part is `CredentialDefinitionPart`. Rule kinds are open strings registered w
 | `QuizPassed` | A quiz attempt passes, scored by the site, in an enrollment that counts as evidence. | Learning Assessments |
 | `LearningPathCompleted` | A learning path completes, and its rule still holds counting only the courses whose completion supports issuing (`CompletionEvidence.SupportsIssuing`: completed, not failed, not under review, not resting on a browser result). A path completed through any other course earns nothing, though it is completed for the learner (`ILearningPathService.SupportsIssuingAsync`). | Learning Paths |
 | `CertificationIssued` | A Skills certificate is issued or renewed for a user, or for a staff member with a user account. | Learning Certifications |
-| `Manual` | Staff with **Award and revoke digital credentials** award it under **Learning** → **Credential Awards** → **Award a credential**. | |
+| `Manual` | Staff with **Award and revoke digital credentials** award it under **Learning** → **Credential awards** → **Award a credential**. | |
 | `Workflow` | The **Award Credential** workflow task runs. | Workflows |
 
 The rules hear the owners' observers only (`IEnrollmentObserver`, `ISurveyResponseObserver` for quiz responses through `CredentialSurveyObserver`, `ILearningPathObserver`, `ICertificationRecordObserver`). They queue the award; it runs as a deferred task after the triggering request is saved, so it reads what was saved and a failure never undoes the learner's change (it is logged).
@@ -58,9 +62,19 @@ Each award carries an `OpenBadgeCredential`:
 - `@context`: `https://www.w3.org/ns/credentials/v2`, then `https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json`; `type`: `VerifiableCredential`, `OpenBadgeCredential`.
 - `id`: `https://<site>/learning/credentials/awards/<code>`, where the code is 128 random bits; `issuer`: a `Profile` with `id` `https://<site>/learning/credentials/issuer`, the site's name and address.
 - `validFrom`, `awardedDate`, and `validUntil` when the definition has a validity; `name`.
-- `credentialSubject`: an `AchievementSubject` whose `identifier` is an `IdentityObject` (`identityType` `emailAddress`, `hashed` true, `identityHash` `sha256$` and the hexadecimal SHA-256 of the lowercased address followed by the `salt`), and the `achievement` (`id` `https://<site>/learning/credentials/achievements/<definition id>`, `type`, `name`, `description`, `criteria`, and `image`, `achievementType`, `tag`, `alignment` when set). The subject has no `id`, so the token has no `sub`.
+- `credentialSubject`: an `AchievementSubject` whose `identifier` is an `IdentityObject` (`hashed` true, `identityHash` `sha256$` and the hexadecimal SHA-256 of the identifier followed by the `salt`; see [Recipient identity](#recipient-identity)), and the `achievement` (`id` `https://<site>/learning/credentials/achievements/<definition id>`, `type`, `name`, `description`, `criteria`, and `image`, `achievementType`, `tag`, `alignment` when set). The subject has no `id`, so the token has no `sub`.
 - `credentialSchema`: the Open Badges 3.0 achievement credential JSON schema, type `1EdTechJsonSchemaValidator2019`.
 - `credentialStatus`: a `BitstringStatusListEntry` with `statusPurpose` `revocation`, the award's `statusListIndex` and the `statusListCredential` `https://<site>/learning/credentials/status/<n>`.
+
+### Recipient identity
+
+The credential never holds the recipient's e-mail address or user id, only a salted hash of one identifier. The award service picks it in this order:
+
+1. The identifier the recipient resolver supplies (`CredentialRecipient.Identifier`), with its `IdentityType` (`emailAddress` when empty). A site replaces `CredentialRecipientResolver` to name a person by another identity, for example a guardian's e-mail address for a learner who has none. The type must be one of the Open Badges 3.0 identifier types (`emailAddress`, `systemId`, `sourcedId`, `userName`, `accountId` and the others of the specification) or start with `ext:`; any other type refuses the award with `InvalidRecipientIdentity`. `IdentityDescription` (such as "Guardian's e-mail address") is kept on the award for staff and the learner and never put in the credential.
+2. The person's e-mail address: `identityType` `emailAddress`, the address trimmed and lowercased before it is hashed.
+3. When the person has no e-mail address, their user id on the site: `identityType` `systemId`, the user id trimmed (not lowercased) before it is hashed.
+
+The award keeps the identity type, the hash, the salt and the description (`CredentialAward.Recipient`). The award's admin page shows which identity the credential names the recipient by (**Named by**), and so does each credential on My credentials.
 
 The proof is the Open Badges 3.0 JSON Web Token format: a compact JWS with `alg` `RS256`, `typ` `JWT` and `kid` the address of the public key (`https://<site>/learning/credentials/keys/<kid>`); the payload is the credential with `iss` (the issuer's id), `jti` (the credential's id), `nbf` (from `validFrom`) and `exp` (from `validUntil`). The signing key is the **Learning.Credentials** key set of the shared signing keys (`CrestApps.OrchardCore.SigningKeys`): an RS256 `RsaKeySecret` in Orchard Core Secrets, made at tenant activation, rotated every 365 days, a retired key still published for ten years so the credentials it signed keep verifying.
 
@@ -70,7 +84,7 @@ The proof is the Open Badges 3.0 JSON Web Token format: a compact JWS with `alg`
 
 ## Public endpoints
 
-All are anonymous, send `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex, nofollow` and `Access-Control-Allow-Origin: *`, and are rate limited (group `LearningCredentials`, 120 requests a minute an address) when Orchard Core **Rate Limits** is on. A credential is found only by its 128-bit code.
+All are anonymous, send `X-Content-Type-Options: nosniff`, `X-Robots-Tag: noindex, nofollow` and `Access-Control-Allow-Origin: *`, and are rate limited (group `LearningCredentials`, 120 requests a minute an address) when Orchard Core **Rate limits** is on. A credential is found only by its 128-bit code.
 
 | Address | Answers |
 | --- | --- |
@@ -93,7 +107,7 @@ The base address is the site's **Base URL**. Without it nothing is awarded (`NoI
 
 - **My credentials** (`/learning/credentials`, permission Access learning): the learner's awards with downloads of the JSON-LD and the JWT, the share link (the verification page) and **Show my name** / **Hide my name**. It is an entry of the storefront account menu, or of the user menu when the storefront account is off. Both entries are registered only when Learner Pages (`CrestApps.OrchardCore.Learning.LearnerPages`) is on (`LearnerPagesStartup`, `[RequireFeatures]`); without it, no menu links to the page.
 - **The course completion panel** (Learning's `ICourseCompletionLinkProvider`): a course completion lists *Your credential: ...* for each award, not revoked, whose source is that enrollment, linking to My credentials.
-- **Learning** → **Credential Awards** (permission **View digital credential awards**, `ViewCredentialAwards`, implied by **Award and revoke digital credentials**, `AwardCredentials`, security critical): an admin list with search by the recipient's user name and filters by credential, status and issue dates (days in your time zone); an award's page with the check and the credential as issued; **Award a credential** (by hand, with a reason) and **Revoke** (with a reason). A revocation shows on the verification page and in the status list at once.
+- **Learning** → **Credential awards** (permission **View digital credential awards**, `ViewCredentialAwards`, implied by **Award and revoke digital credentials**, `AwardCredentials`, security critical): an admin list with search by the recipient's user name and filters by credential, status and issue dates (days in your time zone); an award's page with the check and the credential as issued; **Award a credential** (by hand, with a reason) and **Revoke** (with a reason). A revocation shows on the verification page and in the status list at once.
 
 ## Data portability, personal data and integrations
 
@@ -101,13 +115,14 @@ The base address is the site's **Base URL**. Without it nothing is awarded (`NoI
 - **Personal data.** The export lists the person's awards with the credential and the signed token. Erasure revokes each award (reason "Personal data erased"), keeps its status slot revoked, and removes the recipient's user id, the identity hash, the credential, the token and the award reason. It cannot reach copies the person downloaded, put in a wallet or shared: they stay signed by the site, and a verifier that checks the status list sees them revoked.
 - **Notifications.** The notification types **Credential awarded** (`LearningCredentialAwarded`) and **Credential revoked** (`LearningCredentialRevoked`) tell the recipient, with a link to My credentials, when Notifications is on.
 - **Workflows.** The **Credential Awarded** event (filter by definitions; correlation id the award id; input `AwardId`, `PublicId`, `DefinitionId`, `AchievementName`, `UserId`, `RuleKind`, `SourceId`, `IssuedUtc`, `ExpiresUtc`, never an e-mail address) and the **Award Credential** task (definition id, user id and an optional source id, Liquid allowed; outcomes Done and Failed).
-- **Data source.** `Learning.Credentials` with the data set **Credential awards** (`CredentialAwards`): award, definition, credential name, achievement type, recipient user id, rule, source, awarded by, issued, expires, revoked, revoked on, revoked by and whether personal data was erased. It holds no e-mail address and no identity hash. It needs **View digital credential awards**.
+- **Data source.** `Learning.Credentials` with the data set **Credential awards** (`CredentialAwards`): award, definition, credential name, achievement type, recipient user id, recipient named by (the identity type), rule, source, awarded by, issued, expires, revoked, revoked on, revoked by and whether personal data was erased. It holds no e-mail address and no identity hash. It needs **View digital credential awards**.
 
 ## Extending
 
 - `ICredentialAwardService` awards, revokes and reads awards; `ICredentialAwardObserver` (`AddCredentialAwardObserver<T>()`) hears awards and revocations after they are saved.
 - `ICredentialRuleKind` (`AddCredentialRuleKind<T>()`) offers a rule kind in the editor; the module that owns what the rule watches calls `AwardAsync` with its own rule kind and source id.
 - `ICredentialDefinitionCatalog` reads published definitions.
+- `CredentialRecipientResolver` (Core, its methods `virtual`) finds the recipient. Replace it to name a person by another identity: return a `CredentialRecipient` with `Identifier`, `IdentityType` and an optional `IdentityDescription` (see [Recipient identity](#recipient-identity)).
 
 ## Conformance
 
@@ -118,7 +133,7 @@ Conformance suite / certification: not run (needs an external account). The suit
 - Data Integrity proofs (`eddsa-rdfc-2022`, `ecdsa-sd-2023` and others); the JWT proof is the only proof.
 - The 1EdTech Revocation List status method; the Bitstring Status List is used instead.
 - Open Badges 3.0 as a host or displayer (the Open Badges API, OAuth 2.0 dynamic registration, accepting credentials from other issuers), CLR 2.0, and `EndorsementCredential`.
-- Recipient identifiers other than the hashed e-mail address (DIDs, `sourcedId`), and a subject `id`.
+- DIDs as recipient identifiers, and a subject `id`. Other Open Badges identifier types (such as `sourcedId`) are named only by a custom recipient resolver.
 - Wallet hand-off protocols (OpenID for Verifiable Credential Issuance, CHAPI) and QR codes; the learner downloads the files.
 - JSON-LD processing: the contexts are named, not fetched or expanded.
 - Audit Trail events.

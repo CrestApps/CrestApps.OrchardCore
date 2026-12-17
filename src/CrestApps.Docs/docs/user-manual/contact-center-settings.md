@@ -9,7 +9,7 @@ technical_manual:
   - contact-center/production-support
 ---
 
-The **Contact Center** settings page holds the rules that apply to every queue and every agent.
+The **Contact center** settings page holds the rules that apply to every queue and every agent.
 
 | | |
 | --- | --- |
@@ -20,8 +20,6 @@ The **Contact Center** settings page holds the rules that apply to every queue a
 <AskYourAdmin />
 
 <YouTube video="contact-center-settings" title="Video overview of the Contact Center settings: default numbers, recording governance, transfers and secure data capture" />
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of the Contact Center settings tabs: recording governance, external transfer destinations and secure data capture" start={75} end={112} />
 
 The page has up to four tabs. A tab only appears when its feature is enabled, and the **Settings** → **Contact Center** menu item only appears once a tab does.
 
@@ -70,7 +68,7 @@ This feature gives the notice and records that it was given. Which calls need a 
 
 <YouTube video="contact-center-settings" title="Video of the default numbers" start={56} end={96} />
 
-Needs the **Omnichannel Channel Endpoints** feature, which adds the **Omnichannel Addresses** list the numbers are picked from. These are the numbers used for an agent who has none of their own.
+Needs the **Omnichannel Channel Endpoints** feature, which adds the **Omnichannel addresses** list the numbers are picked from. These are the numbers used for an agent who has none of their own.
 
 | Field | What it does |
 | --- | --- |

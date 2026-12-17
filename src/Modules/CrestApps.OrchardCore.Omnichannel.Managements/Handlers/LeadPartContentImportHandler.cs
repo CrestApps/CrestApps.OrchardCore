@@ -111,7 +111,7 @@ public sealed class LeadPartContentImportHandler : ContentImportHandlerBase, ICo
         _ratingColumn ??= new ImportColumn
         {
             Name = "Rating",
-            Description = S["One of the ratings of the lead Rating field, for example Hot, Warm or Cold."],
+            Description = S["One of the ratings of the lead 'Rating' field, for example hot, warm or cold."],
             AdditionalNames = ["Lead Rating"],
         };
 

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class RotationEditDisplayDriver : DisplayDriver<RotationEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<RotationEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _patternSource = LocalizationSource.Create<RotationEditDisplayDriver>("Pattern");
+    private static readonly LocalizationSource _workersSource = LocalizationSource.Create<RotationEditDisplayDriver>("Workers");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,11 +31,11 @@ internal sealed class RotationEditDisplayDriver : DisplayDriver<RotationEditView
     {
         return Combine(
             Initialize<RotationEditViewModel>("RotationDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<RotationEditViewModel>("RotationPattern_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Pattern"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_patternSource, "20")),
             Initialize<RotationEditViewModel>("RotationWorkers_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Workers"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_workersSource, "30")));
     }
 
     /// <inheritdoc />

@@ -21,5 +21,5 @@ public sealed class WorkforceTimeOffDeclinedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.TimeOffDeclined;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Time Off Declined"];
+    public override LocalizedString DisplayText => S["Time off declined"];
 }

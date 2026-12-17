@@ -74,14 +74,14 @@ internal sealed class LowStockNotificationHandler : IStockLevelHandler
                 Subject = S["Out of stock: {0}", item.Title],
                 Summary = S["{0} is out of stock.", item.Title],
                 TextBody = item.AllowBackorder
-                    ? S["{0} has no units left. It still takes orders as backorders. Receive more under Commerce > Inventory.", name]
-                    : S["{0} has no units left, so shoppers can't buy it. Receive more under Commerce > Inventory.", name],
+                    ? S["{0} has no units left. It still takes orders as backorders. Receive more under 'Commerce' > 'Inventory'.", name]
+                    : S["{0} has no units left, so shoppers can't buy it. Receive more under 'Commerce' > 'Inventory'.", name],
             }
             : new NotificationMessage
             {
                 Subject = S["Low stock: {0}", item.Title],
                 Summary = S["Only {0} of {1} left.", item.Available, item.Title],
-                TextBody = S["{0} is down to {1} available, at or below its low-stock threshold of {2}. Receive more under Commerce > Inventory.", name, item.Available, item.LowStockThreshold],
+                TextBody = S["{0} is down to {1} available, at or below its low-stock threshold of {2}. Receive more under 'Commerce' > 'Inventory'.", name, item.Available, item.LowStockThreshold],
             };
 
         foreach (var user in users)

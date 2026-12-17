@@ -24,7 +24,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Campaign"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add campaign"]</a>
                 </div>
             </div>
         </div>
@@ -33,11 +33,11 @@
     @* The rows, the toolbar and the pager are rendered by the AdminList shape, in the layout (List or Grid) the site or the user picked. *@
     <admin-list name="OmnichannelCampaigns" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> There are no Campaigns at the moment."]">
+                empty-message="@T["<strong>Nothing here!</strong> There are no campaigns at the moment."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />
-            <admin-list-column name="Modified" position="30" title="@T["Last Modified"]" width="auto" />
+            <admin-list-column name="Modified" position="30" title="@T["Last modified"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>

@@ -125,7 +125,7 @@
                         </div>
                     </div>
                 }
-                <button type="submit" class="btn btn-primary">@(Model.Open is not null && !Model.OpenExpired ? T["Continue Your Attempt"] : Model.Attempts.Count > 0 ? T["Attempt Again"] : T["Start the Quiz"])</button>
+                <button type="submit" class="btn btn-primary">@(Model.Open is not null && !Model.OpenExpired ? T["Continue your attempt"] : Model.Attempts.Count > 0 ? T["Attempt again"] : T["Start the quiz"])</button>
             </form>
         }
     </div>

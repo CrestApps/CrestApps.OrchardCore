@@ -16,7 +16,11 @@ user_manual:
 
 The Orchard agent module surfaces agent profiles inside Orchard Core so they can participate in module-driven AI experiences such as profile-based chat, A2A hosting, and other Orchard-managed orchestration flows.
 
-Creating agent profiles and giving profiles tools in the admin, with a screencast, is described in the User Manual under [Tools and agents](../user-manual/ai/tools-and-agents.md).
+This video creates an agent, lets an assistant use it, shows the agents that come with the site and sets who may use them:
+
+<YouTube video="ai-agents" title="Video overview of AI agents" />
+
+Creating agent profiles and giving profiles tools in the admin is described in the User Manual under [Tools and agents](../user-manual/ai/tools-and-agents.md).
 
 ## What this module adds in Orchard Core
 

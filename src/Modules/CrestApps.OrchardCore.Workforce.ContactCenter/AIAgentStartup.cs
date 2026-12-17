@@ -36,7 +36,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Workforce Planning Agent"];
+            agent.DisplayText = S["Workforce planning agent"];
             agent.Description = S["Works with contact center workforce planning: summarizes and reads forecasts and capacity plan projections, compares the day as it happens with the forecast, reforecasts the rest of today, offers and closes voluntary overtime or time off, shows who is out of adherence and an agent's adherence for a day, and records and deletes adherence exceptions. It also sets which Time Tracker stage each agent state and not-ready reason is recorded in, and gives contact center agents worker profiles. Hand it any job about contact center forecasts, staffing and capacity, intraday, voluntary overtime or time off, or schedule adherence. Pass the planning group, team or agent names, the day or date range, the time range and the reason the user gave."];
             agent.Instructions = """
                 You work with forecasting, intraday and adherence for the contact center.

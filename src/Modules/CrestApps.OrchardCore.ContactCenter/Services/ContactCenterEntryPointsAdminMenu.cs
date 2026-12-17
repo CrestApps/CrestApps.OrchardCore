@@ -24,13 +24,13 @@ public sealed class ContactCenterEntryPointsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Inbound Entry Points"], S["Inbound Entry Points"].PrefixPosition(), entryPoints => entryPoints
+                    .Add(S["Inbound entry points"], S["Inbound entry points"].PrefixPosition(), entryPoints => entryPoints
                     .AddClass("contact-center-entry-points")
                     .Id("contactCenterEntryPoints")
                     .Action("Index", "EntryPoints", "CrestApps.OrchardCore.ContactCenter")

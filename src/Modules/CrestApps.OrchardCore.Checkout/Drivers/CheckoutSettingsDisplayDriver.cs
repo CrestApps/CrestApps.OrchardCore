@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Checkout.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Checkout.Drivers;
 /// </summary>
 public sealed class CheckoutSettingsDisplayDriver : SiteDisplayDriver<CheckoutSettings>
 {
+    private static readonly LocalizationSource _checkoutSource = LocalizationSource.Create<CheckoutSettingsDisplayDriver>("Checkout");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -46,7 +49,7 @@ public sealed class CheckoutSettingsDisplayDriver : SiteDisplayDriver<CheckoutSe
         => Initialize<CheckoutSettingsViewModel>("CheckoutSettings_Edit", model =>
         {
             model.Layout = settings.Layout;
-        }).Location(l => l.Zone("Content", "1").Card(S["Checkout"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_checkoutSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CheckoutPermissions.ManageCheckoutSettings))
         .OnGroup(SettingsGroupId);
 

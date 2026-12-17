@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Orders.AI;
 using CrestApps.OrchardCore.Orders.Core;
+using CrestApps.OrchardCore.Products.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -42,7 +43,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(OrdersAgentName, agent =>
         {
-            agent.DisplayText = S["Orders Agent"];
+            agent.DisplayText = S["Orders agent"];
             agent.Description = S["Works with the store's orders: finds and reads orders, explains why one is stuck, unpaid or not shipped, creates and changes draft orders and quotes and emails their invoices, cancels orders, resends order confirmations, and shows what an order still has to ship. It also approves, declines and receives return requests, resets or revokes buyers' download links, reads register shifts and declares their tips, and reports a fundraising campaign's progress. Hand it any job about orders, draft orders, quotes, returns, download links, register shifts or a campaign's donations. Pass the order numbers or ids, the customer's email, the products and quantities, and any dates, messages or reasons the user gave."];
             agent.Instructions = """
                 You work with the store's orders, returns, download links and register shifts.
@@ -59,6 +60,7 @@ public sealed class AIAgentStartup : StartupBase
                 GetOrderTool.TheName,
                 DiagnoseOrderTool.TheName,
                 SaveDraftOrderTool.TheName,
+                ProductConstants.ListProductsToolName,
                 CancelOrderTool.TheName,
                 ResendOrderConfirmationTool.TheName,
                 SendOrderInvoiceTool.TheName,
@@ -76,11 +78,11 @@ public sealed class AIAgentStartup : StartupBase
 
         services.AddAIAgent(PaymentsAgentName, agent =>
         {
-            agent.DisplayText = S["Payments Agent"];
-            agent.Description = S["Works with the store's payments and refunds: previews and makes order refunds, refunds other payments such as subscription or booking payments, lists payment attempts, refunds and failed payment operations and settles them, adjusts customers' store credit and loyalty points, issues, changes, tops up and emails gift cards, and checks or disconnects the Stripe account. Hand it any job about refunds, payment attempts, refunds waiting to be settled by hand, payment issues, store credit, loyalty points, gift cards or Stripe. Pass the order number or id, the customer's id, the amount and currency, the gift card, and the reason the user gave."];
+            agent.DisplayText = S["Payments agent"];
+            agent.Description = S["Works with the store's payments and refunds: previews and makes order refunds, refunds other payments such as subscription or booking payments, lists payment attempts, refunds and failed payment operations and settles them, adjusts customers' store credit and loyalty points, issues, changes, tops up and emails gift cards, and checks or disconnects the Stripe account. Hand it any job about refunds, payment attempts, refunds waiting to be settled by hand, payment issues, store credit, loyalty points, gift cards or Stripe. Pass the order number or ID, the customer's ID, the amount and currency, the gift card, and the reason the user gave."];
             agent.Instructions = """
                 You work with the store's payments, refunds, store credit, loyalty points, gift cards and Stripe.
-                - To refund an order, read it with getOrder, call previewRefund with the amount, currency and options, then call refundOrder with the previewToken it returns, the same values and a new idempotency key. A refund can't be undone.
+                - To refund an order, find it with listOrders (it takes an order number or the customer's email) and read it with getOrder, call previewRefund with the amount, currency and options, then call refundOrder with the previewToken it returns, the same values and a new idempotency key. A refund can't be undone.
                 - refundPayment is only for a payment that is not an order's, such as a subscription or booking payment; find it with listPayments.
                 - Settle a refund with resolveRefund only when the job says the customer was actually paid back outside the site, and give its reference. resolvePaymentIssue only closes an issue from listPaymentIssues; it moves no money.
                 - Read the gift card with listGiftCards or getGiftCard before you change it. updateGiftCard never changes the balance; adjustGiftCardBalance does, with a reason and a new idempotency key. A card's full code is never shown.
@@ -89,6 +91,7 @@ public sealed class AIAgentStartup : StartupBase
                 """;
 
             agent.AddTools(
+                ListOrdersTool.TheName,
                 GetOrderTool.TheName,
                 PreviewRefundTool.TheName,
                 RefundOrderTool.TheName,

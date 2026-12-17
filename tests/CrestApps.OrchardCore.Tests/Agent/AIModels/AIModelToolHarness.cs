@@ -246,7 +246,7 @@ internal sealed class AIModelToolHarness
 
                 if (string.IsNullOrWhiteSpace(deployment.Name))
                 {
-                    result.Fail(new ValidationResult("Deployment Name is required."));
+                    result.Fail(new ValidationResult("Deployment name is required."));
                 }
 
                 if (!deployment.TryGet<AIDeploymentMetadata>(out var metadata) || metadata.Features is not { Length: > 0 })

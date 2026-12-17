@@ -10,7 +10,7 @@ Scheduling books appointments with your staff, rooms and equipment: a consultati
 
 | | |
 | --- | --- |
-| **Menu** | **Calendars** → **Appointments**, **Calendars** → **Appointment Types**, **Calendars** → **Scheduling Resources**, **Calendars** → **Waitlist** |
+| **Menu** | **Calendars** → **Appointments**, **Calendars** → **Appointment types**, **Calendars** → **Scheduling resources**, **Calendars** → **Waitlist** |
 | **Permission** | View appointments, Manage appointments (booking and changing appointments, and the waitlist), Manage scheduling (appointment types and resources) |
 | **Feature** | Scheduling (it needs Calendars) |
 
@@ -22,7 +22,7 @@ To set it up, add your resources first, then your appointment types. A video sho
 
 ## Add the people, rooms and equipment that take appointments
 
-Open **Calendars** → **Scheduling Resources** and choose **Add resource**.
+Open **Calendars** → **Scheduling resources** and choose **Add resource**.
 
 | Field | What it does |
 | --- | --- |
@@ -43,7 +43,7 @@ Deleting a resource keeps its calendar and its appointments.
 
 ## Describe an appointment type
 
-Open **Calendars** → **Appointment Types** and choose **Add appointment type**.
+Open **Calendars** → **Appointment types** and choose **Add appointment type**.
 
 **General**
 
@@ -66,7 +66,7 @@ Open **Calendars** → **Appointment Types** and choose **Add appointment type**
 
 | Field | What it does |
 | --- | --- |
-| **Group 1**, **Group 2**, ... | The staff, rooms and equipment that take this appointment, in groups. Most appointment types need one group. When an appointment needs one of each kind, such as a person and a room, put the staff in one group and the rooms in another: a time is only offered when every group has someone or something free. Choose **Add a Group** for another; it is offered up to three more times than the groups the type already has. |
+| **Group 1**, **Group 2**, ... | The staff, rooms and equipment that take this appointment, in groups. Most appointment types need one group. When an appointment needs one of each kind, such as a person and a room, put the staff in one group and the rooms in another: a time is only offered when every group has someone or something free. Choose **Add a group** for another; it is offered up to three more times than the groups the type already has. |
 | **Name** | What the group is, such as *Staff* or *Room*. |
 | **Resources** | The staff, rooms or equipment in the group. |
 | **Pick** | **Any free resource** (the first one free in the list), **Share out (round robin)** (the free one with the fewest recent appointments, so work is shared out), or **All resources together** (every resource of the group at once, such as a doctor and a nurse). |
@@ -162,19 +162,19 @@ With the **Scheduling Self-Service** feature on, every appointment type with **C
 
 On the page, the customer picks a **Day**, chooses **Show times**, picks a time (times are in the site's time zone), enters their **Name**, **Email**, **Phone** and **Notes**, and chooses **Book**. They land on a **Your appointment** page. Its address is their manage link: they can come back to it to move the appointment to another open time, or to cancel it, until the appointment type's notice for cancelling or moving has passed; after that the page asks them to contact you. For an appointment type that waits for confirmation, the page says the request has been received.
 
-Scheduling doesn't email customers by itself. To send a confirmation with the manage link, set up a workflow on **Appointment Confirmed** that sends an email; your administrator can do this, and the [Technical Manual](../../modules/scheduling.md#self-service) shows what to put in it.
+Scheduling doesn't email customers by itself. To send a confirmation with the manage link, set up a workflow on **Appointment confirmed** that sends an email; your administrator can do this, and the [Technical Manual](../../modules/scheduling.md#self-service) shows what to put in it.
 
 ## Waitlist
 
 When a customer wants a time that's taken, add them to the waitlist. Open **Calendars** → **Waitlist**, choose the **Appointment type**, the **From** and **To** days they can come (whole days in the site's time zone, both included), their **Name** and **Email**, and choose **Add**.
 
-When an appointment of that type is cancelled or moved, the customer who has waited longest and can come on the day of the freed time is marked *Notified*, and the **Waitlist Slot Available** workflow event starts, so a workflow can tell them. **Remove** takes a customer off the list.
+When an appointment of that type is cancelled or moved, the customer who has waited longest and can come on the day of the freed time is marked *Notified*, and the **Waitlist slot available** workflow event starts, so a workflow can tell them. **Remove** takes a customer off the list.
 
 ## Copy scheduling to another site
 
-A video shows the Scheduling events and tasks, the AI assistant, and copying scheduling to another site:
+A video shows how to copy scheduling to another site with a deployment plan:
 
-<YouTube video="scheduling-workflows-and-ai" title="Video of Scheduling workflows, the AI assistant and deployment" />
+<YouTube video="scheduling-workflows-and-ai" title="Video of copying scheduling to another site with a deployment plan" start={210} end={260} />
 
 Add the **Scheduling** step (under **Calendar**) to a deployment plan to take the appointment types and the staff, rooms and equipment that take appointments. Tick **Include appointments** to take every appointment too (with the customers' names, emails and phone numbers) and **Include the waitlist** for the waitlist. Add the **Calendars** step as well, with **Include events** when you take appointments, so the resources' calendars and the appointments' calendar events come along; put **Calendars** before **Scheduling** in the plan.
 
@@ -182,19 +182,33 @@ Importing creates what's missing and updates what's already there, matched by id
 
 ## Workflows
 
+A video shows the Scheduling events and tasks in the workflow editor:
+
+<YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling workflow events and tasks" start={48} end={122} />
+
 With the **Workflows** feature on, the **Scheduling** category of the workflow editor has:
 
-- **Events**: **Appointment Requested**, **Appointment Confirmed**, **Appointment Rescheduled**, **Appointment Cancelled**, **Appointment Completed**, **Appointment Marked No-Show**, **Reservation Hold Expired** and **Waitlist Slot Available**, and with Calendar Reminders, **Appointment Starting Soon** (set **Minutes before the start**). Each can be limited to some **Appointment types**.
-- **Tasks**: **Find Appointment Slots**, **Book Appointment**, **Confirm Appointment**, **Reschedule Appointment**, **Cancel Appointment**, **Get Appointment** and **Add to Waitlist**.
+- **Events**: **Appointment requested**, **Appointment confirmed**, **Appointment rescheduled**, **Appointment cancelled**, **Appointment completed**, **Appointment marked no-show**, **Reservation hold expired** and **Waitlist slot available**, and with Calendar Reminders, **Appointment starting soon** (set **Minutes before the start**). Each can be limited to some **Appointment types**.
+- **Tasks**: **Find appointment slots**, **Book appointment**, **Confirm appointment**, **Reschedule appointment**, **Cancel appointment**, **Get appointment** and **Add to waitlist**.
 
 For example: email the customer when an appointment is confirmed, send a text message an hour before it starts, or email a waitlisted customer when a time frees up.
 
 ## AI assistant
 
-With **Scheduling** and **AI Services** both on, an AI assistant can list the appointment types, find open times, book an appointment, and move or cancel one. To move or cancel, the customer gives the code from their manage link, or the email or phone number they booked with; staff give the same proof. The assistant offers every appointment type that **Can be booked**, including types without **Customers can book it themselves**, so add these tools to a public assistant only when customers may book every type.
+A video shows the Scheduling tools of an AI profile, and an assistant booking an appointment in a chat:
+
+<YouTube video="scheduling-workflows-and-ai" title="Video of the AI assistant booking an appointment" start={122} end={210} />
+
+With **Scheduling** and **Orchard Core AI Agent** both on, the **Tools** list of an AI profile has a **Scheduling** group. For an assistant that customers talk to, tick **List appointment types**, **Find appointment slots**, **Book appointment** and **Change appointment**: it can list the appointment types, find open times, book an appointment, and move or cancel one. To move or cancel, the customer gives the code from their manage link, or the email or phone number they booked with; staff give the same proof. The assistant offers every appointment type that **Can be booked**, including types without **Customers can book it themselves**, so add these tools to a public assistant only when customers may book every type.
+
+The other tools of the group are for your staff: they list appointments, set an appointment's status, edit appointment types and manage the waitlist. The tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so tick the staff tools only on a profile your staff use.
 
 ## Troubleshooting
 
-- **No times are offered.** Check that the appointment type has **Resources**, that they **Take appointments**, that their working hours cover the day, and that the day is within the **Minimum notice** and **Book up to** limits. Something busy on the resource's calendar, or on a staff member's own calendar, also closes those times.
+A video shows what to check when times or booking pages don't appear:
+
+<YouTube video="scheduling-workflows-and-ai" title="Video of what to check when something doesn't work" start={260} end={301} />
+
+- **No times are offered.** Check that the appointment type has **Resources**, that **Takes appointments** is ticked on them, that their working hours cover the day, and that the day is within the **Minimum notice** and **Book up to** limits. Something busy on the resource's calendar, or on a staff member's own calendar, also closes those times.
 - **The booking page isn't found.** The appointment type needs **Can be booked**, **Customers can book it themselves** and a **Booking page address**, and the Scheduling Self-Service feature must be on.
 - **A staff member with shifts is never offered.** Their **Shift calendars** must be chosen, and the **Shift** events there must name them as an attendee.

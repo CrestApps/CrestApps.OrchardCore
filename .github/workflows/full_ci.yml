@@ -10,6 +10,10 @@ name: Full - CI
 # - Approve the pull request.
 # - Run it by hand from the Actions tab for any branch (both operating systems).
 #
+# A merge queue group that only changes documentation skips the suites (Classify Changes decides): it runs Validate
+# Documentation instead when the documentation site changed. A group where every pull request carries the
+# `skip-full-ci` label skips them too. Main - CI still runs everything after such a merge.
+#
 # Main - CI runs all of it again after every merge, and Release - CI before every release.
 
 on:
@@ -27,14 +31,25 @@ permissions:
   contents: read
 
 jobs:
+  # In the merge queue, decides whether the group needs the suites (see classify_changes.yml). Every other event gets
+  # `full` without a checkout.
+  changes:
+    name: Classify changes
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/classify_changes.yml
+
   build_test:
     name: Build & Test
+    needs: changes
     # A labelled event only counts when the label added is `full-ci`; any other push counts while the label is on.
+    # A merge queue group counts unless it is documentation only or every pull request in it carries `skip-full-ci`.
     if: >-
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-ci')
         && (github.event.action != 'labeled' || github.event.label.name == 'full-ci'))
       || (github.event_name == 'pull_request_review' && github.event.review.state == 'approved')
-      || github.event_name == 'merge_group'
+      || (github.event_name == 'merge_group' && needs.changes.outputs.mode == 'full')
       || github.event_name == 'workflow_dispatch'
     # On the job rather than the workflow, so an event that does not qualify (another label, a review that only
     # comments) never cancels a run that is in progress: its run skips this job and never joins the group.
@@ -47,13 +62,21 @@ jobs:
       os: ${{ (github.event_name == 'pull_request' || github.event_name == 'pull_request_review') && '["windows-latest"]' || '["ubuntu-latest", "windows-latest"]' }}
       long-suites: true
 
+  # A documentation-only group has nothing to build, but the documentation must still build with no broken links.
+  # The pull request ran this already; this runs it once more on the combined group.
+  docs:
+    name: Validate documentation
+    needs: changes
+    if: github.event_name == 'merge_group' && needs.changes.outputs.mode == 'docs-only' && needs.changes.outputs.docs-site == 'true'
+    uses: ./.github/workflows/validate_docs.yml
+
   # The required status check of the "Merge queue for main" ruleset. It reports on every pull request
   # event so a pull request can join the merge queue, and in the queue it passes only when every suite passed on both
   # operating systems. On a pull request it fails only when a labelled run actually failed, not when a newer run
   # replaced it.
   merge_gate:
     name: Merge gate
-    needs: build_test
+    needs: [changes, build_test, docs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -63,10 +86,33 @@ jobs:
       env:
         EVENT: ${{ github.event_name }}
         RESULT: ${{ needs.build_test.result }}
+        MODE: ${{ needs.changes.outputs.mode }}
+        CHANGES: ${{ needs.changes.result }}
+        DOCS: ${{ needs.docs.result }}
       run: |
-        echo "Event: $EVENT. Build & Test: $RESULT."
+        echo "Event: $EVENT. Mode: $MODE. Classify changes: $CHANGES. Build & Test: $RESULT. Documentation: $DOCS."
 
         if [ "$EVENT" = "merge_group" ]; then
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::The merge queue group could not be classified."
+            exit 1
+          fi
+
+          if [ "$MODE" = "docs-only" ]; then
+            # Documentation only: the suites are skipped, and the documentation build must have passed when it ran.
+            if [ "$DOCS" != "success" ] && [ "$DOCS" != "skipped" ]; then
+              echo "::error::The documentation did not build."
+              exit 1
+            fi
+            echo "Documentation-only group: the build and the suites are skipped."
+            exit 0
+          fi
+
+          if [ "$MODE" = "skip-full-ci" ]; then
+            echo "::warning::Every pull request in this group carries the skip-full-ci label, so the suites were skipped. Main - CI runs them after the merge."
+            exit 0
+          fi
+
           if [ "$RESULT" != "success" ]; then
             echo "::error::Every suite must pass on both operating systems before the group merges."
             exit 1

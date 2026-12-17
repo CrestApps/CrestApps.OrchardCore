@@ -20,5 +20,5 @@ public sealed class DisbursementReversedEvent : DisbursementEventActivity
     public override string Name => nameof(DisbursementReversedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Disbursement Reversed"];
+    public override LocalizedString DisplayText => S["Disbursement reversed"];
 }

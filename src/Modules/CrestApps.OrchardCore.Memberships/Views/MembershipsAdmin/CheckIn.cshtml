@@ -1,0 +1,90 @@
+@using CrestApps.OrchardCore.Memberships.Services
+@model MembershipCheckInViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@functions {
+    // Stored times are UTC; people read them in the site time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+
+@{
+    var result = Model.Result;
+    var membership = result?.Membership;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+
+<zone Name="Title">
+    <breadcrumb name="MembershipsCheckIn" title="@T["Member check-in"]" />
+</zone>
+
+@if (result is not null)
+{
+    var css = result.Status switch
+    {
+        MembershipCheckInStatus.CheckedIn => "alert-success",
+        MembershipCheckInStatus.AlreadyCheckedIn => "alert-warning",
+        _ => "alert-danger",
+    };
+
+    <div class="alert @css" role="status" data-check-in-status="@result.Status">
+        <div class="h4 mb-1">
+            @switch (result.Status)
+            {
+                case MembershipCheckInStatus.CheckedIn:
+                    @T["Welcome, {0}", result.Name]
+                    break;
+                case MembershipCheckInStatus.AlreadyCheckedIn:
+                    @T["{0} already checked in today", result.Name]
+                    break;
+                case MembershipCheckInStatus.Ended:
+                    @T["{0}'s membership has ended", result.Name]
+                    break;
+                case MembershipCheckInStatus.NoVisitsLeft:
+                    @T["{0} has no visits left", result.Name]
+                    break;
+                default:
+                    @T["No membership has this card"]
+                    break;
+            }
+        </div>
+        @if (membership is not null)
+        {
+            <div>
+                <strong>@membership.Title</strong>
+                ·
+                @(membership.EndsUtc is { } ends ? T["Until {0}", (await LocalAsync(ends)).ToString("D", culture)] : T["No end date"])
+                @if (membership.VisitsLeft is { } left)
+                {
+                    <text> · </text>
+                    @T.Plural(left, "1 visit left", "{0} visits left")
+                }
+            </div>
+            @if (result.Status == MembershipCheckInStatus.AlreadyCheckedIn && result.Visit is { } earlier)
+            {
+                <div class="small">@T["At {0}; no visit was used this time.", (await LocalAsync(earlier.CheckedInUtc)).ToString("t", culture)]</div>
+            }
+            @if (result.Status == MembershipCheckInStatus.NoVisitsLeft)
+            {
+                <div class="small">@T["They can buy more visits to keep using this card."]</div>
+            }
+            @if (Model.CanManage)
+            {
+                <a asp-action="Detail" asp-route-itemId="@membership.ItemId" class="alert-link small">@T["Open the membership"]</a>
+            }
+        }
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="CheckIn" method="post" autocomplete="off" data-membership-check-in>
+            <label asp-for="Card" class="form-label">@T["Member card"]</label>
+            <div class="input-group input-group-lg">
+                <input asp-for="Card" class="form-control font-monospace" autofocus required maxlength="40" placeholder="@T["Scan or type the card number"]" />
+                <button type="submit" class="btn btn-primary">@T["Check in"]</button>
+            </div>
+            <span class="hint">@T["A scanner reads the QR code on the member's card or phone. Each check-in uses one visit of a visit pack or drop-in pass; checking in again the same day uses none."]</span>
+        </form>
+    </div>
+</div>

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Core.Workflows;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Activities;
 
 namespace CrestApps.OrchardCore.AI.A2A.Drivers;
@@ -16,6 +17,9 @@ namespace CrestApps.OrchardCore.AI.A2A.Drivers;
 /// </summary>
 public sealed class AICompletionWithConfigA2AConnectionsDisplayDriver : DisplayDriver<IActivity, AICompletionWithConfigTask>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AICompletionWithConfigA2AConnectionsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _a2AConnectionsSource = LocalizationSource.Create<AICompletionWithConfigA2AConnectionsDisplayDriver>("A2A connections");
+
     private readonly ICatalog<A2AConnection> _store;
 
     internal readonly IStringLocalizer S;
@@ -54,7 +58,7 @@ public sealed class AICompletionWithConfigA2AConnectionsDisplayDriver : DisplayD
                     IsSelected = interaction.A2AConnectionIds?.Contains(entry.ItemId) ?? false,
                 }).OrderBy(entry => entry.DisplayText)
                 .ToArray();
-        }).Location(l => l.Zone("Content", "3").Tab(S["Capabilities"], "3").Card(S["A2A Connections"], "30"));
+        }).Location(l => l.Zone("Content", "3").Tab(_capabilitiesSource, "3").Card(_a2AConnectionsSource, "30"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)

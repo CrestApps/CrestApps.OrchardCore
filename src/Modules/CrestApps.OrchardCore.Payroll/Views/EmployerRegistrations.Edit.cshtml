@@ -13,7 +13,7 @@
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
 <div data-repeater>
-    <p class="hint">@T["The employer's accounts with tax agencies. Rates an agency assigns, such as an unemployment insurance rate, go under Assigned Rates."]</p>
+    <p class="hint">@T["The employer's accounts with tax agencies. Rates an agency assigns, such as an unemployment insurance rate, go under 'Assigned rates'."]</p>
     <p class="hint">@T["With several accounts in one jurisdiction, such as a state's income tax withholding and its unemployment insurance, choose the tax each account covers. In Canada, add CA with the CRA payroll program account (such as 123456789RP0001), and CA-QC with the Revenu Québec number (such as 1234567890TQ0001) for employees in Quebec."]</p>
     <span asp-validation-for="Registrations" class="text-danger"></span>
 
@@ -23,7 +23,7 @@
                 <tr>
                     <th scope="col" style="min-width: 12rem">@T["Jurisdiction"]</th>
                     <th scope="col" style="min-width: 8rem">@T["Agency"]</th>
-                    <th scope="col" style="min-width: 10rem">@T["Account id"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["Account ID"]</th>
                     <th scope="col" style="min-width: 9rem">@T["Deposits"]</th>
                     <th scope="col" style="min-width: 10rem">@T["Taxes"]</th>
                     <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
@@ -44,7 +44,7 @@
     </template>
 
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Registration"]</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add registration"]</button>
         <span class="hint m-0">
             @T["The jurisdictions are Taxation's tax jurisdictions, by code (such as US-MI), and the ones the income tax rules are for."]
             @if (canManageJurisdictions)
