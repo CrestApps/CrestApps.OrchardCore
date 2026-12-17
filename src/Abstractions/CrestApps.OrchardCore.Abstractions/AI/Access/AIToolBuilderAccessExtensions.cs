@@ -12,13 +12,19 @@ namespace CrestApps.OrchardCore.AI.Access;
 public static class AIToolBuilderAccessExtensions
 {
     /// <summary>
-    /// Declares the permission a caller needs to call the tool. Use the permission of the admin action the tool does.
-    /// Orchard Core checks it for everyone, so a visitor may call the tool where the Anonymous role holds the permission.
-    /// A call nobody makes, such as a workflow's, is refused.
+    /// Declares the permission a caller needs to call the tool. Use the permission of the admin action the tool does. The
+    /// tool is for the people who hold it: a visitor holds only what every visitor of the site may do, such as asking
+    /// questions with NLWeb. A call nobody makes, such as a workflow's, is refused.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The permission is checked without a record. When the answer depends on the record, declare an
     /// <see cref="AIToolRecordPolicy{TRecord}"/> with <see cref="AIToolBuilder{TTool}.RequirePolicy{TPolicy}"/> instead.
+    /// </para>
+    /// <para>
+    /// Granting a manage permission to the Anonymous or the Authenticated role is not the way to let a visitor or an MCP
+    /// client use the tool: it opens the admin pages and the APIs behind that permission to all of them.
+    /// </para>
     /// </remarks>
     /// <typeparam name="TTool">The tool type.</typeparam>
     /// <param name="builder">The builder of the tool.</param>
