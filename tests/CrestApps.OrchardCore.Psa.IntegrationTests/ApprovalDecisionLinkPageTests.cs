@@ -24,10 +24,17 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// a visitor who is not signed in to sign in; the approver it was sent to, signed in, confirms with the page's own form
 /// (its antiforgery token included), and the decision says it came from a link.
 /// </summary>
+/// <remarks>
+/// Every role of the Psa recipe that approves expenses (Service Manager, Project Manager, Finance) is in Orchard Core's
+/// list of roles that must sign in with two factors, so the approver is a Project Manager who has set up two-factor
+/// sign-in, as the site requires; one who hasn't is sent to set it up before deciding anything.
+/// </remarks>
 [Collection(PsaCollection.Name)]
 public sealed partial class ApprovalDecisionLinkPageTests
 {
     private const string AccountId = "acc-link";
+
+    private const string ApproverRole = "Project Manager";
 
     private readonly PsaTestHost _host;
 
@@ -41,7 +48,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync(ExpensesConstants.Features.Billing);
-        var approver = await UserAsync(tenant, "link-manager-1", "Project Manager");
+        var approver = await UserAsync(tenant, "link-manager-1", ApproverRole, twoFactor: true);
         var (_, token) = await PendingLinkAsync(tenant, "link-employee-1", approver);
 
         // Act
@@ -57,7 +64,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync(ExpensesConstants.Features.Billing);
-        var approver = await UserAsync(tenant, "link-manager-2", "Project Manager");
+        var approver = await UserAsync(tenant, "link-manager-2", ApproverRole, twoFactor: true);
         var (requestId, token) = await PendingLinkAsync(tenant, "link-employee-2", approver);
         var signIn = await SignInCookiesAsync(tenant, approver);
 
@@ -89,6 +96,28 @@ public sealed partial class ApprovalDecisionLinkPageTests
         Assert.Equal(ApprovalStatus.Approved, request.Status);
         Assert.Equal(approver.UserId, decision.UserId);
         Assert.True(decision.ByDecisionLink);
+    }
+
+    [Fact]
+    public async Task ExpenseReportLink_SignedInApproverWithoutTwoFactor_IsSentToSetItUp()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(ExpensesConstants.Features.Billing);
+        var approver = await UserAsync(tenant, "link-manager-3", ApproverRole, twoFactor: false);
+        var (requestId, token) = await PendingLinkAsync(tenant, "link-employee-3", approver);
+        var signIn = await SignInCookiesAsync(tenant, approver);
+
+        // Act
+        using var response = await SendAsync(tenant, HttpMethod.Get, token, signIn, form: null);
+
+        // Assert: Orchard's Security page, where two-factor sign-in is set up, not the decision form; nothing decided.
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.EndsWith("/Security", response.Headers.Location?.ToString() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
+        var request = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalRequestManager>().FindByIdAsync(requestId, TestContext.Current.CancellationToken));
+
+        Assert.Equal(ApprovalStatus.Pending, request.Status);
+        Assert.Empty(request.Decisions);
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\"[^>]*value=\"(?<token>[^\"]+)\"")]
@@ -162,7 +191,7 @@ public sealed partial class ApprovalDecisionLinkPageTests
             return context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0]).ToList();
         });
 
-    private Task<User> UserAsync(PsaTenant tenant, string name, string role)
+    private Task<User> UserAsync(PsaTenant tenant, string name, string role, bool twoFactor = false)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
@@ -170,7 +199,14 @@ public sealed partial class ApprovalDecisionLinkPageTests
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
-            return (User)await users.FindByNameAsync(name);
+            var user = await users.FindByNameAsync(name);
+
+            if (twoFactor)
+            {
+                Assert.True((await users.SetTwoFactorEnabledAsync(user, true)).Succeeded);
+            }
+
+            return (User)user;
         });
 
     private static async Task<ClaimsPrincipal> PrincipalAsync(IServiceProvider services, User user)

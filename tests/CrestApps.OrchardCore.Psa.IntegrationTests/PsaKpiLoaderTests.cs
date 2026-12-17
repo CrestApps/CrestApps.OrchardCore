@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Billing;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ExchangeRates.Models;
@@ -68,6 +69,7 @@ public sealed class PsaKpiLoaderTests
         var pastDso = calculator.Dso(pastPeriod, pastPeriod.End);
         var dsoToday = calculator.Dso(period, today);
         var utilization = calculator.Utilization(period);
+        var renewedBills = await AgreementInvoicesAsync(tenant, records.RenewedId);
 
         // Assert: recurring revenue at the end is what bills today, in dollars: 10 x 75 + 3 contacts x 20, the renewal's
         // 200, and 100 euros at 1.10. The draft, the agreement waiting for a signature, the cancelled one and the version
@@ -83,10 +85,30 @@ public sealed class PsaKpiLoaderTests
         Assert.Equal(2, unbilled.Items);
         Assert.Contains(calculator.Issues, issue => issue.Kind == KpiDataIssueKind.NoExchangeRate && issue.Currency == "GBP" && issue.DataSet == "BillingReviewItems");
 
-        // The 1,000 euro invoice issued 15 days ago was still owed at the end of yesterday: it was paid today.
-        Assert.Equal(1100m, pastDso.Receivables);
-        Assert.Equal(1100m, pastDso.CreditSales);
-        Assert.Equal(0m, dsoToday.Receivables);
+        // Renewing A5 makes Agreements Billing invoice what A5's plan had due within its term, and nothing before. The plan
+        // began with the month A5 was activated in (this month), so this month is billed in advance, on its first day, when
+        // it began on or before A5's last day; otherwise A5 bills nothing. That 200 dollar invoice is owed and not paid.
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var lastMonthOfA5 = 0m;
+
+        if (monthStart <= records.RenewedEnd)
+        {
+            var invoice = Assert.Single(renewedBills);
+            Assert.Equal(monthStart, invoice.IssueDate);
+            Assert.Equal("USD", invoice.Currency);
+            Assert.Equal(200m, invoice.AmountDue);
+            lastMonthOfA5 = invoice.AmountDue;
+        }
+        else
+        {
+            Assert.Empty(renewedBills);
+        }
+
+        // The 1,000 euro invoice issued 15 days ago was still owed at the end of yesterday: it was paid today. A5's last
+        // month, when it was billed, is owed on both days, and a sale of the past period when it was issued in it.
+        Assert.Equal(1100m + lastMonthOfA5, pastDso.Receivables);
+        Assert.Equal(1100m + (monthStart >= pastPeriod.Start ? lastMonthOfA5 : 0m), pastDso.CreditSales);
+        Assert.Equal(lastMonthOfA5, dsoToday.Receivables);
 
         // Capacity covers the whole period, not the four weeks from today.
         var person = Assert.Single(utilization.Staff, row => row.Staff == records.TechnicianUserId);
@@ -139,7 +161,7 @@ public sealed class PsaKpiLoaderTests
         Assert.DoesNotContain(kpis.Sections, section => section.Title == "Incomplete data");
     }
 
-    private sealed record Seeded(DateOnly Today, string ManagedServicesId, string TechnicianUserId);
+    private sealed record Seeded(DateOnly Today, string ManagedServicesId, string TechnicianUserId, string RenewedId, DateOnly RenewedEnd);
 
     private async Task<Seeded> SeedAsync(PsaTenant tenant)
     {
@@ -212,7 +234,8 @@ public sealed class PsaKpiLoaderTests
         await ApplyAsync(tenant, cancelled, AgreementAction.Cancel);
 
         // A5: ended ten days ago and was renewed, at the same price.
-        var renewed = await AgreementAsync(tenant, "Renewed A5", accountId, "USD", today.AddDays(-200), today.AddDays(-10), new AgreementAddition { Id = "a", Description = "Firewall", Quantity = 1, UnitPrice = 200m });
+        var renewedEnd = today.AddDays(-10);
+        var renewed = await AgreementAsync(tenant, "Renewed A5", accountId, "USD", today.AddDays(-200), renewedEnd, new AgreementAddition { Id = "a", Description = "Firewall", Quantity = 1, UnitPrice = 200m });
         await ApplyAsync(tenant, renewed, AgreementAction.Activate);
         var renewal = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementRenewalService>().RenewAsync(renewed, 0, cancellationToken));
         Assert.True(renewal.Succeeded, string.Join(" ", renewal.Errors));
@@ -235,8 +258,14 @@ public sealed class PsaKpiLoaderTests
         var notBillable = await ItemAsync(tenant, party, "USD", 500m, today.AddDays(-5), null);
         await ReviewAsync(tenant, approve: [approvedDollars, approvedEuros, approvedPounds], nonBillable: [notBillable]);
 
-        return new Seeded(today, managed, technicianUserId);
+        return new Seeded(today, managed, technicianUserId, renewed, renewedEnd);
     }
+
+    // The invoices Agreements Billing made for an agreement's recurring lines.
+    private Task<List<Invoice>> AgreementInvoicesAsync(PsaTenant tenant, string agreementId)
+        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<IInvoiceManager>().GetAllAsync(TestContext.Current.CancellationToken))
+            .Where(invoice => invoice.Lines.Any(line => line.SourceType == AgreementBillingService.SourceType && (line.SourceId?.StartsWith(agreementId + ":", StringComparison.Ordinal) ?? false)))
+            .ToList());
 
     private Task<string> UserAsync(PsaTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services =>
