@@ -15,11 +15,11 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineScript("AIChatApp")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat.min.js", "~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat.js")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/ai-chat.min.js",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/ai-chat.js")
+                AIChatUiCdn.DistUrl + "ai-chat.min.js",
+                AIChatUiCdn.DistUrl + "ai-chat.js")
             .SetCdnIntegrity(
-                "sha384-P95XFeTOlIKvCWTWr+mTF36rtN0d+i3J0anHn0M7guCACKfOTKI6ctIbbGwNrwU1",
-                "sha384-TycaGooWYp7JSoZYTvF76/O7qRHhFYMEEzOybDp24SD7o1uJPR/nu7ec/c5UH/ag")
+                "sha384-DPlRPduWfu0uKqElJb2ON6LEMrDnEgwNTq3ZUi3uWWA2qzxLJVIPvgn70jXHkZMw",
+                "sha384-FmstPRamnnSRgJvqHFRAnwNSm5NZzbnwUiGvuL2jsULxACCdQorK/T8U8duj0Dwr")
             .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
             .SetVersion("2.0.0");
 
@@ -27,8 +27,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineScript("AIChatWidgetApp")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat-widget.min.js", "~/CrestApps.OrchardCore.AI.Chat/scripts/ai-chat-widget.js")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/ai-chat-widget.min.js",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/ai-chat-widget.js")
+                AIChatUiCdn.DistUrl + "ai-chat-widget.min.js",
+                AIChatUiCdn.DistUrl + "ai-chat-widget.js")
             .SetCdnIntegrity(
                 "sha384-So9SJijDXCVcez0rZ4scpgkb0r4afkMvl/BLE/BSWy+jy0TdnQcbA7Zx7/i5a5hz",
                 "sha384-4SFZGP4wXI2X6dCbRYraLN0/wD6eju0SHjLTd6t6aBnDibPyZM9lbaPgN+1WzH3V")
@@ -41,11 +41,11 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineStyle("AIChatApp")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/css/ai-chat.min.css", "~/CrestApps.OrchardCore.AI.Chat/css/ai-chat.css")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/ai-chat.min.css",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/ai-chat.css")
+                AIChatUiCdn.DistUrl + "ai-chat.min.css",
+                AIChatUiCdn.DistUrl + "ai-chat.css")
             .SetCdnIntegrity(
-                "sha384-OjNqeV9EWXBSmVPRN+mt5ccSRObPSsGjAaYuORj3sWqr4r4MliMh83ZcamjSOntB",
-                "sha384-oQjPbpFWsY0YQ35llRSjq/vbMPoURj1Fd6FgO/rV/zHXWVwXVccYNVytc+2EudBX")
+                "sha384-vGYRI9LUwv/P6cGSbBrlm3j4o+kXUan8qU3O5Kzy6kroUeA5OHMx1Tmqeqrj2R5z",
+                "sha384-WCuVr68TByVGE/9DdO2EZXx2tVHNNpEl4qFWyvHp+fKCJ1ZGwFHNn8PfAoqjqSzW")
             .SetDependencies("chat-image-carousel")
             .SetVersion("2.0.0");
 
@@ -53,11 +53,11 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .DefineStyle("AIChatWidget")
             .SetUrl("~/CrestApps.OrchardCore.AI.Chat/css/ai-chat-widget.min.css", "~/CrestApps.OrchardCore.AI.Chat/css/ai-chat-widget.css")
             .SetCdn(
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/chat-widget.min.css",
-                "https://cdn.jsdelivr.net/npm/@crestapps/ai-chat-ui@2.0.0-preview.280/dist/chat-widget.css")
+                AIChatUiCdn.DistUrl + "chat-widget.min.css",
+                AIChatUiCdn.DistUrl + "chat-widget.css")
             .SetCdnIntegrity(
-                "sha384-fzLuPurGRxxQ6sM1KKEFg5kDk6LG35LRoIIw60CjrBd6lZ2eLdx0P0nIh6sJOKeb",
-                "sha384-O2lCCcesdYKyD2OABn1YhCw+DtrnbYCB54oifvINgAHZTXN1wQ/SyKf+1Ybuvhpk")
+                "sha384-mOYFtv2GDRQl1X+mbCDi2g3BDPt9LqKsJ/sA0ttmX3dK/8z967QlDllL17BlaOY4",
+                "sha384-LTRA6gDcKb4IgHFMnPCVfxec4UO/LYMdK1vvzCOZlQaB4plQhYKVRQqsOhexMxCy")
             .SetVersion("2.0.0");
 
         _manifest

@@ -6,7 +6,7 @@ technical_manual:
   - ai/mcp/webmcp
 ---
 
-Some web browsers come with an AI assistant, and some people add one as a browser extension. **WebMCP** lets such an assistant work with this site the way you do: it can use the AI tools your administrator picks, read the page you have open, open another page of the site and fill in a form for you to review. It works as you, with your permissions, and only while you are signed in. A store can also let its shoppers' assistants search products and fill their cart without signing in. The site's own AI chat can use every tool the page you have open offers, so you can ask it to fill in the form in front of you.
+Some web browsers come with an AI assistant, and some people add one as a browser extension. **WebMCP** lets such an assistant work with this site the way you do: it can use the AI tools your administrator picks, read the page you have open, open another page of the site, point at what you are looking for and fill in a form for you to review. It works as you, with your permissions, and only while you are signed in. A store can also let its shoppers' assistants search products and fill their cart without signing in. The site's own AI chat can use every tool the page you have open offers, so you can ask it to fill in the form in front of you, and to save it once you allow it.
 
 | | |
 | --- | --- |
@@ -82,7 +82,7 @@ On the item's page, signed-in people who have the **Use WebMCP tools in the brow
 
 ## Page tools
 
-This part of the video goes through the six page tools.
+This part of the video goes through the first six page tools. The tools that highlight and save came later.
 
 <YouTube video="ai-webmcp" title="Video of the page tools: page info, content, links, opening a page and filling in a form" start={246} end={285} />
 
@@ -92,10 +92,14 @@ With **Add page tools** on, every page that offers tools also offers these:
 | --- | --- |
 | Get page info | Tells the assistant the page's title, address, description and main headings. |
 | Read page content | Reads what the page shows in its main area: its text, what its form fields hold, and its tables as headers and rows. |
-| List page links | Lists the links in the page's menus that stay on this site. |
+| List page links | Lists the links in the page's menus and in what the page shows, such as the one that edits a record. Only links that stay on this site are listed. |
 | Open page | Opens another page of this site. It cannot leave the site. |
-| List form fields | Lists the fields of the page's forms and what they hold. Passwords, hidden fields and file uploads are never listed. |
-| Set form field | Puts a value into one field. It never saves or submits the form: you check the change and click **Save** yourself. |
+| List form fields | Lists the fields of the page's forms, what they hold and what each one expects. Passwords, hidden fields and file uploads are never listed. |
+| Set form field | Puts a value into one field and outlines it in red. It does not save the form: you check the change first. |
+| Change a field that applies at once | Changes a setting that the page may save as soon as it changes. The site's chat asks you first. |
+| Save form | Presses a button of the form, such as **Save** or **Publish**. The site's chat asks you first. |
+| Highlight form field, Highlight page element | Outlines a field, button, link, card or row in red and scrolls to it, so you see what the assistant means. Nothing is changed or clicked. |
+| Clear highlights | Removes the red outlines. |
 
 ## Let the site's chat use the page you have open
 
@@ -107,13 +111,19 @@ When **AI chat** is on, you can let an AI profile's chat use the tools of the pa
 
 1. Open **Artificial intelligence** → **Profiles** and edit a chat profile.
 2. On the **Capabilities** tab, in the **WebMCP** card, tick **Allow page tools**.
-3. Tools the page marks as having consequences, such as placing an order, ask you to allow or deny each call before they run. To let the chat run them without asking, tick **Allow consequential page tools**.
+3. Tools the page marks as having consequences, such as saving the form or placing an order, ask you to allow or deny each call before they run. To let the chat run them without asking, tick **Allow consequential page tools**.
 4. Click **Save**.
 
 | Field | What it does |
 | --- | --- |
 | **Allow page tools** | The chat can use the tools of the page the message is sent from. |
-| **Allow consequential page tools** | The chat runs the tools the page marks as consequential without asking you first. Needs **Allow page tools**. |
+| **Allow consequential page tools** | The chat runs the tools the page marks as consequential, such as saving the form, without asking you first. Needs **Allow page tools**. |
+
+Then you can ask the chat, for example:
+
+- "What is the Chat deployment field?" The chat explains the field and outlines it in red. Click **Clear highlight** to remove the outline.
+- "Why does this assistant not find our products?" The chat can open one record after another to look for the cause. It opens one page at a time, and after five pages it asks whether to continue. Click **Keep going** to let it.
+- "Change the title to Summer sale and publish it." The chat fills in the title. Then a card shows **What changes**, with the old and the new value. Click **Allow** to save, or **Deny** to leave the page unsaved.
 
 The chat uses the tools of the page you send the message from. It only works for signed-in users with the **Use WebMCP tools in the browser** permission.
 

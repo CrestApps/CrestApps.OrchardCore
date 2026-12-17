@@ -423,7 +423,7 @@
 					if (!(node && typeof node.tagName === "string" && node.tagName.toUpperCase() === "CANVAS" && chartCanvasId.test(data.attrValue))) data.keepAttr = false;
 					return;
 				}
-				if (name.startsWith("data-coreai-") || name.startsWith("data-chat-interaction-") || name.startsWith("data-agui-")) data.keepAttr = false;
+				if (name.startsWith("data-coreai-") || name.startsWith("data-chat-interaction-") || name.startsWith("data-agui-") || name.startsWith("data-webmcp-")) data.keepAttr = false;
 			};
 			purify.addHook(rawImageHook, hook);
 			purify.addHook("uponSanitizeAttribute", attributeHook);

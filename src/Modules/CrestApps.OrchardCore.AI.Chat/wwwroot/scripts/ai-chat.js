@@ -35,10 +35,24 @@
 			aguiAgentLabel: "by {0}",
 			aguiAllowLabel: "Allow",
 			aguiDenyLabel: "Deny",
+			aguiChangesLabel: "What changes",
+			aguiNoChangesLabel: "No field of this form was changed.",
+			aguiNotOnPageLabel: "This is not on the page you have open, so nothing would change.",
+			aguiNoMatchLabel: "The page has no field or button that clearly fits this, so nothing would change.",
+			aguiMaySubmitLabel: "The page may submit the whole form as soon as this field changes, with everything listed here.",
+			aguiSubmitsToLabel: "The form goes to {0}",
+			aguiChangedAgainLabel: "The page changed after this was shown. Please check it again.",
+			aguiOnLabel: "On",
+			aguiOffLabel: "Off",
+			aguiEmptyLabel: "empty",
+			aguiClearHighlightLabel: "Clear highlight",
 			aguiAllowedLabel: "Allowed",
 			aguiDeniedLabel: "Denied",
 			aguiWaitingLabel: "Waiting for your answer",
 			aguiRunningLabel: "Running",
+			aguiSkippedLabel: "Skipped",
+			aguiKeepGoingPrompt: "I opened {0} pages in a row. Should I keep going?",
+			aguiKeepGoingLabel: "Keep going",
 			aguiCurrentPageLabel: "Current page",
 			aguiSelectedTextLabel: "Text the user selected on the page",
 			aguiToolLabels: {},
@@ -318,7 +332,7 @@
 			message.references = messageReferences;
 			message.citationReferences = citationDisplay.citations;
 			message.copyContent = buildCopyContent(splitCombinedCitations(displayContent), citationDisplay.citations);
-			message.htmlContent = buildActivityHtml(message) + parseMarkdownContent(citationDisplay.content, message);
+			message.htmlContent = buildActivityHtml(message) + parseMarkdownContent(citationDisplay.content, message) + buildKeepGoingHtml(message);
 			return message;
 		}
 		const aguiRegistry = window.crestAppsAGUI;
@@ -329,8 +343,24 @@
 			page_navigate: "Opening a page",
 			page_list_form_fields: "Reading the form",
 			page_set_form_field: "Filling in a field",
+			page_set_live_field: "Changing a setting",
+			page_submit_form: "Submitting the form",
+			page_highlight_field: "Highlighting a field",
+			page_highlight_element: "Highlighting on the page",
+			page_clear_highlights: "Clearing the highlights",
 			update_shared_state: "Updating what you share"
 		};
+		const aguiOutliningTools = [
+			"page_highlight_field",
+			"page_highlight_element",
+			"page_set_form_field",
+			"page_set_live_field"
+		];
+		const aguiFieldTools = [
+			"page_highlight_field",
+			"page_set_form_field",
+			"page_set_live_field"
+		];
 		const aguiToolCallStatuses = [
 			"requested",
 			"completed",
@@ -378,6 +408,18 @@
 			});
 			return rows.length ? "<table class=\"ai-chat-agui-tool-fields\"><tbody>" + rows.join("") + "</tbody></table>" : null;
 		}
+		const aguiChangingTools = ["page_submit_form", "page_set_live_field"];
+		function formatChanges(call) {
+			const pageTools = window.CrestAppsWebMcpPageTools;
+			if (!aguiChangingTools.includes(call.name) || !pageTools || !pageTools.describeChanges) return "";
+			const { problem, changes, inForm, submitsTo } = pageTools.describeChanges(document, window.location, call.name, parseToolArguments(call.arguments) || {});
+			const line = (text) => "<div>" + escapeHtmlText(text) + "</div>";
+			const show = (value) => typeof value === "boolean" ? escapeHtmlText(value ? defaultConfig.aguiOnLabel : defaultConfig.aguiOffLabel) : value ? escapeHtmlText(value) : "<em>" + escapeHtmlText(defaultConfig.aguiEmptyLabel) + "</em>";
+			let content = problem ? line(problem === "otherPage" ? defaultConfig.aguiNotOnPageLabel : defaultConfig.aguiNoMatchLabel) : !changes.length ? line(defaultConfig.aguiNoChangesLabel) : "<table class=\"ai-chat-agui-tool-fields ai-chat-agui-tool-changes\"><tbody>" + changes.map((change) => "<tr><th scope=\"row\">" + escapeHtmlText(change.label) + "</th><td><div class=\"ai-chat-agui-tool-value\">" + show(change.before) + " → <strong>" + show(change.after) + "</strong></div></td></tr>").join("") + "</tbody></table>";
+			if (inForm && call.name === "page_set_live_field") content += line(defaultConfig.aguiMaySubmitLabel);
+			if (submitsTo) content += line(String(defaultConfig.aguiSubmitsToLabel).replace("{0}", () => submitsTo));
+			return "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiChangesLabel) + "</div>" + content + "</div>";
+		}
 		function parseToolArguments(text) {
 			if (!text) return null;
 			try {
@@ -390,8 +432,10 @@
 			let label = Object.assign({}, aguiDefaultToolLabels, defaultConfig.aguiToolLabels || {})[call.name] || call.displayText;
 			if (!label) label = humanizeName(call.name || "tool");
 			const args = parseToolArguments(call.arguments);
-			if (args && call.name === "page_set_form_field" && args.field) label += ": " + args.field;
+			if (args && aguiFieldTools.includes(call.name) && args.field) label += ": " + args.field;
+			else if (args && call.name === "page_highlight_element" && args.text) label += ": " + args.text;
 			else if (args && call.name === "page_navigate" && args.url) label += ": " + args.url;
+			else if (args && call.name === "page_submit_form" && args.button) label += ": " + args.button;
 			return label;
 		}
 		function formatToolText(text, maxLength) {
@@ -400,14 +444,22 @@
 			if (value.length > maxLength) value = value.slice(0, maxLength) + "…";
 			return value;
 		}
+		function clearPageHighlights() {
+			const pageTools = window.CrestAppsWebMcpPageTools;
+			const tool = pageTools && document.modelContext ? pageTools.getRegisteredTool(document.modelContext, "page_clear_highlights") : null;
+			if (tool) tool.execute({});
+		}
 		function buildActivityHtml(message) {
 			const toolCalls = Array.isArray(message.toolCalls) ? message.toolCalls : [];
 			const parts = [];
 			if (message.reasoning) parts.push("<details class=\"ai-chat-agui-reasoning\"><summary>" + escapeHtmlText(defaultConfig.aguiThinkingLabel) + "</summary><div class=\"ai-chat-agui-reasoning-text\">" + escapeHtmlText(message.reasoning) + "</div></details>");
-			const agentCallIds = new Set(toolCalls.filter((call) => call.agentCallId).map((call) => call.agentCallId));
-			for (const call of toolCalls) {
+			const ownCalls = toolCalls.filter((call) => !call.answeredEarlier);
+			const agentCallIds = new Set(ownCalls.filter((call) => call.agentCallId).map((call) => call.agentCallId));
+			const hasOpenedPage = !message.isStreaming && toolCalls.some((call) => PAGE_OPENING_TOOLS.includes(call.name) && call.status === "completed");
+			for (const call of ownCalls) {
 				if (agentCallIds.has(call.id)) continue;
-				const status = call.status || "requested";
+				let status = call.isRunning ? "requested" : call.status || "requested";
+				if (status === "requested" && hasOpenedPage) status = "skipped";
 				let icon = "fa-solid fa-circle-notch fa-spin";
 				let state = defaultConfig.aguiRunningLabel;
 				if (status === "completed" || status === "approved") {
@@ -416,6 +468,9 @@
 				} else if (status === "rejected") {
 					icon = "fa-solid fa-ban";
 					state = defaultConfig.aguiDeniedLabel;
+				} else if (status === "skipped") {
+					icon = "fa-solid fa-minus";
+					state = defaultConfig.aguiSkippedLabel;
 				} else if (status === "awaitingApproval") {
 					icon = "fa-solid fa-hand";
 					state = defaultConfig.aguiWaitingLabel;
@@ -425,6 +480,10 @@
 					const inputLimit = status === "awaitingApproval" ? Infinity : 2e3;
 					const fields = formatToolFields(call.arguments, inputLimit);
 					details += fields ? "<div class=\"ai-chat-agui-tool-section\">" + fields + "</div>" : "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiInputLabel) + "</div><pre>" + escapeHtmlText(formatToolText(call.arguments, inputLimit)) + "</pre></div>";
+				}
+				if (status === "awaitingApproval") {
+					call.shownChanges = formatChanges(call);
+					details += call.shownChanges + (call.hasChangedAgain ? "<div class=\"ai-chat-agui-tool-section\" role=\"alert\"><strong>" + escapeHtmlText(defaultConfig.aguiChangedAgainLabel) + "</strong></div>" : "");
 				}
 				if (call.result) details += "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiResultLabel) + "</div><pre>" + escapeHtmlText(formatToolText(call.result, 2e3)) + "</pre></div>";
 				const agentLabel = call.agentName ? call.agentDisplayText || describeToolCall({ name: call.agentName }) : "";
@@ -438,8 +497,13 @@
 				html += "</div>";
 				parts.push(html);
 			}
+			if (toolCalls.some((call) => aguiOutliningTools.includes(call.name) && call.status === "completed")) parts.push("<div class=\"ai-chat-agui-actions\"><button type=\"button\" class=\"btn btn-sm btn-outline-secondary\" data-agui-clear-highlights=\"true\">" + escapeHtmlText(defaultConfig.aguiClearHighlightLabel) + "</button></div>");
 			if (!parts.length) return "";
 			return DOMPurify.sanitize("<div class=\"ai-chat-agui-activity\">" + parts.join("") + "</div>");
+		}
+		function buildKeepGoingHtml(message) {
+			if (!message.pagesOpenedInARow) return "";
+			return DOMPurify.sanitize("<div class=\"ai-chat-agui-approval\"><span>" + escapeHtmlText(String(defaultConfig.aguiKeepGoingPrompt).replace("{0}", () => message.pagesOpenedInARow)) + "</span><button type=\"button\" class=\"btn btn-sm btn-primary\" data-agui-keep-going=\"true\">" + escapeHtmlText(defaultConfig.aguiKeepGoingLabel) + "</button></div>");
 		}
 		function cloneJson(value) {
 			return value === void 0 ? void 0 : JSON.parse(JSON.stringify(value));
@@ -471,7 +535,9 @@
 			if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID().replace(/-/g, "");
 			return Date.now().toString(36) + Math.random().toString(36).slice(2);
 		}
-		const PAGE_NAVIGATE_TOOL_NAME = "page_navigate";
+		const PAGE_OPENING_TOOLS = ["page_navigate", "page_submit_form"];
+		const PAGE_STAYS_AFTER_MS = 2e3;
+		const PAGE_LOADS_WITHIN_MS = 3e4;
 		const CONTINUE_RUN_STORAGE_KEY = "crestapps-agui-continue-run";
 		const CONTINUE_RUN_MAX_WAIT_MS = 12e4;
 		const MAX_CONTINUE_RUN_DEPTH = 5;
@@ -1322,6 +1388,29 @@
 							}, 100);
 						});
 					},
+					/**
+					* Keeps one card for a call the user allowed or denied. The message that asked ends there, and the answer
+					* goes on in the next message, which makes the call again: the card stays where the user answered, shows
+					* the call running and then its result, and the next message does not repeat it.
+					*/
+					joinAnsweredCalls(message) {
+						for (const call of message.toolCalls || []) {
+							const asking = this.messages.find((other) => other.id !== message.id && (other.toolCalls || []).some((c) => c.id === call.id && !c.answeredEarlier));
+							const asked = asking ? asking.toolCalls.find((c) => c.id === call.id) : null;
+							if (!asked || asked.status === "awaitingApproval" || asking.toolCalls.some((c) => c.agentCallId === asked.id)) continue;
+							call.answeredEarlier = true;
+							const isRunning = asked.status === "approved" && call.status === "requested" && message.isStreaming === true;
+							const result = asked.status === "rejected" ? asked.result : call.result;
+							if (asked.isRunning !== isRunning || asked.result !== result) {
+								asked.isRunning = isRunning;
+								asked.result = result;
+								updateMessagePresentation(asking, asking.references);
+							}
+						}
+					},
+					hasNothingToShow(message) {
+						return message.role === "assistant" && !message.content && !message.reasoning && !!message.toolCalls && message.toolCalls.length > 0 && message.toolCalls.every((call) => call.answeredEarlier);
+					},
 					addMessageInternal(message) {
 						if (message.role === "assistant") message.appearance = this.normalizeAssistantAppearance(message.appearance);
 						if (message.content && !message.htmlContent) message.htmlContent = parseMarkdownContent(message.content, message);
@@ -1333,7 +1422,11 @@
 					},
 					addMessage(message) {
 						if (message.userRating === void 0) message.userRating = null;
-						if (message.role === "assistant" && message.toolCalls) message.toolCalls = normalizeToolCalls(message.toolCalls);
+						if (message.role === "assistant" && message.toolCalls) {
+							message.toolCalls = normalizeToolCalls(message.toolCalls);
+							this.joinAnsweredCalls(message);
+						}
+						if (this.hasNothingToShow(message)) return;
 						if (message.content || message.toolCalls && message.toolCalls.length) {
 							message.rawContent = message.rawContent ?? message.content ?? "";
 							updateMessagePresentation(message, message.references);
@@ -1707,6 +1800,7 @@
 						const message = run.message;
 						if (!message) return;
 						message.rawContent = run.content;
+						this.joinAnsweredCalls(message);
 						updateMessagePresentation(message, run.references);
 						this.messages[run.messageIndex] = message;
 						this.$nextTick(() => {
@@ -1756,7 +1850,7 @@
 								message.toolCalls.push(call);
 								run.toolCalls[evt.toolCallId] = message.toolCalls[message.toolCalls.length - 1];
 								this.refreshAGUIMessage(run);
-								if (evt.toolCallName === PAGE_NAVIGATE_TOOL_NAME) this.markRunContinuesOnNextPage(run.threadId || this.getSessionId());
+								if (PAGE_OPENING_TOOLS.includes(evt.toolCallName)) this.markRunContinuesOnNextPage(run);
 								break;
 							}
 							case "TOOL_CALL_ARGS": {
@@ -1835,6 +1929,9 @@
 								}
 								break;
 							}
+							case "crestapps.continues_on_next_page":
+								this.ensureAGUIMessage(run, value.messageId).continuesOnNextPage = true;
+								break;
 							case "crestapps.message_replaced":
 								this.ensureAGUIMessage(run, value.messageId);
 								run.content = value.content || "";
@@ -1858,16 +1955,33 @@
 						if (run.message) {
 							this.processReferences(run.references, run.messageIndex);
 							run.message.isStreaming = false;
+							this.joinAnsweredCalls(run.message);
 						} else this.hideTypingIndicator();
 						this.streamingFinished();
 						if (this.isConversationMode && this.textToSpeechEnabled && run.message && run.message.content) this.synthesizeSpeech(run.message.content);
 						this.stream?.dispose();
 						this.stream = null;
 						if (this.aguiRun === run) this.aguiRun = null;
+						if (run.message && run.message.continuesOnNextPage) setTimeout(() => this.continueRunWhenPageStays(run.message.id, false), PAGE_STAYS_AFTER_MS);
+					},
+					continueRunWhenPageStays(messageId, hasWaited) {
+						const last = this.messages[this.messages.length - 1];
+						if (!last || last.id !== messageId) return;
+						if (this.isNavigatingAway && !hasWaited) {
+							setTimeout(() => this.continueRunWhenPageStays(messageId, true), PAGE_LOADS_WITHIN_MS);
+							return;
+						}
+						this.isNavigatingAway = false;
+						if (this.hasNothingToShow(last)) this.messages.pop();
+						this.continueRunOnThisPage({
+							sessionId: this.getSessionId(),
+							messages: [last]
+						});
 					},
 					streamAGUIRun(profileId, prompt, sessionProfileId, resume, options) {
 						const continueRun = !!(options && options.continueRun);
-						if (prompt) writeContinueRunMarker(null);
+						if (prompt || resume) writeContinueRunMarker(null);
+						this.askToKeepGoing(0);
 						if (this.stream) {
 							this.stream.dispose();
 							this.stream = null;
@@ -1887,6 +2001,7 @@
 							textMessageId: null,
 							toolCalls: {},
 							rejectedCallIds: /* @__PURE__ */ new Set(),
+							pagesInARow: 0,
 							finished: false,
 							error: null
 						};
@@ -1959,6 +2074,11 @@
 							}
 						}
 						if (!targetCall || targetCall.status !== "awaitingApproval" || this.stream) return;
+						if (approved && (targetCall.shownChanges || "") !== formatChanges(targetCall)) {
+							targetCall.hasChangedAgain = true;
+							updateMessagePresentation(target, target.references);
+							return;
+						}
 						targetCall.status = approved ? "approved" : "rejected";
 						targetCall.decided = true;
 						target.rawContent = target.rawContent ?? target.content ?? "";
@@ -1978,14 +2098,30 @@
 						}));
 						this.streamAGUIRun(this.getProfileId(), null, null, resume);
 					},
-					markRunContinuesOnNextPage(sessionId) {
+					markRunContinuesOnNextPage(run) {
+						const sessionId = run.threadId || this.getSessionId();
 						if (!sessionId) return;
-						const marker = readContinueRunMarker();
+						if (!run.pagesInARow) {
+							const marker = readContinueRunMarker();
+							run.pagesInARow = (marker && marker.sessionId === sessionId ? marker.depth : 0) + 1;
+						}
 						writeContinueRunMarker({
 							sessionId,
-							depth: (marker && marker.sessionId === sessionId ? marker.depth : 0) + 1,
+							depth: run.pagesInARow,
 							at: Date.now()
 						});
+					},
+					askToKeepGoing(pagesInARow) {
+						const message = this.messages.find((m) => m.pagesOpenedInARow) || this.messages[this.messages.length - 1];
+						if (message && (message.pagesOpenedInARow || 0) !== pagesInARow) {
+							message.pagesOpenedInARow = pagesInARow;
+							updateMessagePresentation(message, message.references);
+						}
+					},
+					keepGoing() {
+						if (this.stream || !this.messages.some((m) => m.pagesOpenedInARow)) return;
+						writeContinueRunMarker(null);
+						this.streamAGUIRun(this.getProfileId(), null, null, null, { continueRun: true });
 					},
 					continueRunOnThisPage(data) {
 						const marker = readContinueRunMarker();
@@ -2003,7 +2139,7 @@
 							return;
 						}
 						if (marker.depth > MAX_CONTINUE_RUN_DEPTH) {
-							writeContinueRunMarker(null);
+							this.askToKeepGoing(marker.depth);
 							return;
 						}
 						writeContinueRunMarker({
@@ -2587,8 +2723,21 @@
 							});
 							return false;
 						}
+						this.inputElement.setAttribute("data-webmcp-ignore", "");
 						this.applyOrchestratorAvailability();
 						this.chatContainer.addEventListener("click", (event) => {
+							const clearButton = event.target && event.target.closest ? event.target.closest("[data-agui-clear-highlights]") : null;
+							if (clearButton && this.chatContainer.contains(clearButton)) {
+								event.preventDefault();
+								clearPageHighlights();
+								return;
+							}
+							const keepGoingButton = event.target && event.target.closest ? event.target.closest("[data-agui-keep-going]") : null;
+							if (keepGoingButton && this.chatContainer.contains(keepGoingButton)) {
+								event.preventDefault();
+								this.keepGoing();
+								return;
+							}
 							const button = event.target && event.target.closest ? event.target.closest("[data-agui-interrupt]") : null;
 							if (!button || !this.chatContainer.contains(button)) return;
 							event.preventDefault();

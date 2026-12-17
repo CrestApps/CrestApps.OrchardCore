@@ -8,8 +8,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Services;
 
 /// <summary>
 /// Serializes the configuration of a chat surface for <c>ai-chat.js</c> with the AG-UI texts in the user's language: the
-/// approval buttons, the tool states, the page context labels, and a friendly name for every tool, so the tool cards
-/// show "Delete Content Item" rather than <c>deleteContent</c>.
+/// approval buttons, what a call changes, the tool states, the page context labels, and a friendly name for every tool,
+/// so the tool cards show "Delete content item" rather than <c>deleteContent</c>.
 /// </summary>
 public sealed class AIChatUIConfiguration
 {
@@ -76,12 +76,30 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiApprovalPrompt", S["Allow this action?"]);
         Set(chatConfig, "aguiAllowLabel", S["Allow"]);
         Set(chatConfig, "aguiDenyLabel", S["Deny"]);
+        Set(chatConfig, "aguiChangesLabel", S["What changes"]);
+        Set(chatConfig, "aguiNoChangesLabel", S["No field of this form was changed."]);
+        Set(chatConfig, "aguiNotOnPageLabel", S["This is not on the page you have open, so nothing would change."]);
+        Set(chatConfig, "aguiNoMatchLabel", S["The page has no field or button that clearly fits this, so nothing would change."]);
+        Set(chatConfig, "aguiMaySubmitLabel", S["The page may submit the whole form as soon as this field changes, with everything listed here."]);
+        Set(chatConfig, "aguiChangedAgainLabel", S["The page changed after this was shown. Please check it again."]);
+        Set(chatConfig, "aguiOnLabel", S["On"]);
+        Set(chatConfig, "aguiOffLabel", S["Off"]);
+        Set(chatConfig, "aguiEmptyLabel", S["empty"]);
+        Set(chatConfig, "aguiClearHighlightLabel", S["Clear highlight"]);
         Set(chatConfig, "aguiAllowedLabel", S["Allowed"]);
         Set(chatConfig, "aguiDeniedLabel", S["Denied"]);
         Set(chatConfig, "aguiWaitingLabel", S["Waiting for your answer"]);
         Set(chatConfig, "aguiRunningLabel", S["Running"]);
+        Set(chatConfig, "aguiSkippedLabel", S["Skipped"]);
+        Set(chatConfig, "aguiKeepGoingLabel", S["Keep going"]);
         Set(chatConfig, "aguiCurrentPageLabel", S["Current page"]);
         Set(chatConfig, "aguiSelectedTextLabel", S["Text the user selected on the page"]);
+
+        // The chat script puts the value in place of {0}, so these texts reach it with the placeholder.
+        Set(chatConfig, "aguiAgentApprovalPrompt", S["Allow {0} to do this?"]);
+        Set(chatConfig, "aguiAgentLabel", S["by {0}"]);
+        Set(chatConfig, "aguiSubmitsToLabel", S["The form goes to {0}"]);
+        Set(chatConfig, "aguiKeepGoingPrompt", S["I opened {0} pages in a row. Should I keep going?"]);
 
         if (chatConfig["aguiToolLabels"] is null)
         {
@@ -99,6 +117,11 @@ public sealed class AIChatUIConfiguration
             ["page_navigate"] = S["Opening a page"].Value,
             ["page_list_form_fields"] = S["Reading the form"].Value,
             ["page_set_form_field"] = S["Filling in a field"].Value,
+            ["page_set_live_field"] = S["Changing a setting"].Value,
+            ["page_submit_form"] = S["Submitting the form"].Value,
+            ["page_highlight_field"] = S["Highlighting a field"].Value,
+            ["page_highlight_element"] = S["Highlighting on the page"].Value,
+            ["page_clear_highlights"] = S["Clearing the highlights"].Value,
             ["update_shared_state"] = S["Updating what you share"].Value,
         };
 

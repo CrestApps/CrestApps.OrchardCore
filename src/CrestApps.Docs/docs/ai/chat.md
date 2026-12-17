@@ -181,7 +181,7 @@ The chat page, the admin widget, the frontend widget and the profile test page r
 - **Tool calls.** Each tool the assistant calls shows as a card in its message, with the tool's title, its input and its result, while it runs and after the chat reloads. The cards use the titles the tools are registered with (`.WithTitle(...)`), and every text is localized through `AIChatUIConfiguration`.
 - **Tool approvals.** Tools that delete, send outside the site, or change access, sign-in or what the site runs ask the user first (see [Tool approvals](#tool-approvals)).
 - **Page context.** The admin widget tells the assistant which page the user is on (see [Page context](#page-context)).
-- **Page tools.** With the [WebMCP](mcp/webmcp.md) module and a profile that has **Allow page tools**, the assistant reads the page (`page_read_content` reads the text and tables it shows), fills in forms without submitting them and opens other pages of the site.
+- **Page tools.** With the [WebMCP](mcp/webmcp.md) module and a profile that has **Allow page tools**, the assistant reads the page, outlines the field, button or record it means, fills in forms, opens other pages of the site, and saves a form once the user allows it. While something is outlined, the answer shows a **Clear highlight** button.
 
 #### Tool approvals
 
@@ -196,7 +196,7 @@ services.AddCoreAITool<ArchiveOrdersTool>(ArchiveOrdersTool.TheName)
     .Selectable();
 ```
 
-WebMCP page tools marked `consequentialHint` ask too, unless the profile has **Allow consequential page tools**.
+WebMCP page tools marked `consequentialHint` ask too, such as the one that saves the form on the page, unless the profile has **Allow consequential page tools**. The card of that tool also shows **What changes**: every visible field that changed, with its old and its new value. When the page changes before the user answers, nothing is saved and the card asks again. See [Saving a form](mcp/webmcp.md#saving-a-form).
 
 #### Page context
 
@@ -229,7 +229,7 @@ services.AddScoped<IAIChatPageContextProvider, OrderPageContextProvider>();
 
 #### Runs that continue on the next page
 
-When the assistant opens another page with `page_navigate`, its turn ends there, and the widget on the new page continues it with that page's tools, up to five pages in a row. The next message the user sends starts a new chain. A run also keeps going on the server for two minutes after its page closed, so its answer is saved and shown on the next page.
+When the assistant opens another page with `page_navigate`, or saves a form that loads one, its turn ends there, and the widget on the new page continues it with that page's tools, up to five pages in a row. Then the assistant asks whether to go on, with a **Keep going** button. The next message the user sends starts a new chain. A run also keeps going on the server for two minutes after its page closed, so its answer is saved and shown on the next page.
 
 #### The AG-UI endpoint
 

@@ -1370,6 +1370,7 @@
 						this.buttonElement = document.querySelector(config.sendButtonElementSelector);
 						this.chatContainer = document.querySelector(config.chatContainerElementSelector);
 						this.placeholder = document.querySelector(config.placeholderElementSelector);
+						this.inputElement?.setAttribute("data-webmcp-ignore", "");
 						const itemId = this.getItemId();
 						if (itemId) this.loadInteraction(itemId);
 						this.chatContainer.addEventListener("scroll", () => {

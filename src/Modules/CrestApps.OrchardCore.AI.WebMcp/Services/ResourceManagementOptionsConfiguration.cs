@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.AI.WebMcp.Services;
 /// </summary>
 internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions<ResourceManagementOptions>
 {
-    private const string CdnBaseUrl = "https://cdn.jsdelivr.net/npm/@crestapps/webmcp@2.0.0-preview.280/dist/";
+    private const string CdnBaseUrl = "https://cdn.jsdelivr.net/npm/@crestapps/webmcp@2.0.0-preview.296/dist/";
 
     private static readonly ResourceManifest _manifest;
 
@@ -43,8 +43,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetUrl("~/CrestApps.OrchardCore.AI.WebMcp/scripts/webmcp-page-tools.min.js", "~/CrestApps.OrchardCore.AI.WebMcp/scripts/webmcp-page-tools.js")
             .SetCdn(CdnBaseUrl + "webmcp-page-tools.min.js", CdnBaseUrl + "webmcp-page-tools.js")
             .SetCdnIntegrity(
-                "sha384-iEiaeXEk4Wd1iILNqHISIbISKgU0bmDh5KO/SDRwD2zYOUM9V3topigufHVkzDmj",
-                "sha384-3T4uSDZ2ipcDfkd1EXTZJRuhUHsPMk/COI1fyuaqiftbNgxAwKqGh12Wt9oFGRCB")
+                "sha384-ETV0H4CwKcP+ypdSqop4qSdNKW6OeLL12Xq9+IEVY2SvoWEl42CB5rG8s70/jCWW",
+                "sha384-FF7A93hptx9J2ZTZbhGcazNCAN2ZmNaIPMakohVDyb3K+uCFGAVU64gyXO94aFpt")
             .SetDependencies(WebMcpConstants.ResourceNames.Script)
             .SetVersion("2.0.0");
     }

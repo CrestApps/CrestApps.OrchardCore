@@ -11,7 +11,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: CrestApps Team
-  version: "2.1"
+  version: "2.2"
 ---
 
 # Extending WebMCP
@@ -37,17 +37,18 @@ Use only the standard WebMCP API (`document.modelContext`). Never add a CrestApp
 - `description` (required): what the tool does and when to use it, at most 2,000 characters for the chat bridge.
 - `inputSchema` (optional): a JSON Schema object, at most 16 KB as JSON for the chat bridge.
 - `title` (optional): the label agents show.
-- `annotations` (optional): `readOnlyHint` for tools that only read; `consequentialHint` for tools with effects that cannot be undone (the chat runs them only with **Allow consequential page tools**); `untrustedContentHint` when the output holds content the site did not write (the chat tells the model to treat it as data).
+- `annotations` (optional): `readOnlyHint` for tools that only read; `consequentialHint` for tools that save, send or cannot be undone (the AI chat asks the user to **Allow** or **Deny** each call, unless the profile has **Allow consequential page tools**); `untrustedContentHint` when the output holds content the site did not write (the chat tells the model to treat it as data).
 - `execute(input, client)` (required): returns a JSON-serializable value and throws to report a failure.
 - Register with `{ signal }` from an `AbortController` when the tool belongs to part of the page that can go away. Use `exposedTo` only for tools a cross-origin parent should see.
 
-Rules: page tools never submit forms, never navigate off the site, and never read password, hidden, file or antiforgery fields. The user reviews and saves.
+Rules: a page tool that submits a form or saves anything carries `consequentialHint`, as Core's `page_submit_form` and `page_set_live_field` do. Page tools never navigate off the site, and never read password, hidden, file or antiforgery fields. On an admin page that saves a field from its own script as soon as it changes, add `data-webmcp-ignore` to the field: `page_set_form_field` cannot see that save, so the agent's value would be saved without asking the user.
 
 ## Script wiring
 
 1. Define the resource in your module's `ResourceManagementOptionsConfiguration` with `SetDependencies(WebMcpConstants.ResourceNames.Polyfill)` (or `WebMcpConstants.ResourceNames.Script` when it reads `window.crestAppsWebMcp.config`).
 2. Add it to the page from an `IWebMcpClientConfigurationHandler` with `context.AddScript(...)`, registered in the feature's startup. Put settings in `context.Settings`; the script reads them from `window.crestAppsWebMcp.config`.
-3. The module's own scripts are copied from `@crestapps/webmcp` by `Assets.json`; when you bump that package, update the jsDelivr URLs and SRI hashes in `Services/ResourceManagementOptionsConfiguration.cs`.
+3. The module's own scripts are copied from `@crestapps/webmcp` by `Assets.json`; when you bump that package, update the version and the SRI hashes in `Services/ResourceManagementOptionsConfiguration.cs`.
+4. The chat script comes from `@crestapps/ai-chat-ui`. When you bump it, update `AIChatUiCdn.Version` and the SRI hashes that go with it, and add every new text and page tool name to `AIChatUIConfiguration`; `tests/js/lint/ai-chat-texts-are-localized.test.js` fails while one is missing.
 
 ## Server-side rules that must hold
 
