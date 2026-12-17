@@ -102,6 +102,10 @@ public sealed class SubscriptionAIToolTests
         _jobs.Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([_abandoned]);
 
         _plans.Setup(store => store.FindByIdAsync("plan-1", It.IsAny<CancellationToken>())).ReturnsAsync(_plan);
+        _plans.Setup(store => store.PageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<InstallmentPlanQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PageResult<InstallmentPlan> { Count = 1, Entries = [_plan] });
+        _planService.Setup(service => service.CancelAsync("plan-1", It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => InstallmentPlanResult.Success(_plan));
         _planService.Setup(service => service.ChargeAsync("plan-1", 2, It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => InstallmentPlanResult.Success(_plan));
         _planService.Setup(service => service.CreateAsync(It.IsAny<CreateInstallmentPlanRequest>(), It.IsAny<CancellationToken>()))

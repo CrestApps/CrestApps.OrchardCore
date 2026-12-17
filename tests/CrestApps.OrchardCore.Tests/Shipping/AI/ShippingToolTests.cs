@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping.AI;
 using CrestApps.OrchardCore.Shipping.Models;
@@ -131,6 +132,7 @@ public sealed class ShippingToolTests
         services.AddSingleton(_shipmentService.Object);
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);
+        services.AddSingleton<ICountryService, DefaultCountryService>();
         services.AddSingleton(Mock.Of<YesSqlSession>());
         services.AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
 

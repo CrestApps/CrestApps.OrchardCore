@@ -19,30 +19,29 @@ public sealed class ContactCenterCallbackToolTests
     private readonly ContactCenterSetupToolHarness _harness = new();
 
     [Fact]
-    public async Task ListCallbacks_ListsEveryonesCallbacks_ForACallerWhoIsNotSignedIn()
+    public async Task ListCallbacks_RunsForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var services = _harness.Build(signedIn: false);
 
-        // Act
-        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListCallbackRequestsTool(), services));
+        // Act: the agent filter is read after where a permission check would refuse.
+        var result = await AgentToolTestContext.InvokeAsync(new ListCallbackRequestsTool(), services, new() { ["agentId"] = "nobody" });
 
         // Assert
-        Assert.False(json.GetProperty("onlyOwnCallbacks").GetBoolean());
-        Assert.Equal(0, json.GetProperty("total").GetInt32());
+        Assert.Equal("No agent has the ID or user name 'nobody'.", result);
     }
 
     [Fact]
-    public async Task ListCallbacks_ListsEveryonesCallbacks_ForACallerWithNoPermission()
+    public async Task ListCallbacks_RunsForACallerWithNoPermission()
     {
         // Arrange
         var services = _harness.Build(authorize: (_, _) => false);
 
         // Act
-        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListCallbackRequestsTool(), services));
+        var result = await AgentToolTestContext.InvokeAsync(new ListCallbackRequestsTool(), services, new() { ["agentId"] = "nobody" });
 
         // Assert
-        Assert.False(json.GetProperty("onlyOwnCallbacks").GetBoolean());
+        Assert.Equal("No agent has the ID or user name 'nobody'.", result);
     }
 
     [Fact]

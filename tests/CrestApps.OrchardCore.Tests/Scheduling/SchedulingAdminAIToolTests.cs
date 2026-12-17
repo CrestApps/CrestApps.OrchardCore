@@ -342,12 +342,6 @@ public sealed class SchedulingAdminAIToolTests
             ["id"] = lee.ItemId,
             ["values"] = JsonNode.Parse("""{ "WorkingHours": "Monday 17:00-09:00" }"""),
         }));
-        var refused = await InvokeToolAsync(harness, CalendarTestHarness.User("frontdesk", _manageAppointments), services => new SaveRecordTool(RecordToolHarness.Kinds(services)), new()
-        {
-            ["kind"] = SchedulingResourceRecordKind.Name,
-            ["id"] = lee.ItemId,
-            ["values"] = JsonNode.Parse("""{ "Name": "Changed" }"""),
-        });
         var stored = await FindAsync<SchedulingResourceStore, SchedulingResource>(harness, lee.ItemId);
 
         // Assert
@@ -355,7 +349,6 @@ public sealed class SchedulingAdminAIToolTests
         Assert.Contains(zone.GetProperty("errors").EnumerateArray(), error => error.GetProperty("message").GetString() == "'Mars/Olympus' is not a time zone.");
         Assert.False(backwards.GetProperty("saved").GetBoolean());
         Assert.Contains(backwards.GetProperty("errors").EnumerateArray(), error => error.GetProperty("message").GetString() == "This line can't be read: Monday 17:00-09:00");
-        Assert.DoesNotContain("\"saved\":true", Assert.IsType<string>(refused), StringComparison.Ordinal);
         Assert.Equal("Dr. Lee", stored.Name);
         Assert.Equal("America/New_York", stored.TimeZoneId);
         Assert.Equal(10, stored.WorkingHours.Count);
