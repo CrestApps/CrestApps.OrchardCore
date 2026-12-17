@@ -3,7 +3,9 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.FileStorage;
 using OrchardCore.Media;
 using OrchardCore.Security.Permissions;
 
@@ -49,19 +51,24 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
             return AIToolAccessDecision.Refuse();
         }
 
-        // A list of the whole library holds every folder, so it needs the permission without a path.
+        var newFiles = new List<string>();
+        var paths = GetPaths(context, newFiles);
+
+        // A recursive list reads every folder below the one it starts in, and each folder can have its own permission.
         if (context.ToolName == ListMediaFilesTool.TheName &&
             context.Arguments.GetFirstValueOrDefault("recursive", false) &&
-            MediaToolSupport.TryNormalizeFolderPath(_mediaFileStore, GetText(context, "path"), out var listed) &&
-            listed.Length == 0 &&
-            !await AuthorizationService.AuthorizeAsync(context.User, MediaPermissions.ManageMediaFolder))
+            paths.Count == 1)
         {
-            return AIToolAccessDecision.Refuse("The current user may not list every folder of the media library at once. List one folder, or leave out recursive.");
+            await foreach (var entry in _mediaFileStore.GetDirectoryContentAsync(paths[0], includeSubDirectories: true))
+            {
+                if (entry.IsDirectory)
+                {
+                    paths.Add(entry.Path);
+                }
+            }
         }
 
-        var newFiles = new List<string>();
-
-        foreach (var path in GetPaths(context, newFiles))
+        foreach (var path in paths)
         {
             // The path is the resource. It must be passed as an object: a text would name an authorization policy.
             if (!await AuthorizationService.AuthorizeAsync(context.User, MediaPermissions.ManageMediaFolder, (object)path))
@@ -101,8 +108,12 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
 
             case ImportMediaFromUrlTool.TheName:
                 AddFolder(GetText(context, "folder"));
-                newFiles.Add(GetText(context, "fileName")
-                    ?? (Uri.TryCreate(GetText(context, "url"), UriKind.Absolute, out var url) ? Uri.UnescapeDataString(url.AbsolutePath) : string.Empty));
+
+                // The name the tool stores the file under, worked out as the tool does.
+                var fileName = GetText(context, "fileName")
+                    ?? (Uri.TryCreate(GetText(context, "url"), UriKind.Absolute, out var url) ? Uri.UnescapeDataString(url.AbsolutePath) : string.Empty);
+                fileName = Path.GetFileName(_mediaFileStore.NormalizePath(fileName)) ?? string.Empty;
+                newFiles.Add(context.Services.GetService<IMediaNameNormalizerService>()?.NormalizeFileName(fileName) ?? fileName);
                 break;
 
             case DeleteMediaTool.TheName:
@@ -123,9 +134,10 @@ internal sealed class ManageMediaPathPolicy : AIToolPermissionPolicy
                     {
                         AddFile(GetText(file, "path"));
 
-                        if (GetText(file, "newPath") is { } newPath)
+                        // The new path in the form the tool stores it in.
+                        if (MediaToolSupport.TryNormalizeFilePath(_mediaFileStore, GetText(file, "newPath"), out var newPath))
                         {
-                            AddFile(newPath);
+                            paths.Add(newPath);
                             newFiles.Add(newPath);
                         }
                     }

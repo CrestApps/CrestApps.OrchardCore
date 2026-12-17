@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.ContentLocalization;
+using OrchardCore.ContentLocalization.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Routing;
@@ -18,7 +20,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents.Access;
 
 /// <summary>
 /// Finds the content item that an ID, a URL, a path, an alias or a handle names, and checks the permission to view it on
-/// the version the tool returns.
+/// the version the tool returns. When the call asks for the translations, it checks each of them too.
 /// </summary>
 internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatch>
 {
@@ -118,7 +120,36 @@ internal sealed class ViewContentItemPolicy : AIToolRecordPolicy<ContentItemMatc
         var readsPublished = context.Arguments.TryGetFirstString("version", out var version) &&
             string.Equals(version.Trim(), PublishedVersion, StringComparison.OrdinalIgnoreCase);
 
-        return await AuthorizationService.AuthorizeAsync(context.User, Permission, readsPublished ? record.Published ?? record.Current : record.Current);
+        return await AuthorizationService.AuthorizeAsync(context.User, Permission, readsPublished ? record.Published ?? record.Current : record.Current) &&
+            await MaySeeTheTranslationsAsync(context, readsPublished ? record.Published ?? record.Current : record.Current);
+    }
+
+    // The answer can name each translation of the item, with its title and state, so the caller must be allowed to see all of them.
+    private async Task<bool> MaySeeTheTranslationsAsync(AIToolAccessContext context, ContentItem contentItem)
+    {
+        if (!AgentToolArguments.TryReadStrings(context.Arguments, "include", out var include) ||
+            include?.Any(value => string.Equals(value, GetContentItemTool.LocalizationsInclude, StringComparison.OrdinalIgnoreCase)) != true ||
+            context.Services.GetService<IContentLocalizationManager>() is not { } localizationManager ||
+            !contentItem.TryGet<LocalizationPart>(out var localizationPart) ||
+            string.IsNullOrEmpty(localizationPart.LocalizationSet))
+        {
+            return true;
+        }
+
+        // The tool shows the latest version of each translation, else another one.
+        var translations = (await localizationManager.GetItemsForSetAsync(localizationPart.LocalizationSet))
+            .GroupBy(item => item.ContentItemId)
+            .Select(group => group.FirstOrDefault(item => item.Latest) ?? group.First());
+
+        foreach (var translation in translations)
+        {
+            if (!await AuthorizationService.AuthorizeAsync(context.User, Permission, translation))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <inheritdoc/>

@@ -36,7 +36,7 @@
 | `analyze_pdf_layout` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `analyze_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `answerWorkOrderChecklist` | WorkOrders | - | not declared |
-| `applyContentTypeDefinitionFromRecipe` | AI.Agent | Security | Permission `Import` |
+| `applyContentTypeDefinitionFromRecipe` | AI.Agent | Security | Policy `ImportContentTypeDefinitionsPolicy` |
 | `applySiteSettings` | AI.Agent | Security | Permission `Import` |
 | `applyTransactionCredit` | Transactions | External | not declared |
 | `apply_presentation_branding` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -105,7 +105,7 @@
 | `createCalendarEvent` | Calendars | - | not declared |
 | `createInstallmentPlan` | Subscriptions | - | not declared |
 | `createOrUpdateContentItem` | AI.Agent | Write | Policy `SaveContentItemPolicy` |
-| `createOrUpdateWorkflow` | AI.Agent | Security | Permission `Import` |
+| `createOrUpdateWorkflow` | AI.Agent | Security | Policy `ImportWorkflowPolicy` |
 | `createShiftSchedule` | Workforce | - | not declared |
 | `createShiftTrade` | Workforce | External | not declared |
 | `createShipment` | Shipping | - | not declared |
@@ -131,7 +131,7 @@
 | `declareShiftTips` | PointOfSale | External | not declared |
 | `deleteA2AConnection` | AI.Agent | Destructive | Permission `ManageA2AConnections` |
 | `deleteAIApiKey` | AI.Agent | Security | Permission `ManageAIApiKeys` |
-| `deleteAIConversation` | AI.Agent | Destructive | Permission `DeleteChatSession` |
+| `deleteAIConversation` | AI.Agent | Destructive | Policy `DeleteAIConversationPolicy` |
 | `deleteAIDataSource` | AI.Agent | Destructive | Permission `ManageAIDataSources` |
 | `deleteAIDeployment` | AI.Agent | Destructive | Permission `ManageAIDeployments` |
 | `deleteAIFileSource` | AI.FileSources | Destructive | Permission `ManageFileSources` |
@@ -456,7 +456,7 @@
 | `listDataConnectionResources` | DataConnectors | - | not declared |
 | `listDataConnections` | DataConnectors | - | not declared |
 | `listDataPipelineStepTypes` | AI.Agent | Read | Permission `ViewDataPipelines` |
-| `listDeploymentPlans` | AI.Agent | Read | Permission `ManageDeploymentPlan` |
+| `listDeploymentPlans` | AI.Agent | Read | Policy `ListDeploymentPlansPolicy` |
 | `listDynamicTranslations` | AI.Agent | Read | Permission `ViewDynamicTranslations` |
 | `listForecasts` | Workforce.ContactCenter | - | not declared |
 | `listFulfillmentRequests` | Fulfillment | - | not declared |

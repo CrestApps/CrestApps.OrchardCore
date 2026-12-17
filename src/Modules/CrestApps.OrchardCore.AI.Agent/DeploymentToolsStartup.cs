@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Deployment;
+using CrestApps.OrchardCore.AI.Agent.Deployment.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
@@ -33,7 +34,7 @@ public sealed class DeploymentToolsStartup : StartupBase
             .WithDescription(S["Lists deployment plans, optionally filtered by name and with their ordered steps, plus the step types available on this site. Use it to find a plan before exporting or changing it."])
             .WithCategory(S["Deployment"])
             .AsRead()
-            .RequirePermission(DeploymentPermissions.ManageDeploymentPlan)
+            .RequirePolicy<ListDeploymentPlansPolicy>()
             .Selectable();
 
         // The save replaces the whole step list, and an empty list wipes an existing plan, so it asks first (review of
