@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Assets.AI;
 
 /// <summary>
-/// An Assets AI tool. Whoever may use the AI profile that includes it may run it, signed in or not.
+/// An Assets AI tool. Its registration says who may call it.
 /// </summary>
 internal abstract class AssetToolBase : AIFunction
 {

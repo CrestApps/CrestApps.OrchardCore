@@ -14,9 +14,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
 /// <summary>
-/// A data connector AI tool. It checks no permission: whoever may use the AI profile that includes it may run it,
-/// signed in or not. It never takes a credential (an API key, password, bearer token,
-/// client secret or header) as an argument, because a credential is entered on the admin page, never in a chat.
+/// A data connector AI tool. Its registration says who may call it. It never takes a credential (an API key, password,
+/// bearer token, client secret or header) as an argument, because a credential is entered on the admin page, never in a
+/// chat.
 /// </summary>
 public abstract class DataConnectorAIToolBase : AIFunction
 {

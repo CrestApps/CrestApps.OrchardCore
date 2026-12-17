@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.ContactCenter.FeatureActivationTests;
 /// </summary>
 public sealed class AIToolAccessRuleActivationTests
 {
-    private static readonly string[] _features =
+    private static readonly string[] _agentFeatures =
     [
         "CrestApps.OrchardCore.AI.Agent",
         "CrestApps.OrchardCore.AI.Chat",
@@ -41,6 +41,63 @@ public sealed class AIToolAccessRuleActivationTests
         "OrchardCore.Workflows",
     ];
 
+    private static readonly string[] _businessFeatures =
+    [
+        "CrestApps.OrchardCore.AI.Agent",
+        "CrestApps.OrchardCore.Accounts.B2B",
+        "CrestApps.OrchardCore.Accounts.Locations",
+        "CrestApps.OrchardCore.Accounts.Members",
+        "CrestApps.OrchardCore.Accounts.Team",
+        "CrestApps.OrchardCore.Approvals",
+        "CrestApps.OrchardCore.Calendars",
+        "CrestApps.OrchardCore.Calendars.Teams",
+        "CrestApps.OrchardCore.ContactCenter.Agents",
+        "CrestApps.OrchardCore.ContactCenter.BusinessHours",
+        "CrestApps.OrchardCore.ContactCenter.Dialer",
+        "CrestApps.OrchardCore.ContactCenter.EntryPoints",
+        "CrestApps.OrchardCore.ContactCenter.InboundVoice",
+        "CrestApps.OrchardCore.ContactCenter.Queues",
+        "CrestApps.OrchardCore.ContactCenter.Recording",
+        "CrestApps.OrchardCore.ContactCenter.Supervision",
+        "CrestApps.OrchardCore.ContentAccessControl",
+        "CrestApps.OrchardCore.ContentTransfer",
+        "CrestApps.OrchardCore.DncRegistry.Local",
+        "CrestApps.OrchardCore.Geo",
+        "CrestApps.OrchardCore.Invoicing",
+        "CrestApps.OrchardCore.Invoicing.Billing",
+        "CrestApps.OrchardCore.Invoicing.Estimates",
+        "CrestApps.OrchardCore.KnowledgeBase",
+        "CrestApps.OrchardCore.Omnichannel.ChannelEndpoints",
+        "CrestApps.OrchardCore.Omnichannel.Crm",
+        "CrestApps.OrchardCore.Omnichannel.Managements",
+        "CrestApps.OrchardCore.Omnichannel.Messaging",
+        "CrestApps.OrchardCore.Orders",
+        "CrestApps.OrchardCore.Payroll.AI",
+        "CrestApps.OrchardCore.Products",
+        "CrestApps.OrchardCore.Reports.Builder",
+        "CrestApps.OrchardCore.Reports.Subscriptions",
+        "CrestApps.OrchardCore.Seo",
+        "CrestApps.OrchardCore.ServiceLevels",
+        "CrestApps.OrchardCore.Skills",
+        "CrestApps.OrchardCore.Staff",
+        "CrestApps.OrchardCore.Surveys.AI",
+        "CrestApps.OrchardCore.Tickets",
+        "CrestApps.OrchardCore.TimeTracker",
+        "CrestApps.OrchardCore.Timeline",
+        "CrestApps.OrchardCore.Users",
+        "CrestApps.OrchardCore.Users.Avatars",
+        "CrestApps.OrchardCore.Users.DisplayName",
+        "CrestApps.OrchardCore.WorkOrders",
+        "CrestApps.OrchardCore.WorkOrders.Agreements",
+        "CrestApps.OrchardCore.Workforce.Adherence",
+        "CrestApps.OrchardCore.Workforce.Intraday",
+        "CrestApps.OrchardCore.Workforce.LaborRules",
+        "CrestApps.OrchardCore.Workforce.Portal",
+        "CrestApps.OrchardCore.Workforce.ShiftPlanning",
+        "CrestApps.OrchardCore.Workforce.TimeClock",
+        "CrestApps.OrchardCore.Workforce.TimeOff",
+    ];
+
     // They ask for View content, which every signed-in user holds on a new site.
     private static readonly string[] _offeredToEverySignedInUser =
     [
@@ -51,24 +108,35 @@ public sealed class AIToolAccessRuleActivationTests
         "ViewTaxonomyPolicy",
     ];
 
-    // Raise it when a change adds policies, so a feature that is left out above is noticed.
-    private const int PolicyCount = 42;
+    public static TheoryData<string, string[], int, bool> Tenants => new()
+    {
+        // The numbers rise with each policy that is added, so a feature that is left out above is noticed.
+        { "ai-agent-tool-rules", _agentFeatures, 42, true },
+        // Some of these features create their tables with a recipe that needs a request, which this host does not have, so
+        // this tenant only shows that the policies can be created.
+        { "business-tool-rules", _businessFeatures, 87, false },
+    };
 
-    [Fact]
-    public async Task EveryPolicy_CanBeCreated_AndOffersItsToolOnlyToThoseWhoMayUseIt()
+    [Theory]
+    [MemberData(nameof(Tenants))]
+    public async Task EveryPolicy_CanBeCreated_AndOffersItsToolOnlyToThoseWhoMayUseIt(string tenantId, string[] features, int policyCount, bool hasEveryTable)
     {
         await using var host = await ContactCenterFeatureActivationHost.StartAsync();
         var tenant = await host.CreateTenantAsync(new ContactCenterTenantProfile
         {
-            Id = "ai-tool-access-rules",
+            Id = tenantId,
             ProviderProfile = "none",
-            Features = _features,
+            Features = features,
         });
 
         await host.ExecuteInTenantScopeAsync(tenant, async services =>
         {
-            var tools = services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools.Values;
-            var policyTypes = tools
+            var options = services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
+
+            Assert.True(options.RequireAccessRules);
+            Assert.Empty(options.GetToolsWithoutAccessRule());
+
+            var policyTypes = options.Tools.Values
                 .Select(tool => tool.AccessRule?.PolicyType)
                 .Where(type => type is not null)
                 .Distinct()
@@ -84,7 +152,7 @@ public sealed class AIToolAccessRuleActivationTests
                 {
                     var policy = Assert.IsType<AIToolPermissionPolicy>(ActivatorUtilities.GetServiceOrCreateInstance(services, policyType), exactMatch: false);
 
-                    if (await policy.CanOfferAsync(somebody) && !_offeredToEverySignedInUser.Contains(policyType.Name))
+                    if (hasEveryTable && await policy.CanOfferAsync(somebody) && !_offeredToEverySignedInUser.Contains(policyType.Name))
                     {
                         problems.Add($"{policyType.Name} offers its tool to a user without permissions.");
                     }
@@ -96,7 +164,7 @@ public sealed class AIToolAccessRuleActivationTests
             }
 
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
-            Assert.True(policyTypes.Count == PolicyCount, $"{policyTypes.Count} policies: {string.Join(", ", policyTypes.Select(type => type.Name))}");
+            Assert.True(policyTypes.Count == policyCount, $"{policyTypes.Count} policies: {string.Join(", ", policyTypes.Select(type => type.Name))}");
         });
     }
 }

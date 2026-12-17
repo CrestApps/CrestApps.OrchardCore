@@ -7,8 +7,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// The shared voicemail service the AI tools use: the same <see cref="SharedVoicemailService"/> as the Shared voicemail
-/// page, with every queue's box and every action open. The tools check no permission; whoever may use the AI profile
-/// may use them. The person using the AI, when signed in, is the one who claims, resolves or calls back.
+/// page, with every queue's box and every action open. Their registrations say who may call them. The person using the
+/// AI, when signed in, is the one who claims, resolves or calls back.
 /// </summary>
 internal static class SharedVoicemailToolService
 {

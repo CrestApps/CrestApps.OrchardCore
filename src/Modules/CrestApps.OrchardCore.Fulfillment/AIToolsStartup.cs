@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Fulfillment.AI;
+using CrestApps.OrchardCore.Shipping;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -34,6 +36,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List fulfillment requests"])
             .WithDescription(S["Lists orders sent, or waiting to be sent, to fulfillment partners: each partner's status and why, its message and order ID, the lines and times; for one order, also whether it can be sent now. Tracking is in getOrderFulfillment."])
             .WithCategory(S["Fulfillment partners"])
+            .AsRead()
+            .RequirePermission(ShippingPermissions.FulfillOrders)
             .Selectable();
 
         services.AddCoreAITool<SendOrderToFulfillmentPartnersTool>(SendOrderToFulfillmentPartnersTool.TheName)
@@ -41,6 +45,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Queues a paid order for the fulfillment partners that don't have it yet, and again where a request is waiting or needs attention; or queues one request again by its ID. It is sent within about a minute and the partner then makes and ships the items, which cannot be undone here."])
             .WithCategory(S["Fulfillment partners"])
             .AsExternal()
+            .RequirePermission(ShippingPermissions.FulfillOrders)
             .Selectable();
     }
 }

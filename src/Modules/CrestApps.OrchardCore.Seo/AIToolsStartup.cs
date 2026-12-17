@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.Seo.AI;
+using CrestApps.OrchardCore.Seo.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -31,6 +32,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Get content item structured data"])
             .WithDescription(S["Returns the JSON-LD a content item's page publishes, built by the same engine as the page, or says that its content type publishes none. Use it to check the result after configuring schema.org or to answer \"what do search engines see for this item\"."])
             .WithCategory(S["Search engine optimization"])
+            .AsRead()
+            .RequirePolicy<ViewStructuredDataPolicy>()
             .Selectable();
     }
 }

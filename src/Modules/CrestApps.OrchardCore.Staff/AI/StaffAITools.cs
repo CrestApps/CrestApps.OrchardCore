@@ -11,8 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
-/// The base of the Staff AI tools. They check no permissions: whoever may chat with the AI profile may use the tools the
-/// profile includes, signed in or not.
+/// The base of the Staff AI tools. Their registrations say who may call them.
 /// </summary>
 public abstract class StaffAIToolBase : AIFunction
 {

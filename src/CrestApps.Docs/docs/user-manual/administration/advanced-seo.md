@@ -89,7 +89,7 @@ When AI is on, the AI assistant can do this for you, if its profile has the **Se
 - *"Set up the Event content type for schema.org events; editors should enter the event status."*
 - *"Our site is published by the organization Contoso, with the logo /media/logo.png and our LinkedIn page."*
 
-It chooses the type, maps the properties to the content type's fields, and tells you what it set up and which required properties are still missing. The tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so add them only to a profile that your site administrators use. To check its work, open the content type's **Schema.org** part: the type and the property cards are filled in.
+It chooses the type, maps the properties to the content type's fields, and tells you what it set up and which required properties are still missing. The person chatting needs **View content types** to see the options, **Edit content types** to set up a content type, and **Manage the advanced SEO settings** for the site's publisher and profiles. To check its work, open the content type's **Schema.org** part: the type and the property cards are filled in.
 
 The video ticks the tools on a profile, asks for an **Article** and opens the result.
 
@@ -105,7 +105,7 @@ When the content item has Orchard Core's **SEO** part, its **Meta Description** 
 
 ## Who can change it
 
-**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page. The **Schema.org** part's settings belong to the content type, so changing them on the page needs **Edit content types**, like any other change to a content type. The assistant's tools don't check these permissions.
+**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page. The **Schema.org** part's settings belong to the content type, so changing them on the page needs **Edit content types**, like any other change to a content type. The assistant's tools need the same permissions.
 
 <YouTube video="advanced-seo-assistant-and-administration" title="Video of giving a role the permission to manage the advanced SEO settings" start={230} end={255} />
 

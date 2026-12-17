@@ -31,7 +31,7 @@ public sealed class TimeClockSelfPunchStartup : StartupBase
 /// <summary>
 /// Punches on the time clock for the signed-in worker, as <c>MyTimeController.Punch</c> does, for the AI tools: the
 /// person must be signed in and be a worker, and the time clock then applies its policy (punch order, location,
-/// geofence). It checks no permission: whoever may use the AI profile with the tool may punch their own time.
+/// geofence). Its registration says who may call it.
 /// </summary>
 internal sealed class TimeClockSelfPunch : IExternalTimeClockPunches
 {

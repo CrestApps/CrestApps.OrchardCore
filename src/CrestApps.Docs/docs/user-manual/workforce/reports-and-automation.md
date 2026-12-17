@@ -76,7 +76,7 @@ Each event can be limited to some teams; a parent team doesn't include its sub-t
 
 <YouTube video="workforce-reports-and-automation" title="Video of the Workforce tools of an AI profile" start={282} end={347} />
 
-With **AI** and **Orchard Core AI Agent** on, these tools can be chosen for an AI profile, under **Workforce** on its **Capabilities** tab. They don't check the person's permissions and aren't limited to the teams the person manages, so anyone who can chat with the profile can use them across every team. Add them only to profiles your managers and workers use. The tools about the person's own schedule and time off answer that nobody is signed in when a visitor uses them:
+With **AI** and **Orchard Core AI Agent** on, these tools can be chosen for an AI profile, under **Workforce** on its **Capabilities** tab. The tools about the person's own schedule and time off are for anyone who is signed in, and asking for time off needs **Request time off**. The other three are for the managers and schedulers of a team: they answer about the teams the person manages, or about every team with **Manage the whole workforce**.
 
 | Tool | Ask it |
 | --- | --- |

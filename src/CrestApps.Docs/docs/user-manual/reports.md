@@ -153,7 +153,7 @@ The **Access the Admin Dashboard** permission opens the dashboard, and **Manage 
 
 ## Ask the assistant
 
-With the **Orchard Core AI Agent** feature on, an AI profile can run, query, build, share and schedule reports from a sentence in the chat. The tools don't check the permissions of the person chatting: anyone who can chat with the profile can use every tool ticked on it, so tick them only on a profile for the people who may see your reports. A designed report still runs with its owner's access, as on its page.
+With the **Orchard Core AI Agent** feature on, an AI profile can run, query, build, share and schedule reports from a sentence in the chat. The person chatting needs the same permissions as on the pages: the permission of a report to run it, unless it is a designed report shared with them; **Build reports and manage own custom reports and views** to query data and build reports; and **Manage report subscriptions** to schedule them. A designed report still runs with its owner's access, as on its page.
 
 <YouTube video="report-builder-ai-tools" title="Video of running, querying, building, sharing and scheduling reports by chat" />
 

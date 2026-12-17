@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Workforce.AI;
+using CrestApps.OrchardCore.Workforce.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -30,12 +32,16 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Who is working"])
             .WithDescription(S["Lists who is on shift at a time in the teams the user manages."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamOverviewPolicy>()
             .Selectable();
 
         services.AddCoreAITool<MyScheduleTool>(MyScheduleTool.ToolName)
             .WithTitle(S["My schedule"])
             .WithDescription(S["Lists the user's own shifts."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequireSignedInUser()
             .Selectable();
     }
 }
@@ -65,12 +71,16 @@ public sealed class ShiftPlanningAIToolsStartup : StartupBase
             .WithTitle(S["Find cover"])
             .WithDescription(S["Finds colleagues who can take a worker's shift."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamOverviewPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ExplainViolationsTool>(ExplainViolationsTool.ToolName)
             .WithTitle(S["Explain schedule problems"])
             .WithDescription(S["Lists the labor rule problems of a team's draft schedule."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamOverviewPolicy>()
             .Selectable();
     }
 }
@@ -100,12 +110,16 @@ public sealed class TimeOffAIToolsStartup : StartupBase
             .WithTitle(S["My time-off balance"])
             .WithDescription(S["Gives the user's own time-off balances."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequireSignedInUser()
             .Selectable();
 
         services.AddCoreAITool<RequestTimeOffTool>(RequestTimeOffTool.ToolName)
             .WithTitle(S["Request time off"])
             .WithDescription(S["Asks for time off for the user."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePermission(WorkforcePermissions.RequestTimeOff)
             .Selectable();
     }
 }
@@ -137,12 +151,15 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
             .WithTitle(S["List time-off requests"])
             .WithDescription(S["Lists time-off requests of the teams the user manages, filtered by team, worker, status and dates, with the days asked for and the balance left. Use it for \"what is waiting for me\"."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamTimeOffPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DecideTimeOffRequestTool>(DecideTimeOffRequestTool.ToolName)
             .WithTitle(S["Decide time-off request"])
             .WithDescription(S["Approves, declines or cancels a time-off request, with a note. Approving books the days, puts them on the team calendar and handles the worker's shifts by the team's rule; the worker is notified."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimeOffPolicy>()
             .Selectable()
             .AsExternal();
 
@@ -150,12 +167,15 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
             .WithTitle(S["Get worker time off"])
             .WithDescription(S["Gets a worker's time-off picture: the policies assigned, the balance of each (earned, booked, pending, available) and the recent ledger entries."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamTimeOffPolicy>()
             .Selectable();
 
         services.AddCoreAITool<AdjustTimeOffBalanceTool>(AdjustTimeOffBalanceTool.ToolName)
             .WithTitle(S["Adjust time-off balance"])
             .WithDescription(S["Adds to or takes from a worker's time-off balance for a policy on a date, with a note and an optional expiry. It is written to the ledger and cannot be edited afterwards, only offset."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimeOffPolicy>()
             .Selectable()
             .AsDestructive();
 
@@ -163,6 +183,8 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
             .WithTitle(S["Assign time-off policy"])
             .WithDescription(S["Assigns a time-off policy to a worker from a date, or takes it away. A worker without a policy for a type cannot ask for that type."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePermission(WorkforcePermissions.ManageTimeOffPolicies)
             .Selectable();
     }
 }
@@ -195,24 +217,31 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["List timesheets"])
             .WithDescription(S["Lists timesheets filtered by pay period, team, worker and status, with each one's total and worked hours and open exceptions."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetTimesheetTool>(GetTimesheetTool.ToolName)
             .WithTitle(S["Get timesheet"])
             .WithDescription(S["Gets one timesheet (by ID, or a worker and a date): each day's punches and hours, the totals by pay code, manual lines, attendance exceptions and pending punch corrections."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<PrepareTimesheetsTool>(PrepareTimesheetsTool.ToolName)
             .WithTitle(S["Prepare timesheets"])
             .WithDescription(S["Creates the timesheets of a pay period for the workers of a team (and its sub-teams) who do not have one yet, so the period can be reviewed."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DecideTimesheetTool>(DecideTimesheetTool.ToolName)
             .WithTitle(S["Decide timesheet"])
             .WithDescription(S["Approves one or more timesheets, sends one back to the worker with a reason, or reopens an approved one. The worker is notified."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable()
             .AsExternal();
 
@@ -220,6 +249,7 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["Save timesheet punch"])
             .WithDescription(S["Adds a missing punch to a worker's timesheet or corrects the kind or time of one, with a reason that is kept. It changes the hours the worker is paid for."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -228,6 +258,7 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["Remove timesheet punch"])
             .WithDescription(S["Removes a punch from a worker's timesheet, with a reason that is kept."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable()
             .AsDestructive();
 
@@ -235,6 +266,7 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["Add timesheet line"])
             .WithDescription(S["Adds a manual line to a timesheet: a pay code (such as a bonus or an allowance), hours on a date and a note."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -243,6 +275,7 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["Remove timesheet line"])
             .WithDescription(S["Removes a manual line from a timesheet."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable()
             .AsDestructive();
 
@@ -250,6 +283,7 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["Decide punch correction"])
             .WithDescription(S["Approves or declines a worker's request to add or correct a punch. Approving applies it to the timesheet."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable()
             .AsWrite()
             .RequireApproval();
@@ -258,18 +292,24 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["List attendance exceptions"])
             .WithDescription(S["Lists attendance exceptions (late, left early, absent, missed punch) filtered by team, worker, kind, status and dates, with the worker's current attendance points."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DecideAttendanceExceptionTool>(DecideAttendanceExceptionTool.ToolName)
             .WithTitle(S["Decide attendance exception"])
             .WithDescription(S["Confirms one or more attendance exceptions (which adds their points) or excuses them with a note."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetWorkerTimeClockTool>(GetWorkerTimeClockTool.ToolName)
             .WithTitle(S["Get worker time clock"])
             .WithDescription(S["Gets a worker's time clock setup: the policy that applies, whether they have a kiosk PIN, whether they are clocked in, and their attendance points."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamTimesheetsPolicy>()
             .Selectable();
     }
 }

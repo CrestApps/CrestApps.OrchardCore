@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.AI;
+using CrestApps.OrchardCore.Staff.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -35,12 +37,16 @@ public sealed class StaffManagementAIToolsStartup : StartupBase
             .WithTitle(S["Get staff member"])
             .WithDescription(S["Returns one staff member's full record: employment details, manager, team memberships with dates and roles, capabilities, linked user, employment history and, when you may see them, date of birth and pay."])
             .WithCategory(S["Staff"])
+            .AsRead()
+            .RequirePolicy<ViewStaffRecordPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveStaffMemberTool>(SaveStaffMemberTool.TheName)
             .WithTitle(S["Save staff member"])
             .WithDescription(S["Creates a staff member or updates one: job title, employment type, status ('Active', 'OnLeave' or 'Suspended'), dates, manager, time zone, locations, contracted hours, capabilities and team memberships; can link a user account once. Ending someone's employment is terminateStaffMember."])
             .WithCategory(S["Staff"])
+            .AsWrite()
+            .RequirePolicy<ManageStaffMemberPolicy>()
             .Selectable();
 
         services.AddCoreAITool<TerminateStaffMemberTool>(TerminateStaffMemberTool.TheName)
@@ -48,6 +54,7 @@ public sealed class StaffManagementAIToolsStartup : StartupBase
             .WithDescription(S["Ends a staff member's employment, now or after a last working day still to come. Terminating offboards the person in the other modules (shifts, dispatch visits, contact center, phone extension), as the staff editor's 'Terminated' status does, and cannot be undone. It needs the staff member's ID, or the exact e-mail address or employee number of one person; a name only lists who matches."])
             .WithCategory(S["Staff"])
             .AsDestructive()
+            .RequirePolicy<ManageStaffMemberPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteStaffMemberTool>(DeleteStaffMemberTool.TheName)
@@ -55,18 +62,23 @@ public sealed class StaffManagementAIToolsStartup : StartupBase
             .WithDescription(S["Deletes a staff record. It is refused while people still report to them; end their employment with terminateStaffMember instead to keep their history."])
             .WithCategory(S["Staff"])
             .AsDestructive()
+            .RequirePermission(StaffPermissions.ManageStaff)
             .Selectable();
 
         services.AddCoreAITool<ListStaffCapabilitiesTool>(ListStaffCapabilitiesTool.TheName)
             .WithTitle(S["List staff capabilities"])
             .WithDescription(S["Lists the kinds of work staff can be given (such as technician, agent, cashier), built-in and custom, with whether each is enabled."])
             .WithCategory(S["Staff"])
+            .AsRead()
+            .RequirePermission(StaffPermissions.ViewStaff)
             .Selectable();
 
         services.AddCoreAITool<SaveStaffCapabilityTool>(SaveStaffCapabilityTool.TheName)
             .WithTitle(S["Save staff capability"])
             .WithDescription(S["Creates a custom capability or changes the display name, description, position and enabled flag of any capability."])
             .WithCategory(S["Staff"])
+            .AsWrite()
+            .RequirePermission(StaffPermissions.ManageStaff)
             .Selectable();
 
         services.AddCoreAITool<DeleteStaffCapabilityTool>(DeleteStaffCapabilityTool.TheName)
@@ -74,6 +86,7 @@ public sealed class StaffManagementAIToolsStartup : StartupBase
             .WithDescription(S["Deletes a custom capability, or resets a built-in one to its defaults. Staff who had a deleted capability keep it until they are next saved."])
             .WithCategory(S["Staff"])
             .AsDestructive()
+            .RequirePermission(StaffPermissions.ManageStaff)
             .Selectable();
     }
 }

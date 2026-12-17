@@ -436,7 +436,7 @@ The video below shows a chat interaction calling a tool of this site through an 
 - Treat API keys as secrets and rotate them periodically.
 - Do not use `None` outside local development.
 - Keep `RequireAccessPermission` enabled in `OpenId` mode when you want an extra authorization layer.
-- Tools check no permission of the calling identity: an MCP client, usually anonymous, can run every tool the server exposes, except a tool that [declares who may call it](../tools.md#who-may-call-a-tool). Control access through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools you want every authorized client to run. Tenant boundaries still apply.
+- Every tool [declares who may call it](../tools.md#who-may-call-a-tool), and that is checked for the user the client calls as. A client that calls without a user, as most do, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb. Signing in with OpenID Connect brings the roles of the user or application. Do not give the **Anonymous** role a manage permission instead: it opens the admin pages and APIs behind that permission to everyone. Tool instances have no such rule. Control access to the server through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools its clients need. Tenant boundaries still apply.
 
 ## Troubleshooting
 

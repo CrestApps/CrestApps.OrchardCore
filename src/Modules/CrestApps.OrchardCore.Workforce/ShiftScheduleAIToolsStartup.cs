@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Workforce.AI;
+using CrestApps.OrchardCore.Workforce.AI.Access;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,42 +37,55 @@ public sealed class ShiftScheduleAIToolsStartup : StartupBase
             .WithTitle(S["List shift schedules"])
             .WithDescription(S["Lists the schedule periods of the teams the user manages, with team, dates, name and whether each is a draft or published."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetShiftScheduleTool>(GetShiftScheduleTool.ToolName)
             .WithTitle(S["Get shift schedule"])
             .WithDescription(S["Gets a schedule period: its draft shifts by worker and day, the shifts nobody has, where coverage is short or over, the labor rule problems and, when asked, the log of changes made after publishing."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<CreateShiftScheduleTool>(CreateShiftScheduleTool.ToolName)
             .WithTitle(S["Create shift schedule"])
             .WithDescription(S["Starts a draft schedule for a team from a start date for a number of weeks. Nothing is visible to workers until it is published."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveDraftShiftTool>(SaveDraftShiftTool.ToolName)
             .WithTitle(S["Save draft shift"])
             .WithDescription(S["Adds or changes a shift in a draft schedule: the worker (or nobody, for an open shift), day, start and end, template, breaks and notes. Returns the labor rule problems the shift causes."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteDraftShiftTool>(DeleteDraftShiftTool.ToolName)
             .WithTitle(S["Delete draft shift"])
             .WithDescription(S["Removes a shift from a draft schedule. A published shift is removed with changePublishedShift instead."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<FillShiftScheduleTool>(FillShiftScheduleTool.ToolName)
             .WithTitle(S["Fill shift schedule"])
             .WithDescription(S["Fills a draft schedule in one of three ways: apply the team's rotations, copy the shifts of another period, or run the auto-scheduler against the coverage requirements. Returns how many shifts were added and what could not be covered."])
             .WithCategory(S["Workforce"])
+            .AsWrite()
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<PublishShiftScheduleTool>(PublishShiftScheduleTool.ToolName)
             .WithTitle(S["Publish shift schedule"])
             .WithDescription(S["Publishes a draft schedule: shifts go on the team calendar, workers are notified, and shifts nobody has are offered as open shifts. Blocked by labor rule problems unless an override reason is given; run workforceExplainViolations first."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable()
             .AsExternal();
 
@@ -79,6 +93,7 @@ public sealed class ShiftScheduleAIToolsStartup : StartupBase
             .WithTitle(S["Change published shift"])
             .WithDescription(S["Changes a published shift: new times, another worker, or removal, with a reason and whether the worker asked for it. The worker is notified and a late change can record predictability pay."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable()
             .AsExternal();
 
@@ -86,6 +101,7 @@ public sealed class ShiftScheduleAIToolsStartup : StartupBase
             .WithTitle(S["Delete shift schedule"])
             .WithDescription(S["Deletes a draft schedule and its draft shifts. A published schedule cannot be deleted."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamSchedulesPolicy>()
             .Selectable()
             .AsDestructive();
     }
@@ -118,18 +134,23 @@ public sealed class LaborRulesAIToolsStartup : StartupBase
             .WithTitle(S["List labor rule overrides"])
             .WithDescription(S["Lists the labor rule overrides that were recorded: the rule, the worker, who overrode it, when and the reason."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamLaborRulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListPredictabilityPayTool>(ListPredictabilityPayTool.ToolName)
             .WithTitle(S["List predictability pay"])
             .WithDescription(S["Lists the predictability pay entries raised by late schedule changes, filtered by team, worker and status, with the change that caused each and the hours owed."])
             .WithCategory(S["Workforce"])
+            .AsRead()
+            .RequirePolicy<TeamLaborRulesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DecidePredictabilityPayTool>(DecidePredictabilityPayTool.ToolName)
             .WithTitle(S["Decide predictability pay"])
             .WithDescription(S["Approves a predictability pay entry so it is paid with the worker's timesheet, or waives it with a reason. A decision can't be undone."])
             .WithCategory(S["Workforce"])
+            .RequirePolicy<TeamLaborRulesPolicy>()
             .Selectable()
             .AsExternal();
 

@@ -210,13 +210,13 @@ To describe pages by their route or another rule, write an `IStructuredDataProvi
 
 When AI is enabled, the module adds three selectable tools, in the **Search engine optimization** category. Add them to an AI profile, such as the one the admin's AI chat uses, to set up structured data by asking for it.
 
-| Tool | What it does | Admin page permission (not checked by the tool) |
+| Tool | What it does | Permission it needs |
 | --- | --- | --- |
-| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | None (read-only) |
+| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | View content types |
 | `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Edit content types |
 | `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Manage the advanced SEO settings |
 
-Like every AI tool, these tools check no permission themselves: whoever can chat with a profile that has them can run them. The last column names the permission of the matching admin page, for reference. Tick them only on profiles that trusted people can reach.
+The person using the AI needs the permission in the last column, the one of the matching admin page. It is checked [before each call](../ai/tools.md#who-may-call-a-tool).
 
 ## Site settings
 

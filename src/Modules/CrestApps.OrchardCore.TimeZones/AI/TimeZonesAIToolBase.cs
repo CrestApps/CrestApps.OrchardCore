@@ -7,8 +7,7 @@ using Microsoft.Extensions.AI;
 namespace CrestApps.OrchardCore.TimeZones.AI;
 
 /// <summary>
-/// A time zone map AI tool. It does not check permissions (who may use it is decided by the AI profile it is added to),
-/// and it refuses an argument its schema does not declare.
+/// A time zone map AI tool. It refuses an argument its schema does not declare. Its registration says who may call it.
 /// </summary>
 internal abstract class TimeZonesAIToolBase : AIFunction
 {

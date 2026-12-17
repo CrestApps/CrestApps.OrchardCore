@@ -384,7 +384,7 @@ internal sealed class SaveStaffMemberTool : StaffManagementAIToolBase
         return (text ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
     }
 
-    private static (List<TeamMembership> Memberships, string Error) ReadMemberships(AIFunctionArguments arguments)
+    internal static (List<TeamMembership> Memberships, string Error) ReadMemberships(AIFunctionArguments arguments)
     {
         var memberships = new List<TeamMembership>();
 

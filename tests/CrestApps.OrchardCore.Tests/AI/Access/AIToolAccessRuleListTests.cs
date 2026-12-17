@@ -19,17 +19,10 @@ namespace CrestApps.OrchardCore.Tests.AI.Access;
 public sealed class AIToolAccessRuleListTests
 {
     /// <summary>
-    /// How many tools do not declare a rule yet and check access in their own code. Lower it when you convert a tool. Never
-    /// raise it: a new tool declares <c>RequirePermission</c>, <c>RequirePolicy</c>, <c>RequireSignedInUser</c> or
-    /// <c>AnonymousSafe</c>.
-    /// </summary>
-    private const int ToolsWithoutARule = 483;
-
-    /// <summary>
     /// The tools a visitor may call by default, because the Anonymous role holds their permission on a new site. Each one was
     /// reviewed: it shows a visitor nothing they could not see on the site.
     /// </summary>
-    private static readonly string[] _openToVisitorsByPermission = ["ask", "getLinkForContentItem"];
+    private static readonly string[] _openToVisitorsByPermission = ["ask", "getKnowledgeArticle", "getLinkForContentItem", "searchKnowledgeBase"];
 
     [Fact]
     public void TheList_MatchesTheRegisteredTools()
@@ -57,23 +50,23 @@ public sealed class AIToolAccessRuleListTests
     }
 
     [Fact]
-    public void ToolsWithoutARule_OnlyGetFewer()
+    public void EveryTool_SaysWhoMayCallIt()
     {
         // Act
         var tools = AIAgentRosterTests.RegisteredTools.GetToolsWithoutAccessRule();
 
         // Assert
-        Assert.True(tools.Count <= ToolsWithoutARule,
-            $"{tools.Count} AI tools do not say who may call them, and only {ToolsWithoutARule} older ones may. Declare RequirePermission(...), RequirePolicy<T>(), RequireSignedInUser() or AnonymousSafe() where the new tool is registered.");
-        Assert.True(tools.Count == ToolsWithoutARule, $"Only {tools.Count} AI tools are left without a rule. Lower {nameof(ToolsWithoutARule)} to that number.");
+        Assert.True(tools.Count == 0,
+            "These AI tools do not say who may call them, so they do not run. Declare RequirePermission(...), RequirePolicy<T>(), RequireSignedInUser() or AnonymousSafe() where the tool is registered: "
+            + string.Join(", ", tools));
     }
 
     [Fact]
-    public void EveryToolWithARule_AlsoSaysWhatItDoes()
+    public void EveryTool_SaysWhatItDoes()
     {
         // Act
         var tools = GetOwnTools()
-            .Where(tool => tool.AccessRule is not null && tool.Kind == AIToolKind.Unspecified)
+            .Where(tool => tool.Kind == AIToolKind.Unspecified)
             .Select(tool => tool.Name)
             .ToArray();
 
@@ -89,7 +82,7 @@ public sealed class AIToolAccessRuleListTests
 
         // Act
         var open = GetOwnTools()
-            .Where(tool => tool.AccessRule?.Requirement is PermissionRequirement requirement && visitorPermissions.Contains(requirement.Permission.Name))
+            .Where(tool => tool.AccessRule?.Requirement is PermissionRequirement requirement && IsHeld(requirement.Permission, visitorPermissions))
             .Select(tool => tool.Name)
             .ToArray();
 
@@ -97,6 +90,11 @@ public sealed class AIToolAccessRuleListTests
         Assert.Contains("QueryNLWeb", visitorPermissions);
         Assert.True(open.Order(StringComparer.Ordinal).SequenceEqual(_openToVisitorsByPermission.Order(StringComparer.Ordinal)),
             $"The Anonymous role holds the permission of these tools on a new site, so every visitor may call them: {string.Join(", ", open)}. When the answer depends on the record, declare a policy. Otherwise add the tool to {nameof(_openToVisitorsByPermission)} after checking what it shows.");
+    }
+
+    private static bool IsHeld(Permission permission, HashSet<string> held)
+    {
+        return held.Contains(permission.Name) || permission.ImpliedBy?.Any(implying => implying is not null && IsHeld(implying, held)) == true;
     }
 
     private static IEnumerable<AIToolDefinitionEntry> GetOwnTools()
@@ -111,7 +109,7 @@ public sealed class AIToolAccessRuleListTests
         var list = new StringBuilder();
 
         list.Append("# Who may call each AI tool\n\n");
-        list.Append("`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool that is \"not declared\" runs for whoever may use the profile that offers it.\n\n");
+        list.Append("`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool without a rule does not run.\n\n");
         list.Append("| Tool | Module | Kind | Who may call it |\n| --- | --- | --- | --- |\n");
 
         foreach (var tool in AIAgentRosterTests.RegisteredTools.Tools.Values.OrderBy(tool => tool.Name, StringComparer.Ordinal))

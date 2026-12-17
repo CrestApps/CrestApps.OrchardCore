@@ -17,11 +17,10 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Agreements.AI;
 
 /// <summary>
-/// Gets how the hours of agreements with accounts stand, as the agreement's editor and the account's Agreements tab show
-/// them (<see cref="IAgreementBalanceService.GetBalanceAsync"/>): the hours covered, used, left and over in a period, and
-/// the time entries counted. The period's day follows the agreement reports: a day before the agreement starts has no
-/// balance, and a day after it ends is the last day. It does not check permissions; who may use it is decided
-/// by the AI profile it is added to.
+/// Gets how the hours of agreements with accounts stand, as the agreement's editor and the account's Agreements tab
+/// show them (<see cref="IAgreementBalanceService.GetBalanceAsync"/>): the hours covered, used, left and over in a
+/// period, and the time entries counted. The period's day follows the agreement reports: a day before the agreement
+/// starts has no balance, and a day after it ends is the last day. Its registration says who may call it.
 /// </summary>
 internal sealed class GetAgreementBalanceTool : AIFunction
 {
