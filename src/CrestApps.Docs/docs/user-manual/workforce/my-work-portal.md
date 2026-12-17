@@ -82,9 +82,9 @@ The **Timesheets** and **Missed punches** sections of **Approvals** need the per
 
 ## Ask the assistant
 
-With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **My work agent**, so a worker can ask the chat for their own work: when they work, how much time off they have left, to ask for a day off, which open shifts they can pick up and to claim one, and to clock in or out or start a meal or break. Tick it under **Agents** on the profile's **Capabilities** tab. Every tool acts only for the person chatting, with the permissions they have in My Work.
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **My work agent**, so a worker can ask the chat for their own work: when they work, how much time off they have left, to ask for a day off, which open shifts they can pick up and to claim one, and to clock in or out or start a meal or break. Tick it under **Agents** on the profile's **Capabilities** tab. Every tool acts only for the person chatting, on their own work.
 
-Give the role of your staff **Access AI agent - My work agent** and **Query AI profile** for the profile. **Use the My work portal**, **Request time off** and **Clock in and out** decide what the assistant can do for them, the same as on the pages; someone whose team has no time clock needs **Track one's own time** to clock in from the chat.
+Give the role of your staff **Access AI agent - My work agent** and **Query AI profile** for the profile. The tools don't check the person's other permissions: whoever may use the agent can do all of this for themselves. The person must be signed in, and their user account must be linked to a worker.
 
 <YouTube video="workforce-my-work-agent" title="Video overview of the My Work Agent: shifts, time off and the time clock in a chat" />
 

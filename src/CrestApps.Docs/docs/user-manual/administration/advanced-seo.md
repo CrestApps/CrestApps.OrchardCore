@@ -105,7 +105,7 @@ When the content item has Orchard Core's **SEO** part, its **Meta Description** 
 
 ## Who can change it
 
-**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page, and lets its assistant change the publisher. The **Schema.org** part's settings belong to the content type, so they need **Edit content types**, like any other change to a content type.
+**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page. The **Schema.org** part's settings belong to the content type, so changing them on the page needs **Edit content types**, like any other change to a content type. The assistant's tools don't check these permissions.
 
 <YouTube video="advanced-seo-assistant-and-administration" title="Video of giving a role the permission to manage the advanced SEO settings" start={230} end={255} />
 

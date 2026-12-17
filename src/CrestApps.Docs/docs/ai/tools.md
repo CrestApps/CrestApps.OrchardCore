@@ -1326,7 +1326,7 @@ These tools check no permission: they read and write every survey, also when nob
 
 | Function | Description |
 | --- | --- |
-| `list_surveys` | Lists the surveys, polls and quizzes the person manages or may read the results of, with their status, published version and number of responses. |
+| `list_surveys` | Lists the site's surveys, polls and quizzes, with their status, published version and number of responses. |
 | `get_survey_results` | Gets the results of a survey's published version through each question type's analyzer: counts per choice, number statistics and a few written answers. Anonymous surveys with fewer responses than their minimum group size show no results. |
 | `create_survey_draft` | Drafts a new survey from instructions or a document, checks it against the survey definition JSON schema and saves it as a draft for the person to review. It never publishes. |
 
@@ -1369,7 +1369,7 @@ These tools check no permission: they read and change every ticket, also when no
 | `listServiceLevelRisks` | Lists the work (tickets, work orders and any other kind of record with service levels) whose targets are past due (`breached`) or past their warning point (`atRisk`), or due within the minutes given (`dueSoon`), the most overdue first. Each row gives the record (kind, id, title, link), the metric, the policy and priority, and the times the target is or was due. Filters: status, kind of record, metric. Pages of 20 by default, at most 50. |
 | `getServiceLevelTimers` | Gets the service-level timers of one record, such as a ticket: for each metric the target, when it started and is or was due, and how it stands (`onTrack`, `atRisk`, `breached`, `paused`, `met`, `metLate` or `stopped`, as the ticket page's badges say it). |
 
-Both tools check no permission and also work when nobody is signed in: they read every timer, as the **Service-level timers** report shows it to someone with **Manage service level policies**. A record without timers gets the same answer as one that does not exist. A record's title and link are returned only when its module lets the caller see that record (none when nobody is signed in); otherwise only the kind and id, as on the report.
+Both tools check no permission and also work when nobody is signed in: they read every timer, as the **Service-level timers** report shows it to someone with **Manage service level policies**. A record without timers gets the same answer as one that does not exist. Each record comes with its title and link.
 
 Times are in the user's or the site's time zone. Only running targets are listed as at risk: a paused target (a ticket waiting on its requester, for example) keeps its due time frozen and is left out.
 
@@ -2401,20 +2401,20 @@ The tools check no permission: they search and reach every recorded call, as the
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.InboundVoice` with `CrestApps.OrchardCore.AI.Agent` on
 
-`listSharedVoicemails` checks no permission and lists the voicemails of every queue. Claiming, releasing, resolving and deleting go through the shared voicemail service, which still applies its own rules for the signed-in user, as the Shared voicemail page does.
+These tools check no permission: they list and change the voicemails of every queue. Claiming, releasing, resolving and deleting follow the same rules as the Shared voicemail page otherwise: a voicemail someone else handles is taken over, and a recording under legal hold is never deleted.
 
 | Function | Description |
 | --- | --- |
 | `listSharedVoicemails` | Lists the voicemails of every queue, by queue and status, with caller, time, length and who claimed them. Caller numbers appear by their last four digits. |
-| `updateSharedVoicemail` | Claims a voicemail, releases it to the queue or marks it done with a note; taking over another person's claim needs **Manage shared queue voicemail: delete messages and take over other users' claims**. |
+| `updateSharedVoicemail` | Claims a voicemail, releases it to the queue or marks it done with a note; it can also take over another person's claim. |
 | `callBackSharedVoicemail` | Asks the caller's own soft phone to dial the person who left the voicemail; the voicemail stays open until it is marked done. Asks for approval. |
-| `deleteSharedVoicemail` | Deletes a voicemail and erases its recording; refused under legal hold (**Manage shared queue voicemail: delete messages and take over other users' claims**). Asks for approval. |
+| `deleteSharedVoicemail` | Deletes a voicemail and erases its recording; refused under legal hold. Asks for approval. |
 
 ### Contact Center supervision tools
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.Supervision` with `CrestApps.OrchardCore.AI.Agent` on
 
-The tools check no permission themselves. Actions on an agent's call, an agent's own phone call or an agent go through the supervision services, which still check the caller's permission and scope as the live dashboard does, and audit each action. A call is named by `callType` and `callId`, or by `agentId` for the call an agent is on.
+The tools check no permission and no supervised queue: whoever may use the profile may act on every agent and every live AI call. Actions on an agent go through the supervision services, which audit each action under the name of the person using the AI, who must be signed in. A call is named by `callType` and `callId`, or by `agentId` for the call an agent is on.
 
 AI calls are not scoped: every live AI call can be listed and reached, whatever campaign it belongs to.
 
@@ -2435,7 +2435,7 @@ AI calls are not scoped: every live AI call can be listed and reached, whatever 
 | Function | Description |
 | --- | --- |
 | `getMyAgentWorkState` | Returns the caller's own presence and reason, signed-in queues and campaigns, current interaction, pending wrap-up and whether their workspace or soft phone is open. |
-| `setContactCenterAgentState` | Without `agentId`: signs the caller in to queues and campaigns, leaves some of them, signs out, or sets their presence (Available, Break, Away, Do not disturb, Meeting, Training, After-hours unavailable) with a reason. Joining while signed in adds the queues and keeps the presence; a change asked for on a call applies when the call ends. Queues the caller's entitlements do not allow are left out and named. With `agentId` (a supervisor): sets an agent of a queue the caller oversees to Available, Away or Break with a reason, or signs the agent out, through the supervision services, which check the scope again and audit it; an agent on a call gets the state when the work ends. It does not ask for approval: a state change is undone by setting the state again. |
+| `setContactCenterAgentState` | Without `agentId`: signs the caller in to queues and campaigns, leaves some of them, signs out, or sets their presence (Available, Break, Away, Do not disturb, Meeting, Training, After-hours unavailable) with a reason. Joining while signed in adds the queues and keeps the presence; a change asked for on a call applies when the call ends. Queues the caller's entitlements do not allow are left out and named. With `agentId` (a supervisor): sets any agent to Available, Away or Break with a reason, or signs the agent out, through the supervision services, which audit it; an agent on a call gets the state when the work ends. It does not ask for approval: a state change is undone by setting the state again. |
 
 ### Contact Center interval statistics tools
 
