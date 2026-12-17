@@ -251,7 +251,7 @@ Each command returns a `TransactionCommandResult`: `Succeeded`, `Errors` (messag
 
 <YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking about balances and subscriptions" start={258} end={304} />
 
-The **Transactions Agent** lists what a customer still owes and adds a note to a transaction; the **Subscriptions Agent** lists subscriptions and pauses, resumes or cancels one. Tick them on the profile; each needs its own **Access AI agent** permission.
+The **Transactions agent** lists what a customer still owes and adds a note to a transaction; the **Subscriptions agent** lists subscriptions and pauses, resumes or cancels one. Tick them on the profile; each needs its own **Access AI agent** permission.
 
 ### Customer credit
 
@@ -391,9 +391,9 @@ The request and the reminders pass `{{ PayUrl }}` (the link that pays it without
 
 <YouTube video="transactions-automation" title="Video of the workflow events and tasks of transactions" start={249} end={293} />
 
-With **Workflows** on, the ledger starts these events, all in the **Transactions** category: **Transaction Created**, **Transaction Payment Recorded**, **Transaction Settled** (nothing more is owed), **Transaction Overdue**, **Transaction Canceled**, **Transaction Refunded** and **Transaction Entry Taken Back** (a payment recorded by hand or an adjustment was taken back; its input adds `Reason`, `ReversedEventId` and `ReversedEventType`). Each can be limited to some sources and some reference types (comma-separated, without regard to case). The workflow input holds `TransactionId`, `Title`, `Source`, `Status`, `Currency`, `TotalAmount`, `AmountPaid`, `AmountAdjusted`, `AmountRefunded`, `OutstandingAmount`, `OwnerId`, `PayerKind`, `PayerId`, `ReferenceType`, `ReferenceId`, `InvoiceNumber` and `DueUtc`; a payment or a refund also gives `EventId`, `Amount`, `Method` and `Reference`, and a cancellation `Reason`. The events start after the request's work is saved, so a workflow that runs a command on the same transaction never waits on the lock of the command that raised the event.
+With **Workflows** on, the ledger starts these events, all in the **Transactions** category: **Transaction created**, **Transaction payment recorded**, **Transaction settled** (nothing more is owed), **Transaction overdue**, **Transaction canceled**, **Transaction refunded** and **Transaction entry taken back** (a payment recorded by hand or an adjustment was taken back; its input adds `Reason`, `ReversedEventId` and `ReversedEventType`). Each can be limited to some sources and some reference types (comma-separated, without regard to case). The workflow input holds `TransactionId`, `Title`, `Source`, `Status`, `Currency`, `TotalAmount`, `AmountPaid`, `AmountAdjusted`, `AmountRefunded`, `OutstandingAmount`, `OwnerId`, `PayerKind`, `PayerId`, `ReferenceType`, `ReferenceId`, `InvoiceNumber` and `DueUtc`; a payment or a refund also gives `EventId`, `Amount`, `Method` and `Reference`, and a cancellation `Reason`. The events start after the request's work is saved, so a workflow that runs a command on the same transaction never waits on the lock of the command that raised the event.
 
-Three tasks run ledger commands: **Record Transaction Payment** (amount, payment method, reference, note), **Cancel Transaction** (reason) and **Adjust Transaction** (amount, kind `Discount`, `Waiver`, `Credit` or `WriteOff`, reason). Their fields are Liquid. Each ends with `Done`, `NotFound` or `Failed`, and writes the transaction and the command's `Errors` to the output named `Transaction` (or the name you give). The tasks have schemas for the CrestApps Recipes feature.
+Three tasks run ledger commands: **Record transaction payment** (amount, payment method, reference, note), **Cancel transaction** (reason) and **Adjust transaction** (amount, kind `Discount`, `Waiver`, `Credit` or `WriteOff`, reason). Their fields are Liquid. Each ends with `Done`, `NotFound` or `Failed`, and writes the transaction and the command's `Errors` to the output named `Transaction` (or the name you give). The tasks have schemas for the CrestApps Recipes feature.
 
 ### Webhooks
 
@@ -424,7 +424,7 @@ public sealed class InvoiceTransactionDisplayDriver : DisplayDriver<Transaction>
 
 ### Customer statement — "My Transactions"
 
-Authenticated users with the **View own transactions** permission get a **My Transactions** entry in the admin navigation. Consistent with the administrator report, it offers a search bar, a status filter in the list header (including an *outstanding* view), and a pager, and lets them open a transaction and **Pay** an outstanding balance online. Paying opens the checkout straight on the payment step: the balance being paid is shown in the order summary, so there is no separate step for it.
+Authenticated users with the **View own transactions** permission get a **My transactions** entry in the admin navigation. Consistent with the administrator report, it offers a search bar, a status filter in the list header (including an *outstanding* view), and a pager, and lets them open a transaction and **Pay** an outstanding balance online. Paying opens the checkout straight on the payment step: the balance being paid is shown in the order summary, so there is no separate step for it.
 
 The same statement, and the customer's invoices and receipts, are also available in the site theme; see [Customer pages in the site theme](#customer-pages-in-the-site-theme).
 
@@ -660,7 +660,7 @@ It is also the only place a refund starts. **Refund** isn't offered on a payment
 
 **Commerce** → **Refunds** lists what came of them. A refund against a payment method that has no executable refund operation is recorded as **needing manual settlement** rather than silently dropped, and this screen is where an operator records the reference once they have moved the money by hand. Only a refund in that state can be closed this way; marking a failed gateway refund as done would tell the ledger the customer was paid when they were not.
 
-**Commerce** → **Payment Issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), and a promotion code whose use was not counted after a settled payment. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
+**Commerce** → **Payment issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), and a promotion code whose use was not counted after a settled payment. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
 
 <YouTube video="payments-issues" title="Video of the Payment Issues list and of marking an issue resolved" />
 

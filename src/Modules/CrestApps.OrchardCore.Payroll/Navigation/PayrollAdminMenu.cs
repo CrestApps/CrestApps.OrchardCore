@@ -33,12 +33,12 @@ public sealed class PaySetupAdminMenu : AdminNavigationProvider
             .AddClass("icon-class-fa-money-check-dollar")
             .Add(S["Management"], S["Management"].PrefixPosition("90"), management => management
                 .Id("payrollManagement")
-                .Add(S["Pay Schedules"], S["Pay Schedules"].PrefixPosition("10"), schedules => schedules
+                .Add(S["Pay schedules"], S["Pay schedules"].PrefixPosition("10"), schedules => schedules
                     .Id("paySchedules")
                     .Action("Index", "PaySchedules", PayrollConstants.Features.Payroll)
                     .Permission(PayrollPermissions.ManagePaySetup)
                     .LocalNav())
-                .Add(S["Pay Codes"], S["Pay Codes"].PrefixPosition("20"), codes => codes
+                .Add(S["Pay codes"], S["Pay codes"].PrefixPosition("20"), codes => codes
                     .Id("payCodes")
                     .Action("Index", "PayCodes", PayrollConstants.Features.Payroll)
                     .Permission(PayrollPermissions.ManagePaySetup)
@@ -90,7 +90,7 @@ public sealed class PayrollAdminMenu : AdminNavigationProvider
 
                 if (runs)
                 {
-                    payroll.Add(S["Pay Runs"], S["Pay Runs"].PrefixPosition("10"), item => item
+                    payroll.Add(S["Pay runs"], S["Pay runs"].PrefixPosition("10"), item => item
                         .Id("payrollPayRuns")
                         .Action("Index", "PayRuns", PayrollConstants.Features.Payroll)
                         .LocalNav());
@@ -98,7 +98,7 @@ public sealed class PayrollAdminMenu : AdminNavigationProvider
 
                 if (filings)
                 {
-                    payroll.Add(S["Liabilities and Filings"], S["Liabilities and Filings"].PrefixPosition("40"), group => group
+                    payroll.Add(S["Liabilities and filings"], S["Liabilities and filings"].PrefixPosition("40"), group => group
                         .Id("payrollFilings")
                         .Add(S["Liabilities"], S["Liabilities"].PrefixPosition("10"), item => item
                             .Id("payrollLiabilities")
@@ -108,7 +108,7 @@ public sealed class PayrollAdminMenu : AdminNavigationProvider
                             .Id("payrollFilingsList")
                             .Action("Index", "PayrollFilings", PayrollConstants.Features.Payroll)
                             .LocalNav())
-                        .Add(S["Year End"], S["Year End"].PrefixPosition("30"), item => item
+                        .Add(S["Year end"], S["Year end"].PrefixPosition("30"), item => item
                             .Id("payrollYearEnd")
                             .Action("YearEnd", "PayrollFilings", PayrollConstants.Features.Payroll)
                             .LocalNav()));

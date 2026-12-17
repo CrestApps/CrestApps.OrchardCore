@@ -128,7 +128,7 @@ public sealed class OpenPayRunTask : PayrollTaskActivity<OpenPayRunTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Open Pay Run"];
+    public override LocalizedString DisplayText => S["Open pay run"];
 
     public string EmployerId { get => GetProperty<string>(); set => SetProperty(value); }
 
@@ -217,7 +217,7 @@ public sealed class AddPayInputTask : PayrollTaskActivity<AddPayInputTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Add Pay Input"];
+    public override LocalizedString DisplayText => S["Add pay input"];
 
     public string EmployeeNumber { get => GetProperty<string>(); set => SetProperty(value); }
 
@@ -273,7 +273,7 @@ public sealed class CalculatePayRunTask : PayrollTaskActivity<CalculatePayRunTas
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Calculate Pay Run"];
+    public override LocalizedString DisplayText => S["Calculate pay run"];
 
     /// <inheritdoc />
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -315,7 +315,7 @@ public sealed class SubmitPayRunTask : PayrollTaskActivity<SubmitPayRunTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Submit Pay Run for Approval"];
+    public override LocalizedString DisplayText => S["Submit pay run for approval"];
 
     /// <inheritdoc />
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -399,7 +399,7 @@ public sealed class ApprovePayRunTask : DecidePayRunTask<ApprovePayRunTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Approve Pay Run"];
+    public override LocalizedString DisplayText => S["Approve pay run"];
 
     protected override ApprovalDecisionKind Decision => ApprovalDecisionKind.Approve;
 }
@@ -415,7 +415,7 @@ public sealed class RejectPayRunTask : DecidePayRunTask<RejectPayRunTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Reject Pay Run"];
+    public override LocalizedString DisplayText => S["Reject pay run"];
 
     protected override ApprovalDecisionKind Decision => ApprovalDecisionKind.Reject;
 }
@@ -431,7 +431,7 @@ public sealed class ProcessPayRunTask : PayrollTaskActivity<ProcessPayRunTask>
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Process Pay Run"];
+    public override LocalizedString DisplayText => S["Process pay run"];
 
     /// <inheritdoc />
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)

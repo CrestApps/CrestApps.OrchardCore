@@ -97,7 +97,7 @@ This video shows the shipping screens in the admin:
 
 <YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of shipping an order by chat" start={158} end={201} />
 
-The **Fulfillment Agent** lists what an order still has to ship and ships it with a carrier and a tracking number. Tick it on the profile; the role needs **Access AI agent - Fulfillment Agent**. It asks you to click **Allow** before it ships.
+The **Fulfillment agent** lists what an order still has to ship and ships it with a carrier and a tracking number. Tick it on the profile; the role needs **Access AI agent - Fulfillment Agent**. It asks you to click **Allow** before it ships.
 
 ## API
 
@@ -226,7 +226,7 @@ The **ShippingZones** step creates or updates zones, found by `ItemId` or `Name`
 }
 ```
 
-The **Shipping Zones** deployment step (*Commerce*) exports every zone with its methods.
+The **Shipping zones** deployment step (*Commerce*) exports every zone with its methods.
 
 ## Not included
 

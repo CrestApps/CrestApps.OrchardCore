@@ -50,7 +50,7 @@ public sealed class VendorPayoutsReportDataSet : IndexedReportDataSet<VendorPayo
         AddField(nameof(VendorPayout.OrderId), S["Order ID"], DataFieldType.Text, record => record.OrderId, payout)
             .Identifier(CommerceReportDataSets.Reference(CommerceReportDataSets.OrderSource.Name, CommerceReportDataSets.OrderSource.Orders));
         AddField(nameof(VendorPayout.OrderNumber), S["Order number"], DataFieldType.Text, record => record.OrderNumber, payout);
-        AddField(nameof(VendorPayout.Status), S["Status"], DataFieldType.Text, record => record.Status, payout).Description = S["Paid or Failed."].Value;
+        AddField(nameof(VendorPayout.Status), S["Status"], DataFieldType.Text, record => record.Status, payout).Description = S["'Paid' or 'Failed'."].Value;
         AddField(nameof(VendorPayout.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, payout);
         AddField(nameof(VendorPayout.Amount), S["Amount"], DataFieldType.Decimal, record => record.Amount, payout).Description = S["In the payout's currency."].Value;
         AddField("EarningCount", S["Earnings paid"], DataFieldType.Integer, record => record.EarningIds?.Count ?? 0, payout).Description = S["How many earnings the payout paid."].Value;

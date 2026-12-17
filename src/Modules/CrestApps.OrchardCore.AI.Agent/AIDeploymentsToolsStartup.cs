@@ -29,41 +29,41 @@ public sealed class AIDeploymentsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAIDeploymentsTool>(ListAIDeploymentsTool.TheName)
-            .WithTitle(S["List AI Deployments"])
+            .WithTitle(S["List AI deployments"])
             .WithDescription(S["Lists deployments with provider, connection, model, capabilities, prices, whether a contained key is stored, whether they come from configuration, and which slot defaults and profiles use them. Filter by provider, connection or capability."])
-            .WithCategory(S["AI Models"])
+            .WithCategory(S["AI models"])
             .Selectable();
 
         services.AddCoreAITool<SaveAIDeploymentTool>(SaveAIDeploymentTool.TheName)
-            .WithTitle(S["Save AI Deployment"])
-            .WithDescription(S["Creates a deployment under a provider or updates one by id: name, model, connection, capabilities and, for speech providers, the contained endpoint. Keys are never taken or shown: a person enters the key on the admin page the result links to. It decides which provider receives the site's AI traffic. Deployments from configuration cannot be changed."])
-            .WithCategory(S["AI Models"])
+            .WithTitle(S["Save AI deployment"])
+            .WithDescription(S["Creates a deployment under a provider or updates one by ID: name, model, connection, capabilities and, for speech providers, the contained endpoint. Keys are never taken or shown: a person enters the key on the admin page the result links to. It decides which provider receives the site's AI traffic. Deployments from configuration cannot be changed."])
+            .WithCategory(S["AI models"])
             .AsExternal()
             .Selectable();
 
         services.AddCoreAITool<SetAIDeploymentPricingTool>(SetAIDeploymentPricingTool.TheName)
-            .WithTitle(S["Set AI Deployment Pricing"])
+            .WithTitle(S["Set AI deployment pricing"])
             .WithDescription(S["Sets or clears what a deployment costs: currency and a list of prices per meter (for example input tokens per 1,000,000). Only affects cost estimates in the usage reports."])
-            .WithCategory(S["AI Models"])
+            .WithCategory(S["AI models"])
             .Selectable();
 
         services.AddCoreAITool<DeleteAIDeploymentTool>(DeleteAIDeploymentTool.TheName)
-            .WithTitle(S["Delete AI Deployments"])
-            .WithDescription(S["Deletes deployments by id. Profiles that named a deleted deployment fall back or stop working. Deployments from configuration and the site's default deployments are skipped."])
-            .WithCategory(S["AI Models"])
+            .WithTitle(S["Delete AI deployments"])
+            .WithDescription(S["Deletes deployments by ID. Profiles that named a deleted deployment fall back or stop working. Deployments from configuration and the site's default deployments are skipped."])
+            .WithCategory(S["AI models"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<ListAIVoicesTool>(ListAIVoicesTool.TheName)
-            .WithTitle(S["List AI Voices"])
-            .WithDescription(S["Searches the voices of a text-to-speech deployment by text and language and returns their ids and names, with a cursor for the next page. Use it to find a voice id for a profile or persona."])
-            .WithCategory(S["AI Models"])
+            .WithTitle(S["List AI voices"])
+            .WithDescription(S["Searches the voices of a text-to-speech deployment by text and language and returns their IDs and names, with a cursor for the next page. Use it to find a voice ID for a profile or persona."])
+            .WithCategory(S["AI models"])
             .Selectable();
 
         services.AddCoreAITool<DeleteAIVoiceTool>(DeleteAIVoiceTool.TheName)
-            .WithTitle(S["Delete AI Voice"])
+            .WithTitle(S["Delete AI voice"])
             .WithDescription(S["Deletes a voice at the provider. It cannot be undone, and profiles or personas that use the voice lose it."])
-            .WithCategory(S["AI Models"])
+            .WithCategory(S["AI models"])
             .AsDestructive()
             .Selectable();
     }

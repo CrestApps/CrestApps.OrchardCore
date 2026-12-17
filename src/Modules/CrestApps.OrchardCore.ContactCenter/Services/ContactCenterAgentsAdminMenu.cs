@@ -24,13 +24,13 @@ public sealed class ContactCenterAgentsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Interaction Center"], "80", interactionCenter => interactionCenter
+            .Add(S["Interaction center"], "80", interactionCenter => interactionCenter
                 .AddClass("interaction-center")
                 .Id("interactionCenter")
                 .Add(S["Management"], S["Management"].PrefixPosition(), management => management
                     .AddClass("interaction-center-management")
                     .Id("interactionCenterManagement")
-                    .Add(S["Agent States"], S["Agent States"].PrefixPosition(), agentStates => agentStates
+                    .Add(S["Agent states"], S["Agent states"].PrefixPosition(), agentStates => agentStates
                     .AddClass("contact-center-agent-states")
                     .Id("contactCenterAgentStates")
                     .Action("Index", "AgentStateReasonCodes", "CrestApps.OrchardCore.ContactCenter")

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -17,6 +18,10 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Drivers;
 /// </summary>
 public sealed class AgenticCommerceSettingsDisplayDriver : SiteDisplayDriver<AgenticCommerceSettings>
 {
+    private static readonly LocalizationSource _agentCheckoutsSource = LocalizationSource.Create<AgenticCommerceSettingsDisplayDriver>("Agent checkouts");
+    private static readonly LocalizationSource _howAgentsPaySource = LocalizationSource.Create<AgenticCommerceSettingsDisplayDriver>("How agents pay");
+    private static readonly LocalizationSource _3DSecureByAgentsSource = LocalizationSource.Create<AgenticCommerceSettingsDisplayDriver>("3-D secure by agents");
+
     /// <summary>
     /// The settings group of the page, at <c>Admin/Settings/agentic-commerce</c>.
     /// </summary>
@@ -44,15 +49,15 @@ public sealed class AgenticCommerceSettingsDisplayDriver : SiteDisplayDriver<Age
     {
         return Combine(
             Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettings_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "1").Card(S["Agent Checkouts"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_agentCheckoutsSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettingsPayments_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "2").Card(S["How Agents Pay"], "20"))
+                .Location(l => l.Zone("Content", "2").Card(_howAgentsPaySource, "20"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<AgenticCommerceSettingsViewModel>("AgenticCommerceSettingsAuthentication_Edit", model => Fill(model, settings))
-                .Location(l => l.Zone("Content", "3").Card(S["3-D Secure by Agents"], "30"))
+                .Location(l => l.Zone("Content", "3").Card(_3DSecureByAgentsSource, "30"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AgenticCommercePermissions.ManageAgenticCommerceSettings))
                 .OnGroup(SettingsGroupId));
     }

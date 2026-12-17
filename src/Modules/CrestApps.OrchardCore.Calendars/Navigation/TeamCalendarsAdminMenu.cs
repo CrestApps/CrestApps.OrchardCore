@@ -33,7 +33,7 @@ public sealed class TeamCalendarsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Calendars"], calendars => calendars
-            .Add(S["Team Availability"], S["Team Availability"].PrefixPosition("3"), availability => availability
+            .Add(S["Team availability"], S["Team availability"].PrefixPosition("3"), availability => availability
                 .Id("teamAvailability")
                 .Action(_routeValues)
                 .Permission(CalendarPermissions.AccessCalendars)

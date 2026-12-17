@@ -123,6 +123,8 @@ internal sealed class StaffDeploymentSource : DeploymentSourceBase<StaffDeployme
 
 internal sealed class StaffDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, StaffDeploymentStep>
 {
+    private static readonly LocalizationSource _staffSource = LocalizationSource.Create<StaffDeploymentStepDisplayDriver>("Staff");
+
     internal readonly IStringLocalizer S;
 
     public StaffDeploymentStepDisplayDriver(IStringLocalizer<StaffDeploymentStepDisplayDriver> stringLocalizer)
@@ -140,7 +142,7 @@ internal sealed class StaffDeploymentStepDisplayDriver : DisplayDriver<Deploymen
     public override IDisplayResult Edit(StaffDeploymentStep step, BuildEditorContext context)
     {
         return Initialize<StaffDeploymentStepViewModel>("StaffDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData)
-            .Location(l => l.Zone("Content").Card(S["Staff"], "10"));
+            .Location(l => l.Zone("Content").Card(_staffSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(StaffDeploymentStep step, UpdateEditorContext context)

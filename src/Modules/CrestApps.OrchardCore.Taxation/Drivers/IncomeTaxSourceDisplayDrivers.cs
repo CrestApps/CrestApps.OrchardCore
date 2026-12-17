@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDisplayDriver
 {
+    private static readonly LocalizationSource _rateSource = LocalizationSource.Create<IncomeTaxFlatRateDisplayDriver>("Rate");
+
     public IncomeTaxFlatRateDisplayDriver(IStringLocalizer<IncomeTaxFlatRateDisplayDriver> stringLocalizer)
         : base(stringLocalizer)
     {
@@ -35,7 +38,7 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
             model.YearlyExemption = Text(rule.YearlyExemption);
             model.YearlyMaximum = Text(rule.YearlyMaximum);
             model.ExemptionAllowance = Text(rule.ExemptionAllowance);
-        }).Location(l => l.Zone("Content", "5").Card(S["Rate"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_rateSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
     {
@@ -62,6 +65,8 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
 /// </summary>
 internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisplayDriver
 {
+    private static readonly LocalizationSource _shareOfAnotherTaxSource = LocalizationSource.Create<IncomeTaxShareOfTaxDisplayDriver>("Share of another tax");
+
     public IncomeTaxShareOfTaxDisplayDriver(IStringLocalizer<IncomeTaxShareOfTaxDisplayDriver> stringLocalizer)
         : base(stringLocalizer)
     {
@@ -77,7 +82,7 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
             model.ShareMultiplier = Text(rule.ShareMultiplier);
             model.PayerMultiplier = rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
-        }).Location(l => l.Zone("Content", "5").Card(S["Share of Another Tax"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_shareOfAnotherTaxSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
     {
@@ -102,6 +107,9 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
 /// </summary>
 internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDriver
 {
+    private static readonly LocalizationSource _tableSource = LocalizationSource.Create<IncomeTaxTableDisplayDriver>("Table");
+    private static readonly LocalizationSource _bonusesAndCommissionsSource = LocalizationSource.Create<IncomeTaxTableDisplayDriver>("Bonuses and commissions");
+
     private readonly TaxCalculationMethodOptions _methods;
     private readonly ITaxCalculationMethodProvider _methodProvider;
     private readonly INamedCatalog<TaxTable> _tables;
@@ -134,9 +142,9 @@ internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDr
                 model.Tables = [.. (await _tables.GetAllAsync())
                     .OrderBy(table => table.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(table => new SelectListItem(table.Name, table.ItemId, table.ItemId == rule.TaxTableId))];
-            }).Location(l => l.Zone("Content", "5").Card(S["Table"], "20")),
+            }).Location(l => l.Zone("Content", "5").Card(_tableSource, "20")),
             Initialize<IncomeTaxTableViewModel>("IncomeTaxTableSupplemental_Edit", model => Populate(model, rule))
-                .Location(l => l.Zone("Content", "6").Card(S["Bonuses and Commissions"], "25")));
+                .Location(l => l.Zone("Content", "6").Card(_bonusesAndCommissionsSource, "25")));
 
     private static void Populate(IncomeTaxTableViewModel model, IncomeTaxRule rule)
     {
@@ -177,6 +185,8 @@ internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDr
 /// </summary>
 internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDisplayDriver
 {
+    private static readonly LocalizationSource _amountSource = LocalizationSource.Create<IncomeTaxFixedAmountDisplayDriver>("Amount");
+
     public IncomeTaxFixedAmountDisplayDriver(IStringLocalizer<IncomeTaxFixedAmountDisplayDriver> stringLocalizer)
         : base(stringLocalizer)
     {
@@ -190,7 +200,7 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
         {
             model.FixedAmount = Text(rule.FixedAmount);
             model.YearlyMaximum = Text(rule.YearlyMaximum);
-        }).Location(l => l.Zone("Content", "5").Card(S["Amount"], "20"));
+        }).Location(l => l.Zone("Content", "5").Card(_amountSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
     {
@@ -215,6 +225,8 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
 /// </summary>
 internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDisplayDriver
 {
+    private static readonly LocalizationSource _bonusesAndCommissionsSource = LocalizationSource.Create<IncomeTaxWithholdingDisplayDriver>("Bonuses and commissions");
+
     private readonly IncomeTaxRuleSourceOptions _sources;
     private readonly IEnumerable<IIncomeTaxWithholdingMethod> _methods;
     private readonly INamedCatalog<TaxTable> _tables;
@@ -263,7 +275,7 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
                     .Select(table => new SelectListItem(table.Name, table.ItemId))];
             }).Location(l => l.Zone("Content", "5").Card(_localizerFactory.Localize(method.DisplayName).Value, "20")),
             Initialize<IncomeTaxWithholdingViewModel>("IncomeTaxWithholdingSupplemental_Edit", model => Populate(model, rule, method))
-                .Location(l => l.Zone("Content", "6").Card(S["Bonuses and Commissions"], "25"))
+                .Location(l => l.Zone("Content", "6").Card(_bonusesAndCommissionsSource, "25"))
                 .RenderWhen(() => Task.FromResult(!method.HandlesSupplementalIncome)));
     }
 

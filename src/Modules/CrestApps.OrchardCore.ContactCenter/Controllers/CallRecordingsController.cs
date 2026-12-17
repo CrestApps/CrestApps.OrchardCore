@@ -188,7 +188,7 @@ public sealed class CallRecordingsController : Controller
             ],
             SourceOptions =
             [
-                new SelectListItem(S["Contact Center call"], nameof(CallRecordingSource.ContactCenter), filter.Source == CallRecordingSource.ContactCenter),
+                new SelectListItem(S["Contact center call"], nameof(CallRecordingSource.ContactCenter), filter.Source == CallRecordingSource.ContactCenter),
                 new SelectListItem(S["AI voice agent"], nameof(CallRecordingSource.AiAgent), filter.Source == CallRecordingSource.AiAgent),
                 new SelectListItem(S["Soft phone keypad"], nameof(CallRecordingSource.SoftPhone), filter.Source == CallRecordingSource.SoftPhone),
             ],

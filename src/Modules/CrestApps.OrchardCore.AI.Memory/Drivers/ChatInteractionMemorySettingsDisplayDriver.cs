@@ -9,6 +9,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Options;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Memory.Drivers;
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.AI.Memory.Drivers;
 /// </summary>
 public sealed class ChatInteractionMemorySettingsDisplayDriver : SiteDisplayDriver<MemoryMetadata>
 {
+    private static readonly LocalizationSource _memorySource = LocalizationSource.Create<ChatInteractionMemorySettingsDisplayDriver>("Memory");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISiteService _siteService;
@@ -55,7 +58,7 @@ public sealed class ChatInteractionMemorySettingsDisplayDriver : SiteDisplayDriv
         {
             model.EnableUserMemory = settings.EnableUserMemory ?? true;
             model.HasIndexProfile = !string.IsNullOrEmpty((await _siteService.GetSettingsAsync<AIMemorySettings>()).IndexProfileName);
-        }).Location(l => l.Zone("Content", "6").Card(S["Memory"], "1"))
+        }).Location(l => l.Zone("Content", "6").Card(_memorySource, "1"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageChatInteractionSettings));
     }

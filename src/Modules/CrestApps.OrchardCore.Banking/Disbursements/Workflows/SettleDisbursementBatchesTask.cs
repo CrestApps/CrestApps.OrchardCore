@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -77,6 +78,8 @@ public sealed class SettleDisbursementBatchesTask : TaskActivity<SettleDisbursem
 /// </summary>
 public sealed class SettleDisbursementBatchesTaskDisplayDriver : ActivityDisplayDriver<SettleDisbursementBatchesTask, SettleDisbursementBatchesTaskViewModel>
 {
+    private static readonly LocalizationSource _settlementSource = LocalizationSource.Create<SettleDisbursementBatchesTaskDisplayDriver>("Settlement");
+
     internal readonly IStringLocalizer S;
 
     public SettleDisbursementBatchesTaskDisplayDriver(IStringLocalizer<SettleDisbursementBatchesTaskDisplayDriver> stringLocalizer)
@@ -87,7 +90,7 @@ public sealed class SettleDisbursementBatchesTaskDisplayDriver : ActivityDisplay
     /// <inheritdoc />
     public override IDisplayResult Edit(SettleDisbursementBatchesTask activity, BuildEditorContext context)
         => Initialize<SettleDisbursementBatchesTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivity(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settlement"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settlementSource, "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(SettleDisbursementBatchesTask activity, SettleDisbursementBatchesTaskViewModel model)

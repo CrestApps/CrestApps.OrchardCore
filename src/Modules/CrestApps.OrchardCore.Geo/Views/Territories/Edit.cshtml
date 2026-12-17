@@ -1,6 +1,6 @@
 @model TerritoryEditViewModel
 
-<zone Name="Title"><breadcrumb name="GeoTerritoriesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add a Territory"] : T["Edit {0}", Model.Name])" /></zone>
+<zone Name="Title"><breadcrumb name="GeoTerritoriesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["Add a territory"] : T["Edit {0}", Model.Name])" /></zone>
 
 <style asp-name="leaflet-geoman"></style>
 <script asp-name="leaflet-geoman" at="Foot"></script>

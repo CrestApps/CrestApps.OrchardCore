@@ -48,11 +48,11 @@ public sealed class CommerceDisplayTextTests
     {
         var provider = new Mock<ICheckoutPaymentProvider>();
         provider.SetupGet(p => p.Key).Returns("pay-later");
-        provider.SetupGet(p => p.DisplayName).Returns("Pay Later");
+        provider.SetupGet(p => p.DisplayName).Returns("Pay later");
 
         var text = CreateTransactionText(provider.Object);
 
-        Assert.Equal("Pay Later", text.PaymentMethodName("pay-later"));
+        Assert.Equal("Pay later", text.PaymentMethodName("pay-later"));
         Assert.Equal("retired-gateway", text.PaymentMethodName("retired-gateway"));
     }
 

@@ -20,5 +20,5 @@ public sealed class TransactionPaymentRecordedEvent : TransactionEventActivity
     public override string Name => nameof(TransactionPaymentRecordedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Transaction Payment Recorded"];
+    public override LocalizedString DisplayText => S["Transaction payment recorded"];
 }

@@ -12,6 +12,8 @@ user_manual:
 - SCORM 2004 3rd and 4th Edition (Content Aggregation Model and Run-Time Environment; Sequencing and Navigation not implemented: a package runs its first SCO, without sequencing rules, rollup or navigation requests);
 - with the **Learning cmi5 Packages** feature, cmi5 (Quartz), on the [Learning Record Store](./learning-xapi) (see [cmi5](#cmi5); `waived`, the Browse launch mode and sequencing between AUs not implemented).
 
+<YouTube video="learning-scorm-packages" title="Video overview of importing a SCORM package into a course, attempts and score, what learners see and the content host" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Learning SCORM Packages | `CrestApps.OrchardCore.Learning.Packages.Scorm` | Learning |
@@ -125,7 +127,7 @@ Package content is untrusted script. Without a [package content host](#the-packa
 
 Some packages run in several frames that must reach each other. Articulate Rise and Storyline 360 packages load Articulate's SCORM Driver (`scormdriver/scormdriver.js`) in one frame, which looks for `window.API` by walking `window.parent` and `window.opener`, and the content in another frame, which calls the driver in its parent. In strict mode every page and frame gets an opaque origin of its own, so these calls fail with a `SecurityError` ("Error grabbing 1.2 API ... LMS Initialize Failed") and the content stays blank. Packages that run in a single frame work in strict mode.
 
-Such packages need a **package content host**: a host name of its own that serves only package files, set per tenant under **Settings** → **Learning Packages** (`LearningPackageContentHostSettings.BaseUrl`, permission **Manage learning package settings**, `ManageLearningPackageSettings`, given to administrators). The value is an origin: `http` or `https`, a host name and an optional port, and nothing after it, such as `https://packages.example.com`. It cannot be the host you use for the site. The `Settings` recipe step sets it:
+Such packages need a **package content host**: a host name of its own that serves only package files, set per tenant under **Settings** → **Learning packages** (`LearningPackageContentHostSettings.BaseUrl`, permission **Manage learning package settings**, `ManageLearningPackageSettings`, given to administrators). The value is an origin: `http` or `https`, a host name and an optional port, and nothing after it, such as `https://packages.example.com`. It cannot be the host you use for the site. The `Settings` recipe step sets it:
 
 ```json
 {
@@ -156,7 +158,7 @@ All packages of the tenant share the content host's origin, so a package can rea
 4. **TLS.** Give the content host a certificate (a certificate for both names, or one of its own). Use `https` for both the site and the content host: a page on `https` cannot frame an `http` content host.
 5. **Reverse proxy.** When the site runs behind a proxy, forward the original `Host` (or configure Orchard Core's reverse proxy feature for `X-Forwarded-Host`) so the content host is recognized.
 6. **The site's own policy.** If the site sends a `Content-Security-Policy` with `frame-src` or `child-src`, add the content host to it.
-7. Set **Settings** → **Learning Packages** → **Package content host** to `https://packages.example.com`, then launch a package and check that it shows.
+7. Set **Settings** → **Learning packages** → **Package content host** to `https://packages.example.com`, then launch a package and check that it shows.
 
 For local testing, `http://127.0.0.1:<port>` as the content host of a site browsed at `http://localhost:<port>` behaves like production: the two are different origins and the site's cookies are host-only.
 
@@ -237,6 +239,8 @@ When the package commits or finishes, the result goes to Learning (`ILearnerProg
 A course item a learner completes through a package is therefore recorded as reported by the browser. Because a learner can change what the browser sends, such a completion does not count toward a certification by default: the **Course completed** requirement of a certification path skips a completed enrollment in which a required item's result was reported by the browser. Tick **Let a result reported by the browser count toward a certification** on the item to allow it. A completed enrollment opens the package for review (`lesson_mode` review in SCORM 1.2, `cmi.mode` review in SCORM 2004, and `credit` no-credit), and nothing it sends is kept. A review starts no new session of record or learner attempt, so its entry (`cmi.core.entry`, `cmi.entry`) follows the session it reopens: `resume` after a session that exited with `suspend`, empty after any other exit, and `ab-initio` only when the learner never launched the package.
 
 ## cmi5
+
+<YouTube video="learning-cmi5-packages" title="Video overview of importing a cmi5 course, launching its units and reading the statements" />
 
 The **Learning cmi5 Packages** feature (`CrestApps.OrchardCore.Learning.Packages.Cmi5`) implements cmi5 (Quartz), the xAPI profile for content an LMS launches. It depends on Learning SCORM Packages, which owns the learning package item, the import page and the sandbox, and on the [Learning Record Store](./learning-xapi), which receives the statements. It reaches the Learning Record Store only through `Learning.Xapi.Abstractions` and `Learning.Xapi.Core`.
 

@@ -117,6 +117,17 @@ export function unreportedLiveLegs(legs, isLive) {
     });
 }
 
+// Whether the phone must keep reading the server's list of calls: while it shows a call, to see it change, and while
+// it holds an answered platform leg that no call on screen accounts for. Regression: a dialer call whose "connected"
+// report never landed, or landed before the server listed the call for the agent and was then wiped by a list read a
+// moment too early, left the agent hearing the customer while the phone showed "Ready" with nothing to hang up -- and,
+// with no call on screen, the phone had stopped reading the list, so only a reload brought the call back.
+//   shownCallCount     - how many calls the phone shows.
+//   holdsUnreportedLeg - whether an answered platform leg carries no reported call (see unreportedLiveLegs).
+export function needsCallListResync(shownCallCount, holdsUnreportedLeg) {
+    return shownCallCount > 0 || !!holdsUnreportedLeg;
+}
+
 // The provider recovered a call across a reconnect as a new object under the same id: the new object takes the old
 // one's place, and the call it carried, so the server's reports reach the leg that is up rather than the dead one.
 export function replaceLeg(legs, oldLeg, newLeg) {

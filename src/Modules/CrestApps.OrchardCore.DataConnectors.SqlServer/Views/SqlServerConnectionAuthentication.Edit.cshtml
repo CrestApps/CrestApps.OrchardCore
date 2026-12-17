@@ -11,8 +11,8 @@
         <label asp-for="Authentication" class="ocat-label">@T["Sign in with"]</label>
         <div class="ocat-end">
             <select asp-for="Authentication" class="form-select">
-                <option value="@nameof(SqlServerAuthenticationType.SqlLogin)">@T["A SQL Server login"]</option>
-                <option value="@nameof(SqlServerAuthenticationType.Integrated)">@T["The site's Windows account"]</option>
+                <option value="@nameof(SqlServerAuthenticationType.SqlLogin)">@T["A SQL server login"]</option>
+                <option value="@nameof(SqlServerAuthenticationType.Integrated)">@T["The site's windows account"]</option>
                 <option value="@nameof(SqlServerAuthenticationType.EntraServicePrincipal)">@T["A Microsoft Entra service principal"]</option>
                 <option value="@nameof(SqlServerAuthenticationType.EntraManagedIdentity)">@T["The managed identity of the site's host"]</option>
                 <option value="@nameof(SqlServerAuthenticationType.EntraDefault)">@T["The default Microsoft Entra credential of the site's host"]</option>

@@ -51,7 +51,7 @@ else
                 <span class="d-flex align-items-center gap-2">
                     @if (membership.Status == MembershipStatus.Active)
                     {
-                        <a href="@Url.RouteUrl("AccountMembershipCard", new { itemId = membership.ItemId })" class="btn btn-sm btn-outline-primary">@(isBuyer && Math.Max(1, membership.MaxPeople) > 1 ? T["Cards and People"] : T["Member Card"])</a>
+                        <a href="@Url.RouteUrl("AccountMembershipCard", new { itemId = membership.ItemId })" class="btn btn-sm btn-outline-primary">@(isBuyer && Math.Max(1, membership.MaxPeople) > 1 ? T["Cards and people"] : T["Member card"])</a>
                     }
                     @if (isBuyer && !string.IsNullOrEmpty(membership.ContentItemId))
                     {

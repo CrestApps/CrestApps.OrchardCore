@@ -9,6 +9,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 /// </summary>
 public sealed class NationalDoNotCallRegistryImportOptionsDisplayDriver : DisplayDriver<ImportContent>
 {
+    private static readonly LocalizationSource _doNotCallRegistrySource = LocalizationSource.Create<NationalDoNotCallRegistryImportOptionsDisplayDriver>("Do-not-call registry");
+
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly IEnumerable<INationalDoNotCallRegistry> _registries;
     private readonly ISiteService _siteService;
@@ -67,7 +70,7 @@ public sealed class NationalDoNotCallRegistryImportOptionsDisplayDriver : Displa
                 Description = r.Description,
                 IsEnforced = settings.EnforcedRegistryKeys?.Contains(r.Key) == true,
             }).ToArray();
-        }).Location(l => l.Zone("Content", "6").Card(S["Do-Not-Call Registry"], "20"));
+        }).Location(l => l.Zone("Content", "6").Card(_doNotCallRegistrySource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ImportContent model, UpdateEditorContext context)

@@ -12,11 +12,11 @@ Every team gets a **Workforce calendar** that holds its published shifts and app
 
 <YouTube video="workforce-workers" title="Video overview of Workforce workers and teams" />
 
-There is no separate list of workers: a worker is a [staff member](../../modules/staff.md), and everyone you schedule is listed under **Staff** → **All Staff**. Workforce's **Get Started With Workforce** page (at `/Admin/workforce/get-started`) walks through the team tree, adding staff members and planning shifts.
+There is no separate list of workers: a worker is a [staff member](../../modules/staff.md), and everyone you schedule is listed under **Staff** → **All staff**. Workforce's **Get started with workforce** page (at `/Admin/workforce/get-started`) walks through the team tree, adding staff members and planning shifts.
 
 | | |
 | --- | --- |
-| **Menu** | **Staff** → **All Staff**, **Staff** → **Capabilities**, Teams, **Workforce** → **Activity Codes** |
+| **Menu** | **Staff** → **All staff**, **Staff** → **Capabilities**, Teams, **Workforce** → **Activity codes** |
 | **Permission** | Manage workers, Manage workforce teams, Manage activity codes, Manage the whole workforce (the **View workers** and **View sensitive worker details** permissions are listed but nothing needs them; **View sensitive staff data** of Staff shows the date of birth) |
 | **Feature** | Workforce (it needs Calendars, Skills and Teams) |
 
@@ -24,7 +24,7 @@ There is no separate list of workers: a worker is a [staff member](../../modules
 
 ## Build the team tree
 
-Teams are kept by the **Teams** feature, so every feature uses the same tree. Open **Content** → **Teams** to add them; see [Teams](./teams.md) for the fields every team has. Workforce adds the **Work Site**, **Time Clock**, **Shift Planning** and **Members** cards to the team editor, and **Staff**, **Add a Staff Member** and **Calendar** to each team's **Actions** menu. From a team's **Actions** menu, **Add a Team Under It** starts a team below it.
+Teams are kept by the **Teams** feature, so every feature uses the same tree. Open **Content** → **Teams** to add them; see [Teams](./teams.md) for the fields every team has. Workforce adds the **Work site**, **Time clock**, **Shift planning** and **Members** cards to the team editor, and **Staff**, **Add a staff member** and **Calendar** to each team's **Actions** menu. From a team's **Actions** menu, **Add a team under it** starts a team below it.
 
 <YouTube video="teams" title="Video of building the team tree" start={98} end={138} />
 
@@ -36,7 +36,7 @@ Teams are kept by the **Teams** feature, so every feature uses the same tree. Op
 | --- | --- |
 | **Address** | The team's address, shown from its **Address** card. |
 | **Members** | The people who belong to the team, as listed on the **Members** card; people join a team on the **Teams** card of their staff record. |
-| **Site coordinates**, **Time clock policy** | Shown when the Time Clock is on, on the **Work Site** and **Time Clock** cards. Left empty, the site coordinates are found from the team's address. See [Time Clock](./time-clock.md). |
+| **Site coordinates**, **Time clock policy** | Shown when the Time Clock is on, on the **Work site** and **Time clock** cards. Left empty, the site coordinates are found from the team's address. See [Time Clock](./time-clock.md). |
 | **Open shifts go to**, **Shift trades** | Shown when Shift Planning is on. See [Team settings](./shift-planning.md#team-settings). |
 | **Shifts under approved time off** | Shown when Shift Planning and Time Off are on. |
 
@@ -54,11 +54,11 @@ A team that still has teams under it, or current staff members, can't be deleted
 
 ## Add a worker
 
-Workers are staff members: there is one list of the people who work, under **Staff** → **All Staff**, and Workforce schedules them. Managers who aren't allowed to see all staff see the staff of the teams they manage there. Choose **Add Staff Member**, or **Add a Staff Member** from a team's **Actions** menu, which starts the editor with the team already chosen.
+Workers are staff members: there is one list of the people who work, under **Staff** → **All staff**, and Workforce schedules them. Managers who aren't allowed to see all staff see the staff of the teams they manage there. Choose **Add staff member**, or **Add a staff member** from a team's **Actions** menu, which starts the editor with the team already chosen.
 
 <YouTube video="staff" title="Video of adding a staff member" start={141} end={197} />
 
-Each staff member has a profile (choose their name in the list). Its side menu shows **Overview**, **Teams**, **Skills** (with their certificates, which you add there), **Work** (their shift rules, **Time clock**, **Timesheets** and **Time off**), **Pay** and **Employment history**, each from the module that keeps it. **Edit Staff Member** opens the editor with the fields below. The cards are **Person**, **Employment**, **Place of Work**, **Teams**, **Skills**, **Capabilities** and Workforce's **Workforce Shifts**.
+Each staff member has a profile (choose their name in the list). Its side menu shows **Overview**, **Teams**, **Skills** (with their certificates, which you add there), **Work** (their shift rules, **Time clock**, **Timesheets** and **Time off**), **Pay** and **Employment history**, each from the module that keeps it. **Edit staff member** opens the editor with the fields below. The cards are **Person**, **Employment**, **Place of work**, **Teams**, **Skills**, **Capabilities** and Workforce's **Workforce shifts**.
 
 **Person**
 
@@ -68,7 +68,7 @@ Each staff member has a profile (choose their name in the list). Its side menu s
 | **User account** | Optional. The user the worker signs in as. Without one, the worker can still be scheduled but can't sign in to see their schedule. A user can be only one worker. A worker with an account takes its **Name** and **Email** from it, and they can't be changed here. |
 | **Job title**, **Work email**, **Work phone** | Contact details. |
 | **Employee number** | Optional, but two workers can't share one. |
-| **HR or payroll id** | The worker's id in another system, for exports. |
+| **HR or payroll ID** | The worker's id in another system, for exports. |
 
 **Employment**
 
@@ -92,7 +92,7 @@ Each row is one team the worker belongs to, with their **Role** (**Member**, **L
 
 <YouTube video="teams" title="Video of members and managers" start={192} end={236} />
 
-**Place of Work**
+**Place of work**
 
 Shown when **Settings** → **Staff** → **Show where each person works** is on, a module such as Dispatch needs it, or the person already has a value.
 
@@ -101,7 +101,7 @@ Shown when **Settings** → **Staff** → **Show where each person works** is on
 | **Time zone** | The person's time zone, when it isn't their main team's. |
 | **Home base** | Where a field worker starts and ends the day. |
 
-**Workforce Shifts**
+**Workforce shifts**
 
 <YouTube video="workforce-workers" title="Video of hours and availability" start={136} end={181} />
 
@@ -122,10 +122,10 @@ Certificates are on the **Skills** section of the person's profile. Add one with
 
 <YouTube video="staff" title="Video of linking a user account" start={197} end={241} />
 
-People with an account are managed with their user too. The user editor (**Access Control** → **Users** → **Edit**) has a **Staff** card, for anyone who may manage the person. It holds no employment fields:
+People with an account are managed with their user too. The user editor (**Access control** → **Users** → **Edit**) has a **Staff** card, for anyone who may manage the person. It holds no employment fields:
 
 - For a user who isn't a staff member yet, tick **They work for us** to make them one, with the user's name and email.
-- For a staff member, the card says **A staff member** and offers **Open Their Staff Profile** and **Edit Employment**, where the employment details live.
+- For a staff member, the card says **A staff member** and offers **Open their staff profile** and **Edit employment**, where the employment details live.
 - Whenever the user is saved, their staff record takes the user's name and email.
 
 Staff members without an account (such as people who clock in only at a kiosk) stay in the list, and so do the records kept after an account is closed.
@@ -134,7 +134,7 @@ Staff members without an account (such as people who clock in only at a kiosk) s
 
 A capability puts a person in a pool, such as **Contact Center agent**, **Technician**, **Cashier**, **Bookable** or **Instructor**: pickers, filters and settings then offer only the people who have it. Tick a person's capabilities on the staff editor. Some are set by themselves: signing in to a queue makes someone an agent, and opening a register makes them a cashier.
 
-**Staff** → **Capabilities** lists them, with a search box. The modules that rely on one add it; you can change its name, description and position, or turn it off, but not delete it. Choose **Add Capability** to add your own for your own lists and filters:
+**Staff** → **Capabilities** lists them, with a search box. The modules that rely on one add it; you can change its name, description and position, or turn it off, but not delete it. Choose **Add capability** to add your own for your own lists and filters:
 
 | Field | What it does |
 | --- | --- |
@@ -150,13 +150,13 @@ A capability is a yes or no. How good someone is at something, from 1 to 5 with 
 
 <YouTube video="staff" title="Video of the staff directory" start={106} end={141} />
 
-**Staff** → **All Staff** lists the staff members you can see. Search by name, email, job title or employee number, and filter by team (a team includes the teams under it), status or capability. A badge shows staff members with **No account**.
+**Staff** → **All staff** lists the staff members you can see. Search by name, email, job title or employee number, and filter by team (a team includes the teams under it), status or capability. A badge shows staff members with **No account**.
 
 ## Activity codes
 
 <YouTube video="workforce-workers" title="Video of activity codes" start={181} end={230} />
 
-An activity code says what a worker does during part of a shift: work, a break, a meal, a meeting, training and so on. The usual codes are added the first time Workforce is turned on. Open **Workforce** → **Activity Codes** to change them or add your own. With the time clock on, each code also has the Time Tracker **stage** its clocked time is kept in.
+An activity code says what a worker does during part of a shift: work, a break, a meal, a meeting, training and so on. The usual codes are added the first time Workforce is turned on. Open **Workforce** → **Activity codes** to change them or add your own. With the time clock on, each code also has the Time Tracker **stage** its clocked time is kept in.
 
 | Field | What it does |
 | --- | --- |

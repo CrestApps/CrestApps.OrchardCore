@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Deployments.Steps;
 public sealed class LeadStatusDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<LeadStatusDeploymentStep>("Omnichannel");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<LeadStatusDeploymentStep>("Omnichannel Lead Statuses");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<LeadStatusDeploymentStep>("Omnichannel lead statuses");
 
     /// <inheritdoc />
     public override string Name => OmnichannelDeploymentSteps.LeadStatus;

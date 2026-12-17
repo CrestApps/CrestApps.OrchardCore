@@ -26,7 +26,7 @@ public sealed class AIChatSessionPostProcessedEvent : EventActivity
 
     public override LocalizedString DisplayText => S["AI Chat Session Post-Processed"];
 
-    public override LocalizedString Category => S["AI Chat"];
+    public override LocalizedString Category => S["AI chat"];
 
     public string ProfileId
     {

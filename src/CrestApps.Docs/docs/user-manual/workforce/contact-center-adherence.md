@@ -10,7 +10,7 @@ Adherence tells you whether contact center agents are doing what their published
 
 | | |
 | --- | --- |
-| **Menu** | **Workforce** → **Contact Center Agents**; **Workforce** → **Adherence** → **Real-Time**, Exceptions, Rule Sets |
+| **Menu** | **Workforce** → **Contact Center Agents**; **Workforce** → **Adherence** → **Real-time**, Exceptions, Rule Sets |
 | **Permission** | Manage workers; View adherence; Manage adherence rules and exceptions |
 | **Feature** | Workforce for Contact Center, Contact Center Sign-in Punches, Workforce Adherence |
 
@@ -24,8 +24,8 @@ Adherence tells you whether contact center agents are doing what their published
 
 An agent is scheduled, takes time off and is paid as a worker. A new agent gets a worker when it is added. For agents that existed before:
 
-1. Go to **Workforce** → **Contact Center Agents**. Agents without a worker come first.
-2. Choose the **Team for the new workers** (or **No team**), then select **Create 1 Worker** or **Create N Workers**. The button is shown only while an agent has no worker.
+1. Go to **Workforce** → **Contact center agents**. Agents without a worker come first.
+2. Choose the **Team for the new workers** (or **No team**), then select **Create 1 worker** or **Create N Workers**. The button is shown only while an agent has no worker.
 
 An agent and a worker are linked through their user account, so a worker who already has the agent's user is used as is.
 
@@ -39,7 +39,7 @@ With **Contact Center Sign-in Punches** turned on, an agent who signs in to the 
 
 <YouTube video="workforce-contact-center-adherence" title="Video of the real-time adherence board" start={148} end={191} />
 
-Go to **Workforce** → **Adherence** → **Real-Time**. Each agent in the teams you manage shows:
+Go to **Workforce** → **Adherence** → **Real-time**. Each agent in the teams you manage shows:
 
 - what their schedule has them doing now, and next;
 - their contact center state, and for how long;
@@ -48,7 +48,7 @@ Go to **Workforce** → **Adherence** → **Real-Time**. Each agent in the teams
 Agents out of adherence are listed first. The board refreshes every five seconds. Pick a team to see only that team and its sub-teams. Select a name to see the worker's day.
 
 :::tip[Alerts]
-An agent out of adherence longer than the alert time starts the **Agent Out Of Adherence** workflow event once, so a workflow can message the team lead. The event's **Teams** filter does not include sub-teams.
+An agent out of adherence longer than the alert time starts the **Agent out of adherence** workflow event once, so a workflow can message the team lead. The event's **Teams** filter does not include sub-teams.
 :::
 
 <YouTube video="workforce-contact-center-reports-and-automation" title="Video of alerting on an agent who is out of adherence with a workflow" start={165} end={218} />
@@ -73,7 +73,7 @@ With the My Work portal on, an agent who has saved days has **Adherence** in the
 
 Some time shouldn't count against an agent, such as coaching or a phone outage.
 
-1. Select **Add Exception** on the board, a worker's day or **Workforce** → **Adherence** → **Exceptions**. On the board the button is only on the cards of agents who are out of adherence, and only for people with **Manage adherence rules and exceptions**.
+1. Select **Add exception** on the board, a worker's day or **Workforce** → **Adherence** → **Exceptions**. On the board the button is only on the cards of agents who are out of adherence, and only for people with **Manage adherence rules and exceptions**.
 2. Choose the worker, the day and the times, in the worker's time zone, and the reason.
 3. Select **Add**. Compute the worker's day again if it is already saved.
 
@@ -81,7 +81,7 @@ Some time shouldn't count against an agent, such as coaching or a phone outage.
 
 <YouTube video="workforce-contact-center-adherence" title="Video of setting the adherence rules" start={280} end={334} />
 
-Go to **Workforce** → **Adherence** → **Rule Sets** and choose **Add rule set**. Name it and choose its teams; their sub-teams use it too. For each activity:
+Go to **Workforce** → **Adherence** → **Rule sets** and choose **Add rule set**. Name it and choose its teams; their sub-teams use it too. For each activity:
 
 | Field | What it does |
 | --- | --- |
@@ -94,11 +94,11 @@ Go to **Workforce** → **Adherence** → **Rule Sets** and choose **Add rule se
 
 A team without a rule set uses the defaults: work is available, offered work, busy or wrap-up; breaks and meals are a break; meetings and training are their own states; two minutes of grace; alerts after five minutes.
 
-To move your rules to another site, add the **Adherence rule sets** step to a deployment plan, under **Tools** → **Deployments** → **Plans** → **Add Step**.
+To move your rules to another site, add the **Adherence rule sets** step to a deployment plan, under **Tools** → **Deployments** → **Plans** → **Add step**.
 
 ## Ask the AI assistant
 
-With **AI**, **Orchard Core AI Agent** and Workforce for Contact Center on, an AI profile can use the **Workforce Planning Agent** (tick it under **Agents** on the profile's **Capabilities** tab; see [Contact Center Forecasting](./contact-center-forecasting.md#ask-the-ai-assistant)). Supervisors with **View adherence** can ask who is out of adherence now in the teams they manage, with the scheduled activity, the state and the minutes out, and how a worker did on a day, with the adherence, the conformance and each stretch out of adherence. With **Manage adherence rules and exceptions** they can ask it to record an exception, and to compute the day again, as **Add Exception** does on the worker's day, to list the exceptions of a team, and to delete one, after which that time counts again.
+With **AI**, **Orchard Core AI Agent** and Workforce for Contact Center on, an AI profile can use the **Workforce planning agent** (tick it under **Agents** on the profile's **Capabilities** tab; see [Contact Center Forecasting](./contact-center-forecasting.md#ask-the-ai-assistant)). Supervisors with **View adherence** can ask who is out of adherence now in the teams they manage, with the scheduled activity, the state and the minutes out, and how a worker did on a day, with the adherence, the conformance and each stretch out of adherence. With **Manage adherence rules and exceptions** they can ask it to record an exception, and to compute the day again, as **Add exception** does on the worker's day, to list the exceptions of a team, and to delete one, after which that time counts again.
 
 Here is how the questions are asked and an exception is recorded:
 
@@ -108,4 +108,4 @@ Here is how the questions are asked and an exception is recorded:
 
 <YouTube video="workforce-contact-center-reports-and-automation" title="Video of reporting on adherence in the Report Builder" start={87} end={165} />
 
-In **Reports** → **Report Builder**, the **Workforce** data source has **Adherence days** and **Adherence segments**. An AI profile with the **Who's out of adherence** tool can tell supervisors who's out of adherence now in their teams.
+In **Reports** → **Report builder**, the **Workforce** data source has **Adherence days** and **Adherence segments**. An AI profile with the **Who's out of adherence** tool can tell supervisors who's out of adherence now in their teams.

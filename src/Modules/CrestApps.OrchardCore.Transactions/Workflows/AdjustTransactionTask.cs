@@ -28,7 +28,7 @@ public sealed class AdjustTransactionTask : TransactionTaskActivity<AdjustTransa
     }
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Adjust Transaction"];
+    public override LocalizedString DisplayText => S["Adjust transaction"];
 
     /// <summary>
     /// Gets or sets the amount taken off, a Liquid expression.

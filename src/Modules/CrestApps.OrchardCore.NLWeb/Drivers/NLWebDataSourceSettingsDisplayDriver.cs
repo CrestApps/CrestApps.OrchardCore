@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.NLWeb.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.NLWeb.Drivers;
 /// </summary>
 internal sealed class NLWebDataSourceSettingsDisplayDriver : SiteDisplayDriver<NLWebSettings>
 {
+    private static readonly LocalizationSource _dataSourceSource = LocalizationSource.Create<NLWebDataSourceSettingsDisplayDriver>("Data source");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIDataSourceStore _dataSourceStore;
@@ -65,7 +68,7 @@ internal sealed class NLWebDataSourceSettingsDisplayDriver : SiteDisplayDriver<N
                 .OrderBy(dataSource => dataSource.DisplayText, StringComparer.CurrentCultureIgnoreCase)
                 .Select(dataSource => new SelectListItem(dataSource.DisplayText, dataSource.ItemId))
                 .ToList();
-        }).Location(l => l.Zone("Content", "3").Card(S["Data Source"], "20"))
+        }).Location(l => l.Zone("Content", "3").Card(_dataSourceSource, "20"))
         .OnGroup(SettingsGroupId);
     }
 

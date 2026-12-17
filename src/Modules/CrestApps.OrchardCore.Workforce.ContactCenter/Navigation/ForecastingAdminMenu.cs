@@ -30,17 +30,17 @@ public sealed class ForecastingAdminMenu : AdminNavigationProvider
                     .Action("Index", "Forecasts", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())
-                .Add(S["Planning Groups"], S["Planning Groups"].PrefixPosition("20"), groups => groups
+                .Add(S["Planning groups"], S["Planning groups"].PrefixPosition("20"), groups => groups
                     .Id("workforcePlanningGroups")
                     .Action("Index", "PlanningGroups", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())
-                .Add(S["Capacity Plans"], S["Capacity Plans"].PrefixPosition("25"), plans => plans
+                .Add(S["Capacity plans"], S["Capacity plans"].PrefixPosition("25"), plans => plans
                     .Id("workforceCapacityPlans")
                     .Action("Index", "CapacityPlans", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())
-                .Add(S["Forecast Events"], S["Forecast Events"].PrefixPosition("30"), events => events
+                .Add(S["Forecast events"], S["Forecast events"].PrefixPosition("30"), events => events
                     .Id("workforceForecastEvents")
                     .Action("Index", "ForecastEvents", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)

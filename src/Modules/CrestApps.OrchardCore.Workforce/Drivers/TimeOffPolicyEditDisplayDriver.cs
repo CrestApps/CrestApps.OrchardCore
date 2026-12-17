@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.Drivers;
 
@@ -10,6 +11,11 @@ namespace CrestApps.OrchardCore.Workforce.Drivers;
 /// </summary>
 internal sealed class TimeOffPolicyEditDisplayDriver : DisplayDriver<TimeOffPolicyEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TimeOffPolicyEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _accrualSource = LocalizationSource.Create<TimeOffPolicyEditDisplayDriver>("Accrual");
+    private static readonly LocalizationSource _limitsSource = LocalizationSource.Create<TimeOffPolicyEditDisplayDriver>("Limits");
+    private static readonly LocalizationSource _appliesToSource = LocalizationSource.Create<TimeOffPolicyEditDisplayDriver>("Applies to");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,13 +32,13 @@ internal sealed class TimeOffPolicyEditDisplayDriver : DisplayDriver<TimeOffPoli
     {
         return Combine(
             Initialize<TimeOffPolicyEditViewModel>("TimeOffPolicyDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<TimeOffPolicyEditViewModel>("TimeOffPolicyAccrual_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Accrual"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_accrualSource, "20")),
             Initialize<TimeOffPolicyEditViewModel>("TimeOffPolicyLimits_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Limits"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_limitsSource, "30")),
             Initialize<TimeOffPolicyEditViewModel>("TimeOffPolicyScope_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "4").Card(S["Applies To"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_appliesToSource, "40")));
     }
 
     /// <inheritdoc />

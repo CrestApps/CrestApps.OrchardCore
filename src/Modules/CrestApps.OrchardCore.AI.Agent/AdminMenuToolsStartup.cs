@@ -28,7 +28,7 @@ public sealed class AdminMenuToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListAdminMenusTool>(ListAdminMenusTool.TheName)
-            .WithTitle(S["List Admin Menus"])
+            .WithTitle(S["List admin menus"])
             .WithDescription(S["Lists the custom admin menus, optionally with their full node tree and the node types available on this site. Call it before changing a menu so existing nodes are kept."])
             .WithCategory(S["Admin"])
             .Selectable();
@@ -36,7 +36,7 @@ public sealed class AdminMenuToolsStartup : StartupBase
         // The save replaces the whole node tree, and an empty tree wipes an existing menu, so it asks first (review of
         // pull request 1334, L8).
         services.AddCoreAITool<SaveAdminMenuTool>(SaveAdminMenuTool.TheName)
-            .WithTitle(S["Save Admin Menu"])
+            .WithTitle(S["Save admin menu"])
             .WithDescription(S["Creates a custom admin menu or replaces an existing one, including its name, enabled state and whole node tree. Send the complete tree: nodes left out are removed."])
             .WithCategory(S["Admin"])
             .AsWrite()

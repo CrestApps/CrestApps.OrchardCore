@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayrollTeamDisplayDriver : DisplayDriver<Team>
 {
+    private static readonly LocalizationSource _payrollSource = LocalizationSource.Create<PayrollTeamDisplayDriver>("Payroll");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -38,7 +41,7 @@ internal sealed class PayrollTeamDisplayDriver : DisplayDriver<Team>
 
             model.LedgerCode = settings.LedgerCode;
             model.Jurisdictions = string.Join(", ", settings.Jurisdictions);
-        }).Location(l => l.Zone("Content", "8").Card(S["Payroll"], "80"))
+        }).Location(l => l.Zone("Content", "8").Card(_payrollSource, "80"))
         .RenderWhen(() => CanManageAsync());
 
     public override async Task<IDisplayResult> UpdateAsync(Team team, UpdateEditorContext context)

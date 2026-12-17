@@ -12,6 +12,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -24,6 +25,8 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 /// </summary>
 public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSettings>
 {
+    private static readonly LocalizationSource _easyPostSource = LocalizationSource.Create<EasyPostSettingsDisplayDriver>("EasyPost");
+
     private readonly EasyPostCarrierProvider _provider;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -61,7 +64,7 @@ public sealed class EasyPostSettingsDisplayDriver : SiteDisplayDriver<EasyPostSe
             model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
             model.WebhookUrl = settings.WebhookId is null ? null : settings.WebhookUrl;
             model.PublicWebhookUrl = WebhookUrlFor(site.BaseUrl);
-        }).Location(l => l.Zone("Content", "5").Tab(S["EasyPost"], "5").Card(S["EasyPost"], "10"))
+        }).Location(l => l.Zone("Content", "5").Tab(_easyPostSource, "5").Card(_easyPostSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ShippingPermissions.ManageShipping))
         .OnGroup(SettingsGroupId);
 

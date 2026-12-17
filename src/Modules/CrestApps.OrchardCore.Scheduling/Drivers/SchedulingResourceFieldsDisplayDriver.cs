@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -22,6 +23,8 @@ namespace CrestApps.OrchardCore.Scheduling.Drivers;
 /// </summary>
 internal sealed class SchedulingResourceFieldsDisplayDriver : DisplayDriver<SchedulingResource>
 {
+    private static readonly LocalizationSource _hoursSource = LocalizationSource.Create<SchedulingResourceFieldsDisplayDriver>("Hours");
+
     private readonly ICalendarService _calendarService;
     private readonly ITimeZoneSelectListProvider _timeZoneSelectListProvider;
     private readonly ISiteService _siteService;
@@ -88,9 +91,9 @@ internal sealed class SchedulingResourceFieldsDisplayDriver : DisplayDriver<Sche
     {
         return Combine(
             Initialize<SchedulingResourceViewModel>("SchedulingResourceFields_Edit", populate)
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<SchedulingResourceViewModel>("SchedulingResourceHours_Edit", populate)
-                .Location(l => l.Zone("Content", "1").Card(S["Hours"], "20")));
+                .Location(l => l.Zone("Content", "1").Card(_hoursSource, "20")));
     }
 
     private string Key(string name)

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIAlertRuleDisplayDriver : DisplayDriver<AIAlertRule>
 {
+    private static readonly LocalizationSource _conditionSource = LocalizationSource.Create<AIAlertRuleDisplayDriver>("Condition");
+    private static readonly LocalizationSource _notificationsSource = LocalizationSource.Create<AIAlertRuleDisplayDriver>("Notifications");
+
     private readonly IAIProfileStore _profileStore;
 
     internal readonly IStringLocalizer S;
@@ -66,11 +70,11 @@ public sealed class AIAlertRuleDisplayDriver : DisplayDriver<AIAlertRule>
     {
         return Combine(
             Initialize<AIAlertRuleViewModel>("AIAlertRuleFields_Edit", model => Populate(rule, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<AIAlertRuleViewModel>("AIAlertRuleCondition_Edit", model => PopulateConditionAsync(rule, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Condition"], "20")),
+                .Location(l => l.Zone("Content", "1").Card(_conditionSource, "20")),
             Initialize<AIAlertRuleViewModel>("AIAlertRuleNotifications_Edit", model => Populate(rule, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Notifications"], "30")));
+                .Location(l => l.Zone("Content", "1").Card(_notificationsSource, "30")));
     }
 
     /// <inheritdoc/>

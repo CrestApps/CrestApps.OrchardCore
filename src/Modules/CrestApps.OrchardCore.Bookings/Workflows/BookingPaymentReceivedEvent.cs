@@ -24,5 +24,5 @@ public sealed class BookingPaymentReceivedEvent : BookingEvent
     public override string Name => nameof(BookingPaymentReceivedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Booking Payment Received"];
+    public override LocalizedString DisplayText => S["Booking payment received"];
 }

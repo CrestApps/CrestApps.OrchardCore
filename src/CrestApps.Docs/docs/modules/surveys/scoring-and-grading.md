@@ -9,6 +9,12 @@ user_manual:
 
 Any survey can be scored; a quiz is a survey of kind `Quiz` with scoring on.
 
+<YouTube video="surveys-grading" title="Video of grading survey responses" />
+
+<YouTube video="surveys-quizzes" title="Video overview of building a quiz in the admin" />
+
+<YouTube video="surveys-quiz-feedback-time-and-bands" title="Video overview of quiz feedback, review settings, time limits and score bands" />
+
 ## Scoring settings
 
 `SurveyDefinition.Scoring`: `Enabled`, `PassMarkPercent`, `DefaultPoints`, `NegativeMarking`, `ShowScoreToRespondent`, `FeedbackMode` (`Deferred` or `Immediate`), `RoundingDecimals` and `ScoreFormula` (the sum of the points when empty).
@@ -59,6 +65,8 @@ A start that finds the respondent's response whose time ran out ends it the same
 
 ## Grading
 
+<YouTube video="surveys-quiz-results-and-regrading" title="Video of the quiz reports and of scoring versions again" />
+
 `ISurveyGradingService`:
 
 | Method | Does |
@@ -77,7 +85,7 @@ Every change adds an entry to the response's score history (who, when, from, to,
 
 Points a grader posts that equal a question's automatic score stay automatic (no `ManualScore`), so a later **Score again** after a key fix still moves them. This is by design: a grader can't pin a score equal to the automatic one, and nothing turns a grader's score back into an automatic one. To fix a total after the fact, use **Change score**, which needs a reason; it stands until **Score again**, **Regrade versions** or a reopen.
 
-Changing a score that is given (**Change score**, **Score again**, saving grades of a graded response, points that differ from a question's automatic or earlier manual score on a response still waiting for a grader, and **Regrade versions**) also asks every `ISurveyScoreChangeCheck` (registered with `services.AddSurveyScoreChangeCheck<T>()`), on top of being allowed to grade the survey; all must allow it (`SurveyScoreChangeChecks.GradingChangesGivenScores`). So a grader who is refused gives points only to the questions that need grading (an answer with no score yet; a score posted unchanged is fine): the other questions' points boxes are read-only for them, and a post that changes one is refused. A grader who is refused sees a graded response without the save button and without the change score card. Learning Assessments adds one that requires **Override grades** on the surveys course items own. The **Regrade Survey Response** workflow task (`RegradeSurveyResponseTask`) runs no score change check: whoever may edit workflows configures it, so give that right only to people who may change grades.
+Changing a score that is given (**Change score**, **Score again**, saving grades of a graded response, points that differ from a question's automatic or earlier manual score on a response still waiting for a grader, and **Regrade versions**) also asks every `ISurveyScoreChangeCheck` (registered with `services.AddSurveyScoreChangeCheck<T>()`), on top of being allowed to grade the survey; all must allow it (`SurveyScoreChangeChecks.GradingChangesGivenScores`). So a grader who is refused gives points only to the questions that need grading (an answer with no score yet; a score posted unchanged is fine): the other questions' points boxes are read-only for them, and a post that changes one is refused. A grader who is refused sees a graded response without the save button and without the change score card. Learning Assessments adds one that requires **Override grades** on the surveys course items own. The **Regrade survey response** workflow task (`RegradeSurveyResponseTask`) runs no score change check: whoever may edit workflows configures it, so give that right only to people who may change grades.
 
 The grading queue (`admin/surveys/grading`) lists responses waiting for a grader in the surveys the user may grade: the global permission, `ISurveyGradingScope` implementations (Learning adds course staff) and `ISurveyAuthorizationService`.
 

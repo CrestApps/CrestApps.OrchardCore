@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Security.Services;
 using OrchardCore.Mvc.ModelBinding;
 
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarOwnerDisplayDriver : DisplayDriver<Calendar>
 {
+    private static readonly LocalizationSource _ownerSource = LocalizationSource.Create<CalendarOwnerDisplayDriver>("Owner");
+
     private static readonly JsonSerializerOptions _jsonOptions = JsonSerializerOptions.Web;
 
     private readonly IRoleService _roleService;
@@ -67,7 +70,7 @@ internal sealed class CalendarOwnerDisplayDriver : DisplayDriver<Calendar>
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .Select(role => new SelectListItem(role, role, string.Equals(role, calendar.OwnerId, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
-        }).Location(l => l.Zone("Content", "2").Card(S["Owner"], "2"));
+        }).Location(l => l.Zone("Content", "2").Card(_ownerSource, "2"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(Calendar calendar, UpdateEditorContext context)

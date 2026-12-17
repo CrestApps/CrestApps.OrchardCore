@@ -146,6 +146,8 @@ internal sealed class PayProfilesDeploymentSource : DeploymentSourceBase<PayProf
 
 internal sealed class PayProfilesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, PayProfilesDeploymentStep>
 {
+    private static readonly LocalizationSource _payProfilesAndPayItemsSource = LocalizationSource.Create<PayProfilesDeploymentStepDisplayDriver>("Pay profiles and pay items");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -164,7 +166,7 @@ internal sealed class PayProfilesDeploymentStepDisplayDriver : DisplayDriver<Dep
             View("PayProfilesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(PayProfilesDeploymentStep step, BuildEditorContext context)
-        => Initialize<PayProfilesDeploymentStepViewModel>("PayProfilesDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData).Location(l => l.Zone("Content", "1").Card(S["Pay Profiles and Pay Items"], "10"));
+        => Initialize<PayProfilesDeploymentStepViewModel>("PayProfilesDeploymentStep_Fields_Edit", model => model.IncludeSensitiveData = step.IncludeSensitiveData).Location(l => l.Zone("Content", "1").Card(_payProfilesAndPayItemsSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(PayProfilesDeploymentStep step, UpdateEditorContext context)
     {

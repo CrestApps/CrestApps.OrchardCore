@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Display;
 
 namespace CrestApps.OrchardCore.Workforce.Workflows;
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Workforce.Workflows;
 public sealed class WorkforceEventActivityDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, WorkforceEventActivityViewModel>
     where TActivity : WorkforceEventActivity
 {
+    private static readonly LocalizationSource _eventSource = LocalizationSource.Create("Event", typeof(WorkforceEventActivityDisplayDriver<>));
+
     private readonly ITeamManager _teamManager;
 
     internal readonly IStringLocalizer S;
@@ -32,7 +35,7 @@ public sealed class WorkforceEventActivityDisplayDriver<TActivity> : ActivityDis
     /// <inheritdoc />
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<WorkforceEventActivityViewModel>($"{typeof(TActivity).Name}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Event"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_eventSource, "10"));
 
     /// <inheritdoc />
     protected override async ValueTask EditActivityAsync(TActivity activity, WorkforceEventActivityViewModel model)

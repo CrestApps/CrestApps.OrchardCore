@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Banking.Disbursements.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.Banking.Disbursements.Drivers;
 /// </summary>
 internal sealed class NachaOriginSettingsDisplayDriver : DisplayDriver<BankAccount>
 {
+    private static readonly LocalizationSource _bankFileACHSource = LocalizationSource.Create<NachaOriginSettingsDisplayDriver>("Bank file (ACH)");
+
     internal readonly IStringLocalizer S;
 
     public NachaOriginSettingsDisplayDriver(IStringLocalizer<NachaOriginSettingsDisplayDriver> stringLocalizer)
@@ -48,7 +51,7 @@ internal sealed class NachaOriginSettingsDisplayDriver : DisplayDriver<BankAccou
             model.CompanyIdentification = settings.CompanyIdentification;
             model.CompanyEntryDescription = settings.CompanyEntryDescription;
             model.IncludeOffset = settings.IncludeOffset;
-        }).Location(l => l.Zone("Content", "20").Card(S["Bank File (ACH)"], "50"));
+        }).Location(l => l.Zone("Content", "20").Card(_bankFileACHSource, "50"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(BankAccount account, UpdateEditorContext context)

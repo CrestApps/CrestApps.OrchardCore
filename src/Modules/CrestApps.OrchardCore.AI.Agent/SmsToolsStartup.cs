@@ -27,7 +27,7 @@ public sealed class SmsToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<SendTestSmsTool>(SendTestSmsTool.TheName)
-            .WithTitle(S["Send Test SMS"])
+            .WithTitle(S["Send test SMS"])
             .WithDescription(S["Sends the fixed test text message to a phone number through a chosen SMS provider and returns the provider's result or error. Each message costs money; use it only to check SMS settings."])
             .WithCategory(S["Communications"])
             .AsExternal()

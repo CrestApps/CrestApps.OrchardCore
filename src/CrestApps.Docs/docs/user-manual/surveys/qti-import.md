@@ -10,15 +10,17 @@ QTI is the standard file format that many learning and testing tools use to exch
 
 | | |
 | --- | --- |
-| **Menu** | **Surveys** → **Question Banks**, then **Import** in a bank |
+| **Menu** | **Surveys** → **Question banks**, then **Import** in a bank |
 | **Permission** | Manage question banks |
 | **Feature** | QTI Question Import |
 
 <AskYourAdmin />
 
+<YouTube video="surveys-question-banks" title="Video of importing QTI questions into a question bank" start={292} end={342} />
+
 ## Import a file
 
-1. Go to **Surveys** → **Question Banks** and open the bank.
+1. Go to **Surveys** → **Question banks** and open the bank.
 2. Select **Import**.
 3. Under **Format**, pick **QTI package or item (zip or XML)**, and choose the **File**: a package (a `.zip` file with its list of contents) or a single question (an `.xml` file).
 4. Select **Check the file**. The page says how many questions can be imported, how many it would add and update, lists the items that cannot be imported, and lists the choices and rows that would take the place of earlier ones (see below). Nothing is added yet.

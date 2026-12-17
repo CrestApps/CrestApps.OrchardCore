@@ -17,11 +17,11 @@
     .classified-post .ocat-label-required::after { content: " *"; }
 </style>
 
-<h1 class="h3 mb-3">@(Model.ContentItemId is null ? T["Post a Listing"] : T["Edit Your Listing"])</h1>
+<h1 class="h3 mb-3">@(Model.ContentItemId is null ? T["Post a listing"] : T["Edit your listing"])</h1>
 
 @if (Model.RequireApproval)
 {
-    <p class="text-body-secondary">@T["A moderator checks each listing before it's shown. You'll find it under My listings."]</p>
+    <p class="text-body-secondary">@T["A moderator checks each listing before it's shown. You'll find it under 'My listings'."]</p>
 }
 
 <form method="post" action="@action" class="classified-post no-multisubmit" enctype="multipart/form-data">
@@ -32,6 +32,6 @@
     @await DisplayAsync(zones["Content"])
     @await DisplayAsync(zones["Parts"])
 
-    <button type="submit" class="btn btn-primary">@(Model.ContentItemId is null ? T["Post It"] : T["Save"])</button>
-    <a href="@Url.RouteUrl("ClassifiedsOwn")" class="btn btn-link">@T["My Listings"]</a>
+    <button type="submit" class="btn btn-primary">@(Model.ContentItemId is null ? T["Post it"] : T["Save"])</button>
+    <a href="@Url.RouteUrl("ClassifiedsOwn")" class="btn btn-link">@T["My listings"]</a>
 </form>

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.DataConnectors.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
@@ -19,6 +20,10 @@ namespace CrestApps.OrchardCore.DataConnectors.Drivers;
 /// </summary>
 internal sealed class ConnectedDataSetDisplayDriver : DisplayDriver<ConnectedDataSet>
 {
+    private static readonly LocalizationSource _sourceSource = LocalizationSource.Create<ConnectedDataSetDisplayDriver>("Source");
+    private static readonly LocalizationSource _fieldsSource = LocalizationSource.Create<ConnectedDataSetDisplayDriver>("Fields");
+    private static readonly LocalizationSource _refreshSource = LocalizationSource.Create<ConnectedDataSetDisplayDriver>("Refresh");
+
     private static readonly TimeSpan _discoveryTimeout = TimeSpan.FromSeconds(20);
 
     private readonly DataSetConnectionResolver _resolver;
@@ -84,7 +89,7 @@ internal sealed class ConnectedDataSetDisplayDriver : DisplayDriver<ConnectedDat
         // are cards of the drivers of each connector.
         return Combine(
             Initialize<ConnectedDataSetFieldsViewModel>("ConnectedDataSetFields_Edit", model => FillAsync(model, dataSet, context))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<ConnectedDataSetFieldsViewModel>("ConnectedDataSetSource_Edit", async model =>
             {
                 await FillAsync(model, dataSet, context);
@@ -96,11 +101,11 @@ internal sealed class ConnectedDataSetDisplayDriver : DisplayDriver<ConnectedDat
                 {
                     (model.Resources, model.DiscoveryError) = await DiscoverAsync(connection);
                 }
-            }).Location(l => l.Zone("Content", "2").Card(S["Source"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(_sourceSource, "20")),
             Initialize<ConnectedDataSetFieldsViewModel>("ConnectedDataSetFieldList_Edit", model => FillAsync(model, dataSet, context))
-                .Location(l => l.Zone("Content", "6").Card(S["Fields"], "40")),
+                .Location(l => l.Zone("Content", "6").Card(_fieldsSource, "40")),
             Initialize<ConnectedDataSetFieldsViewModel>("ConnectedDataSetRefresh_Edit", model => FillAsync(model, dataSet, context))
-                .Location(l => l.Zone("Content", "7").Card(S["Refresh"], "50")));
+                .Location(l => l.Zone("Content", "7").Card(_refreshSource, "50")));
     }
 
     private async ValueTask FillAsync(ConnectedDataSetFieldsViewModel model, ConnectedDataSet dataSet, BuildEditorContext context)

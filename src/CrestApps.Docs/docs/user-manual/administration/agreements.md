@@ -22,7 +22,7 @@ An agreement is what you agreed with an account: a support contract with ten hou
 
 <YouTube video="agreements" title="Video of adding an agreement and its covered hours" start={96} end={180} />
 
-1. Go to **Content** → **Agreements** and select **Add Agreement**, or select **New Agreement** on the account's page.
+1. Go to **Content** → **Agreements** and select **Add agreement**, or select **New agreement** on the account's page.
 2. Enter a name, choose the account, the days it starts and ends (leave the end empty when it runs until canceled), the notice you want before the end and the time zone its days and months are counted in.
 3. Under **Entitlements**, add what the agreement gives (see [What an agreement gives](#what-an-agreement-gives)) and what each entry of time is rounded up to (none, 6, 15 or 30 minutes). An agreement made before entitlements shows **Covered hours** instead: a block of hours or an allowance each month.
 4. Under **Tickets**, check **Covers the account's tickets**, and choose the desks and ticket types it covers (none for all of them) and the service level of its tickets.

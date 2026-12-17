@@ -25,6 +25,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -33,6 +34,9 @@ namespace CrestApps.OrchardCore.AI.Documents.Drivers;
 
 internal sealed class AIProfileTemplateDocumentsDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
+    private static readonly LocalizationSource _knowledgeSource = LocalizationSource.Create<AIProfileTemplateDocumentsDisplayDriver>("Knowledge");
+    private static readonly LocalizationSource _documentsSource = LocalizationSource.Create<AIProfileTemplateDocumentsDisplayDriver>("Documents");
+
     private readonly ISiteService _siteService;
     private readonly IIndexProfileStore _indexProfileStore;
     private readonly IServiceProvider _serviceProvider;
@@ -98,7 +102,7 @@ internal sealed class AIProfileTemplateDocumentsDisplayDriver : DisplayDriver<AI
             model.MaxIndexableCharacters = documentsMetadata.MaxIndexableCharacters;
             model.DescribeFiguresInUploads = documentsMetadata.DescribeFiguresInUploads;
             model.DocumentRetrievalModes = DocumentRetrievalModeSelectListBuilder.Build(S, model.DocumentRetrievalMode);
-        }).Location(l => l.Zone("Content", "2.5").Tab(S["Knowledge"], "2").Card(S["Documents"], "20"))
+        }).Location(l => l.Zone("Content", "2.5").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
 
         var documentsResult = Initialize<EditAIProfileDocumentsViewModel>("AIProfileDocuments_Edit", async model =>
@@ -121,7 +125,7 @@ internal sealed class AIProfileTemplateDocumentsDisplayDriver : DisplayDriver<AI
                     model.HasVectorSearchService = searchService != null;
                 }
             }
-        }).Location(l => l.Zone("Content", "8").Tab(S["Knowledge"], "2").Card(S["Documents"], "20"))
+        }).Location(l => l.Zone("Content", "8").Tab(_knowledgeSource, "2").Card(_documentsSource, "20"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
 
         return Combine(documentParametersResult, documentsResult);
@@ -219,7 +223,7 @@ internal sealed class AIProfileTemplateDocumentsDisplayDriver : DisplayDriver<AI
                     if (!_extractorOptions.Value.EmbeddableFileExtensions.Contains(extension))
                     {
                         context.Updater.ModelState.AddModelError(Prefix, nameof(model.Files),
-                        S["File type '{0}' is not supported for AI Profile Template documents. Only text-based files are allowed.", extension]);
+                        S["File type '{0}' is not supported for AI profile template documents. Only text-based files are allowed.", extension]);
                         continue;
                     }
 

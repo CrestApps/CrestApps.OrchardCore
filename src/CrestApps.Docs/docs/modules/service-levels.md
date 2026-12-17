@@ -5,7 +5,9 @@ description: "The shared Service Levels building block: policies with a target p
 user_manual: user-manual/administration/service-levels
 ---
 
-**Service Levels** measures how long work takes against targets: how soon a record must first be answered, answered again, or resolved, at its priority, counted on a business hours schedule or around the clock. Any module can use it. Work Orders keeps its response and resolution timers in it.
+<YouTube video="service-levels-policies" title="Video overview of service level policies in the admin" />
+
+**Service levels** measures how long work takes against targets: how soon a record must first be answered, answered again, or resolved, at its priority, counted on a business hours schedule or around the clock. Any module can use it. Work Orders keeps its response and resolution timers in it.
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
@@ -52,7 +54,7 @@ services.AddServiceLevelObserver<InspectionServiceLevelObserver>();
 services.AddServiceLevelPolicyUsage<InspectionDeskPolicyUsage>();
 ```
 
-With one scope, **Add Policy** opens the editor for it; with several, it lists them.
+With one scope, **Add policy** opens the editor for it; with several, it lists them.
 
 ## Timers
 
@@ -109,6 +111,12 @@ The **Service level policies** deployment step exports every policy in the same 
 ## Data set
 
 With Data Pipelines Core on, the **Service levels** data source has a `ServiceLevelTimers` data set: one row per timer with its record, metric, policy, priority, state, target, start, warning and due times, end, and whether it was met, warned or breached, with the business minutes it used. Those who manage policies see every timer. Others see the timers of records a module's `IServiceLevelTimerAccessProvider` (registered with `AddServiceLevelTimerAccessProvider`) lets them see: it gets a batch of record ids of its kind and returns the ones the user may see. Tickets registers one for its tickets and Work Orders one for work orders (whoever may view work orders); the timers of a kind with no provider are left to policy managers.
+
+## AI tools
+
+With the Orchard Core AI Agent feature on, two read-only tools can be ticked on an AI profile: **List service level risks** (`listServiceLevelRisks`), which lists the targets that are past due, past their warning point or due soon, the most overdue first, for every kind of record with service levels, and **Get service level timers** (`getServiceLevelTimers`), which returns the timers of one record, such as a ticket or a work order, with each target, its due time and whether it is on track, at risk, past its target, paused, met, met late or stopped. The service level policies are also a read-only record kind, `serviceLevelPolicy`, of the generic record tools.
+
+<YouTube video="service-levels-warnings-and-escalation" title="Video of the two Service Levels AI tools in an AI profile and in the admin chat" start={285} end={317} />
 
 ## Permissions
 

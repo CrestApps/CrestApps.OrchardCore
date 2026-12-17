@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Accounts.B2B.Deployments;
 public sealed class PriceListsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<PriceListsDeploymentStep>("Commerce");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<PriceListsDeploymentStep>("Price Lists");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<PriceListsDeploymentStep>("Price lists");
 
     public override string Name => nameof(PriceListsDeploymentStep);
 

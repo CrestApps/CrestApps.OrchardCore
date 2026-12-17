@@ -10,7 +10,7 @@ Roles decide what each person can see and do. Use this page when someone cannot 
 
 | | |
 | --- | --- |
-| **Menu** | **Access Control** → **Roles**; **Access Control** → **Users** |
+| **Menu** | **Access control** → **Roles**; **Access control** → **Users** |
 | **Permission** | Manage Roles; Manage users |
 | **Feature** | Roles (Orchard Core); Enhanced Roles adds the role picker for content items |
 
@@ -37,9 +37,9 @@ The User Manual pages list the permission each screen needs in the table at the 
 
 Most of the time you only need step 1.
 
-1. **Give the person a role.** Open **Access Control** → **Users**, edit the user, tick the role that already has the access they need, and save.
-2. **Or add the permission to a role.** Open **Access Control** → **Roles**, edit the role, tick the permission in the list (it is grouped by feature), and save. Everyone who holds that role gets it.
-3. **Or create a new role.** On **Access Control** → **Roles**, click **Add Role**, enter a **Name** and a **Description**, and click **Save & Configure** to go straight to its permissions. Tick **Allow** for each permission the role needs (the **Search permissions** box finds one by name), save, and give the role to the right users.
+1. **Give the person a role.** Open **Access control** → **Users**, edit the user, tick the role that already has the access they need, and save.
+2. **Or add the permission to a role.** Open **Access control** → **Roles**, edit the role, tick the permission in the list (it is grouped by feature), and save. Everyone who holds that role gets it.
+3. **Or create a new role.** On **Access control** → **Roles**, click **Add Role**, enter a **Name** and a **Description**, and click **Save & Configure** to go straight to its permissions. Tick **Allow** for each permission the role needs (the **Search permissions** box finds one by name), save, and give the role to the right users.
 
 :::tip
 Prefer roles that match job titles, such as *Agent*, *Supervisor* and *Manager*. Changing one role then updates everyone in that job at once.
@@ -72,4 +72,4 @@ You need the **Edit content types** permission.
 
 ### Pick roles on an item
 
-When you edit an item of that type, the picker lists the roles in alphabetical order. Type in its search box to find a role. When more than one role is allowed, use **Select All** or **Deselect All** to change every role at once, and the picked roles are shown with a tick. Save or publish the item.
+When you edit an item of that type, the picker lists the roles in alphabetical order. Type in its search box to find a role. When more than one role is allowed, use **Select all** or **Deselect All** to change every role at once, and the picked roles are shown with a tick. Save or publish the item.

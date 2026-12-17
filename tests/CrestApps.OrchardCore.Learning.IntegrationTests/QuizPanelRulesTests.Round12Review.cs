@@ -79,8 +79,8 @@ public sealed partial class QuizPanelRulesTests
 
         // Assert
         Assert.Contains("name=\"accessCode\"", expired, StringComparison.Ordinal);
-        Assert.Contains("Attempt Again", expired, StringComparison.Ordinal);
-        Assert.DoesNotContain("Continue Your Attempt", expired, StringComparison.Ordinal);
+        Assert.Contains("Attempt again", expired, StringComparison.Ordinal);
+        Assert.DoesNotContain("Continue your attempt", expired, StringComparison.Ordinal);
     }
 
     private static Task<HttpResponseMessage> PostCourseSurveyStartAsync(HttpClient client, string itemId, string player, bool acceptStatement)

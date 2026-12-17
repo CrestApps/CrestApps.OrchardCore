@@ -6,11 +6,15 @@ using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Drivers;
 
 internal sealed class AIProfileMcpConnectionsDisplayDriver : DisplayDriver<AIProfile>
 {
+    private static readonly LocalizationSource _capabilitiesSource = LocalizationSource.Create<AIProfileMcpConnectionsDisplayDriver>("Capabilities");
+    private static readonly LocalizationSource _mCPConnectionsSource = LocalizationSource.Create<AIProfileMcpConnectionsDisplayDriver>("MCP connections");
+
     private readonly ICatalog<McpConnection> _store;
 
     internal readonly IStringLocalizer S;
@@ -49,7 +53,7 @@ internal sealed class AIProfileMcpConnectionsDisplayDriver : DisplayDriver<AIPro
                 IsSelected = mcpMetadata.ConnectionIds?.Contains(entry.ItemId) ?? false,
             }).OrderBy(entry => entry.DisplayText)
         .ToArray();
-        }).Location(l => l.Zone("Content", "3").Tab(S["Capabilities"], "8").Card(S["MCP Connections"], "20"));
+        }).Location(l => l.Zone("Content", "3").Tab(_capabilitiesSource, "8").Card(_mCPConnectionsSource, "20"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)

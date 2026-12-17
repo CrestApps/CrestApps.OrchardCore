@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Telephony.Drivers;
@@ -14,6 +15,9 @@ namespace CrestApps.OrchardCore.Telephony.Drivers;
 /// </summary>
 public sealed class TelephonyCostSettingsDisplayDriver : SiteDisplayDriver<TelephonyCostSettings>
 {
+    private static readonly LocalizationSource _costsSource = LocalizationSource.Create<TelephonyCostSettingsDisplayDriver>("Costs");
+    private static readonly LocalizationSource _pricingSource = LocalizationSource.Create<TelephonyCostSettingsDisplayDriver>("Pricing");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -46,7 +50,7 @@ public sealed class TelephonyCostSettingsDisplayDriver : SiteDisplayDriver<Telep
         {
             model.Currency = settings.Currency;
             model.PerMinute = settings.PerMinute;
-        }).Location(l => l.Zone("Content", "3").Tab(S["Costs"]).Card(S["Pricing"], "10"))
+        }).Location(l => l.Zone("Content", "3").Tab(_costsSource).Card(_pricingSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TelephonyPermissions.ManageTelephonySettings))
         .OnGroup(SettingsGroupId);
     }

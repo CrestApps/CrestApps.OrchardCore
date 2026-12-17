@@ -94,7 +94,7 @@ public sealed class EstimateSentEvent : InvoiceEventActivity
     public override string Name => nameof(EstimateSentEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Estimate Sent"];
+    public override LocalizedString DisplayText => S["Estimate sent"];
 }
 
 /// <summary>
@@ -111,7 +111,7 @@ public sealed class EstimateAcceptedEvent : InvoiceEventActivity
     public override string Name => nameof(EstimateAcceptedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Estimate Accepted"];
+    public override LocalizedString DisplayText => S["Estimate accepted"];
 }
 
 /// <summary>
@@ -128,7 +128,7 @@ public sealed class EstimateDeclinedEvent : InvoiceEventActivity
     public override string Name => nameof(EstimateDeclinedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Estimate Declined"];
+    public override LocalizedString DisplayText => S["Estimate declined"];
 }
 
 /// <summary>
@@ -145,7 +145,7 @@ public sealed class EstimateExpiredEvent : InvoiceEventActivity
     public override string Name => nameof(EstimateExpiredEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Estimate Expired"];
+    public override LocalizedString DisplayText => S["Estimate expired"];
 }
 
 /// <summary>

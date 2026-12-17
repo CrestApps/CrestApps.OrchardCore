@@ -12,7 +12,7 @@ user_manual:
 | **Business Documents** | `CrestApps.OrchardCore.BusinessDocuments` | The `BusinessDocument` model, document templates, the e-mail-safe HTML renderer, the themeable `BusinessDocument` shape and the number series settings page. |
 | **Business Documents PDF** | `CrestApps.OrchardCore.BusinessDocuments.Pdf` | The PDF renderer. Depends on Business Documents. |
 
-The **Business Documents** module is the building block every module uses to print a business document: a receipt, a payment request, an invoice, an estimate, a credit note, a statement. A module builds one neutral `BusinessDocument`, and the module renders it as an e-mail body, as a page, or as a PDF, in the look of the document template for its kind. The module names none of its consumers: a consumer registers the kinds of documents it prints.
+The **Business documents** module is the building block every module uses to print a business document: a receipt, a payment request, an invoice, an estimate, a credit note, a statement. A module builds one neutral `BusinessDocument`, and the module renders it as an e-mail body, as a page, or as a PDF, in the look of the document template for its kind. The module names none of its consumers: a consumer registers the kinds of documents it prints.
 
 The projects follow the solution's three-layer split:
 
@@ -106,11 +106,11 @@ A `BusinessDocumentTemplate` is a catalog record (YesSql collection `BusinessDoc
 
 `GetForKindAsync(kind, templateId)` returns the named template when it exists and is for the kind; otherwise the default for the kind, a template that lists the kind before one for every kind; otherwise `null`. `ApplyAsync(document, templateId)` copies the template's logo, accent color, paper size and footer onto the document where the document has none.
 
-The admin pages are at **Settings** → **Business Documents** → **Document Templates** (see the [user manual](../user-manual/commerce/document-templates-and-number-series.md)). Other modules can add fields to the template editor with a `DisplayDriver<BusinessDocumentTemplate>`.
+The admin pages are at **Settings** → **Business documents** → **Document templates** (see the [user manual](../user-manual/commerce/document-templates-and-number-series.md)). Other modules can add fields to the template editor with a `DisplayDriver<BusinessDocumentTemplate>`.
 
 ## Number series settings
 
-**Settings** → **Business Documents** → **Number Series** (settings group `number-series`) lists every series registered with `services.AddNumberSeries(name, title, defaultFormat)` and stores the formats the site chooses in `NumberSeriesSettings`, which `INumberSeries` reads. Each format is checked with `NumberSeriesFormat.Validate()`, and nothing is saved while a series has an error. A series set back to the format it was registered with is removed from the settings, so it follows its registration again.
+**Settings** → **Business documents** → **Number series** (settings group `number-series`) lists every series registered with `services.AddNumberSeries(name, title, defaultFormat)` and stores the formats the site chooses in `NumberSeriesSettings`, which `INumberSeries` reads. Each format is checked with `NumberSeriesFormat.Validate()`, and nothing is saved while a series has an error. A series set back to the format it was registered with is removed from the settings, so it follows its registration again.
 
 ## Permissions
 

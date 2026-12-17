@@ -199,7 +199,7 @@ internal sealed class OmnichannelChannelEndpointHandler : AuditedCatalogEntryHan
 
         if (!hasValue)
         {
-            context.Result.Fail(new ValidationResult(S["Endpoint Value is required."], [nameof(OmnichannelChannelEndpoint.Value)]));
+            context.Result.Fail(new ValidationResult(S["'Endpoint value' is required."], [nameof(OmnichannelChannelEndpoint.Value)]));
         }
 
         BringForward(context.Model);

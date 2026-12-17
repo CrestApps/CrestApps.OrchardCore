@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Calendars.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Calendars.Drivers;
 
@@ -11,6 +12,8 @@ namespace CrestApps.OrchardCore.Calendars.Drivers;
 /// </summary>
 internal sealed class CalendarImportDisplayDriver : DisplayDriver<CalendarFeedViewModel>
 {
+    private static readonly LocalizationSource _fileSource = LocalizationSource.Create<CalendarImportDisplayDriver>("File");
+
     internal readonly IStringLocalizer S;
 
     public CalendarImportDisplayDriver(IStringLocalizer<CalendarImportDisplayDriver> stringLocalizer)
@@ -23,7 +26,7 @@ internal sealed class CalendarImportDisplayDriver : DisplayDriver<CalendarFeedVi
         return Initialize<CalendarFeedViewModel>("CalendarImport_Edit", m =>
         {
             m.Name = model.Name;
-        }).Location(l => l.Zone("Content", "1").Card(S["File"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_fileSource, "10"));
     }
 
     public override Task<IDisplayResult> UpdateAsync(CalendarFeedViewModel model, UpdateEditorContext context)

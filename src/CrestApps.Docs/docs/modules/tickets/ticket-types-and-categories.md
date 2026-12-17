@@ -7,6 +7,8 @@ user_manual:
   - user-manual/service-desk/open-a-ticket
 ---
 
+<YouTube video="service-desk-ticket-types-and-categories" title="Narrated video of ticket types, their fields and categories" />
+
 ## Ticket types
 
 A ticket type is any content type with `TicketPart` (stereotype `Ticket`). The feature creates a `Ticket` type whose title is the **Subject**; add fields to it, or create more types, to ask for different things. Ticket types are not versioned or drafted: a save updates the ticket in place.

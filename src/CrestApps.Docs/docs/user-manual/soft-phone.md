@@ -60,7 +60,7 @@ Click the **headset** button. Your choices are saved in this browser, so they st
 | | **Noise suppression**, **Automatic gain control** | The browser's own clean-up of your voice. Shown only when **Voice isolation** is off, and then on by default; voice isolation replaces them while it is on. Changes apply at once, even during a call. If the other person says you sound hollow, distant or distorted, turn one off at a time. |
 | | **Microphone boost** | **Off**, **+3 dB**, **+6 dB**, **+9 dB** or **+12 dB**. Makes your voice louder before it is sent, with a limiter so loud words do not distort. With **Automatic voice level** on, it is a fine adjustment on top of the automatic level; on its own, use it when people say you are quiet. |
 | **Incoming audio** | **Audio delay** | **Automatic**, **120 ms**, **80 ms**, **40 ms** or **20 ms**. How long incoming audio is held before it plays. A shorter delay shortens the pause before you hear the other person, but too short makes their voice break up. Applies to the call you are on. |
-| **Connection** | **Region** | **Automatic**, or the provider location nearest you: **US West**, **US Central**, **US East**, **Canada Central**, **Europe**, **Asia Pacific** or **South Asia**. **Automatic** follows your team's setting and then the provider's own choice. Changing it reconnects the phone, so it waits until your current call ends. |
+| **Connection** | **Region** | **Automatic**, or the provider location nearest you: **US west**, **US central**, **US east**, **Canada Central**, **Europe**, **Asia Pacific** or **South Asia**. **Automatic** follows your team's setting and then the provider's own choice. Changing it reconnects the phone, so it waits until your current call ends. |
 
 ### Fix common audio problems
 
@@ -90,7 +90,7 @@ Turning the tab on does not change how calls work. Poor call quality is reported
 
 ## Dial from a phone number
 
-Wherever the soft phone is on the page, a phone number field gets a **dial** button beside it (its tooltip is *Call with the soft phone*), for example on a contact's **Phone Number** in the Contact Methods. Click it to call that number with the soft phone, so nobody has to retype it. With the **Telephony Soft Phone Extension** feature on, the button appears on every admin page, even without the floating phone.
+Wherever the soft phone is on the page, a phone number field gets a **dial** button beside it (its tooltip is *Call with the soft phone*), for example on a contact's **Phone number** in the Contact Methods. Click it to call that number with the soft phone, so nobody has to retype it. With the **Telephony Soft Phone Extension** feature on, the button appears on every admin page, even without the floating phone.
 
 <YouTube video="telephony-soft-phone-administration" title="Video of the dial button next to a phone number" start={142} end={167} />
 
@@ -102,7 +102,7 @@ Wherever the soft phone is on the page, a phone number field gets a **dial** but
 
 <YouTube video="telephony-soft-phone-administration" title="Video of the phone on the page and its Diagnostics tab" start={102} end={142} />
 
-Under **Settings** → **Communication** → **Telephony**, the **Soft Phone** tab holds:
+Under **Settings** → **Communication** → **Telephony**, the **Soft phone** tab holds:
 
 | Field | What it does |
 | --- | --- |

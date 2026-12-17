@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Infrastructure.Html;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers;
@@ -17,6 +18,9 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyQuestionCommonDisplayDriver : DisplayDriver<SurveyQuestion>
 {
+    private static readonly LocalizationSource _questionSource = LocalizationSource.Create<SurveyQuestionCommonDisplayDriver>("Question");
+    private static readonly LocalizationSource _logicSource = LocalizationSource.Create<SurveyQuestionCommonDisplayDriver>("Logic");
+
     private readonly SurveyDesignerContext _designer;
     private readonly ISurveyControlRegistry _registry;
     private readonly IHtmlSanitizerService _htmlSanitizer;
@@ -39,9 +43,9 @@ internal sealed class SurveyQuestionCommonDisplayDriver : DisplayDriver<SurveyQu
     public override IDisplayResult Edit(SurveyQuestion question, BuildEditorContext context)
         => Combine(
             Initialize<SurveyQuestionCommonEditViewModel>("SurveyQuestionCommon_Edit", model => Populate(question, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Question"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_questionSource, "10")),
             Initialize<SurveyQuestionCommonEditViewModel>("SurveyQuestionLogic_Edit", model => Populate(question, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Logic"], "15")));
+                .Location(l => l.Zone("Content", "2").Card(_logicSource, "15")));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyQuestion question, UpdateEditorContext context)

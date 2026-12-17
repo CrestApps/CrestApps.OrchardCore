@@ -4,7 +4,7 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="OmnichannelCampaignsEdit" title="@T["Edit '{0}' Campaign", Model.DisplayName]">
+    <breadcrumb name="OmnichannelCampaignsEdit" title="@T["Edit '{0}' campaign", Model.DisplayName]">
         <breadcrumb-item id="OmnichannelCampaigns" action="Index" controller="Campaigns" area="CrestApps.OrchardCore.Omnichannel.Managements" permission="@OmnichannelConstants.Permissions.ManageCampaigns.Name">@T["Campaigns"]</breadcrumb-item>
     </breadcrumb>
 </zone>

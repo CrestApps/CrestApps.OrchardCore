@@ -144,7 +144,7 @@ public sealed class CalendarManagementAIToolsStartup : StartupBase
 
         services.AddCoreAITool<ListCalendarCategoriesTool>(ListCalendarCategoriesTool.ToolName)
             .WithTitle(S["List calendar categories"])
-            .WithDescription(S["Lists the event categories the user can use (their own and the shared ones) with id, name and color. Use it to find a category id for an event."])
+            .WithDescription(S["Lists the event categories the user can use (their own and the shared ones) with ID, name and color. Use it to find a category ID for an event."])
             .WithCategory(S["Calendar"])
             .Selectable();
 
@@ -186,7 +186,7 @@ public sealed class TeamCalendarsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<GetTeamAvailabilityTool>(GetTeamAvailabilityTool.ToolName)
             .WithTitle(S["Get team availability"])
-            .WithDescription(S["For a team calendar and a day, lists each team member's busy times and the times everyone is free for a meeting of the given length. Needs the Team Calendars feature."])
+            .WithDescription(S["For a team calendar and a day, lists each team member's busy times and the times everyone is free for a meeting of the given length. Needs the 'Team calendars' feature."])
             .WithCategory(S["Calendar"])
             .Selectable();
     }

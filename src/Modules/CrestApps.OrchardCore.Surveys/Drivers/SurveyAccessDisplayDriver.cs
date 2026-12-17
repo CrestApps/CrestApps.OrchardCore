@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -25,6 +26,12 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyAccessDisplayDriver : DisplayDriver<Survey>
 {
+    private static readonly LocalizationSource _whoMayRespondSource = LocalizationSource.Create<SurveyAccessDisplayDriver>("Who may respond");
+    private static readonly LocalizationSource _anonymitySource = LocalizationSource.Create<SurveyAccessDisplayDriver>("Anonymity");
+    private static readonly LocalizationSource _whenSource = LocalizationSource.Create<SurveyAccessDisplayDriver>("When");
+    private static readonly LocalizationSource _limitsSource = LocalizationSource.Create<SurveyAccessDisplayDriver>("Limits");
+    private static readonly LocalizationSource _retentionSource = LocalizationSource.Create<SurveyAccessDisplayDriver>("Retention");
+
     private readonly ILocalClock _localClock;
     private readonly IServiceProvider _serviceProvider;
 
@@ -51,19 +58,19 @@ internal sealed class SurveyAccessDisplayDriver : DisplayDriver<Survey>
 
         return Combine(
             Initialize<SurveyAccessEditViewModel>("SurveyAccessAudience_Edit", async model => await PopulateAsync(survey, model, hasResponses))
-                .Location(l => l.Zone("Content", "5").Card(S["Who May Respond"], "20"))
+                .Location(l => l.Zone("Content", "5").Card(_whoMayRespondSource, "20"))
                 .OnGroup(SurveyDetailsDisplayDriver.GroupId),
             Initialize<SurveyAccessEditViewModel>("SurveyAccessAnonymity_Edit", async model => await PopulateAsync(survey, model, hasResponses))
-                .Location(l => l.Zone("Content", "6").Card(S["Anonymity"], "30"))
+                .Location(l => l.Zone("Content", "6").Card(_anonymitySource, "30"))
                 .OnGroup(SurveyDetailsDisplayDriver.GroupId),
             Initialize<SurveyAccessEditViewModel>("SurveyAccessSchedule_Edit", async model => await PopulateAsync(survey, model, hasResponses))
-                .Location(l => l.Zone("Content", "7").Card(S["When"], "40"))
+                .Location(l => l.Zone("Content", "7").Card(_whenSource, "40"))
                 .OnGroup(SurveyDetailsDisplayDriver.GroupId),
             Initialize<SurveyAccessEditViewModel>("SurveyAccessLimits_Edit", async model => await PopulateAsync(survey, model, hasResponses))
-                .Location(l => l.Zone("Content", "8").Card(S["Limits"], "50"))
+                .Location(l => l.Zone("Content", "8").Card(_limitsSource, "50"))
                 .OnGroup(SurveyDetailsDisplayDriver.GroupId),
             Initialize<SurveyAccessEditViewModel>("SurveyAccessRetention_Edit", async model => await PopulateAsync(survey, model, hasResponses))
-                .Location(l => l.Zone("Content", "9").Card(S["Retention"], "60"))
+                .Location(l => l.Zone("Content", "9").Card(_retentionSource, "60"))
                 .OnGroup(SurveyDetailsDisplayDriver.GroupId));
     }
 

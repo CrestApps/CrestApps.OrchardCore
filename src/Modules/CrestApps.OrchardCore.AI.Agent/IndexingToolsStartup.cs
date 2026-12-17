@@ -28,40 +28,40 @@ public sealed class IndexingToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ListIndexProfilesTool>(ListIndexProfilesTool.TheName)
-            .WithTitle(S["List Index Profiles"])
+            .WithTitle(S["List index profiles"])
             .WithDescription(S["Lists the search index profiles (name, provider, type, index name, indexed content types, created date) with an optional name or provider filter, and the provider and type combinations available to create a new one. Use it to find an index before searching, querying or rebuilding it."])
-            .WithCategory(S["Search Management"])
+            .WithCategory(S["Search management"])
             .Selectable();
 
         services.AddCoreAITool<GetIndexProfileTool>(GetIndexProfileTool.TheName)
-            .WithTitle(S["Get Index Profile"])
+            .WithTitle(S["Get index profile"])
             .WithDescription(S["Returns one index profile with all its settings (content types, culture, latest or published, analyzer, default search fields) and the names of the indexed fields. Use it before writing a search query or changing the profile."])
-            .WithCategory(S["Search Management"])
+            .WithCategory(S["Search management"])
             .Selectable();
 
         services.AddCoreAITool<SaveIndexProfileTool>(SaveIndexProfileTool.TheName)
-            .WithTitle(S["Save Index Profile"])
-            .WithDescription(S["Creates an index profile for a provider and type (for example Lucene and Content) or updates an existing one by id or name. Creating also creates the physical index and starts indexing in the background; the index name, provider and type cannot be changed afterwards."])
-            .WithCategory(S["Search Management"])
+            .WithTitle(S["Save index profile"])
+            .WithDescription(S["Creates an index profile for a provider and type (for example Lucene and Content) or updates an existing one by ID or name. Creating also creates the physical index and starts indexing in the background; the index name, provider and type cannot be changed afterwards."])
+            .WithCategory(S["Search management"])
             .Selectable();
 
         services.AddCoreAITool<SynchronizeIndexProfileTool>(SynchronizeIndexProfileTool.TheName)
-            .WithTitle(S["Synchronize Index Profile"])
+            .WithTitle(S["Synchronize index profile"])
             .WithDescription(S["Triggers a background synchronization of one or more indexes, or with `reset` re-indexes every item from the beginning while keeping the existing entries. Use it when search results are stale; use `rebuildIndexProfile` only when the index structure changed."])
-            .WithCategory(S["Search Management"])
+            .WithCategory(S["Search management"])
             .Selectable();
 
         services.AddCoreAITool<RebuildIndexProfileTool>(RebuildIndexProfileTool.TheName)
-            .WithTitle(S["Rebuild Index Profile"])
+            .WithTitle(S["Rebuild index profile"])
             .WithDescription(S["Deletes and recreates the physical index of one or more index profiles and re-indexes everything in the background. Search on those indexes returns incomplete results until indexing finishes."])
-            .WithCategory(S["Search Management"])
+            .WithCategory(S["Search management"])
             .AsDestructive()
             .Selectable();
 
         services.AddCoreAITool<DeleteIndexProfileTool>(DeleteIndexProfileTool.TheName)
-            .WithTitle(S["Delete Index Profile"])
+            .WithTitle(S["Delete index profile"])
             .WithDescription(S["Deletes one or more index profiles together with their physical indexes. Check first that no saved query, the site search settings or a content picker uses the index."])
-            .WithCategory(S["Search Management"])
+            .WithCategory(S["Search management"])
             .AsDestructive()
             .Selectable();
     }

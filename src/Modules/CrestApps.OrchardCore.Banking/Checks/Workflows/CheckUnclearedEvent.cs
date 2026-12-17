@@ -20,5 +20,5 @@ public sealed class CheckUnclearedEvent : CheckEventActivity
     public override string Name => nameof(CheckUnclearedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Check Uncleared"];
+    public override LocalizedString DisplayText => S["Check uncleared"];
 }

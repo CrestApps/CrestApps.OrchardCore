@@ -21,8 +21,8 @@
         {
             <div class="ocat-wrapper">
                 <div class="ocat-end-offset">
-                    <a class="btn btn-secondary btn-sm" href="@Url.RouteUrl("LearningPackageUpload", new { contentItemId = Model.ContentItemId })"><i class="fa-solid fa-file-zipper me-1" aria-hidden="true"></i>@(imported ? T["Import Another Package"] : T["Import a Package"])</a>
-                    <span class="hint">@T["A .zip file of a SCORM 1.2, SCORM 2004 (3rd or 4th Edition) or, with Learning cmi5 Packages, cmi5 package. The import goes into a draft; publish the item to give it to learners."]</span>
+                    <a class="btn btn-secondary btn-sm" href="@Url.RouteUrl("LearningPackageUpload", new { contentItemId = Model.ContentItemId })"><i class="fa-solid fa-file-zipper me-1" aria-hidden="true"></i>@(imported ? T["Import another package"] : T["Import a package"])</a>
+                    <span class="hint">@T["A .zip file of a SCORM 1.2, SCORM 2004 (3rd or 4th edition) or, with 'Learning cmi5 packages', cmi5 package. The import goes into a draft; publish the item to give it to learners."]</span>
                 </div>
             </div>
         }
@@ -48,10 +48,10 @@
                 </div>
             </div>
             <div class="ocat-wrapper">
-                <span class="ocat-label">@T["Course id"]</span>
+                <span class="ocat-label">@T["Course ID"]</span>
                 <div class="ocat-end">
                     <p class="form-control-plaintext mb-0"><code>@course.Id</code></p>
-                    <span class="hint">@T["From cmi5.xml. Each learner's enrollment gets a registration on this course in the Learning Record Store."]</span>
+                    <span class="hint">@T["From cmi5.xml. Each learner's enrollment gets a registration on this course in the learning record store."]</span>
                 </div>
             </div>
             <div class="ocat-wrapper">
@@ -72,7 +72,7 @@
                             </li>
                         }
                     </ul>
-                    <span class="hint">@T["The item completes when the course is satisfied: every AU met its moveOn. A file of the package runs in the sandboxed frame; an https AU and an OwnWindow AU open in a window of their own."]</span>
+                    <span class="hint">@T["The item completes when the course is satisfied: every AU met its moveOn. A file of the package runs in the sandboxed frame; an HTTPS AU and an OwnWindow AU open in a window of their own."]</span>
                 </div>
             </div>
             @if (part.ImportedUtc is { } cmi5Imported)

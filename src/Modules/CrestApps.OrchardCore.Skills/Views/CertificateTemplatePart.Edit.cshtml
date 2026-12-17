@@ -7,12 +7,12 @@
     <div class="card-body">
         <div class="ocat-limited-wrapper"><label asp-for="PageSize" class="ocat-label">@T["Paper"]</label><div class="ocat-limited">
             <select asp-for="PageSize" class="form-select">
-                <option value="Letter">@T["US Letter"]</option>
+                <option value="Letter">@T["US letter"]</option>
                 <option value="A4">@T["A4"]</option>
             </select>
         </div></div>
         <div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="Landscape" class="form-check-input" /><label asp-for="Landscape" class="form-check-label">@T["Landscape"]</label><span class="hint dashed">@T["Positions are in points (72 to the inch) from the top left. US Letter on its side is 792 by 612 points, A4 is 842 by 595."]</span></div></div></div>
-        <div class="ocat-limited-wrapper"><label asp-for="FontFamily" class="ocat-label">@T["Font"]</label><div class="ocat-limited"><input asp-for="FontFamily" class="form-control" placeholder="Arial" /><span class="hint">@T["A font family installed on the server, such as Noto Sans for letters beyond Latin. The font is embedded in each certificate."]</span></div></div>
+        <div class="ocat-limited-wrapper"><label asp-for="FontFamily" class="ocat-label">@T["Font"]</label><div class="ocat-limited"><input asp-for="FontFamily" class="form-control" placeholder="Arial" /><span class="hint">@T["A font family installed on the server, such as noto sans for letters beyond Latin. The font is embedded in each certificate."]</span></div></div>
         <div class="ocat-wrapper"><label asp-for="AccentColor" class="ocat-label">@T["Accent color"]</label><div class="ocat-end"><input asp-for="AccentColor" type="color" class="form-control form-control-color" /><span asp-validation-for="AccentColor"></span></div></div>
         <div class="ocat-wrapper"><label asp-for="TextColor" class="ocat-label">@T["Text color"]</label><div class="ocat-end"><input asp-for="TextColor" type="color" class="form-control form-control-color" /><span asp-validation-for="TextColor"></span></div></div>
         <div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="ShowBorder" class="form-check-input" /><label asp-for="ShowBorder" class="form-check-label">@T["Frame the page with a border"]</label></div></div></div>
@@ -34,7 +34,7 @@
 <div class="card text-bg-theme mb-3">
     <div class="card-header">@T["Text blocks"]</div>
     <div class="card-body">
-        <p class="hint">@T["Each block is Liquid. Certificate.HolderName, Certificate.Number, Certificate.IssuedOn, Certificate.ExpiresOn, Certificate.Evidence, Certificate.VerificationCode and Certificate.VerificationUrl describe the certificate; Certification.Name, Certification.Issuer and Certification.Description its certification. A width of 0 spans the page between margins as wide as Left. Clear a block's text to remove it."]</p>
+        <p class="hint">@T["Each block is Liquid. Certificate.HolderName, Certificate.Number, Certificate.IssuedOn, Certificate.ExpiresOn, Certificate.Evidence, Certificate.VerificationCode and Certificate.VerificationUrl describe the certificate; Certification.Name, Certification.Issuer and Certification.Description its certification. A width of 0 spans the page between margins as wide as 'Left'. Clear a block's text to remove it."]</p>
         <div class="table-responsive">
             <table class="table table-sm align-middle">
                 <thead>

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.AI.Drivers;
 /// </summary>
 public sealed class AIContactMemorySettingsDisplayDriver : SiteDisplayDriver<AIContactMemorySettings>
 {
+    private static readonly LocalizationSource _contactMemorySource = LocalizationSource.Create<AIContactMemorySettingsDisplayDriver>("Contact memory");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -48,7 +51,7 @@ public sealed class AIContactMemorySettingsDisplayDriver : SiteDisplayDriver<AIC
         {
             model.Instructions = settings.Instructions;
             model.DefaultInstructions = AIContactMemoryService.SystemPrompt;
-        }).Location(l => l.Zone("Content", "8").Card(S["Contact Memory"], "8"))
+        }).Location(l => l.Zone("Content", "8").Card(_contactMemorySource, "8"))
         .OnGroup(SettingsGroupId)
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.ManageAIProfiles));
     }

@@ -1,7 +1,7 @@
 @model CalendarCategoryEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="CalendarCategoriesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New Category"] : T["Edit '{0}' Category", Model.Name])">
+    <breadcrumb name="CalendarCategoriesEdit" title="@(string.IsNullOrEmpty(Model.Id) ? T["New category"] : T["Edit '{0}' category", Model.Name])">
         <breadcrumb-item id="CalendarCategories" action="Index" controller="CalendarCategories" area="CrestApps.OrchardCore.Calendars">@T["Categories"]</breadcrumb-item>
     </breadcrumb>
 </zone>

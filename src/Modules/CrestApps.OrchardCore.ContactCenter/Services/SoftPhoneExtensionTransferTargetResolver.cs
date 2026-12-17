@@ -112,7 +112,7 @@ internal sealed class SoftPhoneExtensionTransferTargetResolver : ISoftPhoneExten
         var agent = await _agentManager.FindByUserIdAsync(resolution.UserId, cancellationToken);
 
         return agent is null || string.IsNullOrEmpty(agent.ItemId)
-            ? SoftPhoneExtensionTransferTarget.Refused(S["Extension {0} is not a Contact Center agent. Choose an agent, a queue or a number.", number].Value)
+            ? SoftPhoneExtensionTransferTarget.Refused(S["Extension {0} is not a contact center agent. Choose an agent, a queue or a number.", number].Value)
             : SoftPhoneExtensionTransferTarget.Agent(agent.ItemId);
     }
 }

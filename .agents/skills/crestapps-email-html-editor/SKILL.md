@@ -81,7 +81,7 @@ Only the owning module knows the e-mail's Liquid values, so it renders the previ
   answer, and errors above the preview.
 - The HTML goes into an `<iframe sandbox="">` through the `srcdoc` property: no script runs, and nothing in the e-mail
   can reach the admin page or its cookies. Never put e-mail HTML into the admin page itself.
-- **Code**, **Side by Side** (default on screens 992 px and wider) and **Preview** views, and **Desktop** / **Mobile**
+- **Code**, **Side by side** (default on screens 992 px and wider) and **Preview** views, and **Desktop** / **Mobile**
   preview widths.
 
 ## 5. Checklist

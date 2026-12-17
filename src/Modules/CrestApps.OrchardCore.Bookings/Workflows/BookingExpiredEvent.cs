@@ -20,5 +20,5 @@ public sealed class BookingExpiredEvent : BookingEvent
     public override string Name => nameof(BookingExpiredEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Booking Expired"];
+    public override LocalizedString DisplayText => S["Booking expired"];
 }

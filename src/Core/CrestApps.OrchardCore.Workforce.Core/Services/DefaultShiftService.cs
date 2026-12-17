@@ -451,7 +451,7 @@ internal sealed class DefaultShiftService : IShiftService
         if (code is null)
         {
             result.Fail(string.IsNullOrEmpty(placement.ActivityCodeId)
-                ? S["No enabled activity code is of the kind {0}. Add one under Workforce, Activity codes.", placement.Kind]
+                ? S["No enabled activity code is of the kind {0}. Add one under 'Workforce', 'Activity codes'.", placement.Kind]
                 : S["The activity code doesn't exist or is disabled."]);
 
             return result;

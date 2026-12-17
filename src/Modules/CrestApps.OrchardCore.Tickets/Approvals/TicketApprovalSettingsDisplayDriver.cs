@@ -7,6 +7,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Approvals;
 
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Tickets.Approvals;
 /// </summary>
 internal sealed class TicketApprovalSettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<TicketPart>
 {
+    private static readonly LocalizationSource _approvalSource = LocalizationSource.Create<TicketApprovalSettingsDisplayDriver>("Approval");
+
     private readonly ICatalog<TicketStatus> _statuses;
 
     internal readonly IStringLocalizer S;

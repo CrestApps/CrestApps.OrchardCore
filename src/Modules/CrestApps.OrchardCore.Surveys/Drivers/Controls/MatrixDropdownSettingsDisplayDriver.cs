@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.MatrixDropdown;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using CrestApps.OrchardCore.Surveys.Models;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 
@@ -13,6 +15,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class MatrixDropdownSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<MatrixDropdownSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<MatrixDropdownSettingsDisplayDriver>("Drop-down matrix settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MatrixDropdownSettingsDisplayDriver"/> class.
     /// </summary>
@@ -26,7 +30,8 @@ public sealed class MatrixDropdownSettingsDisplayDriver : SurveyControlSettingsD
     protected override string ControlType => SurveyControlNames.MatrixDropdown;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Drop-Down Matrix Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 
     /// <inheritdoc />
     protected override Task UpdateSettingsAsync(SurveyQuestion question, MatrixDropdownSettings settings, UpdateEditorContext context)

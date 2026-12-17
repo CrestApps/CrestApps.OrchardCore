@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Invoicing.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Invoicing.Drivers;
@@ -11,6 +12,9 @@ namespace CrestApps.OrchardCore.Invoicing.Drivers;
 /// </summary>
 internal sealed class CreditNoteEditDisplayDriver : DisplayDriver<CreditNoteEditViewModel>
 {
+    private static readonly LocalizationSource _creditSource = LocalizationSource.Create<CreditNoteEditDisplayDriver>("Credit");
+    private static readonly LocalizationSource _linesSource = LocalizationSource.Create<CreditNoteEditDisplayDriver>("Lines");
+
     internal readonly IStringLocalizer S;
 
     public CreditNoteEditDisplayDriver(IStringLocalizer<CreditNoteEditDisplayDriver> stringLocalizer)
@@ -23,9 +27,9 @@ internal sealed class CreditNoteEditDisplayDriver : DisplayDriver<CreditNoteEdit
     {
         return Combine(
             Initialize<CreditNoteEditViewModel>("CreditNoteCredit_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Credit"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_creditSource, "10")),
             Initialize<CreditNoteEditViewModel>("CreditNoteLines_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Lines"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_linesSource, "20")));
     }
 
     /// <inheritdoc/>

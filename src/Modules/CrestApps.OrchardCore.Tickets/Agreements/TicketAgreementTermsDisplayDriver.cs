@@ -11,6 +11,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Agreements;
 
@@ -23,6 +24,8 @@ namespace CrestApps.OrchardCore.Tickets.Agreements;
 [RequireFeatures(AgreementsConstants.Features.Agreements)]
 internal sealed class TicketAgreementTermsDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _ticketsSource = LocalizationSource.Create<TicketAgreementTermsDisplayDriver>("Tickets");
+
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IServiceLevelPolicyManager _policies;
     private readonly IContentDefinitionManager _contentDefinitionManager;

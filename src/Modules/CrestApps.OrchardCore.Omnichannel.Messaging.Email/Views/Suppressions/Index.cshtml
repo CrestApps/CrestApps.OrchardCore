@@ -1,7 +1,7 @@
 @model EmailSuppressionsViewModel
 
 <zone Name="Title">
-    <breadcrumb name="EmailSuppressions" title="@T["Email Suppressions"]" />
+    <breadcrumb name="EmailSuppressions" title="@T["Email suppressions"]" />
 </zone>
 
 <p class="text-muted">@T["Nothing is sent to these addresses from any email address: they bounced for good, kept bouncing, or their owner reported the business's mail as spam. Bounces and complaints add addresses here by themselves, from the mail server's answers and the delivery events webhook."]</p>
@@ -22,7 +22,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddSuppression">@T["Add an Address"]</button>
+                    <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddSuppression">@T["Add an address"]</button>
                 </div>
             </div>
         </div>
@@ -48,7 +48,7 @@
         <div class="modal-content">
             <form asp-action="Add" method="post" class="no-multisubmit">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="add-suppression-title">@T["Add an Address"]</h5>
+                    <h5 class="modal-title" id="add-suppression-title">@T["Add an address"]</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
                 </div>
                 <div class="modal-body">

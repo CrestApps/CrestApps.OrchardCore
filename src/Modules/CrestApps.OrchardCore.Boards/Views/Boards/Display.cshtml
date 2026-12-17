@@ -63,7 +63,7 @@
             {
                 <div class="col-auto">
                     <div class="dropdown">
-                        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["Other Boards"]</button>
+                        <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["Other boards"]</button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             @foreach (var other in Model.Boards)
                             {
@@ -87,7 +87,7 @@
             @if (Model.CanManage)
             {
                 <div class="col-auto">
-                    <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Board.ItemId"><i class="fa-solid fa-table-columns me-1" aria-hidden="true"></i>@T["Edit Board"]</a>
+                    <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Board.ItemId"><i class="fa-solid fa-table-columns me-1" aria-hidden="true"></i>@T["Edit board"]</a>
                 </div>
             }
         </div>

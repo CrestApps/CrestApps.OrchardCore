@@ -45,7 +45,7 @@ internal sealed class TicketChangesReportDataSet : IndexedReportDataSet<Timeline
 
         AddField("EntryId", S["Entry ID"], DataFieldType.Text, row => row.Parent.ItemId, change);
         AddField(TicketReportDataSets.TicketIdField, S["Ticket ID"], DataFieldType.Text, row => row.Parent.Subject.Id, change).Identifier(TicketReportDataSets.Ticket());
-        AddField(nameof(TimelineFieldChange.Field), S["Field"], DataFieldType.Text, row => row.Child.Field, change).Description = S["What changed, such as Status, Priority, Team, Assignee or Desk."].Value;
+        AddField(nameof(TimelineFieldChange.Field), S["Field"], DataFieldType.Text, row => row.Child.Field, change).Description = S["What changed, such as status, priority, team, assignee or desk."].Value;
         AddField(nameof(TimelineFieldChange.From), S["From"], DataFieldType.Text, row => row.Child.From, change);
         AddField(nameof(TimelineFieldChange.To), S["To"], DataFieldType.Text, row => row.Child.To, change);
         AddField("ChangedUtc", S["Changed"], DataFieldType.DateTime, row => row.Parent.CreatedUtc, change);

@@ -20,5 +20,5 @@ public sealed class WaitlistSlotAvailableEvent : AppointmentEventActivity
     public override string Name => nameof(WaitlistSlotAvailableEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Waitlist Slot Available"];
+    public override LocalizedString DisplayText => S["Waitlist slot available"];
 }

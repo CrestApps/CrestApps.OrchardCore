@@ -15,7 +15,7 @@
     string StageColor(string id) => id is not null && Model.AllStages.TryGetValue(id, out var stage) && !string.IsNullOrEmpty(stage.Color) ? stage.Color : "#6c757d";
 }
 
-<zone Name="Title"><breadcrumb name="TimeTrackerMine" title="@T["My Time"]" /></zone>
+<zone Name="Title"><breadcrumb name="TimeTrackerMine" title="@T["My time"]" /></zone>
 
 <div class="card mb-3">
     <div class="card-header">@T["Now"]</div>
@@ -43,20 +43,20 @@
                 @T["Your time is kept by {0}, and shown here as it is clocked.", keeper.Name]
                 @if (!string.IsNullOrEmpty(keeper.Url))
                 {
-                    <a href="@Url.Content(keeper.Url)" class="btn btn-primary btn-sm ms-2">@T["Open It"]</a>
+                    <a href="@Url.Content(keeper.Url)" class="btn btn-primary btn-sm ms-2">@T["Open it"]</a>
                 }
             </p>
             @if (open is not null && open.ManagedBy is null)
             {
                 <form asp-action="ClockOut" method="post" class="mt-3">
                     <span class="hint d-block mb-2">@T["This stage was started here, before the time clock kept your time."]</span>
-                    <button type="submit" class="btn btn-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> @T["Clock Out"]</button>
+                    <button type="submit" class="btn btn-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> @T["Clock out"]</button>
                 </form>
             }
         }
         else if (Model.Stages.Count == 0)
         {
-            <p class="hint mb-0">@T["There are no stages to choose yet. Ask an administrator to add them under Time Tracker > Stages."]</p>
+            <p class="hint mb-0">@T["There are no stages to choose yet. Ask an administrator to add them under 'Time Tracker' > 'Stages'."]</p>
         }
         else
         {
@@ -76,7 +76,7 @@
                         <button type="submit" class="btn btn-primary">
                             @if (open is null)
                             {
-                                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> @T["Clock In"]
+                                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> @T["Clock in"]
                             }
                             else
                             {
@@ -88,7 +88,7 @@
                 @if (open is not null)
                 {
                     <form asp-action="ClockOut" method="post">
-                        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> @T["Clock Out"]</button>
+                        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> @T["Clock out"]</button>
                     </form>
                 }
             </div>

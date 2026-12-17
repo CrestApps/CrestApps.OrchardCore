@@ -20,5 +20,5 @@ public sealed class DisbursementBatchCanceledEvent : DisbursementEventActivity
     public override string Name => nameof(DisbursementBatchCanceledEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Disbursement Batch Canceled"];
+    public override LocalizedString DisplayText => S["Disbursement batch canceled"];
 }

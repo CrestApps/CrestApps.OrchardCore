@@ -41,7 +41,7 @@ public sealed class TaxonomyFieldImportHandler : ContentImportHandlerBase, ICont
             new ImportColumn()
             {
                 Name = $"{prefix}{nameof(TaxonomyField.TaxonomyContentItemId)}",
-                Description = S["The taxonomy content item id for {0}", displayName],
+                Description = S["The taxonomy content item ID for {0}", displayName],
                 Type = ImportColumnType.ExportOnly,
             },
             new ImportColumn()

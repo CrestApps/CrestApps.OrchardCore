@@ -6,7 +6,7 @@
     <div class="card-body">
         @if (!Model.ChallengeConfigured)
         {
-            <div class="alert alert-warning">@T["Without a challenge such as reCAPTCHA, robots can sign up addresses through this form from many places. Turn on ReCaptcha under Tools > Features and set its keys; visitors then have to pass it."]</div>
+            <div class="alert alert-warning">@T["Without a challenge such as reCAPTCHA, robots can sign up addresses through this form from many places. Turn on 'ReCaptcha' under 'Tools' > 'Features' and set its keys; visitors then have to pass it."]</div>
         }
 
         <div class="ocat-wrapper" asp-validation-class-for="ListIds">
@@ -14,7 +14,7 @@
             <div class="ocat-end">
                 @if (Model.AvailableLists.Count == 0)
                 {
-                    <p class="text-body-secondary mb-0">@T["There are no mailing lists yet. Add one under Mailing lists first."]</p>
+                    <p class="text-body-secondary mb-0">@T["There are no mailing lists yet. Add one under 'Mailing lists' first."]</p>
                 }
                 @foreach (var list in Model.AvailableLists)
                 {
@@ -43,7 +43,7 @@
             <label asp-for="ButtonLabel" class="ocat-label">@T["Button label"]</label>
             <div class="ocat-end">
                 <input asp-for="ButtonLabel" class="form-control" maxlength="100" />
-                <span class="hint">@T["Leave it empty for Sign up."]</span>
+                <span class="hint">@T["Leave it empty for 'Sign up'."]</span>
             </div>
         </div>
         <div class="ocat-wrapper">

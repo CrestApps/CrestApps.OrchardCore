@@ -21,7 +21,7 @@ public sealed class SurveyResponseScreenedOutEvent : SurveyResponseEventActivity
     public override string Name => nameof(SurveyResponseScreenedOutEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Response Screened Out"];
+    public override LocalizedString DisplayText => S["Survey response screened out"];
 
     /// <summary>
     /// Gets or sets the names of the endings that start the workflow; empty for every ending.

@@ -32,13 +32,13 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<SearchKnowledgeBaseTool>(SearchKnowledgeBaseTool.TheName)
             .WithTitle(S["Search knowledge base"])
             .WithDescription(S["Finds the published help articles the user may read, by keywords or a question, with their link and the passage that matches."])
-            .WithCategory(S["Knowledge Base"])
+            .WithCategory(S["Knowledge base"])
             .Selectable();
 
         services.AddCoreAITool<GetKnowledgeArticleTool>(GetKnowledgeArticleTool.TheName)
             .WithTitle(S["Get knowledge article"])
             .WithDescription(S["Reads one published help article the user may read, in full."])
-            .WithCategory(S["Knowledge Base"])
+            .WithCategory(S["Knowledge base"])
             .Selectable();
     }
 }

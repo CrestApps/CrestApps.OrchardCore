@@ -8,7 +8,7 @@
         <div class="form-check">
             <input asp-for="NotifyRequester" class="form-check-input" type="checkbox" />
             <label asp-for="NotifyRequester" class="form-check-label">@T["Tell the requester"]</label>
-            <span class="hint dashed">@T["When their ticket is received, answered and solved: through their notifications when they have an account on the site, otherwise by e-mail. The messages are written under Settings › Service Desk."]</span>
+            <span class="hint dashed">@T["When their ticket is received, answered and solved: through their notifications when they have an account on the site, otherwise by e-mail. The messages are written under 'Settings' › 'Service desk'."]</span>
         </div>
     </div>
 </div>
@@ -27,6 +27,6 @@
     <label asp-for="RatingRequestDelayHours" class="ocat-label">@T["Ask requesters to rate a solved ticket after (hours)"]</label>
     <div class="ocat-end">
         <input asp-for="RatingRequestDelayHours" class="form-control" type="number" min="0" />
-        <span class="hint">@T["With Tickets Portal on and requesters told, the requester gets one message with a link to rate how their request was handled. 0 never asks."]</span>
+        <span class="hint">@T["With 'Tickets portal' on and requesters told, the requester gets one message with a link to rate how their request was handled. 0 never asks."]</span>
     </div>
 </div>

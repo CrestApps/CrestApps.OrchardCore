@@ -139,9 +139,9 @@ Give access through roles rather than one user at a time. When someone joins or 
 
 <YouTube video="tenant-hierarchy" title="Video of the activity in the Audit Trail: the tenant hierarchy events, who did each one, and the details of an event" start={366} end={398} />
 
-Everything that happens to your child tenants is recorded in the **Audit Trail**, under the **Tenant Hierarchy** category. Open **Child tenants** → **Activity** for the whole history, or **Manage** → **Activity** for one child tenant. Each line shows what happened, when, who did it, and which child tenant, with details such as the roles someone received, how they signed in, why a session ended and the network address it came from. Click **Details** for the full event.
+Everything that happens to your child tenants is recorded in the **Audit trail**, under the **Tenant hierarchy** category. Open **Child tenants** → **Activity** for the whole history, or **Manage** → **Activity** for one child tenant. Each line shows what happened, when, who did it, and which child tenant, with details such as the roles someone received, how they signed in, why a session ended and the network address it came from. Click **Details** for the full event.
 
-The Audit Trail keeps events for as long as its settings say, under **Settings** → **Audit Trail**. There you can also turn single events off.
+The Audit Trail keeps events for as long as its settings say, under **Settings** → **Audit trail**. There you can also turn single events off.
 
 ## Kept apart from other organizations
 

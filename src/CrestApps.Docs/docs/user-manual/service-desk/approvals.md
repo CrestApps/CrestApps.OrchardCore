@@ -38,4 +38,4 @@ Some requests need a yes before work starts, such as a manager's and then financ
 - While a ticket waits, its status can't be changed any other way, and a reply from the requester doesn't reopen it.
 - The ticket's **Approval** card lists each step with a badge: **Waiting**, **Later**, **Approved**, **Not approved** or **Canceled**.
 - A step with no approver (a guest has no manager) is skipped, and the ticket's history says so.
-- If an approver can't decide (they left, say), someone with **Cancel ticket approvals** opens the ticket, unfolds **Cancel the approval**, fills in **Why** and selects **Cancel and Send It to Work**; the ticket goes back to work.
+- If an approver can't decide (they left, say), someone with **Cancel ticket approvals** opens the ticket, unfolds **Cancel the approval**, fills in **Why** and selects **Cancel and send it to work**; the ticket goes back to work.

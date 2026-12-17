@@ -12,7 +12,7 @@ technical_manual:
 
 | | |
 | --- | --- |
-| **Menu** | **Interaction Center** → **Management** → **Load Activities** |
+| **Menu** | **Interaction center** → **Management** → **Load activities** |
 | **Permission** | Manage activity batches. Deleting a finished load also needs **Delete loaded activity batches**. |
 | **Feature** | Omnichannel Management. The **Dialer** source needs Contact Center Outbound Dialer. |
 
@@ -28,13 +28,13 @@ There are three sources:
 | **Automatic** | Unassigned **automated** activities an AI profile works on its own. | AI SMS outreach and AI voice calls. See [Automated AI SMS and voice](automated-ai.md). |
 | **Dialer** | Unassigned phone activities queued for the outbound dialer. | Preview dialing, and power, progressive and predictive dialing with Contact Center Paced Dialing. Shown when the Contact Center Outbound Dialer feature is on. |
 
-The **Load Activities** list shows the newest loads first. A load does nothing when you save it: it starts only when you choose **Load activities** from its **Actions** menu, or click **Save & Load activities** on the load form.
+The **Load activities** list shows the newest loads first. A load does nothing when you save it: it starts only when you choose **Load activities** from its **Actions** menu, or click **Save & Load activities** on the load form.
 
 ## Manual loads
 
 <YouTube video="omnichannel-load-activities" title="Video of creating a manual load, counting its matches and saving it" start={74} end={150} />
 
-1. Open **Interaction Center** → **Management** → **Load Activities**, click **Add Activity Load** and choose **Manual**.
+1. Open **Interaction center** → **Management** → **Load activities**, click **Add activity load** and choose **Manual**.
 2. Fill in the load (fields below). A manual load needs a **Channel** and at least one user in **User(s) to assign activities to**; the activities are shared between the users you pick. Click **Save**.
 3. In the list, open the load's **Actions** menu, choose **Load activities** and confirm with **Ok**. To save and start the load in one step, click **Save & Load activities** on the form instead of **Save**, and confirm. The load runs in the background: the status moves through *Started* and *Loading* to *Loaded*, and the row then shows how many activities it created, how many contacts matched the filters, and why any matching contact was skipped (see [What a load reports](#what-a-load-reports)).
 
@@ -48,7 +48,7 @@ To run a load again, or a load much like it, open its **Actions** menu and choos
 
 ### Delete a finished load
 
-A load whose status is *Loaded* can be deleted by users with the **Delete loaded activity batches** permission. Click **Delete** on its row and confirm. Only the load and its report are removed. The activities it created are kept, with their assignments and schedules. To withdraw those activities, cancel or purge them under **Manage Activities**.
+A load whose status is *Loaded* can be deleted by users with the **Delete loaded activity batches** permission. Click **Delete** on its row and confirm. Only the load and its report are removed. The activities it created are kept, with their assignments and schedules. To withdraw those activities, cancel or purge them under **Manage activities**.
 
 To delete several loads at once, tick them in the list, open **Actions** and choose **Delete**. The same rules apply to each load:
 
@@ -62,7 +62,7 @@ A message tells you how many loads were deleted and how many were skipped.
 
 <YouTube video="use-case-outbound-calling-campaign" title="Video of creating a dialer activity load with a dialer profile, a campaign and a Dial from number, and loading it" start={228} end={293} />
 
-1. Click **Add Activity Load** and choose **Dialer**.
+1. Click **Add activity load** and choose **Dialer**.
 2. Pick the **Dialer profile** (it decides preview, power, progressive or predictive; see [Compare the dialing modes](dialer-profiles.md#compare-the-dialing-modes)) and the **Campaign**. Agents sign in to this campaign to get the calls, so a dialer load will not save without one unless the subject has a default campaign.
 3. Fill in the record filters, save, and choose **Actions** → **Load activities**.
 

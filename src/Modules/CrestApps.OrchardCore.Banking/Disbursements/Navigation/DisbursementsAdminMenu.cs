@@ -30,7 +30,7 @@ public sealed class DisbursementsAdminMenu : AdminNavigationProvider
                 .Action("Index", "Disbursements", BankingConstants.Features.Banking)
                 .Permission(DisbursementsPermissions.ViewDisbursements)
                 .LocalNav())
-            .Add(S["Disbursement Batches"], S["Disbursement Batches"].PrefixPosition("50"), batches => batches
+            .Add(S["Disbursement batches"], S["Disbursement batches"].PrefixPosition("50"), batches => batches
                 .Id("disbursementBatches")
                 .Action("Index", "DisbursementBatches", BankingConstants.Features.Banking)
                 .Permission(DisbursementsPermissions.ManageDisbursements)

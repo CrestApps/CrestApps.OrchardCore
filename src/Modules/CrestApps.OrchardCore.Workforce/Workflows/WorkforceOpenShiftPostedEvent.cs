@@ -21,5 +21,5 @@ public sealed class WorkforceOpenShiftPostedEvent : WorkforceEventActivity
     public override string Name => WorkforceEvents.OpenShiftPosted;
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Open Shift Posted"];
+    public override LocalizedString DisplayText => S["Open shift posted"];
 }

@@ -1,6 +1,8 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Surveys.Core.Controls.MultipleChoice;
 using CrestApps.OrchardCore.Surveys.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 
@@ -9,6 +11,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers.Controls;
 /// </summary>
 public sealed class MultipleChoiceSettingsDisplayDriver : SurveyControlSettingsDisplayDriver<MultipleChoiceSettings>
 {
+    private static readonly LocalizationSource _cardNameSource = LocalizationSource.Create<MultipleChoiceSettingsDisplayDriver>("Multiple choice settings");
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MultipleChoiceSettingsDisplayDriver"/> class.
     /// </summary>
@@ -22,5 +26,6 @@ public sealed class MultipleChoiceSettingsDisplayDriver : SurveyControlSettingsD
     protected override string ControlType => SurveyControlNames.MultipleChoice;
 
     /// <inheritdoc />
-    protected override LocalizedString CardName => S["Multiple Choice Settings"];
+    [JsonIgnore]
+    protected override LocalizationSource CardName => _cardNameSource;
 }

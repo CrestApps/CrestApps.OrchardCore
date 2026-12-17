@@ -28,9 +28,9 @@ public sealed class AIMemoryToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<ClearAIUserMemoryTool>(ClearAIUserMemoryTool.TheName)
-            .WithTitle(S["Clear AI User Memory"])
+            .WithTitle(S["Clear AI user memory"])
             .WithDescription(S["Deletes everything the AI has remembered about one user and returns how many memories were removed. It cannot be undone."])
-            .WithCategory(S["AI Memory"])
+            .WithCategory(S["AI memory"])
             .AsDestructive()
             .Selectable();
     }

@@ -13,8 +13,8 @@
 
 @if (preferences.Methods.Count == 0)
 {
-    <p class="text-muted">@T["Notifications reach you on the Notifications page. This site sends them no other way, so there is nothing to choose."]</p>
-    <a class="btn btn-outline-secondary" href="@Url.RouteUrl(UsersConstants.Notifications.RouteName)">@T["Back to Notifications"]</a>
+    <p class="text-muted">@T["Notifications reach you on the 'Notifications' page. This site sends them no other way, so there is nothing to choose."]</p>
+    <a class="btn btn-outline-secondary" href="@Url.RouteUrl(UsersConstants.Notifications.RouteName)">@T["Back to notifications"]</a>
 }
 else
 {
@@ -22,7 +22,7 @@ else
         <div class="card mb-3">
             <div class="card-header">@T["How notifications reach you"]</div>
             <div class="card-body">
-                <p class="text-muted small">@T["Every notification is on your Notifications page. Choose the other ways you want to get them."]</p>
+                <p class="text-muted small">@T["Every notification is on your 'Notifications' page. Choose the other ways you want to get them."]</p>
                 @foreach (var method in preferences.Methods)
                 {
                     var id = "notification-method-" + method.Method;

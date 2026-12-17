@@ -56,7 +56,7 @@ internal sealed class LearningInactiveLearnersReport : IReport
         {
             return new ReportDocument().Add(ReportSection.ForMetrics(S["Summary"].Value,
             [
-                new ReportMetric(S["Inactive learners"].Value, ReportFormat.Number(0), S["The inactive period is turned off in the Learning upkeep settings."].Value),
+                new ReportMetric(S["Inactive learners"].Value, ReportFormat.Number(0), S["The inactive period is turned off in the 'Learning upkeep' settings."].Value),
             ]));
         }
 

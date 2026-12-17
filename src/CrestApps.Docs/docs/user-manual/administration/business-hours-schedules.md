@@ -16,9 +16,11 @@ A **business hours schedule** says when you are open: the hours of each day of t
 
 <AskYourAdmin />
 
+<YouTube video="business-hours-schedules" title="Video overview of business hours schedules: create, weekly hours, holidays, copy and where a schedule is used" />
+
 ## Create a schedule
 
-1. Go to **Content** → **Business Hours** and select **Add Schedule**.
+1. Go to **Content** → **Business hours** and select **Add schedule**.
 2. In **General**, enter a **Name** such as *Support desk hours* and an optional **Description**.
 3. Choose the **Time zone** the hours are written in. A new schedule starts with the site's time zone.
 4. In **Weekly hours**, tick **Open** for each day you are open and enter **From** and **To**. A new schedule starts with Monday to Friday, 09:00 to 17:00.
@@ -40,11 +42,15 @@ A **business hours schedule** says when you are open: the hours of each day of t
 
 ## Copy, edit or delete a schedule
 
+<YouTube video="business-hours-schedules" title="Video of copying, editing, disabling and deleting a schedule" start={206} end={241} />
+
 - Select **Edit** on a schedule to change it. Timers already counting on it keep the time they used so far and count the rest in the new hours.
 - In the row's menu, select **Copy** to start a new schedule from an existing one.
 - Select **Delete** to remove a schedule. Timers counting on it keep the time they used so far and count every hour of the day from then on.
 
 ## Use a schedule
+
+<YouTube video="business-hours-schedules" title="Video of where a schedule is used: a service level policy, a workflow and the Contact Center" start={241} end={319} />
 
 - A **service level policy** counts its targets in the schedule you choose in **Counted on**. See [Service Levels](service-levels.md).
 - The **Check Business Hours** workflow task takes the **Open**, **Closed** or **Unknown** path, so a workflow can act differently out of hours. See [Workflows](../workflows.md).

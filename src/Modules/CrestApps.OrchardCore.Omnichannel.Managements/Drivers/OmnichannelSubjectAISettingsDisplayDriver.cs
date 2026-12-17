@@ -13,11 +13,15 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Drivers;
 
 internal sealed class OmnichannelSubjectAISettingsDisplayDriver : ContentTypePartDefinitionDisplayDriver<OmnichannelSubjectPart>
 {
+    private static readonly LocalizationSource _aIConfigurationSource = LocalizationSource.Create<OmnichannelSubjectAISettingsDisplayDriver>("AI configuration");
+    private static readonly LocalizationSource _liveAgentHandoffSource = LocalizationSource.Create<OmnichannelSubjectAISettingsDisplayDriver>("Live agent handoff");
+
     private readonly IAIProfileManager _profileManager;
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly DefaultSpeechVoicePresenter _speechVoicePresenter;
@@ -53,9 +57,9 @@ internal sealed class OmnichannelSubjectAISettingsDisplayDriver : ContentTypePar
         // when it does not apply.
         return Combine(
             Initialize<OmnichannelSubjectAISettingsViewModel>("OmnichannelSubjectAISettings_Edit", model => PopulateAsync(contentTypePartDefinition, model))
-                .Location(l => l.Zone("Content", "2").Card(S["AI Configuration"], "30")),
+                .Location(l => l.Zone("Content", "2").Card(_aIConfigurationSource, "30")),
             Initialize<OmnichannelSubjectAISettingsViewModel>("OmnichannelSubjectAIHandoff_Edit", model => PopulateAsync(contentTypePartDefinition, model))
-                .Location(l => l.Zone("Content", "3").Card(S["Live Agent Handoff"], "40")));
+                .Location(l => l.Zone("Content", "3").Card(_liveAgentHandoffSource, "40")));
     }
 
     private async ValueTask PopulateAsync(ContentTypePartDefinition contentTypePartDefinition, OmnichannelSubjectAISettingsViewModel model)

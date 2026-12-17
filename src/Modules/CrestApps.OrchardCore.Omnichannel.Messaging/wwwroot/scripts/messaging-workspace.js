@@ -37,6 +37,18 @@
 			return value.indexOf(part) >= 0;
 		});
 	}
+	function isSearchAppliedByServer(term, appliedTerm) {
+		var typed = (term || "").trim().toLowerCase();
+		return typed.length > 0 && typed === (appliedTerm || "").trim().toLowerCase();
+	}
+	function inboxListUrl(inboxUrl, baseUrl, term, loadedTerm) {
+		var url = new URL(String(inboxUrl), String(baseUrl));
+		var typed = (term || "").trim();
+		if (typed) url.searchParams.set("q", typed);
+		else url.searchParams.delete("q");
+		if (typed !== (loadedTerm || "").trim()) url.searchParams.set("page", "1");
+		return url.pathname + url.search;
+	}
 	function selectNewBubbles(existing, incoming) {
 		var seenIds = {};
 		var seenTicks = {};
@@ -351,13 +363,16 @@
 			var input = document.querySelector("[data-antiforgery] input[name=\"__RequestVerificationToken\"]");
 			return input ? input.value : "";
 		}
+		var loadedSearch = search ? search.value.trim() : "";
 		function applySearch() {
 			if (!list) return;
 			var term = search ? search.value : "";
+			var applied = list.querySelector("[data-inbox-search-applied]");
+			var searchedByServer = isSearchAppliedByServer(term, applied ? applied.getAttribute("data-inbox-search-applied") : "");
 			var rows = list.querySelectorAll("[data-customer-key]");
 			var visible = 0;
 			rows.forEach(function(row) {
-				var match = rowMatchesFilter(row.getAttribute("data-filter-value") + " " + row.textContent, term);
+				var match = searchedByServer || rowMatchesFilter(row.getAttribute("data-filter-value") + " " + row.textContent, term);
 				row.classList.toggle("d-none", !match);
 				if (match) visible++;
 			});
@@ -374,7 +389,12 @@
 			var empty = list.querySelector("[data-inbox-no-results]");
 			if (empty) empty.classList.toggle("d-none", rows.length === 0 || visible > 0);
 		}
-		if (search) search.addEventListener("input", applySearch);
+		var searchTimer = null;
+		if (search) search.addEventListener("input", function() {
+			applySearch();
+			clearTimeout(searchTimer);
+			searchTimer = setTimeout(refreshInbox, 300);
+		});
 		var refreshingInbox = null;
 		var inboxRefreshQueued = false;
 		function refreshInbox() {
@@ -383,7 +403,8 @@
 				inboxRefreshQueued = true;
 				return;
 			}
-			refreshingInbox = fetch(inboxUrl, {
+			var url = inboxListUrl(inboxUrl, root.location.href, search ? search.value : "", loadedSearch);
+			refreshingInbox = fetch(url, {
 				headers: { "X-Requested-With": "XMLHttpRequest" },
 				credentials: "same-origin"
 			}).then(function(response) {

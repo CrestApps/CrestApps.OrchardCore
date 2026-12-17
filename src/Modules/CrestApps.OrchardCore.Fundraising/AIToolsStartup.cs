@@ -29,7 +29,7 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetFundraisingCampaignProgressTool>(GetFundraisingCampaignProgressTool.TheName)
-            .WithTitle(S["Get Fundraising Campaign Progress"])
+            .WithTitle(S["Get fundraising campaign progress"])
             .WithDescription(S["Returns a campaign's amount raised, goal, percent, number of donors and days left, and optionally its donations (donor, amount, receipt number, tribute, refunded). Use it to report on a campaign; the content tools return only the campaign's settings."])
             .WithCategory(S["Fundraising"])
             .Selectable();

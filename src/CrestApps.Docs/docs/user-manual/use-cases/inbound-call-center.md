@@ -38,12 +38,12 @@ When it is done:
 <YouTube video="use-case-inbound-call-center" title="Video of the set-up order: numbers, hours, queues, people and routing" start={107} end={149} />
 
 1. **Connect the phone provider.** The administrator connects the provider under **Settings** → **Communication** → **Telephony**, and picks the default caller ID. See [Phone and SMS setup](../telephony-settings.md).
-2. **List your numbers.** Add each number customers call under **Interaction Center** → **Management** → **Omnichannel Addresses**, with **Voice calls** ticked. See [Omnichannel addresses](../channel-endpoints.md).
-3. **Set your opening hours.** Click **Add calendar** under **Interaction Center** → **Management** → **Business hours**, and set your weekly hours and holidays. See [Business hours](../business-hours.md).
+2. **List your numbers.** Add each number customers call under **Interaction center** → **Management** → **Omnichannel addresses**, with **Voice calls** ticked. See [Omnichannel addresses](../channel-endpoints.md).
+3. **Set your opening hours.** Click **Add calendar** under **Interaction center** → **Management** → **Business hours**, and set your weekly hours and holidays. See [Business hours](../business-hours.md).
 
    <YouTube video="use-case-inbound-call-center" title="Video of listing the numbers customers call and the opening hours" start={149} end={174} />
-4. **Upload hold music and prompts (optional).** Add your hold music and any recorded menu prompts under **Voice Media**. See [Voice media](../voice-media.md).
-5. **Create the queues.** Click **Add Queue** under **Queues** and add a queue for each team, such as *Sales* and *Support*. The form has cards: **General**, **Routing** (the **Routing strategy**, which defaults to *Longest idle*), **Service levels**, **Skills**, **Hours and overflow** (the **Business hours calendar**, the **After-hours action** and the overflow queue), **Limits**, **While callers wait** (welcome message, **Hold music**, announcements) and **Callback** (the **Callback key**). Turn on callbacks here if you want them.
+4. **Upload hold music and prompts (optional).** Add your hold music and any recorded menu prompts under **Voice media**. See [Voice media](../voice-media.md).
+5. **Create the queues.** Click **Add queue** under **Queues** and add a queue for each team, such as *Sales* and *Support*. The form has cards: **General**, **Routing** (the **Routing strategy**, which defaults to *Longest idle*), **Service levels**, **Skills**, **Hours and overflow** (the **Business hours calendar**, the **After-hours action** and the overflow queue), **Limits**, **While callers wait** (welcome message, **Hold music**, announcements) and **Callback** (the **Callback key**). Turn on callbacks here if you want them.
 
    <YouTube video="use-case-inbound-call-center" title="Video of creating a queue" start={174} end={214} /> Queue groups are optional and only organize reports. See [Queues and queue groups](../queues.md).
 6. **Decide who works each queue.** Create skills such as *Spanish*, then give each agent their queues, priorities and skills under **Agent entitlements**. Give each supervisor an entitlement record with the queues they supervise too. See [Skills and agent entitlements](../skills-and-entitlements.md).
@@ -54,7 +54,7 @@ When it is done:
 
    <YouTube video="use-case-inbound-call-center" title="Video of routing a number to a queue with an inbound entry point" start={214} end={258} /> See [Inbound entry points and IVR menus](../entry-points-and-ivr.md).
 9. **Give people extensions (optional).** Short internal numbers let colleagues call and transfer to each other by extension or by name. See [Extensions](../extensions.md).
-10. **Set the house rules.** The administrator sets call recording and consent, and the outside numbers agents may transfer to, under **Settings** → **Contact Center**. See [Contact Center settings](../contact-center-settings.md).
+10. **Set the house rules.** The administrator sets call recording and consent, and the outside numbers agents may transfer to, under **Settings** → **Contact center**. See [Contact Center settings](../contact-center-settings.md).
 11. **Get the agents ready.** Each agent installs the phone app, signs in to their queues, and records a voicemail greeting. See [Browser extension and Windows app](../phone-apps.md), [Agent workspace](../agent-workspace.md) and [Voicemail](../voicemail.md).
 
     <YouTube video="use-case-inbound-call-center" title="Video of what agents and supervisors do" start={288} end={332} />

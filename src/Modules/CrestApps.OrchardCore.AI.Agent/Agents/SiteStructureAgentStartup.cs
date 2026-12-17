@@ -37,7 +37,7 @@ public sealed class SiteStructureAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Site Structure Agent"];
+            agent.DisplayText = S["Site structure agent"];
             agent.Description = S["Works with how the site is organized: reads a menu and adds, changes, moves and deletes its items, reads a taxonomy and adds, changes, moves and deletes its terms, sets the home page, and lists and saves the custom admin menus. Hand it any job about the site's menus, navigation, taxonomies, categories, tags, the home page or the admin menu. Pass the menu or taxonomy name, the item or term titles, where they go, and the pages they link to."];
             agent.Instructions = """
                 You work with the site's menus, taxonomies, home page and custom admin menus.

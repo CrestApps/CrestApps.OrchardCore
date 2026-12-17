@@ -12,13 +12,13 @@ A waiver or consent form is a document people sign, such as a liability waiver, 
 | --- | --- |
 | **Feature** | Waivers and Consent Forms |
 | **Permission** | **Manage waiver and consent documents** to add and change documents; **View signed waivers and consents** to see who signed; **Withdraw signed waivers and consents** to withdraw a signature; **Sign waivers and consents for yourself or someone in your care** to sign (every signed-in user has it) |
-| **Menu** | **Content** → **Waivers** and **Content** → **Signed Waivers**; people sign from **My Waivers** in their user menu |
+| **Menu** | **Content** → **Waivers** and **Content** → **Signed waivers**; people sign from **My waivers** in their user menu |
 
 <AskYourAdmin />
 
 ## Add a document
 
-1. Go to **Content** → **Waivers** and select **Add Waiver**.
+1. Go to **Content** → **Waivers** and select **Add waiver**.
 2. Under **General**, enter a name and a short description, and keep **In use** checked.
 3. Under **Signing**, choose how people may sign (type their full name, draw their signature, or both), whether a parent or guardian may sign for someone in their care, and how often it is signed again:
    - **Once**: a signature counts until a new version asks for a new one.
@@ -35,18 +35,18 @@ A document someone signed can't be deleted. To stop using it, clear **In use**: 
 
 ## Sign a document
 
-People sign from **My Waivers** in their user menu. It lists, for them and for each person in their care, the documents in use and whether each is **Signed** or needs a signature, with **Sign** or **Sign Again**.
+People sign from **My waivers** in their user menu. It lists, for them and for each person in their care, the documents in use and whether each is **Signed** or needs a signature, with **Sign** or **Sign again**.
 
 1. Select **Sign**. The page shows the text.
 2. When the document may be signed for someone else, choose who you are signing for: yourself, someone you signed for before, or **Someone else in my care**. For someone in your care, enter their full name and whether you are their parent, legal guardian or someone else who may sign for them.
 3. Enter your full name, and either type it again to sign or draw your signature in the box.
 4. Check **I have read the text above and I agree to it**, and select **Sign**.
 
-To sign for a child for the first time, select **Sign for Someone in My Care** on **My Waivers**: the site walks you through each document the child needs.
+To sign for a child for the first time, select **Sign for someone in my care** on **My waivers**: the site walks you through each document the child needs.
 
 ## See who signed
 
-**Content** → **Signed Waivers** lists every signature, newest first, with the person it is for, the document and version, who signed and how, when, and whether it still counts (**Counts**, **Older version** when a new version asks everyone to sign again, or **Expired** when its time has passed). Filter by waiver, search by name, or show withdrawn signatures too. **Signatures** on a document's row lists only its signatures.
+**Content** → **Signed waivers** lists every signature, newest first, with the person it is for, the document and version, who signed and how, when, and whether it still counts (**Counts**, **Older version** when a new version asks everyone to sign again, or **Expired** when its time has passed). Filter by waiver, search by name, or show withdrawn signatures too. **Signatures** on a document's row lists only its signatures.
 
 Select **View** to see a signature: the text that was signed, the typed name or the drawn signature, and where the person stands with the document now.
 

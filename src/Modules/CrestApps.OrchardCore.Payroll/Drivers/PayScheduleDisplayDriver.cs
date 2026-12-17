@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayScheduleDisplayDriver : DisplayDriver<PaySchedule>
 {
+    private static readonly LocalizationSource _scheduleSource = LocalizationSource.Create<PayScheduleDisplayDriver>("Schedule");
+    private static readonly LocalizationSource _payDateSource = LocalizationSource.Create<PayScheduleDisplayDriver>("Pay date");
+
     private readonly ILocalClock _localClock;
 
     internal readonly IStringLocalizer S;
@@ -70,7 +74,7 @@ internal sealed class PayScheduleDisplayDriver : DisplayDriver<PaySchedule>
 
         return Combine(
             Initialize<PayScheduleViewModel>("PayScheduleFields_Edit", Fill)
-                .Location(l => l.Zone("Content", "1").Card(S["Schedule"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_scheduleSource, "10")),
             Initialize<PayScheduleViewModel>("PayScheduleDates_Edit", async model =>
             {
                 Fill(model);
@@ -88,7 +92,7 @@ internal sealed class PayScheduleDisplayDriver : DisplayDriver<PaySchedule>
                         day = end.AddDays(1);
                     }
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["Pay Date"], "20")));
+            }).Location(l => l.Zone("Content", "1").Card(_payDateSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(PaySchedule schedule, UpdateEditorContext context)

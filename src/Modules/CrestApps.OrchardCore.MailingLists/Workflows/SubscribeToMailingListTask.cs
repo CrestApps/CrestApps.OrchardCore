@@ -41,7 +41,7 @@ public sealed class SubscribeToMailingListTask : TaskActivity<SubscribeToMailing
 
     /// <inheritdoc/>
     public override LocalizedString Category
-        => S["Mailing Lists"];
+        => S["Mailing lists"];
 
     /// <inheritdoc/>
     public override LocalizedString DisplayText

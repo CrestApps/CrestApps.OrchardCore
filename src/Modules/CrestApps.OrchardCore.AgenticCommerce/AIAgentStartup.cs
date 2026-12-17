@@ -35,7 +35,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Shop Agent"];
+            agent.DisplayText = S["Shop agent"];
             agent.Description = S["Works with the storefront for a shopper, who is usually not signed in: searches the store's products, shows a product with its description, photos, variants, prices and stock, adds items to the shopper's own cart, shows that cart, and starts a checkout that returns the link where the shopper pays. Hand it any shopper's request to find products, check a price or whether something is in stock, add to the cart, see the cart, or buy. Pass what the shopper is looking for, the product or variant they chose, the quantity, and their email if they gave it."];
             agent.Instructions = """
                 You work with the storefront for a shopper, who is usually not signed in.

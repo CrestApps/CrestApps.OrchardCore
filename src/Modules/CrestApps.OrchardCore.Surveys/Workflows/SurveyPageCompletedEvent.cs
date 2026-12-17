@@ -21,7 +21,7 @@ public sealed class SurveyPageCompletedEvent : SurveyResponseEventActivity
     public override string Name => nameof(SurveyPageCompletedEvent);
 
     /// <inheritdoc />
-    public override LocalizedString DisplayText => S["Survey Page Completed"];
+    public override LocalizedString DisplayText => S["Survey page completed"];
 
     /// <summary>
     /// Gets or sets the names of the pages that start the workflow; empty for every page.

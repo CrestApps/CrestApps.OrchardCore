@@ -7,6 +7,8 @@ user_manual: user-manual/knowledge-base/feedback
 
 Each answer to **Was this helpful?** is kept as a dated record, and the article's counters still sort the help center.
 
+<YouTube video="knowledge-base-feedback-and-suggestions" title="Video of a reader's answer, the most helpful order and the feedback report" start={72} end={185} />
+
 ## Data model
 
 `KnowledgeArticleFeedback` documents live in the Knowledge Base's own YesSql collection, `KnowledgeBase` (`KnowledgeBaseConstants.CollectionName`, registered through `StoreCollectionOptions`).
@@ -42,7 +44,7 @@ It needs **View knowledge base feedback**, is listed under **Reports** with the 
 
 ## Data set
 
-With Data Pipelines on, the **Knowledge Base** data source (`KnowledgeBase`) has the **Knowledge article feedback** data set (`KnowledgeArticleFeedback`): one row per answer, with the answer id, the article id (referencing the Knowledge Article content item), title, category id, helpful, what was missing, when, and the reader (referencing the user). Its date is `CreatedUtc`, and the id, article, category and reader are key columns of the index. It needs **View knowledge base feedback**.
+With Data Pipelines on, the **Knowledge base** data source (`KnowledgeBase`) has the **Knowledge article feedback** data set (`KnowledgeArticleFeedback`): one row per answer, with the answer id, the article id (referencing the Knowledge Article content item), title, category id, helpful, what was missing, when, and the reader (referencing the user). Its date is `CreatedUtc`, and the id, article, category and reader are key columns of the index. It needs **View knowledge base feedback**.
 
 ## Permission
 

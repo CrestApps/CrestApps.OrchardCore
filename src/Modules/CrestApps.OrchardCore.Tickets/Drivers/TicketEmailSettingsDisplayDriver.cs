@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,6 +22,8 @@ namespace CrestApps.OrchardCore.Tickets.Drivers;
 /// </summary>
 internal sealed class TicketEmailSettingsDisplayDriver : SiteDisplayDriver<TicketEmailSettings>
 {
+    private static readonly LocalizationSource _notificationLayoutSource = LocalizationSource.Create<TicketEmailSettingsDisplayDriver>("Notification layout");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly TemplatedEmailOptions _emailOptions;
@@ -62,7 +65,7 @@ internal sealed class TicketEmailSettingsDisplayDriver : SiteDisplayDriver<Ticke
             {
                 Fill(model, 0);
                 model.Introduction = S["Write the messages requesters get. A requester who has a site account gets them through the site's notifications (in their notification center, and by e-mail or text message as they choose); anyone else gets them by e-mail. In each, {{ Content }} is the message as Tickets would send it and {{ Subject }} its subject; {{ Ticket.Number }}, {{ Ticket.Subject }}, {{ Ticket.Status }}, {{ Ticket.RequesterName }} and {{ Ticket.Category }} describe the ticket. Dates show in the site's time zone. A message whose template can't render is sent as built."];
-            }).Location(l => l.Zone("Content", "5").Card(S["Notification Layout"], "50"))
+            }).Location(l => l.Zone("Content", "5").Card(_notificationLayoutSource, "50"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TicketsPermissions.ManageTicketSettings))
             .OnGroup(SettingsGroupId),
         };

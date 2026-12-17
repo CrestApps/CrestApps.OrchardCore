@@ -27,7 +27,7 @@ public sealed class AdminToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<FindAdminPageTool>(FindAdminPageTool.TheName)
-            .WithTitle(S["Find Admin Page"])
+            .WithTitle(S["Find admin page"])
             .WithDescription(S["Searches the admin menu the current user can see and returns matching pages with their menu path and link. Use it to tell the user where something is configured or to give a link to an admin page."])
             .WithCategory(S["Admin"])
             .Selectable();

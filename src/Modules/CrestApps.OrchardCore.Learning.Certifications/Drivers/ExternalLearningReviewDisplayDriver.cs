@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Learning.Certifications.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Certifications.Drivers;
 
@@ -12,6 +13,8 @@ namespace CrestApps.OrchardCore.Learning.Certifications.Drivers;
 /// </summary>
 internal sealed class ExternalLearningReviewDisplayDriver : DisplayDriver<ExternalLearningReviewViewModel>
 {
+    private static readonly LocalizationSource _reviewSource = LocalizationSource.Create<ExternalLearningReviewDisplayDriver>("Review");
+
     internal readonly IStringLocalizer S;
 
     public ExternalLearningReviewDisplayDriver(IStringLocalizer<ExternalLearningReviewDisplayDriver> stringLocalizer)
@@ -27,7 +30,7 @@ internal sealed class ExternalLearningReviewDisplayDriver : DisplayDriver<Extern
         }
 
         return Initialize<ExternalLearningReviewViewModel>("ExternalLearningReview_Edit", m => m.Note = model.Note)
-            .Location(l => l.Zone("Content", "1").Card(S["Review"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_reviewSource, "10"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ExternalLearningReviewViewModel model, UpdateEditorContext context)

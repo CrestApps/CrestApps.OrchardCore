@@ -25,7 +25,7 @@ public sealed class PackagesAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Settings"], settings => settings
-                .Add(S["Learning Packages"], S["Learning Packages"].PrefixPosition(), packages => packages
+                .Add(S["Learning packages"], S["Learning packages"].PrefixPosition(), packages => packages
                     .Id("learningPackages")
                     .Action("Index", "Admin", new RouteValueDictionary { { "area", "OrchardCore.Settings" }, { "groupId", LearningPackageContentHostSettingsDisplayDriver.GroupId } })
                     .Permission(LearningPackagesPermissions.ManageLearningPackageSettings)

@@ -214,7 +214,7 @@ agent onto the live outbound Telnyx call on accept.
 
 - Human SMS inbox, routing, and notifications: **SMS Portal** (`SmsInboundProcessor`,
   `ExistingConversationRouter`, `ISmsRealTimeNotifier`, `SmsConversation`).
-- Phone queue seating, offer, reservation, bridge, voicemail: **Contact Center** (`InboundVoiceCallProcessor`,
+- Phone queue seating, offer, reservation, bridge, voicemail: **Contact center** (`InboundVoiceCallProcessor`,
   `IVoiceQueueOfferService`, `IActivityQueueService`).
 - After-hours gating: `IBusinessHoursGate`. Callback: `CallbackService`. Conversation summary: the existing
   conclusion-analysis pass.

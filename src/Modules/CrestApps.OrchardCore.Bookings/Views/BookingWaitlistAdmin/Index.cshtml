@@ -1,10 +1,10 @@
 @model BookingWaitlistIndexViewModel
 
 <zone Name="Title">
-    <breadcrumb name="BookingWaitlist" title="@(Model.ProductTitle is null ? T["Booking Waitlist"] : T["Waitlist of {0}", Model.ProductTitle])">
+    <breadcrumb name="BookingWaitlist" title="@(Model.ProductTitle is null ? T["Booking waitlist"] : T["Waitlist of {0}", Model.ProductTitle])">
         @if (Model.ProductTitle is not null)
         {
-            <breadcrumb-item id="BookingWaitlistAll" action="Index" controller="BookingWaitlistAdmin" area="@BookingsConstants.Feature" permission="@BookingsPermissions.ManageBookings.Name">@T["Booking Waitlist"]</breadcrumb-item>
+            <breadcrumb-item id="BookingWaitlistAll" action="Index" controller="BookingWaitlistAdmin" area="@BookingsConstants.Feature" permission="@BookingsPermissions.ManageBookings.Name">@T["Booking waitlist"]</breadcrumb-item>
         }
     </breadcrumb>
 </zone>
@@ -34,7 +34,7 @@
 
 <admin-list name="BookingWaitlist" context="Model.List"
             show-select-all="false"
-            empty-message="@T["<strong>Nothing here!</strong> Nobody is waiting. Turn on a departure's waitlist in its Booking part, and shoppers can join it when a date is full."]">
+            empty-message="@T["<strong>Nothing here!</strong> Nobody is waiting. Turn on a departure's waitlist in its 'Booking' part, and shoppers can join it when a date is full."]">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Person"]" />

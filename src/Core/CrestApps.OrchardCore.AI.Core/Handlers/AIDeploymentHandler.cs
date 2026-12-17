@@ -80,7 +80,7 @@ public sealed class AIDeploymentHandler : CatalogEntryAuditHandlerBase<AIDeploym
     {
         if (string.IsNullOrWhiteSpace(context.Model.Name))
         {
-            context.Result.Fail(new ValidationResult(S["Deployment Name is required."], [nameof(AIDeployment.Name)]));
+            context.Result.Fail(new ValidationResult(S["Deployment name is required."], [nameof(AIDeployment.Name)]));
         }
 
         if (string.IsNullOrWhiteSpace(context.Model.ModelName))

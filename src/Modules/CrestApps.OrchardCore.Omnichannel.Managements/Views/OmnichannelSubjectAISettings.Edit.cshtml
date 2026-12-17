@@ -16,7 +16,7 @@
                 <option value="">@T["Select a profile"]</option>
             </select>
             <span asp-validation-for="ProfileId" class="text-danger"></span>
-            <span class="hint">@T["Only chat profiles with Start the conversation automatically enabled are shown because the opening message is sent as the first outbound message."]</span>
+            <span class="hint">@T["Only chat profiles with 'Start the conversation automatically' enabled are shown because the opening message is sent as the first outbound message."]</span>
         </div>
     </div>
 
@@ -36,7 +36,7 @@
                 <select asp-for="SpeechToTextDeploymentName" asp-items="Model.SpeechToTextDeployments" class="form-select">
                     <option value="">@T["Use site default"]</option>
                 </select>
-                <span class="hint">@T["Leave empty to use the default speech-to-text deployment configured in Artificial Intelligence settings. Used when the subject runs as an automated phone call."]</span>
+                <span class="hint">@T["Leave empty to use the default speech-to-text deployment configured in 'Artificial intelligence' settings. Used when the subject runs as an automated phone call."]</span>
             </div>
         </div>
 
@@ -46,7 +46,7 @@
                 <select asp-for="TextToSpeechDeploymentName" asp-items="Model.TextToSpeechDeployments" class="form-select">
                     <option value="">@T["Use site default"]</option>
                 </select>
-                <span class="hint">@T["Leave empty to use the default text-to-speech deployment configured in Artificial Intelligence settings."]</span>
+                <span class="hint">@T["Leave empty to use the default text-to-speech deployment configured in 'Artificial intelligence' settings."]</span>
             </div>
         </div>
 
@@ -67,7 +67,7 @@
             <div class="form-check">
                 <input asp-for="AllowAIToUpdateContact" class="form-check-input" type="checkbox" />
                 <label asp-for="AllowAIToUpdateContact" class="form-check-label">@T["Allow AI to update contact"]</label>
-                <span class="hint dashed">@T["Opt-out SMS requests always update the contact's Do not SMS preference, even when contact updates are disabled."]</span>
+                <span class="hint dashed">@T["Opt-out SMS requests always update the contact's 'Do not SMS' preference, even when contact updates are disabled."]</span>
             </div>
             <div class="form-check">
                 <input asp-for="AllowAIToUpdateSubject" class="form-check-input" type="checkbox" />

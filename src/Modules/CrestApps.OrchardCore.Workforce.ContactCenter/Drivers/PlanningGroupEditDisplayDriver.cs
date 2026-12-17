@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 
@@ -10,6 +11,10 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter.Drivers;
 /// </summary>
 internal sealed class PlanningGroupEditDisplayDriver : DisplayDriver<PlanningGroupEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<PlanningGroupEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _serviceGoalSource = LocalizationSource.Create<PlanningGroupEditDisplayDriver>("Service goal");
+    private static readonly LocalizationSource _staffingSource = LocalizationSource.Create<PlanningGroupEditDisplayDriver>("Staffing");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -26,11 +31,11 @@ internal sealed class PlanningGroupEditDisplayDriver : DisplayDriver<PlanningGro
     {
         return Combine(
             Initialize<PlanningGroupEditViewModel>("PlanningGroupDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
             Initialize<PlanningGroupEditViewModel>("PlanningGroupServiceGoal_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Service Goal"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_serviceGoalSource, "20")),
             Initialize<PlanningGroupEditViewModel>("PlanningGroupStaffing_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Staffing"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_staffingSource, "30")));
     }
 
     /// <inheritdoc />

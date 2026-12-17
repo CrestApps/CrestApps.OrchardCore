@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DataPipelines.Models;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Certifications.Pipelines;
 
@@ -36,6 +37,9 @@ public class RecordExternalLearningStepViewModel
 /// </summary>
 internal sealed class RecordExternalLearningStepDisplayDriver : DisplayDriver<DataPipelineStep>
 {
+    private static readonly LocalizationSource _learningSource = LocalizationSource.Create<RecordExternalLearningStepDisplayDriver>("Learning");
+    private static readonly LocalizationSource _creditTypeSource = LocalizationSource.Create<RecordExternalLearningStepDisplayDriver>("Credit type");
+
     private readonly IEducationCreditService _credits;
 
     internal readonly IStringLocalizer S;
@@ -55,9 +59,9 @@ internal sealed class RecordExternalLearningStepDisplayDriver : DisplayDriver<Da
     public override IDisplayResult Edit(DataPipelineStep step, BuildEditorContext context)
         => Combine(
             Initialize<RecordExternalLearningStepViewModel>($"{RecordExternalLearningStep.StepName}_Fields_Edit", model => FillAsync(step, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Learning"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_learningSource, "10")),
             Initialize<RecordExternalLearningStepViewModel>($"{RecordExternalLearningStep.StepName}CreditType_Fields_Edit", model => FillAsync(step, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Credit Type"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_creditTypeSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(DataPipelineStep step, UpdateEditorContext context)
     {
@@ -67,7 +71,7 @@ internal sealed class RecordExternalLearningStepDisplayDriver : DisplayDriver<Da
 
         foreach (var (value, name, message) in new[]
         {
-            (model.UserIdField, nameof(model.UserIdField), S["Give the field that holds the user id."].Value),
+            (model.UserIdField, nameof(model.UserIdField), S["Give the field that holds the user ID."].Value),
             (model.TitleField, nameof(model.TitleField), S["Give the field that holds what the learning was."].Value),
             (model.AmountField, nameof(model.AmountField), S["Give the field that holds the credits."].Value),
             (model.CompletedOnField, nameof(model.CompletedOnField), S["Give the field that holds the completion date."].Value),

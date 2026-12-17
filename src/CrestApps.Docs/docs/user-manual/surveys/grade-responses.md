@@ -16,9 +16,13 @@ Some answers, such as long texts and file uploads, need a person to score them.
 
 <AskYourAdmin />
 
+<YouTube video="surveys-grading" title="Video of grading survey responses" />
+
 ## Grade a response
 
-1. Go to **Surveys** → **Grading**. The list shows the responses waiting for a grader.
+<YouTube video="surveys-grading" title="Video of grading a response" start={119} end={183} />
+
+1. Go to **Surveys** → **Grading**, or select **Grading** in one survey's menu to see only that survey. The list shows the responses waiting for a grader.
 2. Open a response. For each answer, read the **Guidance**, enter the **Points** and a **Comment**. Points equal to the score the site gave stay the site's score, so a later **Score again** after a key fix still moves them; use **Change score** to set a total by hand. After **Regrade versions**, grading and **Score again** keep using the key the regrade used. When changing a given score needs more than grading (on a Learning quiz, **Override grades**) and you don't have it, you can only give points to the answers that need grading: the points of the others, scored by the site or by another grader, are read-only.
 3. Enter **Overall feedback** and select **Save grades**.
 
@@ -30,6 +34,10 @@ On an anonymous survey, responses wait in the list until the survey has enough c
 
 ## Change or recompute a score
 
-- **Change the Total Score**: enter the **New score** and a **Reason**, then **Change score**. The reason is kept in the score history.
+<YouTube video="surveys-grading" title="Video of changing a score" start={183} end={228} />
+
+<YouTube video="surveys-quiz-results-and-regrading" title="Video of scoring versions again" start={210} end={279} />
+
+- **Change the total score**: enter the **New score** and a **Reason**, then **Change score**. The reason is kept in the score history.
 - **Score again**: scores the response again with the key of its version. Grader scores are kept.
-- **Regrade versions** (in the survey's menu): scores the responses of older versions with the key of another version, with a **Reason**. Only questions whose type did not change take the other key. A question whose choices changed ids between the two versions (for example, a bank imported again) keeps its scores, and a message lists those questions so you can grade them by hand.
+- **Regrade versions** (in the survey's menu): opens the page **Score Versions Again**. Under **Score the responses of** tick the versions, pick the key under **With the key of**, give a **Reason** and select **Score again**. Only questions whose type did not change take the other key. A question whose choices changed ids between the two versions (for example, a bank imported again) keeps its scores, and a message lists those questions so you can grade them by hand.

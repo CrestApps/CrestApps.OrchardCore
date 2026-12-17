@@ -2,9 +2,9 @@
 
 @model ApprovalTaskViewModel
 
-<p class="hint">@T["Reads where a request is; empty RequestId reads the workflow's correlation id."]</p>
+<p class="hint">@T["Reads where a request is; empty RequestId reads the workflow's correlation ID."]</p>
 <div class="ocat-wrapper">
-    <label asp-for="RequestId" class="ocat-label">@T["Request id"]</label>
+    <label asp-for="RequestId" class="ocat-label">@T["Request ID"]</label>
     <div class="ocat-end">
         <input asp-for="RequestId" class="form-control code" />
         <span class="hint">@T["Liquid. Example: {{ Workflow.Input.RequestId }}"]</span>

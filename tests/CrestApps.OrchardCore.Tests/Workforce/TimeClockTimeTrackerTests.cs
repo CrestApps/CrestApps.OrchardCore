@@ -104,7 +104,7 @@ public sealed class TimeClockTimeTrackerTests
 
         // A worker whose team has no time clock policy can't punch, so they keep their time in Time Tracker.
         Assert.Null(boClock);
-        Assert.Equal("Your time is kept by the Time Clock.", Assert.Single(switched.Errors));
+        Assert.Equal("Your time is kept by the time clock.", Assert.Single(switched.Errors));
     }
 
     [Fact]

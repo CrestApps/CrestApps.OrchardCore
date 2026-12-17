@@ -3,7 +3,7 @@
 @model GrantSurveyOverrideViewModel
 
 <zone Name="Title">
-    <breadcrumb name="SurveyOverridesGrant" title="@T["Grant Accommodation"]">
+    <breadcrumb name="SurveyOverridesGrant" title="@T["Grant accommodation"]">
         <breadcrumb-item id="SurveysIndex" action="Index" controller="Surveys" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.ManageOwnSurveys.Name">@T["Surveys"]</breadcrumb-item>
         <breadcrumb-item id="SurveyOverrides" action="Index" controller="SurveyOverrides" area="CrestApps.OrchardCore.Surveys" route-surveyId="@Model.SurveyId">@T["Accommodations: {0}", Model.SurveyTitle]</breadcrumb-item>
     </breadcrumb>
@@ -32,11 +32,11 @@
                 <label asp-for="ContextKind" class="ocat-label">@T["Limited to record kind"]</label>
                 <div class="ocat-end">
                     <input asp-for="ContextKind" class="form-control" />
-                    <span class="hint">@T["Optional, such as LearningEnrollment, with the record's id below."]</span>
+                    <span class="hint">@T["Optional, such as LearningEnrollment, with the record's ID below."]</span>
                 </div>
             </div>
             <div class="ocat-wrapper">
-                <label asp-for="ContextId" class="ocat-label">@T["Record id"]</label>
+                <label asp-for="ContextId" class="ocat-label">@T["Record ID"]</label>
                 <div class="ocat-end">
                     <input asp-for="ContextId" class="form-control" />
                 </div>

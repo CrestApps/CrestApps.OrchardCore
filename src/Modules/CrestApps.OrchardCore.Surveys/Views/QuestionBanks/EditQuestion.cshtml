@@ -3,8 +3,8 @@
 @model BankQuestionEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="@(Model.IsNew ? "SurveysBankQuestionCreate" : "SurveysBankQuestionEdit")" title="@(Model.IsNew ? T["Add Question ({0})", Model.ControlTypeName] : T["Edit question ({0})", Model.ControlTypeName])">
-        <breadcrumb-item id="SurveysQuestionBanks" action="Index" controller="QuestionBanks" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.ViewQuestionBanks.Name">@T["Question Banks"]</breadcrumb-item>
+    <breadcrumb name="@(Model.IsNew ? "SurveysBankQuestionCreate" : "SurveysBankQuestionEdit")" title="@(Model.IsNew ? T["Add question ({0})", Model.ControlTypeName] : T["Edit question ({0})", Model.ControlTypeName])">
+        <breadcrumb-item id="SurveysQuestionBanks" action="Index" controller="QuestionBanks" area="CrestApps.OrchardCore.Surveys" permission="@SurveysPermissions.ViewQuestionBanks.Name">@T["Question banks"]</breadcrumb-item>
         <breadcrumb-item id="SurveysQuestionBank" action="Bank" controller="QuestionBanks" area="CrestApps.OrchardCore.Surveys" route-id="@Model.BankId">@Model.BankTitle</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -15,7 +15,7 @@
     @await DisplayAsync(Model.Editor)
 
     <div class="card mb-3">
-        <div class="card-header">@T["Question Bank"]</div>
+        <div class="card-header">@T["Question bank"]</div>
         <div class="card-body">
             <div class="ocat-wrapper">
                 <label for="Bank_Tags" class="ocat-label">@T["Tags"]</label>

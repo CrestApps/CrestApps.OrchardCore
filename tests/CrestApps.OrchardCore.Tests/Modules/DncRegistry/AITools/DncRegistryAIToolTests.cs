@@ -29,9 +29,9 @@ public sealed class DncRegistryAIToolTests
     public DncRegistryAIToolTests()
     {
         _local.SetupGet(registry => registry.Key).Returns(LocalDncRegistry.RegistryKey);
-        _local.SetupGet(registry => registry.DisplayName).Returns("Local Do Not Call Registry");
+        _local.SetupGet(registry => registry.DisplayName).Returns("Local do not call registry");
         _national.SetupGet(registry => registry.Key).Returns("usa-ftc");
-        _national.SetupGet(registry => registry.DisplayName).Returns("USA FTC Registry");
+        _national.SetupGet(registry => registry.DisplayName).Returns("USA FTC registry");
         _phoneNumbers.Setup(service => service.GetCountryCode("US")).Returns(1);
     }
 

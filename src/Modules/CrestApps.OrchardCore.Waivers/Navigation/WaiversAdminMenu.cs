@@ -33,7 +33,7 @@ public sealed class WaiversAdminMenu : AdminNavigationProvider
                 .Action("Index", "Waivers", WaiversConstants.Features.Waivers)
                 .Permission(WaiversPermissions.ManageWaivers)
                 .LocalNav())
-            .Add(S["Signed Waivers"], S["Signed Waivers"].PrefixPosition(), signatures => signatures
+            .Add(S["Signed waivers"], S["Signed waivers"].PrefixPosition(), signatures => signatures
                 .Id("signedWaivers")
                 .Action("Index", "WaiverSignatures", WaiversConstants.Features.Waivers)
                 .Permission(WaiversPermissions.ViewWaiverSignatures)

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.MailingLists.Drivers;
 
@@ -14,6 +15,8 @@ namespace CrestApps.OrchardCore.MailingLists.Drivers;
 /// </summary>
 internal sealed class MailingListProviderDisplayDriver : DisplayDriver<MailingList>
 {
+    private static readonly LocalizationSource _providerSource = LocalizationSource.Create<MailingListProviderDisplayDriver>("Provider");
+
     private readonly IMailingListProviderResolver _providers;
 
     internal readonly IStringLocalizer S;
@@ -41,7 +44,7 @@ internal sealed class MailingListProviderDisplayDriver : DisplayDriver<MailingLi
             {
                 model.Providers.Add(new SelectListItem(S["{0} (not available)", name], name, true));
             }
-        }).Location(l => l.Zone("Content", "10").Card(S["Provider"], "30"));
+        }).Location(l => l.Zone("Content", "10").Card(_providerSource, "30"));
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
     {

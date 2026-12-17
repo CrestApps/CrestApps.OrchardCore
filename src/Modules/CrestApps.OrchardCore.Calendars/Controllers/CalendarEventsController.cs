@@ -142,7 +142,7 @@ public sealed class CalendarEventsController : Controller
             CalendarId = calendar.ItemId,
             CalendarName = calendar.Name,
             IsNew = true,
-            Title = S["New Event"],
+            Title = S["New event"],
             Editor = await _displayManager.BuildEditorAsync(calendarEvent, _updateModelAccessor.ModelUpdater, isNew: true),
         }, modal);
     }
@@ -189,7 +189,7 @@ public sealed class CalendarEventsController : Controller
             CalendarId = calendar.ItemId,
             CalendarName = calendar.Name,
             IsNew = true,
-            Title = S["New Event"],
+            Title = S["New event"],
             Editor = editor,
         }, modal);
     }

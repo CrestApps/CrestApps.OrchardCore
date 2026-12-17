@@ -173,6 +173,8 @@ internal sealed class LearningStatementsDeploymentSource : DeploymentSourceBase<
 
 internal sealed class LearningStatementsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, LearningStatementsDeploymentStep>
 {
+    private static readonly LocalizationSource _statementsSource = LocalizationSource.Create<LearningStatementsDeploymentStepDisplayDriver>("Statements");
+
     internal readonly IStringLocalizer S;
 
     public LearningStatementsDeploymentStepDisplayDriver(IStringLocalizer<LearningStatementsDeploymentStepDisplayDriver> stringLocalizer)
@@ -186,7 +188,7 @@ internal sealed class LearningStatementsDeploymentStepDisplayDriver : DisplayDri
             View("LearningStatementsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(LearningStatementsDeploymentStep step, BuildEditorContext context)
-        => View("LearningStatementsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Statements"], "10"));
+        => View("LearningStatementsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_statementsSource, "10"));
 }
 
 internal sealed class LearningStatementsRecipeStepSchema : IRecipeStep

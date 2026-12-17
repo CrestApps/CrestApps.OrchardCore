@@ -36,8 +36,8 @@ public sealed class AIIntegrationsAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["AI Integrations Agent"];
-            agent.Description = S["Works with the AI's links to other systems: lists, creates, edits and deletes AI tool instances, MCP connections to other MCP servers and A2A connections to remote agents, and lists, creates, edits and deletes the prompts and resources the site's own MCP server offers. Hand it any job about tool instances, MCP, the MCP server, MCP prompts or resources, or Agent-to-Agent (A2A) connections. Pass the names or ids, the endpoint addresses and the settings the user gave."];
+            agent.DisplayText = S["AI integrations agent"];
+            agent.Description = S["Works with the AI's links to other systems: lists, creates, edits and deletes AI tool instances, MCP connections to other MCP servers and A2A connections to remote agents, and lists, creates, edits and deletes the prompts and resources the site's own MCP server offers. Hand it any job about tool instances, MCP, the MCP server, MCP prompts or resources, or Agent-to-Agent (A2A) connections. Pass the names or IDs, the endpoint addresses and the settings the user gave."];
             agent.Instructions = """
                 You work with AI tool instances, MCP connections, the site's MCP server and A2A connections.
                 - List first with listAIToolInstances, listMcpConnections, listA2AConnections, listMcpPrompts or listMcpResources, and change or delete by the ids they return.

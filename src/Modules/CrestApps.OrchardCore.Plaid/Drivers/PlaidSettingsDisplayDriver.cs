@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
@@ -21,6 +22,10 @@ namespace CrestApps.OrchardCore.Plaid.Drivers;
 /// </summary>
 internal sealed class PlaidSettingsDisplayDriver : SiteDisplayDriver<PlaidSettings>
 {
+    private static readonly LocalizationSource _credentialsSource = LocalizationSource.Create<PlaidSettingsDisplayDriver>("Credentials");
+    private static readonly LocalizationSource _webhookSource = LocalizationSource.Create<PlaidSettingsDisplayDriver>("Webhook");
+    private static readonly LocalizationSource _connectionTestSource = LocalizationSource.Create<PlaidSettingsDisplayDriver>("Connection test");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISecretManager _secretManager;
@@ -69,16 +74,16 @@ internal sealed class PlaidSettingsDisplayDriver : SiteDisplayDriver<PlaidSettin
                 ];
                 model.Secrets = await TextSecretSelectList.BuildAsync(_secretManager, model.SecretName, S);
             })
-                .Location(l => l.Zone("Content", "5").Card(S["Credentials"], "10"))
+                .Location(l => l.Zone("Content", "5").Card(_credentialsSource, "10"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PlaidPermissions.ManagePlaidSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<PlaidSettingsViewModel>("PlaidSettingsWebhook_Edit", async model => await PopulateStateAsync(model, settings))
-                .Location(l => l.Zone("Content", "6").Card(S["Webhook"], "20"))
+                .Location(l => l.Zone("Content", "6").Card(_webhookSource, "20"))
                 .RenderWhen(async () => !string.IsNullOrEmpty(await _linkSite.GetWebhookUrlAsync())
                     && await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PlaidPermissions.ManagePlaidSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<PlaidSettingsViewModel>("PlaidSettingsTest_Edit", async model => await PopulateStateAsync(model, settings))
-                .Location(l => l.Zone("Content", "7").Card(S["Connection Test"], "30"))
+                .Location(l => l.Zone("Content", "7").Card(_connectionTestSource, "30"))
                 .RenderWhen(async () => await IsConfiguredAsync(settings)
                     && await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PlaidPermissions.ManagePlaidSettings))
                 .OnGroup(SettingsGroupId));

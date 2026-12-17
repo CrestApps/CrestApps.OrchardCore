@@ -36,8 +36,8 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["Account Agent"];
-            agent.Description = S["Works with accounts, the businesses and households people buy for: finds and reads an account, sets the users who sign in for it and its owner and account team, adds, changes and removes its locations, sets up business buying with payment terms, credit limits, budgets, buyer order limits and punchout, manages price lists, and shows how the hours of an account's agreements stand. Hand it any job about accounts, account members, account locations, account teams, B2B buying, price lists or agreement hours. Pass the account name or id, the user names or emails, the staff member ids, the addresses, the SKUs and prices, and the terms the user gave."];
+            agent.DisplayText = S["Account agent"];
+            agent.Description = S["Works with accounts, the businesses and households people buy for: finds and reads an account, sets the users who sign in for it and its owner and account team, adds, changes and removes its locations, sets up business buying with payment terms, credit limits, budgets, buyer order limits and punchout, manages price lists, and shows how the hours of an account's agreements stand. Hand it any job about accounts, account members, account locations, account teams, B2B buying, price lists or agreement hours. Pass the account name or ID, the user names or emails, the staff member IDs, the addresses, the SKUs and prices, and the terms the user gave."];
             agent.Instructions = """
                 You work with accounts: the businesses and households people buy for.
                 - Get the account id with listAccounts and read the account with getAccount before you change its members, team, locations or business buying.

@@ -108,7 +108,7 @@ the reference channel — copy its shape.
       provider reports them (and `SupportsDeliveryReceipts = true`).
 - [ ] Opt-out read in `IsOptedOut`; opt-out/opt-in set by the channel's own inbound rules when the channel has them.
 - [ ] Feature manifest depends on the workspace feature (and the provider features it needs), category
-      **Contact Center**.
+      **Contact center**.
 - [ ] Projects added to `CrestApps.OrchardCore.slnx`, the CMS targets project, the test project, and the
       architecture scan lists (see module-scaffold).
 - [ ] Tests: channel unit tests, inbound pipeline test through the real processor, webhook parser/signature tests,

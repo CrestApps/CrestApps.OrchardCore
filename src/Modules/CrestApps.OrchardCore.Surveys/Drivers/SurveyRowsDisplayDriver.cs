@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Surveys.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.Surveys.Drivers;
 /// </summary>
 internal sealed class SurveyRowsDisplayDriver : DisplayDriver<SurveyQuestion>
 {
+    private static readonly LocalizationSource _rowsSource = LocalizationSource.Create<SurveyRowsDisplayDriver>("Rows");
+
     private readonly ISurveyControlRegistry _registry;
 
     internal readonly IStringLocalizer S;
@@ -34,7 +37,7 @@ internal sealed class SurveyRowsDisplayDriver : DisplayDriver<SurveyQuestion>
     /// <inheritdoc />
     public override IDisplayResult Edit(SurveyQuestion question, BuildEditorContext context)
         => Initialize<SurveyRowsEditViewModel>("SurveyRows_Edit", model => model.Rows = question.Rows.ToList())
-            .Location(l => l.Zone("Content", "3").Card(S["Rows"], "30"));
+            .Location(l => l.Zone("Content", "3").Card(_rowsSource, "30"));
 
     /// <inheritdoc />
     public override async Task<IDisplayResult> UpdateAsync(SurveyQuestion question, UpdateEditorContext context)

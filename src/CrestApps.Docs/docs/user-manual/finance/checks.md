@@ -10,7 +10,7 @@ Checks prints the business's checks and keeps a register of every check it wrote
 
 | | |
 | --- | --- |
-| **Menu** | **Banking** → **Checks**, **Banking** → **Check Layouts** |
+| **Menu** | **Banking** → **Checks**, **Banking** → **Check layouts** |
 | **Permission** | View the check register; Issue and print checks; Manage check layouts |
 | **Feature** | Checks (Banking module) |
 
@@ -20,12 +20,12 @@ Checks prints the business's checks and keeps a register of every check it wrote
 
 <YouTube video="banking-check-layouts" title="Video overview of check layouts: adding a layout, the Check Designer, the payer, the check line, calibration and the default layout" />
 
-1. Open **Banking** → **Check Layouts** and choose **Add Check Layout**.
+1. Open **Banking** → **Check layouts** and choose **Add check layout**.
 2. Choose the **Paper**: blank check paper, or pre-printed checks from your bank or printer.
 3. Choose the **Sheet**: where the check sits on the page, with vouchers above or below it, or three checks a page.
-4. On blank paper, fill in the **Payer (Blank Paper)** name and address that print on the check. Choose the address's country first: the fields follow its format.
+4. On blank paper, fill in the **Payer (Blank paper)** name and address that print on the check. Choose the address's country first: the fields follow its format.
 5. Under **Signatures**, upload a signature picture if you want one printed, and the amount above which a second signature line prints.
-6. Under **Check Line (MICR)**, tick **Print the check line** for blank paper and upload the check line font. The font is not included: use a MICR E-13B TrueType font you are licensed to use. Your bank reads the line only when it is printed with magnetic toner.
+6. Under **Check line (MICR)**, tick **Print the check line** for blank paper and upload the check line font. The font is not included: use a MICR E-13B TrueType font you are licensed to use. Your bank reads the line only when it is printed with magnetic toner.
 7. Choose **Save**.
 
 Signature pictures and the font are stored encrypted, never in the media library.
@@ -34,7 +34,7 @@ Signature pictures and the font are stored encrypted, never in the media library
 
 <YouTube video="banking-check-layouts" title="Video of the Check Designer" start={139} end={188} />
 
-The **Check Designer** shows the check at its real proportions with sample values, and every change you make on the page shows on it at once: the paper, the payer, the check line and the calibration.
+The **Check designer** shows the check at its real proportions with sample values, and every change you make on the page shows on it at once: the paper, the payer, the check line and the calibration.
 
 - Drag a field to move it. Drag its right edge to make it wider or narrower.
 - Choose a field to edit it in the bar above the check: its **Left** and **Top** place, **Width**, text **Size**, and **Leave off** to stop printing it. The arrow keys move the chosen field one point at a time, ten with Shift.
@@ -52,7 +52,7 @@ Print a check on plain paper and hold it against the stock. If everything is too
 
 <YouTube video="banking-writing-and-printing-checks" title="Video overview of writing and printing checks: check numbers, writing a check, editing, printing and reprinting" />
 
-1. Open **Banking** → **Checks** and choose **Write a Check**.
+1. Open **Banking** → **Checks** and choose **Write a check**.
 2. Choose the **Bank account**: one of the business's checking or savings accounts.
 3. Under **Check number**, choose how the check gets its number:
    - **The account's next number**: the check gets it now, ready to print.
@@ -93,11 +93,11 @@ Pre-printed checks carry one bank account, so checks of two accounts can't print
 
 Checks numbered when they print wait in the register as **Waiting to print**. Print them in a run on pre-printed checks:
 
-1. In **Banking** → **Checks**, choose **Print Queued Checks**, choose the **Bank account** and choose **Show Its Checks**.
+1. In **Banking** → **Checks**, choose **Print queued checks**, choose the **Bank account** and choose **Show its checks**.
 2. Clear any check you want to leave for another run. They print oldest first.
 3. Check the **Check layout** (the account's default is chosen for you) and enter the **Number on the first sheet**: the number printed on the top sheet in the printer. Choose **Continue**.
-4. Choose **Download the Checks** and print them. Nothing is recorded yet.
-5. Look at every sheet. Tick each sheet that misprinted, such as a jam, and choose **Record as Printed**.
+4. Choose **Download the checks** and print them. Nothing is recorded yet.
+5. Look at every sheet. Tick each sheet that misprinted, such as a jam, and choose **Record as printed**.
 
 Each check gets the number of its sheet and is marked **Printed**. A misprinted sheet keeps its number as a **Spoiled** check, voided, so the number is never used again, and its check waits for the next run. The account's next number moves past the last sheet. A run is refused when a check of the account already has one of its numbers.
 
@@ -112,7 +112,7 @@ A check that is already printed can't be printed again from the list. If a sheet
 
 <YouTube video="banking-writing-and-printing-checks" title="Video of loading new check stock" start={82} end={118} />
 
-When you load a new box of pre-printed checks, choose **Next Numbers** to open **Next Check Numbers**. **Now** shows the number each account's next check gets. Under **Load New Stock**, pick the bank account and enter the number printed on the first check. A number a check of the account already has is refused.
+When you load a new box of pre-printed checks, choose **Next numbers** to open **Next check numbers**. **Now** shows the number each account's next check gets. Under **Load new stock**, pick the bank account and enter the number printed on the first check. A number a check of the account already has is refused.
 
 ## Void a check
 
@@ -131,10 +131,10 @@ Choose **Void** in the check's menu. Enter the **Void date** (today by default) 
 | **Waiting to print** | Written to be numbered when it prints on pre-printed checks. It has no number yet. |
 | **Issued** | Written with its number, not printed yet. |
 | **Printed** | Printed and given to the payee, or written by hand and recorded. |
-| **Cleared** | The bank paid it. Choose **Mark Cleared** in its menu. If that was a mistake, such as a bank line matched to the wrong check, choose **Mark Not Cleared**: it goes back to the status it had before. |
+| **Cleared** | The bank paid it. Choose **Mark cleared** in its menu. If that was a mistake, such as a bank line matched to the wrong check, choose **Mark not cleared**: it goes back to the status it had before. |
 | **Voided** | Cancelled on its void date. It keeps its number. A **Spoiled** check is a sheet that misprinted in a print run. |
-| **Stop payment** | You asked the bank not to pay it. Record it with **Stop Payment**, and ask the bank too. |
-| **Reissued** | Replaced by another check. If the bank pays it anyway, choose **Mark Cleared**: the register flags it **Paid after reissue**, so you can check whether the replacement was paid too. |
+| **Stop payment** | You asked the bank not to pay it. Record it with **Stop payment**, and ask the bank too. |
+| **Reissued** | Replaced by another check. If the bank pays it anyway, choose **Mark cleared**: the register flags it **Paid after reissue**, so you can check whether the replacement was paid too. |
 | **Stale** | Too old for the bank to pay. Your administrator can mark old checks stale every day with the **Mark Stale Checks** workflow task, and start a workflow when a check goes stale. |
 
 ## Who sees which checks
@@ -147,4 +147,4 @@ Checks written by another feature can be limited to the people who look after th
 
 <YouTube video="banking-check-register" title="Video of the positive pay recipe and its data pipeline" start={300} end={376} />
 
-Many banks pay only checks the business told them about. The **Checks: positive pay file** recipe adds a data pipeline under **Tools** → **Data Pipelines** that writes the checks issued, voided or stopped since its last run. Your administrator connects it to your bank and schedules it.
+Many banks pay only checks the business told them about. The **Checks: positive pay file** recipe adds a data pipeline under **Tools** → **Data pipelines** that writes the checks issued, voided or stopped since its last run. Your administrator connects it to your bank and schedules it.

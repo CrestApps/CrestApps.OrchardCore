@@ -35,7 +35,7 @@
             {
                 <input type="checkbox" class="form-check-input" asp-for="IsLive" role="button" />
             }
-            <label class="form-check-label" asp-for="IsLive">@T["Enable Production"]</label>
+            <label class="form-check-label" asp-for="IsLive">@T["Enable production"]</label>
         </div>
         <span class="hint">@T["When enabled, the production (live) environment is used. Otherwise the test environment is used."]</span>
         @if (Model.IsLiveFromConfiguration)

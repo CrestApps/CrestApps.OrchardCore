@@ -25,7 +25,7 @@ public sealed class FieldServiceReportsAdminMenu : AdminNavigationProvider
     {
         builder
             .Add(S["Reports"], "after.40", reports => reports
-                .Add(S["Field Service"], S["Field Service"].PrefixPosition(), category => category
+                .Add(S["Field service"], S["Field service"].PrefixPosition(), category => category
                     .AddClass("report-category")
                     .Add(S["KPIs"], S["KPIs"].PrefixPosition("10"), kpis => kpis
                         .Id("fieldServiceKpis")

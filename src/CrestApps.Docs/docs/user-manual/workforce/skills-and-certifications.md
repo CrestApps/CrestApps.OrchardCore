@@ -14,7 +14,7 @@ The same skills are used across the site. When Contact Center is on, the agents'
 
 | | |
 | --- | --- |
-| **Menu** | **Content** → **Skills**, **Content** → **Certification Types**, **Content** → **Required Certifications**, **Content** → **Certificates** |
+| **Menu** | **Content** → **Skills**, **Content** → **Certification types**, **Content** → **Required certifications**, **Content** → **Certificates** |
 | **Permission** | Manage skills and certifications (the lists of skills and certifications), Assign skills and record certifications (giving people skills and recording their certificates), View skills and certifications |
 | **Feature** | Skills |
 
@@ -39,7 +39,7 @@ Use both together: the dispatch board offers the people with the **Technician** 
 
 <YouTube video="workforce-skills-and-certifications" title="Video of adding a skill" start={94} end={133} />
 
-Open **Content** → **Skills** and choose **Add Skill**.
+Open **Content** → **Skills** and choose **Add skill**.
 
 | Field | What it does |
 | --- | --- |
@@ -59,15 +59,15 @@ To add many skills at once, such as the competency frameworks of a Moodle site, 
 
 <YouTube video="workforce-skills-and-certifications" title="Video of giving a person their skills" start={192} end={221} />
 
-Open **Staff** → **All Staff**, edit the staff member, and find the **Skills** card. Choose a level for each skill they hold, from **1 - Trainee** to **5 - Expert**, or **Doesn't hold it**, and save. Only people who can assign skills see the card. A user account who isn't a staff member gets the same **Skills** section on the user editor under **Access Control** → **Users**.
+Open **Staff** → **All staff**, edit the staff member, and find the **Skills** card. Choose a level for each skill they hold, from **1 - Trainee** to **5 - Expert**, or **Doesn't hold it**, and save. Only people who can assign skills see the card. A user account who isn't a staff member gets the same **Skills** section on the user editor under **Access control** → **Users**.
 
-Contact Center agents' skills are also set on **Interaction Center** → **Management** → **Agent Entitlements**. Both screens change the same skills.
+Contact Center agents' skills are also set on **Interaction center** → **Management** → **Agent entitlements**. Both screens change the same skills.
 
 ## Add a certification
 
 <YouTube video="workforce-skills-and-certifications" title="Video of adding a certification type" start={133} end={192} />
 
-Open **Content** → **Certification Types** and choose **Add Certification Type**. A certification type is a credential people can hold, such as *Gas safety*; a certificate is one person holding it.
+Open **Content** → **Certification types** and choose **Add certification type**. A certification type is a credential people can hold, such as *Gas safety*; a certificate is one person holding it.
 
 | Field | What it does |
 | --- | --- |
@@ -83,7 +83,7 @@ Open **Content** → **Certification Types** and choose **Add Certification Type
 
 <YouTube video="workforce-skills-and-certifications" title="Video of recording a certificate" start={221} end={266} />
 
-Open **Content** → **Certificates** and choose **Add Certificate**. You can also record one from a person's profile: open them under **Staff** → **All Staff**, choose the **Skills** section, and choose **Add** next to their certificates. The form there has the same fields, with the person already chosen, except the copy of the certificate: attach the copy afterwards on the certificate in **Content** → **Certificates**.
+Open **Content** → **Certificates** and choose **Add certificate**. You can also record one from a person's profile: open them under **Staff** → **All staff**, choose the **Skills** section, and choose **Add** next to their certificates. The form there has the same fields, with the person already chosen, except the copy of the certificate: attach the copy afterwards on the certificate in **Content** → **Certificates**.
 
 | Field | What it does |
 | --- | --- |
@@ -98,15 +98,15 @@ Open **Content** → **Certificates** and choose **Add Certificate**. You can al
 
 ## Require a certification of a role or an audience
 
-Some certificates are a must for some people, such as "every coach holds a valid safeguarding certificate". Open **Content** → **Required Certifications** and choose **Add Required Certification**:
+Some certificates are a must for some people, such as "every coach holds a valid safeguarding certificate". Open **Content** → **Required certifications** and choose **Add required certification**:
 
 - **Name**, and the **Certification** people must hold. A description says why.
-- **Who Must Hold It**: the **Roles** whose users must hold it, and an **Audience** (when User Audiences is on) whose members must hold it too, such as the people in a team or with a job title.
-- **When It Is Due**: **At once**, **Some days after joining** (counted from the day the person is given the role or joins the audience) or **By a day**. Until then, a person without the certificate is shown as **Due** rather than **Missing**. **Expiring warning (days)** is how many days before its expiry a certificate is shown as **Expiring** (30 by default).
+- **Who must hold it**: the **Roles** whose users must hold it, and an **Audience** (when User Audiences is on) whose members must hold it too, such as the people in a team or with a job title.
+- **When it is due**: **At once**, **Some days after joining** (counted from the day the person is given the role or joins the audience) or **By a day**. Until then, a person without the certificate is shown as **Due** rather than **Missing**. **Expiring warning (days)** is how many days before its expiry a certificate is shown as **Expiring** (30 by default).
 
 Untick **Enabled** to stop the requirement without deleting it. A user audience a requirement uses can't be deleted.
 
-Choose **Who Holds It** on a requirement to see everyone it applies to and where they stand:
+Choose **Who holds it** on a requirement to see everyone it applies to and where they stand:
 
 | Standing | Meaning |
 | --- | --- |
@@ -115,13 +115,13 @@ Choose **Who Holds It** on a requirement to see everyone it applies to and where
 | **Due** | They hold no valid certificate yet, but the due day has not passed. |
 | **Missing** | They hold no valid certificate and the due day has passed (or it is due at once). |
 
-The counts at the top tell how many are in each standing, and the **Standing** filter shows one. A certificate waiting for a check is shown, but counts only once it is checked. Choose **Record Certificate** to record the certificate of someone who has none, or **Certificate** to open the one they have. You need **Manage skills and certifications** to add and change requirements, and **View skills and certifications** to see who holds them.
+The counts at the top tell how many are in each standing, and the **Standing** filter shows one. A certificate waiting for a check is shown, but counts only once it is checked. Choose **Record certificate** to record the certificate of someone who has none, or **Certificate** to open the one they have. You need **Manage skills and certifications** to add and change requirements, and **View skills and certifications** to see who holds them.
 
-Each person sees the certifications required of them on **My certificates**, under **Required of You**, with their standing and the day they need it by. Other features of the site can use the same answer to close tools to someone who misses a required certification. To also remind people and tell their manager, require the certification with [Required Learning](../learning/required-learning.md) (**Certification held**).
+Each person sees the certifications required of them on **My certificates**, under **Required of you**, with their standing and the day they need it by. Other features of the site can use the same answer to close tools to someone who misses a required certification. To also remind people and tell their manager, require the certification with [Required Learning](../learning/required-learning.md) (**Certification held**).
 
 ## People add their own certificates
 
-People can add the certificates they hold themselves, such as a coach's first-aid certificate or coaching licence. Once signed in, they open **My certificates** (`/skills/certificates`, also in the account menu when the store's account pages are on), choose **Add Certificate** with the certification, the number, the dates and a scan or photo of the certificate, and it waits as **Pending check** until someone checks it. The copy is private: only the person and people who can view certificates can open it.
+People can add the certificates they hold themselves, such as a coach's first-aid certificate or coaching licence. Once signed in, they open **My certificates** (`/skills/certificates`, also in the account menu when the store's account pages are on), choose **Add certificate** with the certification, the number, the dates and a scan or photo of the certificate, and it waits as **Pending check** until someone checks it. The copy is private: only the person and people who can view certificates can open it.
 
 The page lists every certificate the person holds, whoever recorded it, with its status: **Waiting for a check**, **Valid**, **Expired**, **Withdrawn**, or **Not accepted** with the reason they were given. A certificate that was not accepted can be added again.
 
@@ -129,10 +129,10 @@ Signed-in people get **Add your own certificates for a check** by default on a n
 
 ## Check certificates waiting for a check
 
-Open **Content** → **Certificates to Check**. It lists every certificate waiting for a check, such as the ones people added themselves (marked **Added by holder**). Search by name or number, or show one certification. For each certificate:
+Open **Content** → **Certificates to check**. It lists every certificate waiting for a check, such as the ones people added themselves (marked **Added by holder**). Search by name or number, or show one certification. For each certificate:
 
 - Open the **Copy attached** badge to see the copy.
-- Choose **Mark as Checked** in its menu when it is right. The certificate counts from now on, and its holder is told.
+- Choose **Mark as checked** in its menu when it is right. The certificate counts from now on, and its holder is told.
 - Choose **Reject** in its menu when it is not, write the reason (an unreadable copy, the wrong certificate) and choose **Reject**. The certificate shows **Not accepted** and never counts, and its holder is told the reason so they can add it again.
 
 You need **Assign skills and record certifications** to check certificates.
@@ -141,11 +141,11 @@ You need **Assign skills and record certifications** to check certificates.
 
 <YouTube video="skills-issued-certificates" title="Video of issued certificates: numbering, templates, verification, withdrawing and automation" />
 
-With the feature **Skills: Issued Certificates** on, the site can print the certificates it issues, such as the ones a certification path in Learning awards, and prove them to anyone who asks. Every issued certificate has a verification code, shows in **Content** → **Certificates** with the other certificates, and has **Certificate** and **Verification Page** buttons and no **Edit**: it can't be changed by hand.
+With the feature **Skills: Issued Certificates** on, the site can print the certificates it issues, such as the ones a certification path in Learning awards, and prove them to anyone who asks. Every issued certificate has a verification code, shows in **Content** → **Certificates** with the other certificates, and has **Certificate** and **Verification page** buttons and no **Edit**: it can't be changed by hand.
 
 ### Number and design them
 
-Every certification type then has an **Issued Certificates** card. Tick **Number the certificates the site issues** and choose the **Number prefix**: each issued certificate gets the next number of its prefix. **Certificate template** chooses the design; without one, the default design prints. Save, edit the type again and click **Preview a Certificate** to see a sample with a made-up holder.
+Every certification type then has an **Issued certificates** card. Tick **Number the certificates the site issues** and choose the **Number prefix**: each issued certificate gets the next number of its prefix. **Certificate template** chooses the design; without one, the default design prints. Save, edit the type again and click **Preview a certificate** to see a sample with a made-up holder.
 
 A design is a content item of the type **Certificate Template** (**Content** → **Content Items**). It sets the **Background image**, the **Paper** (US Letter or A4) and whether it is **Landscape**, the **Font**, the **Accent color** and the **Text color**, a border, the QR code (**Print the QR code of the verification page**, with its **Left**, **Top** and **Size**, in points from the top left corner) and the **Text blocks**: each has its text, position, size and alignment, and can hold placeholders for the holder's name, the number and the dates. Publish the template and choose it on the certification type.
 
@@ -153,7 +153,7 @@ A design is a content item of the type **Certificate Template** (**Content** →
 
 <YouTube video="skills-issued-certificates" title="Video of the public verification page" start={209} end={246} />
 
-**Verification Page** opens the public page of the certificate. Anyone with the code or the QR code can open it without signing in. It shows **Valid**, the holder, who issued it, the number, the dates and the code, and **View the Certificate** opens the printed certificate. Someone who has only the paper opens **Verify a Certificate** (`/certificates/verify`), types the code printed under the QR code and clicks **Verify**; a certificate past its last day shows **Expired**.
+**Verification page** opens the public page of the certificate. Anyone with the code or the QR code can open it without signing in. It shows **Valid**, the holder, who issued it, the number, the dates and the code, and **View the certificate** opens the printed certificate. Someone who has only the paper opens **Verify a certificate** (`/certificates/verify`), types the code printed under the QR code and clicks **Verify**; a certificate past its last day shows **Expired**.
 
 ### Withdraw a certificate
 
@@ -163,13 +163,13 @@ An issued certificate can't be deleted. To take one back, open its **Actions** m
 
 <YouTube video="skills-issued-certificates" title="Video of the workflow events and webhooks for issued certificates" start={281} end={321} />
 
-With Workflows on, the events **Certificate Issued**, **Certificate Renewed** and **Certificate Revoked** start a workflow, each limited if you like to chosen certification types, for example to e-mail holders the link to their verification page. With Webhooks on, the same three moments are webhook events: edit a webhook and choose **Certificate issued**, **Certificate renewed** or **Certificate revoked** (a webhook needs at least one event, or **Every event**).
+With Workflows on, the events **Certificate issued**, **Certificate renewed** and **Certificate revoked** start a workflow, each limited if you like to chosen certification types, for example to e-mail holders the link to their verification page. With Webhooks on, the same three moments are webhook events: edit a webhook and choose **Certificate issued**, **Certificate renewed** or **Certificate revoked** (a webhook needs at least one event, or **Every event**).
 
 ## Check, withdraw and find certificates
 
 <YouTube video="workforce-skills-and-certifications" title="Video of checking, withdrawing and finding certificates" start={266} end={321} />
 
-In **Content** → **Certificates**, each certificate's menu has **Mark as Checked** (for one that isn't valid), **Reject** (for one waiting to be checked), **Withdraw** (for a valid one that should no longer count) and **Delete**.
+In **Content** → **Certificates**, each certificate's menu has **Mark as checked** (for one that isn't valid), **Reject** (for one waiting to be checked), **Withdraw** (for a valid one that should no longer count) and **Delete**.
 
 A certificate with a copy shows a **Copy attached** badge, which opens the copy. Deleting a certificate also deletes its copy.
 
@@ -179,8 +179,8 @@ Use the filters above the list to show one certification, one status, or **Expir
 
 Once a day the site checks every valid certificate:
 
-- When a certificate reaches one of its certification's reminder days, a **Certificate Expiring** workflow event is raised, once for that reminder.
-- The day after its **Valid until** date, the certificate's status changes to **Expired** and a **Certificate Expired** workflow event is raised. From then on, skills that require that certification stop counting for the person.
+- When a certificate reaches one of its certification's reminder days, a **Certificate expiring** workflow event is raised, once for that reminder.
+- The day after its **Valid until** date, the certificate's status changes to **Expired** and a **Certificate expired** workflow event is raised. From then on, skills that require that certification stop counting for the person.
 
 With Orchard Core's **Notifications** feature on, the person who holds the certificate is told too, whatever recorded it (by hand, by the person themself, or issued by the site): **Certificate expiring** at its reminder day and **Certificate expired** the day after. A certificate held by a staff member reaches the user linked to them. People are also told when a certificate is checked (**Certificate checked**) and when one is not accepted, with the reason (**Certificate not accepted**). Each is a notification type of its own, so people choose how each reaches them in their notification settings.
 
@@ -190,13 +190,13 @@ When the person renews it, edit the certificate with the new dates and the remin
 
 <YouTube video="staff-reports-workflows-and-deployment" title="Video of the Skills workflow events and the Assign Skill task" start={217} end={290} />
 
-In **Design** → **Workflows**, the events and the task are in the **Activities** list of the designer, under the Skills group. The **Certification types** box of the certificate events limits them to some certification types. The **Assign Skill** task has four fields: **Held by** (a user or a worker), **User or worker id**, **Skill** and **Proficiency**.
+In **Design** → **Workflows**, the events and the task are in the **Activities** list of the designer, under the Skills group. The **Certification types** box of the certificate events limits them to some certification types. The **Assign Skill** task has four fields: **Held by** (a user or a worker), **User or worker ID**, **Skill** and **Proficiency**.
 
 | Workflow activity | What it does |
 | --- | --- |
-| **Certificate Expiring** (event) | Starts when a certificate reaches a reminder day. It can be limited to some certifications. |
-| **Certificate Expired** (event) | Starts when a certificate passes its expiry date. It can be limited to some certifications. |
-| **Skills Changed** (event) | Starts when the skills a person holds change. |
+| **Certificate expiring** (event) | Starts when a certificate reaches a reminder day. It can be limited to some certifications. |
+| **Certificate expired** (event) | Starts when a certificate passes its expiry date. It can be limited to some certifications. |
+| **Skills changed** (event) | Starts when the skills a person holds change. |
 | **Assign Skill** (task) | Gives a person a skill at a level, or takes it away when the level is 0. |
 
 ## Reports

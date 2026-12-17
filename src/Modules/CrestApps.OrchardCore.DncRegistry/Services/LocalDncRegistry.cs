@@ -51,7 +51,7 @@ public sealed class LocalDncRegistry : INationalDoNotCallRegistry
     {
         _session = session;
 
-        DisplayName = S["Local Do Not Call Registry"];
+        DisplayName = S["Local do not call registry"];
         Description = S["Checks phone numbers against locally uploaded CSV lists organized by country."];
     }
 

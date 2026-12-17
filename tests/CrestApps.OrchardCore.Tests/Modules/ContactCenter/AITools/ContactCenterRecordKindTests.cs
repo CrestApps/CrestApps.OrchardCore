@@ -374,7 +374,7 @@ public sealed class ContactCenterRecordKindTests
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.Contains(result.Errors, error => error.ErrorMessage.Contains("Paced Dialing", StringComparison.Ordinal));
+        Assert.Contains(result.Errors, error => error.ErrorMessage.Contains("paced dialing", StringComparison.Ordinal));
     }
 
     [Fact]

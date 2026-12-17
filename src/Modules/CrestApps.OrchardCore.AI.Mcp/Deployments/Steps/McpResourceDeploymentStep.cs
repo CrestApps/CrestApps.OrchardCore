@@ -9,8 +9,8 @@ namespace CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 /// </summary>
 public sealed class McpResourceDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<McpResourceDeploymentStep>("Artificial Intelligence");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<McpResourceDeploymentStep>("MCP Resources");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<McpResourceDeploymentStep>("Artificial intelligence");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<McpResourceDeploymentStep>("MCP resources");
 
     /// <inheritdoc />
     public override string Name => McpResourceStep.StepKey;

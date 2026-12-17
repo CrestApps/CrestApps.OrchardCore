@@ -255,7 +255,7 @@ public sealed class TransactionLedgerImporter
 
         if (_serviceProvider.GetService<TStore>() is not { } store)
         {
-            result.Errors.Add(S["The recipe carries {0} records, which this site keeps only with the Checkout feature enabled. Enable it and import again.", kind].Value);
+            result.Errors.Add(S["The recipe carries {0} records, which this site keeps only with the 'Checkout' feature enabled. Enable it and import again.", kind].Value);
 
             return;
         }

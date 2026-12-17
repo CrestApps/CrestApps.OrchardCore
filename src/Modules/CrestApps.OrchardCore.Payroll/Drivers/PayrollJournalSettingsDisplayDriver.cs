@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
@@ -15,6 +16,9 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class PayrollJournalSettingsDisplayDriver : SiteDisplayDriver<PayrollJournalSettings>
 {
+    private static readonly LocalizationSource _journalAccountsSource = LocalizationSource.Create<PayrollJournalSettingsDisplayDriver>("Journal accounts");
+    private static readonly LocalizationSource _payCodeAndTaxAccountsSource = LocalizationSource.Create<PayrollJournalSettingsDisplayDriver>("Pay code and tax accounts");
+
     private const int BlankRows = 3;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -38,11 +42,11 @@ internal sealed class PayrollJournalSettingsDisplayDriver : SiteDisplayDriver<Pa
     public override IDisplayResult Edit(ISite site, PayrollJournalSettings settings, BuildEditorContext context)
         => Combine(
             Initialize<PayrollJournalSettingsViewModel>("PayrollJournalSettings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Journal Accounts"], "40"))
+                .Location(l => l.Zone("Content", "5").Card(_journalAccountsSource, "40"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
                 .OnGroup(SettingsGroupId),
             Initialize<PayrollJournalSettingsViewModel>("PayrollJournalMappings_Edit", model => Populate(settings, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Pay Code and Tax Accounts"], "50"))
+                .Location(l => l.Zone("Content", "5").Card(_payCodeAndTaxAccountsSource, "50"))
                 .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollSettings))
                 .OnGroup(SettingsGroupId));
 

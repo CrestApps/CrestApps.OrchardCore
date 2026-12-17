@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -13,6 +14,9 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 
 internal sealed class TaxJurisdictionDisplayDriver : DisplayDriver<TaxJurisdiction>
 {
+    private static readonly LocalizationSource _locationSource = LocalizationSource.Create<TaxJurisdictionDisplayDriver>("Location");
+    private static readonly LocalizationSource _effectiveDatesSource = LocalizationSource.Create<TaxJurisdictionDisplayDriver>("Effective dates");
+
     private readonly INamedCatalog<TaxJurisdiction> _jurisdictionStore;
     private readonly ICountryService _countryService;
 
@@ -78,7 +82,7 @@ internal sealed class TaxJurisdictionDisplayDriver : DisplayDriver<TaxJurisdicti
                     .OrderBy(j => j.Name)
                     .Select(j => new SelectListItem(j.Name, j.ItemId))
                     .ToList();
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(CommonLocalizationSources.General, "10")),
             Initialize<TaxJurisdictionViewModel>("TaxJurisdictionLocation_Edit", async model =>
             {
                 Populate(model, jurisdiction, context);
@@ -97,9 +101,9 @@ internal sealed class TaxJurisdictionDisplayDriver : DisplayDriver<TaxJurisdicti
                 {
                     model.Countries.Insert(1, new SelectListItem(jurisdiction.Country, jurisdiction.Country));
                 }
-            }).Location(l => l.Zone("Content", "2").Card(S["Location"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(_locationSource, "20")),
             Initialize<TaxJurisdictionViewModel>("TaxJurisdictionDates_Edit", model => Populate(model, jurisdiction, context))
-                .Location(l => l.Zone("Content", "3").Card(S["Effective Dates"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_effectiveDatesSource, "30")));
     }
 
     private static void Populate(TaxJurisdictionViewModel model, TaxJurisdiction jurisdiction, BuildEditorContext context)

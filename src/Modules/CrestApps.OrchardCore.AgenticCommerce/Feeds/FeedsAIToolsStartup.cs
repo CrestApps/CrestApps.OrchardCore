@@ -31,15 +31,15 @@ public sealed class FeedsAIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<GetAgentFeedStatusTool>(GetAgentFeedStatusTool.TheName)
-            .WithTitle(S["Get Agent Feed Status"])
+            .WithTitle(S["Get agent feed status"])
             .WithDescription(S["Returns the state of the AI agent product feed: how many products are in it, which are left out and why, the last SFTP push and the last push to each ACP feed API target with its result message. Use it to answer \"are our products reaching ChatGPT?\"."])
-            .WithCategory(S["Agentic Commerce"])
+            .WithCategory(S["Agentic commerce"])
             .Selectable();
 
         services.AddCoreAITool<PushAgentFeedsTool>(PushAgentFeedsTool.TheName)
-            .WithTitle(S["Push Agent Feeds"])
+            .WithTitle(S["Push agent feeds"])
             .WithDescription(S["Pushes the product feed now, over SFTP and to every enabled ACP feed API, using the saved settings, and returns each result. Use it after fixing products or settings instead of waiting for the nightly push."])
-            .WithCategory(S["Agentic Commerce"])
+            .WithCategory(S["Agentic commerce"])
             .AsExternal()
             .Selectable();
     }

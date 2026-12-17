@@ -2,6 +2,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Deployments;
 
@@ -10,6 +11,8 @@ namespace CrestApps.OrchardCore.Tickets.Deployments;
 /// </summary>
 internal sealed class TicketBoardsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, TicketBoardsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<TicketBoardsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -29,5 +32,5 @@ internal sealed class TicketBoardsDeploymentStepDisplayDriver : DisplayDriver<De
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(TicketBoardsDeploymentStep step, BuildEditorContext context)
-        => View("TicketBoardsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+        => View("TicketBoardsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }

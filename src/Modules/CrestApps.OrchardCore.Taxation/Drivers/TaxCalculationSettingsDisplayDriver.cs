@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Taxation.Drivers;
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Taxation.Drivers;
 /// </summary>
 public sealed class TaxCalculationSettingsDisplayDriver : SiteDisplayDriver<TaxCalculationSettings>
 {
+    private static readonly LocalizationSource _roundingSource = LocalizationSource.Create<TaxCalculationSettingsDisplayDriver>("Rounding");
+
     public const string GroupId = "tax-calculation";
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -40,7 +43,7 @@ public sealed class TaxCalculationSettingsDisplayDriver : SiteDisplayDriver<TaxC
         => Initialize<TaxCalculationSettingsViewModel>("TaxCalculationSettings_Edit", model =>
         {
             model.RoundingLevel = settings.RoundingLevel;
-        }).Location(l => l.Zone("Content", "1").Card(S["Rounding"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_roundingSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TaxationPermissions.ManageTaxation))
         .OnGroup(SettingsGroupId);
 

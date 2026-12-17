@@ -278,7 +278,7 @@ public sealed class PaymentsAdminController : Controller
 
         if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
         {
-            await _notifier.WarningAsync(H["A refund for this payment is waiting to be settled by hand. Mark it settled on the Refunds page before starting another."]);
+            await _notifier.WarningAsync(H["A refund for this payment is waiting to be settled by hand. Mark it settled on the 'Refunds' page before starting another."]);
 
             return RedirectToAction(nameof(Index));
         }

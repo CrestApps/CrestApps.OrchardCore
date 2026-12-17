@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Learning.Drivers;
 
@@ -11,6 +12,10 @@ namespace CrestApps.OrchardCore.Learning.Drivers;
 /// </summary>
 internal sealed class EnrollDisplayDriver : DisplayDriver<EnrollViewModel>
 {
+    private static readonly LocalizationSource _learnerAndCourseSource = LocalizationSource.Create<EnrollDisplayDriver>("Learner and course");
+    private static readonly LocalizationSource _datesSource = LocalizationSource.Create<EnrollDisplayDriver>("Dates");
+    private static readonly LocalizationSource _prerequisitesSource = LocalizationSource.Create<EnrollDisplayDriver>("Prerequisites");
+
     internal readonly IStringLocalizer S;
 
     public EnrollDisplayDriver(IStringLocalizer<EnrollDisplayDriver> stringLocalizer)
@@ -22,11 +27,11 @@ internal sealed class EnrollDisplayDriver : DisplayDriver<EnrollViewModel>
     {
         return Combine(
             Initialize<EnrollViewModel>("EnrollLearnerCourse_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Learner and Course"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_learnerAndCourseSource, "10")),
             Initialize<EnrollViewModel>("EnrollDates_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Dates"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_datesSource, "20")),
             Initialize<EnrollViewModel>("EnrollPrerequisites_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "3").Card(S["Prerequisites"], "30")));
+                .Location(l => l.Zone("Content", "3").Card(_prerequisitesSource, "30")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(EnrollViewModel model, UpdateEditorContext context)

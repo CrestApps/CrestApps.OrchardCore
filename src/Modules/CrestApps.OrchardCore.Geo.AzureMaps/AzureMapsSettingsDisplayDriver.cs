@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using Microsoft.Extensions.Localization;
 
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Geo.AzureMaps;
 /// </summary>
 public sealed class AzureMapsSettingsDisplayDriver : SiteDisplayDriver<AzureMapsSettings>
 {
+    private static readonly LocalizationSource _azureMapsSource = LocalizationSource.Create<AzureMapsSettingsDisplayDriver>("Azure Maps");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
@@ -48,7 +51,7 @@ public sealed class AzureMapsSettingsDisplayDriver : SiteDisplayDriver<AzureMaps
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, AzureMapsSettings settings, BuildEditorContext context)
         => Initialize<AzureMapsSettingsViewModel>("AzureMapsSettings_Edit", model => model.HasKey = ProtectedSettingExtensions.HasSecret(settings.Key))
-            .Location(l => l.Zone("Content", "5").Card(S["Azure Maps"], "40"))
+            .Location(l => l.Zone("Content", "5").Card(_azureMapsSource, "40"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, GeoPermissions.ManageGeoSettings))
             .OnGroup(SettingsGroupId);
 

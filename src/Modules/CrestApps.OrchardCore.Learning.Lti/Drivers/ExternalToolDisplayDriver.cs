@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Learning.Lti.Models;
 using CrestApps.OrchardCore.Learning.Lti.Services;
 using CrestApps.OrchardCore.Learning.Lti.ViewModels;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -16,6 +17,12 @@ namespace CrestApps.OrchardCore.Learning.Lti.Drivers;
 /// </summary>
 internal sealed class ExternalToolDisplayDriver : DisplayDriver<ExternalTool>
 {
+    private static readonly LocalizationSource _toolSource = LocalizationSource.Create<ExternalToolDisplayDriver>("Tool");
+    private static readonly LocalizationSource _clientSource = LocalizationSource.Create<ExternalToolDisplayDriver>("Client");
+    private static readonly LocalizationSource _launchSource = LocalizationSource.Create<ExternalToolDisplayDriver>("Launch");
+    private static readonly LocalizationSource _privacyAndServicesSource = LocalizationSource.Create<ExternalToolDisplayDriver>("Privacy and services");
+    private static readonly LocalizationSource _platformDetailsSource = LocalizationSource.Create<ExternalToolDisplayDriver>("Platform details");
+
     private readonly ExternalToolClients _clients;
     private readonly ILtiPlatform _platform;
 
@@ -61,15 +68,15 @@ internal sealed class ExternalToolDisplayDriver : DisplayDriver<ExternalTool>
 
         return Combine(
             Initialize<ExternalToolViewModel>("ExternalToolFields_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "1").Card(S["Tool"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_toolSource, "10")),
             Initialize<ExternalToolViewModel>("ExternalToolClient_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Client"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_clientSource, "20")),
             Initialize<ExternalToolViewModel>("ExternalToolLaunch_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "3").Card(S["Launch"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_launchSource, "30")),
             Initialize<ExternalToolViewModel>("ExternalToolPrivacy_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "4").Card(S["Privacy and Services"], "40")),
+                .Location(l => l.Zone("Content", "4").Card(_privacyAndServicesSource, "40")),
             Initialize<ExternalToolViewModel>("ExternalToolPlatform_Edit", async model => Populate(await source.Value, model))
-                .Location(l => l.Zone("Content", "5").Card(S["Platform Details"], "50")));
+                .Location(l => l.Zone("Content", "5").Card(_platformDetailsSource, "50")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(ExternalTool tool, UpdateEditorContext context)

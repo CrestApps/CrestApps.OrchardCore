@@ -51,7 +51,7 @@ Click **Save**. The segment shows how many customers are in it, and how many of 
 
 1. On **Commerce** → **Campaigns**, click **Add campaign**.
 2. Name it (only staff see the name), and choose the e-mail address it goes out from in **Send from**. Choose its **Segment**. While mailing lists are on, choose first in **Send to**: **The customers of a segment**, or **The members of a mailing list** and then the **Mailing list**.
-3. Write the **Subject** and the **Email**, in HTML. The editor completes HTML and Liquid as you type, and the preview beside it shows the e-mail as a made-up customer, Alex Sample, would get it. Under the editor, **Preview as** switches the preview to **Someone who gave no name**, so you can check how your greeting reads for a person whose name you don't have. Use **Code**, **Side by Side** and **Preview** to choose what shows, and **Desktop** or **Mobile** for the preview's width. Put in the customer's details with Liquid:
+3. Write the **Subject** and the **Email**, in HTML. The editor completes HTML and Liquid as you type, and the preview beside it shows the e-mail as a made-up customer, Alex Sample, would get it. Under the editor, **Preview as** switches the preview to **Someone who gave no name**, so you can check how your greeting reads for a person whose name you don't have. Use **Code**, **Side by side** and **Preview** to choose what shows, and **Desktop** or **Mobile** for the preview's width. Put in the customer's details with Liquid:
 
 | Write | To show |
 | --- | --- |
@@ -61,8 +61,8 @@ Click **Save**. The segment shows how many customers are in it, and how many of 
 | `{{ UnsubscribeUrl }}` | Their unsubscribe link. If you leave it out, one is added at the end. |
 | `{{ Recipient.Name }}` and `{{ Recipient.Email }}` | The name and address the e-mail goes to, for a segment and for a mailing list. |
 
-4. To check it in your inbox, click **Send a Test**, enter your address, and click **Send Test**. It's filled in as the segment's first customer would get it, and goes out from the campaign's address.
-5. Click **Send**. Fill in **Send at** first to send it later, in your site's time zone. **Save Draft** keeps it to finish later.
+4. To check it in your inbox, click **Send a test**, enter your address, and click **Send test**. It's filled in as the segment's first customer would get it, and goes out from the campaign's address.
+5. Click **Send**. Fill in **Send at** first to send it later, in your site's time zone. **Save draft** keeps it to finish later.
 
 A campaign to a mailing list goes to the list's subscribed members, except people who stopped all marketing e-mail. A member of a list isn't a customer: `{{ Customer.FirstName }}` and `{{ Customer.Name }}` show the name they gave, which may be empty, and their orders aren't known. Its unsubscribe link removes the person from that list. Only lists with **Offer the list to people** on can be chosen. See [Mailing Lists](../mailing-lists/index.md).
 
