@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Tests.AI.Agents;
 using CrestApps.OrchardCore.Tests.Architecture;
 using Microsoft.Extensions.Localization;
@@ -23,6 +24,44 @@ public sealed class AIToolAccessRuleListTests
     /// reviewed: it shows a visitor nothing they could not see on the site.
     /// </summary>
     private static readonly string[] _openToVisitorsByPermission = ["ask", "getKnowledgeArticle", "getLinkForContentItem", "searchKnowledgeBase"];
+
+    /// <summary>
+    /// The tools that count as safe for visitors. The assistant may add them to a profile that visitors can reach, and a
+    /// storefront may offer them to a visitor's browser agent. A tool counts when its rule lets anyone call it, an
+    /// administrator can select it and it asks for no approval, so a change in CrestApps.Core can add one too. Review what
+    /// a tool does for someone nobody knows before you add it.
+    /// </summary>
+    private static readonly string[] _safeForVisitors =
+    [
+        "addToStoreCart",
+        "bookAppointment",
+        "changeAppointment",
+        "current_date_time",
+        "dispatchWhereIsMyTechnician",
+        "findAppointmentSlots",
+        "getStoreCart",
+        "getStoreProduct",
+        "listAppointmentTypes",
+        "listTimeZones",
+        "searchStoreProducts",
+        "startStoreCheckout",
+    ];
+
+    /// <summary>
+    /// Tools of CrestApps.Core that let anyone call them and that nobody can select. They show that the list of tools
+    /// that count as safe for visitors is made with the framework's tools registered.
+    /// </summary>
+    private static readonly string[] _frameworkTools =
+    [
+        "create_pdf",
+        "create_word_document",
+        "generate_chart",
+        "generate_image",
+        "listAvailableAgents",
+        "mcp_invoke",
+        "save_user_memory",
+        "search_documents",
+    ];
 
     [Fact]
     public void TheList_MatchesTheRegisteredTools()
@@ -95,6 +134,24 @@ public sealed class AIToolAccessRuleListTests
     private static bool IsHeld(Permission permission, HashSet<string> held)
     {
         return held.Contains(permission.Name) || permission.ImpliedBy?.Any(implying => implying is not null && IsHeld(implying, held)) == true;
+    }
+
+    [Fact]
+    public void AToolThatCountsAsSafeForVisitors_WasReviewed()
+    {
+        // Arrange
+        var tools = AIAgentRosterTests.RegisteredTools;
+
+        // Act
+        var safe = tools.Tools.Keys
+            .Where(tools.IsSafeForVisitors)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        // Assert
+        Assert.All(_frameworkTools, name => Assert.True(tools.Tools.TryGetValue(name, out var tool) && tool.AccessRule?.IsAnonymousSafe == true, name));
+        Assert.True(safe.SequenceEqual(_safeForVisitors),
+            $"These tools count as safe for visitors: {string.Join(", ", safe)}. Change {nameof(_safeForVisitors)} after checking what each new one does for a visitor.");
     }
 
     private static IEnumerable<AIToolDefinitionEntry> GetOwnTools()

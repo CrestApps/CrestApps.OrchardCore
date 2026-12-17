@@ -228,7 +228,7 @@ Being allowed to chat with an assistant does not give a person its agents. Each 
 
 <YouTube video="ai-agents-ai-setup" title="Video of who may use the AI agents" start={381} end={415} />
 
-The agent permission lets a person use the agent, and each tool inside it still checks the person. Someone with **View staff** but not **Manage staff** gets answers from the **Staff** agent, and a request to change a record is refused. So give a role the agent's permission and the permissions of the work it does.
+The agent permission lets a person use the agent, and each tool inside it still checks the person. Someone with **View staff** but not **Manage staff** gets answers from the **Staff** agent, and a request to change a record is refused. So give a role the agent's permission and the permissions of the work it does. Give such a permission only to the roles that do that work, never to **Anonymous**.
 
 **Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 

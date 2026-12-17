@@ -77,6 +77,13 @@ The MCP server supports these authentication modes:
 
 When `OpenId` is used, you can also require the `AccessMcpServer` permission for an additional authorization check.
 
+The mode also decides which tools a client may call. Some tools [need a permission](../tools.md#who-may-call-a-tool), and a client holds one only through its roles:
+
+- With `OpenId`, the client has the roles of the user or the OpenID application it signs in as.
+- With `ApiKey` or `None`, the client has no roles, so it cannot call a tool that needs a manage permission, even when the server exposes the tool. The [API keys of the AI API](../conversations-api.md#api-keys) can have roles, but the MCP server does not accept them.
+
+Do not grant a manage permission to the **Anonymous** or the **Authenticated** role to change that: it opens the admin pages and the APIs behind the permission to everyone who has the role. A way to run such tools for a service identity is planned. See [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients).
+
 ## Configuration
 
 You can configure the MCP server from the admin **Settings** → **Artificial intelligence** page (on the **MCP server** card) without redeploying. The stored site settings are also the source of the [tool exposure](#tool-exposure) allow-list.
@@ -436,7 +443,7 @@ The video below shows a chat interaction calling a tool of this site through an 
 - Treat API keys as secrets and rotate them periodically.
 - Do not use `None` outside local development.
 - Keep `RequireAccessPermission` enabled in `OpenId` mode when you want an extra authorization layer.
-- Every tool [declares who may call it](../tools.md#who-may-call-a-tool), and that is checked for the user the client calls as. A client that calls without a user, as most do, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb. Signing in with OpenID Connect brings the roles of the user or application. Do not give the **Anonymous** role a manage permission instead: it opens the admin pages and APIs behind that permission to everyone. Tool instances have no such rule. Control access to the server through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools its clients need. Tenant boundaries still apply.
+- Every tool [declares who may call it](../tools.md#who-may-call-a-tool), and that is checked for the user the client calls as. What a client may call depends on how it signs in: see [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients). Tool instances have no such rule. Control access to the server through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools its clients need. Tenant boundaries still apply.
 
 ## Troubleshooting
 
