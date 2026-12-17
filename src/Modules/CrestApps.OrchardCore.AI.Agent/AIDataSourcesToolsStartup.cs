@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.DataSources;
+using CrestApps.OrchardCore.AI.Agent.DataSources.Access;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,6 +43,7 @@ public sealed class AIDataSourcesToolsStartup : StartupBase
             .WithCategory(S["AI knowledge"])
             .AsWrite()
             .RequireApproval()
+            .RequirePolicy<SaveAIDataSourcePolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteAIDataSourceTool>(DeleteAIDataSourceTool.TheName)
@@ -48,6 +51,7 @@ public sealed class AIDataSourcesToolsStartup : StartupBase
             .WithDescription(S["Deletes an AI data source. Profiles, web crawlers and file sources that point at it stop having knowledge to search; this cannot be undone."])
             .WithCategory(S["AI knowledge"])
             .AsDestructive()
+            .RequirePermission(AIPermissions.ManageAIDataSources)
             .Selectable();
     }
 }

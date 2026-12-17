@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Memory;
 using CrestApps.OrchardCore.AI.Agent.Memory;
+using CrestApps.OrchardCore.AI.Agent.Memory.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -32,6 +33,7 @@ public sealed class AIMemoryToolsStartup : StartupBase
             .WithDescription(S["Deletes everything the AI has remembered about one user and returns how many memories were removed. It cannot be undone."])
             .WithCategory(S["AI memory"])
             .AsDestructive()
+            .RequirePolicy<ClearAIUserMemoryPolicy>()
             .Selectable();
     }
 }
