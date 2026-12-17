@@ -119,6 +119,22 @@ public sealed partial class ProjectPlanEvaluationTests
         Assert.Empty(prompts);
     }
 
+    [Fact]
+    public async Task WithoutEstimateRights_TheAIToolStillDraftsThePlan()
+    {
+        // Arrange: the AI tool turns the access check off, as AI tools check no permission.
+        var input = AIEvaluationKit.LoadCases("project-plan-draft.json")[0]["input"]!.AsObject();
+        var prompts = new List<AIModelPrompt>();
+        var kind = CreateKind(input, prompts, allow: false);
+
+        // Act
+        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = AIEvaluationKit.String(input["quote"], "id"), User = CalendarTestHarness.User("u-ann"), CheckAccess = false }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Single(prompts);
+    }
+
     private static int Depth(IReadOnlyList<JsonObject> phases)
     {
         var parents = phases.ToDictionary(phase => AIEvaluationKit.String(phase, "id"), phase => AIEvaluationKit.String(phase, "parentId"), StringComparer.Ordinal);

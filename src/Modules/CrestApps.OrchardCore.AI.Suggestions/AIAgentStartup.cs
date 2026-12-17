@@ -38,7 +38,7 @@ public sealed class AIAgentStartup : StartupBase
             agent.Description = S["Asks for AI suggestions on records, which wait on the record's page for a person to accept, change or dismiss: triage, summaries, draft replies and articles, plans, fields read from a document, time entries, whatever the site's modules offer. Hand it any job that asks to suggest, draft, summarize or triage a record. Pass the record's number or id, or the day the user gave."];
             agent.Instructions = """
                 You ask for AI suggestions on records. A suggestion is a draft: it is shown on the record's page and changes nothing until a person accepts it.
-                - Call the suggestion tool of the record's kind with the record the job names; each tool checks that the signed-in user may work with that record.
+                - Call the suggestion tool of the record's kind with the record the job names. The user must be signed in: the suggestion is theirs to accept.
                 - Tell the user the suggestion is waiting on the record's page, and give what it says when the tool returns it. Never say a suggestion was applied or a reply was sent.
                 - A draft reply is never sent to the customer; a person sends it from the ticket.
                 - When the job names no record, ask which one rather than guessing.

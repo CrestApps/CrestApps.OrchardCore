@@ -51,7 +51,7 @@ public interface IAISuggestionKind
 
     /// <summary>
     /// Writes a suggestion for a record, as the user: it returns an error when the user may not see the record or act
-    /// on it.
+    /// on it, unless <see cref="AISuggestionContext.CheckAccess"/> is off.
     /// </summary>
     /// <param name="context">The record, the user and the extra values.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -105,6 +105,15 @@ public sealed class AISuggestionContext
     /// Gets the extra values, such as the day of time suggestions or a receipt's attachment.
     /// </summary>
     public IDictionary<string, string> Values { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets whether the kind checks that the user may see the record and act on it, and reads only what they may
+    /// see, as the record's page does. On by default. The AI tool of a kind turns it off: AI tools check no permission,
+    /// so whoever may use the AI profile or agent may use the tool, and the record is read whole. The kind's own rules
+    /// (a solved ticket, a draft expense report) still apply, and the user must still be signed in: the suggestion is
+    /// theirs, and accepting it on its page checks them again.
+    /// </summary>
+    public bool CheckAccess { get; set; } = true;
 
     /// <summary>
     /// Gets or sets whether a rule may apply the suggestion on its own when the kind allows it (a triage above its

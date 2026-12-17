@@ -49,7 +49,7 @@ public sealed class TicketDraftReplyKind : TicketSuggestionKind
     public override LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>
-    public override string ToolDescription => "Drafts a reply to the customer of a ticket the user may reply to, citing the articles and solved tickets it used. The draft is never sent.";
+    public override string ToolDescription => "Drafts a reply to the customer of a ticket, citing the articles and solved tickets it used. The draft is never sent.";
 
     /// <inheritdoc/>
     public override string ToolParameters
@@ -63,16 +63,16 @@ public sealed class TicketDraftReplyKind : TicketSuggestionKind
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Reply, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context, TicketOperation.Reply, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not reply to it."]);
         }
 
-        var viewer = await _reader.ViewerAsync(context.User, ticket, cancellationToken);
+        var viewer = await _reader.ViewerAsync(context, ticket, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
 
         // The customer reads the reply: only what they may read is used.
-        var sources = await TicketAISources.FindAsync(_sources, ticket, context.User, viewer, read, customerFacing: true, cancellationToken);
+        var sources = await TicketAISources.FindAsync(_sources, ticket, context, viewer, read, customerFacing: true, cancellationToken);
         var tone = context.Values.TryGetValue("tone", out var chosenTone) && chosenTone is "formal" ? "formal" : "friendly";
         var language = context.Values.TryGetValue("language", out var chosenLanguage) && !string.IsNullOrWhiteSpace(chosenLanguage) ? chosenLanguage.Trim().ToLowerInvariant() : null;
 

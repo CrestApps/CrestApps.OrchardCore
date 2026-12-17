@@ -196,7 +196,7 @@ public sealed class PurchaseRequisitionTests : IAsyncLifetime
     [Fact]
     public void SubmitToPurchasing_PostsTheRequisitionForm()
     {
-        // The Submit to Purchasing button posted an empty form of its own, so quantities changed and not yet saved were
+        // The Submit to purchasing button posted an empty form of its own, so quantities changed and not yet saved were
         // lost (review should-fix). It posts the requisition's form, which the Submit action saves first.
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 
@@ -208,7 +208,7 @@ public sealed class PurchaseRequisitionTests : IAsyncLifetime
         Assert.NotNull(directory);
 
         var view = File.ReadAllText(Path.Combine(directory.FullName, "src", "Modules", "CrestApps.OrchardCore.Inventory", "Views", "PurchaseRequisitionsAdmin", "Edit.cshtml"));
-        var button = Assert.Single(view.Split('\n'), line => line.Contains("@T[\"Submit to Purchasing\"]", StringComparison.Ordinal));
+        var button = Assert.Single(view.Split('\n'), line => line.Contains("@T[\"Submit to purchasing\"]", StringComparison.Ordinal));
 
         Assert.Contains("form=\"purchase-requisition-form\"", button, StringComparison.Ordinal);
         Assert.Contains("formaction=\"@Url.Action(\"Submit\"", button, StringComparison.Ordinal);

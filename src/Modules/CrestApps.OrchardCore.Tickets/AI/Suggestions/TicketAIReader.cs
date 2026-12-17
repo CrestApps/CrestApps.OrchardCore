@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Core.AI;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -13,7 +14,8 @@ namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 
 /// <summary>
 /// Reads a ticket for an AI suggestion, as the user who asks: the ticket only when they may see it, and who they are to
-/// it (an agent who reads internal notes, or a customer of its account).
+/// it (an agent who reads internal notes, or a customer of its account). An AI tool, which checks no permission, reads
+/// the ticket with <see cref="FindAsync(AISuggestionContext, TicketOperation, CancellationToken)"/> whole, as an agent.
 /// </summary>
 public sealed class TicketAIReader
 {
@@ -33,6 +35,50 @@ public sealed class TicketAIReader
         _access = access;
         _timeline = timeline;
         _services = services;
+    }
+
+    /// <summary>
+    /// Finds the ticket of a suggestion request, by id or number: one the user may do something with, or any ticket when
+    /// the request does not check access (an AI tool's).
+    /// </summary>
+    /// <param name="context">The request.</param>
+    /// <param name="operation">What the user wants to do, when access is checked.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The ticket, or <see langword="null"/>.</returns>
+    public async Task<ContentItem> FindAsync(AISuggestionContext context, TicketOperation operation, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (context.CheckAccess)
+        {
+            return await FindAsync(context.SubjectId, context.User, operation, cancellationToken);
+        }
+
+        return string.IsNullOrWhiteSpace(context.SubjectId) || context.User?.Identity?.IsAuthenticated != true
+            ? null
+            : await _tickets.GetAsync(context.SubjectId) ?? await _tickets.FindByNumberAsync(context.SubjectId);
+    }
+
+    /// <summary>
+    /// Gets who the user of a suggestion request is to a ticket: as <see cref="ViewerAsync(ClaimsPrincipal, ContentItem, CancellationToken)"/>
+    /// when access is checked, and otherwise an agent, who reads the whole ticket.
+    /// </summary>
+    /// <param name="context">The request.</param>
+    /// <param name="ticket">The ticket.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The viewer.</returns>
+    public Task<TicketAIViewer> ViewerAsync(AISuggestionContext context, ContentItem ticket, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return context.CheckAccess
+            ? ViewerAsync(context.User, ticket, cancellationToken)
+            : Task.FromResult(new TicketAIViewer
+            {
+                UserId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
+                SeesInternal = true,
+                AccountIds = null,
+            });
     }
 
     /// <summary>

@@ -82,7 +82,8 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
 
         var userId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (string.IsNullOrEmpty(userId) || !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
+        // The entries are the signed-in user's own; an AI tool's request checks no permission.
+        if (string.IsNullOrEmpty(userId) || context.CheckAccess && !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
         {
             return AISuggestionResult.Fail(S["You may not track time."]);
         }

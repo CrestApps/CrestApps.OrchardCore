@@ -107,19 +107,20 @@ public sealed class TicketTriageKind : TicketSuggestionKind
     public override LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>
-    public override string ToolDescription => "Suggests the category, priority and desk of a ticket the user may change, with how sure the model is.";
+    public override string ToolDescription => "Suggests the category, priority and desk of a ticket, with how sure the model is.";
 
     /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Edit, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context, TicketOperation.Edit, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not change it."]);
         }
 
-        return await TriageAsync(ticket, context.User, context.AllowAutoApply, cancellationToken);
+        // Without the access check (an AI tool's), every desk is offered, as to a rule.
+        return await TriageAsync(ticket, context.User, context.CheckAccess ? context.User : null, context.AllowAutoApply, cancellationToken);
     }
 
     /// <summary>
@@ -131,12 +132,13 @@ public sealed class TicketTriageKind : TicketSuggestionKind
     /// <returns>The suggestion, or why there is none.</returns>
     public async Task<AISuggestionResult> TriageForRuleAsync(string ticketId, CancellationToken cancellationToken = default)
         => await _tickets.GetAsync(ticketId) is { } ticket
-            ? await TriageAsync(ticket, null, allowAutoApply: true, cancellationToken)
+            ? await TriageAsync(ticket, null, deskUser: null, allowAutoApply: true, cancellationToken)
             : AISuggestionResult.Fail(S["The ticket doesn't exist."]);
 
-    private async Task<AISuggestionResult> TriageAsync(ContentItem ticket, ClaimsPrincipal user, bool allowAutoApply, CancellationToken cancellationToken)
+    // The user is who asks; the desk user, whose desks are offered, is null for every desk.
+    private async Task<AISuggestionResult> TriageAsync(ContentItem ticket, ClaimsPrincipal user, ClaimsPrincipal deskUser, bool allowAutoApply, CancellationToken cancellationToken)
     {
-        var options = await OptionsAsync(ticket, user, cancellationToken);
+        var options = await OptionsAsync(ticket, deskUser, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
         var request = new AISuggestionRequest
         {
@@ -164,7 +166,7 @@ public sealed class TicketTriageKind : TicketSuggestionKind
             return result;
         }
 
-        var applied = await ApplyAsync(result.Suggestion, ticket.ContentItemId, user, TicketActor.Site, S["Applied by AI triage ({0:P0} sure).", confidence], cancellationToken);
+        var applied = await ApplyAsync(result.Suggestion, ticket.ContentItemId, deskUser, TicketActor.Site, S["Applied by AI triage ({0:P0} sure).", confidence], cancellationToken);
 
         if (!applied.Succeeded)
         {

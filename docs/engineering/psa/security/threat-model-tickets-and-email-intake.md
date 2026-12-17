@@ -14,7 +14,7 @@ Tickets (`CrestApps.OrchardCore.Tickets` with its portal, web form, API, AI tool
 | Ticket API (`MapModuleApi`) | API clients with scopes | `src/Modules/CrestApps.OrchardCore.Tickets/Api/TicketApiEndpoints.cs` |
 | Portal: my requests, new request, reply, guest link | Portal users and guests with a signed link | `src/Modules/CrestApps.OrchardCore.Tickets/Portal/TicketPortalController.cs`, `TicketPortalAccess.cs`, `TicketPortalLinks.cs` |
 | Public ticket web form | Anonymous visitors | `src/Modules/CrestApps.OrchardCore.Tickets/WebForm/TicketFormController.cs` |
-| Ticket AI tools and assistant | Signed-in staff | `src/Modules/CrestApps.OrchardCore.Tickets/AI/TicketAITools.cs`, `TicketAssistant.cs` |
+| Ticket AI tools and assistant | Whoever may use the AI profile or agent that includes them (the tools check no permission) | `src/Modules/CrestApps.OrchardCore.Tickets/AI/TicketAITools.cs`, `TicketAssistant.cs` |
 | Ticket data sets (reports, pipelines) | Report readers | `src/Modules/CrestApps.OrchardCore.Tickets/DataSourcesStartup.cs` and `Reports/` |
 | Mailbox polling (IMAP, Microsoft Graph, Gmail) | Mail from anyone | `src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/BackgroundTasks/EmailMailboxBackgroundTask.cs` |
 | Push and inbound webhooks (Gmail push, Graph notifications, Mailgun, Postmark, Amazon SES/SNS) | Mail providers | `src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Endpoints/` |
@@ -27,7 +27,7 @@ Tickets (`CrestApps.OrchardCore.Tickets` with its portal, web form, API, AI tool
 2. Requester to agents: what a requester shares versus what agents keep (internal notes, protected information).
 3. Desk to desk: per-desk permissions (view all, team, mine; reply, note, edit, assign).
 4. Account to account: tickets of one account never reach another account's users.
-5. AI model to tools: the model proposes, the tool acts as the user.
+5. AI model to tools: the model proposes, the tool acts for whoever uses the AI profile, without checking their permissions.
 
 ## Data stores
 
@@ -78,7 +78,7 @@ Ticket content items with `TicketIndex` and related indexes, the timeline (`Time
 | TKT-D3 | Denial of service | Huge e-mails exhaust the reader | E-mails above the size limit are passed over without download | `CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email.ImapEmailMailboxReaderTests.ReceiveBatchAsync_AnEmailAboveTheSizeLimit_IsPassedOverWithoutBeingDownloaded` |
 | TKT-D4 | Denial of service | A redelivered e-mail or notification makes duplicates | Duplicates are detected and not dispatched again | `CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email.EmailInboundReceiverTests.ReceiveAsync_ARedeliveredEmail_IsReportedAsADuplicateAndNotDispatchedAgain`, `CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email.GmailInboundSourceTests.DuplicateNotification_OnceOnly` |
 | TKT-E1 | Elevation of privilege | An agent with reply rights sets a status, assigns or moves desks | Each needs its own permission on the desk | `CrestApps.OrchardCore.Tests.Tickets.TicketsControllerTests.AReplyThatSetsAStatus_NeedsTheEditPermission_AndTheDraftStaysANote`, `CrestApps.OrchardCore.Tests.Tickets.TicketsControllerTests.ADeskMove_NeedsTheEditPermissionOnTheNewDesk`, `CrestApps.OrchardCore.Tests.Tickets.TicketApiTests.AssigningNeedsTheAssignPermission`, `CrestApps.OrchardCore.Tests.Tickets.TicketApiTests.ANoteNeedsTheNotePermission_AndNeverChangesTheStatus` |
-| TKT-E2 | Elevation of privilege | An AI tool acts beyond the user's rights | Tools act only for a signed-in user and within what they may do | `CrestApps.OrchardCore.Tests.Tickets.TicketPersonalDataAndAIToolTests.TheTools_ActOnlyForASignedInUser_AndWithinWhatTheyMayDo` |
+| TKT-E2 | Elevation of privilege | An AI tool acts beyond the user's rights | Accepted by design ([#1590](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1590)): the ticket tools and the AI suggestion tools check no permission and read every ticket; who may use them is decided by the AI profile or agent. The suggestion tools still need someone signed in, and accepting a suggestion on its page checks the user | `CrestApps.OrchardCore.Tests.Tickets.TicketPersonalDataAndAIToolTests.TheTools_RunForAnAnonymousCaller_AndForASignedInUserWithoutPermissions` |
 | TKT-E3 | Elevation of privilege | An imported desk grants its permission to another tenant's desk of the same id | A desk permission follows its name | `CrestApps.OrchardCore.Tests.Tickets.TicketSettingsValidationTests.ADesksPermission_FollowsItsName_EvenWhenAnotherTenantHasADeskWithTheSameId` |
 
 ## Gaps and follow-ups

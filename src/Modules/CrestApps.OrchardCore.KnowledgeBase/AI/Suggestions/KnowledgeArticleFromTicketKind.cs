@@ -78,18 +78,19 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
     public override string SubjectKind => TicketsConstants.RecordKind;
 
     /// <inheritdoc/>
-    public override string ToolDescription => "Drafts a knowledge article from a solved ticket (id) the user can see, from its public thread, without names or e-mail addresses. Nothing is published: the user reviews the draft.";
+    public override string ToolDescription => "Drafts a knowledge article from a solved ticket (id), from its public thread, without names or e-mail addresses. Nothing is published: the user reviews the draft.";
 
     /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
+        // An AI tool's request checks no permission (CheckAccess is off); the ticket must still be solved.
         if (string.IsNullOrEmpty(context.SubjectId)
             || context.User?.Identity?.IsAuthenticated != true
             || await _tickets.GetAsync(context.SubjectId) is not { } ticket
-            || !await _access.CanAsync(context.User, ticket, TicketOperation.ViewAssigned, cancellationToken)
-            || !await _authorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType)))
+            || context.CheckAccess && !await _access.CanAsync(context.User, ticket, TicketOperation.ViewAssigned, cancellationToken)
+            || context.CheckAccess && !await _authorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType)))
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not see it or write articles."]);
         }

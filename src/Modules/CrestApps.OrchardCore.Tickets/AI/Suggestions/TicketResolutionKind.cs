@@ -49,21 +49,21 @@ public sealed class TicketResolutionKind : TicketSuggestionKind
     public override LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>
-    public override string ToolDescription => "Suggests how to resolve a ticket the user may see, from the knowledge articles and the account's solved tickets the user may read, and lists them.";
+    public override string ToolDescription => "Suggests how to resolve a ticket, from the knowledge articles and the account's solved tickets, and lists them.";
 
     /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not see it."]);
         }
 
-        var viewer = await _reader.ViewerAsync(context.User, ticket, cancellationToken);
+        var viewer = await _reader.ViewerAsync(context, ticket, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
-        var sources = await TicketAISources.FindAsync(_sources, ticket, context.User, viewer, read, customerFacing: !viewer.SeesInternal, cancellationToken);
+        var sources = await TicketAISources.FindAsync(_sources, ticket, context, viewer, read, customerFacing: !viewer.SeesInternal, cancellationToken);
         var nothingFound = S["I couldn't find a matching article or solved ticket you may use."].Value;
 
         var request = new AISuggestionRequest
@@ -100,7 +100,7 @@ public sealed class TicketResolutionKind : TicketSuggestionKind
 /// </summary>
 internal static class TicketAISources
 {
-    public static async Task<IReadOnlyList<TicketAISource>> FindAsync(IEnumerable<ITicketAISourceProvider> providers, ContentItem ticket, ClaimsPrincipal user, TicketAIViewer viewer, TicketAITicket read, bool customerFacing, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<TicketAISource>> FindAsync(IEnumerable<ITicketAISourceProvider> providers, ContentItem ticket, AISuggestionContext context, TicketAIViewer viewer, TicketAITicket read, bool customerFacing, CancellationToken cancellationToken)
     {
         var text = string.Join(" ", new[] { read.Subject }.Concat(read.Thread.Where(message => message.FromCustomer && !message.Internal).Select(message => message.Text)));
         var found = new List<TicketAISource>();
@@ -110,7 +110,8 @@ internal static class TicketAISources
             found.AddRange(await provider.FindAsync(new TicketAISourceQuery
             {
                 Ticket = ticket,
-                User = user,
+                User = context.User,
+                CheckAccess = context.CheckAccess,
                 Text = text,
                 CustomerFacing = customerFacing,
                 Take = 5,

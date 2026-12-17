@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Tickets.AI.Suggestions;
 using CrestApps.OrchardCore.Tickets.Core.AI;
+using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tickets.Services;
 
 namespace CrestApps.OrchardCore.Tests.AISuggestions.Evaluation;
@@ -52,5 +53,29 @@ public sealed class TicketSummaryEvaluationTests
 
         AIEvaluationKit.AssertGates("ticket-summary", failures);
         AIEvaluationKit.AssertBaseline("ticket-summary", new Dictionary<string, decimal> { ["factRecall"] = TicketEvaluation.Ratio(found, facts) }, [TicketAIComposer.SummaryTemplate]);
+    }
+
+    [Fact]
+    public async Task ACallerWhoMayNotSeeTheTicket_IsRefusedOnThePage_ButTheAIToolSummarizesIt()
+    {
+        // Arrange: a signed-in user who may not see the ticket: neither its agent nor its requester.
+        var input = AIEvaluationKit.LoadCases("ticket-summary.json")[0]["input"]!.DeepClone().AsObject();
+        input["viewer"]!["kind"] = "Customer";
+
+        var stranger = CalendarTestHarness.User("someone-else");
+        var page = TicketAIEvaluationWorld.Create(input, TicketEvaluation.EchoSummary);
+        var tool = TicketAIEvaluationWorld.Create(input, TicketEvaluation.EchoSummary);
+
+        // Act: the page checks access; the AI tool, like every AI tool, checks no permission.
+        var refused = await new TicketSummaryKind(page.Reader, page.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
+            .SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger }, TestContext.Current.CancellationToken);
+        var summarized = await new TicketSummaryKind(tool.Reader, tool.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
+            .SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger, CheckAccess = false }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(refused.Succeeded);
+        Assert.Empty(page.Prompts);
+        Assert.True(summarized.Succeeded, summarized.Error);
+        Assert.Single(tool.Prompts);
     }
 }

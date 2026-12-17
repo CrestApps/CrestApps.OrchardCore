@@ -87,7 +87,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await FindAsync(context.SubjectId, context.User, cancellationToken) is not { } estimate)
+        if (await FindAsync(context.SubjectId, context.User, context.CheckAccess, cancellationToken) is not { } estimate)
         {
             return AISuggestionResult.Fail(S["The estimate doesn't exist, or you may not manage estimates and projects."]);
         }
@@ -123,7 +123,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is not { } estimate)
+        if (await FindAsync(suggestion.Subject.Id, user, checkAccess: true, cancellationToken) is not { } estimate)
         {
             return AISuggestionApplyResult.Fail(S["The estimate doesn't exist, or you may not manage estimates and projects."]);
         }
@@ -232,11 +232,12 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
                 line.Kind is DocumentLineKind.Labor or DocumentLineKind.Time ? line.Quantity : null,
                 line.EstimateOptions?.WorkRoleId));
 
-    private async Task<Estimate> FindAsync(string estimateId, ClaimsPrincipal user, CancellationToken cancellationToken)
+    // An AI tool's request checks no permission; accepting the plan on its page always does.
+    private async Task<Estimate> FindAsync(string estimateId, ClaimsPrincipal user, bool checkAccess, CancellationToken cancellationToken)
         => !string.IsNullOrEmpty(estimateId)
             && user?.Identity?.IsAuthenticated == true
-            && await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates)
-            && await _authorizationService.AuthorizeAsync(user, ProjectsPermissions.ManageProjects)
+            && (!checkAccess || await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates))
+            && (!checkAccess || await _authorizationService.AuthorizeAsync(user, ProjectsPermissions.ManageProjects))
             && await _estimates.FindByIdAsync(estimateId, cancellationToken) is { } estimate
                 ? estimate
                 : null;

@@ -56,7 +56,7 @@ public sealed class ReceiptExtractionKind : AISuggestionKindBase
     public override string SubjectKind => ExpensesConstants.RecordKinds.ExpenseReport;
 
     /// <inheritdoc/>
-    public override string ToolDescription => "Reads an expense's merchant, date, total and tax from a receipt's text, for an expense report (id) the user may change. Nothing is saved until the user confirms the expense.";
+    public override string ToolDescription => "Reads an expense's merchant, date, total and tax from a receipt's text, for a draft or rejected expense report (id). Nothing is saved until the user confirms the expense.";
 
     /// <inheritdoc/>
     public override string ToolParameters
@@ -69,7 +69,7 @@ public sealed class ReceiptExtractionKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await FindEditableAsync(context.SubjectId, context.User, cancellationToken) is null)
+        if (await FindEditableAsync(context.SubjectId, context.User, context.CheckAccess, cancellationToken) is null)
         {
             return AISuggestionResult.Fail(S["The expense report doesn't exist, or you may not change it."]);
         }
@@ -99,7 +99,7 @@ public sealed class ReceiptExtractionKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindEditableAsync(suggestion.Subject.Id, user, cancellationToken) is null)
+        if (await FindEditableAsync(suggestion.Subject.Id, user, checkAccess: true, cancellationToken) is null)
         {
             return AISuggestionApplyResult.Fail(S["The expense report doesn't exist, or you may not change it."]);
         }
@@ -141,11 +141,15 @@ public sealed class ReceiptExtractionKind : AISuggestionKindBase
         return (date, AISuggestionGuards.String(result, "merchant"), amount, AISuggestionGuards.String(total, "currency"));
     }
 
-    private async Task<Models.ExpenseReport> FindEditableAsync(string reportId, ClaimsPrincipal user, CancellationToken cancellationToken)
+    // Without the access check (an AI tool's), any report that can still change: a draft or a rejected one. Accepting
+    // the suggestion on its page always checks that the user may change the report.
+    private async Task<Models.ExpenseReport> FindEditableAsync(string reportId, ClaimsPrincipal user, bool checkAccess, CancellationToken cancellationToken)
         => !string.IsNullOrEmpty(reportId)
             && user?.Identity?.IsAuthenticated == true
             && await _reports.FindAsync(reportId, cancellationToken) is { } report
-            && await _access.CanEditAsync(user, report, cancellationToken)
+            && (checkAccess
+                ? await _access.CanEditAsync(user, report, cancellationToken)
+                : report.Status is Models.ExpenseReportStatus.Draft or Models.ExpenseReportStatus.Rejected)
                 ? report
                 : null;
 }

@@ -47,19 +47,19 @@ public sealed class TicketSummaryKind : TicketSuggestionKind
     public override LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>
-    public override string ToolDescription => "Summarizes a ticket the user may see and says the next step; a customer's summary never reads internal notes.";
+    public override string ToolDescription => "Summarizes a ticket and says the next step.";
 
     /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
+        if (await _reader.FindAsync(context, TicketOperation.ViewAssigned, cancellationToken) is not { } ticket)
         {
             return AISuggestionResult.Fail(S["The ticket doesn't exist, or you may not see it."]);
         }
 
-        var viewer = await _reader.ViewerAsync(context.User, ticket, cancellationToken);
+        var viewer = await _reader.ViewerAsync(context, ticket, cancellationToken);
         var read = await _reader.ReadAsync(ticket, cancellationToken: cancellationToken);
         var nextStep = S["Next step"].Value;
 
