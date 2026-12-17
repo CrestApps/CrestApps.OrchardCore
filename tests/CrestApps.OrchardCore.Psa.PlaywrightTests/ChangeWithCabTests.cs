@@ -64,7 +64,13 @@ public sealed class ChangeWithCabTests
         // Act: link the configuration item from the ticket's Assets panel.
         var ticketPage = await page.GotoAsync($"Admin/ticket/{ticketId}");
         Assert.True(ticketPage?.Ok, $"The change's page answered {ticketPage?.Status}: {await page.Locator("body").InnerTextAsync()}");
+        // The asset picker searches the server: open it and search as a person does, then pick the asset it found.
+        var picker = page.Locator(".bootstrap-select:has(#ticket-asset-choice)");
+        await picker.Locator("button.dropdown-toggle").ClickAsync();
+        await picker.Locator(".bs-searchbox input").FillAsync("Edge firewall " + suffix);
+        await page.Locator($"#ticket-asset-choice option[value='{assetId}']").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Attached });
         await page.Locator("#ticket-asset-choice").SelectOptionAsync(assetId);
+        await page.Keyboard.PressAsync("Escape");
         await page.Locator("#ticket-assets button[type='submit']:has-text('Add')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var assetsPanel = await page.Locator("#ticket-assets").InnerTextAsync();

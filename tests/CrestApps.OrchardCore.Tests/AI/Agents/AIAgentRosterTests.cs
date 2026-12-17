@@ -180,6 +180,7 @@ public sealed partial class AIAgentRosterTests
     {
         var tools = new AIToolDefinitionOptions();
         var agents = new List<(AIAgentDefinition Definition, Type Startup)>();
+        var extensions = new List<(AIAgentDefinition Definition, Type Startup)>();
         var toolStartups = new List<Type>();
 
         foreach (var startupType in GetStartupTypes())
@@ -223,7 +224,34 @@ public sealed partial class AIAgentRosterTests
                 configure.Configure(startupAgents);
             }
 
-            agents.AddRange(startupAgents.Agents.Values.Select(definition => (definition, startupType)));
+            foreach (var definition in startupAgents.Agents.Values)
+            {
+                // A startup that gives the agent its texts adds the agent; one that only adds tools to an agent of
+                // another module (as the AI Suggestions agent's kinds do) extends it, and its tools join the agent.
+                if (string.IsNullOrWhiteSpace(definition.DisplayText) && string.IsNullOrWhiteSpace(definition.Instructions))
+                {
+                    extensions.Add((definition, startupType));
+                }
+                else
+                {
+                    agents.Add((definition, startupType));
+                }
+            }
+        }
+
+        foreach (var (extension, startupType) in extensions)
+        {
+            var owner = agents.FirstOrDefault(agent => string.Equals(agent.Definition.Name, extension.Name, StringComparison.OrdinalIgnoreCase));
+
+            if (owner.Definition is null)
+            {
+                // Tools added to an agent no startup adds: report it as an agent without texts.
+                agents.Add((extension, startupType));
+
+                continue;
+            }
+
+            owner.Definition.AddTools([.. extension.ToolNames]);
         }
 
         return new Roster(tools, agents, toolStartups);
