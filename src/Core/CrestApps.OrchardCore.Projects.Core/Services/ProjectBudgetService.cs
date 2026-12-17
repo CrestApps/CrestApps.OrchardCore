@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
@@ -84,7 +85,7 @@ public sealed class ProjectBudgetService : IProjectBudgetService
         var rate = laborHours > 0 ? laborAmount / laborHours : summary.ActualMinutes > 0 ? summary.ActualByCategory[ProjectCostCategory.Labor] / (summary.ActualMinutes / 60m) : 0m;
         var remainingHours = tasks.Where(task => task.Status is not (ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled)).Sum(task => task.RemainingMinutes) / 60m;
 
-        summary.ForecastAmount = Math.Round(summary.ActualAmount + remainingHours * rate, 2, MidpointRounding.AwayFromZero);
+        summary.ForecastAmount = CurrencyScale.Round(summary.ActualAmount + remainingHours * rate, project.Currency);
 
         return summary;
     }

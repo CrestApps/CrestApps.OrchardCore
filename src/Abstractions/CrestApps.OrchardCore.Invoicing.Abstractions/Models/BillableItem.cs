@@ -1,4 +1,5 @@
 using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 
@@ -123,16 +124,17 @@ public sealed class BillableItem : CatalogItem
     public DateOnly? DeferredUntil { get; set; }
 
     /// <summary>
-    /// Gets the price billed for each: the price a reviewer set, else the cost plus the markup, rounded to the cent.
+    /// Gets the price billed for each: the price a reviewer set, else the cost plus the markup, rounded to the minor unit
+    /// of <see cref="Currency"/>.
     /// </summary>
     public decimal UnitPrice
-        => PriceOverride ?? Math.Round(UnitCost * (1m + (MarkupPercent / 100m)), 2, MidpointRounding.AwayFromZero);
+        => PriceOverride ?? CurrencyScale.Round(UnitCost * (1m + (MarkupPercent / 100m)), Currency);
 
     /// <summary>
-    /// Gets what the item comes to: the quantity at the price, rounded to the cent.
+    /// Gets what the item comes to: the quantity at the price, rounded to the minor unit of <see cref="Currency"/>.
     /// </summary>
     public decimal Amount
-        => Math.Round(Quantity * UnitPrice, 2, MidpointRounding.AwayFromZero);
+        => CurrencyScale.Round(Quantity * UnitPrice, Currency);
 
     /// <summary>
     /// Gets where the item stands in review: <see cref="BillableReviewState.Posted"/> while an invoice bills it, else

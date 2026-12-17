@@ -60,6 +60,38 @@ public sealed class ProjectBudgetTests
     }
 
     [Fact]
+    public async Task ActualsAndForecast_RoundToTheProjectCurrency()
+    {
+        // Arrange: a project in yen; 30 minutes approved at a cost of 1,234.5 yen an hour, and 16 hours of work left at
+        // the budget's 1,000 yen for 3 hours.
+        var entries = new List<TimeEntry>();
+        var time = new Mock<ITimeTrackerService>();
+
+        time.Setup(service => service.ListAsync(It.IsAny<TimeEntryQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TimeEntryQuery query, CancellationToken _) => [.. entries.Where(entry => query.SourceRefs.Contains(entry.SourceRef))]);
+
+        await using var kit = await ProjectsKit.CreateAsync(services => services.AddProjectCostSource<ProjectTimeCostSource>()
+            .AddSingleton(time.Object)
+            .AddSingleton(Mock.Of<ITimeApprovalService>())
+            .AddSingleton(Mock.Of<IRateResolver>()));
+        var project = await kit.AddProjectAsync(project =>
+        {
+            project.Currency = "JPY";
+            project.BudgetLines = [new ProjectBudgetLine { Category = ProjectCostCategory.Labor, Hours = 3, Amount = 1000 }];
+        });
+        var task = (await kit.AddTaskAsync(project.ItemId, "Build", 960, task => task.RemainingMinutes = 960)).Value;
+        var entry = Entry("e1", task.ItemId, 30, TimeEntryApprovalState.Approved, costRate: null);
+        entry.Put(new RateSnapshot { BillRate = 2000m, CostRate = 1234.5m, Currency = "JPY" });
+        entries.Add(entry);
+
+        // Act
+        var summary = await kit.RunAsync(services => services.GetRequiredService<IProjectBudgetService>().GetSummaryAsync(project, TestContext.Current.CancellationToken));
+
+        // Assert: 617.25 is 617 yen; 617 + 16 x 333.33 = 5,950.33 is 5,950 yen.
+        Assert.Equal((617m, 5950m), (summary.ActualAmount, summary.ForecastAmount));
+    }
+
+    [Fact]
     public async Task Threshold_ToldOnceWhenReached()
     {
         // Arrange

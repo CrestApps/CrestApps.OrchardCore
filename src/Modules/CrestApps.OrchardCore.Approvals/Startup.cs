@@ -45,6 +45,7 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ApprovalsConstants.CollectionName));
+        services.AddDataMigration<ApprovalsFeatureDependenciesMigrations>();
         services.AddDataMigration<ApprovalsMigrations>()
             .AddIndexProvider<ApprovalRequestIndexProvider>()
             .AddIndexProvider<ApprovalDelegationIndexProvider>();

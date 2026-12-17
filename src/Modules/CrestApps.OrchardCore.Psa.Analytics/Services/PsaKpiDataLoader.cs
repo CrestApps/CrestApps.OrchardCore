@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Psa.Analytics.Kpis;
 using CrestApps.OrchardCore.Rates.Services;
@@ -388,7 +389,7 @@ internal sealed class PsaKpiDataLoader
                 continue;
             }
 
-            decimal ToReporting(decimal amount) => MoneyConverter.Round(amount * invoiceRate);
+            decimal ToReporting(decimal amount) => money.Round(amount * invoiceRate);
 
             var lines = itemsByInvoice[id]
                 .Select(item => new KpiInvoiceLine(
@@ -590,8 +591,9 @@ internal sealed class PsaKpiDataLoader
         public static bool Same(string currency, string other)
             => !string.IsNullOrEmpty(currency) && string.Equals(currency, other, StringComparison.OrdinalIgnoreCase);
 
-        public static decimal Round(decimal amount)
-            => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+        // An amount of the reporting currency, rounded to its minor unit.
+        public decimal Round(decimal amount)
+            => CurrencyScale.Round(amount, _data.Currency);
 
         // What one unit of the currency was worth in the reporting currency on a day: 1 for the same currency (or an
         // amount without a currency, or no reporting currency), null when no rate is known.

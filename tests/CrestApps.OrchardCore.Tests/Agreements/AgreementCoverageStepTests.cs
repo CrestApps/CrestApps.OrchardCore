@@ -70,7 +70,30 @@ public sealed class AgreementCoverageStepTests
         }
     }
 
-    private static async Task<CalendarTestHarness> CreateHarnessAsync()
+    [Fact]
+    public async Task TheStep_TellsTheAdministratorsAboutTheSameChangesOnce()
+    {
+        // Arrange: the fixture, whose one new-ticket lookup chooses another agreement after the step.
+        var (notifier, sent) = AgreementShapeReportNotifierTests.Create();
+        await using var harness = await CreateHarnessAsync(notifier);
+        var probes = AgreementFixtures.MigrationInput["coverageProbes"].AsArray()
+            .Select(probe => new TicketCoverageProbe(probe["id"].GetValue<string>(), probe["account"].GetValue<string>(), probe["desk"].GetValue<string>(), probe["ticketType"].GetValue<string>()))
+            .ToList();
+
+        // Act: the step runs three times, as it would if it were asked again.
+        var reports = new List<AgreementCoverageReport>();
+
+        for (var run = 0; run < 3; run++)
+        {
+            reports.Add(await harness.RunAsync(services => services.GetRequiredService<TicketAgreementCoverageStep>().RunAsync(_workDate, probes, TestContext.Current.CancellationToken)));
+        }
+
+        // Assert: every run reports the change; only the first, which wrote the rules, tells the administrators.
+        Assert.All(reports, report => Assert.True(report.CoverageChanges > 0));
+        Assert.Single(sent);
+    }
+
+    private static async Task<CalendarTestHarness> CreateHarnessAsync(IAgreementShapeReportObserver observer = null)
     {
         var harness = await CalendarTestHarness.CreateAsync(
             services =>
@@ -82,6 +105,11 @@ public sealed class AgreementCoverageStepTests
                 services.AddSingleton<IAgreementShapeState, AgreementEntitlementsStepTests.InMemoryShapeState>();
                 services.AddScoped<IAgreementCoverageFallback, TicketCoverageFallback>();
                 services.AddScoped<TicketAgreementCoverageStep>();
+
+                if (observer is not null)
+                {
+                    services.AddSingleton(observer);
+                }
                 services.AddScoped<ICoverageSubjectFilter>(_ => Mock.Of<ICoverageSubjectFilter>(filter => filter.Kind == TicketCoverageFilters.TicketType && filter.IgnoreCase));
             },
             AgreementsIndexSchema.CreateAsync,

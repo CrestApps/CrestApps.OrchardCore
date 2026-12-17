@@ -1,5 +1,7 @@
+using CrestApps.Core.AI.Agents;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -33,6 +35,25 @@ public static class AISuggestionsServiceCollectionExtensions
         services.TryAddScoped<IAISuggestionModel, DeploymentAISuggestionModel>();
         services.TryAddScoped<IAISuggestionService, DefaultAISuggestionService>();
         services.TryAddScoped<AISuggestionAccess>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds tools to the AI Suggestions Agent (<see cref="AISuggestionsConstants.AgentName"/>). The module that owns a
+    /// suggestion kind registers its tool with <c>AddCoreAITool</c> and calls this from the same startup, which requires
+    /// AI Suggestions and the AI Agent feature, so the agent carries only the tools of the modules that are on and AI
+    /// Suggestions names none of them.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="toolNames">The names of the tools, such as <c>suggestTicketTriage</c>.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddAISuggestionsAgentTools(this IServiceCollection services, params string[] toolNames)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(toolNames);
+
+        services.Configure<AIAgentOptions>(options => options.GetOrAdd(AISuggestionsConstants.AgentName).AddTools(toolNames));
 
         return services;
     }

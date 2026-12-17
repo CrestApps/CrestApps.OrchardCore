@@ -53,9 +53,13 @@ public sealed class ArticleFromTicketToolStartup : StartupBase
 
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddCoreAITool<AISuggestionTool<KnowledgeArticleFromTicketKind>>(AISuggestionTool<KnowledgeArticleFromTicketKind>.ToolName(KnowledgeArticleFromTicketKind.KindName))
+    {
+        // The tool joins the AI Suggestions Agent only while this module is on.
+        services.AddAISuggestionsAgentTools(AISuggestionTool<KnowledgeArticleFromTicketKind>.ToolName(KnowledgeArticleFromTicketKind.KindName));
+        services.AddCoreAITool<AISuggestionTool<KnowledgeArticleFromTicketKind>>(AISuggestionTool<KnowledgeArticleFromTicketKind>.ToolName(KnowledgeArticleFromTicketKind.KindName))
             .WithTitle(S["Draft an article from a ticket"])
             .WithDescription(S["Drafts a knowledge article from a solved ticket's public thread; nothing is published until a person does."])
             .WithCategory(S["Knowledge Base"])
             .Selectable();
+    }
 }

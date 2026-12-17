@@ -77,7 +77,7 @@ What the old system already used up isn't imported: the new agreement starts eac
 
 | Column | What it holds |
 | --- | --- |
-| **ExternalId** | The ticket's number in the old system. It starts the ticket's first reply, so people can find it, and importing the file again never adds the same ticket twice. |
+| **ExternalId** | The ticket's number in the old system. It starts the ticket's first reply, so people can find it. An import that stops and resumes skips the tickets it already added, but each new upload of the file adds its tickets again: to fix failed rows, import a file with only those rows. |
 | **Subject** | The ticket's subject. Required. |
 | **Description** | What was asked. |
 | **Type** | **Incident**, **ServiceRequest**, **Problem** or another ticket type. Empty uses the default. |
@@ -96,4 +96,4 @@ The **Accounts** and **Contacts** files are content imports: the columns are lis
 
 - Import a few rows first and check them before you import everything.
 - Names must match exactly, apart from capital letters. When two accounts share a name, put the account's id in the **Account** column instead.
-- Keep the old system's ids in the **ExternalId** columns. They let you import a corrected file again without adding records twice.
+- Keep the old system's ids in the **ExternalId** columns. Importing the assets file again updates the assets that have one, and an agreement already imported is updated while it is a draft. Tickets are different: every upload of the tickets file adds its tickets, so never upload the whole tickets file twice.

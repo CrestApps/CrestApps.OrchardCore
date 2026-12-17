@@ -174,7 +174,7 @@ internal sealed class ExpenseReimbursementPayInputSource : IPayInputSource
                 PeriodEnd = query.PeriodEnd ?? day,
                 PayCodeId = code.ItemId,
                 Date = day,
-                Amount = Math.Round(report.Reimbursable, 2, MidpointRounding.AwayFromZero),
+                Amount = ExpenseCalculator.Round(report.Reimbursable, report.Currency),
                 Consumed = !string.IsNullOrEmpty(report.PayInputConsumerId),
             });
         }

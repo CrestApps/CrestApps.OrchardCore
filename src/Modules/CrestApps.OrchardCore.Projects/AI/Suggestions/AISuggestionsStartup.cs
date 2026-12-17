@@ -40,9 +40,13 @@ public sealed class AISuggestionToolsStartup : StartupBase
 
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddCoreAITool<AISuggestionTool<ProjectPlanDraftKind>>(AISuggestionTool<ProjectPlanDraftKind>.ToolName(ProjectPlanDraftKind.KindName))
+    {
+        // The tool joins the AI Suggestions Agent only while this module is on.
+        services.AddAISuggestionsAgentTools(AISuggestionTool<ProjectPlanDraftKind>.ToolName(ProjectPlanDraftKind.KindName));
+        services.AddCoreAITool<AISuggestionTool<ProjectPlanDraftKind>>(AISuggestionTool<ProjectPlanDraftKind>.ToolName(ProjectPlanDraftKind.KindName))
             .WithTitle(S["Draft a project plan from an estimate"])
             .WithDescription(S["Drafts phases and tasks (with work roles, never people) from an estimate's scope; nothing is created until the user accepts."])
             .WithCategory(S["Projects"])
             .Selectable();
+    }
 }

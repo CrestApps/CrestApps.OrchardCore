@@ -39,9 +39,13 @@ public sealed class AISuggestionToolsStartup : StartupBase
 
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddCoreAITool<AISuggestionTool<ReceiptExtractionKind>>(AISuggestionTool<ReceiptExtractionKind>.ToolName(ReceiptExtractionKind.KindName))
+    {
+        // The tool joins the AI Suggestions Agent only while this module is on.
+        services.AddAISuggestionsAgentTools(AISuggestionTool<ReceiptExtractionKind>.ToolName(ReceiptExtractionKind.KindName));
+        services.AddCoreAITool<AISuggestionTool<ReceiptExtractionKind>>(AISuggestionTool<ReceiptExtractionKind>.ToolName(ReceiptExtractionKind.KindName))
             .WithTitle(S["Read a receipt"])
             .WithDescription(S["Reads an expense's merchant, date, total and tax from a receipt's text; nothing is saved until the user confirms."])
             .WithCategory(S["Expenses"])
             .Selectable();
+    }
 }

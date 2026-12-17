@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Commerce.Stores;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -100,6 +101,80 @@ public sealed class EstimateMarginApprovalTests
 
         // Assert
         Assert.Equal((200m, 120m, 80m, 40m, 0), (margin.Revenue, margin.Cost, margin.Margin, margin.MarginPercent, margin.LinesWithoutCost));
+    }
+
+    [Fact]
+    public async Task LineWithoutACost_NeedsApproval_InsteadOfCountingAsFullMargin()
+    {
+        // Arrange: a margin below 30% needs approval; the firewall makes 40%, and the installation has no cost at all.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => Kit.UseSettings(services, new EstimateApprovalSettings { MinimumMarginPercent = 30m }));
+        var quote = Kit.Firewall(unitCost: 60m);
+        quote.Lines.Add(new DocumentLine { Id = "install", Kind = DocumentLineKind.Item, Name = "Installation", Quantity = 1m, UnitPrice = 300m, Net = 300m });
+        var estimate = await EstimateQuoteTests.Kit.CreateAsync(harness, quote);
+
+        // Act
+        var sent = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.SendAsync(estimate.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert: the unknown cost is not a 100% margin, so someone must approve it.
+        Assert.True(sent.NeedsApproval);
+        Assert.False(sent.Succeeded);
+    }
+
+    [Fact]
+    public async Task OptionalLineThatLowersTheMargin_NeedsApproval()
+    {
+        // Arrange: a margin below 30% needs approval; the firewall makes 40%, and the customer may still add support that
+        // makes 10% (500 at a cost of 450), which would bring the whole offer to 18.57%.
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => Kit.UseSettings(services, new EstimateApprovalSettings { MinimumMarginPercent = 30m }));
+        var quote = Kit.Firewall(unitCost: 60m);
+        quote.Lines.Add(new DocumentLine { Id = "support", Kind = DocumentLineKind.Item, Name = "Premium support", Quantity = 1m, UnitPrice = 500m, Net = 500m, EstimateOptions = new EstimateLineOptions { Optional = true, Selected = false, UnitCost = 450m } });
+        var estimate = await EstimateQuoteTests.Kit.CreateAsync(harness, quote);
+
+        // Act
+        var sent = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.SendAsync(estimate.ItemId, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(sent.NeedsApproval);
+        Assert.False(sent.Succeeded);
+    }
+
+    [Fact]
+    public void Margin_LowestMargin_AddsOnlyTheOptionsThatLowerIt()
+    {
+        // Arrange: the chosen firewall makes 40% (200 at 120); one option makes 10% (100 at 90), another 90% (100 at 10),
+        // and an optional section not chosen makes 0% (100 at 100).
+        var estimate = Kit.Firewall(unitCost: 60m);
+        estimate.Lines.Add(new DocumentLine { Id = "thin", Name = "Thin", Quantity = 1m, UnitPrice = 100m, Net = 100m, EstimateOptions = new EstimateLineOptions { Optional = true, Selected = false, UnitCost = 90m } });
+        estimate.Lines.Add(new DocumentLine { Id = "rich", Name = "Rich", Quantity = 1m, UnitPrice = 100m, Net = 100m, EstimateOptions = new EstimateLineOptions { Optional = true, Selected = false, UnitCost = 10m } });
+        estimate.Lines.Add(new DocumentLine { Id = "extra", Kind = DocumentLineKind.Section, Name = "Extras", Quantity = 0m, EstimateOptions = new EstimateLineOptions { Optional = true, Selected = false } });
+        estimate.Lines.Add(new DocumentLine { Id = "cable", Name = "Cabling", Quantity = 1m, UnitPrice = 100m, Net = 100m, EstimateOptions = new EstimateLineOptions { UnitCost = 100m } });
+
+        // Act
+        var margin = DefaultEstimateMarginService.Compute(estimate);
+
+        // Assert: 200 + 100 + 100 = 400 at 120 + 90 + 100 = 310 is 22.5%; the rich option is left out of the worst case.
+        Assert.Equal((40m, 22.5m, 0), (margin.MarginPercent, margin.LowestMarginPercent, margin.LinesWithoutCost));
+    }
+
+    [Theory]
+    [InlineData("JPY", "1001")]
+    [InlineData("KWD", "1000.567")]
+    [InlineData("BHD", "1000.567")]
+    [InlineData("USD", "1000.57")]
+    public void Margin_RoundsToTheCurrencysMinorUnit(string currency, string expected)
+    {
+        // Arrange: one line worth 1,000.5666.
+        var estimate = new Estimate
+        {
+            Currency = currency,
+            Lines = [new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 1m, UnitPrice = 1000.5666m, Net = 1000.5666m, EstimateOptions = new EstimateLineOptions { UnitCost = 1000.5666m } }],
+        };
+
+        // Act
+        var margin = DefaultEstimateMarginService.Compute(estimate);
+
+        // Assert
+        Assert.Equal((decimal.Parse(expected, CultureInfo.InvariantCulture), decimal.Parse(expected, CultureInfo.InvariantCulture), decimal.Parse(expected, CultureInfo.InvariantCulture)), (margin.Revenue, margin.Cost, margin.ListPrice));
     }
 
     private static class Kit

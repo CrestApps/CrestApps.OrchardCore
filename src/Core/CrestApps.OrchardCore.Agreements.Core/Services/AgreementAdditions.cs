@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Currencies;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
@@ -12,7 +13,7 @@ namespace CrestApps.OrchardCore.Agreements.Core.Services;
 /// <param name="PeriodEnd">The period's last day.</param>
 /// <param name="Quantity">The quantity, frozen on the run day.</param>
 /// <param name="Share">The share of the period billed: 1, or the days the line runs over the period's days.</param>
-/// <param name="Amount">The amount: quantity times unit price times share, to the cent.</param>
+/// <param name="Amount">The amount: quantity times unit price times share, rounded to the agreement currency's minor unit.</param>
 /// <param name="Cost">The cost: quantity times unit cost times share, to the cent.</param>
 public sealed record AdditionCharge(string AdditionId, DateOnly PeriodStart, DateOnly PeriodEnd, decimal Quantity, decimal Share, decimal Amount, decimal Cost);
 
@@ -94,8 +95,8 @@ public static class AgreementAdditionCalculator
             end,
             quantity,
             share,
-            Math.Round(quantity * addition.UnitPrice * share, 2, MidpointRounding.AwayFromZero),
-            Math.Round(quantity * addition.UnitCost * share, 2, MidpointRounding.AwayFromZero));
+            CurrencyScale.Round(quantity * addition.UnitPrice * share, agreement.Currency),
+            CurrencyScale.Round(quantity * addition.UnitCost * share, agreement.Currency));
     }
 
     /// <summary>

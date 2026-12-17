@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Expenses.Core.Indexes;
 using CrestApps.OrchardCore.Expenses.Models;
 
@@ -30,8 +31,8 @@ public static class ExpenseCalculator
                     return false;
                 }
 
-                item.Amount = Round(item.Quantity.Value * mileageRate.RatePerUnit);
                 item.Currency = mileageRate.Currency;
+                item.Amount = Round(item.Quantity.Value * mileageRate.RatePerUnit, item.Currency);
 
                 return true;
 
@@ -41,7 +42,7 @@ public static class ExpenseCalculator
                     return false;
                 }
 
-                item.Amount = Round(item.Quantity.Value * category.DailyAllowance.Value);
+                item.Amount = Round(item.Quantity.Value * category.DailyAllowance.Value, item.Currency);
 
                 return true;
 
@@ -55,12 +56,13 @@ public static class ExpenseCalculator
     /// </summary>
     /// <param name="item">The item.</param>
     /// <param name="rate">What one unit of the item's currency is worth in the report's.</param>
-    public static void Convert(ExpenseItem item, decimal rate)
+    /// <param name="reportCurrency">The report's currency, whose minor unit the converted amount is rounded to.</param>
+    public static void Convert(ExpenseItem item, decimal rate, string reportCurrency)
     {
         ArgumentNullException.ThrowIfNull(item);
 
         item.ExchangeRate = rate;
-        item.ConvertedAmount = Round(item.Amount * rate);
+        item.ConvertedAmount = Round(item.Amount * rate, reportCurrency);
     }
 
     /// <summary>
@@ -132,12 +134,13 @@ public static class ExpenseCalculator
     }
 
     /// <summary>
-    /// Rounds an amount to cents, half away from zero.
+    /// Rounds an amount to the minor unit of its currency (none for yen, three decimals for dinars), half away from zero.
     /// </summary>
     /// <param name="amount">The amount.</param>
+    /// <param name="currency">The amount's ISO-4217 currency.</param>
     /// <returns>The rounded amount.</returns>
-    public static decimal Round(decimal amount)
-        => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+    public static decimal Round(decimal amount, string currency)
+        => CurrencyScale.Round(amount, currency);
 
     private static string Normalize(string merchant)
         => string.IsNullOrWhiteSpace(merchant) ? null : merchant.Trim().ToUpperInvariant();

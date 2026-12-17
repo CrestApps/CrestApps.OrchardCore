@@ -27,6 +27,12 @@ public static class AISuggestionsConstants
     public const string SiteUserId = "Site";
 
     /// <summary>
+    /// The name of the AI Suggestions Agent, which asks for suggestions on records. A module adds the tools of its kinds
+    /// to it with <c>AddAISuggestionsAgentTools</c>.
+    /// </summary>
+    public const string AgentName = "ai-suggestions-agent";
+
+    /// <summary>
     /// The recipe step of suggestions.
     /// </summary>
     public const string RecipeStepName = "AISuggestions";

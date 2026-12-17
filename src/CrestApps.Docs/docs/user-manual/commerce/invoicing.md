@@ -193,7 +193,7 @@ An estimate can be a full quote. On each line, **Quote Options** (the sliders bu
 - type the **Unit cost**, if you may see costs. The customer never sees it;
 - on a section heading, choose what accepting makes of the section, such as **Agreement**.
 
-When the margin or discount of a quote crosses what **Settings** → **Commerce** → **Invoicing** → **Estimate Approval** allows, it can't be sent yet: click **Submit for Approval**. An approver (with Approvals on, the people its policy names; or anyone with **Approve estimate margins** on the estimate's page) approves or rejects it. Once approved, send it as it is; changing its lines or prices asks for approval again. People who may see costs see a **Margin** card on its page.
+When the margin or discount of a quote crosses what **Settings** → **Commerce** → **Invoicing** → **Estimate Approval** allows, it can't be sent yet: click **Submit for Approval**. An approver (with Approvals on, the people its policy names; or anyone with **Approve estimate margins** on the estimate's page) approves or rejects it. Once approved, send it as it is; changing its lines or prices asks for approval again. A line with a price but no cost always asks for approval, since its margin is unknown, and so do optional lines that would bring the margin below the lowest allowed if the customer chose them. People who may see costs see a **Margin** card on its page.
 
 The customer opens the link, ticks the options they want, clicks **Update Totals** to see the new totals, types their name, ticks the box and clicks **Accept and Sign**. The estimate keeps their signature: the name, the time and a fingerprint of the document they signed. Its page shows it, and warns if the estimate no longer matches what was signed.
 

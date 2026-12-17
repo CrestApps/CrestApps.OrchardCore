@@ -388,6 +388,19 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 "~/CrestApps.OrchardCore.Resources/scripts/repeater.js")
             .SetVersion("1.0.0");
 
+        // The filters of an admin list's toolbar (the AdminListFilters shape): a filter picked applies at once. Shared by
+        // every module's admin lists; "commerce-admin-list" is its earlier name, kept for themes and modules that use it.
+        foreach (var name in new[] { "crestapps-admin-list-filters", "commerce-admin-list" })
+        {
+            _manifest
+                .DefineScript(name)
+                .SetUrl(
+                    "~/CrestApps.OrchardCore.Resources/scripts/admin-list-filters.min.js",
+                    "~/CrestApps.OrchardCore.Resources/scripts/admin-list-filters.js")
+                .SetDependencies("bootstrap-select")
+                .SetVersion("1.0.0");
+        }
+
         _manifest
             .DefineScript("dompurify")
             .SetUrl(

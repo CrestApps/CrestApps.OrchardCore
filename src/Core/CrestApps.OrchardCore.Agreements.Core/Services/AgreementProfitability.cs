@@ -1,10 +1,11 @@
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Currencies;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
 /// <summary>
 /// Computes an agreement's profitability for a period (plan M09 C; read model for analytics): billed revenue of every
-/// kind charged to it against the cost of its time (each entry's cost rounded to the cent), expenses and parts (each line
+/// kind charged to it against the cost of its time (each entry's cost rounded to the currency's minor unit), expenses and parts (each line
 /// rounded), with the effective hourly rate and the margin. Pure.
 /// </summary>
 public static class AgreementProfitabilityCalculator
@@ -39,6 +40,9 @@ public static class AgreementProfitabilityCalculator
             return new AgreementProfitability { Error = "negative-minutes" };
         }
 
+        decimal Money(decimal value)
+            => CurrencyScale.Round(value, currency);
+
         bool InPeriod(DateOnly date)
             => date >= input.PeriodStart && date <= input.PeriodEnd;
 
@@ -49,9 +53,9 @@ public static class AgreementProfitabilityCalculator
             .Where(group => group.Amount != 0)
             .ToDictionary(group => group.Kind, group => group.Amount, StringComparer.Ordinal);
         var time = input.Time.Where(item => InPeriod(item.Date)).ToList();
-        var timeCost = time.Sum(item => Round(item.Minutes * item.CostRate / 60m));
+        var timeCost = time.Sum(item => Money(item.Minutes * item.CostRate / 60m));
         var expenses = input.Expenses.Where(item => InPeriod(item.Date)).Sum(item => item.Cost);
-        var parts = input.Parts.Where(item => InPeriod(item.Date)).Sum(item => Round(item.Quantity * item.UnitCost));
+        var parts = input.Parts.Where(item => InPeriod(item.Date)).Sum(item => Money(item.Quantity * item.UnitCost));
         var revenue = revenueByKind.Values.Sum();
         var cost = timeCost + expenses + parts;
         var minutes = time.Sum(item => item.Minutes);
@@ -59,15 +63,15 @@ public static class AgreementProfitabilityCalculator
         return new AgreementProfitability
         {
             Currency = currency,
-            Revenue = Round(revenue),
-            RevenueByKind = revenueByKind.ToDictionary(pair => pair.Key, pair => Round(pair.Value), StringComparer.Ordinal),
-            Cost = Round(cost),
-            TimeCost = Round(timeCost),
-            ExpenseCost = Round(expenses),
-            PartsCost = Round(parts),
-            GrossProfit = Round(revenue - cost),
+            Revenue = Money(revenue),
+            RevenueByKind = revenueByKind.ToDictionary(pair => pair.Key, pair => Money(pair.Value), StringComparer.Ordinal),
+            Cost = Money(cost),
+            TimeCost = Money(timeCost),
+            ExpenseCost = Money(expenses),
+            PartsCost = Money(parts),
+            GrossProfit = Money(revenue - cost),
             Minutes = minutes,
-            EffectiveHourlyRate = minutes == 0 ? null : Round(revenue / (minutes / 60m)),
+            EffectiveHourlyRate = minutes == 0 ? null : Money(revenue / (minutes / 60m)),
             MarginPercent = revenue == 0 ? null : Round((revenue - cost) / revenue * 100m),
         };
     }

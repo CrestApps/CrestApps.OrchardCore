@@ -192,7 +192,7 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
                 return;
             }
 
-            ExpenseCalculator.Convert(item, quote.Rate);
+            ExpenseCalculator.Convert(item, quote.Rate, report.Currency);
 
             var index = report.Items.FindIndex(existing => string.Equals(existing.Id, item.Id, StringComparison.Ordinal));
 

@@ -16,7 +16,8 @@ desk's confidence threshold, and that is recorded and can be undone.
 - **Kinds:** added by Tickets, Time Tracker, Expenses, Knowledge Base and Projects with `AddAISuggestionKind<T>()`;
   prompts are templates in each module's `Templates/Prompts`.
 - **Extension points:** `AISuggestionKindBase`, `IAISuggestionService`, `IAISuggestionModel`, `IAISuggestionObserver`,
-  `AISuggestionTool<TKind>`.
+  `AISuggestionTool<TKind>` with `AddAISuggestionsAgentTools(...)`, which each module calls to add its tools to the
+  AI Suggestions Agent.
 - **Integrations:** AI usage metering (purpose `Suggestions`), recipes, deployments, workflows and the AI Suggestions
   report data source.
 

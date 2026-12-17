@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
@@ -145,7 +146,7 @@ public sealed class AgreementPrepaidRevenueSource : IPrepaidRevenueSource
 
             // What the period gave and neither used nor carried on is gone, as are the carried amounts that expired.
             var expired = feeRate is null ? 0m : period.Expired + Math.Max(0m, (period.Allowance ?? 0m) - period.FromAllowance - period.CarriedOut);
-            var amount = Math.Round(((fromFee + expired) * (feeRate ?? 0m)) + (fromTopUps * (topUpRate ?? 0m)), 2, MidpointRounding.AwayFromZero);
+            var amount = CurrencyScale.Round(((fromFee + expired) * (feeRate ?? 0m)) + (fromTopUps * (topUpRate ?? 0m)), agreement.Currency);
 
             if (amount <= 0m)
             {

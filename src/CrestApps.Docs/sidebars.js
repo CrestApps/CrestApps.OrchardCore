@@ -465,6 +465,7 @@ const sidebars = {
                 'user-manual/administration/recipes',
                 'user-manual/administration/child-tenants',
                 'user-manual/administration/tenant-hierarchy',
+                'user-manual/administration/upgrading-an-existing-site',
             ],
         },
         {
