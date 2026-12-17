@@ -160,7 +160,7 @@ Each of these agents looks after one part of the site and carries at most 20 too
 
 The workforce agents are named on screen **Workforce scheduling agent**, **Workforce requests agent**, **Time and attendance agent** and **My work agent**. They show with **Workforce** and **Orchard Core AI Agent** on, and the timesheet and attendance tools of the Time and Attendance Agent only with **Workforce Time Clock**. This video gives an assistant the Time and Attendance Agent and asks it about timesheets:
 
-<YouTube video="workforce-time-and-attendance-agent" title="Video of the Time and Attendance Agent answering questions about timesheets" start={116} end={179} />
+<YouTube video="workforce-time-and-attendance-agent" title="Video of the Time and Attendance Agent answering questions about timesheets" start={131} end={193} />
 
 The five **AI** agents each look after one part of the AI setup: **AI profiles** makes, changes and checks profiles, **AI models** works with deployments and their prices, **AI Integrations** adds MCP connections, **AI Operations** reads conversations and the chat figures, and **AI knowledge** works with data sources. **AI knowledge** needs a search service for the knowledge base index, such as Elasticsearch or Azure AI Search.
 
