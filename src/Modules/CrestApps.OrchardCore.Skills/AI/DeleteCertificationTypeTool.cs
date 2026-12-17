@@ -3,14 +3,12 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
 /// Deletes a certification type through the certification manager, as the Certification Types page's Delete does. Its
-/// certificates are kept: the service does not remove them. It needs
-/// <see cref="SkillsPermissions.ManageSkills"/> and asks for approval.
+/// certificates are kept: the service does not remove them. It asks for approval.
 /// </summary>
 internal sealed class DeleteCertificationTypeTool : SkillsAIToolBase
 {
@@ -42,9 +40,6 @@ internal sealed class DeleteCertificationTypeTool : SkillsAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ManageSkills;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

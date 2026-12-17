@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Approvals.AI;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -6,43 +5,41 @@ using CrestApps.OrchardCore.Tests.Doubles;
 namespace CrestApps.OrchardCore.Tests.Approvals.AI;
 
 /// <summary>
-/// <c>getApprovalRequest</c> opens a request for the same people as its page: its approvers, its requester, those who
-/// decided it, and those who see it through View approval requests and the subject type's access. Anyone else is told,
-/// in the same words as for an id that does not exist, that there is no such request. It says whether the person may
-/// decide or withdraw it, and returns the decisions with their notes in local time.
+/// <c>getApprovalRequest</c> opens any request for whoever may chat with the AI, signed in or not, without checking
+/// permissions; an id that does not exist is not found. It says whether the person may decide or withdraw it, and
+/// returns the decisions with their notes in local time.
 /// </summary>
 public sealed class GetApprovalRequestToolTests
 {
     [Fact]
-    public async Task RefusesACallerWhoIsNotSignedIn_OrWithoutTheAdminPermission()
+    public async Task OpensTheRequest_ForAnAnonymousCaller_AndForOneHoldingNoPermission()
     {
         // Arrange
         var (context, payRun) = await SeedAsync();
         var arguments = new Dictionary<string, object> { ["requestId"] = payRun.ItemId };
 
         // Act
-        var anonymous = await ApprovalsAIToolHarness.InvokeAsync(new GetApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, ApprovalsAIToolHarness.Anonymous(), ApprovalsAIToolHarness.Admin), arguments);
-        var noAdmin = await ApprovalsAIToolHarness.InvokeAsync(new GetApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, TestSecurity.User("pat"), ApprovalsPermissions.ViewApprovalRequests), arguments);
+        var anonymous = ApprovalsAIToolHarness.Json(await ApprovalsAIToolHarness.InvokeAsync(new GetApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, ApprovalsAIToolHarness.Anonymous()), arguments));
+        var sam = ApprovalsAIToolHarness.Json(await ApprovalsAIToolHarness.InvokeAsync(new GetApprovalRequestTool(), ApprovalsAIToolHarness.Services(context, TestSecurity.User("sam")), arguments));
 
         // Assert
-        Assert.Equal(ApprovalsAIToolBase.NotAllowedMessage, anonymous);
-        Assert.Equal(ApprovalsAIToolBase.NotAllowedMessage, noAdmin);
+        Assert.Equal(payRun.ItemId, anonymous.GetProperty("id").GetString());
+        Assert.False(anonymous.GetProperty("canDecide").GetBoolean());
+        Assert.False(anonymous.GetProperty("canWithdraw").GetBoolean());
+        Assert.Equal(payRun.ItemId, sam.GetProperty("id").GetString());
+        Assert.False(sam.GetProperty("canDecide").GetBoolean());
     }
 
     [Fact]
-    public async Task ARequestThePersonMayNotOpen_IsAnsweredAsOneThatDoesNotExist()
+    public async Task AMissingRequest_IsNotFound()
     {
-        // Arrange: no rule names Sam; the rule names Lee, but Lee may not act on group A's pay runs.
-        var (context, payRun) = await SeedAsync();
+        // Arrange
+        var (context, _) = await SeedAsync();
 
         // Act
-        var sam = await GetAsync(context, "sam", payRun.ItemId);
-        var lee = await GetAsync(context, "lee", payRun.ItemId);
         var missing = await GetAsync(context, "pat", "no-such-request");
 
         // Assert
-        Assert.Equal(GetApprovalRequestTool.NotFound(payRun.ItemId), sam);
-        Assert.Equal(GetApprovalRequestTool.NotFound(payRun.ItemId), lee);
         Assert.Equal(GetApprovalRequestTool.NotFound("no-such-request"), missing);
     }
 

@@ -6,14 +6,12 @@ using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Cancels a purchase order that is not received or canceled, as the Cancel button of Commerce › Purchase orders does:
-/// what already arrived stays in stock, and only what is still to come is canceled. It asks for approval and needs
-/// <see cref="InventoryPermissions.ManageInventory"/>.
+/// what already arrived stays in stock, and only what is still to come is canceled. It asks for approval.
 /// </summary>
 internal sealed class CancelPurchaseOrderTool : PurchaseOrderAIToolBase
 {
@@ -45,9 +43,6 @@ internal sealed class CancelPurchaseOrderTool : PurchaseOrderAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

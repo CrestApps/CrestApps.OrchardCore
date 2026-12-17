@@ -1,7 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -112,23 +110,9 @@ public sealed class ListContentItemsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = AgentToolAuthorization.GetCaller(services);
-
-        if (user is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var contentManager = services.GetRequiredService<IContentManager>();
         var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
         var typeDefinitions = await contentDefinitionManager.ListTypeDefinitionsAsync();
-
-        // The check of the admin Content Items page. The 'type' filter then keeps the content types the caller may view.
-        if (!await authorizationService.AuthorizeContentTypeDefinitionsAsync(user, CommonPermissions.ListContent, typeDefinitions, contentManager))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         // Each entry is one term of the filter text, with the name the parser gives it.
         var terms = new List<(string Name, string Text)>();

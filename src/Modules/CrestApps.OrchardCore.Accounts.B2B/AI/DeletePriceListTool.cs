@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using Microsoft.Extensions.AI;
@@ -43,7 +42,7 @@ internal sealed class DeletePriceListTool : B2BAccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var priceListId = ReadString(arguments, "priceListId");
         var store = services.GetRequiredService<IPriceListStore>();

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Surveys.Core.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Surveys.AI.Tools;
 
 /// <summary>
-/// The base of the Surveys AI tools: they work only for a signed-in person, and each checks that person's access to
-/// every survey it reads or writes.
+/// The base of the Surveys AI tools. They check no permission: whoever may use the AI profile that includes a tool may
+/// run it, signed in or not.
 /// </summary>
 public abstract class SurveysAIToolBase : AIFunction
 {
@@ -33,20 +32,20 @@ public abstract class SurveysAIToolBase : AIFunction
         var services = arguments.Services;
         var user = services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        if (user?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(SurveyUserIds.Of(user)))
+        if (user?.Identity?.IsAuthenticated != true)
         {
-            return "This tool works only for a signed-in person.";
+            user = null;
         }
 
         return await InvokeAsync(arguments, services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in person.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services.</param>
-    /// <param name="user">The person.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);

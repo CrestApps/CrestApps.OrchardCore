@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -94,9 +93,9 @@ public sealed class ListNotificationsTool : AIFunction
         var services = arguments.Services;
         var callerId = NotificationToolSupport.GetCallerId(services);
 
-        if (callerId is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, NotificationPermissions.ManageNotifications))
+        if (callerId is null)
         {
-            return AIToolCallerAuthorization.NotAllowedMessage;
+            return NotificationToolSupport.NoSignedInUserMessage;
         }
 
         var terms = new List<string>();

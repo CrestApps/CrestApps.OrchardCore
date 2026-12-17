@@ -1,10 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.ModelBinding;
-using OrchardCore.Sitemaps;
 using OrchardCore.Sitemaps.Models;
 using OrchardCore.Sitemaps.Services;
 
@@ -205,11 +203,6 @@ public sealed class SaveSitemapTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SitemapsPermissions.ManageSitemaps))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadJsonArray(arguments, "sources", out var sources))
         {

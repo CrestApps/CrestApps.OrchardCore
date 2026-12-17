@@ -53,14 +53,6 @@ internal sealed class IssueInvoiceTool : InvoiceAIToolBase
     {
         var send = ReadBool(arguments, "send") == true;
         var submit = ReadBool(arguments, "submitForApproval") == true;
-        var canIssue = await IsAuthorizedAsync(services, caller, InvoicingPermissions.IssueInvoices);
-        var canManage = await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageInvoices);
-
-        // As the page: issuing needs Issue invoices, sending also Manage invoices, and submitting either of them.
-        if (submit ? (!canIssue && !canManage) : (!canIssue || (send && !canManage)))
-        {
-            return NotAllowedMessage;
-        }
 
         var (invoice, error) = await FindInvoiceAsync(services, Read(arguments, "invoice"), cancellationToken);
 

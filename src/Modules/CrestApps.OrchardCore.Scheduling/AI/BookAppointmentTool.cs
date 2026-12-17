@@ -1,12 +1,9 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -70,7 +67,7 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
             Notes = Read(arguments, "notes"),
             Source = "AI",
             Actor = "AI",
-            SelfService = !await CanManageAsync(arguments.Services),
+            SelfService = false,
         }, cancellationToken);
 
         if (!result.Succeeded)

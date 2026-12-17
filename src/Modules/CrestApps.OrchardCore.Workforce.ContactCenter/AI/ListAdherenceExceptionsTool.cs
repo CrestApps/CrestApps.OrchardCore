@@ -7,13 +7,12 @@ using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using static CrestApps.OrchardCore.Workforce.ContactCenter.AI.ContactCenterWorkforceTools;
 
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 
 /// <summary>
-/// Lists the adherence exceptions of the teams the user manages, newest first, as the Adherence Exceptions page does, or
+/// Lists the adherence exceptions, newest first, as the Adherence Exceptions page does, or
 /// one worker's exceptions over a range of days.
 /// </summary>
 internal sealed class ListAdherenceExceptionsTool : ContactCenterWorkforceToolBase
@@ -26,7 +25,7 @@ internal sealed class ListAdherenceExceptionsTool : ContactCenterWorkforceToolBa
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. One team the user manages (name or ID); its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. One team (name or ID); its sub-teams are included. Leave out for every team." },
         "workerId": { "type": "string", "description": "Optional. One worker's ID: lists that worker's exceptions between from and to." },
         "workerName": { "type": "string", "description": "Optional. One worker's name, when the ID isn't known." },
         "from": { "type": "string", "description": "Optional, with a worker only. The first day, yyyy-MM-dd, in the worker's time zone. 30 days ago by default." },
@@ -40,11 +39,9 @@ internal sealed class ListAdherenceExceptionsTool : ContactCenterWorkforceToolBa
 
     public override string Name => ToolName;
 
-    public override string Description => "Lists the adherence exceptions recorded for the teams the user manages (newest first), or for one worker over a range of days, with the time, reason, note and who recorded each.";
+    public override string Description => "Lists the adherence exceptions recorded (newest first), or for one worker over a range of days, with the time, reason, note and who recorded each.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkforcePermissions.ViewAdherence;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -57,7 +54,7 @@ internal sealed class ListAdherenceExceptionsTool : ContactCenterWorkforceToolBa
 
         if (Has(arguments, "workerId") || Has(arguments, "workerName"))
         {
-            var (worker, error) = await FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, error) = await FindWorkerAsync(services, arguments, cancellationToken);
 
             if (worker is null)
             {
@@ -96,7 +93,7 @@ internal sealed class ListAdherenceExceptionsTool : ContactCenterWorkforceToolBa
         }
         else
         {
-            var (teamIds, error) = await TeamFilterAsync(services, user, arguments, cancellationToken);
+            var (teamIds, error) = await TeamFilterAsync(services, arguments, cancellationToken);
 
             if (error is not null)
             {

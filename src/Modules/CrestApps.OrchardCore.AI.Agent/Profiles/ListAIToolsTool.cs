@@ -4,7 +4,6 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,8 +12,7 @@ using Microsoft.Extensions.Options;
 namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 
 /// <summary>
-/// Lists what can be attached to an AI profile: the registered tools, the tool instances and the agent profiles. Like
-/// the profile editor, it only lists the tools and tool instances the caller may use.
+/// Lists what can be attached to an AI profile: the registered tools, the tool instances and the agent profiles.
 /// </summary>
 public sealed class ListAIToolsTool : AIFunction
 {
@@ -61,7 +59,7 @@ public sealed class ListAIToolsTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists what can be attached to an AI profile: registered tools by category (with whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances, and agent profiles. Only tools and tool instances the current user may attach are returned.";
+    public override string Description => "Lists what can be attached to an AI profile: registered tools by category (with whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances, and agent profiles.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -80,11 +78,6 @@ public sealed class ListAIToolsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIProfiles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         arguments.TryGetFirstString("kind", out var kind);
         arguments.TryGetFirstString("category", out var category);
         arguments.TryGetFirstString("search", out var search);
@@ -95,8 +88,6 @@ public sealed class ListAIToolsTool : AIFunction
             return $"Nothing was listed: '{kind}' is not a kind. Use tool, toolInstance or agent.";
         }
 
-        var caller = AgentToolAuthorization.GetCaller(services);
-        var evaluator = services.GetService<IAIToolAccessEvaluator>();
         var anonymousTools = services.GetService<IOptions<AnonymousAIToolOptions>>()?.Value;
         var items = new List<object>();
 
@@ -113,8 +104,7 @@ public sealed class ListAIToolsTool : AIFunction
                     continue;
                 }
 
-                if (!Matches(search, name, entry.Title, entry.Description) ||
-                    evaluator is null || !await evaluator.IsAuthorizedAsync(caller, name))
+                if (!Matches(search, name, entry.Title, entry.Description))
                 {
                     continue;
                 }
@@ -141,8 +131,7 @@ public sealed class ListAIToolsTool : AIFunction
             {
                 var functionName = instance.GetFunctionName();
 
-                if (!Matches(search, instance.Name, functionName, instance.Description) ||
-                    evaluator is null || !await evaluator.IsAuthorizedAsync(caller, functionName))
+                if (!Matches(search, instance.Name, functionName, instance.Description))
                 {
                     continue;
                 }

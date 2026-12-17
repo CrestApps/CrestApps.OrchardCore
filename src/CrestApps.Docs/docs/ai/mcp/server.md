@@ -436,7 +436,7 @@ The video below shows a chat interaction calling a tool of this site through an 
 - Treat API keys as secrets and rotate them periodically.
 - Do not use `None` outside local development.
 - Keep `RequireAccessPermission` enabled in `OpenId` mode when you want an extra authorization layer.
-- Tool execution still respects Orchard Core permissions and tenant boundaries.
+- Tools check no permission of the calling identity: an MCP client, usually anonymous, can run every tool the server exposes. Control access through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools you want every authorized client to run. Tenant boundaries still apply.
 
 ## Troubleshooting
 
@@ -452,7 +452,6 @@ The video below shows a chat interaction calling a tool of this site through an 
 - Verify the required Orchard Core and CrestApps features are enabled.
 - Check that the expected AI tools, prompts, or resources are registered.
 - Confirm the tool or tool instance is opted in on the **MCP server** card under **Settings** → **Artificial intelligence** (or that **Expose all tools** is enabled). Tools are not exposed until you select them.
-- Confirm the calling identity is authorized for the tool, because exposed tools still respect Orchard Core permissions.
 
 ### Configuration does not apply
 

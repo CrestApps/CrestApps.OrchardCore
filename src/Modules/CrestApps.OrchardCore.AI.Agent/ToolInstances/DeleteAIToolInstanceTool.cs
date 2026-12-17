@@ -2,15 +2,14 @@ using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ToolInstances;
 
 /// <summary>
-/// Deletes tool instances, as the Delete action and bulk Delete of the Tool Instances page do. Instances owned by
-/// someone else are skipped unless the caller may manage those, and instances the running assistant uses are skipped.
+/// Deletes tool instances, as the Delete action and bulk Delete of the Tool Instances page do. Instances the running
+/// assistant uses are skipped.
 /// </summary>
 public sealed class DeleteAIToolInstanceTool : AIFunction
 {
@@ -43,7 +42,7 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Deletes tool instances by id. Instances owned by someone else are skipped unless the user may manage those, and instances the running assistant uses are skipped. Profiles that used a deleted instance lose that tool.";
+    public override string Description => "Deletes tool instances by id. Instances the running assistant uses are skipped. Profiles that used a deleted instance lose that tool.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -61,11 +60,6 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIToolInstances))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadStrings(arguments, "instanceIds", out var instanceIds) || instanceIds is not { Count: > 0 })
         {
@@ -89,13 +83,6 @@ public sealed class DeleteAIToolInstanceTool : AIFunction
             if (instance is null)
             {
                 skipped.Add(new { id = instanceId, reason = "No tool instance has this ID." });
-
-                continue;
-            }
-
-            if (!await ToolInstanceSettings.CanManageAsync(services, instance))
-            {
-                skipped.Add(new { id = instance.ItemId, name = instance.Name, reason = "It was created by another user, and you may not manage other people's tool instances." });
 
                 continue;
             }

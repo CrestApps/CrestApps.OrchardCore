@@ -301,9 +301,9 @@ A refused command answers `409` with the code `invalid-state` and the reasons; a
 
 The four tools belong to the **Invoicing agent**: tick it on the profile, and give the role **Access AI agent - Invoicing Agent**.
 
-With the AI feature on, `InvoicingAIToolsStartup` registers four tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab (they are not safe for anonymous visitors). Each acts as the signed-in user and answers *not allowed* without a signed-in user holding the permission:
+With the AI feature on, `InvoicingAIToolsStartup` registers four tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab (they are not marked safe for anonymous visitors). The tools check no permission: whoever can chat with a profile that has them can run them, so tick them only on profiles that the invoicing staff use. The **Admin page permission** column names the permission of the matching admin page, for reference:
 
-| Tool | Permission | What it does |
+| Tool | Admin page permission | What it does |
 | --- | --- | --- |
 | `findInvoices` | View invoices | Invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) and part of the number, customer or reference, newest first (up to 25): number, customer, total, still due, dates, overdue. |
 | `summarizeReceivables` | View invoices | What open invoices still owe per currency: total, overdue, aging (not due, 1–30, 31–60, 61–90, over 90 days) and the five customers who owe most, from up to 1,000 open invoices (`partial` says when there were more). |

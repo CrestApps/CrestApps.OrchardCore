@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
@@ -13,9 +12,8 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Sets the users and roles a designed report is shared with, by publishing the stored report with the new lists, as the
-/// designer's sharing settings do. It needs the permission that changes the report, with the report as the resource, and
-/// the permission that shares reports publicly to share with anonymous visitors. Every user and role must exist, so a
-/// misspelled name never grants access to whoever later registers with it.
+/// designer's sharing settings do, for a signed-in caller, whom the new version records as its author. Every user and
+/// role must exist, so a misspelled name never grants access to whoever later registers with it.
 /// </summary>
 public sealed class ShareReportDesignTool : ReportsAIToolBase
 {
@@ -94,12 +92,12 @@ public sealed class ShareReportDesignTool : ReportsAIToolBase
             return ReportToolCatalog.NotFoundMessage(id);
         }
 
-        if (!await ReportToolCatalog.CanManageAsync(services, user, design))
+        // Sharing publishes a new version, which is recorded with the person who shares the report.
+        if (user is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
-        var canSharePublicly = await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ShareReportsPublicly);
         var sharedUsers = design.SharedUserNames?.ToList() ?? [];
         var sharedRoles = design.SharedRoles?.ToList() ?? [];
 
@@ -146,13 +144,6 @@ public sealed class ShareReportDesignTool : ReportsAIToolBase
                 .Select(role => roleNames.First(name => string.Equals(name, role, StringComparison.OrdinalIgnoreCase)))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
-
-            var wasPublic = design.SharedRoles?.Contains(OrchardCoreConstants.Roles.Anonymous, StringComparer.OrdinalIgnoreCase) == true;
-
-            if (!canSharePublicly && !wasPublic && sharedRoles.Contains(OrchardCoreConstants.Roles.Anonymous, StringComparer.OrdinalIgnoreCase))
-            {
-                return "You are not allowed to share reports with anonymous visitors.";
-            }
         }
 
         var (revision, problem) = await ReportDesignPublishing.GetRevisionAsync(services, design);
@@ -167,7 +158,7 @@ public sealed class ShareReportDesignTool : ReportsAIToolBase
         incoming.SharedUserNames = sharedUsers;
         incoming.SharedRoles = sharedRoles;
 
-        var published = await services.GetRequiredService<ReportDesignHistoryService>().PublishAsync(incoming, design, revision, force: false, user, canSharePublicly);
+        var published = await services.GetRequiredService<ReportDesignHistoryService>().PublishAsync(incoming, design, revision, force: false, user, canSharePublicly: true);
         var failure = await ReportDesignPublishing.DescribeFailureAsync(services, published);
 
         if (failure is not null)

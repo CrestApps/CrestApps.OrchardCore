@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
@@ -6,7 +5,6 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
 using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.AI.Tooling.Instances.Documentation;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Http;
 
 namespace CrestApps.OrchardCore.AI.Agent.ToolInstances;
@@ -231,30 +229,6 @@ internal static class ToolInstanceSettings
         };
 
         return null;
-    }
-
-    /// <summary>
-    /// Whether the caller may change or delete a tool instance: the permission, and the permission over other people's
-    /// instances when someone else owns it, as the admin page checks.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="instance">The tool instance.</param>
-    /// <returns><see langword="true"/> when the caller may manage it.</returns>
-    public static async Task<bool> CanManageAsync(IServiceProvider services, AIToolInstance instance)
-    {
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIToolInstances))
-        {
-            return false;
-        }
-
-        var callerId = AgentToolAuthorization.GetCaller(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!string.IsNullOrEmpty(instance.OwnerId) && !string.Equals(instance.OwnerId, callerId, StringComparison.Ordinal))
-        {
-            return await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIToolInstancesCreatedByOthers);
-        }
-
-        return true;
     }
 
     private static string CheckAddress(string address)

@@ -11,7 +11,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell.Descriptor.Models;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
@@ -116,9 +115,6 @@ internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBa
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.ManageQueues;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)

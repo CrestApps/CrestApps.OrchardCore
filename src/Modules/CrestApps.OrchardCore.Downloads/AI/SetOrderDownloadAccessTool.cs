@@ -4,13 +4,13 @@ using CrestApps.OrchardCore.Downloads.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Downloads.AI;
 
 /// <summary>
 /// Revokes or resets one download entitlement, as Revoke and Reset on the Downloads card of an order's admin page do:
-/// <see cref="DownloadService.RevokeAsync"/> with "Taken back by" the caller (and the reason given), or
+/// <see cref="DownloadService.RevokeAsync"/> with "Taken back by" the signed-in caller, when there is one (and the
+/// reason given), or
 /// <see cref="DownloadService.ResetAsync"/> (the count back to zero, the revoke cleared and a fresh expiry from the
 /// download settings). The two undo each other, so the tool does not ask for approval.
 /// </summary>
@@ -57,9 +57,6 @@ internal sealed class SetOrderDownloadAccessTool : DownloadsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => DownloadsPermissions.ManageDownloads;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         if (ReadString(arguments, "entitlementId") is not { } entitlementId)
@@ -97,9 +94,11 @@ internal sealed class SetOrderDownloadAccessTool : DownloadsAIToolBase
 
         if (revoke)
         {
-            var actor = caller.Identity?.Name;
+            var takenBack = caller?.Identity?.Name is { Length: > 0 } actor
+                ? $"Taken back by {actor}"
+                : "Taken back";
 
-            await downloads.RevokeAsync(entitlement, reason is null ? $"Taken back by {actor}." : $"Taken back by {actor}: {reason}", cancellationToken);
+            await downloads.RevokeAsync(entitlement, reason is null ? $"{takenBack}." : $"{takenBack}: {reason}", cancellationToken);
         }
         else
         {

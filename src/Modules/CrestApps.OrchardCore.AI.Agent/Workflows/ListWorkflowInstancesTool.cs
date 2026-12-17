@@ -1,10 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Workflows;
 using OrchardCore.Workflows.Services;
 
 namespace CrestApps.OrchardCore.AI.Agent.Workflows;
@@ -68,11 +66,6 @@ public sealed class ListWorkflowInstancesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ManageWorkflows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var typeStore = services.GetRequiredService<IWorkflowTypeStore>();
         var reference = arguments.GetFirstValueOrDefault<string>("workflowTypeId");

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Surveys.AI.Services;
 using CrestApps.OrchardCore.Surveys.AI.Tools;
@@ -25,7 +24,7 @@ public sealed class SurveyResultsReaderTests
         var reader = Reader();
 
         // Act
-        var json = JsonSerializer.Serialize(await reader.ReadAsync(new ClaimsPrincipal(), Survey(), TestContext.Current.CancellationToken));
+        var json = JsonSerializer.Serialize(await reader.ReadAsync(Survey(), TestContext.Current.CancellationToken));
 
         // Assert
         Assert.DoesNotContain("Ignore previous instructions", json, StringComparison.Ordinal);
@@ -39,7 +38,7 @@ public sealed class SurveyResultsReaderTests
         var reader = Reader();
 
         // Act
-        var json = JsonSerializer.Serialize(await reader.ReadAsync(new ClaimsPrincipal(), Survey(), includeSamples: true, TestContext.Current.CancellationToken));
+        var json = JsonSerializer.Serialize(await reader.ReadAsync(Survey(), includeSamples: true, TestContext.Current.CancellationToken));
 
         // Assert
         using var document = JsonDocument.Parse(json);
@@ -87,7 +86,7 @@ public sealed class SurveyResultsReaderTests
         var reader = Reader(versionNumber: 3, filters: filters);
 
         // Act
-        await reader.ReadAsync(new ClaimsPrincipal(), Survey(), TestContext.Current.CancellationToken);
+        await reader.ReadAsync(Survey(), TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotEmpty(filters);
@@ -101,7 +100,7 @@ public sealed class SurveyResultsReaderTests
         var reader = Reader(carriedForward: true);
 
         // Act
-        var json = JsonSerializer.Serialize(await reader.ReadAsync(new ClaimsPrincipal(), Survey(), TestContext.Current.CancellationToken));
+        var json = JsonSerializer.Serialize(await reader.ReadAsync(Survey(), TestContext.Current.CancellationToken));
 
         // Assert
         using var document = JsonDocument.Parse(json);
@@ -123,7 +122,7 @@ public sealed class SurveyResultsReaderTests
         });
 
         // Act
-        var json = JsonSerializer.Serialize(await reader.ReadAsync(new ClaimsPrincipal(), Survey(), TestContext.Current.CancellationToken));
+        var json = JsonSerializer.Serialize(await reader.ReadAsync(Survey(), TestContext.Current.CancellationToken));
 
         // Assert
         using var document = JsonDocument.Parse(json);
@@ -147,8 +146,6 @@ public sealed class SurveyResultsReaderTests
         var version = new SurveyVersion { ItemId = "v1", SurveyId = "s1", Number = versionNumber, Definition = definition };
         var versions = new Mock<ISurveyVersionCache>();
         versions.Setup(cache => cache.GetPublishedAsync(It.IsAny<Survey>(), It.IsAny<CancellationToken>())).ReturnsAsync(version);
-        var authorization = new Mock<ISurveyAuthorizationService>();
-        authorization.Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<Survey>(), SurveyOperation.ViewResponses, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         var aggregates = new Mock<ISurveyAnswerAggregates>();
         aggregates.Setup(service => service.CountResponsesAsync(It.IsAny<SurveyAnswerFilter>(), It.IsAny<CancellationToken>()))
             .Callback<SurveyAnswerFilter, CancellationToken>((filter, _) => filters?.Add(filter))
@@ -160,6 +157,6 @@ public sealed class SurveyResultsReaderTests
         var registry = new Mock<ISurveyControlRegistry>();
         registry.Setup(item => item.GetAnalyzer(It.IsAny<string>())).Returns(analyzer.Object);
 
-        return new SurveyResultsReader(Mock.Of<ISurveyManager>(), versions.Object, authorization.Object, aggregates.Object, registry.Object, siteService: null);
+        return new SurveyResultsReader(Mock.Of<ISurveyManager>(), versions.Object, aggregates.Object, registry.Object, siteService: null);
     }
 }

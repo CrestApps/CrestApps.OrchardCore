@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Learning.AI.Tools;
 
@@ -38,7 +37,7 @@ public sealed class ExplainMyQuizResultTool : LearningAIToolBase
     public override JsonElement JsonSchema => _schema;
 
     /// <inheritdoc />
-    protected override Permission Permission => LearningPermissions.AccessLearning;
+    protected override bool WorksOnSignedInLearner => true;
 
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)

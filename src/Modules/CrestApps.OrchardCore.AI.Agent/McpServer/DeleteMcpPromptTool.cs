@@ -1,8 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.AI.Mcp.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -58,11 +56,6 @@ public sealed class DeleteMcpPromptTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, McpPermissions.ManageMcpPrompts))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadStrings(arguments, "promptIds", out var promptIds) || promptIds is not { Count: > 0 })
         {

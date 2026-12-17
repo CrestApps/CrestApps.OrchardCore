@@ -53,7 +53,8 @@ internal sealed class AIConfigurationToolHarness
     public Func<Permission, object, bool> AuthorizeVisitor { get; set; } = (_, _) => false;
 
     /// <summary>
-    /// Gets the tools the caller may not use.
+    /// Gets the tools the tool access evaluator denies the caller. The tools do not ask it, so a test can show that a
+    /// denial changes nothing.
     /// </summary>
     public HashSet<string> DeniedTools { get; } = new(StringComparer.OrdinalIgnoreCase);
 

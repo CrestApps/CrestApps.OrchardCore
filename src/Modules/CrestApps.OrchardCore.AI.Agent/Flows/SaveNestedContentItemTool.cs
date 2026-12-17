@@ -3,13 +3,11 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Settings;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Contents;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Contents;
 using OrchardCore.Flows.Models;
 
 namespace CrestApps.OrchardCore.AI.Agent.Flows;
@@ -102,11 +100,6 @@ public sealed class SaveNestedContentItemTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("contentItemId", out var contentItemId))
         {
             return "The contentItemId argument is required.";
@@ -125,12 +118,6 @@ public sealed class SaveNestedContentItemTool : AIFunction
         if (contentItem is null)
         {
             return $"No content item with the ID '{contentItemId}' was found.";
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) ||
-            (!isDraft && !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem)))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var hasNestedId = arguments.TryGetFirstString("nestedContentItemId", out var nestedContentItemId);
@@ -164,11 +151,6 @@ public sealed class SaveNestedContentItemTool : AIFunction
             var nestedDefinition = string.IsNullOrEmpty(nestedType)
                 ? null
                 : await contentDefinitionManager.GetTypeDefinitionAsync(nestedType);
-
-            if (!await NestedContentItemTree.IsNestedItemAuthorizedAsync(services, nestedDefinition, CommonPermissions.EditContent, NestedContentItemTree.ToContentItem(services, nestedNode)))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
-            }
 
             var updates = payload is not null;
 
@@ -304,11 +286,6 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 nestedDefinition,
                 payload,
                 cancellationToken: cancellationToken);
-
-            if (!await NestedContentItemTree.IsNestedItemAuthorizedAsync(services, nestedDefinition, CommonPermissions.EditContent, nestedItem))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
-            }
 
             nestedNode = NestedContentItemTree.ToJson(services, nestedItem);
 

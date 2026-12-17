@@ -4,13 +4,12 @@ using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// Releases an agent from work that has already ended, as the live dashboard's Free agent action does. The intervention
-/// service authorizes it against the queues the caller supervises and releases only work it finds stale.
+/// Releases an agent from work that has already ended, as the live dashboard's Free agent action does. It checks no
+/// permission and no supervised queue; the intervention service releases only work it finds stale.
 /// </summary>
 internal sealed class FreeContactCenterAgentTool : ContactCenterSetupToolBase
 {
@@ -38,22 +37,19 @@ internal sealed class FreeContactCenterAgentTool : ContactCenterSetupToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Releases an agent who is stuck on work that has already ended so they can receive work again. Use it only when the agent's state shows stale work. Only agents of the queues the caller supervises.";
+    public override string Description => "Releases an agent who is stuck on work that has already ended so they can receive work again. Use it only when the agent's state shows stale work.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.InterveneInCalls;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var supervisorId = ContactCenterOperationsSupport.GetUserId(user);
 
-        if (supervisorId is null || !await IsAuthorizedAsync(services, user, ContactCenterPermissions.MonitorContactCenter))
+        if (supervisorId is null)
         {
-            return NotAllowedMessage;
+            return NoSignedInUserMessage;
         }
 
         var agentText = new ContactCenterToolArguments(arguments).GetString("agentId");
@@ -70,7 +66,7 @@ internal sealed class FreeContactCenterAgentTool : ContactCenterSetupToolBase
             return $"Nothing was changed: no agent has the id or user name '{agentText}'.";
         }
 
-        var result = await services.GetRequiredService<IContactCenterSupervisorInterventionService>()
+        var result = await SupervisorInterventionToolService.Create(services)
             .FreeAgentAsync(agent.ItemId, supervisorId, user, cancellationToken);
 
         return ContactCenterOperationsSupport.Outcome(result, $"{SetContactCenterAgentStateTool.Describe(agent)} was released from the ended work.");

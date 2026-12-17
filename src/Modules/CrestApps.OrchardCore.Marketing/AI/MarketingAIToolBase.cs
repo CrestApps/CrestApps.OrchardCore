@@ -4,29 +4,22 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Marketing.AI;
 
 /// <summary>
-/// A marketing AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks
-/// the tool's <see cref="Permission"/>, the permission of the admin page it mirrors, before it reads an argument, and
-/// refuses any argument its schema does not declare.
+/// A marketing AI tool. Whoever may use the AI profile that includes it may run it; it refuses any argument its schema
+/// does not declare.
 /// </summary>
 internal abstract class MarketingAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
 
     /// <summary>
     /// The default number of entries a list returns.
@@ -46,11 +39,6 @@ internal abstract class MarketingAIToolBase : AIFunction
 
     private HashSet<string> _argumentNames;
 
-    /// <summary>
-    /// Gets the permission the caller needs: Manage marketing, which the Segments and Campaigns pages check.
-    /// </summary>
-    protected virtual Permission Permission => MarketingPermissions.ManageMarketing;
-
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
     {
@@ -65,12 +53,6 @@ internal abstract class MarketingAIToolBase : AIFunction
 
         var services = arguments.Services;
         var caller = GetCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
-
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
-        {
-            return NotAllowedMessage;
-        }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
@@ -83,11 +65,11 @@ internal abstract class MarketingAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
+    /// <param name="caller">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
@@ -114,8 +96,8 @@ internal abstract class MarketingAIToolBase : AIFunction
     /// <summary>
     /// Gets the caller's user id, as the admin pages record who acted.
     /// </summary>
-    /// <param name="caller">The caller.</param>
-    /// <returns>The user id, or the user name when the id claim is missing.</returns>
+    /// <param name="caller">The caller, or <see langword="null"/> when nobody is signed in.</param>
+    /// <returns>The user id, the user name when the id claim is missing, or <see langword="null"/>.</returns>
     protected static string GetUserId(ClaimsPrincipal caller)
         => caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name;
 

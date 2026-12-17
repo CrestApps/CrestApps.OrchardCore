@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -9,7 +8,6 @@ using CrestApps.OrchardCore.WorkOrders.Core.Indexes;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -314,15 +312,6 @@ internal static class WorkOrderToolSupport
         return await services.GetRequiredService<AgreementStore>().FindByNumberAsync(text, cancellationToken)
             ?? await services.GetRequiredService<IAgreementManager>().FindByIdAsync(text, cancellationToken);
     }
-
-    /// <summary>
-    /// Checks that the user may manage service level policies, as the Service Levels page asks: work order service
-    /// levels are shared Service Levels policies. Returns the refusal, or <see langword="null"/> when the user may.
-    /// </summary>
-    public static async Task<string> AuthorizeServiceLevelsAsync(IServiceProvider services, ClaimsPrincipal user)
-        => await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, ServiceLevelsPermissions.ManageServiceLevelPolicies)
-            ? null
-            : WorkOrderToolBase.NotAllowed(ServiceLevelsPermissions.ManageServiceLevelPolicies);
 
     /// <summary>
     /// Saves the changes of the call now, as the other field service tools do. Returns a refusal when someone else changed

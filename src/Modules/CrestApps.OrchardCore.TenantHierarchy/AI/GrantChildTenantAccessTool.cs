@@ -66,11 +66,6 @@ internal sealed class GrantChildTenantAccessTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageChildAccess))
-        {
-            return NotAllowedMessage;
-        }
-
         if (!TryReadEnum<AccessGrantPrincipalType>(arguments, "principalType", out var principalType) || principalType is null)
         {
             return "Nothing was granted: principalType must be User or Role.";

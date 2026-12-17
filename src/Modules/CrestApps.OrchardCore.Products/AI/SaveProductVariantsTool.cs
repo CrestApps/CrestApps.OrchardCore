@@ -1,11 +1,8 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Services;
 using Microsoft.Extensions.AI;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Products.AI;
 
@@ -69,7 +66,7 @@ internal sealed class SaveProductVariantsTool : ProductsAIToolBase
         },
         "publish": {
           "type": "boolean",
-          "description": "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once."
+          "description": "true to publish the change at once; it is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once."
         }
       },
       "required": ["contentItemId"],
@@ -92,21 +89,13 @@ internal sealed class SaveProductVariantsTool : ProductsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => null;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (latest, type, error) = await LoadProductAsync(services, ReadString(arguments, "contentItemId"));
 
         if (latest is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, latest))
-        {
-            return NotAllowedMessage;
         }
 
         var typePart = type.Parts.FirstOrDefault(part => part.PartDefinition?.Name == nameof(ProductVariantsPart));
@@ -202,7 +191,7 @@ internal sealed class SaveProductVariantsTool : ProductsAIToolBase
             return $"Nothing was changed: the SKU '{duplicates[0]}' is used by more than one variant.";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, latest, ReadBool(arguments, "publish") == true, version =>
             version.Alter<ProductVariantsPart>(target =>
             {
                 target.Options = part.Options;

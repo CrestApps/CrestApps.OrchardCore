@@ -2,13 +2,11 @@ using System.Net.Mail;
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Consent;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.Endpoints.Api;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
@@ -72,15 +70,6 @@ internal sealed class CheckContactConsentTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        // Someone who works activities (lists them, or creates and edits them, the permission recordContactOptOut and
-        // startAIActivity check) may ask whether a person can be reached.
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ListActivities) &&
-            !await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.EditActivity))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var channel = AIModuleTools.ReadString(arguments, "channel")?.ToLowerInvariant() switch
         {
             "phone" or "call" => ConsentChannels.Phone,
@@ -118,11 +107,6 @@ internal sealed class CheckContactConsentTool : AIFunction
             if (contact is null || !contact.Has<OmnichannelContactPart>())
             {
                 return $"No CRM contact has the ID '{contactId}'. Leave contactId out to check the address alone.";
-            }
-
-            if (!await AIModuleTools.IsAuthorizedAsync(services, CommonPermissions.ViewContent, contact))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
             }
         }
 

@@ -45,7 +45,7 @@ public sealed class FindCoverTool : WorkforceAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Finds the colleagues in the same team who can cover a worker's shift on a day, in the teams the user manages, and why the others can't. It doesn't change the schedule.";
+    public override string Description => "Finds the colleagues in the same team who can cover a worker's shift on a day, and why the others can't. It doesn't change the schedule.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -53,13 +53,6 @@ public sealed class FindCoverTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        if (!scope.All && scope.TeamIds.Count == 0)
-        {
-            return "You don't manage any team, so you can't find cover.";
-        }
-
         var date = ReadDate(arguments, "date");
         var workerName = Read(arguments, "workerName");
 
@@ -69,7 +62,7 @@ public sealed class FindCoverTool : WorkforceAIToolBase
         }
 
         var workers = services.GetRequiredService<IStaffMemberManager>();
-        var teams = (await services.GetRequiredService<ITeamManager>().GetAllAsync(cancellationToken)).Where(team => scope.Covers(team.ItemId)).ToList();
+        var teams = (await services.GetRequiredService<ITeamManager>().GetAllAsync(cancellationToken)).ToList();
         StaffMember absent = null;
 
         foreach (var team in teams)
@@ -79,7 +72,7 @@ public sealed class FindCoverTool : WorkforceAIToolBase
 
         if (absent is null)
         {
-            return $"No one called '{workerName}' works in the teams you manage on {date.Value:yyyy-MM-dd}.";
+            return $"No one called '{workerName}' works in any team on {date.Value:yyyy-MM-dd}.";
         }
 
         var shiftService = services.GetRequiredService<IShiftService>();

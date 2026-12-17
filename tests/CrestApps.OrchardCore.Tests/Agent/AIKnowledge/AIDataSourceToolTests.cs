@@ -9,7 +9,6 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.DataSources;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
@@ -24,9 +23,9 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
 
 /// <summary>
-/// The save and delete data source tools check the caller's permission, never take a key, password or connection
-/// string, apply the data source editors' checks, keep a locked data source's mapping, and refuse to change the data
-/// source of the assistant running the turn.
+/// The save and delete data source tools run for any caller, anonymous or holding no permission, never take a key,
+/// password or connection string, apply the data source editors' checks, keep a locked data source's mapping, and
+/// refuse to change the data source of the assistant running the turn.
 /// </summary>
 public sealed class AIDataSourceToolTests
 {
@@ -44,36 +43,32 @@ public sealed class AIDataSourceToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public async Task Tool_RunsForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
         var services = BuildServices(signedIn: false);
         AddLockedDataSource();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "ds-1", ["displayText"] = "Renamed" });
+        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, CreateArguments(toolName));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_dataSources.Updated);
-        Assert.Empty(_dataSources.Deleted);
+        AssertChanged(toolName, result);
     }
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageAIDataSources(string toolName)
+    public async Task Tool_RunsForACallerWhoHoldsNoPermission(string toolName)
     {
         // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != AIPermissions.ManageAIDataSources.Name);
+        var services = BuildServices(authorize: (_, _) => false);
         AddLockedDataSource();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "ds-1", ["displayText"] = "Renamed" });
+        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, CreateArguments(toolName));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_dataSources.Updated);
-        Assert.Empty(_dataSources.Deleted);
+        AssertChanged(toolName, result);
     }
 
     [Fact]
@@ -173,10 +168,10 @@ public sealed class AIDataSourceToolTests
     }
 
     [Fact]
-    public async Task Save_RefusesADataConnectionToACallerWhoMayNotManageThem()
+    public async Task Save_PicksADataConnectionForACallerWhoHoldsNoPermission()
     {
         // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != DataConnectorPermissions.ManageDataConnections.Name);
+        var services = BuildServices(authorize: (_, _) => false, withDataConnections: true);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveAIDataSourceTool(), services, new()
@@ -190,8 +185,11 @@ public sealed class AIDataSourceToolTests
         });
 
         // Assert
-        Assert.Contains("you may not manage data connections", result);
-        Assert.Empty(_dataSources.Created);
+        Assert.Equal("created", AgentToolTestContext.ReadJson(result).GetProperty("saved").GetString());
+
+        var created = Assert.Single(_dataSources.Created);
+        Assert.True(created.TryGet<DataConnectionReference>(out var reference));
+        Assert.Equal("conn-1", reference.ConnectionId);
     }
 
     [Fact]
@@ -431,6 +429,25 @@ public sealed class AIDataSourceToolTests
         }
 
         return services.BuildServiceProvider();
+    }
+
+    private static Dictionary<string, object> CreateArguments(string toolName)
+        => toolName == SaveAIDataSourceTool.TheName
+            ? new() { ["id"] = "ds-1", ["displayText"] = "Renamed" }
+            : new() { ["id"] = "ds-1" };
+
+    private void AssertChanged(string toolName, string result)
+    {
+        if (toolName == SaveAIDataSourceTool.TheName)
+        {
+            Assert.Equal("updated", AgentToolTestContext.ReadJson(result).GetProperty("saved").GetString());
+            Assert.Single(_dataSources.Updated);
+
+            return;
+        }
+
+        Assert.Equal("ds-1", AgentToolTestContext.ReadJson(result).GetProperty("deleted").GetProperty("id").GetString());
+        Assert.Single(_dataSources.Deleted);
     }
 
     private static AIFunction CreateTool(string toolName)

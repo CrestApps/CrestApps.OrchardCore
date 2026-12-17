@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -34,8 +33,6 @@ internal sealed class CloseWorkOrderTool : WorkOrderToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrders;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var workOrder = await WorkOrderToolSupport.FindWorkOrderAsync(services, WorkOrderToolSupport.Read(arguments, "number"), cancellationToken);
@@ -62,7 +59,7 @@ internal sealed class CloseWorkOrderTool : WorkOrderToolBase
         }
 
         var previous = workOrder.Status;
-        var result = await services.GetRequiredService<WorkOrderService>().ChangeStatusAsync(workOrder.ItemId, status, null, WorkOrderToolSupport.Read(arguments, "reason"), user.Identity?.Name, cancellationToken);
+        var result = await services.GetRequiredService<WorkOrderService>().ChangeStatusAsync(workOrder.ItemId, status, null, WorkOrderToolSupport.Read(arguments, "reason"), user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

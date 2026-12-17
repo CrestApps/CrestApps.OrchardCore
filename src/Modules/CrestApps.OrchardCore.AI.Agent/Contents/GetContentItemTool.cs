@@ -2,7 +2,6 @@ using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +11,6 @@ using OrchardCore.ContentLocalization.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Routing;
-using OrchardCore.Contents;
 using OrchardCore.Localization;
 using OrchardCore.Settings;
 
@@ -105,11 +103,6 @@ internal sealed class GetContentItemTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var hasId = arguments.TryGetFirstString("contentItemId", out var contentItemId);
         var hasHandle = arguments.TryGetFirstString("handle", out var handle);
@@ -221,18 +214,7 @@ internal sealed class GetContentItemTool : AIFunction
 
         if (contentItem is null)
         {
-            // Only checked against the latest version, so a refused caller learns nothing about the item.
-            if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, latest))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
-            }
-
             return $"Content item '{latest.ContentItemId}' has never been published, or its published version was removed. Ask for the latest version instead.";
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, contentItem))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         return AgentToolResults.Json(new
@@ -321,19 +303,16 @@ internal sealed class GetContentItemTool : AIFunction
                 continue;
             }
 
-            // A translation the caller may not view is reported as existing, without its details.
             var isRequestedItem = localization.ContentItemId == contentItem.ContentItemId;
-            var canView = isRequestedItem
-                || await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, localization);
 
             items.Add(new
             {
                 culture,
                 exists = true,
-                contentItemId = canView ? localization.ContentItemId : null,
-                displayText = canView ? localization.DisplayText : null,
-                published = canView ? match.Published : (bool?)null,
-                hasDraft = canView ? !localization.Published : (bool?)null,
+                contentItemId = localization.ContentItemId,
+                displayText = localization.DisplayText,
+                published = match.Published,
+                hasDraft = !localization.Published,
                 isRequestedItem = isRequestedItem ? true : (bool?)null,
             });
         }

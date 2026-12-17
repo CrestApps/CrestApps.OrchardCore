@@ -1,15 +1,13 @@
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Transactions.AI;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Transactions.AI;
 
 /// <summary>
-/// <c>setPartyCollectionSettings</c> refuses a caller who is not signed in or lacks Manage transactions, sets an
+/// <c>setPartyCollectionSettings</c> checks no permission (whoever may chat with the AI profile may use it), sets an
 /// account's or a customer's collection settings as the card on its page does, keeps the setting it is not given (the
 /// service saves both), stores the party's kind as the page does, refuses a party that does not exist or has no card (a
 /// user, a guest), saves nothing when nothing changes, and asks for no approval.
@@ -19,23 +17,6 @@ public sealed class SetPartyCollectionSettingsToolTests
     private static readonly PartyRef _northwind = new(PartyKinds.Account, "account-7");
 
     private readonly TransactionActionToolContext _context = new();
-
-    [Fact]
-    public async Task SetPartyCollectionSettings_RefusesACallerWhoIsNotSignedIn_OrWithoutManageTransactions()
-    {
-        // Arrange
-        var services = _context.Build(authorize: (asked, _) => asked.Name != TransactionsPermissions.ManageTransactions.Name);
-
-        // Act
-        var anonymous = await TransactionActionToolContext.InvokeAsync(new SetPartyCollectionSettingsTool(), _context.Build(signedIn: false), Arguments("Account:account-7", remindersPaused: true));
-        var refused = await TransactionActionToolContext.InvokeAsync(new SetPartyCollectionSettingsTool(), services, Arguments("Account:account-7", remindersPaused: true));
-
-        // Assert
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, anonymous);
-        Assert.Equal(TransactionsAIToolBase.NotAllowedMessage, refused);
-        Assert.Equal(TransactionsPermissions.ManageTransactions.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_context.CollectionSettings.Invocations);
-    }
 
     [Fact]
     public async Task SetPartyCollectionSettings_KeepsTheSettingItIsNotGiven_AndStoresTheKindAsThePageDoes()

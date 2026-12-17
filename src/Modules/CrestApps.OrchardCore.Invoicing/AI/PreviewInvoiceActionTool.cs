@@ -52,21 +52,10 @@ internal sealed class PreviewInvoiceActionTool : InvoiceActionToolBase
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var action = Read(arguments, "action");
-        var permission = action switch
-        {
-            VoidAction or WriteOffAction => InvoicingPermissions.VoidInvoices,
-            RecordPaymentAction => InvoicingPermissions.RecordInvoicePayments,
-            _ => null,
-        };
 
-        if (permission is null)
+        if (action is not (VoidAction or WriteOffAction or RecordPaymentAction))
         {
             return $"Nothing was previewed: the action must be {VoidAction}, {WriteOffAction} or {RecordPaymentAction}.";
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, permission))
-        {
-            return NotAllowedMessage;
         }
 
         var (invoice, error) = await FindInvoiceAsync(services, Read(arguments, "invoice"), cancellationToken);

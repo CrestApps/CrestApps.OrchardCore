@@ -10,8 +10,8 @@ namespace CrestApps.OrchardCore.ContentTransfer.AI;
 /// <summary>
 /// Deletes an import or export entry and its stored file in the background, as the Delete and Remove actions of the
 /// Import and Export lists do: the entry is marked as deleting, which stops a running import, and the entry manager
-/// deletes it and its file after the chat's turn. It needs <c>DeleteContentTransferEntries</c> for every entry and, for
-/// an export, that the entry is the caller's own, which the single Delete action of the lists does not check.
+/// deletes it and its file after the chat's turn. An export must be the caller's own, which the single Delete action of
+/// the lists does not check.
 /// </summary>
 public sealed class DeleteContentTransferEntryTool : ContentTransferAIToolBase
 {
@@ -47,11 +47,6 @@ public sealed class DeleteContentTransferEntryTool : ContentTransferAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ContentTransferPermissions.DeleteContentTransferEntries))
-        {
-            return NotAllowedMessage;
-        }
-
         var entryId = ReadString(arguments, "entryId");
 
         if (entryId is null)

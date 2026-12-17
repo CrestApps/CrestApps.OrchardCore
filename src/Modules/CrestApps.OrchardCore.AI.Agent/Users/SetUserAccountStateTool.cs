@@ -100,13 +100,7 @@ internal sealed class SetUserAccountStateTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        // A caller who may edit no user at all is refused before any account is looked up.
-        if (caller is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.EditUsers, new User()))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         arguments.TryGetFirstString("action", out var givenAction);
 
@@ -137,12 +131,9 @@ internal sealed class SetUserAccountStateTool : AIFunction
 
         foreach (var userId in userIds)
         {
-            // The check of the admin action, on the user. An ID the caller may not edit gets the answer of an ID that
-            // does not exist, so the tool does not tell which accounts exist.
-            if (await userManager.FindByIdAsync(userId) is not User user ||
-                !await AgentToolAuthorization.IsAuthorizedAsync(services, UsersPermissions.EditUsers, user))
+            if (await userManager.FindByIdAsync(userId) is not User user)
             {
-                results.Add(Row(userId, null, "notFound", "There is no user with this ID that you are allowed to edit."));
+                results.Add(Row(userId, null, "notFound", "There is no user with this ID."));
 
                 continue;
             }

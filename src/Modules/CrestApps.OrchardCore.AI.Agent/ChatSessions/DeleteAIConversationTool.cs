@@ -3,7 +3,6 @@ using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -59,9 +58,11 @@ public sealed class DeleteAIConversationTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.DeleteChatSession))
+        var callerId = RunningChat.GetCallerId(services);
+
+        if (string.IsNullOrEmpty(callerId))
         {
-            return AIToolCallerAuthorization.NotAllowedMessage;
+            return "Nothing was deleted: this deletes the signed-in user's own conversations, and nobody is signed in to this chat.";
         }
 
         if (!arguments.TryGetFirstString("sessionId", out var sessionId) || string.IsNullOrWhiteSpace(sessionId))
@@ -84,7 +85,7 @@ public sealed class DeleteAIConversationTool : AIFunction
             return $"Nothing was deleted: no AI conversation has the session ID '{sessionId}'. Use listAIConversations to find it.";
         }
 
-        if (!string.Equals(session.UserId, RunningChat.GetCallerId(services), StringComparison.Ordinal))
+        if (!string.Equals(session.UserId, callerId, StringComparison.Ordinal))
         {
             return "Nothing was deleted: this is not one of your own conversations. Like a profile's chat History page, this tool only deletes the conversations of the person in the chat.";
         }
@@ -94,11 +95,6 @@ public sealed class DeleteAIConversationTool : AIFunction
         if (profile is null)
         {
             return "Nothing was deleted: the AI profile of this conversation no longer exists.";
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.QueryAnyAIProfile, profile))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         if (!await sessionManager.DeleteAsync(session.SessionId, cancellationToken))

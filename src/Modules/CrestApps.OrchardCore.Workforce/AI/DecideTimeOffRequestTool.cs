@@ -3,12 +3,11 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Approves, declines or cancels time-off requests of the teams the user manages, as the request page's buttons and the
+/// Approves, declines or cancels time-off requests, as the request page's buttons and the
 /// queue's bulk actions do.
 /// </summary>
 internal sealed class DecideTimeOffRequestTool : WorkforceAdminToolBase
@@ -34,8 +33,6 @@ internal sealed class DecideTimeOffRequestTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimeOff;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var ids = WorkforceAdminTools.ReadList(arguments, "requestIds");
@@ -58,8 +55,7 @@ internal sealed class DecideTimeOffRequestTool : WorkforceAdminToolBase
 
         var note = WorkforceAdminTools.Read(arguments, "note");
         var requests = services.GetRequiredService<ITimeOffRequestService>();
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var results = new List<object>();
         var changed = 0;
 
@@ -70,13 +66,6 @@ internal sealed class DecideTimeOffRequestTool : WorkforceAdminToolBase
             if (request is null)
             {
                 results.Add(new { id, changed = false, error = "No time-off request has this ID." });
-
-                continue;
-            }
-
-            if (!scope.Covers(request.TeamId))
-            {
-                results.Add(new { id, changed = false, error = "The user doesn't manage this worker's team." });
 
                 continue;
             }

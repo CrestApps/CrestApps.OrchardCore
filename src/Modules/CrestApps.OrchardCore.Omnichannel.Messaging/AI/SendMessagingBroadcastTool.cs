@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
@@ -11,7 +10,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 
@@ -71,9 +69,6 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => MessagingPermissions.SendGroupMessages;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -153,12 +148,14 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
         }
 
         var workspaceBuilder = services.GetRequiredService<MessagingWorkspaceBuilder>();
+        // The rules also find the recipients whose existing conversation the user may not send on. The tool checks no
+        // permission, so it does not refuse them.
         var check = await MessagingRecipientRules.CheckAsync(
             endpointManager,
             channelResolver,
             services.GetRequiredService<MessagingContactSearch>(),
             workspaceBuilder,
-            user,
+            OrAnonymous(user),
             fromAddressId,
             recipientsText: null,
             addresses,
@@ -186,13 +183,6 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
             problems.Add($"These contact addresses are not valid {channel.DisplayName.Value} addresses: {string.Join(", ", check.UnlistedAddresses)}.");
         }
 
-        // Each recipient is written to in their own conversation, and one that already exists may belong to a colleague
-        // or another queue. The broadcast is sent later with nobody signed in to check, so it is checked now.
-        if (check.UnreachableRecipients.Count > 0)
-        {
-            problems.Add($"These recipients already have a conversation you cannot send on, handled by a colleague or another queue: {string.Join(", ", check.UnreachableRecipients)}.");
-        }
-
         // A broadcast is bulk mail, so the sending address must send it the way mailbox providers require, such as with
         // the one-click unsubscribe headers.
         if (await services.GetServices<IBulkSendCheck>().FindProblemAsync(channel.Name, check.Endpoint.Value, cancellationToken) is { } bulkProblem)
@@ -205,7 +195,7 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
             return "Nothing was queued: " + string.Join(" ", problems);
         }
 
-        var agent = await workspaceBuilder.GetCurrentAgentAsync(user);
+        var agent = await GetCurrentAgentAsync(services, user);
         var manager = services.GetRequiredService<IMessagingBroadcastManager>();
         var broadcast = await manager.NewAsync(cancellationToken: cancellationToken);
         broadcast.ItemId = UniqueId.GenerateId();

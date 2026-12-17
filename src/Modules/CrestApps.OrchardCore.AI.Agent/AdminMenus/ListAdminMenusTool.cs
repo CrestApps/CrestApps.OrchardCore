@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.AI.Agent.AdminMenus;
@@ -69,11 +68,6 @@ public sealed class ListAdminMenusTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageAdminMenu))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("menuId", out var menuId);
         var includeNodes = arguments.GetFirstValueOrDefault("includeNodes", false);

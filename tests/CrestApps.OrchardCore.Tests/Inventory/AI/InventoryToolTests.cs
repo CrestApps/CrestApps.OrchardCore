@@ -25,8 +25,8 @@ using StoreFactory = YesSql.StoreFactory;
 namespace CrestApps.OrchardCore.Tests.Inventory.AI;
 
 /// <summary>
-/// The inventory tools check the Inventory pages' permissions first, change stock through the inventory service with the
-/// caller and a reason on every movement, commit each change at once, refuse unlisted locations, import counts all or
+/// The inventory tools check no permission, change stock through the inventory service with the caller (when one is
+/// signed in) and a reason on every movement, commit each change at once, refuse unlisted locations, import counts all or
 /// nothing, and edit the stock locations as the Inventory settings page does.
 /// </summary>
 public sealed class InventoryToolTests : IAsyncLifetime
@@ -39,18 +39,18 @@ public sealed class InventoryToolTests : IAsyncLifetime
     private readonly InventorySettings _settings = new();
     private IStore _store;
 
-    public static TheoryData<string, string> ToolsAndPermissions => new()
-    {
-        { ListStockItemsTool.TheName, InventoryPermissions.ViewInventory.Name },
-        { GetStockItemTool.TheName, InventoryPermissions.ViewInventory.Name },
-        { AdjustStockTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { TransferStockTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { ImportStockCountsTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { SyncInventoryTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { ListStockLocationsTool.TheName, InventoryPermissions.ViewInventory.Name },
-        { SaveStockLocationTool.TheName, InventoryPermissions.ManageInventory.Name },
-        { DeleteStockLocationTool.TheName, InventoryPermissions.ManageInventory.Name },
-    };
+    // syncInventory is left out: it needs the content manager and the product synchronizer, which this harness doesn't build.
+    public static TheoryData<string> Tools =>
+    [
+        ListStockItemsTool.TheName,
+        GetStockItemTool.TheName,
+        AdjustStockTool.TheName,
+        TransferStockTool.TheName,
+        ImportStockCountsTool.TheName,
+        ListStockLocationsTool.TheName,
+        SaveStockLocationTool.TheName,
+        DeleteStockLocationTool.TheName,
+    ];
 
     public async ValueTask InitializeAsync()
     {
@@ -99,33 +99,29 @@ public sealed class InventoryToolTests : IAsyncLifetime
     }
 
     [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(InventoryAIToolBase.NotAllowedMessage, result);
-        Assert.NotNull(permission);
-        Assert.Equal(20, (await FindAsync("mug")).OnHand);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWithoutThePermission(string toolName, string permission)
+    [MemberData(nameof(Tools))]
+    public async Task Tool_ChecksNoPermission_ForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != permission);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, Arguments(toolName));
 
         // Assert
-        Assert.Equal(InventoryAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Equal(20, (await FindAsync("mug")).OnHand);
-        Assert.Equal(3, (await LocationsAsync()).Count);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task AdjustStock_RunsForACallerWhoIsNotSignedIn_RecordingNoActor()
+    {
+        // Act
+        var received = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustStockTool.TheName, Build(signedIn: false, authorize: (_, _) => false), new() { ["stockItemId"] = "mug", ["kind"] = "receive", ["quantity"] = 5, ["reason"] = "Delivery" }));
+
+        // Assert
+        Assert.False(received.GetProperty("movement").TryGetProperty("by", out _));
+        Assert.Equal(25, (await FindAsync("mug")).OnHand);
     }
 
     [Fact]

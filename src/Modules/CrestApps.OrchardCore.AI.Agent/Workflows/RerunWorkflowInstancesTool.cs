@@ -1,10 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Locking.Distributed;
-using OrchardCore.Workflows;
 using OrchardCore.Workflows.Helpers;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
@@ -79,13 +77,6 @@ public sealed class RerunWorkflowInstancesTool : AIFunction
 
         var services = arguments.Services;
         var mode = arguments.GetFirstValueOrDefault<string>("mode")?.Trim().ToLowerInvariant();
-
-        // The instances pages need Manage workflows; running an activity again also needs Execute workflows.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ManageWorkflows) ||
-            (mode != "restart" && !await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ExecuteWorkflows)))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (mode is not ("retry" or "restart"))
         {

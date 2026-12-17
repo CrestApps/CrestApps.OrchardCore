@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -18,7 +17,7 @@ internal sealed class CreateShiftScheduleTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "The team the user manages, by name or ID." },
+        "teamName": { "type": "string", "description": "The team, by name or ID." },
         "startDate": { "type": "string", "description": "The schedule's first day (yyyy-MM-dd), usually a Monday." },
         "weeks": { "type": "integer", "minimum": 1, "maximum": 12, "description": "How many weeks the schedule lasts; 2 by default, as on the page." },
         "name": { "type": "string", "description": "Optional. The schedule's name; a name from the dates is used when it is left out." }
@@ -34,11 +33,9 @@ internal sealed class CreateShiftScheduleTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageSchedules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (team, teamError) = await ShiftScheduleToolSupport.FindTeamAsync(services, user, WorkforceAdminTools.Read(arguments, "teamName"), cancellationToken);
+        var (team, teamError) = await ShiftScheduleToolSupport.FindTeamAsync(services, WorkforceAdminTools.Read(arguments, "teamName"), cancellationToken);
 
         if (teamError is not null)
         {
@@ -53,7 +50,7 @@ internal sealed class CreateShiftScheduleTool : WorkforceAdminToolBase
         }
 
         var weeks = WorkforceAdminTools.ReadInt(arguments, "weeks") ?? 2;
-        var result = await services.GetRequiredService<ISchedulePlanningService>().CreatePeriodAsync(team.ItemId, startDate.Value, weeks, WorkforceAdminTools.Read(arguments, "name"), user.Identity?.Name, cancellationToken);
+        var result = await services.GetRequiredService<ISchedulePlanningService>().CreatePeriodAsync(team.ItemId, startDate.Value, weeks, WorkforceAdminTools.Read(arguments, "name"), user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

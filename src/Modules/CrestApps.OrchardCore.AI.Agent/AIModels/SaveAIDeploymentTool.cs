@@ -100,11 +100,6 @@ public sealed class SaveAIDeploymentTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIDeployments))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<INamedSourceCatalogManager<AIDeployment>>();
         var aiOptions = services.GetRequiredService<IOptions<AIOptions>>().Value;
         arguments.TryGetFirstString("deploymentId", out var deploymentId);

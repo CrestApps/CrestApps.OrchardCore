@@ -1,7 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
@@ -72,12 +71,6 @@ internal sealed class ListSubjectFlowsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, OmnichannelConstants.Permissions.ManageSubjectFlows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var flowSettingsService = services.GetRequiredService<ISubjectFlowSettingsService>();
         var actions = await services.GetRequiredService<ISourceCatalog<SubjectAction>>().GetAllAsync(cancellationToken);
         var subjectContentType = AIModuleTools.ReadString(arguments, "subjectContentType");

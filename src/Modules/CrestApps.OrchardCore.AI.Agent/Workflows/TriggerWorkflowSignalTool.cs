@@ -1,10 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Locking.Distributed;
-using OrchardCore.Workflows;
 using OrchardCore.Workflows.Helpers;
 using OrchardCore.Workflows.Services;
 
@@ -70,11 +68,6 @@ public sealed class TriggerWorkflowSignalTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ExecuteWorkflows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var signal = arguments.GetFirstValueOrDefault<string>("signal")?.Trim();
 

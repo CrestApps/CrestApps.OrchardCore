@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -36,8 +35,6 @@ internal sealed class SetWorkOrderStatusTool : WorkOrderToolBase
     public override string Description => "Moves an open work order to Ready, Scheduled, In progress or On hold, with an optional sub-status and note. Only the moves the current status allows are accepted. Use closeWorkOrder to cancel or close, and completeWorkOrder to complete.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrders;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -81,7 +78,7 @@ internal sealed class SetWorkOrderStatusTool : WorkOrderToolBase
         }
 
         var previous = workOrder.Status;
-        var result = await services.GetRequiredService<WorkOrderService>().ChangeStatusAsync(workOrder.ItemId, status, subStatusId, WorkOrderToolSupport.Read(arguments, "note"), user.Identity?.Name, cancellationToken);
+        var result = await services.GetRequiredService<WorkOrderService>().ChangeStatusAsync(workOrder.ItemId, status, subStatusId, WorkOrderToolSupport.Read(arguments, "note"), user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

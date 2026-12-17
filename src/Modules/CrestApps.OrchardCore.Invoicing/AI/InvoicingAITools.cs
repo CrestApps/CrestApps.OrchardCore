@@ -10,7 +10,6 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -19,7 +18,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Invoicing.AI;
@@ -27,7 +25,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// <summary>
 /// Registers the invoicing AI tools, which administrators can pick on AI profiles: find invoices, summarize what
 /// customers owe, draft an invoice and send a reminder; and read, issue, approve, void, write off and record payments on
-/// an invoice. Each acts as the signed-in user, with their permissions.
+/// an invoice. Whoever may chat with the AI profile may use the tools the profile includes; the tools check no permissions.
 /// </summary>
 [RequireFeatures(AIFeatureIds.Agent)]
 public sealed class InvoicingAIToolsStartup : StartupBase
@@ -101,12 +99,10 @@ public sealed class InvoicingAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// The base of the invoicing AI tools: reading arguments, checking the caller's permissions and writing invoices.
+/// The base of the invoicing AI tools: reading arguments and writing invoices.
 /// </summary>
 public abstract class InvoicingToolBase : AIFunction
 {
-    protected const string NotAllowedMessage = "The signed-in user is not allowed to do this, or no one is signed in.";
-
     protected static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
 
     /// <inheritdoc/>
@@ -126,13 +122,6 @@ public abstract class InvoicingToolBase : AIFunction
 
     protected static JsonElement Schema(string schema)
         => JsonSerializer.Deserialize<JsonElement>(schema);
-
-    protected static async Task<bool> IsAllowedAsync(IServiceProvider services, Permission permission)
-    {
-        var user = services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-
-        return user?.Identity?.IsAuthenticated == true && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, permission);
-    }
 
     protected static async Task<DateOnly> TodayAsync(IServiceProvider services)
         => DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
@@ -192,11 +181,6 @@ public sealed class FindInvoicesTool : InvoicingToolBase
     {
         var services = arguments.Services;
 
-        if (!await IsAllowedAsync(services, InvoicingPermissions.ViewInvoices))
-        {
-            return NotAllowedMessage;
-        }
-
         var today = await TodayAsync(services);
         var query = new InvoiceQuery { Search = Read(arguments, "search") };
 
@@ -249,11 +233,6 @@ public sealed class SummarizeReceivablesTool : InvoicingToolBase
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var services = arguments.Services;
-
-        if (!await IsAllowedAsync(services, InvoicingPermissions.ViewInvoices))
-        {
-            return NotAllowedMessage;
-        }
 
         var today = await TodayAsync(services);
         var page = await services.GetRequiredService<IInvoiceManager>().PageAsync(1, MostOpenInvoices, new InvoiceQuery { Status = InvoiceStatus.Open, IssuedOnly = true }, cancellationToken);
@@ -348,11 +327,6 @@ public sealed class DraftInvoiceTool : InvoicingToolBase
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var services = arguments.Services;
-
-        if (!await IsAllowedAsync(services, InvoicingPermissions.ManageInvoices))
-        {
-            return NotAllowedMessage;
-        }
 
         var lines = ReadLines(arguments);
 
@@ -471,11 +445,6 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         var services = arguments.Services;
-
-        if (!await IsAllowedAsync(services, InvoicingPermissions.ManageInvoices))
-        {
-            return NotAllowedMessage;
-        }
 
         var key = Read(arguments, "invoice");
         var invoices = services.GetRequiredService<IInvoiceManager>();

@@ -3,14 +3,12 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
 /// Deletes a skill through the skill manager, as the Skills page's Delete does. The assignments of the skill stay stored
-/// but no longer count, because the skill is gone. It needs <see cref="SkillsPermissions.ManageSkills"/> and asks for
-/// approval.
+/// but no longer count, because the skill is gone. It asks for approval.
 /// </summary>
 internal sealed class DeleteSkillTool : SkillsAIToolBase
 {
@@ -42,9 +40,6 @@ internal sealed class DeleteSkillTool : SkillsAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ManageSkills;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

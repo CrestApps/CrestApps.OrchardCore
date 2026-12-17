@@ -39,7 +39,7 @@ public sealed class CreateSurveyDraftTool : SurveysAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var result = await services.GetRequiredService<SurveyDraftAssistant>().DraftAsync(user, Read(arguments, "title"), Read(arguments, "instructions"), Read(arguments, "kind"), cancellationToken);
+        var result = await services.GetRequiredService<SurveyDraftAssistant>().DraftAsync(Read(arguments, "title"), Read(arguments, "instructions"), Read(arguments, "kind"), cancellationToken);
 
         if (result.Error is not null)
         {

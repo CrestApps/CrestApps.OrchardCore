@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -49,13 +48,9 @@ internal sealed class DeleteCalendarCategoryTool : CalendarAIToolBase
             return "There is no category with that ID. Use listCalendarCategories to find it.";
         }
 
-        var canManageShared = await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, CalendarPermissions.ManageAllCalendars);
-
-        if (!CalendarCategoryRules.CanChange(category, CalendarUser.GetId(user), canManageShared))
+        if (!CalendarCategoryRules.CanChange(category, CalendarUser.GetId(user), canManageShared: true))
         {
-            return category.IsShared
-                ? "Only a calendar administrator can delete a shared category."
-                : "The user can delete only their own categories.";
+            return "That category belongs to another user; only its owner can delete it.";
         }
 
         await categoryService.DeleteAsync(category, cancellationToken);

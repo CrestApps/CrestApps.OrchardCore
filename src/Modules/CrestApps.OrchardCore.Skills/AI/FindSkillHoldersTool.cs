@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
@@ -12,7 +11,7 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// Finds the people who hold a skill at or above a proficiency on a day through
 /// <see cref="ISkillAssignmentService.FindHoldersAsync"/>, the query scheduling and routing use: the skill must be enabled,
 /// the assignment in its dates, and a valid certificate held when the skill requires one. Users and staff members are
-/// asked separately and listed with their names. It needs <see cref="SkillsPermissions.ViewSkills"/>.
+/// asked separately and listed with their names.
 /// </summary>
 internal sealed class FindSkillHoldersTool : SkillsAIToolBase
 {
@@ -67,9 +66,6 @@ internal sealed class FindSkillHoldersTool : SkillsAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ViewSkills;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

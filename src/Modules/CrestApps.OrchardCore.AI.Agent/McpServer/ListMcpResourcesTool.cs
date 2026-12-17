@@ -3,7 +3,6 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,11 +76,6 @@ public sealed class ListMcpResourcesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, McpPermissions.ManageMcpResources))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("search", out var search);
         arguments.TryGetFirstString("type", out var type);

@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Skills.AI;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
@@ -14,65 +13,64 @@ using Moq;
 using OrchardCore.FileStorage;
 using OrchardCore.Media;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Skills.AI;
 
 /// <summary>
-/// The skill and certificate tools check the permission of the matching Skills page first, write through the Skills
-/// services so their rules decide, name people through the subject providers, and ask a subject's provider (such as the
-/// staff scope) before changing that person's skills or certificates.
+/// The skill and certificate tools check no permission and no staff scope, write through the Skills services so their
+/// rules decide, and name people through the subject providers.
 /// </summary>
 public sealed class SkillToolTests
 {
     private const string LuisId = "u-luis";
 
-    public static TheoryData<string, string> Tools => new()
-    {
-        { ListSkillsTool.TheName, SkillsPermissions.ViewSkills.Name },
-        { SaveSkillTool.TheName, SkillsPermissions.ManageSkills.Name },
-        { DeleteSkillTool.TheName, SkillsPermissions.ManageSkills.Name },
-        { SaveCertificationTypeTool.TheName, SkillsPermissions.ManageSkills.Name },
-        { DeleteCertificationTypeTool.TheName, SkillsPermissions.ManageSkills.Name },
-        { GetSubjectSkillsTool.TheName, SkillsPermissions.ViewSkills.Name },
-        { SaveSkillAssignmentTool.TheName, SkillsPermissions.AssignSkills.Name },
-        { FindSkillHoldersTool.TheName, SkillsPermissions.ViewSkills.Name },
-        { ListCertificatesTool.TheName, SkillsPermissions.ViewSkills.Name },
-        { SaveCertificateTool.TheName, SkillsPermissions.AssignSkills.Name },
-        { SetCertificateStatusTool.TheName, SkillsPermissions.AssignSkills.Name },
-        { DeleteCertificateTool.TheName, SkillsPermissions.AssignSkills.Name },
-    };
+    public static TheoryData<string> Tools =>
+    [
+        ListSkillsTool.TheName,
+        SaveSkillTool.TheName,
+        DeleteSkillTool.TheName,
+        SaveCertificationTypeTool.TheName,
+        DeleteCertificationTypeTool.TheName,
+        GetSubjectSkillsTool.TheName,
+        SaveSkillAssignmentTool.TheName,
+        FindSkillHoldersTool.TheName,
+        ListCertificatesTool.TheName,
+        SaveCertificateTool.TheName,
+        SetCertificateStatusTool.TheName,
+        DeleteCertificateTool.TheName,
+    ];
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    public async Task Tool_ChecksNoPermission_ForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
-        Assert.NotNull(permission);
-        var services = AgentToolTestContext.CreateServices(signedIn: false).BuildServiceProvider();
+        var services = AgentToolTestContext.CreateServices(signedIn: false, authorize: (_, _) => false).BuildServiceProvider();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(Create(toolName), services, []);
+        var result = await AgentToolTestContext.InvokeAsync(Create(toolName), services, new() { ["bogus"] = "x" });
 
         // Assert
-        Assert.Equal(SkillsAIToolBase.NotAllowedMessage, result);
+        Assert.StartsWith($"Nothing was done: 'bogus' is not an argument of {toolName}.", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutThePermissionOfItsPage(string toolName, string permission)
+    [Fact]
+    public async Task SaveSkillAssignment_RunsForACallerWhoIsNotSignedIn()
     {
         // Arrange
-        var services = AgentToolTestContext.CreateServices(authorize: (asked, _) => asked.Name != permission).BuildServiceProvider();
+        await using var harness = await CreateAsync(signedIn: false);
+        var skill = await harness.AddSkillAsync("Welding");
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(Create(toolName), services, new() { ["skillId"] = "any" });
+        var saved = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new SaveSkillAssignmentTool(), new() { ["subjectKind"] = "User", ["subjectId"] = "luis", ["skillId"] = skill.ItemId }));
+        var skills = await InvokeAsync(harness, new GetSubjectSkillsTool(), new() { ["subjectKind"] = "User", ["subjectId"] = LuisId });
 
         // Assert
-        Assert.Equal(SkillsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(permission, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
+        Assert.True(saved.GetProperty("countsToday").GetBoolean());
+        Assert.Contains("Welding", skills, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -255,7 +253,7 @@ public sealed class SkillToolTests
     }
 
     [Fact]
-    public async Task StaffSubjects_AreChangedOnlyWhenTheirProviderAllowsTheCaller()
+    public async Task StaffSubjects_AreChanged_EvenWhenTheirProviderWouldNotLetTheCallerManageThem()
     {
         // Arrange
         var staff = new FakeStaffProvider();
@@ -263,14 +261,11 @@ public sealed class SkillToolTests
         var skill = await harness.AddSkillAsync("Welding");
 
         // Act
-        var refused = await InvokeAsync(harness, new SaveSkillAssignmentTool(), new() { ["subjectKind"] = "Staff", ["subjectId"] = "s-priya", ["skillId"] = skill.ItemId });
         var missing = await InvokeAsync(harness, new GetSubjectSkillsTool(), new() { ["subjectKind"] = "Staff", ["subjectId"] = "s-ghost" });
-        staff.Allowed = true;
         var saved = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new SaveSkillAssignmentTool(), new() { ["subjectKind"] = "Staff", ["subjectId"] = "s-priya", ["skillId"] = skill.ItemId }));
         var holders = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new FindSkillHoldersTool(), new() { ["skillId"] = skill.ItemId, ["subjectKind"] = "Staff" }));
 
         // Assert
-        Assert.Equal("Nothing was saved: You are not allowed to change the skills or certificates of Priya Shah: they are not among the people you manage.", refused);
         Assert.Equal("There is no staff member with the id 's-ghost'. Use getStaffMember to find their id.", missing);
         Assert.True(saved.GetProperty("countsToday").GetBoolean());
         Assert.Equal("Priya Shah", Assert.Single(holders.GetProperty("items").EnumerateArray()).GetProperty("name").GetString());
@@ -420,23 +415,25 @@ public sealed class SkillToolTests
     private static Task<string> InvokeAsync(SkillsTestHarness harness, AIFunction tool, Dictionary<string, object> arguments)
         => harness.RunAsync(services => AgentToolTestContext.InvokeAsync(tool, services, arguments));
 
-    private static Task<SkillsTestHarness> CreateAsync(FakeStaffProvider staff = null)
+    private static Task<SkillsTestHarness> CreateAsync(FakeStaffProvider staff = null, bool signedIn = true)
         => SkillsTestHarness.CreateAsync(services =>
         {
             var httpContext = new DefaultHttpContext
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity(
-                [
-                    new Claim(ClaimTypes.NameIdentifier, AgentToolTestContext.UserId),
-                    new Claim(ClaimTypes.Name, AgentToolTestContext.UserName),
-                ], "Test")),
+                User = signedIn
+                    ? new ClaimsPrincipal(new ClaimsIdentity(
+                    [
+                        new Claim(ClaimTypes.NameIdentifier, AgentToolTestContext.UserId),
+                        new Claim(ClaimTypes.Name, AgentToolTestContext.UserName),
+                    ], "Test"))
+                    : new ClaimsPrincipal(new ClaimsIdentity()),
             };
 
             // A double, not HttpContextAccessor: its async-local value set here would not reach the tool calls.
             var httpContextAccessor = new Mock<IHttpContextAccessor>();
             httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(httpContext);
             services.AddSingleton(httpContextAccessor.Object);
-            services.AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => true));
+            services.AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => signedIn));
 
             var localClock = new Mock<ILocalClock>();
             localClock.Setup(clock => clock.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset value) => value);
@@ -493,14 +490,12 @@ public sealed class SkillToolTests
 
     private sealed class FakeStaffProvider : ISkillSubjectProvider
     {
-        public bool Allowed { get; set; }
-
         public string Kind => SkillSubjectKind.Staff;
 
         public Task<IReadOnlyDictionary<string, string>> GetNamesAsync(IEnumerable<string> ids, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyDictionary<string, string>>(ids.Where(id => id == "s-priya").ToDictionary(id => id, _ => "Priya Shah"));
 
         public Task<bool> CanManageAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
-            => Task.FromResult(Allowed);
+            => Task.FromResult(false);
     }
 }

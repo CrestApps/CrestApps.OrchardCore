@@ -13,15 +13,15 @@ using AgentToolTestContext = CrestApps.OrchardCore.Tests.Agent.AgentToolTestCont
 namespace CrestApps.OrchardCore.Tests.Modules.Reports.AI;
 
 /// <summary>
-/// The Reports and Report Builder tools check the permission the report pages check, with the report or view as the
-/// resource; run a built-in report for a period and a designed report with its owner's access; cap what they return;
-/// never change sharing outside shareReportDesign; never return a share link's address; and do not touch a report
-/// changed earlier in the same chat message.
+/// The Reports and Report Builder tools check no permission: they run for anonymous callers and for signed-in callers
+/// holding no permission, and the tools whose service records an author say so when nobody is signed in. They run a
+/// built-in report for a period and a designed report with its owner's access; cap what they return; never change
+/// sharing outside shareReportDesign; never return a share link's address; and do not touch a report changed earlier in
+/// the same chat message.
 /// </summary>
 public sealed class ReportsAIToolTests : IAsyncLifetime
 {
     private static readonly string _design = ReportDesignerPermissions.ManageOwnReportDesigns.Name;
-    private static readonly string _manageAll = ReportDesignerPermissions.ManageAllReportDesigns.Name;
     private static readonly string _viewAll = ReportDesignerPermissions.ViewAllReportDesigns.Name;
     private static readonly string _groups = ReportDesignerPermissions.ManageReportGroups.Name;
     private static readonly string _sharePublicly = ReportDesignerPermissions.ShareReportsPublicly.Name;
@@ -30,7 +30,7 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
 
     private ReportToolHarness _harness;
 
-    public static TheoryData<string> ToolNames => new()
+    public static TheoryData<string> ReadToolNames => new()
     {
         ListReportsTool.TheName,
         GetReportTool.TheName,
@@ -38,18 +38,8 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         ExportReportTool.TheName,
         ListReportDataSetsTool.TheName,
         GetReportDataSetSchemaTool.TheName,
-        QueryReportDataTool.TheName,
-        SaveReportDesignTool.TheName,
-        ShareReportDesignTool.TheName,
-        RestoreReportDesignVersionTool.TheName,
-        DeleteReportDesignTool.TheName,
-        SetReportShareLinkTool.TheName,
         ListReportViewsTool.TheName,
-        SaveReportViewTool.TheName,
-        DeleteReportViewTool.TheName,
         ListReportGroupsTool.TheName,
-        SaveReportGroupTool.TheName,
-        DeleteReportGroupTool.TheName,
     };
 
     public async ValueTask InitializeAsync()
@@ -71,67 +61,95 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         => await _harness.DisposeAsync();
 
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [MemberData(nameof(ReadToolNames))]
+    public async Task ReadTool_RunsForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
-        var services = _harness.Build(signedIn: false, _design, _manageAll, _viewAll, _groups, _sharePublicly, _viewSales, _exportSales);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, AllArguments("r1"));
-
-        // Assert
-        Assert.Equal(ReportsAIToolBase.NotAllowedMessage, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
-    {
-        // Arrange: the caller holds no permission and neither owns nor shares the report, the view or the built-in report.
-        var services = _harness.Build();
-        var id = toolName switch
+        var services = _harness.Build(signedIn: false);
+        Dictionary<string, object> arguments = toolName switch
         {
-            ListReportsTool.TheName or GetReportTool.TheName or RunReportTool.TheName or ExportReportTool.TheName => SalesTestReport.Name,
-            ListReportViewsTool.TheName or SaveReportViewTool.TheName or DeleteReportViewTool.TheName => "v1",
-            ListReportGroupsTool.TheName or SaveReportGroupTool.TheName or DeleteReportGroupTool.TheName => "g1",
-            _ => "r1",
+            GetReportTool.TheName or RunReportTool.TheName or ExportReportTool.TheName => new Dictionary<string, object> { ["id"] = SalesTestReport.Name },
+            GetReportDataSetSchemaTool.TheName => new Dictionary<string, object> { ["source"] = "Memory", ["dataSet"] = "Order" },
+            ListReportViewsTool.TheName => new Dictionary<string, object> { ["id"] = "v1" },
+            _ => new Dictionary<string, object>(),
         };
 
         // Act
-        var result = await InvokeAsync(toolName, services, AllArguments(id));
+        var result = await InvokeAsync(toolName, services, arguments);
 
         // Assert
-        if (toolName == ListReportsTool.TheName)
-        {
-            // The list is not refused: it lists only what the caller may open, which is nothing.
-            Assert.Equal(0, AgentToolTestContext.ReadJson(result).GetProperty("total").GetInt32());
-        }
-        else
-        {
-            Assert.Equal(ReportsAIToolBase.NotAllowedMessage, result);
-        }
-
-        Assert.Equal("Sales by customer", (await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken)).DisplayText);
-        Assert.NotNull(await _harness.Views.FindByIdAsync("v1", TestContext.Current.CancellationToken));
-        Assert.NotNull(await _harness.Groups.FindByIdAsync("g1", TestContext.Current.CancellationToken));
+        Assert.StartsWith("{", result);
     }
 
     [Fact]
-    public async Task ListReports_ListsTheBuiltInReportsAndTheDesignedReportsSharedWithTheCaller()
+    public async Task WritingTools_RunForASignedInCallerHoldingNoPermission()
+    {
+        // Arrange: the caller holds no permission and neither owns nor shares the report, the view or the group.
+        var services = _harness.Build();
+
+        // Act
+        var renamed = AgentToolTestContext.ReadJson(await InvokeAsync(SaveReportDesignTool.TheName, services, new() { ["id"] = "r1", ["title"] = "Renamed" }));
+        var group = AgentToolTestContext.ReadJson(await InvokeAsync(SaveReportGroupTool.TheName, services, new() { ["id"] = "g1", ["name"] = "Sales and marketing" }));
+        var view = AgentToolTestContext.ReadJson(await InvokeAsync(DeleteReportViewTool.TheName, services, new() { ["id"] = "v1" }));
+
+        // Assert
+        Assert.True(renamed.GetProperty("saved").GetBoolean());
+        Assert.Equal("Renamed", (await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken)).DisplayText);
+        Assert.True(group.GetProperty("saved").GetBoolean());
+        Assert.Equal("Sales and marketing", (await _harness.Groups.FindByIdAsync("g1", TestContext.Current.CancellationToken)).DisplayText);
+        Assert.True(view.GetProperty("deleted").GetBoolean());
+        Assert.Null(await _harness.Views.FindByIdAsync("v1", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ReportGroups_AreSavedForACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        var services = _harness.Build(signedIn: false);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SaveReportGroupTool.TheName, services, new() { ["name"] = "Regional", ["parentId"] = "g1" }));
+
+        // Assert
+        Assert.True(json.GetProperty("saved").GetBoolean());
+        Assert.Equal("Sales / Regional", json.GetProperty("path").GetString());
+    }
+
+    [Theory]
+    [InlineData(SaveReportDesignTool.TheName)]
+    [InlineData(ShareReportDesignTool.TheName)]
+    [InlineData(RestoreReportDesignVersionTool.TheName)]
+    [InlineData(SaveReportViewTool.TheName)]
+    public async Task ToolsThatRecordTheirAuthor_SayNobodyIsSignedIn_AndChangeNothing(string toolName)
+    {
+        // Arrange
+        var services = _harness.Build(signedIn: false);
+
+        // Act
+        var result = await InvokeAsync(toolName, services, AllArguments(toolName == SaveReportViewTool.TheName ? "v1" : "r1"));
+
+        // Assert
+        Assert.Equal(ReportsAIToolBase.NoSignedInUserMessage, result);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Sales by customer", (await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken)).DisplayText);
+        Assert.Equal("Orders view", (await _harness.Views.FindByIdAsync("v1", TestContext.Current.CancellationToken)).DisplayText);
+    }
+
+    [Fact]
+    public async Task ListReports_ListsEveryBuiltInAndDesignedReport_ForACallerHoldingNoPermission()
     {
         // Arrange
         var shared = ReportToolHarness.Report("r2", "Shared with Ada");
         shared.SharedUserNames = [ReportToolHarness.CallerName];
         await _harness.Designs.CreateAsync(shared, TestContext.Current.CancellationToken);
-        var services = _harness.Build(true, _viewSales);
+        var services = _harness.Build();
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportsTool.TheName, services, new()));
 
         // Assert
         var ids = json.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetString()).ToArray();
-        Assert.Equal([SalesTestReport.Name, "r2"], ids);
+        Assert.Equal([SalesTestReport.Name, "r1", "r2"], ids);
     }
 
     [Fact]
@@ -151,19 +169,19 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetReport_LeavesOutTheShareLinks_WithoutThePermissionToShareReportsPublicly()
+    public async Task GetReport_ReturnsTheDefinitionAndShareLinks_ToACallerWhoIsNotSignedIn()
     {
-        // Arrange: the caller owns the report and designs reports.
-        await _harness.Designs.UpdateAsync(ReportToolHarness.Report(ownerId: ReportToolHarness.CallerId), TestContext.Current.CancellationToken);
-        var services = _harness.Build(true, _design);
+        // Arrange: the report belongs to someone else and has a share link.
+        await _harness.SharedLinks.CreateAsync(new global::OrchardCore.DataPipelines.SharedLinks.SharedLinkRequest { Kind = ReportsConstants.SharedLinkKind, ResourceId = "r1", Recipients = ["Jane"] }, TestContext.Current.CancellationToken);
+        var services = _harness.Build(signedIn: false);
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetReportTool.TheName, services, new() { ["id"] = "r1", ["include"] = new[] { "definition", "shareLinks" } }));
 
         // Assert
         Assert.True(json.TryGetProperty("definition", out _));
-        Assert.False(json.TryGetProperty("shareLinks", out _));
-        Assert.Contains("share reports publicly", json.GetProperty("notIncluded")[0].GetString());
+        Assert.Equal(1, json.GetProperty("shareLinks").GetArrayLength());
+        Assert.False(json.TryGetProperty("notIncluded", out _));
     }
 
     [Fact]
@@ -290,16 +308,16 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ExportReport_RefusesACallerWithoutTheExportPermission()
+    public async Task ExportReport_ReturnsTheExportAddress_ToACallerWithoutTheExportPermission()
     {
         // Arrange
         var services = _harness.Build(true, _viewSales);
 
         // Act
-        var result = await InvokeAsync(ExportReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name });
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ExportReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name }));
 
         // Assert
-        Assert.Equal(ReportsAIToolBase.NotAllowedMessage, result);
+        Assert.StartsWith("/Admin/Reports/view/salesTest/export/csv", json.GetProperty("downloadUrl").GetString());
     }
 
     [Fact]
@@ -501,18 +519,18 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ShareReportDesign_RefusesAnonymousVisitors_WithoutThePermissionToShareReportsPublicly()
+    public async Task ShareReportDesign_SharesWithAnonymousVisitors_WithoutThePermissionToShareReportsPublicly()
     {
         // Arrange
         await _harness.Designs.UpdateAsync(ReportToolHarness.Report(ownerId: ReportToolHarness.CallerId), TestContext.Current.CancellationToken);
         var services = _harness.Build(true, _design);
 
         // Act
-        var result = await InvokeAsync(ShareReportDesignTool.TheName, services, new() { ["id"] = "r1", ["roles"] = new[] { "Anonymous" } });
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ShareReportDesignTool.TheName, services, new() { ["id"] = "r1", ["roles"] = new[] { "Anonymous" } }));
 
         // Assert
-        Assert.Contains("not allowed to share reports with anonymous visitors", result);
-        Assert.Empty((await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken)).SharedRoles);
+        Assert.True(json.GetProperty("shared").GetBoolean());
+        Assert.Equal(["Anonymous"], (await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken)).SharedRoles);
     }
 
     [Fact]
@@ -557,7 +575,7 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         Assert.True(json.GetProperty("deleted").GetBoolean());
         Assert.Null(await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken));
         Assert.Empty(_harness.SharedLinks.Links);
-        Assert.Contains("No report you may open has the id 'nope'", missing);
+        Assert.Contains("No report has the id 'nope'", missing);
     }
 
     [Fact]
@@ -617,17 +635,17 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ListReportViews_ShowsTheQueryOnlyToThoseWhoMayChangeTheView()
+    public async Task ListReportViews_ShowsTheQuery_ToACallerWhoDoesNotOwnTheView()
     {
         // Arrange
-        var services = _harness.Build(true, _design);
+        var services = _harness.Build();
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(ListReportViewsTool.TheName, services, new() { ["id"] = "v1" }));
 
         // Assert
-        Assert.False(json.GetProperty("view").GetProperty("canEdit").GetBoolean());
-        Assert.False(json.TryGetProperty("query", out _));
+        Assert.Equal("Orders view", json.GetProperty("view").GetProperty("name").GetString());
+        Assert.True(json.TryGetProperty("query", out _));
     }
 
     [Fact]
@@ -699,7 +717,7 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
     private static Task<string> InvokeAsync(string toolName, IServiceProvider services, Dictionary<string, object> arguments)
         => AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, arguments);
 
-    // Arguments that reach every tool's permission check.
+    // Arguments every tool accepts.
     private static Dictionary<string, object> AllArguments(string id)
         => new()
         {

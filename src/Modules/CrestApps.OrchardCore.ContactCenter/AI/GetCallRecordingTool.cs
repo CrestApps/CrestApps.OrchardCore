@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
@@ -59,19 +58,10 @@ internal sealed class GetCallRecordingTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
-    // The caller needs one of the two recording permissions; the access evaluator decides which.
-    /// <inheritdoc/>
-    protected override Permission Permission => null;
-
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var access = await services.GetRequiredService<CallRecordingAccessEvaluator>().GetAccessAsync(user);
-
-        if (!access.CanListOwn || string.IsNullOrEmpty(access.UserId))
-        {
-            return NotAllowedMessage;
-        }
+        var access = ContactCenterOperationsSupport.GetRecordingAccess(user);
 
         var reader = new ContactCenterToolArguments(arguments);
         var id = reader.GetString("id");
@@ -87,7 +77,7 @@ internal sealed class GetCallRecordingTool : ContactCenterSetupToolBase
 
         if (recording is null)
         {
-            return $"No recording you may hear has the id '{id}'. Use listCallRecordings to find it.";
+            return $"No recording has the id '{id}'. Use listCallRecordings to find it.";
         }
 
         await recordings.AuditAccessAsync(recording, access, AuditPurpose, cancellationToken);

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -9,7 +8,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
 
@@ -17,8 +15,7 @@ namespace CrestApps.OrchardCore.Accounts.AI;
 /// Adds a location to an account, or changes one by its location id, with the locations editor's rules
 /// (<see cref="AccountLocationRules"/>): the address is addressed to the account and checked by the shared address editor
 /// against its country's rules, a location keeps its id (and its billing setting unless one is given), a location with no
-/// name is named after its city, and an account has one billing location at most. It needs <c>EditContent</c> on the
-/// account.
+/// name is named after its city, and an account has one billing location at most.
 /// </summary>
 internal sealed class SaveAccountLocationTool : AccountsAIToolBase
 {
@@ -73,18 +70,13 @@ internal sealed class SaveAccountLocationTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"), AccountsConstants.ContentParts.Locations);
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         var locations = GetPart<AccountLocationsPart>(account)?.Locations?.Where(location => location is not null).ToList() ?? [];
@@ -151,7 +143,7 @@ internal sealed class SaveAccountLocationTool : AccountsAIToolBase
             ? [.. locations, location]
             : locations.Select(item => item.LocationId == existing.LocationId ? location : item).ToList();
 
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<AccountLocationsPart>(part => part.Locations = updated));
 
         if (item is null)

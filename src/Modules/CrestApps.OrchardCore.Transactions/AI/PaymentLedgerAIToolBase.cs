@@ -1,20 +1,14 @@
 using CrestApps.OrchardCore.Currencies;
-using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Transactions.AI;
 
 /// <summary>
-/// A tool of the Payments, Refunds and Payment issues ledgers: it needs
-/// <see cref="TransactionsPermissions.ManageRefunds"/>, as those pages.
+/// A tool of the Payments, Refunds and Payment issues ledgers, as those pages.
 /// </summary>
 internal abstract class PaymentLedgerAIToolBase : TransactionsAIToolBase
 {
-    /// <inheritdoc/>
-    protected override Permission Permission => TransactionsPermissions.ManageRefunds;
-
     /// <summary>
     /// Gets everything already given back against a payment, settled or still in flight, as the payment's refund form
     /// counts it: counting an in-flight refund keeps a second refund from being started for money already on its way.
