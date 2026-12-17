@@ -78,7 +78,7 @@ The settings page shows how many addresses are waiting, geocoded and not found, 
 
 ## Map component
 
-CrestApps Resources vendors Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-Geoman free 2.20.4 (all MIT) as the `leaflet`, `leaflet-markercluster` (with `leaflet-markercluster-default`) and `leaflet-geoman` scripts and styles, and the `crestapps-map` wrapper:
+CrestApps Resources vendors Leaflet 1.9.4, Leaflet.markercluster 2.0.0 and Leaflet-Geoman free 2.20.4 (all MIT) as the `leaflet`, `leaflet-markercluster` (with `leaflet-markercluster-default`) and `leaflet-geoman` scripts and styles, and the `crestapps-map` wrapper:
 
 ```javascript
 const map = window.crestappsMap.create('my-map');           // reads data-tile-url, data-attribution, data-latitude, data-longitude, data-zoom
