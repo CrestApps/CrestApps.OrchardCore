@@ -274,7 +274,7 @@ public sealed class KnowledgeArticleStateChangedEvent : EventActivity
 
     public override LocalizedString DisplayText => S["Knowledge Article State Changed"];
 
-    public override LocalizedString Category => S["Knowledge Base"];
+    public override LocalizedString Category => S["Knowledge base"];
 
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext) => [new Outcome(S["Done"])];
 
@@ -295,7 +295,7 @@ public sealed class KnowledgeArticleReviewDueEvent : EventActivity
 
     public override LocalizedString DisplayText => S["Knowledge Article Review Due"];
 
-    public override LocalizedString Category => S["Knowledge Base"];
+    public override LocalizedString Category => S["Knowledge base"];
 
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext) => [new Outcome(S["Done"])];
 
@@ -332,7 +332,7 @@ public sealed class RetireKnowledgeArticleTask : TaskActivity<RetireKnowledgeArt
 
     public override LocalizedString DisplayText => S["Retire Knowledge Article"];
 
-    public override LocalizedString Category => S["Knowledge Base"];
+    public override LocalizedString Category => S["Knowledge base"];
 
     /// <summary>
     /// Gets or sets the Liquid that gives the article's content item id.

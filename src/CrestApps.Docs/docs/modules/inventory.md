@@ -138,11 +138,11 @@ The **Inventory agent** tells what is on hand, held and available to sell, adjus
 
 ## Reports
 
-With the [Reports](reports) feature on, **Stock on Hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
+With the [Reports](reports) feature on, **Stock on hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
 
 ## Report Builder data source
 
-Inventory exposes its records to the [Report Builder](report-builder/data-sources.md) and to Orchard Core data pipelines as the **Inventory** data source (`Inventory`). The data source is registered when **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder needs. Inventory registers the stock items, stock levels, stock movements, stock reservations and locations data sets; **Purchase Orders** adds the purchase orders and purchase order lines, and **Back-in-Stock Alerts** adds the alerts. A data set whose feature is off is not listed.
+Inventory exposes its records to the [Report Builder](report-builder/data-sources.md) and to Orchard Core data pipelines as the **Inventory** data source (`Inventory`). The data source is registered when **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) is enabled, which the Report Builder needs. Inventory registers the stock items, stock levels, stock movements, stock reservations and locations data sets; **Purchase orders** adds the purchase orders and purchase order lines, and **Back-in-Stock Alerts** adds the alerts. A data set whose feature is off is not listed.
 
 Every data set needs **View inventory** (`ViewInventory`), the permission of the Inventory and Purchase orders screens and of the stock reports (**Manage inventory** implies it). A report without a user reads nothing. Each data set reads its newest records first, a page at a time. Identifier fields reference the data sets they point to, so the builder joins them: a `StockItemId` joins **Stock items**, a `LocationId` joins **Locations**, an `OrderId` joins the **Orders** data source's orders, a product or variant ID joins the **Products** data source, and a user ID joins **Users**. A location that a record leaves empty is the default location (`default`).
 
@@ -276,7 +276,7 @@ The **Reports: inventory reports to adapt** recipe (`InventoryReportBuilderRepor
 | Stock on hand | **Stock items** that are not archived, the fewest units available first | Stock on hand |
 | Stock movements | **Stock movements** of the last 30 days, joined to **Stock items** and grouped by item, with calculated fields for the units received, sold, returned and corrected | Stock movements |
 
-The built-in **Stock on Hand** report also counts the items, and the items that are out of stock or low. The built-in **Stock Movements** report also counts the items that moved and the items that run out within 14 days, and shows the days of stock left at the period's rate of sale. A designed report that lists each item does not also count the items, and it does not know the length of its period, so these figures stay built-in only.
+The built-in **Stock on hand** report also counts the items, and the items that are out of stock or low. The built-in **Stock movements** report also counts the items that moved and the items that run out within 14 days, and shows the days of stock left at the period's rate of sale. A designed report that lists each item does not also count the items, and it does not know the length of its period, so these figures stay built-in only.
 
 ## Availability
 
@@ -321,7 +321,7 @@ The **Back-in-Stock Alerts** feature (`CrestApps.OrchardCore.Inventory.StockAler
 
 ## Purchase orders
 
-The **Purchase Orders** feature (`CrestApps.OrchardCore.Inventory.PurchaseOrders`) adds **Commerce** → **Purchase Orders**. A `PurchaseOrder` (`Inventory` collection, `PurchaseOrderIndex` on number, supplier, status, location and dates) has a `Number` (such as `PO-261019-K3QZ7`: the date and five characters made from the purchase order's place in the `Inventory.PurchaseOrder` series of the shared `INumberSequence`, so two purchase orders never share a number), `Supplier`, `SupplierEmail`, the `LocationId` received at, `Currency`, `ExpectedUtc`, `Note`, `Lines` (`PurchaseOrderLine`: `StockItemId`, title, SKU, `Ordered`, `Received`, `UnitCost`) and a `Status`: `Draft`, `Ordered`, `PartiallyReceived`, `Received` or `Canceled`.
+The **Purchase orders** feature (`CrestApps.OrchardCore.Inventory.PurchaseOrders`) adds **Commerce** → **Purchase orders**. A `PurchaseOrder` (`Inventory` collection, `PurchaseOrderIndex` on number, supplier, status, location and dates) has a `Number` (such as `PO-261019-K3QZ7`: the date and five characters made from the purchase order's place in the `Inventory.PurchaseOrder` series of the shared `INumberSequence`, so two purchase orders never share a number), `Supplier`, `SupplierEmail`, the `LocationId` received at, `Currency`, `ExpectedUtc`, `Note`, `Lines` (`PurchaseOrderLine`: `StockItemId`, title, SKU, `Ordered`, `Received`, `UnitCost`) and a `Status`: `Draft`, `Ordered`, `PartiallyReceived`, `Received` or `Canceled`.
 
 - `PurchaseOrdersAdminController` (`purchase-orders`, viewing with `ViewInventory`, changes with `ManageInventory`) lists them through an `AdminList` with a status filter and search by number or supplier, and creates (optionally from the location's low-stock items, each up to twice its threshold), edits, marks ordered, receives, cancels and deletes drafts. Lines can be added and removed only while it's a draft. Items are found through `Admin/api/crestapps/inventory/stock-items/search`.
 - `PurchaseOrderReceiver.ReceiveAsync(order, quantities, actor)` receives units of its lines at its location through `IInventoryService.ReceiveAsync`, never more than are still to come, with the order's number as the movement's reason, and marks it received once nothing is.
@@ -336,9 +336,9 @@ A supplier is an account. With the **Accounts** feature on, Purchase Orders adds
 
 ### Purchase approval
 
-When **Approvals** is on, Purchase Orders registers the `PurchaseOrder` approval type (conditions: amount) and an `IPurchaseOrderHandler`. **Mark as Ordered** runs every `IPurchaseOrderHandler.OrderingAsync`; the approval handler resolves the policy for the order's total and currency (`IApprovalPolicyResolver`), and when one serves it the order becomes `PendingApproval` (*Waiting for approval*) and the request is made after the save, in a deferred task. Approving it orders it (`OrderedUtc` set); rejecting or withdrawing it sends it back to a draft. Without a policy, or without Approvals, the order is ordered at once.
+When **Approvals** is on, Purchase Orders registers the `PurchaseOrder` approval type (conditions: amount) and an `IPurchaseOrderHandler`. **Mark as ordered** runs every `IPurchaseOrderHandler.OrderingAsync`; the approval handler resolves the policy for the order's total and currency (`IApprovalPolicyResolver`), and when one serves it the order becomes `PendingApproval` (*Waiting for approval*) and the request is made after the save, in a deferred task. Approving it orders it (`OrderedUtc` set); rejecting or withdrawing it sends it back to a draft. Without a policy, or without Approvals, the order is ordered at once.
 
-The page's **Mark as Ordered**, **Cancel** and **Delete** and the AI tools that do the same go through one service, `PurchaseOrderOrdering`, so an order is never marked ordered without its handlers. An order waiting for approval keeps its supplier, currency, lines and costs as they were sent for approval. When an ordered order's supplier, currency, quantities or unit costs change, the handlers are asked again: when a policy serves the new total, the order goes back to *Waiting for approval* and is ordered once approved; once stock has arrived for it, such a change is refused (cancel the rest and start another order). An e-mailed decision link for the type asks the approver to sign in first. Canceling an order, or deleting a draft, runs every `IPurchaseOrderHandler.ClosedAsync`: the approval handler cancels its pending request, and with Requisitions on the requisition lines on the order are released to be ordered again.
+The page's **Mark as ordered**, **Cancel** and **Delete** and the AI tools that do the same go through one service, `PurchaseOrderOrdering`, so an order is never marked ordered without its handlers. An order waiting for approval keeps its supplier, currency, lines and costs as they were sent for approval. When an ordered order's supplier, currency, quantities or unit costs change, the handlers are asked again: when a policy serves the new total, the order goes back to *Waiting for approval* and is ordered once approved; once stock has arrived for it, such a change is refused (cancel the rest and start another order). An e-mailed decision link for the type asks the approver to sign in first. Canceling an order, or deleting a draft, runs every `IPurchaseOrderHandler.ClosedAsync`: the approval handler cancels its pending request, and with Requisitions on the requisition lines on the order are released to be ordered again.
 
 ## Purchase requisitions
 
@@ -350,7 +350,7 @@ The **Purchase Requisitions** feature (`CrestApps.OrchardCore.Inventory.Requisit
 
 `IPurchaseRequisitionService` (Inventory.Core) holds the commands, each under a lock per requisition (`LockAllAsync` in id order for several), re-reading inside it and leaving the commit to the caller:
 
-- `SubmitAsync` sends a draft with lines to purchasing (the page's **Submit to Purchasing** saves the lines as posted first, so unsaved quantities are submitted); `CancelAsync` cancels one that isn't delivered (purchase orders made for it are kept).
+- `SubmitAsync` sends a draft with lines to purchasing (the page's **Submit to purchasing** saves the lines as posted first, so unsaved quantities are submitted); `CancelAsync` cancels one that isn't delivered (purchase orders made for it are kept).
 - `CreatePurchaseOrdersAsync(ids, actor)` groups the units still to order of submitted requisitions by supplier (account, else name), currency and location into new draft purchase orders, each line keeping `RequisitionId` and `RequisitionLineId`. A line already on a purchase order is skipped, so running it twice orders nothing twice; a line without a supplier is left with an error.
 - `ReleaseAsync(order)` takes the lines on a canceled or deleted purchase order off it, so they are ordered again; the requisition goes back to **Submitted**.
 - `ReceivedAsync(order, lines)` records units received for requisition lines. `PurchaseOrderReceiver` calls it through `IPurchaseOrderReceiptHandler`, which can also refuse a receipt before anything is received.
@@ -365,17 +365,17 @@ Workflow events: **Purchase Requisition Created**, **Updated**, **Deleted** and 
 
 A `StockReservation` can hold units for a demand instead of an order: `Demand` (`Kind:Id`, indexed, `InventoryMigrations` step 4) with an expiry that never comes, so the expired-holds sweep leaves it alone. `IInventoryService.ReserveForDemandAsync`, `ReleaseForDemandAsync` (oldest holds first, partly when asked for fewer units) and `ListForDemandAsync` manage them; `IStockReservationObserver` hears about each. A requisition's holds name the requisition (`PurchaseRequisition:…`):
 
-- `ReserveFromStockAsync` (**Take From Stock**) holds what the lines still need from what is available at the requisition's location (`FromStock`); the rest is ordered.
+- `ReserveFromStockAsync` (**Take from stock**) holds what the lines still need from what is available at the requisition's location (`FromStock`); the rest is ordered.
 - Units received for a requisition line are held for it as they arrive.
 - `CancelAsync` lets every hold of the requisition go.
 
-`IPurchaseRequisitionDelivery.DeliverAsync(requisitionId, serialNumbers, actor)` (**Deliver What's Ready**) checks every line with units ready first, then issues each through `IStockIssueService`: the units held for the requisition are let go and consumed with a `Consumed` movement naming the requisition, for its customer. A serialized line delivers the units whose serial numbers are given. The requisition is **Delivered** once every unit is.
+`IPurchaseRequisitionDelivery.DeliverAsync(requisitionId, serialNumbers, actor)` (**Deliver what's ready**) checks every line with units ready first, then issues each through `IStockIssueService`: the units held for the requisition are let go and consumed with a `Consumed` movement naming the requisition, for its customer. A serialized line delivers the units whose serial numbers are given. The requisition is **Delivered** once every unit is.
 
 `IStockIssueService` (`ValidateAsync`, `IssueAsync`) checks availability (counting the holds of the record served) and every registered `IStockUnitTracker` before it changes anything, then tells the `IStockIssueObserver`s.
 
 ## Serial and lot tracking
 
-The **Serial and Lot Tracking** feature (`CrestApps.OrchardCore.Inventory.Tracking`) adds **Commerce** → **Serial Numbers**. A product's inventory settings gain a **Purchasing** card: **Track units by** (`InventoryPart.Tracking`: none, `Serial`, `Lot`), the **Usual supplier** (`PreferredSupplierAccountId`, with suppliers as accounts) and, with Assets, **Delivered units become** (`AssetTypeId`); the stock items copy them.
+The **Serial and Lot Tracking** feature (`CrestApps.OrchardCore.Inventory.Tracking`) adds **Commerce** → **Serial numbers**. A product's inventory settings gain a **Purchasing** card: **Track units by** (`InventoryPart.Tracking`: none, `Serial`, `Lot`), the **Usual supplier** (`PreferredSupplierAccountId`, with suppliers as accounts) and, with Assets, **Delivered units become** (`AssetTypeId`); the stock items copy them.
 
 A `TrackedUnit` (`Inventory` collection, concurrency-checked, `TrackedUnitIndex` on stock item, kind, upper-cased number, status, location, purchase order and receipt date) is one serial number or one lot: `Number`, `Quantity` (1 for a serial number), `Issued`, `Status` (`InStock`, `Issued`), `ExpiresOn` for a lot, the purchase order it came on, the `AssetId` it became, a note and its `Issues` (what for, which customer, how many, when, by whom).
 

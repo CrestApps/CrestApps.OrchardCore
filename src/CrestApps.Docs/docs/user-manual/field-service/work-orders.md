@@ -14,7 +14,7 @@ Watch the short video of setting up service levels, checklists and work order ty
 
 | | |
 | --- | --- |
-| **Menu** | **Field Service** → **Work Orders**, Work Order Types, Checklists, Sub-Statuses, and Service Agreements (with that feature); **Content** → **Service Levels** for the service levels |
+| **Menu** | **Field service** → **Work orders**, Work Order Types, Checklists, Sub-Statuses, and Service Agreements (with that feature); **Content** → **Service levels** for the service levels |
 | **Permission** | Manage work orders, or View work orders to see them; Manage work order types, checklists and service levels (the role editor's name for the settings permission) for the types, checklists and sub-statuses; Manage service level policies for the service levels |
 | **Feature** | Work Orders (it turns on Service Levels and Business Hours); Service Agreements for recurring visits; Inventory for parts, Invoicing (or Transactions) for invoices, Geo for territories, Assets for equipment |
 
@@ -105,9 +105,9 @@ To come back for more work, enter what it is for under **Follow-up** and select 
 <YouTube video="field-service-work-orders-from-bookings-and-agreements" title="Video of work orders made from bookings" start={85} end={129} />
 
 - **Bookings.** On a work order type, under **Bookings**, tick the appointment types whose bookings should make a work order of that type. Each confirmed booking then makes one for the customer who booked, with the technician arriving at the booked time; moving the booking moves the work order, and canceling it cancels the work order. The work order's summary is the appointment type's name, and the booking's note becomes its description. With Dispatch on, those appointment types offer only the times a technician who can do the job is on shift and free, and a time is gone once enough bookings fill it.
-- **Calls and messages.** In an Interaction Center subject flow, add the **Create Work Order** action to a disposition and choose the type. When an agent chooses that disposition, a work order is made for the contact, with the agent's notes, once per activity.
-- **Accounts.** An account's page lists its work orders, assets and service agreements on its **Service** tab, with **New Work Order**, **Add an asset** and **Add Agreement** to start one for it.
-- **Contacts.** A contact's page lists their work orders. **New Work Order** starts one for them, with their name filled in.
+- **Calls and messages.** In an Interaction Center subject flow, add the **Create work order** action to a disposition and choose the type. When an agent chooses that disposition, a work order is made for the contact, with the agent's notes, once per activity.
+- **Accounts.** An account's page lists its work orders, assets and service agreements on its **Service** tab, with **New work order**, **Add an asset** and **Add agreement** to start one for it.
+- **Contacts.** A contact's page lists their work orders. **New work order** starts one for them, with their name filled in.
 
 <YouTube video="field-service-work-orders-from-bookings-and-agreements" title="Video of work orders made from contacts, accounts and calls" start={129} end={187} />
 
@@ -117,11 +117,11 @@ A service agreement makes the work orders of a customer's recurring visits, such
 
 <YouTube video="field-service-work-orders-from-bookings-and-agreements" title="Video of a service agreement that makes a work order for each recurring visit" start={187} end={322} />
 
-1. Go to **Field Service** → **Service Agreements** (the **Agreements** list) and select **Add Agreement**, or select **Add Agreement** on the account's page.
+1. Go to **Field service** → **Service agreements** (the **Agreements** list) and select **Add agreement**, or select **Add agreement** on the account's page.
 2. Enter a name, the account, the days it starts and ends, and the notice you want before the end. If the agreement also covers hours of work, set them under **Entitlements**. A new agreement starts as a draft; the **General** card shows its status, and the buttons of the **Lifecycle** card change it once the agreement is saved: **Activate** for the agreement to make work orders, **Suspend** to stop its visits for a while and **Resume** to start them again.
 3. Under **Visits**, add a row for each recurring visit: its name, the work order type, how often it repeats, how many days ahead its work order is made, and, when the visit is for only some of the assets covered, those assets. For anything else, choose **Custom rule** and enter an iCalendar rule, such as `FREQ=MONTHLY;BYDAY=2SU` for the second Sunday of each month.
 4. Under **Pricing**, choose whether the visits are included, so their work orders aren't invoiced, or invoiced at a price per visit.
-5. In **Who and Where**, enter the customer (when the visits are for a person), contact, address and the assets covered; an empty address means the account's location. Select **Save**, then **Activate** on the **Lifecycle** card.
+5. In **Who and where**, enter the customer (when the visits are for a person), contact, address and the assets covered; an empty address means the account's location. Select **Save**, then **Activate** on the **Lifecycle** card.
 
 Select **Next visits and work orders** on the **Visits** panel to see the next visits of each schedule and the work orders made so far. Work orders are made each hour; select **Make due work orders now** to make them at once. Each visit gets one work order, for its whole day. The billable labor of the work orders done under the agreement counts against its covered hours. An agreement past its end date becomes expired; a workflow can start when one comes within its notice, such as to offer a renewal.
 

@@ -13,6 +13,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 using YesSql;
 using YesSql.Services;
@@ -223,6 +224,8 @@ internal sealed class TimeApprovalPayInputSource : IPayInputSource
 /// </summary>
 internal sealed class TimeApprovalSettingsDisplayDriver : SiteDisplayDriver<TimeApprovalSettings>
 {
+    private static readonly LocalizationSource _payInputsSource = LocalizationSource.Create<TimeApprovalSettingsDisplayDriver>("Pay inputs");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IPayCodeManager _payCodes;
@@ -252,7 +255,7 @@ internal sealed class TimeApprovalSettingsDisplayDriver : SiteDisplayDriver<Time
         {
             model.PayCodeId = settings.PayCodeId;
             model.PayCodes = [.. codes.Select(code => new SelectListItem($"{code.Code} {code.Name}", code.ItemId, code.ItemId == settings.PayCodeId))];
-        }).Location(l => l.Zone("Content", "1").Card(S["Pay Inputs"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_payInputsSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TimeTrackerPermissions.ManageTimeTrackerSettings))
         .OnGroup(SettingsGroupId);
     }

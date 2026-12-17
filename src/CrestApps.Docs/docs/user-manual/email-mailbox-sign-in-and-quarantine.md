@@ -6,12 +6,12 @@ technical_manual:
   - omnichannel/email-sign-in-and-push
 ---
 
-An email address's **Email** tab, under **Interaction Center**, says how it sends and receives mail. These settings add a sign-in without passwords, faster mail from Microsoft 365 and Gmail, and a limit per sender. Emails held back go to **Email Quarantine**.
+An email address's **Email** tab, under **Interaction center**, says how it sends and receives mail. These settings add a sign-in without passwords, faster mail from Microsoft 365 and Gmail, and a limit per sender. Emails held back go to **Email quarantine**.
 
 | Menu | Permission |
 | --- | --- |
-| **Interaction Center** → **Management** → **Email Quarantine** | Manage channel endpoints |
-| **Interaction Center** → email address → **Email** tab | Manage channel endpoints |
+| **Interaction center** → **Management** → **Email quarantine** | Manage channel endpoints |
+| **Interaction center** → email address → **Email** tab | Manage channel endpoints |
 
 <AskYourAdmin />
 
@@ -21,9 +21,9 @@ Microsoft 365 and Google Workspace turn password sign-in off by default. Sign th
 
 1. Your administrator registers an app with Microsoft or Google and keeps its client id and secret as a Data Connection.
 2. On the address's **Email** tab, under **Mailbox sign-in**, choose **Sign in with** and the **App registration**, and save the address.
-3. Choose **Sign In**, and sign in with the mailbox's account at Microsoft or Google.
+3. Choose **Sign in**, and sign in with the mailbox's account at Microsoft or Google.
 
-The tab then shows which mailbox signed in and when. If the sign-in stops working (the consent was taken back or the password changed), the tab says so in red, the mailbox is no longer read, and the site's administrators are told. Choose **Sign In** again to fix it.
+The tab then shows which mailbox signed in and when. If the sign-in stops working (the consent was taken back or the password changed), the tab says so in red, the mailbox is no longer read, and the site's administrators are told. Choose **Sign in** again to fix it.
 
 ## Let Microsoft 365 or Gmail tell the site about new mail
 
@@ -31,11 +31,11 @@ With the address signed in, set **Receive mail by** to **Microsoft 365 notifies 
 
 ## Limit how much one sender can send
 
-Under **Sender limit**, enter how many emails one sender may send the address in a number of minutes. The emails above the limit go to **Email Quarantine** instead of opening conversations or tickets, which stops a loop with another system's autoresponder. Enter 0 to turn the limit off.
+Under **Sender limit**, enter how many emails one sender may send the address in a number of minutes. The emails above the limit go to **Email quarantine** instead of opening conversations or tickets, which stops a loop with another system's autoresponder. Enter 0 to turn the limit off.
 
 ## Release or dismiss quarantined email
 
-**Email Quarantine** lists the emails held back, with their sender, subject and cause:
+**Email quarantine** lists the emails held back, with their sender, subject and cause:
 
 - **Sender over the limit**: the sender sent more than the address's limit.
 - **Automatic mail**: an out-of-office or other machine-sent email to an address that opens tickets.

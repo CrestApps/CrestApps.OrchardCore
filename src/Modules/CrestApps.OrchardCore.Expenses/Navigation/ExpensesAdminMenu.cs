@@ -31,7 +31,7 @@ public sealed class ExpensesAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         // Merged with Workforce's My Work menu when it is on (the same text and id).
-        builder.Add(S["My Work"], S["My Work"].PrefixPosition("1"), myWork => myWork
+        builder.Add(S["My work"], S["My work"].PrefixPosition("1"), myWork => myWork
             .Id("myWork")
             .AddClass("my-work")
             .AddClass("icon-class-fa-solid")
@@ -48,7 +48,7 @@ public sealed class ExpensesAdminMenu : AdminNavigationProvider
             .Id("content")
             .Add(S["Expenses"], S["Expenses"].PrefixPosition(), expenses => expenses
                 .Id("expenses")
-                .Add(S["Expense Reports"], S["Expense Reports"].PrefixPosition("1"), reports => reports
+                .Add(S["Expense reports"], S["Expense reports"].PrefixPosition("1"), reports => reports
                     .Id("expenseReports")
                     .Action("Index", "ExpenseReports", ExpensesConstants.Features.Expenses)
                     .Permission(ExpensesPermissions.ViewAllExpenses)
@@ -63,7 +63,7 @@ public sealed class ExpensesAdminMenu : AdminNavigationProvider
                     .Action("Index", "ExpensePolicies", ExpensesConstants.Features.Expenses)
                     .Permission(ExpensesPermissions.ManageExpensePolicies)
                     .LocalNav())
-                .Add(S["Mileage Rates"], S["Mileage Rates"].PrefixPosition("4"), rates => rates
+                .Add(S["Mileage rates"], S["Mileage rates"].PrefixPosition("4"), rates => rates
                     .Id("mileageRates")
                     .Action("Index", "MileageRates", ExpensesConstants.Features.Expenses)
                     .Permission(ExpensesPermissions.ManageExpensePolicies)

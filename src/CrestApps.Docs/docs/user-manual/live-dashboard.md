@@ -49,7 +49,7 @@ Filter the agent board by **Agent** name, **Signed-in queue**, **Signed-in campa
 
 Use the dashboard to spot a queue that is backing up, an SLA breach or too few available agents, then move people between queues or ask agents to come back from a break.
 
-The agent board lists only agents who are signed in to a queue or campaign you oversee. To find out why an agent is not getting calls, including an agent the board leaves out, open the **Agent Availability and Wait Time** report (see [Reports](reports.md#agent-availability-and-wait-time)).
+The agent board lists only agents who are signed in to a queue or campaign you oversee. To find out why an agent is not getting calls, including an agent the board leaves out, open the **Agent availability and wait time** report (see [Reports](reports.md#agent-availability-and-wait-time)).
 
 An agent on a call of their own (a number they dialed from the keypad, or an extension call) shows **On a call** with the number or colleague and how long the call has lasted.
 
@@ -70,7 +70,7 @@ When your site dials campaigns automatically (the Contact Center Paced Dialing f
 | Grey: *Nothing due yet: records wait (campaigns), but the latest pacing cycle found none it may dial now* | The campaign has records, but none is due to be dialed at this moment: they are scheduled for later or waiting out their retry delay. |
 | Grey: *Nothing to call* | No paced campaign has work waiting. |
 
-When several campaigns are in different states, the banner shows the most serious one. The **Dialer Activity and Health** report gives the details for every campaign: see [Reports](reports.md#dialer-activity-and-health).
+When several campaigns are in different states, the banner shows the most serious one. The **Dialer activity and health** report gives the details for every campaign: see [Reports](reports.md#dialer-activity-and-health).
 
 ## Why isn't this dialing?
 
@@ -176,7 +176,7 @@ The **Live AI calls** panel lists every phone call an AI voice agent is on right
 
 A call leaves the list when it ends or a person takes it over.
 
-With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List live AI voice calls**, **Get live AI voice call transcript** and **Send note to live AI voice call**, which are in the **Contact Center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. The tools follow the same two permissions as the buttons: listing a call and reading its transcript need the permission to monitor, and sending a note needs the permission to take over.
+With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List live AI voice calls**, **Get live AI voice call transcript** and **Send note to live AI voice call**, which are in the **Contact center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. The tools follow the same two permissions as the buttons: listing a call and reading its transcript need the permission to monitor, and sending a note needs the permission to take over.
 
 <YouTube video="contact-center-live-ai-calls" title="Video of an AI profile with the live AI call tools answering which calls the AI is on" start={197} end={253} />
 

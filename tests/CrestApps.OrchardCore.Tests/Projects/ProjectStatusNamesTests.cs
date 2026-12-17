@@ -23,8 +23,8 @@ public sealed class ProjectStatusNamesTests
         // Assert
         Assert.Equal("In progress", names[ProjectTaskStatus.InProgress]);
         Assert.Equal("Not started", names[ProjectTaskStatus.NotStarted]);
-        Assert.Equal("Mark In Progress", actions[ProjectTaskStatus.InProgress]);
-        Assert.Equal("Mark Not Started", actions[ProjectTaskStatus.NotStarted]);
+        Assert.Equal("Mark in progress", actions[ProjectTaskStatus.InProgress]);
+        Assert.Equal("Mark not started", actions[ProjectTaskStatus.NotStarted]);
         Assert.Equal(names.Count, names.Values.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(actions.Count, actions.Values.Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(actions.Values, action => action.Contains("InProgress", StringComparison.Ordinal) || action.Contains("NotStarted", StringComparison.Ordinal));
@@ -40,7 +40,7 @@ public sealed class ProjectStatusNamesTests
 
         // Assert
         Assert.Contains("On hold", projects);
-        Assert.Contains("Put on Hold", moves);
+        Assert.Contains("Put on hold", moves);
         Assert.Contains("Waiting for approval", changeOrders);
         Assert.Equal(projects.Count, projects.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(moves.Count, moves.Distinct(StringComparer.Ordinal).Count());

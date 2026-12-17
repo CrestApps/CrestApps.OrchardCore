@@ -166,7 +166,7 @@ internal sealed class ReceivablesAgingReport : InvoicingReportBase, IReport
 
     public static string Name => "invoicing-receivables-aging";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReceivablesAgingReport>("Receivables Aging");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ReceivablesAgingReport>("Receivables aging");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ReceivablesAgingReport>("What open invoices still owe today, per customer, by how long it is past due: not due yet, 1 to 30, 31 to 60, 61 to 90 and over 90 days.");
 
@@ -226,7 +226,7 @@ internal sealed class InvoiceRegisterReport : InvoicingReportBase, IReport
 
     public static string Name => "invoicing-invoice-register";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<InvoiceRegisterReport>("Invoice Register");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<InvoiceRegisterReport>("Invoice register");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<InvoiceRegisterReport>("Every invoice issued in the period, in number order, with its customer, tax, total, what was paid and credited, and what is still due.");
 
@@ -315,7 +315,7 @@ internal sealed class PaymentsCollectedReport : InvoicingReportBase, IReport
 
     public static string Name => "invoicing-payments-collected";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PaymentsCollectedReport>("Payments Collected");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<PaymentsCollectedReport>("Payments collected");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<PaymentsCollectedReport>("The payments received toward invoices in the period, online or recorded by staff, by method, with the refunds given.");
 
@@ -406,7 +406,7 @@ internal sealed class SalesByCustomerReport : InvoicingReportBase, IReport
 
     public static string Name => "invoicing-sales-by-customer";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SalesByCustomerReport>("Invoiced Sales by Customer");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SalesByCustomerReport>("Invoiced sales by customer");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SalesByCustomerReport>("What was invoiced to each customer in the period, before and after tax, less the credit notes issued in the period. Voided invoices count for nothing.");
 
@@ -465,7 +465,7 @@ internal sealed class SalesByItemReport : InvoicingReportBase, IReport
 
     public static string Name => "invoicing-sales-by-item";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SalesByItemReport>("Invoiced Sales by Item");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SalesByItemReport>("Invoiced sales by item");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SalesByItemReport>("What was invoiced of each product, service or other line in the period: the quantity and the amount before tax, after discounts, less the credit notes issued in the period. Voided invoices count for nothing.");
 
@@ -518,7 +518,7 @@ internal sealed class TaxSummaryReport : InvoicingReportBase, IReport
 
     public static string Name => "invoicing-tax-summary";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TaxSummaryReport>("Invoiced Tax Summary");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TaxSummaryReport>("Invoiced tax summary");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TaxSummaryReport>("The tax on invoices issued in the period, per tax and rate, with the amount taxed, less what credit notes issued in the period gave back. Voided invoices count for nothing.");
 

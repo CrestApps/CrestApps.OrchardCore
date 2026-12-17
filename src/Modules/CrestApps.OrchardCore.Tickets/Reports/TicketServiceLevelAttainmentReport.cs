@@ -36,7 +36,7 @@ internal sealed class TicketServiceLevelAttainmentReport : IReport
 
     public static string Name => "tickets-service-level-attainment";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketServiceLevelAttainmentReport>("Ticket Service Level Attainment");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TicketServiceLevelAttainmentReport>("Ticket service level attainment");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TicketServiceLevelAttainmentReport>("Of the service-level targets completed in the period, the share met, for each policy, target and priority, beside the policy's goal.");
 

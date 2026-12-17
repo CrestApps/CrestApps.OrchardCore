@@ -51,7 +51,7 @@ internal sealed class PsaPortalAccountMenu : NamedNavigationProvider
             return;
         }
 
-        builder.Add(S["Client Portal"], "1", portal => portal
+        builder.Add(S["Client portal"], "1", portal => portal
             .Id(PortalItemId)
             .AddClass("fa-solid fa-building-user")
             .Url("~/portal"));

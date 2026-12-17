@@ -7,11 +7,11 @@
 
 <zone Name="Title">
     <breadcrumb name="PsaPortalApprovals" title="@T["Approvals"]">
-        <breadcrumb-item id="PsaPortal" action="Index" controller="PsaPortal" area="CrestApps.OrchardCore.Psa.Portal">@T["Client Portal"]</breadcrumb-item>
+        <breadcrumb-item id="PsaPortal" action="Index" controller="PsaPortal" area="CrestApps.OrchardCore.Psa.Portal">@T["Client portal"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
-<h1 class="h3 mb-3"><a href="@Url.RouteUrl("PsaPortal")">@T["Client Portal"]</a> / @T["Approvals"]</h1>
+<h1 class="h3 mb-3"><a href="@Url.RouteUrl("PsaPortal")">@T["Client portal"]</a> / @T["Approvals"]</h1>
 
 @if (Model.Requests.Count == 0)
 {

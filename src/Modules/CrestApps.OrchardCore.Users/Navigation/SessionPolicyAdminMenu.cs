@@ -28,7 +28,7 @@ internal sealed class SessionPolicyAdminMenu : AdminNavigationProvider
     {
         builder.Add(S["Settings"], settings => settings
             .Add(S["Security"], S["Security"].PrefixPosition(), security => security
-                .Add(S["Session Policy"], S["Session Policy"].PrefixPosition(), policy => policy
+                .Add(S["Session policy"], S["Session policy"].PrefixPosition(), policy => policy
                     .Id("sessionPolicy")
                     .Action("Index", "Admin", _routeValues)
                     .Permission(UserPermissions.ManageSessionPolicy)

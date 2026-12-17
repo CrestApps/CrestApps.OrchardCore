@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Deployments;
 /// </summary>
 public sealed class TimeApprovalsDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeApprovalsDeploymentStep>("Time Tracker");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<TimeApprovalsDeploymentStep>("Time tracker");
     private static readonly LocalizationSource _title = LocalizationSource.Create<TimeApprovalsDeploymentStep>("Time approvals");
 
     /// <inheritdoc/>

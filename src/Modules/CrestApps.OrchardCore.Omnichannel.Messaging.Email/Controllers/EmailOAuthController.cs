@@ -93,7 +93,7 @@ public sealed class EmailOAuthController : Controller
 
         if (connection is not { IsConfigured: true })
         {
-            await _notifier.WarningAsync(H["Choose the provider and the app registration on the address's Email tab and save it, then sign in."]);
+            await _notifier.WarningAsync(H["Choose the provider and the app registration on the address's 'Email' tab and save it, then sign in."]);
 
             return BackToAddress(addressId);
         }
@@ -104,7 +104,7 @@ public sealed class EmailOAuthController : Controller
 
         if (url is null)
         {
-            await _notifier.WarningAsync(H["The app registration of the address could not be read. Check that its Data Connection has a client id and a client secret."]);
+            await _notifier.WarningAsync(H["The app registration of the address could not be read. Check that its data connection has a client ID and a client secret."]);
 
             return BackToAddress(addressId);
         }

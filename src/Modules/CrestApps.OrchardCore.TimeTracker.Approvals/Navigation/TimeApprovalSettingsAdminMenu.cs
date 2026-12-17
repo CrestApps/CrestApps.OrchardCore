@@ -30,7 +30,7 @@ public sealed class TimeApprovalSettingsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Settings"], settings => settings
-            .Add(S["Time Approval"], S["Time Approval"].PrefixPosition(), approval => approval
+            .Add(S["Time approval"], S["Time approval"].PrefixPosition(), approval => approval
                 .Id("timeApprovalSettings")
                 .Action("Index", "Admin", _routeValues)
                 .Permission(TimeTrackerPermissions.ManageTimeTrackerSettings)

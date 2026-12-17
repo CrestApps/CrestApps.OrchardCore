@@ -126,14 +126,14 @@ public sealed class BillingReviewController : Controller
         options.BulkActions =
         [
             new SelectListItem(S["Approve"], BillableReviewActions.Approve),
-            new SelectListItem(S["Mark Non-Billable"], BillableReviewActions.NonBillable),
+            new SelectListItem(S["Mark non-billable"], BillableReviewActions.NonBillable),
             new SelectListItem(S["Defer"], BillableReviewActions.Defer),
             new SelectListItem(S["Reopen"], BillableReviewActions.Reopen),
         ];
 
         if (canPost)
         {
-            options.BulkActions.Add(new SelectListItem(S["Post to Invoices"], BillableReviewActions.Post));
+            options.BulkActions.Add(new SelectListItem(S["Post to invoices"], BillableReviewActions.Post));
             options.BulkActions.Add(new SelectListItem(S["Reverse"], BillableReviewActions.Reverse));
         }
 

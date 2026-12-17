@@ -2,8 +2,8 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<BillingPostingRule>>
 
 <zone Name="Title">
-    <breadcrumb name="BillingPostingRules" title="@T["Billing Posting Rules"]">
-        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewBilling.Name">@T["Billing Review"]</breadcrumb-item>
+    <breadcrumb name="BillingPostingRules" title="@T["Billing posting rules"]">
+        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewBilling.Name">@T["Billing review"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -19,7 +19,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Posting Rule"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add posting rule"]</a>
                 </div>
             </div>
         </div>

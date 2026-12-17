@@ -24,7 +24,7 @@ This phase adds the operational core of the Contact Center: agent presence, work
 | --- | --- | --- |
 | Contact Center Agents | `CrestApps.OrchardCore.ContactCenter.Agents` | Agent profiles, reason codes, and queue/campaign sign-in, plus canonical routing availability, durable sessions, heartbeat tracking, capacity projection, after-call recovery, and logout synchronization without requiring SignalR. |
 | Contact Center Agent Entitlements | `CrestApps.OrchardCore.ContactCenter.AgentEntitlements` | Optional. Restricts which queues and campaigns each agent may sign in to, with the **Agent entitlements** administration screen. When it is disabled, any agent may sign in to any queue or campaign. |
-| Contact Center Business Hours | `CrestApps.OrchardCore.ContactCenter.BusinessHours` | The evaluation service queues, entry points, the dialer and automated sends use to read [Business Hours](../modules/business-hours.md) schedules. Depends on the Business Hours feature, whose **Content** → **Business Hours** page edits the schedules. Enabled on its own or pulled in by Work Distribution. |
+| Contact Center Business Hours | `CrestApps.OrchardCore.ContactCenter.BusinessHours` | The evaluation service queues, entry points, the dialer and automated sends use to read [Business Hours](../modules/business-hours.md) schedules. Depends on the Business Hours feature, whose **Content** → **Business hours** page edits the schedules. Enabled on its own or pulled in by Work Distribution. |
 | Contact Center Work Distribution | `CrestApps.OrchardCore.ContactCenter.Queues` | Managed skills, work queues, queue items, and reservations, plus policy-based routing strategies and availability-based activity assignment over Contact Center queues. |
 | Contact Center Outbound Dialer | `CrestApps.OrchardCore.ContactCenter.Dialer` | Outbound profiles, callbacks, Preview activity loads routed through Contact Center Voice, and mandatory eligibility, suppression, retry, do-not-call, and calling-window enforcement. |
 | Contact Center Paced Dialing | `CrestApps.OrchardCore.ContactCenter.Dialer.Paced` | Compliance-gated Power, Progressive and Predictive strategies, the Predictive pacing statistics and tenant options, paced batch source, and scheduled pacing. Its base Dialer dependency includes the Dialer Profiles UI. |
@@ -52,7 +52,7 @@ Routing never treats the profile presence value by itself as proof that an agent
 
 Queue membership is normalized into a query-aligned index. Each agent profile projects one membership row per queue it is both entitled to and signed in to (the intersection of live sign-in and the administrator-owned allow-list), so selecting the candidate agents for a queue is a single indexed lookup by queue and `Available` presence rather than a tenant-wide scan of every available agent. The index stores queue identifiers lower-cased for portable, case-insensitive matching and preserves the fail-closed entitlement rule: an agent with no matching allow-list entry is never a member.
 
-Who fills that allow-list depends on the optional **Contact Center Agent Entitlements** feature. When it is enabled, an administrator grants each agent's queues and campaigns on the **Agent entitlements** screen, and the agent can sign in only to those. When it is disabled, entitlements are permissive: any agent may sign in to any queue or campaign, and the queues and campaigns they pick are granted onto their profile as they sign in.
+Who fills that allow-list depends on the optional **Contact center agent entitlements** feature. When it is enabled, an administrator grants each agent's queues and campaigns on the **Agent entitlements** screen, and the agent can sign in only to those. When it is disabled, entitlements are permissive: any agent may sign in to any queue or campaign, and the queues and campaigns they pick are granted onto their profile as they sign in.
 
 Availability policy is tenant configuration:
 
@@ -119,7 +119,7 @@ Skill names are compared by the same rule wherever they are read: surrounding wh
 
 A **queue** holds activities waiting for an agent, with a default priority, an SLA threshold, required skills, an optional inbound channel endpoint mapping, a reservation timeout, a routing policy, an optional business-hours calendar, and optional overflow settings. Activities enter a queue as **queue items**; the system pairs the highest-priority, oldest waiting item with an eligible available agent signed in to that queue and creates a short-lived **reservation**.
 
-Administrators can organize queues under **Interaction center** → **Management** → **Queue groups** and select an optional group in each queue editor. Queue groups are catalog and reporting metadata only: they do not provide routing defaults, SLA inheritance, agent entitlements, capacity, overflow, or any other queue behavior. The dedicated **Manage Contact Center queue groups** permission controls the group catalog, while queue configuration remains controlled by **Manage Contact Center queues**.
+Administrators can organize queues under **Interaction center** → **Management** → **Queue groups** and select an optional group in each queue editor. Queue groups are catalog and reporting metadata only: they do not provide routing defaults, SLA inheritance, agent entitlements, capacity, overflow, or any other queue behavior. The dedicated **Manage contact center queue groups** permission controls the group catalog, while queue configuration remains controlled by **Manage contact center queues**.
 
 Queue-group reports use **current-membership semantics**. An interaction keeps its queue identifier, while the report resolves that queue's group from the current queue catalog when the report runs. Moving a queue to another group therefore changes the group attribution of its historical interactions; it does not rewrite or reroute those interactions. Deleting a queue group makes its assigned queues ungrouped. Queue Usage includes per-queue rows, queue-group aggregate rows, and a recalculated grand total.
 
@@ -321,7 +321,7 @@ A campaign's card also says **what is loaded in its queue**, which the queue til
 
 The breakdown reads each campaign's pending records, so the dashboard asks for it every thirty seconds rather than with the live poll, and every supervisor's request shares one reading for twenty seconds. A campaign with more than 2,000 pending records explains the first 2,000 by schedule order and says so. It needs the same permission and queue scope as the rest of the dashboard.
 
-The **Campaign Summary** report splits each campaign's *Pending* into dialable now, held back (with the reasons), scheduled for later, not in any queue and assigned to a user, and adds *Why pending records are not dialing*. It uses the dialer queue inventory's computation (see [Campaign summary split](#campaign-summary-split)).
+The **Campaign summary** report splits each campaign's *Pending* into dialable now, held back (with the reasons), scheduled for later, not in any queue and assigned to a user, and adds *Why pending records are not dialing*. It uses the dialer queue inventory's computation (see [Campaign summary split](#campaign-summary-split)).
 
 A pending record that is not in its campaign's queue but is assigned to a user is reported as **assigned to a user for manual work** (`DispatchBlocker.AssignedToUser`) rather than as not queued, because a user works it from their own list.
 
@@ -331,7 +331,7 @@ When a campaign queue's head item is stamped with a turned-off or deleted profil
 
 ### Dialer queue inventory
 
-The **Dialer Queue Inventory** report (*CRM & Campaigns*, `contact-center-dialer-queue-inventory`) is the exportable form of what the dispatch card shows for campaigns. It is read live when it runs: the date range does not apply, and its times are in the tenant's time zone. It is available whenever Work Distribution and Reports are on and needs **View Contact Center reports**. It filters by **Campaign group** and **Campaign**. See the [User Manual page](../user-manual/reports.md#dialer-queue-inventory) for the columns.
+The **Dialer queue inventory** report (*CRM & Campaigns*, `contact-center-dialer-queue-inventory`) is the exportable form of what the dispatch card shows for campaigns. It is read live when it runs: the date range does not apply, and its times are in the tenant's time zone. It is available whenever Work Distribution and Reports are on and needs **View contact center reports**. It filters by **Campaign group** and **Campaign**. See the [User Manual page](../user-manual/reports.md#dialer-queue-inventory) for the columns.
 
 It has one row per campaign queue and the dialer profile stamped on its items, plus one row per campaign for its pending records that are not in its queue. Each row carries the waiting, reserved and assigned item counts and the oldest waiting item; the stamped profile's name, mode and on/off state, and the profiles the row's pending activities carry; the pending activities' source, interaction type and channel; how many are dialable now and why the rest are held back; the queue's pacing; the time the queue last placed a call (the newest outbound interaction under the queue id); and three flags: items stamped with a different profile than their activity, pending activities that have no item in any queue, and a stamped profile that no longer exists.
 
@@ -346,7 +346,7 @@ How it is computed (`IDialerQueueInventoryService`, the default `DialerQueueInve
 
 ### Campaign summary split
 
-The **Campaign Summary** report (`contact-center-campaign-summary`) counts the activities created in the period, as before, and splits their pending ones by where they stand with the dialer now. It reads the period's activities through `IContactCenterReportingService.GetCampaignActivitiesAsync`, classifies them with `IDialerQueueInventoryService.GetInventoryAsync` (passing them as `PendingActivities`, without the queue rows), narrows them by the **Dialer profile** and **Queue state** filters, builds the progress counts with `BuildCampaignSummaryAsync`, and splits the narrowed records with `IDialerQueueInventoryService.Summarize` — the same method that splits the dialer queue inventory's campaigns. Each explained pending record is in exactly one `DialerQueueState`, so per campaign:
+The **Campaign summary** report (`contact-center-campaign-summary`) counts the activities created in the period, as before, and splits their pending ones by where they stand with the dialer now. It reads the period's activities through `IContactCenterReportingService.GetCampaignActivitiesAsync`, classifies them with `IDialerQueueInventoryService.GetInventoryAsync` (passing them as `PendingActivities`, without the queue rows), narrows them by the **Dialer profile** and **Queue state** filters, builds the progress counts with `BuildCampaignSummaryAsync`, and splits the narrowed records with `IDialerQueueInventoryService.Summarize` — the same method that splits the dialer queue inventory's campaigns. Each explained pending record is in exactly one `DialerQueueState`, so per campaign:
 
 *Pending* = *Dialable now* + *Held back* + *Scheduled for later* + *Not in any queue* + *Assigned to a user* + *Not explained*
 
@@ -358,9 +358,9 @@ and, over a period that covers every record, each term equals the dialer queue i
 
 ### Dialer decision log
 
-Every `RoutingDecisionMade` and `DialSuppressed` event is indexed as it is written, so the decisions can be filtered and counted without parsing event payloads at query time. The **Dialer Decision Log** report (see the [report catalog](report-catalog.md#call-quality-call-handling-and-audit-reports) and [Reports](../user-manual/reports.md#dialer-decision-log) in the User Manual) and the *Why isn't this dialing?* card read it through `IDialerDecisionLog`.
+Every `RoutingDecisionMade` and `DialSuppressed` event is indexed as it is written, so the decisions can be filtered and counted without parsing event payloads at query time. The **Dialer decision log** report (see the [report catalog](report-catalog.md#call-quality-call-handling-and-audit-reports) and [Reports](../user-manual/reports.md#dialer-decision-log) in the User Manual) and the *Why isn't this dialing?* card read it through `IDialerDecisionLog`.
 
-The base **Contact Center** feature registers the log: the `DialerDecisionIndexProvider`, the `DialerDecisionIndexMigrations` migration and `IDialerDecisionLog`. It adds two map indexes over interaction events in the `ContactCenter` collection; `InteractionEventIndex` is not changed.
+The base **Contact center** feature registers the log: the `DialerDecisionIndexProvider`, the `DialerDecisionIndexMigrations` migration and `IDialerDecisionLog`. It adds two map indexes over interaction events in the `ContactCenter` collection; `InteractionEventIndex` is not changed.
 
 | Index | One row per | Columns |
 | --- | --- | --- |
@@ -425,7 +425,7 @@ A pacing cycle used to leave no trace of its own: its `RoutingDecisionMade` even
 The same state drives three surfaces:
 
 - The **`contactcenter-dialer-pacing`** health check (registered by Paced Dialing when `OrchardCore.HealthChecks` is enabled, tagged as a dependency check) fails with the registration's failure status and the description *Due work is waiting but no pacing cycle has completed for N minutes in K campaign queue(s).* when any queue is stalled. It is healthy otherwise and reports the count of queues in each state in its `Data`. Every node reads the same records, so it never gates readiness. See [Health checks](production-support.md#health-checks).
-- The **Dialer Activity and Health** report (Paced Dialing with Reports): see the [report catalog](report-catalog.md#dialer-activity-and-health).
+- The **Dialer activity and health** report (Paced Dialing with Reports): see the [report catalog](report-catalog.md#dialer-activity-and-health).
 - The **live dashboard banner**: the supervisor dashboard renders the banner with the page and refreshes it every thirty seconds from `GET Admin/contact-center/dashboard/dialer` (permission `MonitorContactCenter`, limited to the campaign queues the supervisor may see; `204 No Content` when Paced Dialing is off). See [Live dashboard](../user-manual/live-dashboard.md#dialer-banner).
 
 ### Agents stuck on work that is already over
@@ -497,7 +497,7 @@ When the [Calendars](../modules/calendars.md) feature (`CrestApps.OrchardCore.Ca
 
 - The calendar view shows an agent's callbacks on their **Personal** calendar when that calendar is shown. A calendar query that asks for a user's invitations (`AttendeeUserIds`) gets that user's callbacks too, without a calendar. The agent profile is found from the user ID.
 - Each callback is drawn at its scheduled time for 15 minutes, in orange (`#f08c00`), with the event type `Callback`. It cannot be moved or edited on the calendar; it changes only through the Contact Center.
-- A viewer sees only their own callbacks, unless they have **Monitor the Contact Center in real time** (`MonitorContactCenter`, which **Manage the Contact Center** implies), who see every agent's.
+- A viewer sees only their own callbacks, unless they have **Monitor the contact center in real time** (`MonitorContactCenter`, which **Manage the contact center** implies), who see every agent's.
 - The title shows the number to call back (`Call back +1...`) only to the agent the callback is for and to those with `MonitorContactCenter`. A query without a viewer, such as background work, gets the title `Callback` without the number.
 - Callbacks that are not reserved for an agent, such as those waiting in a callback queue, are not shown.
 

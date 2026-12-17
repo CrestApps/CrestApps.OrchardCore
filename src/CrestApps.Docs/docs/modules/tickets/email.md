@@ -17,7 +17,7 @@ The feature turns the mail of the [email channel](../../omnichannel/email.md) in
 
 ## E-mail addresses
 
-**Service Desk** → **E-mail Addresses** (beside **Desks**, permission **Manage ticket settings**) lists the mappings (`TicketEmailAddress`, a ticket settings record in the `ServiceDesk` collection): an Omnichannel address with the Email capability, mapped once; the desk; the ticket type (empty for the default); **Make a contact of an unknown sender**; and whether it is on (off leaves the address's mail to the workspace).
+**Service desk** → **E-mail addresses** (beside **Desks**, permission **Manage ticket settings**) lists the mappings (`TicketEmailAddress`, a ticket settings record in the `ServiceDesk` collection): an Omnichannel address with the Email capability, mapped once; the desk; the ticket type (empty for the default); **Make a contact of an unknown sender**; and whether it is on (off leaves the address's mail to the workspace).
 
 ## What an e-mail does
 

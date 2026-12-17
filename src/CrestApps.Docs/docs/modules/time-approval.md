@@ -10,7 +10,7 @@ The **Time Tracker Approvals** module (`CrestApps.OrchardCore.TimeTracker.Approv
 
 | Feature | Feature ID | What it adds |
 | --- | --- | --- |
-| **Time Approval** | `CrestApps.OrchardCore.TimeTracker.Approvals` | Time approvals per person and period, the `TimeApproval` approval type and its seeded policy, the lock on submitted and approved time, reversals, posting, My Week, Time Approvals, recipe and deployment steps, workflow events and tasks, and the Time Approval report data source. Needs Time Tracker, Approvals, Staff and Rates. |
+| **Time approval** | `CrestApps.OrchardCore.TimeTracker.Approvals` | Time approvals per person and period, the `TimeApproval` approval type and its seeded policy, the lock on submitted and approved time, reversals, posting, My Week, Time Approvals, recipe and deployment steps, workflow events and tasks, and the Time Approval report data source. Needs Time Tracker, Approvals, Staff and Rates. |
 
 The screens are described in the User Manual: [Time Approval](../user-manual/workforce/time-approval.md).
 
@@ -51,7 +51,7 @@ The `TimeApproval` policy (technical name `TimeApproval`) is seeded with one sta
 
 A failed posting leaves the period approved with the reason; the **Time approval posting** background task posts approved periods again every ten minutes. Time Tracker's billable source of Invoicing offers only time whose period is still open, and time submitted for approval can't be billed by hand (`SetBilledAsync` refuses it), so the same minutes are never billed twice.
 
-With Payroll on, a pay code chosen under **Settings > Time Approval** makes approved Payable time of people with a pay profile into pay inputs (source kind `TimeApproval`), except for people whose time a time clock keeps.
+With Payroll on, a pay code chosen under **Settings > Time approval** makes approved Payable time of people with a pay profile into pay inputs (source kind `TimeApproval`), except for people whose time a time clock keeps.
 
 ## Recipes, deployment and workflows
 
@@ -59,4 +59,4 @@ The `TimeApprovals` recipe step creates or updates approvals by `ItemId`, else b
 
 ## Reports
 
-With Data Pipelines on, the **Time Approval** data source has the **Time approval compliance** data set: one row per person and period with its status, when it was submitted and decided, whether it was submitted after its last day, and its hours. It also has the **Time entries** data set: one row per closed time entry with its person, stage, minutes, what it is charged to, its work role, where it is in its approval and the billable item and invoice it was posted to. Both data sets show a reader the approvals and entries their scope allows (`ITimeApprovalAccessService`): their own, the people they manage, or everyone's with *View time entries*. PSA Analytics joins the time entries with the other blocks' data sets for utilization and realization.
+With Data Pipelines on, the **Time approval** data source has the **Time approval compliance** data set: one row per person and period with its status, when it was submitted and decided, whether it was submitted after its last day, and its hours. It also has the **Time entries** data set: one row per closed time entry with its person, stage, minutes, what it is charged to, its work role, where it is in its approval and the billable item and invoice it was posted to. Both data sets show a reader the approvals and entries their scope allows (`ITimeApprovalAccessService`): their own, the people they manage, or everyone's with *View time entries*. PSA Analytics joins the time entries with the other blocks' data sets for utilization and realization.

@@ -1,7 +1,7 @@
 @model ProjectTaskTimeViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ProjectTaskTime" title="@T["Log Time on {0}", Model.Task.Number]">
+    <breadcrumb name="ProjectTaskTime" title="@T["Log time on {0}", Model.Task.Number]">
         <breadcrumb-item id="ProjectsIndex" action="Index" controller="Projects" area="CrestApps.OrchardCore.Projects" permission="@ProjectsPermissions.ViewOwnProjects.Name">@T["Projects"]</breadcrumb-item>
         <breadcrumb-item id="ProjectsDisplay" action="Display" controller="Projects" area="CrestApps.OrchardCore.Projects" route-id="@Model.Project.ItemId">@Model.Project.Name</breadcrumb-item>
     </breadcrumb>
@@ -50,7 +50,7 @@
     </div>
 
     <div class="action-bar-bottom">
-        <button class="btn btn-primary" type="submit">@T["Log Time"]</button>
+        <button class="btn btn-primary" type="submit">@T["Log time"]</button>
         <a class="btn btn-secondary cancel" role="button" asp-controller="Projects" asp-action="Display" asp-route-id="@Model.Project.ItemId" asp-route-tab="tasks">@T["Cancel"]</a>
     </div>
 </form>

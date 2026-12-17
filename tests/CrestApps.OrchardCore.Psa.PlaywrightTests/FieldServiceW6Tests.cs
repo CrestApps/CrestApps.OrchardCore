@@ -147,7 +147,7 @@ public sealed class FieldServiceW6Tests
         // Act 2: a visit, assigned to the technician tomorrow at ten.
         await page.GotoAsync($"Admin/work-orders/view/{workOrderId}");
         var workOrderPage = await page.Locator("body").InnerTextAsync();
-        var addVisit = page.Locator("button:has-text('Add a Visit')");
+        var addVisit = page.Locator("button:has-text('Add a visit')");
 
         if (await addVisit.CountAsync() > 0)
         {
@@ -191,7 +191,7 @@ public sealed class FieldServiceW6Tests
         // Act 4: the customer signs and the work order is completed.
         await page.GotoAsync($"Admin/work-orders/view/{workOrderId}");
         await page.Locator("form:has(input[name='name']) input[name='name']").FillAsync("Pat Customer");
-        await page.Locator("button:has-text('Record Signature')").ClickAsync();
+        await page.Locator("button:has-text('Record signature')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await page.Locator("button.btn-success:has-text('Complete')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);

@@ -1,7 +1,7 @@
 @using CrestApps.OrchardCore.Core.Models
 @model EditCatalogEntryViewModel
 
-<zone Name="Title"><breadcrumb name="AssetsEdit" title="@(string.IsNullOrEmpty(Model.DisplayName) ? T["Add Asset"] : T["Edit {0}", Model.DisplayName])">
+<zone Name="Title"><breadcrumb name="AssetsEdit" title="@(string.IsNullOrEmpty(Model.DisplayName) ? T["Add asset"] : T["Edit {0}", Model.DisplayName])">
     <breadcrumb-item id="Assets" action="Index" controller="Assets" area="CrestApps.OrchardCore.Assets" permission="@AssetsPermissions.ViewAssets.Name">@T["Assets"]</breadcrumb-item>
 </breadcrumb></zone>
 

@@ -17,6 +17,7 @@ using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -66,6 +67,8 @@ public sealed class BillingReviewRowDisplayDriver : DisplayDriver<BillingReviewR
 /// </summary>
 public sealed class BillingReviewSettingsDisplayDriver : SiteDisplayDriver<BillingReviewSettings>
 {
+    private static readonly LocalizationSource _billingReviewSource = LocalizationSource.Create<BillingReviewSettingsDisplayDriver>("Billing review");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<IInvoiceGroupingPolicy> _policies;
@@ -95,7 +98,7 @@ public sealed class BillingReviewSettingsDisplayDriver : SiteDisplayDriver<Billi
             model.DefaultGroupingPolicy = settings.DefaultGroupingPolicy;
             model.DefaultCutOffDays = settings.DefaultCutOffDays;
             model.Policies = InvoiceGroupingChoices.Of(_policies, S, settings.DefaultGroupingPolicy, withDefault: false);
-        }).Location(l => l.Zone("Content", "5").Card(S["Billing Review"], "25"))
+        }).Location(l => l.Zone("Content", "5").Card(_billingReviewSource, "25"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ManageInvoicingSettings))
         .OnGroup(SettingsGroupId);
 
@@ -139,6 +142,8 @@ public sealed class AccountInvoicingPart : ContentPart
 /// </summary>
 public sealed class AccountInvoiceGroupingDisplayDriver : ContentDisplayDriver
 {
+    private static readonly LocalizationSource _invoicingSource = LocalizationSource.Create<AccountInvoiceGroupingDisplayDriver>("Invoicing");
+
     private readonly IEnumerable<IInvoiceGroupingPolicy> _policies;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -172,7 +177,7 @@ public sealed class AccountInvoiceGroupingDisplayDriver : ContentDisplayDriver
         }).Location(l => l
             .Zone("Parts", "1")
             .Tab(AccountPageTabs.Invoices, AccountPageTabs.GetPosition(AccountPageTabs.Invoices).ToString(System.Globalization.CultureInfo.InvariantCulture))
-            .Card(S["Invoicing"], "1"))
+            .Card(_invoicingSource, "1"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ReviewBilling));
 
     /// <inheritdoc/>

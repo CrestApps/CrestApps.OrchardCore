@@ -54,7 +54,7 @@ public sealed class ExpensesW9Tests
         Assert.True(mine?.Ok, $"My Expenses answered {mine?.Status}: {await page.Locator("body").InnerTextAsync()}");
         var empty = await page.Locator("body").InnerTextAsync();
 
-        await page.Locator("a:has-text('New Expense Report')").ClickAsync();
+        await page.Locator("a:has-text('New expense report')").ClickAsync();
         await page.WaitForURLAsync(url => url.Contains("/expenses/create", StringComparison.OrdinalIgnoreCase));
         await page.Locator("#Title").FillAsync("Customer visit");
         await page.Locator(".action-bar-bottom button:has-text('Create')").ClickAsync();
@@ -82,7 +82,7 @@ public sealed class ExpensesW9Tests
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var withExpense = await page.Locator("body").InnerTextAsync();
 
-        await page.Locator(".action-bar-bottom button:has-text('Submit for Approval')").ClickAsync();
+        await page.Locator(".action-bar-bottom button:has-text('Submit for approval')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var submitted = await page.Locator("body").InnerTextAsync();
         var reportId = reportUrl.TrimEnd('/').Split('/')[^1].Split('?')[0];
@@ -115,7 +115,7 @@ public sealed class ExpensesW9Tests
         var review = await page.GotoAsync("Admin/commerce/billing-review");
 
         // Assert
-        Assert.Contains("My Expenses", empty, StringComparison.Ordinal);
+        Assert.Contains("My expenses", empty, StringComparison.Ordinal);
         Assert.Contains("Taxi to the customer", withExpense, StringComparison.Ordinal);
         Assert.Contains("receipt.pdf", withExpense, StringComparison.Ordinal);
         Assert.Contains("submitted for approval", submitted, StringComparison.Ordinal);

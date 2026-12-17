@@ -99,7 +99,7 @@ The **Learning Competencies** feature (`CrestApps.OrchardCore.Learning.Competenc
 - **My competencies** (`/learning/competencies`, `MyCompetenciesController`, an entry of the storefront account menu framed by it) lists `ISkillAssignmentService.GetEffectiveAsync` for the user today, by category.
 - Register the observer outside the feature with `services.AddLearningCompetenciesCore()`.
 
-The frameworks are loaded with the Skills import through ContentTransfer (a Moodle competency framework export) or the `Skills` recipe step, and the Skills **Skill Holders** report shows who holds which competency; see [Skills](./skills#import-skills-from-a-file).
+The frameworks are loaded with the Skills import through ContentTransfer (a Moodle competency framework export) or the `Skills` recipe step, and the Skills **Skill holders** report shows who holds which competency; see [Skills](./skills#import-skills-from-a-file).
 
 ## Integrations
 
@@ -107,7 +107,7 @@ The frameworks are loaded with the Skills import through ContentTransfer (a Mood
 | --- | --- |
 | Notifications | Certificate issued (and renewed), Certificate renewal open, Certificate lapsed, Certificate revoked. The expiry notice comes from Skills, which tells the holder of every certificate at its reminder days (**Certificate expiring**). |
 | Workflows | Certification Renewal Opened and Certification Lapsed events; Start Certification Path task. Skills adds Certificate Issued, Renewed, Revoked, Expiring and Expired. |
-| Reports | **Certification Compliance**: who is valid, renewal open, expiring within 30 days, lapsed and in progress, per certification. |
+| Reports | **Certification compliance**: who is valid, renewal open, expiring within 30 days, lapsed and in progress, per certification. |
 | Data source | `LearningCertifications` with the `LearningCertificationProgress` data set. |
 | Recipes and deployment | `LearningCertificationPaths`: paths matched to their certification by id or name. Progress is not exported. |
 | Personal data | Progress with every cycle is exported; anonymizing deletes it (Skills keeps issued certificates without the name). |

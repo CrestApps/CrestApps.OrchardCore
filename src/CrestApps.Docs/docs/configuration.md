@@ -175,18 +175,18 @@ Many modules can be set up both in the browser and in configuration. Which one w
 
 | Module | Admin screen | Configuration | Which wins |
 | --- | --- | --- | --- |
-| AI connections and deployments | **Artificial Intelligence** connections and deployments | `CrestApps:AI:Connections`, `CrestApps:AI:Deployments` | Both are used. Entries from configuration appear beside the ones stored in the database; deployments from configuration are read-only in the admin. |
-| AI default parameters | **Settings** → **Artificial Intelligence** | `CrestApps:AI:DefaultParameters` | Configuration sets the defaults. The settings page can override maximum iterations, distributed caching and OpenTelemetry for the tenant, and cannot raise iterations above `AbsoluteMaximumIterationsPerRequest`. |
-| Claude | **Settings** → **Artificial Intelligence** → **Claude** | `CrestApps:AI:Claude` | The settings page wins for every value it holds. The stored API key is used only while API-key authentication is selected. |
-| Copilot | **Settings** → **Artificial Intelligence** → **Copilot** | `CrestApps:AI:Copilot` | The settings page wins for every value it holds. |
-| MCP server | **Settings** → **Artificial Intelligence**, **MCP server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
-| WebMCP | **Settings** → **Artificial Intelligence**, **WebMCP** card | `CrestApps:AI:WebMcp` | **Configuration wins.** Values in configuration override the stored settings. |
+| AI connections and deployments | **Artificial intelligence** connections and deployments | `CrestApps:AI:Connections`, `CrestApps:AI:Deployments` | Both are used. Entries from configuration appear beside the ones stored in the database; deployments from configuration are read-only in the admin. |
+| AI default parameters | **Settings** → **Artificial intelligence** | `CrestApps:AI:DefaultParameters` | Configuration sets the defaults. The settings page can override maximum iterations, distributed caching and OpenTelemetry for the tenant, and cannot raise iterations above `AbsoluteMaximumIterationsPerRequest`. |
+| Claude | **Settings** → **Artificial intelligence** → **Claude** | `CrestApps:AI:Claude` | The settings page wins for every value it holds. The stored API key is used only while API-key authentication is selected. |
+| Copilot | **Settings** → **Artificial intelligence** → **Copilot** | `CrestApps:AI:Copilot` | The settings page wins for every value it holds. |
+| MCP server | **Settings** → **Artificial intelligence**, **MCP server** card | `CrestApps:AI:McpServer` | **Configuration wins.** Values in configuration override the stored settings. |
+| WebMCP | **Settings** → **Artificial intelligence**, **WebMCP** card | `CrestApps:AI:WebMcp` | **Configuration wins.** Values in configuration override the stored settings. |
 | AI data sources | The data source editor | `CrestApps:PostgreSQL`, `CrestApps:Elasticsearch` and the `CrestApps:AI:DataSources` overrides | A connection stored on a data source wins over configuration. |
 | Telnyx SMS | **Settings** → **Communication** → **SMS**, **Telnyx** | `OrchardCore_Sms_Telnyx` | The settings page wins while its provider is enabled. A field left blank there falls back to configuration. |
 | Telnyx voice | **Settings** → **Communication** → **Telephony**, **Telnyx** | None | Admin screen only. |
 | Asterisk | **Settings** → **Communication** → **Telephony**, **Asterisk** | `CrestApps:Asterisk:Default` | They are two separate providers. Configuration adds a **Default Asterisk** provider; the tenant picks which provider to use as its default telephony provider. |
 | Do Not Call registries | **Settings** → **DNC registries** | `CrestApps:DncRegistry:AzureBlobStorage` | Registry credentials are admin-only. File storage in Azure is configuration-only. |
-| Phone number verification | **Settings** → **Phone Number Verifications** | None | Admin screen and recipes only. |
+| Phone number verification | **Settings** → **Phone number verifications** | None | Admin screen and recipes only. |
 | Stripe | **Settings** → **Payments** → **Stripe** | `CrestApps_Stripe` | **Configuration wins**, one value at a time. A value set in configuration is shown read-only on the settings page and is never overwritten by it; a value left out falls back to the settings page. |
 
 Every other section on this page is configuration-only: it has no admin screen.
@@ -1568,7 +1568,7 @@ changes paces it once. `LockExpiration` bounds the per-campaign pacing lock shou
 campaign is paced; how many calls each cycle places stays with the dialer profile. The minute dialer pacing task stays
 on as the backstop.
 
-`StalledAfter` is how long work may wait in a paced campaign queue without a pacing cycle of that queue completing before the dialer is reported as stalled: on the **Dialer Activity and Health** report, on the live dashboard's dialer banner, and by the `contactcenter-dialer-pacing` health check. The minute task paces every queue with waiting work, so a healthy dialer completes a cycle at least once a minute. See [Pacing cycle records and dialer health](contact-center/agents-queues-dialer.md#pacing-cycle-records-and-dialer-health).
+`StalledAfter` is how long work may wait in a paced campaign queue without a pacing cycle of that queue completing before the dialer is reported as stalled: on the **Dialer activity and health** report, on the live dashboard's dialer banner, and by the `contactcenter-dialer-pacing` health check. The minute task paces every queue with waiting work, so a healthy dialer completes a cycle at least once a minute. See [Pacing cycle records and dialer health](contact-center/agents-queues-dialer.md#pacing-cycle-records-and-dialer-health).
 
 ```text
 OrchardCore__CrestApps__ContactCenter__DialerPacing__StalledAfter=00:10:00
@@ -1673,7 +1673,7 @@ See [Predictive dialing](contact-center/agents-queues-dialer.md#predictive-diali
 | `MaximumWorkforceReportRange` | `TimeSpan` | `31.00:00:00` (31 days) | The widest period an agent workforce report reads when it is shown in the browser: every *Workforce & Payroll* report, the agent presence audit, the agent activity timeline and the reconciled payroll timecard. A longer period is refused with a message, before any event is read. Measured in the tenant's time zone. Must be greater than zero. |
 | `MaximumWorkforceExportRange` | `TimeSpan` | `31.00:00:00` (31 days) | The same limit for an export of those reports, which lists every row. Must be greater than zero. |
 | `AgentTimeSummaryBackfill` | `TimeSpan` | `92.00:00:00` (92 days) | How far back the daily agent time summaries are computed and kept. The time-based workforce reports read whole UTC days inside their period from these summaries. `00:00:00` turns the summaries off, so every report reads the log, and the roller deletes the summaries it kept. Cannot be negative. |
-| `DecisionLogQuietThreshold` | `TimeSpan` | `00:15:00` (15 minutes) | How long a queue with work due now may go without a routing decision before the **Dialer Decision Log** report says *No routing decision in the last N minutes*. Must be greater than zero. |
+| `DecisionLogQuietThreshold` | `TimeSpan` | `00:15:00` (15 minutes) | How long a queue with work due now may go without a routing decision before the **Dialer decision log** report says *No routing decision in the last N minutes*. Must be greater than zero. |
 
 ```json
 {

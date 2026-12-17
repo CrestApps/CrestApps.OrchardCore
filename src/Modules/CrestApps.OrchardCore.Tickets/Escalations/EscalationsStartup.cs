@@ -187,7 +187,7 @@ internal sealed class TicketEscalationsAdminMenu : AdminNavigationProvider
 
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Service Desk"], serviceDesk => serviceDesk
+        builder.Add(S["Service desk"], serviceDesk => serviceDesk
             .Add(S["Escalations"], S["Escalations"].PrefixPosition("3.5"), escalations => escalations
                 .Id("ticketEscalations")
                 .Action("Index", "TicketEscalationChains", TicketsConstants.Features.Tickets)

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Users;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
@@ -277,6 +278,8 @@ public sealed class DelegateApprovalsTask : TaskActivity<DelegateApprovalsTask>
 /// </summary>
 public sealed class DelegateApprovalsTaskDisplayDriver : ActivityDisplayDriver<DelegateApprovalsTask, DelegateApprovalsTaskViewModel>
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<DelegateApprovalsTaskDisplayDriver>("Settings");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -291,7 +294,7 @@ public sealed class DelegateApprovalsTaskDisplayDriver : ActivityDisplayDriver<D
     /// <inheritdoc />
     public override IDisplayResult Edit(DelegateApprovalsTask activity, BuildEditorContext context)
         => Initialize<DelegateApprovalsTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(DelegateApprovalsTask activity, DelegateApprovalsTaskViewModel model)

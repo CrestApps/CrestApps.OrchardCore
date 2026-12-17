@@ -99,7 +99,7 @@ public sealed class DialerDecisionLogReportProvider : ContactCenterReportBase, I
     public static string Name => "contact-center-dialer-decision-log";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerDecisionLogReportProvider>("Dialer Decision Log");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerDecisionLogReportProvider>("Dialer decision log");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<DialerDecisionLogReportProvider>("Every routing decision and dial suppression: the activity, queue, campaign and agents it was about, the outcome and the reason, counts by reason, and queues with work due now that routing has gone quiet on.");

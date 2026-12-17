@@ -46,7 +46,7 @@ public sealed class ExpiringSubscriptionsReport : SubscriptionReportBase, IRepor
     public static string Name => "expiring-subscriptions";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ExpiringSubscriptionsReport>("Expiring Subscriptions");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ExpiringSubscriptionsReport>("Expiring subscriptions");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ExpiringSubscriptionsReport>("Subscriptions due to expire within the next 30 days, ordered by expiration date.");

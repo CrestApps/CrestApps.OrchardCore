@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -16,6 +17,8 @@ namespace CrestApps.OrchardCore.Approvals.Drivers;
 /// </summary>
 public sealed class ApprovalsSettingsDisplayDriver : SiteDisplayDriver<ApprovalsSettings>
 {
+    private static readonly LocalizationSource _decisionLinksSource = LocalizationSource.Create<ApprovalsSettingsDisplayDriver>("Decision links");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -44,7 +47,7 @@ public sealed class ApprovalsSettingsDisplayDriver : SiteDisplayDriver<Approvals
         {
             model.SendDecisionLinks = settings.SendDecisionLinks;
             model.DecisionLinkHours = settings.DecisionLinkHours;
-        }).Location(l => l.Zone("Content", "1").Card(S["Decision Links"], "10"))
+        }).Location(l => l.Zone("Content", "1").Card(_decisionLinksSource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ApprovalsPermissions.ManageApprovalPolicies))
         .OnGroup(SettingsGroupId);
 

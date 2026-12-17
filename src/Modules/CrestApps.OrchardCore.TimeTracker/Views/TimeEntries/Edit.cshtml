@@ -6,8 +6,8 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="TimeTrackerEntriesEdit" title="@(isNew ? T["New Time Entry"] : keeper is not null ? T["{0}'s Time", Model.UserName] : T["Change {0}'s Time", Model.UserName])">
-        <breadcrumb-item id="TimeTrackerEntries" action="Index" controller="TimeEntries" area="CrestApps.OrchardCore.TimeTracker" permission="@TimeTrackerPermissions.ViewTimeEntries.Name">@T["Time Entries"]</breadcrumb-item>
+    <breadcrumb name="TimeTrackerEntriesEdit" title="@(isNew ? T["New time entry"] : keeper is not null ? T["{0}'s time", Model.UserName] : T["Change {0}'s time", Model.UserName])">
+        <breadcrumb-item id="TimeTrackerEntries" action="Index" controller="TimeEntries" area="CrestApps.OrchardCore.TimeTracker" permission="@TimeTrackerPermissions.ViewTimeEntries.Name">@T["Time entries"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

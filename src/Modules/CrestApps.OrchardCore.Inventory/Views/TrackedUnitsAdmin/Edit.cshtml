@@ -1,8 +1,8 @@
 @model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitEditViewModel
 
 <zone Name="Title">
-    <breadcrumb name="TrackedUnitsEdit" title="@(Model.Unit.Kind == StockTracking.Lot ? T["Lot {0}", Model.Unit.Number] : T["Serial Number {0}", Model.Unit.Number])">
-        <breadcrumb-item id="TrackedUnitsIndex" action="Index" controller="TrackedUnitsAdmin" area="CrestApps.OrchardCore.Inventory" permission="@InventoryPermissions.ViewInventory.Name">@T["Serial Numbers"]</breadcrumb-item>
+    <breadcrumb name="TrackedUnitsEdit" title="@(Model.Unit.Kind == StockTracking.Lot ? T["Lot {0}", Model.Unit.Number] : T["Serial number {0}", Model.Unit.Number])">
+        <breadcrumb-item id="TrackedUnitsIndex" action="Index" controller="TrackedUnitsAdmin" area="CrestApps.OrchardCore.Inventory" permission="@InventoryPermissions.ViewInventory.Name">@T["Serial numbers"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 

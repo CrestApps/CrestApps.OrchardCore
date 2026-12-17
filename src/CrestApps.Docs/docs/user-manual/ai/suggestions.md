@@ -10,7 +10,7 @@ An **AI suggestion** is a draft the AI model writes about the record you are loo
 
 | | |
 | --- | --- |
-| **Menu** | The **AI Suggestions** panel on a ticket, an expense report or an estimate; **Artificial Intelligence** → **Suggestions** for the list |
+| **Menu** | The **AI suggestions** panel on a ticket, an expense report or an estimate; **Artificial intelligence** → **Suggestions** for the list |
 | **Permission** | The permissions of the record itself (you can only ask about what you can see and change); View all AI suggestions to see everyone's |
 
 <AskYourAdmin />
@@ -18,7 +18,7 @@ An **AI suggestion** is a draft the AI model writes about the record you are loo
 ## Ask for a suggestion
 
 1. Open the record: a ticket, an expense report or an estimate.
-2. In the **AI Suggestions** panel, click what you need:
+2. In the **AI suggestions** panel, click what you need:
    - On a ticket: **Ticket triage**, **Ticket summary**, **Suggested resolution**, **Draft reply**, and on a solved ticket **Article from this ticket**.
    - On an expense report: **Expense from a receipt**, then choose the receipt.
    - On an estimate: **Project plan from this estimate**.
@@ -31,8 +31,8 @@ To have your time entries suggested for a day, ask the AI assistant (for example
 
 ## Automatic triage
 
-A desk can let the AI triage its new tickets on its own. In the desk's editor, tick **Apply an AI triage on its own when the model is sure enough** and set **Confidence it needs, in percent**. A workflow with the **Suggest Ticket Triage** task asks for the triage. When the model is at least that sure, the triage is applied, noted on the ticket and listed under **Artificial Intelligence** → **Suggestions** as **Applied by a rule**, where **Undo** reverts it. Otherwise it waits for an agent to accept it.
+A desk can let the AI triage its new tickets on its own. In the desk's editor, tick **Apply an AI triage on its own when the model is sure enough** and set **Confidence it needs, in percent**. A workflow with the **Suggest Ticket Triage** task asks for the triage. When the model is at least that sure, the triage is applied, noted on the ticket and listed under **Artificial intelligence** → **Suggestions** as **Applied by a rule**, where **Undo** reverts it. Otherwise it waits for an agent to accept it.
 
 ## The list
 
-**Artificial Intelligence** → **Suggestions** lists your suggestions (everyone's with View all AI suggestions), with the record, the state, the model and its confidence. Filter it by kind or state, and open one to see the text and the records it used.
+**Artificial intelligence** → **Suggestions** lists your suggestions (everyone's with View all AI suggestions), with the record, the state, the model and its confidence. Filter it by kind or state, and open one to see the text and the records it used.

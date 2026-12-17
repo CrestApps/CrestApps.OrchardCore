@@ -18,6 +18,7 @@ using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.Contents;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Quotes;
@@ -28,6 +29,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Quotes;
 /// </summary>
 internal sealed class OpportunityQuotesDisplayDriver : ContentPartDisplayDriver<OpportunityPart>
 {
+    private static readonly LocalizationSource _quotesSource = LocalizationSource.Create<OpportunityQuotesDisplayDriver>("Quotes");
+
     private readonly OpportunityQuoteService _quotes;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -65,7 +68,7 @@ internal sealed class OpportunityQuotesDisplayDriver : ContentPartDisplayDriver<
             model.Currency = part.QuoteCurrency;
             model.CanCreate = await _authorizationService.AuthorizeAsync(user, InvoicingPermissions.ManageEstimates);
         })
-        .Location(l => l.Zone("Parts", "20").Card(S["Quotes"], "20"))
+        .Location(l => l.Zone("Parts", "20").Card(_quotesSource, "20"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ViewEstimates));
     }
 }

@@ -137,7 +137,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
 
         if (_services.GetService<KnowledgeArticleDrafts>() is not { } drafts)
         {
-            return AISuggestionApplyResult.Fail(S["Turn on Knowledge Article Lifecycle to write articles from tickets."]);
+            return AISuggestionApplyResult.Fail(S["Turn on 'Knowledge Article Lifecycle' to write articles from tickets."]);
         }
 
         var result = suggestion.Result;

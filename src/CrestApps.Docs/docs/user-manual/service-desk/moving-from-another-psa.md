@@ -10,7 +10,7 @@ When you move your service desk from another system, you bring its records over 
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **PSA** → **Get Started** for the sample files; **Content** → **Import** to load them |
+| **Menu** | **Settings** → **PSA** → **Get started** for the sample files; **Content** → **Import** to load them |
 | **Permission** | **Import content items from file** for accounts and contacts; **Manage assets**, **Manage agreements with accounts**, **Manage ticket settings** and **Manage work roles and rate cards** for the other lists |
 | **Feature** | PSA and Content Transfer (the PSA recipe turns both on); CRM for contacts |
 
@@ -18,7 +18,7 @@ When you move your service desk from another system, you bring its records over 
 
 ## Get the sample files
 
-Go to **Settings** → **PSA** → **Get Started**. The **Moving from Another System** card has one sample file per list. Each file is a CSV file whose first row names the columns and whose next rows are made-up examples. Replace the examples with your own rows and keep the first row.
+Go to **Settings** → **PSA** → **Get started**. The **Moving from another system** card has one sample file per list. Each file is a CSV file whose first row names the columns and whose next rows are made-up examples. Replace the examples with your own rows and keep the first row.
 
 ## Load the files in order
 
@@ -45,7 +45,7 @@ A row that can't be saved fails with its reason, for example *No account is name
 | --- | --- |
 | **ExternalId** | The asset's id in the old system. Importing the file again updates the assets that have one, instead of adding them twice. |
 | **Name** | The asset's name, such as its host name. Required. |
-| **AssetType** | The asset type, by name. The PSA recipe adds **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**; add others under **Assets** → **Asset Types** first. Required. |
+| **AssetType** | The asset type, by name. The PSA recipe adds **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**; add others under **Assets** → **Asset types** first. Required. |
 | **Account** | The account that owns it. Empty means one of your own assets. |
 | **SerialNumber**, **Manufacturer**, **Model** | What is printed on the device. |
 | **Status** | **Active**, **InService**, **OutOfService** or **Retired**. Empty means **Active**. |

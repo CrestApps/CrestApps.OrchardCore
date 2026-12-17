@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Tickets.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Tickets.Changes.Approvals;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Tickets.Changes.Approvals;
 /// </summary>
 internal sealed class ChangePolicyConditionsDisplayDriver : DisplayDriver<ApprovalPolicy>
 {
+    private static readonly LocalizationSource _changeConditionsSource = LocalizationSource.Create<ChangePolicyConditionsDisplayDriver>("Change conditions");
+
     internal readonly IStringLocalizer S;
 
     public ChangePolicyConditionsDisplayDriver(IStringLocalizer<ChangePolicyConditionsDisplayDriver> stringLocalizer)
@@ -30,7 +33,7 @@ internal sealed class ChangePolicyConditionsDisplayDriver : DisplayDriver<Approv
 
             model.ChangeTypes = [.. conditions.ChangeTypes ?? []];
             model.Risks = [.. conditions.Risks ?? []];
-        }).Location(l => l.Zone("Content", "2").Card(S["Change Conditions"], "35"));
+        }).Location(l => l.Zone("Content", "2").Card(_changeConditionsSource, "35"));
 
     public override async Task<IDisplayResult> UpdateAsync(ApprovalPolicy policy, UpdateEditorContext context)
     {

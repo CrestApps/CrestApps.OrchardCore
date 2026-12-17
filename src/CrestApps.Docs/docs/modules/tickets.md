@@ -28,7 +28,7 @@ user_manual: user-manual/service-desk/index
 
 | Page | Covers |
 | --- | --- |
-| [Desks and settings records](./tickets/desks-and-settings) | Desks and their settings, statuses and status categories, priorities and the priority matrix, saved views, **Settings** → **Service Desk** |
+| [Desks and settings records](./tickets/desks-and-settings) | Desks and their settings, statuses and status categories, priorities and the priority matrix, saved views, **Settings** → **Service desk** |
 | [Ticket types and categories](./tickets/ticket-types-and-categories) | Ticket types and `TicketPartSettings`, the New ticket page, the Details card, categories and the questions that follow them |
 | [Assignment and life cycle](./tickets/assignment-and-life-cycle) | The ticket service, assignment and availability, the background tasks, planning values, presence, problems and incidents |
 | [Permissions](./tickets/permissions) | Desk permissions and view scopes, the other permissions, `TicketScopeFilter` |

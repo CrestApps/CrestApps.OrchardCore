@@ -5,7 +5,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="ApprovalsDecisionLink" title="@(approve ? T["Approve Request"] : T["Reject Request"])" />
+    <breadcrumb name="ApprovalsDecisionLink" title="@(approve ? T["Approve request"] : T["Reject request"])" />
 </zone>
 
 <div class="container my-4" style="max-width: 40rem;">
@@ -39,7 +39,7 @@
     {
         @if (!string.IsNullOrEmpty(Model.RequestUrl))
         {
-            <a href="@Model.RequestUrl" class="btn btn-outline-secondary">@T["Open the Request"]</a>
+            <a href="@Model.RequestUrl" class="btn btn-outline-secondary">@T["Open the request"]</a>
         }
     }
     else
@@ -52,7 +52,7 @@
             <button type="submit" class="btn @(approve ? "btn-success" : "btn-danger")">@(approve ? T["Approve"] : T["Reject"])</button>
             @if (!string.IsNullOrEmpty(Model.RequestUrl))
             {
-                <a href="@Model.RequestUrl" class="btn btn-link">@T["Open the Request"]</a>
+                <a href="@Model.RequestUrl" class="btn btn-link">@T["Open the request"]</a>
             }
         </form>
     }

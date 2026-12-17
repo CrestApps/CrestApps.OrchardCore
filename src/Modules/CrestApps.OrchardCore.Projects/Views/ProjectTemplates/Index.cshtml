@@ -1,7 +1,7 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<ProjectTemplate>>
 
 <zone Name="Title">
-    <breadcrumb name="ProjectTemplates" title="@T["Project Templates"]">
+    <breadcrumb name="ProjectTemplates" title="@T["Project templates"]">
         <breadcrumb-item id="ProjectsIndex" action="Index" controller="Projects" area="CrestApps.OrchardCore.Projects" permission="@ProjectsPermissions.ViewOwnProjects.Name">@T["Projects"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -18,7 +18,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Project Template"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add project template"]</a>
                 </div>
             </div>
         </div>
@@ -26,7 +26,7 @@
 
     <admin-list name="ProjectTemplates" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> No project template has been added yet. A template holds the phases, tasks, work roles and budget new projects start from. Use Add Project Template to make one."]">
+                empty-message="@T["<strong>Nothing here!</strong> No project template has been added yet. A template holds the phases, tasks, work roles and budget new projects start from. Use 'Add project template' to make one."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />

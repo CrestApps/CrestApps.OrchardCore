@@ -23,7 +23,7 @@ public sealed class SoftwareLicensesAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder.Add(S["Assets"], assets => assets
-            .Add(S["Software Licenses"], S["Software Licenses"].PrefixPosition("15"), licenses => licenses
+            .Add(S["Software licenses"], S["Software licenses"].PrefixPosition("15"), licenses => licenses
                 .Id("softwareLicenses")
                 .Action("Index", "SoftwareLicenses", AssetsConstants.Features.Assets)
                 .Permission(AssetsPermissions.ViewAssets)

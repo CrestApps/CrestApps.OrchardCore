@@ -24,6 +24,9 @@ namespace CrestApps.OrchardCore.Rates.Drivers;
 /// </summary>
 internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
 {
+    private static readonly LocalizationSource _rateCardSource = LocalizationSource.Create<RateCardDisplayDriver>("Rate card");
+    private static readonly LocalizationSource _ratesSource = LocalizationSource.Create<RateCardDisplayDriver>("Rates");
+
     private const int ScopeChoices = 200;
     private const string DefaultChoice = RatesConstants.ScopeKinds.Default;
 
@@ -108,7 +111,7 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
                 model.DefaultRate = card.DefaultRate?.ToString(CultureInfo.CurrentCulture);
                 model.Status = card.Status;
                 model.AppliesToOptions = choices;
-            }).Location(l => l.Zone("Content", "1").Card(S["Rate Card"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_rateCardSource, "10")),
             Initialize<RateCardGridViewModel>("RateCardGrid_Edit", model =>
             {
                 model.Currency = card.Currency;
@@ -129,7 +132,7 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
                     Kind = line.Kind,
                     Value = line.Value.ToString(CultureInfo.CurrentCulture),
                 }).ToList();
-            }).Location(l => l.Zone("Content", "2").Card(S["Rates"], "20")));
+            }).Location(l => l.Zone("Content", "2").Card(_ratesSource, "20")));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(RateCard card, UpdateEditorContext context)

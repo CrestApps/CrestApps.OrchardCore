@@ -10,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Psa.Drivers;
@@ -19,6 +20,9 @@ namespace CrestApps.OrchardCore.Psa.Drivers;
 /// </summary>
 internal sealed class PsaSettingsDisplayDriver : SiteDisplayDriver<PsaSettings>
 {
+    private static readonly LocalizationSource _timeApprovalSource = LocalizationSource.Create<PsaSettingsDisplayDriver>("Time approval");
+    private static readonly LocalizationSource _defaultStagePerDeskSource = LocalizationSource.Create<PsaSettingsDisplayDriver>("Default stage per desk");
+
     private readonly ICatalog<TicketDesk> _desks;
     private readonly ITimeStageManager _stages;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -48,7 +52,7 @@ internal sealed class PsaSettingsDisplayDriver : SiteDisplayDriver<PsaSettings>
             Initialize<PsaSettingsViewModel>("PsaSettings_Edit", model =>
             {
                 model.TimeApprovalPeriod = settings.TimeApprovalPeriod;
-            }).Location(l => l.Zone("Content", "1").Card(S["Time Approval"], "1"))
+            }).Location(l => l.Zone("Content", "1").Card(_timeApprovalSource, "1"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PsaPermissions.ManagePsaSettings))
             .OnGroup(SettingsGroupId),
             Initialize<PsaSettingsViewModel>("PsaDeskStages_Edit", async model =>
@@ -65,7 +69,7 @@ internal sealed class PsaSettingsDisplayDriver : SiteDisplayDriver<PsaSettings>
                         DeskName = desk.Name,
                         StageId = settings.DefaultStageByDesk.GetValueOrDefault(desk.ItemId),
                     })];
-            }).Location(l => l.Zone("Content", "2").Card(S["Default Stage per Desk"], "2"))
+            }).Location(l => l.Zone("Content", "2").Card(_defaultStagePerDeskSource, "2"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PsaPermissions.ManagePsaSettings))
             .OnGroup(SettingsGroupId));
 
@@ -93,7 +97,7 @@ internal sealed class PsaSettingsDisplayDriver : SiteDisplayDriver<PsaSettings>
 
             if (!stages.Contains(row.StageId))
             {
-                context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.Desks)}", S["Choose a stage that exists in Time Tracker."]);
+                context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.Desks)}", S["Choose a stage that exists in the time tracker."]);
 
                 continue;
             }

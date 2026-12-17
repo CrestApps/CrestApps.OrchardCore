@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Deployments;
 /// </summary>
 public sealed class CapacityProfilesDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<CapacityProfilesDeploymentStep>("Resource Planning");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<CapacityProfilesDeploymentStep>("Resource planning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<CapacityProfilesDeploymentStep>("Capacity profiles");
 
     /// <inheritdoc/>
@@ -64,7 +64,7 @@ internal sealed class CapacityProfilesDeploymentStepSchema : DeploymentStepSchem
 /// </summary>
 public sealed class AllocationsDeploymentStep : DeploymentStep
 {
-    private static readonly LocalizationSource _category = LocalizationSource.Create<AllocationsDeploymentStep>("Resource Planning");
+    private static readonly LocalizationSource _category = LocalizationSource.Create<AllocationsDeploymentStep>("Resource planning");
     private static readonly LocalizationSource _title = LocalizationSource.Create<AllocationsDeploymentStep>("Allocations");
 
     /// <inheritdoc/>

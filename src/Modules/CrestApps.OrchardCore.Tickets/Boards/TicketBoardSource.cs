@@ -93,10 +93,10 @@ public sealed class TicketBoardSource : IBoardSource
     public LocalizedString DisplayName => S["Tickets"];
 
     /// <inheritdoc/>
-    public LocalizedString BoardsTitle => S["Ticket Boards"];
+    public LocalizedString BoardsTitle => S["Ticket boards"];
 
     /// <inheritdoc/>
-    public LocalizedString MenuName => S["Service Desk"];
+    public LocalizedString MenuName => S["Service desk"];
 
     /// <inheritdoc/>
     public bool FiltersByAssignee => true;

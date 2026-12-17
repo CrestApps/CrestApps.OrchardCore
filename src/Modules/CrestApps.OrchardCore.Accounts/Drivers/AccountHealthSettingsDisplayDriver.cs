@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Accounts.Drivers;
@@ -17,6 +18,8 @@ namespace CrestApps.OrchardCore.Accounts.Drivers;
 /// </summary>
 internal sealed class AccountHealthSettingsDisplayDriver : SiteDisplayDriver<AccountHealthSettings>
 {
+    private static readonly LocalizationSource _accountHealthSource = LocalizationSource.Create<AccountHealthSettingsDisplayDriver>("Account health");
+
     private readonly IAccountHealthService _health;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -47,7 +50,7 @@ internal sealed class AccountHealthSettingsDisplayDriver : SiteDisplayDriver<Acc
                 Name = signal.Name,
                 Weight = settings.Weights.TryGetValue(signal.Key, out var weight) ? weight : AccountHealthSettings.DefaultWeight,
             })];
-        }).Location(l => l.Zone("Content", "1").Card(S["Account Health"], "1"))
+        }).Location(l => l.Zone("Content", "1").Card(_accountHealthSource, "1"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AccountsPermissions.ManageAccountSettings))
         .OnGroup(SettingsGroupId);
 

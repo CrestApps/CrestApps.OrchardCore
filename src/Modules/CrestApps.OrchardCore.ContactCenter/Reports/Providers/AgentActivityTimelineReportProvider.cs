@@ -69,7 +69,7 @@ public sealed class AgentActivityTimelineReportProvider : ContactCenterReportBas
     public static string Name => "contact-center-agent-activity-timeline";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentActivityTimelineReportProvider>("Agent Activity Timeline");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentActivityTimelineReportProvider>("Agent activity timeline");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<AgentActivityTimelineReportProvider>("Every agent state, offer, connection and call change in order, with start, end, duration and who made each change.");

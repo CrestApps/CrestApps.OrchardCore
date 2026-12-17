@@ -123,6 +123,8 @@ public sealed class PurchaseRequisitionsDeploymentStep : DeploymentStep
 /// </summary>
 internal sealed class PurchaseRequisitionsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, PurchaseRequisitionsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<PurchaseRequisitionsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public PurchaseRequisitionsDeploymentStepDisplayDriver(IStringLocalizer<PurchaseRequisitionsDeploymentStepDisplayDriver> stringLocalizer)
@@ -136,7 +138,7 @@ internal sealed class PurchaseRequisitionsDeploymentStepDisplayDriver : DisplayD
             View("PurchaseRequisitionsDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(PurchaseRequisitionsDeploymentStep step, BuildEditorContext context)
-        => View("PurchaseRequisitionsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+        => View("PurchaseRequisitionsDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

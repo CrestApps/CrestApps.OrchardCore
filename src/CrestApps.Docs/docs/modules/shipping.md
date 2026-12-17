@@ -128,7 +128,7 @@ Administrators have it by default.
 
 Shipping exposes its records to the [Report Builder](report-builder/data-sources.md) and to Orchard Core data pipelines as the **Shipping** data source (`Shipping`). The data source and its four data sets are registered when **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`), which the Report Builder needs, is enabled with Shipping.
 
-The shipments and shipment lines need **Ship orders and update their shipments** (`FulfillOrders`), the permission of an order's Shipments section and of the **Shipping Times** report. The zones and methods need **Manage shipping zones, methods and settings** (`ManageShipping`), the permission of **Commerce** → **Shipping**. A report without a user reads nothing. Identifier fields reference the data sets they point to, so the builder joins them: an `OrderId` joins the **Orders** data source's orders, and a shipment line's `LineId` joins its order lines.
+The shipments and shipment lines need **Ship orders and update their shipments** (`FulfillOrders`), the permission of an order's Shipments section and of the **Shipping times** report. The zones and methods need **Manage shipping zones, methods and settings** (`ManageShipping`), the permission of **Commerce** → **Shipping**. A report without a user reads nothing. Identifier fields reference the data sets they point to, so the builder joins them: an `OrderId` joins the **Orders** data source's orders, and a shipment line's `LineId` joins its order lines.
 
 | Data set | Name | Main date | One row per |
 | --- | --- | --- | --- |
@@ -197,13 +197,13 @@ The store's note on a shipment, the links to its label and tracking page, and th
 
 ## Reports to adapt
 
-The **Reports: shipping reports to adapt** recipe (`ShippingReportBuilderReports`) turns on the Report Builder and adds a report built from these data sets, in the **Store** report group. It shows the carriers part of the built-in **Shipping Times** report, so you can open it in the builder, change it, and save it as your own. The person who runs the recipe owns it, and it reads with that person's access.
+The **Reports: shipping reports to adapt** recipe (`ShippingReportBuilderReports`) turns on the Report Builder and adds a report built from these data sets, in the **Store** report group. It shows the carriers part of the built-in **Shipping times** report, so you can open it in the builder, change it, and save it as your own. The person who runs the recipe owns it, and it reads with that person's access.
 
 | Report | Built from | Matches the built-in report |
 | --- | --- | --- |
 | Shipments by carrier | **Shipments** sent in the last 30 days, grouped by carrier, with calculated fields for the shipments delivered and returned and the average days from leaving to delivered | Shipping times: by carrier |
 
-The built-in report also shows the time from each order's payment to its shipment leaving: the average, the median, the share shipped within 2 days, and the slowest shipments. These need the date each order was paid, which the shipments do not hold, so they stay in the built-in **Shipping Times** report only.
+The built-in report also shows the time from each order's payment to its shipment leaving: the average, the median, the share shipped within 2 days, and the slowest shipments. These need the date each order was paid, which the shipments do not hold, so they stay in the built-in **Shipping times** report only.
 
 ## Recipes and deployments
 

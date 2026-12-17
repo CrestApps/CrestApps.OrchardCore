@@ -38,7 +38,7 @@ internal sealed class LearningInactiveLearnersReport : IReport
 
     public static string Name => "learning-inactive-learners";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningInactiveLearnersReport>("Inactive Learners");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningInactiveLearnersReport>("Inactive learners");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<LearningInactiveLearnersReport>("People taking a course who have not opened it for longer than the inactive period.");
 

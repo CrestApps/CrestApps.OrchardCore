@@ -35,7 +35,7 @@ internal sealed class CompanyProfileChecklistStep : IPsaChecklistStep
 
     public int Position => 10;
 
-    public LocalizedString Title => S["Company Profile"];
+    public LocalizedString Title => S["Company profile"];
 
     public LocalizedString Hint => S["Your company's name and the time zone the site shows times in."];
 
@@ -72,7 +72,7 @@ internal sealed class EmailChecklistStep : IPsaChecklistStep
 
     public int Position => 20;
 
-    public LocalizedString Title => S["E-mail Addresses"];
+    public LocalizedString Title => S["E-mail addresses"];
 
     public LocalizedString Hint => S["The e-mail provider and address the site sends notices and ticket replies from."];
 
@@ -108,7 +108,7 @@ internal sealed class BusinessHoursChecklistStep : IPsaChecklistStep
 
     public int Position => 30;
 
-    public LocalizedString Title => S["Business Hours"];
+    public LocalizedString Title => S["Business hours"];
 
     public LocalizedString Hint => S["The hours the service desk works, which service level targets are counted in."];
 
@@ -137,7 +137,7 @@ internal sealed class ServiceLevelsChecklistStep : IPsaChecklistStep
 
     public int Position => 40;
 
-    public LocalizedString Title => S["SLA Policies"];
+    public LocalizedString Title => S["SLA policies"];
 
     public LocalizedString Hint => S["How fast tickets get a response and a resolution, such as Gold, Silver and Bronze."];
 
@@ -168,7 +168,7 @@ internal sealed class StagesAndRatesChecklistStep : IPsaChecklistStep
 
     public int Position => 50;
 
-    public LocalizedString Title => S["Stages and Rates"];
+    public LocalizedString Title => S["Stages and rates"];
 
     public LocalizedString Hint => S["The stages time is tracked in, and an active rate card that bills it."];
 
@@ -198,7 +198,7 @@ internal sealed class AgreementsChecklistStep : IPsaChecklistStep
 
     public int Position => 60;
 
-    public LocalizedString Title => S["Agreement Types"];
+    public LocalizedString Title => S["Agreement types"];
 
     public LocalizedString Hint => S["The agreements your accounts are on, such as managed services or blocks of hours."];
 
@@ -227,7 +227,7 @@ internal sealed class AccountsChecklistStep : IPsaChecklistStep
 
     public int Position => 70;
 
-    public LocalizedString Title => S["Import Accounts and Contacts"];
+    public LocalizedString Title => S["Import accounts and contacts"];
 
     public LocalizedString Hint => S["The businesses you serve and the people at them, from a file or one by one."];
 
@@ -257,7 +257,7 @@ internal sealed class StaffChecklistStep : IPsaChecklistStep
 
     public int Position => 80;
 
-    public LocalizedString Title => S["Invite Staff"];
+    public LocalizedString Title => S["Invite staff"];
 
     public LocalizedString Hint => S["The people who work tickets and track time, each with a user to sign in with."];
 

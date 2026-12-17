@@ -3,7 +3,7 @@
 @model ListCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="TicketEscalationChains" title="@T["Escalation Chains"]" />
+    <breadcrumb name="TicketEscalationChains" title="@T["Escalation chains"]" />
 </zone>
 
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
@@ -19,7 +19,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Escalation Chain"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add escalation chain"]</a>
                 </div>
             </div>
         </div>
@@ -27,7 +27,7 @@
 
     <admin-list name="TicketEscalationChains" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>No escalation chains yet.</strong> Select Add Escalation Chain to raise a ticket step by step (notify, reassign, raise the priority) as it nears or passes a service-level target."]">
+                empty-message="@T["<strong>No escalation chains yet.</strong> Select 'Add escalation chain' to raise a ticket step by step (notify, reassign, raise the priority) as it nears or passes a service-level target."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />

@@ -32,7 +32,7 @@ internal sealed class EmailSuppressionsAdminMenu : AdminNavigationProvider
                         .Action("Index", "Suppressions", "CrestApps.OrchardCore.Omnichannel.Messaging.Email")
                         .Permission(OmnichannelConstants.Permissions.ManageChannelEndpoints)
                         .LocalNav())
-                    .Add(S["Email Quarantine"], S["Email Quarantine"].PrefixPosition(), quarantine => quarantine
+                    .Add(S["Email quarantine"], S["Email quarantine"].PrefixPosition(), quarantine => quarantine
                         .AddClass("email-quarantine")
                         .Id("emailQuarantine")
                         .Action("Index", "Quarantine", "CrestApps.OrchardCore.Omnichannel.Messaging.Email")

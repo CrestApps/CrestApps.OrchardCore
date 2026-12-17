@@ -15,7 +15,7 @@ Watch the short video of reading, answering and changing a ticket, then follow t
 
 | | |
 | --- | --- |
-| **Menu** | **Service Desk** → **Tickets**, then a ticket |
+| **Menu** | **Service desk** → **Tickets**, then a ticket |
 | **Permission** | **Reply to tickets** to answer the requester, **Add internal notes to tickets** for internal notes, **Edit tickets** to change its values, **Assign tickets** to assign it, on the ticket's desk |
 | **Feature** | Tickets |
 

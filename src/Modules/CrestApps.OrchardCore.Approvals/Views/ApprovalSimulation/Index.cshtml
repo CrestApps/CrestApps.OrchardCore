@@ -3,7 +3,7 @@
 @model ApprovalSimulationViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ApprovalSimulation" title="@T["Policy Simulation"]">
+    <breadcrumb name="ApprovalSimulation" title="@T["Policy simulation"]">
         <breadcrumb-item id="ApprovalRequests" action="Index" controller="ApprovalRequests" area="CrestApps.OrchardCore.Approvals" permission="@ApprovalsPermissions.ViewApprovalRequests.Name">@T["Approvals"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -67,7 +67,7 @@
 <form method="get" asp-action="Index" class="no-multisubmit">
     <input type="hidden" name="run" value="true" />
     <div class="card mb-3">
-        <div class="card-header">@T["The Request"]</div>
+        <div class="card-header">@T["The request"]</div>
         <div class="card-body">
             <div class="ocat-wrapper">
                 <label asp-for="SubjectKind" class="ocat-label ocat-label-required">@T["Approval type"]</label>
@@ -152,7 +152,7 @@
                     }
                     else
                     {
-                        <input asp-for="RequesterUserId" class="form-control code" placeholder="@T["User id"]" />
+                        <input asp-for="RequesterUserId" class="form-control code" placeholder="@T["User ID"]" />
                     }
                     <span class="hint">@T["Who would ask; a requester isn't asked to decide their own request unless the policy allows it."]</span>
                 </div>
@@ -161,6 +161,6 @@
     </div>
 
     <div class="action-bar-bottom">
-        <button class="btn btn-primary" type="submit">@T["Run Simulation"]</button>
+        <button class="btn btn-primary" type="submit">@T["Run simulation"]</button>
     </div>
 </form>

@@ -9,7 +9,7 @@ user_manual:
 | Feature | Feature ID | What it adds |
 | --- | --- | --- |
 | **Projects** | `CrestApps.OrchardCore.Projects` | Projects, phases, tasks and milestones, project types, the scheduler, budgets, baselines, change orders, the **Projects** menu, the task board source, the Time Tracker charge resolver and cost source hooks, recipe and deployment steps, workflow events and tasks, and the Projects report data source. |
-| **Project Templates** | `CrestApps.OrchardCore.Projects.Templates` | Project templates, projects made from them, and the Estimates conversion target that turns an accepted quote's labor section into a project. |
+| **Project templates** | `CrestApps.OrchardCore.Projects.Templates` | Project templates, projects made from them, and the Estimates conversion target that turns an accepted quote's labor section into a project. |
 | **Project Billing** | `CrestApps.OrchardCore.Projects.Billing` | Bills a fixed-price project's milestones through its agreement and keeps a project with billed milestones not invoiced from closing without a reason. Depends on Agreements Billing. |
 
 Projects is the building block for fixed-scope work. Its contracts are in `CrestApps.OrchardCore.Projects.Abstractions`, its stores, scheduler and commands in `CrestApps.OrchardCore.Projects.Core`.

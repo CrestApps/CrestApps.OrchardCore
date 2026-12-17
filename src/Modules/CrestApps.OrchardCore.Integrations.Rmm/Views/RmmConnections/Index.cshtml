@@ -2,7 +2,7 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<RmmConnection>>
 
 <zone Name="Title">
-    <breadcrumb name="RmmConnections" title="@T["RMM Connections"]" />
+    <breadcrumb name="RmmConnections" title="@T["RMM connections"]" />
 </zone>
 
 @* The form is necessary to generate an antiforgery token for delete and sync actions. *@
@@ -17,7 +17,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Connection"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add connection"]</a>
                 </div>
             </div>
         </div>

@@ -104,6 +104,8 @@ public sealed class SoftwareLicensesDeploymentStep : DeploymentStep
 /// </summary>
 internal sealed class SoftwareLicensesDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, SoftwareLicensesDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<SoftwareLicensesDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public SoftwareLicensesDeploymentStepDisplayDriver(IStringLocalizer<SoftwareLicensesDeploymentStepDisplayDriver> stringLocalizer)
@@ -117,7 +119,7 @@ internal sealed class SoftwareLicensesDeploymentStepDisplayDriver : DisplayDrive
             View("SoftwareLicensesDeploymentStep_Thumbnail", step).Location("Thumbnail", "Content"));
 
     public override IDisplayResult Edit(SoftwareLicensesDeploymentStep step, BuildEditorContext context)
-        => View("SoftwareLicensesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+        => View("SoftwareLicensesDeploymentStep_Fields_Edit", step).Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 /// <summary>

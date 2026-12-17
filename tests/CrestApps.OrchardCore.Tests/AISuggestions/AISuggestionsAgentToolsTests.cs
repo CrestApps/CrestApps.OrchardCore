@@ -26,7 +26,7 @@ public sealed class AISuggestionsAgentToolsTests
         var agent = provider.GetRequiredService<IOptions<AIAgentOptions>>().Value.Agents[AISuggestionsConstants.AgentName];
 
         // Assert: the agent keeps its own text and gets the ticket tools, and nothing of the modules that are off.
-        Assert.Equal("AI Suggestions Agent", agent.DisplayText);
+        Assert.Equal("AI suggestions agent", agent.DisplayText);
         Assert.Equal(["suggestTicketTriage", "suggestTicketSummary", "suggestTicketResolution", "suggestTicketDraftReply"], agent.ToolNames);
     }
 
@@ -43,6 +43,6 @@ public sealed class AISuggestionsAgentToolsTests
         var agent = provider.GetRequiredService<IOptions<AIAgentOptions>>().Value.Agents[AISuggestionsConstants.AgentName];
 
         // Assert
-        Assert.Equal(("AI Suggestions Agent", "suggestSomething"), (agent.DisplayText, Assert.Single(agent.ToolNames)));
+        Assert.Equal(("AI suggestions agent", "suggestSomething"), (agent.DisplayText, Assert.Single(agent.ToolNames)));
     }
 }

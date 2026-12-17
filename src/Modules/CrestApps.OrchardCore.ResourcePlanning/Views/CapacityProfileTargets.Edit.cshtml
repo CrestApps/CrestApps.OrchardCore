@@ -4,7 +4,7 @@
     <label asp-for="HolidayScheduleId" class="ocat-label">@T["Holidays"]</label>
     <div class="ocat-limited">
         @await Component.InvokeAsync("HoursSchedulePicker", new { name = Html.NameFor(m => m.HolidayScheduleId).ToString(), selectedValue = Model.HolidayScheduleId, emptyText = T["The site's holidays"].Value })
-        <span class="hint">@T["The closed dates of this Business Hours schedule are the person's holidays."]</span>
+        <span class="hint">@T["The closed dates of this business hours schedule are the person's holidays."]</span>
     </div>
 </div>
 

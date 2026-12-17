@@ -329,7 +329,7 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
                     {
                         if (item.IsBilled)
                         {
-                            return S["The period's time is on an invoice already, so it can't be recalled. Correct it by a reversal on the Time entries page."];
+                            return S["The period's time is on an invoice already, so it can't be recalled. Correct it by a reversal on the 'Time entries' page."];
                         }
 
                         found.Add(item);

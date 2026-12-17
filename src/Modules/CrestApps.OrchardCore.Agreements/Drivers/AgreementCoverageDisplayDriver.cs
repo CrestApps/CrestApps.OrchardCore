@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
 {
+    private static readonly LocalizationSource _coverageSource = LocalizationSource.Create<AgreementCoverageDisplayDriver>("Coverage");
+
     private readonly IEnumerable<ICoverageSubjectFilter> _filters;
     private readonly AgreementCoverageFilterNames _names;
     private readonly AgreementCoverageChoices _choices;
@@ -86,7 +89,7 @@ internal sealed class AgreementCoverageDisplayDriver : DisplayDriver<Agreement>
             model.SiteChoices = await _choices.SitesAsync(agreement.AccountId);
             model.ScheduleChoices = await _choices.SchedulesAsync();
             model.RateCardChoices = await _choices.RateCardsAsync();
-        }).Location(l => l.Zone("Content", "3").Card(S["Coverage"], "30"));
+        }).Location(l => l.Zone("Content", "3").Card(_coverageSource, "30"));
 
     internal static CoverageRuleRowViewModel ToRow(CoverageRule rule)
         => new()

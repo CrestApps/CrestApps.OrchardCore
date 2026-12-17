@@ -494,7 +494,7 @@ With **Orchard Core AI Agent** on, the **Catalog agent** lists the products with
 
 ## Product feeds
 
-The **Product Feeds** feature (`CrestApps.OrchardCore.Products.Feeds`) publishes the products for shopping channels:
+The **Product feeds** feature (`CrestApps.OrchardCore.Products.Feeds`) publishes the products for shopping channels:
 
 - `feeds/products.xml` is Google Merchant Center's RSS 2.0 with the `g:` attributes, which Meta and TikTok catalogs read too.
 - `feeds/products.csv` has the same columns.

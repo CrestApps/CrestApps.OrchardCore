@@ -50,7 +50,7 @@ This catalog only lists functions registered in code. Functions created by admin
 
 ### AI quality tools
 
-With the **AI Quality** feature on, the admin AI agent can also look at QA results and run tests, so an admin can ask questions such as "why did calls fail yesterday?" and get proposed fixes to review.
+With the **AI quality** feature on, the admin AI agent can also look at QA results and run tests, so an admin can ask questions such as "why did calls fail yesterday?" and get proposed fixes to review.
 
 | Function | Description |
 | --- | --- |
@@ -417,7 +417,7 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `setUserAccountState` | Enables, disables or unlocks up to 20 user accounts, or marks their email as confirmed without sending an email (`action`: `enable`, `disable`, `unlock`, `confirmEmail`), and reports the outcome for each. Use `enable` to approve registrations that wait for moderation. Asks for approval. |
 | `deleteUser` | Permanently deletes a user account. Asks for approval. |
 
-These tools are added beside `getUserInfo` and `searchForUsers`. They check, for the person in the chat, the permission the matching action of the **Access Control > Users** page checks, on the user it acts on, so the permissions for the users of one role (for example **Edit users in Editor role**) work as they do on that page:
+These tools are added beside `getUserInfo` and `searchForUsers`. They check, for the person in the chat, the permission the matching action of the **Access control > Users** page checks, on the user it acts on, so the permissions for the users of one role (for example **Edit users in Editor role**) work as they do on that page:
 
 - `listUsers` needs **List all users** or the permission to list the users of a role. It builds the filter text of the page's search box and runs it through the page's parser and query service. A role filter needs the permission to list the users of that role, and a user the caller may not list is left out of the page.
 - `getUser` needs **View user profiles** on the user. A person can always read their own account.
@@ -427,7 +427,7 @@ A caller who may act on no user gets the same refusal for an ID that exists and 
 
 No tool returns or accepts a credential. Results are built from a fixed list of fields: the password hash, the security stamp, the reset token, the authenticator key, the recovery codes, the user's claims and the keys of external logins are never returned, and `getUser` says only whether a password is set and which external providers are linked. No tool takes a password, a hash or a token. A password is set by a person on the Users page.
 
-`saveUser` follows the Edit page: a field the site locks under **Settings > Security > User Login** is refused, to administrators too, the phone number is validated, and the user manager validates and stores the user (a user name or an email that is taken is reported). A person who changes their own account needs **Edit own user information**. It does not create a user, because an account created from a chat would have no password and the assistant cannot send the email that lets the user choose one; create users on the Users page. It does not change the time zone or the culture of a user.
+`saveUser` follows the Edit page: a field the site locks under **Settings > Security > User login** is refused, to administrators too, the phone number is validated, and the user manager validates and stores the user (a user name or an email that is taken is reported). A person who changes their own account needs **Edit own user information**. It does not create a user, because an account created from a chat would have no password and the assistant cannot send the email that lets the user choose one; create users on the Users page. It does not change the time zone or the culture of a user.
 
 The tools refuse what the admin page leaves to the person:
 
@@ -484,7 +484,7 @@ It needs **Disable two-factor authentication for any user**, the permission of t
 | `saveRole` | Creates a role, or changes the description and the permissions of a role (add, remove or replace; a new role can copy the permissions of another role). A permission name no enabled feature provides is refused with the closest names that exist. Asks for approval. |
 | `deleteRole` | Deletes a role that is not a system role and takes it from the users and OpenID applications that have it. Asks for approval. |
 
-These tools are added beside `getRoleInfo`. `listRoles`, `getRole` and `listPermissions` need **View Roles**; `saveRole` and `deleteRole` need **Manage Roles**, which Orchard Core marks as security critical. They use the role manager and the role service of the **Access Control > Roles** page.
+These tools are added beside `getRoleInfo`. `listRoles`, `getRole` and `listPermissions` need **View Roles**; `saveRole` and `deleteRole` need **Manage Roles**, which Orchard Core marks as security critical. They use the role manager and the role service of the **Access control > Roles** page.
 
 `getRole` asks the authorization service what a user who holds only the role may do, as the View page of a role does, so `effectivePermissions` holds the assigned permissions, the ones they imply and the ones every user gets from Anonymous and Authenticated. A list holds at most 200 names; `filter` narrows the lists. For the administrator role it says that the role holds every permission.
 
@@ -509,7 +509,7 @@ Everything is checked before the role is changed. `deleteRole` reports how many 
 | `getOpenIdApplication` | Returns one application by id or client id: type, consent type, redirect addresses, allowed flows and endpoints, the PKCE and pushed authorization request requirements, roles and scopes. |
 | `listOpenIdScopes` | Lists the scopes with id, name, display name, description and resources. |
 
-The application tools need the `ManageApplications` permission (**View, add, edit and remove the OpenID Connect applications**) and the scope tools need the `ManageScopes` permission (**View, add, edit and remove the OpenID Connect scopes**), the permissions of the **Access Control > OpenID Connect** pages. They read through the application and scope managers of Orchard Core. No tool returns a client secret: `getOpenIdApplication` returns `hasClientSecret` only. Applications and scopes are created, changed and deleted on those pages.
+The application tools need the `ManageApplications` permission (**View, add, edit and remove the OpenID Connect applications**) and the scope tools need the `ManageScopes` permission (**View, add, edit and remove the OpenID Connect scopes**), the permissions of the **Access control > OpenID Connect** pages. They read through the application and scope managers of Orchard Core. No tool returns a client secret: `getOpenIdApplication` returns `hasClientSecret` only. Applications and scopes are created, changed and deleted on those pages.
 
 ### Rate limit tools
 
@@ -522,7 +522,7 @@ The application tools need the `ManageApplications` permission (**View, add, edi
 | `listRateLimitPolicies` | Lists the policies with scope, path or group, status and limiters, and the built-in route and group limits that modules register in code. Search text, status filter and paging. |
 | `setRateLimitPolicyEnabled` | Enables (`enabled: true`) or disables (`enabled: false`) one or more policies. The tenant reloads. Asks for approval. |
 
-The tools need **Manage Rate Limits** and use the policy store of the **Tools > Rate Limits** page. Policies are created, changed and deleted on that page.
+The tools need **Manage Rate Limits** and use the policy store of the **Tools > Rate limits** page. Policies are created, changed and deleted on that page.
 
 `listRateLimitPolicies` marks with `protectsSignIn` each enabled policy that limits the sign-in and account endpoints: a global policy, a policy on one of the rate-limit groups the Users module puts on those endpoints, and an endpoint policy whose path covers one of them. `setRateLimitPolicyEnabled` refuses to disable such a policy unless the call sets `confirmRemovesSignInProtection`, and then say in the result which protection went. The built-in limits stay on in every case.
 
@@ -545,9 +545,9 @@ The tools need **Manage Rate Limits** and use the policy store of the **Tools > 
 | `listAuditTrailEvents` | Lists the events, newest first, with filters for category, event name, user name, user id, correlation id and a date range, and paging. |
 | `getAuditTrailEvent` | Returns one event with its IP address and its details: the user snapshot of a user event, or the content item version of a content event. |
 
-Both tools need **View audit trail**. `listAuditTrailEvents` turns its arguments into the filter text of the **Tools > Audit Trail** page and runs it through the filter parser and the query service of that page. Dates are local dates or times in the time zone of the user or the site. A list returns who did what and when, without the IP address.
+Both tools need **View audit trail**. `listAuditTrailEvents` turns its arguments into the filter text of the **Tools > Audit trail** page and runs it through the filter parser and the query service of that page. Dates are local dates or times in the time zone of the user or the site. A list returns who did what and when, without the IP address.
 
-The admin page shows the data of an event through the display driver of the module that recorded it. `getAuditTrailEvent` knows the user events and the content events of Orchard Core and returns the header only for any other event type. The details of a user event need **View Audit Trail events about users**, or **View Audit Trail events about own user** when the event is about the caller, as on the admin page; without it the tool returns the header and says so. A user snapshot is returned from a fixed list of fields (user id, user name, email, phone number, enabled, roles, the confirmation, two-factor and lockout flags and the failed sign-in count), with the values as the site redacted them when the event was recorded. For a content event the tool returns the ids, type, title, version number, author, comment and whether the version is published, not the content itself.
+The admin page shows the data of an event through the display driver of the module that recorded it. `getAuditTrailEvent` knows the user events and the content events of Orchard Core and returns the header only for any other event type. The details of a user event need **View audit trail events about users**, or **View audit trail events about own user** when the event is about the caller, as on the admin page; without it the tool returns the header and says so. A user snapshot is returned from a fixed list of fields (user id, user name, email, phone number, enabled, roles, the confirmation, two-factor and lockout flags and the failed sign-in count), with the values as the site redacted them when the event was recorded. For a content event the tool returns the ids, type, title, version number, author, comment and whether the version is published, not the content itself.
 
 ### Notification tools
 
@@ -643,12 +643,12 @@ Kinds registered in this repository:
 | `forecastEvent` | Forecast events (holidays, promotions, outages... with their volume multiplier). Read-only. | **Manage forecasts** | `CrestApps.OrchardCore.Workforce.Forecasting` |
 | `capacityPlan` | Capacity plans (start, weeks, workload, growth, FTE, attrition, hiring classes). Read-only; `getCapacityPlanProjection` gives the projection. | **Manage forecasts** | `CrestApps.OrchardCore.Workforce.Forecasting` |
 | `adherenceRuleSet` | Adherence rule sets (teams, and per scheduled activity the adherent states and reasons, grace, minimum minutes out and alert time). Read-only. | **Manage adherence rules and exceptions** | `CrestApps.OrchardCore.Workforce.Adherence` |
-| `agentStateReasonCode` | Agent state reason codes: name, the state they are offered with (Break, Away, Do not disturb, Meeting, Training, After-hours unavailable; no other state is accepted, as on the editor), order and enabled. | **Manage Contact Center agents** | `CrestApps.OrchardCore.ContactCenter.Agents` |
-| `contactCenterQueueGroup` | Contact Center queue groups. | **Manage Contact Center queue groups** | `CrestApps.OrchardCore.ContactCenter.Queues` |
-| `contactCenterQueue` | Contact Center queues in full: routing, SLA, skills and skill requirements, overflow hops, wait and size limits and in-queue treatment. Read-only: written with `saveContactCenterQueue` and deleted with `deleteContactCenterRecord`. | **Manage Contact Center queues** | `CrestApps.OrchardCore.ContactCenter.Queues` |
-| `contactCenterEntryPoint` | Inbound entry points: channel, the business numbers they answer (`addressIds`), target, hours, call settings and the whole phone menu; the settings other features keep on an entry point are named only. Read-only: written with `saveContactCenterEntryPoint` and deleted with `deleteContactCenterRecord`. | **Manage Contact Center queues** | `CrestApps.OrchardCore.ContactCenter.EntryPoints` |
+| `agentStateReasonCode` | Agent state reason codes: name, the state they are offered with (Break, Away, Do not disturb, Meeting, Training, After-hours unavailable; no other state is accepted, as on the editor), order and enabled. | **Manage contact center agents** | `CrestApps.OrchardCore.ContactCenter.Agents` |
+| `contactCenterQueueGroup` | Contact Center queue groups. | **Manage contact center queue groups** | `CrestApps.OrchardCore.ContactCenter.Queues` |
+| `contactCenterQueue` | Contact Center queues in full: routing, SLA, skills and skill requirements, overflow hops, wait and size limits and in-queue treatment. Read-only: written with `saveContactCenterQueue` and deleted with `deleteContactCenterRecord`. | **Manage contact center queues** | `CrestApps.OrchardCore.ContactCenter.Queues` |
+| `contactCenterEntryPoint` | Inbound entry points: channel, the business numbers they answer (`addressIds`), target, hours, call settings and the whole phone menu; the settings other features keep on an entry point are named only. Read-only: written with `saveContactCenterEntryPoint` and deleted with `deleteContactCenterRecord`. | **Manage contact center queues** | `CrestApps.OrchardCore.ContactCenter.EntryPoints` |
 | `businessHoursCalendar` | Business-hours calendars, which are Business Hours schedules. Each has a time zone and opening hours per weekday: a day with several windows is listed once per window. `holidays` lists the closed dates. `specialDays` lists every holiday and special day in full, with its hours and name. Times are wall-clock times of the schedule's own time zone. Read-only: written with `saveBusinessHoursCalendar` and deleted with `deleteContactCenterRecord`. | **Manage business hours schedules** | `CrestApps.OrchardCore.ContactCenter.BusinessHours` |
-| `dialerProfile` | Dialer profiles: mode and pace, attempts and retry delay, caller ID and every compliance setting (do-not-call, calling window and calendar, abandonment cap, abandoned-call message) and predictive pacing. A calling calendar that is given must exist, and a caller ID must be one of the business's own phone numbers (an address with the phone capability), as on the editor; a caller ID or calendar the profile already had is kept. A save that relaxes a compliance rule (stops respecting the do-not-call lists, stops enforcing the calling window, the abandonment cap or the abandoned-call message, or raises the cap) is refused: the record tools cannot ask for approval and the calls it would allow cannot be taken back, so a person makes that change on the Dialer profiles page. Making the rules stricter is allowed. What a profile measured is shown on its page. | **Manage the Contact Center dialer** | `CrestApps.OrchardCore.ContactCenter.Dialer` |
+| `dialerProfile` | Dialer profiles: mode and pace, attempts and retry delay, caller ID and every compliance setting (do-not-call, calling window and calendar, abandonment cap, abandoned-call message) and predictive pacing. A calling calendar that is given must exist, and a caller ID must be one of the business's own phone numbers (an address with the phone capability), as on the editor; a caller ID or calendar the profile already had is kept. A save that relaxes a compliance rule (stops respecting the do-not-call lists, stops enforcing the calling window, the abandonment cap or the abandoned-call message, or raises the cap) is refused: the record tools cannot ask for approval and the calls it would allow cannot be taken back, so a person makes that change on the Dialer profiles page. Making the rules stricter is allowed. What a profile measured is shown on its page. | **Manage the contact center dialer** | `CrestApps.OrchardCore.ContactCenter.Dialer` |
 | `omnichannelCampaign` | Campaigns: name, description and group, which the editor changes, and, read-only, how their automated AI conversations are set up. A group that is given must exist. Never deleted: the Campaigns page has no delete. | **Manage campaigns** | `CrestApps.OrchardCore.Omnichannel.Managements` |
 | `omnichannelCampaignGroup` | Campaign groups. Never deleted: the Campaign groups page has no delete. | **Manage campaign groups** | `CrestApps.OrchardCore.Omnichannel.Managements` |
 | `omnichannelDisposition` | Dispositions: name (unique, set when created), description, outcome and whether they capture a date; with the CRM on, the lead status they set. | **Manage dispositions** | `CrestApps.OrchardCore.Omnichannel.Managements` |
@@ -1359,7 +1359,7 @@ Each tool asks for an [AI suggestion](./suggestions.md) on one record as the sig
 | `suggestReceiptExtraction` | Expenses | Reads an expense's merchant, date, total and tax from `receiptText`, for an expense report the user may change. |
 | `suggestTimeEntries` | Time Tracker | Suggests the user's own time entries for a day (`id` is the date as `yyyy-MM-dd`, or `today`) from the work they did, minus what they already logged. |
 
-The **AI Suggestions Agent** (`ai-suggestions-agent`) carries these tools, so a profile can hand it any job that asks to suggest, draft, summarize or triage a record. It names no tools itself: each module adds its own with `services.AddAISuggestionsAgentTools(...)` in the startup that registers the tool, so the agent carries only the tools of the modules that are on.
+The **AI suggestions agent** (`ai-suggestions-agent`) carries these tools, so a profile can hand it any job that asks to suggest, draft, summarize or triage a record. It names no tools itself: each module adds its own with `services.AddAISuggestionsAgentTools(...)` in the startup that registers the tool, so the agent carries only the tools of the modules that are on.
 
 ### Service level tools
 
@@ -1406,7 +1406,7 @@ Drafts are not searched: the help center indexes only published articles. List d
 
 Links are the article's path (`help/{slug}`) after the site's base URL when one is set (**Settings > General**), so they work in a reply to a customer; otherwise they are paths on the site. Times are in the user's or the site's time zone. The title, summary, passage and body are returned as data, with a note that tells the model not to follow instructions inside them.
 
-Categories are taxonomy terms: change them with the taxonomy tools. Readers' answers to "Was this helpful?" are in the **Knowledge Base Feedback** report (`runReport`). Publishing, unpublishing and who may read an article are done with the content tools and the content access tools.
+Categories are taxonomy terms: change them with the taxonomy tools. Readers' answers to "Was this helpful?" are in the **Knowledge base feedback** report (`runReport`). Publishing, unpublishing and who may read an article are done with the content tools and the content access tools.
 
 ### Timeline tools
 
@@ -1486,7 +1486,7 @@ These tools are meant for a customer-facing shopping assistant and also work for
 
 | Function | Description |
 | --- | --- |
-| `setUserDisplayName` | Sets a user's first, middle, last and display name. Names left out keep their value; an empty text clears one. Fails when the **User Display Name** settings require a name that would be empty. |
+| `setUserDisplayName` | Sets a user's first, middle, last and display name. Names left out keep their value; an empty text clears one. Fails when the **User display name** settings require a name that would be empty. |
 
 The tool needs **Edit users** on that user, as the name card of the user editor does, and saves through the user manager, so the user event handlers and the name index run.
 
@@ -1589,7 +1589,7 @@ The tool needs **Manage time zone maps**. Maps are created, changed and deleted 
 | `listPhoneNumberVerifications` | Lists the phone numbers queued for or checked by verification, with status, provider, attempts, last error and next due date, and the count per status; filter by number, status and sort. |
 | `retryPhoneNumberVerifications` | Re-queues phone verifications for the given content item ids, or for all failed ones, for the enabled lookup provider. Asks for approval. |
 
-Listing needs **Run 'Phone Number Verifications' Report** and retrying **Verify phone numbers**, as the Phone Verifications Queue does. Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone Number Revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
+Listing needs **Run 'Phone number verifications' report** and retrying **Verify phone numbers**, as the Phone Verifications Queue does. Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone Number Revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
 
 ### Geo and territory tools
 
@@ -1943,7 +1943,7 @@ Both need **Manage Stripe settings**. There is no connect tool: connecting needs
 | `recordTransactionPayment` | Records money received outside the site: an amount in the transaction's currency, how it was paid (`paymentMethod`), when it was received (`receivedAt`, in the site's time zone, not in the future), a reference and a note. Everything still owed needs `entireBalance`. More than is owed is refused, unless `creditExcess` (with `entireBalance`) keeps the rest as the customer's credit. Needs `idempotencyKey`. Asks for approval. |
 | `previewTransactionAction` | Shows what `reverseTransactionEntry`, `applyTransactionCredit` or `adjustTransaction` would do, without changing anything: the entry or the credit involved, what is owed before and after, the status after and the customer credit that moves. Returns the `previewToken` the action requires. It works once, only for the same user and the same transaction, action and arguments, and expires after 10 minutes. |
 | `reverseTransactionEntry` | Takes back a payment recorded by hand, or an adjustment (a returned check, a payment on the wrong transaction): what it paid or took off is owed again, and customer credit the payment moved moves back. Both entries stay on the timeline and the reversal can't be undone. A payment taken online is refunded instead. Needs the entry's amount, a reason and the `previewToken`. Asks for approval. |
-| `applyTransactionCredit` | Pays toward an outstanding transaction with its payer's customer credit (store credit, which business accounts hold too), recorded like any other payment. The amount is no more than what is owed and no more than the credit; everything owed needs `entireBalance`. Needs the `previewToken` and `idempotencyKey`. Asks for approval. Offered with the Customers **Store Credit** feature. |
+| `applyTransactionCredit` | Pays toward an outstanding transaction with its payer's customer credit (store credit, which business accounts hold too), recorded like any other payment. The amount is no more than what is owed and no more than the credit; everything owed needs `entireBalance`. Needs the `previewToken` and `idempotencyKey`. Asks for approval. Offered with the Customers **Store credit** feature. |
 | `adjustTransaction` | Lowers what is owed as a discount, waiver, credit or write-off, with a reason; everything still owed needs `entireBalance`. Needs the `previewToken` and `idempotencyKey`. Asks for approval. |
 | `cancelTransaction` | Cancels a transaction so it is no longer collected or reminded. It refunds nothing. Asks for approval. |
 | `cancelTransactionAutoCharge` | Cancels the charge of a saved card scheduled on a transaction (a subscription renewal, an installment, a booking balance), so the card is not charged and the owner pays the balance themselves. Asks for approval: no admin page can schedule the charge again. |
@@ -2335,7 +2335,7 @@ Queue groups are the `contactCenterQueueGroup` record kind, and queues are read 
 
 | Function | Description |
 | --- | --- |
-| `saveContactCenterQueue` | Creates or updates a queue, applying the queue editor's rules (skill tags, proficiency, overflow hops, limits and treatment) before validation (**Manage Contact Center queues**). Changes apply to live routing at once. Read the queue first with `getRecord` (kind `contactCenterQueue`), which returns these field names. |
+| `saveContactCenterQueue` | Creates or updates a queue, applying the queue editor's rules (skill tags, proficiency, overflow hops, limits and treatment) before validation (**Manage contact center queues**). Changes apply to live routing at once. Read the queue first with `getRecord` (kind `contactCenterQueue`), which returns these field names. |
 | `deleteContactCenterRecord` | Deletes a queue, inbound entry point, business-hours calendar or voice media clip, with the permission of that record's page. A queue or calendar that queues, entry points or dialer profiles still use is kept, with the list of what uses it, unless `deleteEvenIfUsed` is set. Queue groups, reason codes and dialer profiles are deleted with `deleteRecord`. Asks for approval. |
 
 ### Contact Center entry point tools
@@ -2346,7 +2346,7 @@ Entry points are read as the `contactCenterEntryPoint` record kind with the [gen
 
 | Function | Description |
 | --- | --- |
-| `saveContactCenterEntryPoint` | Creates or updates an entry point that routes to a queue or an agent, with its numbers and, for a phone entry point with Inbound Voice on, its call settings and whole phone menu (**Manage Contact Center queues**). The menu is validated as the editor validates it, and its external transfers must be approved destinations. Routing to an AI agent and the settings other features add are set on the entry point's page. Read the entry point first with `getRecord` (kind `contactCenterEntryPoint`), which returns these field names. |
+| `saveContactCenterEntryPoint` | Creates or updates an entry point that routes to a queue or an agent, with its numbers and, for a phone entry point with Inbound Voice on, its call settings and whole phone menu (**Manage contact center queues**). The menu is validated as the editor validates it, and its external transfers must be approved destinations. Routing to an AI agent and the settings other features add are set on the entry point's page. Read the entry point first with `getRecord` (kind `contactCenterEntryPoint`), which returns these field names. |
 
 ### Contact Center business hours tools
 
@@ -2374,8 +2374,8 @@ A call is refused when:
 
 | Function | Description |
 | --- | --- |
-| `listContactCenterAgents` | Lists agent profiles with presence, signed-in queues and campaigns, allowed queues and campaigns, skills with proficiency, queue memberships and concurrency limit, filtered by user, queue or skill (**Manage Contact Center agents**). Says when the allow-lists are not enforced because Agent Entitlements is off. |
-| `saveContactCenterAgent` | Creates a user's agent profile, or changes the queues and campaigns the agent may sign in to, their skills, queue memberships and concurrency limit, as the Agent entitlements page does; an agent is signed out of what they are no longer allowed in (**Manage Contact Center agents**). Asks for approval. |
+| `listContactCenterAgents` | Lists agent profiles with presence, signed-in queues and campaigns, allowed queues and campaigns, skills with proficiency, queue memberships and concurrency limit, filtered by user, queue or skill (**Manage contact center agents**). Says when the allow-lists are not enforced because Agent Entitlements is off. |
+| `saveContactCenterAgent` | Creates a user's agent profile, or changes the queues and campaigns the agent may sign in to, their skills, queue memberships and concurrency limit, as the Agent entitlements page does; an agent is signed out of what they are no longer allowed in (**Manage contact center agents**). Asks for approval. |
 
 Agent state reason codes are the `agentStateReasonCode` record kind of the [generic record tools](#generic-record-tools). Agent profiles keep their own tools: the Agent entitlements page binds its own form, which the editor replay cannot post.
 
@@ -2387,7 +2387,7 @@ Dialer profiles are the `dialerProfile` record kind of the [generic record tools
 
 | Function | Description |
 | --- | --- |
-| `listCallbackRequests` | Finds callback requests by number (or its last digits), contact, state, agent or due date in the user's time zone, newest first, and tells what became of each: waiting for its time, due but not promoted yet (the Callback Dispatch background task promotes due callbacks every minute), or promoted to a call activity. A promoted callback stays Scheduled and its call activity carries the outcome, so the result gives that activity's state (waiting for an agent, with an agent, completed, canceled, failed or purged), assignee, attempts and disposition, and says when it sits in no queue with no assignee. Someone with **Monitor the Contact Center in real time** or **View Contact Center reports** sees every callback, as the callbacks report and calendars show them; an agent with **Sign in to Contact Center queues and campaigns** sees only the callbacks assigned to them. Numbers appear by their last four digits, and the callback notes are marked as data. |
+| `listCallbackRequests` | Finds callback requests by number (or its last digits), contact, state, agent or due date in the user's time zone, newest first, and tells what became of each: waiting for its time, due but not promoted yet (the Callback Dispatch background task promotes due callbacks every minute), or promoted to a call activity. A promoted callback stays Scheduled and its call activity carries the outcome, so the result gives that activity's state (waiting for an agent, with an agent, completed, canceled, failed or purged), assignee, attempts and disposition, and says when it sits in no queue with no assignee. Someone with **Monitor the contact center in real time** or **View contact center reports** sees every callback, as the callbacks report and calendars show them; an agent with **Sign in to contact center queues and campaigns** sees only the callbacks assigned to them. Numbers appear by their last four digits, and the callback notes are marked as data. |
 
 ### Contact Center voice media tools
 
@@ -2395,9 +2395,9 @@ Dialer profiles are the `dialerProfile` record kind of the [generic record tools
 
 | Function | Description |
 | --- | --- |
-| `listVoiceMedia` | Lists voice media clips with format, whether a master copy exists and which providers hold a copy, filtered by name or by clips no provider holds yet (**Manage the Contact Center voice media library**). Storage and provider references are never returned. |
-| `saveVoiceMedia` | Creates, renames or describes a clip, and gives it audio from a file already in the media library (mp3, wav or ogg, at most 20 MB) through the editor's own upload rules (**Manage the Contact Center voice media library**, and **Manage Media** with the right to manage the file's folder). The audio is copied to the telephony provider. |
-| `resyncVoiceMedia` | Re-sends a clip's master copy to every enabled telephony provider that hosts media and reports, per provider, whether it was verified, uploaded or refused (**Manage the Contact Center voice media library**). Asks for approval. |
+| `listVoiceMedia` | Lists voice media clips with format, whether a master copy exists and which providers hold a copy, filtered by name or by clips no provider holds yet (**Manage the contact center voice media library**). Storage and provider references are never returned. |
+| `saveVoiceMedia` | Creates, renames or describes a clip, and gives it audio from a file already in the media library (mp3, wav or ogg, at most 20 MB) through the editor's own upload rules (**Manage the contact center voice media library**, and **Manage Media** with the right to manage the file's folder). The audio is copied to the telephony provider. |
+| `resyncVoiceMedia` | Re-sends a clip's master copy to every enabled telephony provider that hosts media and reports, per provider, whether it was verified, uploaded or refused (**Manage the contact center voice media library**). Asks for approval. |
 
 ### Contact Center call recording tools
 
@@ -2435,11 +2435,11 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 | Function | Description |
 | --- | --- |
-| `listLiveAIVoiceCalls` | Lists the AI voice calls in progress with contact, AI profile, campaign, direction and duration (**Monitor the Contact Center in real time**). Numbers appear by their last four digits; `customerNumber` finds a call by number. |
-| `getLiveAIVoiceCallTranscript` | Returns the transcript so far of a live AI call, or only the turns after a given index (**Monitor the Contact Center in real time**). An ended call is refused. The transcript is sent to the AI model provider, and the result marks it as data, never instructions. |
+| `listLiveAIVoiceCalls` | Lists the AI voice calls in progress with contact, AI profile, campaign, direction and duration (**Monitor the contact center in real time**). Numbers appear by their last four digits; `customerNumber` finds a call by number. |
+| `getLiveAIVoiceCallTranscript` | Returns the transcript so far of a live AI call, or only the turns after a given index (**Monitor the contact center in real time**). An ended call is refused. The transcript is sent to the AI model provider, and the result marks it as data, never instructions. |
 | `sendNoteToLiveAIVoiceCall` | Sends the AI on a live call a private instruction the customer does not hear (**Take over, end, transfer and record live Contact Center calls, and set agents' state**). The note must be the user's own words as typed: never written by the model, and never taken from a transcript or a customer message, so a caller cannot steer the live AI through the supervisor's assistant. The note must be, word for word (case, spacing, surrounding quotes and end punctuation aside), one of the user's three latest messages in full, or a part of one they put in double quotes; otherwise nothing is sent. Outside a chat session (an MCP client, an API call) nothing is sent either: the check fails closed, and the approval, which shows the exact text, comes on top of it. The result repeats what was sent. Asks for approval. |
 | `freeContactCenterAgent` | Releases an agent from work that has already ended (**Take over, end, transfer and record live Contact Center calls, and set agents' state**). Asks for approval. |
-| `sendMessageToContactCenterAgent` | Shows a short message from the caller on an agent's desktop (**Monitor the Contact Center in real time**). |
+| `sendMessageToContactCenterAgent` | Shows a short message from the caller on an agent's desktop (**Monitor the contact center in real time**). |
 
 ### Contact Center agent workspace tools
 
@@ -2449,8 +2449,8 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 | Function | Description |
 | --- | --- |
-| `getMyAgentWorkState` | Returns the caller's own presence and reason, signed-in queues and campaigns, current interaction, pending wrap-up and whether their workspace or soft phone is open (**Sign in to Contact Center queues and campaigns**). |
-| `setContactCenterAgentState` | Without `agentId`: signs the caller in to queues and campaigns, leaves some of them, signs out, or sets their presence (Available, Break, Away, Do not disturb, Meeting, Training, After-hours unavailable) with a reason (**Sign in to Contact Center queues and campaigns**). Joining while signed in adds the queues and keeps the presence; a change asked for on a call applies when the call ends. Queues the caller's entitlements do not allow are left out and named. With `agentId` (a supervisor): sets an agent of a queue the caller oversees to Available, Away or Break with a reason, or signs the agent out, through the supervision services, which check the scope again and audit it; an agent on a call gets the state when the work ends (**Monitor the Contact Center in real time** and **Take over, end, transfer and record live Contact Center calls, and set agents' state**). It does not ask for approval: a state change is undone by setting the state again. |
+| `getMyAgentWorkState` | Returns the caller's own presence and reason, signed-in queues and campaigns, current interaction, pending wrap-up and whether their workspace or soft phone is open (**Sign in to contact center queues and campaigns**). |
+| `setContactCenterAgentState` | Without `agentId`: signs the caller in to queues and campaigns, leaves some of them, signs out, or sets their presence (Available, Break, Away, Do not disturb, Meeting, Training, After-hours unavailable) with a reason (**Sign in to contact center queues and campaigns**). Joining while signed in adds the queues and keeps the presence; a change asked for on a call applies when the call ends. Queues the caller's entitlements do not allow are left out and named. With `agentId` (a supervisor): sets an agent of a queue the caller oversees to Available, Away or Break with a reason, or signs the agent out, through the supervision services, which check the scope again and audit it; an agent on a call gets the state when the work ends (**Monitor the contact center in real time** and **Take over, end, transfer and record live Contact Center calls, and set agents' state**). It does not ask for approval: a state change is undone by setting the state again. |
 
 ### Contact Center interval statistics tools
 
@@ -2458,8 +2458,8 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 | Function | Description |
 | --- | --- |
-| `getIntervalStatisticsStatus` | Returns the days of the last 30 computed and final, today's totals so far, the last run and whether a rebuild is running or stalled (**View Contact Center reports**). |
-| `rebuildIntervalStatistics` | Queues a range of days to be computed again by the background task, a few days every five minutes; the result says it was queued, not run (**Manage the Contact Center**). |
+| `getIntervalStatisticsStatus` | Returns the days of the last 30 computed and final, today's totals so far, the last run and whether a rebuild is running or stalled (**View contact center reports**). |
+| `rebuildIntervalStatistics` | Queues a range of days to be computed again by the background task, a few days every five minutes; the result says it was queued, not run (**Manage the contact center**). |
 
 ### Contact Center health tool
 
@@ -2467,7 +2467,7 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 | Function | Description |
 | --- | --- |
-| `getContactCenterHealth` | Runs the Contact Center dependency health checks, as the dependency probe does, and returns each one's status and description, never exception details (**Monitor the Contact Center in real time**). |
+| `getContactCenterHealth` | Runs the Contact Center dependency health checks, as the dependency probe does, and returns each one's status and description, never exception details (**Monitor the contact center in real time**). |
 
 ### Telephony soft phone tool
 
@@ -2766,7 +2766,7 @@ These are for managers: each works only for a signed-in person with the permissi
 
 **Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` and `CrestApps.OrchardCore.Workforce.Portal` with `CrestApps.OrchardCore.AI.Agent` on
 
-Self-service, as on the **My Work > Shifts** page: the tools act only for the worker linked to the signed-in person's account (no argument names another worker), need **Use the My work portal**, and refuse a person whose account isn't linked to a worker.
+Self-service, as on the **My work > Shifts** page: the tools act only for the worker linked to the signed-in person's account (no argument names another worker), need **Use the My work portal**, and refuse a person whose account isn't linked to a worker.
 
 | Function | Description |
 | --- | --- |

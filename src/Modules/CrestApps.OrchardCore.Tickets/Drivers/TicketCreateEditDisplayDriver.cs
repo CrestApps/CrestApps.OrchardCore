@@ -15,8 +15,8 @@ internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreate
 {
     private static readonly LocalizationSource _requesterSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Requester");
     private static readonly LocalizationSource _routingSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Routing");
-    private static readonly LocalizationSource _messageSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Message");
     private static readonly LocalizationSource _protectedInformationSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Protected information");
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Details");
 
     /// <summary>
     /// The group of the first cards: who the ticket is for and where it goes.
@@ -59,7 +59,7 @@ internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreate
 
                     return Task.CompletedTask;
                 })
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10"))
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10"))
                 .OnGroup(MessageGroup),
             Initialize<TicketCreateViewModel>("TicketCreateProtected_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(_protectedInformationSource, "20"))

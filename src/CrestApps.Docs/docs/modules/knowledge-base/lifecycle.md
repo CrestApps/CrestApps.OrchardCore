@@ -28,7 +28,7 @@ The **Remind knowledge article reviews** background task (hourly, with `Backgrou
 
 ## Articles from tickets
 
-With [Tickets](../tickets) on, the feature registers the record link kind `DocumentedBy` (inverse `Documents`) and adds a **Knowledge** card to a ticket's page: the articles that document the ticket, and **Create Article** (`POST Admin/ticket/{id}/knowledge-article`). It needs the right to see the ticket and to edit Knowledge Articles. `KnowledgeArticleDrafts.CreateFromTicketAsync` writes a draft: the ticket's subject as title and summary, its first public message as **Problem** and its last public reply as **Solution**, the agent as owner, and, when the ticket is a problem with incidents, a known error of the ticket. It links the ticket to the article (`DocumentedBy`) and opens the article's editor.
+With [Tickets](../tickets) on, the feature registers the record link kind `DocumentedBy` (inverse `Documents`) and adds a **Knowledge** card to a ticket's page: the articles that document the ticket, and **Create article** (`POST Admin/ticket/{id}/knowledge-article`). It needs the right to see the ticket and to edit Knowledge Articles. `KnowledgeArticleDrafts.CreateFromTicketAsync` writes a draft: the ticket's subject as title and summary, its first public message as **Problem** and its last public reply as **Solution**, the agent as owner, and, when the ticket is a problem with incidents, a known error of the ticket. It links the ticket to the article (`DocumentedBy`) and opens the article's editor.
 
 ## Workflows, data, recipes and permissions
 
@@ -36,6 +36,6 @@ With [Tickets](../tickets) on, the feature registers the record link kind `Docum
 | --- | --- |
 | Workflow events | **Knowledge Article State Changed** (input `ContentItemId`, `Title`, `State`, `Previous`, `OwnerId`); **Knowledge Article Review Due** (input `ContentItemId`, `Title`, `OwnerId`, `ReviewDate`) |
 | Workflow task | **Retire Knowledge Article** (`RetireKnowledgeArticleTask`), the article's id as Liquid |
-| Data set | `KnowledgeArticles` in the **Knowledge Base** data source: state, owner, review date, known error, for readers with **Manage knowledge article lifecycle** |
+| Data set | `KnowledgeArticles` in the **Knowledge base** data source: state, owner, review date, known error, for readers with **Manage knowledge article lifecycle** |
 | Permission | **Manage knowledge article lifecycle** (`ManageKnowledgeArticles`), Administrator and Editor by default |
 | Recipes and deployment | The parts are content: articles and categories travel with Orchard's Content steps, with their lifecycle and governance values |

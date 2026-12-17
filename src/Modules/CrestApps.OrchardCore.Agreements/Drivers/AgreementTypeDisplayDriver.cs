@@ -16,6 +16,9 @@ namespace CrestApps.OrchardCore.Agreements.Drivers;
 /// </summary>
 internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
 {
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<AgreementTypeDisplayDriver>("General");
+    private static readonly LocalizationSource _entitlementsSource = LocalizationSource.Create<AgreementTypeDisplayDriver>("Entitlements");
+
     private readonly IEnumerable<IAgreementKind> _kinds;
     private readonly IStringLocalizerFactory _localizerFactory;
 
@@ -70,13 +73,13 @@ internal sealed class AgreementTypeDisplayDriver : DisplayDriver<AgreementType>
                 model.Currency = type.Currency;
                 model.Enabled = type.Enabled;
                 model.Kinds = [.. _kinds.Select(kind => new SelectListItem(KindName(kind.Name), kind.Name, string.Equals(kind.Name, type.Kind, StringComparison.Ordinal)))];
-            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            }).Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", model =>
             {
                 model.RoundingMinutes = type.RoundingMinutes;
                 model.Rows = [.. (type.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow)];
                 model.RowKeys = postedKeys;
-            }).Location(l => l.Zone("Content", "2").Card(S["Entitlements"], "20")));
+            }).Location(l => l.Zone("Content", "2").Card(_entitlementsSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(AgreementType type, UpdateEditorContext context)
     {

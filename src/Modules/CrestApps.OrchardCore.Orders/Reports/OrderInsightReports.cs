@@ -33,7 +33,7 @@ public sealed class OrderCategorySalesReport : OrderReportBase, IReport
 
     public static string Name => "order-category-sales";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderCategorySalesReport>("Sales by Category");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderCategorySalesReport>("Sales by category");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OrderCategorySalesReport>("The orders, units and sales of each category in the period, with a table for each taxonomy products are sorted by, such as categories and brands. A product in two categories counts in both.");
 

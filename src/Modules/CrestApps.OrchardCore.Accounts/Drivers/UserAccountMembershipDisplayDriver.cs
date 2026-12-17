@@ -8,6 +8,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.Contents;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Accounts.Drivers;
@@ -21,6 +22,8 @@ namespace CrestApps.OrchardCore.Accounts.Drivers;
 /// </summary>
 internal sealed class UserAccountMembershipDisplayDriver : DisplayDriver<User>
 {
+    private static readonly LocalizationSource _accountMembershipSource = LocalizationSource.Create<UserAccountMembershipDisplayDriver>("Account membership");
+
     private readonly UserAccountMembershipService _membershipService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -135,7 +138,7 @@ internal sealed class UserAccountMembershipDisplayDriver : DisplayDriver<User>
             model.AccountDisplayText = string.IsNullOrEmpty(accountId) ? null : accountName ?? accountId;
             model.Role = role;
             model.ContactContentItemId = contactId;
-        }).Location(l => l.Zone("Content", "12").Card(S["Account Membership"], "12"));
+        }).Location(l => l.Zone("Content", "12").Card(_accountMembershipSource, "12"));
 
     private async Task<bool> CanManageAsync()
         => _httpContextAccessor.HttpContext?.User is { } principal &&

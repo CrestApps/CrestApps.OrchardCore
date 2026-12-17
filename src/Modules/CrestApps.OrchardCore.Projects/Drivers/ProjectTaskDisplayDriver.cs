@@ -10,6 +10,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Projects.Drivers;
@@ -20,6 +21,8 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
 {
+    private static readonly LocalizationSource _taskSource = LocalizationSource.Create<ProjectTaskDisplayDriver>("Task");
+
     private readonly ProjectStore _projects;
     private readonly ProjectTaskStore _tasks;
     private readonly ICatalog<WorkRole> _workRoles;
@@ -98,7 +101,7 @@ internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
                 Type = dependency.Type,
                 LagHours = Hours(dependency.LagMinutes),
             })];
-        }).Location(l => l.Zone("Content", "1").Card(S["Task"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_taskSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(ProjectTask task, UpdateEditorContext context)
     {

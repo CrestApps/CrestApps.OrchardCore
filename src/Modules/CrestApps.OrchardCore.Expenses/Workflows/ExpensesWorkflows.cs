@@ -13,6 +13,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -489,6 +490,8 @@ public sealed class ExpensesEventDisplayDriver<TActivity> : ActivityDisplayDrive
 public sealed class ExpensesTaskDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, ExpensesTaskViewModel>
     where TActivity : TaskActivity
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<ExpensesTaskDisplayDriver<TActivity>>("Settings");
+
     private static readonly PropertyInfo[] _modelProperties = typeof(ExpensesTaskViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
     internal readonly IStringLocalizer S;
@@ -505,7 +508,7 @@ public sealed class ExpensesTaskDisplayDriver<TActivity> : ActivityDisplayDriver
     /// <inheritdoc/>
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<ExpensesTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc/>
     protected override void EditActivity(TActivity activity, ExpensesTaskViewModel model)

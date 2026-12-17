@@ -10,17 +10,17 @@ Map one of the business's e-mail addresses to a desk, and mail sent to it opens 
 
 | Menu | Permission |
 | --- | --- |
-| **Service Desk** → **E-mail Addresses** | Manage ticket settings |
+| **Service desk** → **E-mail addresses** | Manage ticket settings |
 
 <AskYourAdmin />
 
 ## Before you start
 
-The address must already exist under **Interaction Center** with the **Email** capability, and a way to receive mail (a webhook, its mailbox, Microsoft 365 or Gmail). See [Channel endpoints](../channel-endpoints.md) and [Email mailbox sign-in and quarantine](../email-mailbox-sign-in-and-quarantine.md).
+The address must already exist under **Interaction center** with the **Email** capability, and a way to receive mail (a webhook, its mailbox, Microsoft 365 or Gmail). See [Channel endpoints](../channel-endpoints.md) and [Email mailbox sign-in and quarantine](../email-mailbox-sign-in-and-quarantine.md).
 
 ## Map an address to a desk
 
-1. Open **Service Desk** → **E-mail Addresses** and choose **Add E-mail Address**.
+1. Open **Service desk** → **E-mail addresses** and choose **Add e-mail address**.
 2. Give it a **Name**, such as *IT support*.
 3. Choose the **E-mail address** and the **Desk** new tickets are filed under, and a **Ticket type** if the desk uses another one than the default.
 4. Under **Senders**, choose whether **Make a contact of an unknown sender** applies.
@@ -35,7 +35,7 @@ The address must already exist under **Interaction Center** with the **Email** c
 | Comes from an agent's own address | It is added as the agent's reply (or as an internal note when the receiving mail server could not confirm the sender) |
 | Answers a ticket that was closed some time ago | A follow-up ticket opens, linked to the closed one |
 | Copies people of the requester's company | They become participants of the ticket; anyone else copied does not |
-| Is an automatic reply (an out-of-office, a newsletter) | Nothing opens; the e-mail waits in **Email Quarantine** |
+| Is an automatic reply (an out-of-office, a newsletter) | Nothing opens; the e-mail waits in **Email quarantine** |
 
 An e-mail joins its ticket by the reference at the bottom of the ticket's e-mails, or by the e-mail thread, never by its subject. Two e-mails with the same subject from different people open two tickets.
 

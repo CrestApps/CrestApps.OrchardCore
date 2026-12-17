@@ -2,7 +2,7 @@
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 
 <zone Name="Title">
-    <breadcrumb name="BillingReviewIndex" title="@T["Billing Review"]" />
+    <breadcrumb name="BillingReviewIndex" title="@T["Billing review"]" />
 </zone>
 
 @* The filters render in the list's toolbar and submit this form; the rows' actions submit it to their own address. *@
@@ -21,12 +21,12 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary" role="button" asp-controller="BillingPostingRules" asp-action="Index">@T["Posting Rules"]</a>
+                    <a class="btn btn-secondary" role="button" asp-controller="BillingPostingRules" asp-action="Index">@T["Posting rules"]</a>
                 </div>
                 @if (Model.CanPost)
                 {
                     <div class="col-auto">
-                        <a class="btn btn-primary" role="button" asp-action="Post">@T["Post to Invoices"]</a>
+                        <a class="btn btn-primary" role="button" asp-action="Post">@T["Post to invoices"]</a>
                     </div>
                 }
             </div>

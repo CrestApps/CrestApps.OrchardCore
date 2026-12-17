@@ -201,4 +201,4 @@ In **Design** → **Workflows**, the events and the task are in the **Activities
 
 ## Reports
 
-With the Report Builder on, the **Skills** data source offers the **Certifications** and **Certificates** data sets, and **Reports** → **Operations** has a **Skill Holders** report that counts how many people hold each skill and lists who holds it. Where a skill is held by a staff member, the holders list may show the staff member's id instead of a name.
+With the Report Builder on, the **Skills** data source offers the **Certifications** and **Certificates** data sets, and **Reports** → **Operations** has a **Skill holders** report that counts how many people hold each skill and lists who holds it. Where a skill is held by a staff member, the holders list may show the staff member's id instead of a name.

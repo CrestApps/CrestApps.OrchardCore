@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -34,7 +35,7 @@ public abstract class ResourcePlanningEventActivity : EventActivity
     protected IStringLocalizer S { get; }
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Resource Planning"];
+    public override LocalizedString Category => S["Resource planning"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -71,7 +72,7 @@ public abstract class ResourcePlanningTaskActivity<TActivity> : TaskActivity<TAc
     protected IStringLocalizer S { get; }
 
     /// <inheritdoc/>
-    public override LocalizedString Category => S["Resource Planning"];
+    public override LocalizedString Category => S["Resource planning"];
 
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
@@ -113,6 +114,8 @@ public sealed class ResourcePlanningEventDisplayDriver<TActivity> : ActivityDisp
 public sealed class ResourcePlanningTaskDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, ResourcePlanningTaskViewModel>
     where TActivity : TaskActivity
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<ResourcePlanningTaskDisplayDriver<TActivity>>("Settings");
+
     private static readonly PropertyInfo[] _modelProperties = typeof(ResourcePlanningTaskViewModel).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
     internal readonly IStringLocalizer S;
@@ -129,7 +132,7 @@ public sealed class ResourcePlanningTaskDisplayDriver<TActivity> : ActivityDispl
     /// <inheritdoc/>
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<ResourcePlanningTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc/>
     protected override void EditActivity(TActivity activity, ResourcePlanningTaskViewModel model)

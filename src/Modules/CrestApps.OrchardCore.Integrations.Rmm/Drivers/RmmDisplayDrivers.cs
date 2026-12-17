@@ -56,6 +56,8 @@ internal static class RmmRows
 /// </summary>
 public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
 {
+    private static readonly LocalizationSource _connectionSource = LocalizationSource.Create<RmmConnectionDisplayDriver>("Connection");
+
     private readonly IEnumerable<IRmmProvider> _providers;
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IServiceProvider _services;
@@ -150,7 +152,7 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
                     .OrderBy(type => type.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == connection.AssetTypeId)),
             ];
-        }).Location(l => l.Zone("Content", "1").Card(S["Connection"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_connectionSource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(RmmConnection connection, UpdateEditorContext context)
@@ -188,6 +190,8 @@ public sealed class RmmConnectionDisplayDriver : DisplayDriver<RmmConnection>
 /// </summary>
 public sealed class RmmAccountMappingDisplayDriver : DisplayDriver<RmmAccountMapping>
 {
+    private static readonly LocalizationSource _mappingSource = LocalizationSource.Create<RmmAccountMappingDisplayDriver>("Mapping");
+
     private readonly RmmConnectionStore _connections;
     private readonly IRmmSyncService _sync;
     private readonly ICatalog<TicketDesk> _desks;
@@ -275,7 +279,7 @@ public sealed class RmmAccountMappingDisplayDriver : DisplayDriver<RmmAccountMap
             }
 
             model.Desks = await RmmRows.DesksAsync(_desks, mapping.DeskId, S["The connection's desk"]);
-        }).Location(l => l.Zone("Content", "1").Card(S["Mapping"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_mappingSource, "10"));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(RmmAccountMapping mapping, UpdateEditorContext context)

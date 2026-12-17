@@ -24,7 +24,7 @@ public sealed class AISuggestionsAdminMenu : AdminNavigationProvider
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
         builder
-            .Add(S["Artificial Intelligence"], ai => ai
+            .Add(S["Artificial intelligence"], ai => ai
                 .Add(S["Suggestions"], S["Suggestions"].PrefixPosition(), suggestions => suggestions
                     .AddClass("ai-suggestions")
                     .Id("aiSuggestions")

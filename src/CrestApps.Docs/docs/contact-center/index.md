@@ -30,10 +30,10 @@ Each Contact Center capability owns both its runtime services and the administra
 
 | Capability feature | Included administration screens |
 | --- | --- |
-| `CrestApps.OrchardCore.ContactCenter` | The **Voice media** library and the administration menu. **Settings** → **Contact Center** appears with its first tab, from the features below |
+| `CrestApps.OrchardCore.ContactCenter` | The **Voice media** library and the administration menu. **Settings** → **Contact center** appears with its first tab, from the features below |
 | `CrestApps.OrchardCore.ContactCenter.Agents` | The **Agent states** reason-code screens |
 | `CrestApps.OrchardCore.ContactCenter.AgentEntitlements` | The **Agent entitlements** screen |
-| `CrestApps.OrchardCore.ContactCenter.BusinessHours` | None of its own: business hours are edited under **Content** → **Business Hours** (the Business Hours module it depends on) |
+| `CrestApps.OrchardCore.ContactCenter.BusinessHours` | None of its own: business hours are edited under **Content** → **Business hours** (the Business Hours module it depends on) |
 | `CrestApps.OrchardCore.ContactCenter.Queues` | Queue, queue group, and skill screens |
 | `CrestApps.OrchardCore.ContactCenter.Dialer` | Outbound dialer profile screens |
 | `CrestApps.OrchardCore.ContactCenter.Voice`, enabled with Inbound Voice, the Outbound Dialer, Voice Media, Call Recording or Supervision | The **External transfer destinations** settings tab |
@@ -108,7 +108,7 @@ Contact Center administration is intentionally split into focused menu entries u
 | --- | --- | --- |
 | **Agent states** | The not-ready reason codes agents can choose when they are unavailable. The selected reason changes presence and leaves an audit trail. | `Lunch` sets the agent to `Break`; `Coaching` sets the agent to `Meeting`. |
 | **Agent entitlements** | Provided by the optional Agent Entitlements feature: which queues and campaigns each agent may sign in to, and their administrator-assigned skills. An agent's capacity (`MaxConcurrentInteractions`, a single number) is set only through the `ContactCenterAgentEntitlement` recipe step. | Maria may sign in to the Billing queue and has the `Spanish` skill. |
-| **Business hours** | Business Hours schedules (**Content** → **Business Hours**) with a time zone, weekly hours and holidays. While the schedule is closed, a queue either holds its waiting work or overflows it, and an entry point applies its closed-hours handling. | The Support calendar is open Monday-Friday 08:00-17:00 America/New_York and closed on holidays. |
+| **Business hours** | Business Hours schedules (**Content** → **Business hours**) with a time zone, weekly hours and holidays. While the schedule is closed, a queue either holds its waiting work or overflows it, and an entry point applies its closed-hours handling. | The Support calendar is open Monday-Friday 08:00-17:00 America/New_York and closed on holidays. |
 | **Campaigns** | Omnichannel CRM grouping and reporting records. Campaigns describe the business initiative; they do not decide routing or media execution. | `July renewal outreach` groups all outbound renewal activities and reports outcomes. |
 | **Channel endpoints** | Omnichannel sender/receiver addresses such as SMS numbers, phone numbers, or email addresses. Contact Center references them but Telephony/provider modules still execute media. | `+1 800 555 0100` is the public support number used by an inbound entry point. |
 | **Inbound entry points** | Inbound front doors for voice work. They map dialed numbers to queues, apply business-hours behavior, set priority, and define closed-hours handling. | Calls to the support DID route to Tier 1 during business hours and overflow to voicemail after hours. |
@@ -320,14 +320,14 @@ Contact center **reports and analytics** contribute to the reusable [Reports](..
 
 The combined Contact Center and Omnichannel Management catalog contributes runnable executive, interaction, queue, agent, transfer, recording, campaign, subject, and CRM activity reports. See the [Enterprise report catalog](report-catalog.md) for the full list of reports plus the exact formulas, columns, filters, grouping, sorting, drill paths, permissions, export behavior, validation rules, and known data limitations.
 
-- **Call Insights** - inbound/outbound volume, answered, abandoned, and failed counts; average handle time and speed of answer; breakdowns by channel and status; and a daily volume trend.
-- **Agent Productivity** - per-agent handled volume (inbound/outbound), talk time, average handle time, and completed activities.
-- **Queue Usage** - per-queue handled volume, answered, abandoned, average handle time and speed of answer, current waiting depth, and the configured SLA threshold.
-- **Campaign Summary** - per-campaign *completed vs pending* progress across the activity inventory, with in-progress, failed, cancelled, attempt, and completion-rate columns so administrators can see what is done versus what still needs to be worked.
-- **Subject Inventory** - the same completed-vs-pending progress grouped by subject type.
-- **Dialer Queue Inventory** - what each campaign queue holds right now, one row per queue and stamped dialer profile, with dialable-now versus held-back counts and the reasons, how the queue is paced, when it last dialed, and flags for mismatched or missing profiles and pending records in no queue.
+- **Call insights** - inbound/outbound volume, answered, abandoned, and failed counts; average handle time and speed of answer; breakdowns by channel and status; and a daily volume trend.
+- **Agent productivity** - per-agent handled volume (inbound/outbound), talk time, average handle time, and completed activities.
+- **Queue usage** - per-queue handled volume, answered, abandoned, average handle time and speed of answer, current waiting depth, and the configured SLA threshold.
+- **Campaign summary** - per-campaign *completed vs pending* progress across the activity inventory, with in-progress, failed, cancelled, attempt, and completion-rate columns so administrators can see what is done versus what still needs to be worked.
+- **Subject inventory** - the same completed-vs-pending progress grouped by subject type.
+- **Dialer queue inventory** - what each campaign queue holds right now, one row per queue and stamped dialer profile, with dialable-now versus held-back counts and the reasons, how the queue is paced, when it last dialed, and flags for mismatched or missing profiles and pending records in no queue.
 
-Reports are derived read models built directly from the durable interaction history and the CRM activity inventory, so they are always consistent with the underlying data. Access is gated by the **View Contact Center reports** (`ViewContactCenterReports`) permission, which is granted to the built-in **Supervisor** role and to administrators by default.
+Reports are derived read models built directly from the durable interaction history and the CRM activity inventory, so they are always consistent with the underlying data. Access is gated by the **View contact center reports** (`ViewContactCenterReports`) permission, which is granted to the built-in **Supervisor** role and to administrators by default.
 
 Report tables resolve campaign and campaign-group catalog identifiers to their current display text. User columns render Orchard's `UserDisplayName` shape so an enabled user display-name provider can replace the username without changing the stable grouping key.
 

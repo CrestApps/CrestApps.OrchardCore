@@ -14,11 +14,11 @@
     string ActionName(CrestApps.OrchardCore.Agreements.Services.AgreementAction action) => action switch
     {
         CrestApps.OrchardCore.Agreements.Services.AgreementAction.Activate => T["Activate"].Value,
-        CrestApps.OrchardCore.Agreements.Services.AgreementAction.SendForSignature => T["Send for Signature"].Value,
-        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Sign => T["Mark as Signed"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.SendForSignature => T["Send for signature"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Sign => T["Mark as signed"].Value,
         CrestApps.OrchardCore.Agreements.Services.AgreementAction.Suspend => T["Suspend"].Value,
         CrestApps.OrchardCore.Agreements.Services.AgreementAction.Resume => T["Resume"].Value,
-        _ => T["Cancel Agreement"].Value,
+        _ => T["Cancel agreement"].Value,
     };
 }
 <div class="ocat-wrapper">
@@ -113,7 +113,7 @@
     </template>
     <div class="ocat-wrapper">
         <div class="ocat-end-offset">
-            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Milestone"]</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add milestone"]</button>
         </div>
     </div>
 </div>

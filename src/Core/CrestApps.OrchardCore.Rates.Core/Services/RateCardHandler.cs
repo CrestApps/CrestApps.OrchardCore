@@ -150,7 +150,7 @@ internal sealed class RateCardHandler : AuditedCatalogEntryHandlerBase<RateCard>
 
             if (line.TimeStageId is { } stageId && !await IsKnownAsync(knownStages, stageId, async id => await _stages.FindByIdAsync(id, cancellationToken) is not null))
             {
-                context.Result.Fail(new ValidationResult(S["A line has the stage {0}, which doesn't exist in Time Tracker.", stageId], [nameof(RateCard.Lines)]));
+                context.Result.Fail(new ValidationResult(S["A line has the stage {0}, which doesn't exist in the time tracker.", stageId], [nameof(RateCard.Lines)]));
             }
         }
     }

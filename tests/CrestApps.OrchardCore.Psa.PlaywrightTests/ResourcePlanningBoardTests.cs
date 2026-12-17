@@ -44,7 +44,7 @@ public sealed class ResourcePlanningBoardTests
         {
             // A running site: the page and its two tables are enough.
             Assert.Contains("People", text, StringComparison.Ordinal);
-            Assert.Contains("Role Demand", text, StringComparison.Ordinal);
+            Assert.Contains("Role demand", text, StringComparison.Ordinal);
 
             return;
         }

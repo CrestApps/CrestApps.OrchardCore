@@ -9,6 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Psa.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Psa.Drivers;
 /// </summary>
 internal sealed class PsaBillingSettingsDisplayDriver : SiteDisplayDriver<BillingReviewSettings>
 {
+    private static readonly LocalizationSource _billingSource = LocalizationSource.Create<PsaBillingSettingsDisplayDriver>("Billing");
+
     private readonly IEnumerable<IInvoiceGroupingPolicy> _policies;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -47,7 +50,7 @@ internal sealed class PsaBillingSettingsDisplayDriver : SiteDisplayDriver<Billin
             model.Policies = [.. _policies
                 .DistinctBy(policy => policy.Name, StringComparer.OrdinalIgnoreCase)
                 .Select(policy => new SelectListItem(NameOf(policy.Name), policy.Name, string.Equals(policy.Name, settings.DefaultGroupingPolicy, StringComparison.OrdinalIgnoreCase)))];
-        }).Location(l => l.Zone("Content", "5").Card(S["Billing"], "5"))
+        }).Location(l => l.Zone("Content", "5").Card(_billingSource, "5"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PsaPermissions.ManagePsaSettings))
         .OnGroup(SettingsGroupId);
 

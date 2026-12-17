@@ -487,7 +487,7 @@ internal sealed class TimeApprovalService : ITimeApprovalService
 
         if (await FindByIdAsync(entry.ApprovalId, cancellationToken) is not { Status: TimeApprovalStatus.Approved or TimeApprovalStatus.Posted } found)
         {
-            return TimeTrackerResult.Fail(S["Only approved time is corrected by a reversal; change other time on the Time entries page."]);
+            return TimeTrackerResult.Fail(S["Only approved time is corrected by a reversal; change other time on the 'Time entries' page."]);
         }
 
         if (reversal.StartUtc < found.PeriodStartUtc || reversal.StartUtc >= found.PeriodEndUtc)

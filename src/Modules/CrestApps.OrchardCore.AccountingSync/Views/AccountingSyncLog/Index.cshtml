@@ -1,7 +1,7 @@
 @model AccountingSyncLogIndexViewModel
 
 <zone Name="Title">
-    <breadcrumb name="AccountingSyncLog" title="@T["Accounting Sync Log"]" />
+    <breadcrumb name="AccountingSyncLog" title="@T["Accounting sync log"]" />
 </zone>
 
 <form asp-action="Index" method="get" id="accounting-sync-log-filter">
@@ -17,14 +17,14 @@
                 @if (Model.CanManage && Model.HasProvider)
                 {
                     <div class="col-auto">
-                        <button type="submit" form="accounting-sync-log-actions" formaction="@Url.Action("Run")" class="btn btn-secondary text-nowrap">@T["Sync Now"]</button>
+                        <button type="submit" form="accounting-sync-log-actions" formaction="@Url.Action("Run")" class="btn btn-secondary text-nowrap">@T["Sync now"]</button>
                     </div>
                 }
                 else if (Model.CanManage)
                 {
                     <div class="col-auto">
-                        <span class="d-inline-block" tabindex="0" title="@T["Choose an accounting package under Settings > Integrations > Accounting first."]">
-                            <button type="button" class="btn btn-secondary text-nowrap" disabled>@T["Sync Now"]</button>
+                        <span class="d-inline-block" tabindex="0" title="@T["Choose an accounting package under 'Settings' > 'Integrations' > 'Accounting' first."]">
+                            <button type="button" class="btn btn-secondary text-nowrap" disabled>@T["Sync now"]</button>
                         </span>
                     </div>
                 }
@@ -37,7 +37,7 @@
 <form method="post" class="no-multisubmit" id="accounting-sync-log-actions">
     <admin-list name="AccountingSyncLog" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> Nothing has been synced yet. Choose an accounting package under Settings > Integrations > Accounting; issued invoices and credit notes then show up here."]">
+                empty-message="@T["<strong>Nothing here!</strong> Nothing has been synced yet. Choose an accounting package under 'Settings' > 'Integrations' > 'Accounting'; issued invoices and credit notes then show up here."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Entry"]" />

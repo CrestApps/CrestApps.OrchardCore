@@ -17,15 +17,15 @@ public sealed class ServiceOperationsPagesTests
     }
 
     [Theory]
-    [InlineData("Admin/tickets/templates", "Ticket Templates")]
-    [InlineData("Admin/tickets/templates/create", "Add Ticket Template")]
-    [InlineData("Admin/tickets/recurring", "Recurring Tickets")]
-    [InlineData("Admin/tickets/recurring/create", "Add Recurring Ticket")]
-    [InlineData("Admin/tickets/escalations", "Escalation Chains")]
-    [InlineData("Admin/tickets/escalations/create", "Add Escalation Chain")]
-    [InlineData("Admin/tickets/new-from-template", "New From Template")]
-    [InlineData("Admin/Reports/view/tickets-service-level-attainment", "Ticket Service Level Attainment")]
-    [InlineData("portal", "Client Portal")]
+    [InlineData("Admin/tickets/templates", "Ticket templates")]
+    [InlineData("Admin/tickets/templates/create", "Add ticket template")]
+    [InlineData("Admin/tickets/recurring", "Recurring tickets")]
+    [InlineData("Admin/tickets/recurring/create", "Add recurring ticket")]
+    [InlineData("Admin/tickets/escalations", "Escalation chains")]
+    [InlineData("Admin/tickets/escalations/create", "Add escalation chain")]
+    [InlineData("Admin/tickets/new-from-template", "New from template")]
+    [InlineData("Admin/Reports/view/tickets-service-level-attainment", "Ticket service level attainment")]
+    [InlineData("portal", "Client portal")]
     public async Task Page_OpensForAnAdministrator(string path, string heading)
     {
         _site.SkipWhenUnavailable();

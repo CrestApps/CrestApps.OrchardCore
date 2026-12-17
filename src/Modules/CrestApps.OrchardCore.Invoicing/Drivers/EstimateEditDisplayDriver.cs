@@ -35,13 +35,13 @@ internal sealed class EstimateEditDisplayDriver : DisplayDriver<EstimateEditView
             Initialize<EstimateEditViewModel>("EstimatePreparedFor_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "1").Card(_preparedForSource, "10")),
             Initialize<EstimateEditViewModel>("EstimateLines_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Lines"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_linesSource, "20")),
             Initialize<EstimateEditViewModel>("EstimateOffer_Edit", async m =>
                 {
                     Populate(model, m);
                     m.Currencies = await _currencies.GetSelectListAsync(m.Currency);
                 })
-                .Location(l => l.Zone("Content", "3").Card(S["Offer"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_offerSource, "30")),
             Initialize<EstimateEditViewModel>("EstimatePrintedText_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "4").Card(_printedTextSource, "40")));
     }

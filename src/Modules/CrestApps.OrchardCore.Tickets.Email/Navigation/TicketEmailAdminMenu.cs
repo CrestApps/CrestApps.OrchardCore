@@ -17,8 +17,8 @@ internal sealed class TicketEmailAdminMenu : AdminNavigationProvider
 
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Service Desk"], S["Service Desk"].PrefixPosition("6"), serviceDesk => serviceDesk
-            .Add(S["E-mail Addresses"], S["E-mail Addresses"].PrefixPosition("2.5"), addresses => addresses
+        builder.Add(S["Service desk"], S["Service desk"].PrefixPosition("6"), serviceDesk => serviceDesk
+            .Add(S["E-mail addresses"], S["E-mail addresses"].PrefixPosition("2.5"), addresses => addresses
                 .Id("ticketEmailAddresses")
                 .Action("Index", "TicketEmailAddresses", TicketsEmailConstants.Feature)
                 .Permission(TicketsPermissions.ManageTicketSettings)

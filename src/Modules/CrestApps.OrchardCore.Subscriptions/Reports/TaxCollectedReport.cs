@@ -39,7 +39,7 @@ public sealed class TaxCollectedReport : SubscriptionReportBase, IReport
     public static string Name => "tax-collected";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TaxCollectedReport>("Tax Collected");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<TaxCollectedReport>("Tax collected");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<TaxCollectedReport>("Total tax collected and taxable transaction volume, with a monthly breakdown.");

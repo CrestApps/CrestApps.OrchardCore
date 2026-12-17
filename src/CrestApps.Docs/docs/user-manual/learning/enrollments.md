@@ -10,7 +10,7 @@ An enrollment is one person taking one course. It keeps their progress, why they
 
 | | |
 | --- | --- |
-| **Menu** | **Learning** → **Enrollments**; **Reports** → **Operations** → **Course Completion**, **Inactive Learners**; **Reports** → **Compliance & Audit** → **Learner Transcript** |
+| **Menu** | **Learning** → **Enrollments**; **Reports** → **Operations** → **Course completion**, **Inactive learners**; **Reports** → **Compliance & Audit** → **Learner transcript** |
 | **Permission** | View enrollments; Manage enrollments to change them; View learning reports; Export learner records to export. Instructors, assistants and graders named on a course (with Manage the courses you teach) see **Learning** → **Enrollments** for their own courses, and instructors and assistants can **Enroll a learner** in them. |
 | **Feature** | Learning; Reports for the reports; Audit Trail to record each change; Enrollment by Cohort to enroll cohorts |
 
@@ -129,9 +129,9 @@ With **Workflows** on, an enrollment can start a workflow and a workflow can cha
 
 Go to **Reports**:
 
-- **Course Completion**: per course, how many people enrolled in the period, how many are in progress, completed, expired or withdrawn, the completion rate and the average grade.
-- **Learner Transcript**: the courses completed in the period, for one learner (enter their user name) or for everyone.
-- **Inactive Learners**: people taking a course who have not opened it for two weeks or more.
+- **Course completion**: per course, how many people enrolled in the period, how many are in progress, completed, expired or withdrawn, the completion rate and the average grade.
+- **Learner transcript**: the courses completed in the period, for one learner (enter their user name) or for everyone.
+- **Inactive learners**: people taking a course who have not opened it for two weeks or more.
 
 Select **Export** for a file of what you see.
 

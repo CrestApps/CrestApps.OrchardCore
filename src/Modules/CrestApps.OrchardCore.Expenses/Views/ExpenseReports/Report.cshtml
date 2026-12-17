@@ -24,12 +24,12 @@
     <breadcrumb name="ExpenseReportDisplay" title="@T["{0} ({1})", report.Title, report.Number]">
         @if (Model.Mine)
         {
-            <breadcrumb-item id="MyExpenses" action="Mine" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.SubmitExpenses.Name">@T["My Expenses"]</breadcrumb-item>
+            <breadcrumb-item id="MyExpenses" action="Mine" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.SubmitExpenses.Name">@T["My expenses"]</breadcrumb-item>
         }
         else
         {
             <breadcrumb-item id="Expenses">@T["Expenses"]</breadcrumb-item>
-            <breadcrumb-item id="ExpenseReportsIndex" action="Index" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.ViewAllExpenses.Name">@T["Expense Reports"]</breadcrumb-item>
+            <breadcrumb-item id="ExpenseReportsIndex" action="Index" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.ViewAllExpenses.Name">@T["Expense reports"]</breadcrumb-item>
         }
     </breadcrumb>
 </zone>
@@ -208,7 +208,7 @@
         : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = newItem.AccountId, text = SubjectTitle("Account", newItem.AccountId), selected = true } });
 
     <div class="card mb-3">
-        <div class="card-header">@(changing ? T["Edit Expense"] : T["Add Expense"])</div>
+        <div class="card-header">@(changing ? T["Edit expense"] : T["Add expense"])</div>
         <div class="card-body">
             <form asp-action="SaveItem" asp-route-id="@report.ItemId" method="post" enctype="multipart/form-data" class="no-multisubmit" id="expense-item-form">
                 <input asp-for="NewItem.Id" type="hidden" />
@@ -364,7 +364,7 @@
                 </div>
 
                 <div class="mt-3">
-                    <button type="submit" class="btn btn-primary">@T["Save Expense"]</button>
+                    <button type="submit" class="btn btn-primary">@T["Save expense"]</button>
                     @if (changing)
                     {
                         <a class="btn btn-secondary" role="button" asp-action="Report" asp-route-id="@report.ItemId">@T["Cancel"]</a>
@@ -379,7 +379,7 @@
 {
     <div class="alert alert-info">
         @T["This report waits in Approvals, where it is decided stage by stage."]
-        <a href="@Model.ApprovalUrl" class="alert-link">@T["Open Approval"]</a>
+        <a href="@Model.ApprovalUrl" class="alert-link">@T["Open approval"]</a>
     </div>
 }
 
@@ -397,10 +397,10 @@
                     <label for="reason" class="form-label">@T["Reason, when rejecting"]</label>
                     <input id="reason" name="reason" class="form-control" />
                 </div>
-                <span class="hint">@T["Expenses ticked Reject are left out; the rest are approved."]</span>
+                <span class="hint">@T["Expenses ticked 'Reject' are left out; the rest are approved."]</span>
                 <div class="mt-3">
                     <button type="submit" class="btn btn-success">@T["Approve"]</button>
-                    <button type="submit" class="btn btn-danger" formaction="@Url.Action("Reject", new { id = report.ItemId })">@T["Reject Report"]</button>
+                    <button type="submit" class="btn btn-danger" formaction="@Url.Action("Reject", new { id = report.ItemId })">@T["Reject report"]</button>
                 </div>
             </form>
         </div>
@@ -411,11 +411,11 @@
 {
     <form asp-action="Submit" asp-route-id="@report.ItemId" method="post" class="no-multisubmit">
         <div class="action-bar-bottom">
-            <button type="submit" class="btn btn-primary" @(report.Items.Count == 0 ? "disabled" : null)>@T["Submit for Approval"]</button>
-            <a class="btn btn-secondary cancel" role="button" asp-action="Mine">@T["Back to My Expenses"]</a>
+            <button type="submit" class="btn btn-primary" @(report.Items.Count == 0 ? "disabled" : null)>@T["Submit for approval"]</button>
+            <a class="btn btn-secondary cancel" role="button" asp-action="Mine">@T["Back to my expenses"]</a>
             @if (report.Status == ExpenseReportStatus.Draft)
             {
-                <a class="btn btn-danger action-bar-secondary" role="button" href="@Url.Action("Delete", new { id = report.ItemId })" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this report and its receipts? This can't be undone."]">@T["Delete Report"]</a>
+                <a class="btn btn-danger action-bar-secondary" role="button" href="@Url.Action("Delete", new { id = report.ItemId })" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this report and its receipts? This can't be undone."]">@T["Delete report"]</a>
             }
         </div>
     </form>

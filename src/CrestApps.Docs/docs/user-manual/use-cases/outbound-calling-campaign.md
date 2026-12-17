@@ -26,7 +26,7 @@ When it is done:
 | You need | Who sets it up |
 | --- | --- |
 | A phone provider and at least one number to call from | Your administrator; see [Phone and SMS setup](../telephony-settings.md) |
-| The features **Omnichannel Management**, **Contact Center Outbound Dialer** (preview dialing), **Contact Center Paced Dialing** (power, progressive and predictive), **Contact Center Agents**, **Contact Center Agent Entitlements**, **Telephony Soft Phone Extension**, **Content Transfer** (to import lists) and **Reports** | Your administrator, in **Tools** → **Features** |
+| The features **Omnichannel Management**, **Contact Center Outbound Dialer** (preview dialing), **Contact Center Paced Dialing** (power, progressive and predictive), **Contact center agents**, **Contact center agent entitlements**, **Telephony Soft Phone Extension**, **Content transfer** (to import lists) and **Reports** | Your administrator, in **Tools** → **Features** |
 | A manager role with Manage subject flows, Manage dispositions, Manage campaigns, Manage the Contact Center dialer, Manage Contact Center agents and Manage activity batches | Your administrator; see [Roles and permissions](../getting-started/roles-and-permissions.md) |
 | The **Agent** role, plus **Use the telephony soft phone**, for the callers | Your administrator |
 
@@ -54,7 +54,7 @@ When it is done:
 12. **Watch and adjust.** Supervisors filter the live dashboard by the campaign. Managers reassign, reschedule or move work to another dialer profile in bulk, and review dead numbers. See [Live dashboard](../live-dashboard.md), [Managing activities in bulk](../bulk-activities.md) and [Numbers not in service](../numbers-not-in-service.md).
 
     <YouTube video="use-case-outbound-calling-campaign" title="Video of the live dashboard, Manage Activities and the not-in-service list" start={335} end={368} />
-13. **Measure.** Use **Campaign Summary**, **Subject Inventory**, **Disposition Breakdown** and **Agent Productivity**, and **Dialer Call Detail** for the numbers behind the counts: every number that ended as *No answer*, for example. See [Reports](../reports.md).
+13. **Measure.** Use **Campaign summary**, **Subject inventory**, **Disposition breakdown** and **Agent productivity**, and **Dialer call detail** for the numbers behind the counts: every number that ended as *No answer*, for example. See [Reports](../reports.md).
 
 ## Check that it works
 
@@ -73,4 +73,4 @@ When it is done:
 - Tick **Prevent duplicate activity with the same subject** on the load so contacts who already have an open activity are not loaded twice.
 - A call outside the calling window is not dropped; it is tried again in a later cycle.
 - To text the customers you could not reach, use a workflow on the **Dialer attempt completed** event. See [Contact Center workflows](../workflows.md).
-- Without the **Contact Center Agent Entitlements** feature, any agent may sign in to any campaign.
+- Without the **Contact center agent entitlements** feature, any agent may sign in to any campaign.

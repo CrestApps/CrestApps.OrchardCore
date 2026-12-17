@@ -5,8 +5,8 @@
 
 <div class="card mb-3">
     <div class="card-body">
-        <span class="hint">@T["The users who sign in for the account. A user's account and role are chosen on the user's own page, under Account Membership: open a user to add them, change their role or take them out."]</span>
-        <a class="btn btn-sm btn-outline-secondary mt-2" asp-action="Index" asp-controller="Admin" asp-route-area="OrchardCore.Users">@T["Open Users"]</a>
+        <span class="hint">@T["The users who sign in for the account. A user's account and role are chosen on the user's own page, under 'Account membership': open a user to add them, change their role or take them out."]</span>
+        <a class="btn btn-sm btn-outline-secondary mt-2" asp-action="Index" asp-controller="Admin" asp-route-area="OrchardCore.Users">@T["Open users"]</a>
     </div>
     @if (Model.Members.Count == 0)
     {

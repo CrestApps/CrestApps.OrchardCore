@@ -8,7 +8,7 @@ user_manual:
 
 | Feature | Feature ID | What it adds |
 | --- | --- | --- |
-| **Resource Planning** | `CrestApps.OrchardCore.ResourcePlanning` | Work item sources, the capacity service, capacity profiles, allocations, the planning board, the **Resource Planning**, **Allocations** and **Capacity Profiles** items of the **Workforce** menu, **Settings** → **Resource Planning**, recipe and deployment steps, workflow events and tasks, and the Resource Planning report data source. Depends on Staff, Workforce, Business Hours and Resources. |
+| **Resource planning** | `CrestApps.OrchardCore.ResourcePlanning` | Work item sources, the capacity service, capacity profiles, allocations, the planning board, the **Resource planning**, **Allocations** and **Capacity profiles** items of the **Workforce** menu, **Settings** → **Resource planning**, recipe and deployment steps, workflow events and tasks, and the Resource Planning report data source. Depends on Staff, Workforce, Business Hours and Resources. |
 
 Resource Planning is the building block that shows and balances demand (hours of work by person and work role) against capacity (working time less absences) over days to months. Its contracts are in `CrestApps.OrchardCore.ResourcePlanning.Abstractions`, its calculator, stores and services in `CrestApps.OrchardCore.ResourcePlanning.Core`. It reads the work of other modules only through work item sources, and the working time of people only through Staff, Workforce, Business Hours and Calendars; it copies none of them.
 
@@ -40,7 +40,7 @@ Each of these modules also releases the allocations of work that no longer needs
 
 `ICapacityService.GetCapacityAsync(staffMemberIds, from, to, options)` returns a `PersonCapacity` per person: their `CapacityCell`s (`Date`, `CapacityMinutes`, `DemandMinutes`, `HardDemandMinutes`, `IsWorkingDay`), the demand it counted and the work assigned to them. It is computed on read.
 
-Each person's `CapacityInput` starts from their `CapacityProfile` (contract by the day, by the week, or a weekly shift pattern), else their Staff contract (`ContractedHoursPerWeek` over the site's work days), else the site's default day (**Settings** → **Resource Planning**). Then every `ICapacityInputSource` (`AddCapacityInputSource<T>()`) adds to it, in `Order`:
+Each person's `CapacityInput` starts from their `CapacityProfile` (contract by the day, by the week, or a weekly shift pattern), else their Staff contract (`ContractedHoursPerWeek` over the site's work days), else the site's default day (**Settings** → **Resource planning**). Then every `ICapacityInputSource` (`AddCapacityInputSource<T>()`) adds to it, in `Order`:
 
 | Source | Adds |
 | --- | --- |
@@ -92,7 +92,7 @@ Bookings of a work role nobody fills yet are seen by anyone who may see plans. T
 
 ## The planning board
 
-**Workforce** → **Resource Planning** (`ResourcePlanningBoardService`) shows the people the viewer may see, narrowed by team, skill (holders through `ISkillAssignmentService`), default work role (`StaffWorkRole`, when Rates is on), account and parent record, by day, week or month over up to 26 weeks. Each cell sums the person's capacity and demand and lists the work behind it, masked as busy where the viewer may not see it. The role demand rows show the work that needs a role nobody fills yet, spread over the site's work days, with a link to book someone. The board for 200 people over 12 weeks is measured against the 1.5-second budget (`ResourcePlanningBoardTests.Board_200PeopleTwelveWeeks_WithinBudget`).
+**Workforce** → **Resource planning** (`ResourcePlanningBoardService`) shows the people the viewer may see, narrowed by team, skill (holders through `ISkillAssignmentService`), default work role (`StaffWorkRole`, when Rates is on), account and parent record, by day, week or month over up to 26 weeks. Each cell sums the person's capacity and demand and lists the work behind it, masked as busy where the viewer may not see it. The role demand rows show the work that needs a role nobody fills yet, spread over the site's work days, with a link to book someone. The board for 200 people over 12 weeks is measured against the 1.5-second budget (`ResourcePlanningBoardTests.Board_200PeopleTwelveWeeks_WithinBudget`).
 
 ## Data portability, workflows and reports
 
@@ -101,7 +101,7 @@ Bookings of a work role nobody fills yet are seen by anyone who may see plans. T
 | Recipe and deployment steps | `CapacityProfiles` (matched by id, else staff member) and `Allocations` (matched by id, else idempotency key, written as they are), with CrestApps Recipes schemas |
 | Workflow events | Capacity Profile Changed, Allocation Booked, Allocation Changed, Allocation Released, Allocation Deleted, Overallocation Detected |
 | Workflow tasks | Set Capacity Contract, Book Allocation, Move Allocation, Confirm Allocation, Release Allocation |
-| Report data source | **Resource Planning**: **Allocations** (indexed, scoped) and **Capacity by day** (one row per person and day: capacity, demand, confirmed hours, utilization, over capacity; at most 92 days, the next four weeks by default) |
+| Report data source | **Resource planning**: **Allocations** (indexed, scoped) and **Capacity by day** (one row per person and day: capacity, demand, confirmed hours, utilization, over capacity; at most 92 days, the next four weeks by default) |
 
 ## Audit Trail
 

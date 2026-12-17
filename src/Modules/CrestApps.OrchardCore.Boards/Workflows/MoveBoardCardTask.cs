@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -155,6 +156,8 @@ public sealed class MoveBoardCardTask : TaskActivity<MoveBoardCardTask>
 /// </summary>
 public sealed class MoveBoardCardTaskDisplayDriver : ActivityDisplayDriver<MoveBoardCardTask, MoveBoardCardTaskViewModel>
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<MoveBoardCardTaskDisplayDriver>("Settings");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -169,7 +172,7 @@ public sealed class MoveBoardCardTaskDisplayDriver : ActivityDisplayDriver<MoveB
     /// <inheritdoc />
     public override IDisplayResult Edit(MoveBoardCardTask activity, BuildEditorContext context)
         => Initialize<MoveBoardCardTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc />
     protected override void EditActivity(MoveBoardCardTask activity, MoveBoardCardTaskViewModel model)

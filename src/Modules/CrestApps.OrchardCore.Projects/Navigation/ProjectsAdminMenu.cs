@@ -28,12 +28,12 @@ public sealed class ProjectsAdminMenu : AdminNavigationProvider
             .AddClass("icon-class-fa-solid")
             .AddClass("icon-class-fa-diagram-project")
             .Id("projects")
-            .Add(S["All Projects"], S["All Projects"].PrefixPosition("1"), list => list
+            .Add(S["All projects"], S["All projects"].PrefixPosition("1"), list => list
                 .Id("projectsList")
                 .Action("Index", "Projects", ProjectsConstants.Features.Projects)
                 .Permission(ProjectsPermissions.ViewOwnProjects)
                 .LocalNav())
-            .Add(S["Project Types"], S["Project Types"].PrefixPosition("8"), types => types
+            .Add(S["Project types"], S["Project types"].PrefixPosition("8"), types => types
                 .Id("projectTypes")
                 .Action("Index", "ProjectTypes", ProjectsConstants.Features.Projects)
                 .Permission(ProjectsPermissions.ManageProjectTemplates)

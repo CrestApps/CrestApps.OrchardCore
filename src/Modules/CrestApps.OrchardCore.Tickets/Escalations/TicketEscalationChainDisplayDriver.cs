@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.Tickets.Escalations;
@@ -16,6 +17,9 @@ namespace CrestApps.OrchardCore.Tickets.Escalations;
 /// </summary>
 internal sealed class TicketEscalationChainDisplayDriver : TicketSettingsDisplayDriverBase<TicketEscalationChain>
 {
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<TicketEscalationChainDisplayDriver>("General");
+    private static readonly LocalizationSource _stepsSource = LocalizationSource.Create<TicketEscalationChainDisplayDriver>("Steps");
+
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IRoleService _roles;
 
@@ -35,9 +39,9 @@ internal sealed class TicketEscalationChainDisplayDriver : TicketSettingsDisplay
     public override IDisplayResult Edit(TicketEscalationChain chain, BuildEditorContext context)
         => Combine(
             Initialize<TicketEscalationChainViewModel>("TicketEscalationChainFields_Edit", model => PopulateAsync(chain, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<TicketEscalationChainViewModel>("TicketEscalationChainSteps_Edit", model => PopulateAsync(chain, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Steps"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_stepsSource, "20")));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(TicketEscalationChain chain, UpdateEditorContext context)

@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Agreements.Deployments;
 public sealed class AgreementAmendmentsDeploymentStep : DeploymentStep
 {
     private static readonly LocalizationSource _category = LocalizationSource.Create<AgreementAmendmentsDeploymentStep>("Agreements");
-    private static readonly LocalizationSource _title = LocalizationSource.Create<AgreementAmendmentsDeploymentStep>("Agreement Amendments");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<AgreementAmendmentsDeploymentStep>("Agreement amendments");
 
     /// <inheritdoc/>
     public override string Name => AgreementAmendmentsRecipeStep.RecipeStepName;
@@ -43,6 +43,8 @@ internal sealed class AgreementAmendmentsDeploymentSource : CatalogDeploymentSou
 
 internal sealed class AgreementAmendmentsDeploymentStepDisplayDriver : DisplayDriver<DeploymentStep, AgreementAmendmentsDeploymentStep>
 {
+    private static readonly LocalizationSource _exportSource = LocalizationSource.Create<AgreementAmendmentsDeploymentStepDisplayDriver>("Export");
+
     internal readonly IStringLocalizer S;
 
     public AgreementAmendmentsDeploymentStepDisplayDriver(IStringLocalizer<AgreementAmendmentsDeploymentStepDisplayDriver> stringLocalizer)
@@ -57,7 +59,7 @@ internal sealed class AgreementAmendmentsDeploymentStepDisplayDriver : DisplayDr
 
     public override IDisplayResult Edit(AgreementAmendmentsDeploymentStep step, BuildEditorContext context)
         => View("AgreementAmendmentsDeploymentStep_Fields_Edit", step)
-            .Location(l => l.Zone("Content", "1").Card(S["Export"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_exportSource, "10"));
 }
 
 internal sealed class AgreementAmendmentsDeploymentStepSchema : DeploymentStepSchemaDefinitionBase

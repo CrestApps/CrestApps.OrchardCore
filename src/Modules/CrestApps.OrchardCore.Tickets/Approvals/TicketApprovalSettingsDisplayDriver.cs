@@ -47,7 +47,7 @@ internal sealed class TicketApprovalSettingsDisplayDriver : ContentTypePartDefin
                 ApproverIds = [.. step.ApproverIds],
                 RequesterManager = step.RequesterManager,
             })];
-        }).Location(l => l.Zone("Content", "6").Card(S["Approval"], "60"));
+        }).Location(l => l.Zone("Content", "6").Card(_approvalSource, "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(ContentTypePartDefinition contentTypePartDefinition, UpdateTypePartEditorContext context)
     {

@@ -81,18 +81,18 @@ to Excel (`.xlsx`) when the **Reports (OpenXml)** feature is enabled.
 
 Examples include:
 
-- **Activity Summary** - activity volume and completion, broken down by source, channel, and status,
+- **Activity summary** - activity volume and completion, broken down by source, channel, and status,
   with a daily created-activity trend.
-- **Campaign Performance** - per-campaign *completed vs pending* progress across the CRM activity
+- **Campaign performance** - per-campaign *completed vs pending* progress across the CRM activity
   inventory.
-- **Disposition Breakdown** - how completed activities were dispositioned in the period.
+- **Disposition breakdown** - how completed activities were dispositioned in the period.
 - **Activity backlog** and **Activity aging** - open workload, assignment, reservation, and overdue work.
 - **Campaign source, channel, disposition, and attempt mixes**, **Channel endpoint usage**, and per-user
   productivity and completion-time reports.
 
 See [Management: Reports](management.md#reports) and [Reports](../user-manual/reports.md) in the user manual.
 
-Access is gated by the **View Omnichannel reports** (`ViewOmnichannelReports`) permission, which is
+Access is gated by the **View omnichannel reports** (`ViewOmnichannelReports`) permission, which is
 implied by **Manage activities** and granted to administrators and the built-in **Supervisor** role by default.
 
 ## Notes

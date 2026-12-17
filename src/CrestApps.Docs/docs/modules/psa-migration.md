@@ -6,7 +6,7 @@ user_manual:
   - user-manual/service-desk/moving-from-another-psa
 ---
 
-Moving a provider from another PSA system uses [Content Transfer](./content-transfer.md), the one import path of the solution. Each building block that owns a record registers its own import target; the [PSA](./psa.md) module only ships the sample files and lists them on **Settings > PSA > Get Started**.
+Moving a provider from another PSA system uses [Content Transfer](./content-transfer.md), the one import path of the solution. Each building block that owns a record registers its own import target; the [PSA](./psa.md) module only ships the sample files and lists them on **Settings > PSA > Get started**.
 
 | Record | Import target | Owner | Permission |
 | --- | --- | --- | --- |

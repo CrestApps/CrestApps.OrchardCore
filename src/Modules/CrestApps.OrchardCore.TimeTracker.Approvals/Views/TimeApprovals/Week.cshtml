@@ -8,8 +8,8 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="TimeTrackerMyWeek" title="@T["My Week"]">
-        <breadcrumb-item id="TimeTrackerMine" action="Index" controller="MyTime" area="CrestApps.OrchardCore.TimeTracker" permission="@TimeTrackerPermissions.TrackOwnTime.Name">@T["My Time"]</breadcrumb-item>
+    <breadcrumb name="TimeTrackerMyWeek" title="@T["My week"]">
+        <breadcrumb-item id="TimeTrackerMine" action="Index" controller="MyTime" area="CrestApps.OrchardCore.TimeTracker" permission="@TimeTrackerPermissions.TrackOwnTime.Name">@T["My time"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -56,12 +56,12 @@
         }
         @if (Model.Approval is not null && Model.Approval.Status != TimeApprovalStatus.Open)
         {
-            <a asp-action="Display" asp-route-id="@Model.Approval.ItemId" class="btn btn-secondary">@T["View Approval"]</a>
+            <a asp-action="Display" asp-route-id="@Model.Approval.ItemId" class="btn btn-secondary">@T["View approval"]</a>
         }
         @if (Model.CanRecall && Model.Approval is not null)
         {
             <button type="submit" formaction="@Url.Action("Recall", "TimeApprovals", new { area = TimeTrackerConstants.Features.Approvals, id = Model.Approval.ItemId })" class="btn btn-danger action-bar-secondary">@T["Recall"]</button>
         }
-        <a href="@Url.Content("~/Admin/time/my")" class="btn btn-secondary">@T["My Time"]</a>
+        <a href="@Url.Content("~/Admin/time/my")" class="btn btn-secondary">@T["My time"]</a>
     </div>
 </form>

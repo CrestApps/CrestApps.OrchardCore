@@ -13,7 +13,7 @@ user_manual: user-manual/commerce/reviews
 
 <YouTube video="reviews" title="Narrated video overview of Product reviews" />
 
-The **Product Reviews** feature lets buyers rate and review the products they bought. The store approves each review under **Commerce** → **Reviews**; approved reviews show on the product's page with its stars, and the product's average rating goes into its listing search record, where listings filter and sort by it.
+The **Product reviews** feature lets buyers rate and review the products they bought. The store approves each review under **Commerce** → **Reviews**; approved reviews show on the product's page with its stars, and the product's average rating goes into its listing search record, where listings filter and sort by it.
 
 ## Model
 
@@ -56,7 +56,7 @@ With Product Listing on:
 
 ## Report Builder data source
 
-With **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) on, which the Report Builder needs, Product Reviews adds the **Reviews** data source (`Reviews`) to the Report Builder and to Orchard Core data pipelines. Its data set needs **Moderate product reviews** (`ManageProductReviews`), the permission of **Commerce** → **Reviews** and of the built-in **Product Reviews** report, which keeps working as before.
+With **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) on, which the Report Builder needs, Product Reviews adds the **Reviews** data source (`Reviews`) to the Report Builder and to Orchard Core data pipelines. Its data set needs **Moderate product reviews** (`ManageProductReviews`), the permission of **Commerce** → **Reviews** and of the built-in **Product reviews** report, which keeps working as before.
 
 The **Product reviews** data set (`ProductReviews`) has one row per review, newest first by when it was written, which is its default date. Date ranges on that date, joins on the review, product and user IDs, and status filters are applied in the database, and simple groups and totals of the fields its index holds (status, rating, product, user and date) are counted there too. The text of a review and its photos are never exposed: only the number of photos is.
 
@@ -80,7 +80,7 @@ The **Product reviews** data set (`ProductReviews`) has one row per review, newe
 
 ## Reports to adapt
 
-The **Reports: product review reports to adapt** recipe (`ReviewsReportBuilderReports`) turns on the Report Builder and adds reports built from this data set, in the **Store** report group. Together they show what the built-in **Product Reviews** report shows, so you can open one in the builder, change it, and save it as your own. The person who runs the recipe owns them, and they read with that person's access.
+The **Reports: product review reports to adapt** recipe (`ReviewsReportBuilderReports`) turns on the Report Builder and adds reports built from this data set, in the **Store** report group. Together they show what the built-in **Product reviews** report shows, so you can open one in the builder, change it, and save it as your own. The person who runs the recipe owns them, and they read with that person's access.
 
 | Report | Built from | Matches the built-in report |
 | --- | --- | --- |

@@ -7,6 +7,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Inventory.Drivers;
@@ -68,6 +69,9 @@ internal sealed class PurchaseRequisitionDisplayDriver : DisplayDriver<PurchaseR
 /// </summary>
 internal sealed class PurchaseRequisitionEditDisplayDriver : DisplayDriver<PurchaseRequisitionEditViewModel>
 {
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<PurchaseRequisitionEditDisplayDriver>("Details");
+    private static readonly LocalizationSource _itemsSource = LocalizationSource.Create<PurchaseRequisitionEditDisplayDriver>("Items");
+
     internal readonly IStringLocalizer S;
 
     public PurchaseRequisitionEditDisplayDriver(IStringLocalizer<PurchaseRequisitionEditDisplayDriver> stringLocalizer)
@@ -80,13 +84,13 @@ internal sealed class PurchaseRequisitionEditDisplayDriver : DisplayDriver<Purch
         var results = new List<IDisplayResult>
         {
             Initialize<PurchaseRequisitionEditViewModel>("PurchaseRequisitionDetails_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(S["Details"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10")),
         };
 
         if (!context.IsNew)
         {
             results.Add(Initialize<PurchaseRequisitionEditViewModel>("PurchaseRequisitionLines_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "2").Card(S["Items"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_itemsSource, "20")));
         }
 
         return Combine(results.ToArray());

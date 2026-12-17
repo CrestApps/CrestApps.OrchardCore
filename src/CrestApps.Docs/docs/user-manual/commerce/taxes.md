@@ -259,11 +259,11 @@ Sites set up before import duty was added get the *ImportDuty* tax type when the
 
 ## VAT one-stop shop (OSS) report
 
-Sellers in the EU who sell to buyers in other EU countries declare the VAT on those sales in one return, the **one-stop shop** (OSS). The **VAT One-Stop Shop (OSS)** report gives its figures.
+Sellers in the EU who sell to buyers in other EU countries declare the VAT on those sales in one return, the **one-stop shop** (OSS). The **VAT one-stop shop (OSS)** report gives its figures.
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Commerce** → **VAT One-Stop Shop (OSS)** |
+| **Menu** | **Reports** → **Commerce** → **VAT one-stop shop (OSS)** |
 | **Permission** | Manage orders |
 | **Feature** | Orders and Reports |
 

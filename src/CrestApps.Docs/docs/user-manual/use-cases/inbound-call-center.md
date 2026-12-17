@@ -27,7 +27,7 @@ When it is done:
 | You need | Who sets it up |
 | --- | --- |
 | A phone provider account (such as Telnyx) with the numbers customers will call | Your administrator, with IT |
-| The features **Telephony**, your provider's feature (such as **Telnyx**), **Contact Center Work Distribution**, **Contact Center Inbound Entry Points**, **Contact Center Inbound Voice**, **Contact Center Agents**, **Telephony Soft Phone Extension**, and for supervisors **Contact Center Supervision & Live Dashboard** and **Reports**. **Contact Center Agent Entitlements** is recommended once you have more than one team. | Your administrator, in **Tools** → **Features** |
+| The features **Telephony**, your provider's feature (such as **Telnyx**), **Contact Center Work Distribution**, **Contact Center Inbound Entry Points**, **Contact Center Inbound Voice**, **Contact center agents**, **Telephony Soft Phone Extension**, and for supervisors **Contact Center Supervision & Live Dashboard** and **Reports**. **Contact center agent entitlements** is recommended once you have more than one team. | Your administrator, in **Tools** → **Features** |
 | A manager role with the permissions for queues, skills, agents, business hours, voice media and omnichannel addresses | Your administrator; see [Roles and permissions](../getting-started/roles-and-permissions.md) |
 | The **Agent** role, plus **Use the telephony soft phone**, for everyone who answers calls; the **Supervisor** role for team leads | Your administrator |
 
@@ -60,7 +60,7 @@ When it is done:
     <YouTube video="use-case-inbound-call-center" title="Video of what agents and supervisors do" start={288} end={332} />
 12. **Train agents on calls and wrap-up.** Agents answer, transfer and conference in the soft phone, then complete the activity with a disposition. See [Placing and handling calls](../calls.md), [Activities](../activities.md) and [Dispositions](../dispositions.md).
 13. **Supervise.** Supervisors watch the queues and agents, step into calls, and work the shared voicemail. See [Live dashboard](../live-dashboard.md) and [Voicemail](../voicemail.md).
-14. **Measure.** Use **Call Insights**, **Queue Usage** and **Agent Productivity** to see how the line performs. See [Reports](../reports.md).
+14. **Measure.** Use **Call insights**, **Queue usage** and **Agent productivity** to see how the line performs. See [Reports](../reports.md).
 
 ## Check that it works
 
@@ -72,7 +72,7 @@ When it is done:
 4. While the call waits or is connected, a supervisor sees it on the **Live dashboard**.
 5. Call again with no agent available, and check that callers hear hold music and the announcements you set.
 6. To test after-hours handling, call outside the calendar's hours, or add today's date to a test calendar's holidays. You should hear the closed message, then the closed action.
-7. Open the **Call Insights** report under **Reports** with today's date range, and find your test calls.
+7. Open the **Call insights** report under **Reports** with today's date range, and find your test calls.
 
 ## Tips
 

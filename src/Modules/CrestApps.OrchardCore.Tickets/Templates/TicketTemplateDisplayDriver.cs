@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 
@@ -25,6 +26,11 @@ namespace CrestApps.OrchardCore.Tickets.Templates;
 [Feature(TicketsConstants.Features.Templates)]
 internal sealed class TicketTemplateDisplayDriver : TicketSettingsDisplayDriverBase<TicketTemplate>
 {
+    private static readonly LocalizationSource _generalSource = LocalizationSource.Create<TicketTemplateDisplayDriver>("General");
+    private static readonly LocalizationSource _ticketSource = LocalizationSource.Create<TicketTemplateDisplayDriver>("Ticket");
+    private static readonly LocalizationSource _fieldsAndChecklistSource = LocalizationSource.Create<TicketTemplateDisplayDriver>("Fields and checklist");
+    private static readonly LocalizationSource _childTicketsSource = LocalizationSource.Create<TicketTemplateDisplayDriver>("Child tickets");
+
     // The prefix of the ticket type's field editors on the template's editor.
     internal const string FieldsPrefix = "TemplateFields";
 
@@ -65,17 +71,17 @@ internal sealed class TicketTemplateDisplayDriver : TicketSettingsDisplayDriverB
     public override IDisplayResult Edit(TicketTemplate template, BuildEditorContext context)
         => Combine(
             Initialize<TicketTemplateViewModel>("TicketTemplateFields_Edit", model => PopulateAsync(template, model))
-                .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_generalSource, "10")),
             Initialize<TicketTemplateViewModel>("TicketTemplateTicket_Edit", model => PopulateAsync(template, model))
-                .Location(l => l.Zone("Content", "2").Card(S["Ticket"], "20")),
+                .Location(l => l.Zone("Content", "2").Card(_ticketSource, "20")),
             Initialize<TicketTemplateViewModel>("TicketTemplateContent_Edit", async model =>
             {
                 await PopulateAsync(template, model);
                 model.FieldsEditor = await BuildFieldsEditorAsync(template, context.Updater);
             })
-                .Location(l => l.Zone("Content", "3").Card(S["Fields and Checklist"], "30")),
+                .Location(l => l.Zone("Content", "3").Card(_fieldsAndChecklistSource, "30")),
             Initialize<TicketTemplateViewModel>("TicketTemplateChildren_Edit", model => PopulateAsync(template, model))
-                .Location(l => l.Zone("Content", "4").Card(S["Child Tickets"], "40")));
+                .Location(l => l.Zone("Content", "4").Card(_childTicketsSource, "40")));
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(TicketTemplate template, UpdateEditorContext context)

@@ -18,13 +18,13 @@
                 @if (Model.CanEdit && open)
                 {
                     <div class="col-auto">
-                        <a class="btn btn-secondary" role="button" asp-action="Recalculate" asp-route-id="@project.ItemId" data-title="@T["Recalculate"]" data-message="@T["Work out the schedule again?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Recalculate Schedule"]</a>
+                        <a class="btn btn-secondary" role="button" asp-action="Recalculate" asp-route-id="@project.ItemId" data-title="@T["Recalculate"]" data-message="@T["Work out the schedule again?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Recalculate schedule"]</a>
                     </div>
                     <div class="col-auto">
-                        <a class="btn btn-secondary" role="button" asp-controller="ProjectTasks" asp-action="Create" asp-route-projectId="@project.ItemId" asp-route-milestone="true">@T["Add Milestone"]</a>
+                        <a class="btn btn-secondary" role="button" asp-controller="ProjectTasks" asp-action="Create" asp-route-projectId="@project.ItemId" asp-route-milestone="true">@T["Add milestone"]</a>
                     </div>
                     <div class="col-auto">
-                        <a class="btn btn-secondary create" role="button" asp-controller="ProjectTasks" asp-action="Create" asp-route-projectId="@project.ItemId">@T["Add Task"]</a>
+                        <a class="btn btn-secondary create" role="button" asp-controller="ProjectTasks" asp-action="Create" asp-route-projectId="@project.ItemId">@T["Add task"]</a>
                     </div>
                 }
             </div>

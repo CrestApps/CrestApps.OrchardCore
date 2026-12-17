@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
 using OrchardCore.Workflows.Display;
@@ -263,6 +264,8 @@ public class AgreementTaskViewModel
 public sealed class AgreementTaskDisplayDriver<TActivity> : ActivityDisplayDriver<TActivity, AgreementTaskViewModel>
     where TActivity : AgreementTaskActivity<TActivity>
 {
+    private static readonly LocalizationSource _settingsSource = LocalizationSource.Create<AgreementTaskDisplayDriver<TActivity>>("Settings");
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -276,7 +279,7 @@ public sealed class AgreementTaskDisplayDriver<TActivity> : ActivityDisplayDrive
     /// <inheritdoc/>
     public override IDisplayResult Edit(TActivity activity, BuildEditorContext context)
         => Initialize<AgreementTaskViewModel>($"{ActivityName}_Fields_Edit", model => EditActivityAsync(activity, model))
-            .Location(l => l.Zone("Content", "1").Card(S["Settings"], "10"));
+            .Location(l => l.Zone("Content", "1").Card(_settingsSource, "10"));
 
     /// <inheritdoc/>
     protected override void EditActivity(TActivity activity, AgreementTaskViewModel model)

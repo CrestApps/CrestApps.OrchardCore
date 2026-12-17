@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
 /// </summary>
 internal sealed class ResourcePlanningSettingsDisplayDriver : SiteDisplayDriver<ResourcePlanningSettings>
 {
+    private static readonly LocalizationSource _capacitySource = LocalizationSource.Create<ResourcePlanningSettingsDisplayDriver>("Capacity");
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
 
@@ -37,7 +40,7 @@ internal sealed class ResourcePlanningSettingsDisplayDriver : SiteDisplayDriver<
             model.HolidayScheduleId = settings.HolidayScheduleId;
             model.DefaultUtilizationTargetPercent = settings.DefaultUtilizationTargetPercent;
         })
-        .Location(l => l.Zone("Content", "1").Card(S["Capacity"], "10"))
+        .Location(l => l.Zone("Content", "1").Card(_capacitySource, "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ResourcePlanningPermissions.ManageCapacityProfiles))
         .OnGroup(SettingsGroupId);
 

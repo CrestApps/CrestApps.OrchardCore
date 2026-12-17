@@ -67,10 +67,10 @@ The account's editor has tabs too: the account's name first, then **Members**, *
 
 ## The people who sign in for an account
 
-With **Account Members** on, the account a person signs in for is set on that person's user page:
+With **Account members** on, the account a person signs in for is set on that person's user page:
 
-1. Open **Access Control** → **Users** and edit the person, or select **Add User** to create them.
-2. On the **Account Membership** card, pick the **Account**: start typing its name to find it.
+1. Open **Access control** → **Users** and edit the person, or select **Add user** to create them.
+2. On the **Account membership** card, pick the **Account**: start typing its name to find it.
 3. Choose a **Role**: a **Member** acts for the account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders.
 4. Save the user.
 
@@ -93,9 +93,9 @@ An admin of the account can invite people there, without asking you:
 1. Under **Invite a person**, enter their **E-mail**, choose the **Role** (**Member** or **Admin**) and, if you like, a **Message**. The e-mail address must be the one the person signs in with.
 2. Select **Send the invitation**. The person gets an e-mail with a link, which shows your message. The link works for 14 days. The page confirms that the person is invited, and lists the invitation even when the e-mail could not be sent.
 
-**Waiting Invitations** lists the invitations not accepted yet, with each role. **Take Back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires. A person can send up to 30 invitations an hour.
+**Waiting invitations** lists the invitations not accepted yet, with each role. **Take back** cancels one, so its link stops working. Inviting the same address again replaces the earlier invitation. An invitation that is not accepted in time expires. A person can send up to 30 invitations an hour.
 
-An admin also manages the members in the list: choose **Member** or **Admin** next to a person and select **Change Role**, or select **Remove** to take them out of the account. The account always keeps an admin, so make someone else an admin before the last one steps down or leaves.
+An admin also manages the members in the list: choose **Member** or **Admin** next to a person and select **Change role**, or select **Remove** to take them out of the account. The account always keeps an admin, so make someone else an admin before the last one steps down or leaves.
 
 ### Accepting an invitation
 

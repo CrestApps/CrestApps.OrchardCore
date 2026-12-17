@@ -7,6 +7,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using Asset = CrestApps.OrchardCore.Assets.Models.Asset;
 
@@ -45,6 +46,9 @@ internal sealed class SoftwareLicenseRowDisplayDriver : DisplayDriver<SoftwareLi
 /// </summary>
 internal sealed class SoftwareLicenseDisplayDriver : DisplayDriver<SoftwareLicense>
 {
+    private static readonly LocalizationSource _licenseSource = LocalizationSource.Create<SoftwareLicenseDisplayDriver>("License");
+    private static readonly LocalizationSource _accountAndAssetsSource = LocalizationSource.Create<SoftwareLicenseDisplayDriver>("Account and assets");
+
     internal readonly IStringLocalizer S;
 
     public SoftwareLicenseDisplayDriver(IStringLocalizer<SoftwareLicenseDisplayDriver> stringLocalizer)
@@ -55,9 +59,9 @@ internal sealed class SoftwareLicenseDisplayDriver : DisplayDriver<SoftwareLicen
     public override IDisplayResult Edit(SoftwareLicense license, BuildEditorContext context)
         => Combine(
             Initialize<SoftwareLicenseEditViewModel>("SoftwareLicenseFields_Edit", model => Fill(model, license))
-                .Location(l => l.Zone("Content", "1").Card(S["License"], "10")),
+                .Location(l => l.Zone("Content", "1").Card(_licenseSource, "10")),
             Initialize<SoftwareLicenseEditViewModel>("SoftwareLicenseAssignment_Edit", model => Fill(model, license))
-                .Location(l => l.Zone("Content", "2").Card(S["Account and Assets"], "20")));
+                .Location(l => l.Zone("Content", "2").Card(_accountAndAssetsSource, "20")));
 
     public override async Task<IDisplayResult> UpdateAsync(SoftwareLicense license, UpdateEditorContext context)
     {

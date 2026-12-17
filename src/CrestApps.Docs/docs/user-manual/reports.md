@@ -17,7 +17,7 @@ Reports show what happened in your contact center over a period you choose: call
 | --- | --- |
 | **Menu** | **Reports** → *category* → *report* |
 | **Permissions** | View Contact Center reports (supervisors and administrators have it by default); View Omnichannel reports for the CRM and campaign reports (administrators and supervisors have it by default) |
-| **Permissions** | Each report has the permission of the module that provides it. **View Contact Center reports** opens the Contact Center reports (supervisors and administrators have it by default). **View Omnichannel reports** opens the CRM and campaign reports (administrators have it by default, and so does anyone who may manage activities). A report with its own permission, such as **Run 'Phone Number Verifications' Report**, needs that one. **Manage report subscriptions** opens **Reports** → **Subscriptions** (administrators have it by default). |
+| **Permissions** | Each report has the permission of the module that provides it. **View contact center reports** opens the Contact Center reports (supervisors and administrators have it by default). **View omnichannel reports** opens the CRM and campaign reports (administrators have it by default, and so does anyone who may manage activities). A report with its own permission, such as **Run 'Phone number verifications' report**, needs that one. **Manage report subscriptions** opens **Reports** → **Subscriptions** (administrators have it by default). |
 | **Features** | Reports, for CSV export; Reports (OpenXml) adds Excel export, and Reports (PDF) adds PDF export. Contact Center reports appear when Contact Center Work Distribution is also on; the CRM reports come with Omnichannel Management and Omnichannel CRM. |
 
 <AskYourAdmin />
@@ -57,7 +57,7 @@ How the filters work:
 - Filters combine: picking a queue, an agent, the Voice channel and the Inbound direction shows only what matches all four.
 - Every number, total, percentage and average is worked out again from the filtered records, so it always matches what you picked.
 - An export uses the same date range and filters as the report on screen. It keeps the detail, subtotal and grand-total rows, in the order shown. The file is named after the report and the first and last day of the period, for example `contact-center-call-insights-20260929-to-20261029.csv`; an open-ended period names the day it has (`-from-20260929` or `-to-20261029`), and **All time** ends in `-all-time`.
-- A report can need a permission of its own to export, such as **Export AI Chat Analytics** for the AI chat reports. Without it, the export button is hidden, and a subscription can't attach the file.
+- A report can need a permission of its own to export, such as **Export AI chat analytics** for the AI chat reports. Without it, the export button is hidden, and a subscription can't attach the file.
 - A link in a table, such as the session of a conversation in the AI QA Dashboard, opens what it names. An export writes its text.
 - If a report needs a feature your site does not use (for example call transfers or recording), it shows the notice *Capability not enabled*, which names that feature, instead of showing zeroes. A report that still has real figures leaves out only the columns that feature would fill.
 
@@ -72,7 +72,7 @@ Any report in this list can also be emailed on a schedule, see [Email a report o
 
 ## What the main numbers mean
 
-The cards at the top of **Executive Performance Dashboard**, **Call Insights** and many other reports use the same definitions everywhere, so a number means the same thing in every report. Every percentage is worked out from counts, never by averaging other percentages.
+The cards at the top of **Executive performance dashboard**, **Call insights** and many other reports use the same definitions everywhere, so a number means the same thing in every report. Every percentage is worked out from counts, never by averaging other percentages.
 
 <YouTube video="contact-center-reports" title="Video of the main numbers on the executive dashboard" start={192} end={257} />
 
@@ -96,7 +96,7 @@ The cards at the top of **Executive Performance Dashboard**, **Call Insights** a
 
 ## Email a report on a schedule
 
-With **Report Subscriptions** on, a report can be emailed every day, week or month, such as your queue service level every Monday morning. It is a feature under **Tools** → **Features**, in the *Reporting* category, and it needs the **Reports** feature and the **Email** feature, which it turns on with it. Report Subscriptions adds **Reports** → **Subscriptions**, and **Manage report subscriptions** is the permission that opens it (administrators have it by default). A person can only choose a report they may open.
+With **Report subscriptions** on, a report can be emailed every day, week or month, such as your queue service level every Monday morning. It is a feature under **Tools** → **Features**, in the *Reporting* category, and it needs the **Reports** feature and the **Email** feature, which it turns on with it. Report Subscriptions adds **Reports** → **Subscriptions**, and **Manage report subscriptions** is the permission that opens it (administrators have it by default). A person can only choose a report they may open.
 
 <YouTube video="report-subscriptions" title="Video overview of report subscriptions" />
 
@@ -131,7 +131,7 @@ With the **Admin Dashboard** feature on (under **Tools** → **Features**), any 
 
 <YouTube video="reports-dashboard-widgets" title="Video of turning on the Admin Dashboard and opening its editor" start={55} end={85} />
 
-1. Open the admin **Dashboard** and click **Manage Dashboard**, then **Add Widget**, and pick **Report**.
+1. Open the admin **Dashboard** and click **Manage dashboard**, then **Add widget**, and pick **Report**.
 2. **Position**, **Width** and **Height** place the tile on the dashboard, and **Title** is the name above it.
 3. Choose the **Report**. The list has every report you may view under **Reports**, by category.
 4. Choose the **Period**: *Today*, *Yesterday*, *Last 7 days*, *Last 30 days*, *Last 90 days*, *This month*, *Last month*, *This year*, *Last 12 months*, *All time*, or *Custom dates*, which asks for a **From** and a **To** day. Every period except custom dates moves with the clock: the last 30 days is always the 30 days up to now.
@@ -149,7 +149,7 @@ Every tile checks the person looking at it. Someone who may open the dashboard b
 
 <YouTube video="reports-dashboard-widgets" title="Video of what each person sees on the dashboard" start={213} end={227} />
 
-The **Access the Admin Dashboard** permission opens the dashboard, and **Manage the Admin Dashboard** opens its editor. The person also needs the permission of each report whose tile they should see.
+The **Access the admin dashboard** permission opens the dashboard, and **Manage the admin dashboard** opens its editor. The person also needs the permission of each report whose tile they should see.
 
 ## Ask the assistant
 
@@ -169,10 +169,10 @@ Tick the tools on the profile's **Capabilities** tab with **Select All in Report
 <YouTube video="reports-run-and-export" title="Video of a period that is too long and of a report whose feature is off" start={313} end={354} />
 <YouTube video="contact-center-reports" title="Video of the 31-day limit on reports about agents' time" start={289} end={343} />
 
-The reports on agents' time read every state change of every agent in the period: all the *Workforce & Payroll* reports, **Agent Presence Audit** and **Agent Activity Timeline**. To keep them quick, they have these limits:
+The reports on agents' time read every state change of every agent in the period: all the *Workforce & Payroll* reports, **Agent presence audit** and **Agent activity timeline**. To keep them quick, they have these limits:
 
 - **31 days at a time.** A longer period shows *This period is too long for this report*, with the longest period allowed and the number of days you picked, and no figures. Pick 31 days or fewer, for example one month at a time. An export has the same limit. Your administrator can change both limits.
-- **5,000 rows on screen.** **Agent Presence Audit** lists the most recent 5,000 changes and **Agent Activity Timeline** the first 5,000 entries, with a note above the table that gives the total. Pick an agent or a shorter period to see the rest. An export of **Agent Presence Audit** lists every change; **Agent Activity Timeline** exports its first 5,000 entries. The timeline's summary at the top still counts every entry.
+- **5,000 rows on screen.** **Agent presence audit** lists the most recent 5,000 changes and **Agent activity timeline** the first 5,000 entries, with a note above the table that gives the total. Pick an agent or a shorter period to see the rest. An export of **Agent presence audit** lists every change; **Agent activity timeline** exports its first 5,000 entries. The timeline's summary at the top still counts every entry.
 - **Too much to read in time.** If the period still holds more than the database can read in time, the report shows *This period is too large to report*. Pick an agent or a shorter period and run it again.
 
 Reports of agents' time over many days are quick because the site keeps a summary of each finished day for every agent. The figures are the same as adding up every change: the first and last day of the period, today, and any day that changed after it was summarized are always worked out from the changes themselves.
@@ -199,7 +199,7 @@ With **Contact Center Interval Statistics** turned on, the site keeps the number
 
 1. Go to **Interaction center** → **Management** → **Interval statistics** to see how far they are computed and today's totals so far. Days are UTC days. The **Progress** card shows the **Last run**, the **Last 30 days computed**, **Today computed** and how long the statistics are **Kept for**, 760 days by default. The **Today so far** card shows today's totals.
 2. In **Reports** → **Report builder**, add the **Queue intervals** or **Agent intervals** data set. Group by **Half hour** or **Hour** to see longer intervals.
-3. After changing a queue's service level threshold, enter the **First day** and **Last day** under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes. Rebuilding needs the **Manage the Contact Center** permission.
+3. After changing a queue's service level threshold, enter the **First day** and **Last day** under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes. Rebuilding needs the **Manage the contact center** permission.
 
 :::note[New sites]
 When the feature is first turned on, earlier days are filled in a few at a time, starting from today. Nothing before the first call or agent sign-in is computed.
@@ -217,7 +217,7 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Executive Performance Dashboard** | Enterprise KPI cards and interactive charts for interaction demand, accessibility, channel mix, queue service level, agent workload, and operating efficiency. |
+| **Executive performance dashboard** | Enterprise KPI cards and interactive charts for interaction demand, accessibility, channel mix, queue service level, agent workload, and operating efficiency. |
 
 ### Operations
 
@@ -225,17 +225,17 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Call Insights** | Inbound and outbound call volume, answered, abandoned, and failed calls, handle time, and a daily trend. |
-| **Call Quality** | How calls rated, the agents and network paths poor calls cluster on, their likely cause, and each poor call's measurements. |
-| **Channel Performance** | Interaction performance grouped by voice, chat, email, SMS, and other supported channels. |
-| **Day-of-Week Performance** | Interaction demand, outcomes, and response metrics grouped by weekday. |
-| **Dialer Activity and Health** | Whether the dialer is dialing, idle, holding back, has nothing to call or has stalled; its last pacing cycle and call per campaign and dialer profile; calls and routing decisions per hour; and suppressed attempts by reason. |
-| **Direction Performance** | Inbound and outbound interaction performance with consistent outcome and duration metrics. |
-| **Hour-of-Day Performance** | Interaction demand, outcomes, and response metrics grouped by UTC hour. |
-| **Interaction Lifecycle Duration** | Average wait, connected, wrap-up, and end-to-end duration by interaction status. |
-| **Interaction Outcome Summary** | Interaction volume and response metrics grouped by normalized lifecycle outcome. |
-| **Interaction Volume Trend** | Daily offered, answered, abandoned, and failed interaction volume. |
-| **Interval Performance** | Daily interaction outcomes, answer and abandonment rates, speed of answer, and handle time. |
+| **Call insights** | Inbound and outbound call volume, answered, abandoned, and failed calls, handle time, and a daily trend. |
+| **Call quality** | How calls rated, the agents and network paths poor calls cluster on, their likely cause, and each poor call's measurements. |
+| **Channel performance** | Interaction performance grouped by voice, chat, email, SMS, and other supported channels. |
+| **Day-of-week performance** | Interaction demand, outcomes, and response metrics grouped by weekday. |
+| **Dialer activity and health** | Whether the dialer is dialing, idle, holding back, has nothing to call or has stalled; its last pacing cycle and call per campaign and dialer profile; calls and routing decisions per hour; and suppressed attempts by reason. |
+| **Direction performance** | Inbound and outbound interaction performance with consistent outcome and duration metrics. |
+| **Hour-of-day performance** | Interaction demand, outcomes, and response metrics grouped by UTC hour. |
+| **Interaction lifecycle duration** | Average wait, connected, wrap-up, and end-to-end duration by interaction status. |
+| **Interaction outcome summary** | Interaction volume and response metrics grouped by normalized lifecycle outcome. |
+| **Interaction volume trend** | Daily offered, answered, abandoned, and failed interaction volume. |
+| **Interval performance** | Daily interaction outcomes, answer and abandonment rates, speed of answer, and handle time. |
 
 ### Queue & Routing
 
@@ -243,17 +243,17 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Agent Availability and Wait Time** | Live, per agent: how long each has waited for a call, today's calls, session health, stale states, and why each queue or campaign is or is not giving them work. |
-| **Dialer Decision Log** | Every routing decision and dial suppression: the activity, queue, campaign and agents it was about, the outcome and the reason, counts by reason, and queues with work due now that routing has gone quiet on. |
-| **High-Wait Interaction Detail** | Interaction-level audit of customers who waited at least 60 seconds. |
-| **Queue Abandonment Analysis** | Inbound queue offered, answered, abandoned, abandonment rate, and wait before abandonment. |
-| **Queue Handle Time Analysis** | Total, average, and maximum connected plus wrap-up time by queue. |
-| **Queue Performance Summary** | Interaction volume, outcomes, answer rate, abandonment, ASA, and AHT by queue. |
-| **Queue Service Level** | Queue service level calculated from answered-within-threshold interactions and eligible offered interactions. |
-| **Queue Transfer Performance** | Handled interactions, transferred interactions, transfer events, and transfer rate by queue. |
-| **Queue Usage** | Per-queue handled, answered, and abandoned volume, handle time, and current waiting depth. |
-| **Queue Wait Time Analysis** | Total, average, and maximum customer wait time by queue. |
-| **Transfer Analysis** | Transfer volume, completion, destination type, result, and completion time. |
+| **Agent availability and wait time** | Live, per agent: how long each has waited for a call, today's calls, session health, stale states, and why each queue or campaign is or is not giving them work. |
+| **Dialer decision log** | Every routing decision and dial suppression: the activity, queue, campaign and agents it was about, the outcome and the reason, counts by reason, and queues with work due now that routing has gone quiet on. |
+| **High-wait interaction detail** | Interaction-level audit of customers who waited at least 60 seconds. |
+| **Queue abandonment analysis** | Inbound queue offered, answered, abandoned, abandonment rate, and wait before abandonment. |
+| **Queue handle time analysis** | Total, average, and maximum connected plus wrap-up time by queue. |
+| **Queue performance summary** | Interaction volume, outcomes, answer rate, abandonment, ASA, and AHT by queue. |
+| **Queue service level** | Queue service level calculated from answered-within-threshold interactions and eligible offered interactions. |
+| **Queue transfer performance** | Handled interactions, transferred interactions, transfer events, and transfer rate by queue. |
+| **Queue usage** | Per-queue handled, answered, and abandoned volume, handle time, and current waiting depth. |
+| **Queue wait time analysis** | Total, average, and maximum customer wait time by queue. |
+| **Transfer analysis** | Transfer volume, completion, destination type, result, and completion time. |
 
 ### Agent Performance
 
@@ -261,17 +261,17 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Agent Handle Time Analysis** | Per-agent handled volume, connected time, wrap-up time, and total handle time. |
-| **Agent Inbound Performance** | Inbound handled volume, outcomes, transfers, recording count, and handle time by agent. |
-| **Agent Interaction Volume** | Handled, answered, failed, transferred, recorded, and average handle time by agent. |
-| **Agent Occupancy** | Busy plus wrap-up time divided by available, reserved, busy, and wrap-up time. |
-| **Agent Outbound Performance** | Outbound handled volume, outcomes, transfers, recording count, and handle time by agent. |
-| **Agent Outcome Performance** | Interaction outcomes and average handle time by agent, ordered by failed volume. |
-| **Agent Productivity** | Per-agent handled volume, talk time, average handle time, and completed activities. |
-| **Agent Transfer Performance** | Transfer volume and supporting interaction metrics by agent. |
-| **Agent Utilization** | Busy plus wrap-up time divided by total observed signed-in time. |
-| **Agent Wrap-up Performance** | Per-agent wrap-up starts, completions, completion rate, average duration, and total duration. |
-| **Talk, Hold, Ring and Queue Wait** | Talk time with hold taken out, hold, ring time and missed offers by agent, and the real queue wait and abandons by queue, from the calls' recorded changes. |
+| **Agent handle time analysis** | Per-agent handled volume, connected time, wrap-up time, and total handle time. |
+| **Agent inbound performance** | Inbound handled volume, outcomes, transfers, recording count, and handle time by agent. |
+| **Agent interaction volume** | Handled, answered, failed, transferred, recorded, and average handle time by agent. |
+| **Agent occupancy** | Busy plus wrap-up time divided by available, reserved, busy, and wrap-up time. |
+| **Agent outbound performance** | Outbound handled volume, outcomes, transfers, recording count, and handle time by agent. |
+| **Agent outcome performance** | Interaction outcomes and average handle time by agent, ordered by failed volume. |
+| **Agent productivity** | Per-agent handled volume, talk time, average handle time, and completed activities. |
+| **Agent transfer performance** | Transfer volume and supporting interaction metrics by agent. |
+| **Agent utilization** | Busy plus wrap-up time divided by total observed signed-in time. |
+| **Agent wrap-up performance** | Per-agent wrap-up starts, completions, completion rate, average duration, and total duration. |
+| **Talk, hold, ring and queue wait** | Talk time with hold taken out, hold, ring time and missed offers by agent, and the real queue wait and abandons by queue, from the calls' recorded changes. |
 
 ### Workforce & Payroll
 
@@ -279,16 +279,16 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Agent Break and Away Analysis** | Break count, total time, average duration, and longest duration by agent. |
-| **Agent Time Summary** | Observed signed-in, available, busy, wrap-up, break, and other not-ready time by agent. |
-| **Campaign Signed-in Hours** | Observed signed-in agent time attributed to campaign memberships. |
-| **Daily Agent Timecard** | Daily observed on-duty, productive presence, working, and break time by agent. |
-| **Payroll Timecard Inputs** | Observed on-duty, productive presence, break, meeting, training, and other not-ready time for payroll review; pay rates and schedules are not applied. |
-| **Presence Reason Breakdown** | Observed presence duration and interval count by status and reason. |
-| **Presence Status Duration** | Total observed duration and share of signed-in time for every presence status. |
-| **Queue Signed-in Hours** | Observed signed-in agent time attributed to queue memberships. |
-| **Ready Versus Not-Ready Time** | Ready, actively working, and not-ready time by agent. |
-| **Reconciled Payroll Timecard** | Per agent per day, signed-in time beside the time in each state to the second, with a check that flags every day that does not add up. |
+| **Agent break and away analysis** | Break count, total time, average duration, and longest duration by agent. |
+| **Agent time summary** | Observed signed-in, available, busy, wrap-up, break, and other not-ready time by agent. |
+| **Campaign signed-in hours** | Observed signed-in agent time attributed to campaign memberships. |
+| **Daily agent timecard** | Daily observed on-duty, productive presence, working, and break time by agent. |
+| **Payroll timecard inputs** | Observed on-duty, productive presence, break, meeting, training, and other not-ready time for payroll review; pay rates and schedules are not applied. |
+| **Presence reason breakdown** | Observed presence duration and interval count by status and reason. |
+| **Presence status duration** | Total observed duration and share of signed-in time for every presence status. |
+| **Queue signed-in hours** | Observed signed-in agent time attributed to queue memberships. |
+| **Ready versus not-ready time** | Ready, actively working, and not-ready time by agent. |
+| **Reconciled payroll timecard** | Per agent per day, signed-in time beside the time in each state to the second, with a check that flags every day that does not add up. |
 
 ### Billing & Usage
 
@@ -296,11 +296,11 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Agent Usage for Billing** | Interaction counts and measured service time by agent for staffing, payroll, and chargeback support. |
-| **Channel Usage for Billing** | Interaction counts and measured service time by channel for service allocation and chargeback. |
-| **Daily Usage for Billing** | Daily interaction counts and measured service time for invoice period reconciliation. |
-| **Provider Usage for Billing** | Interaction counts and measured service time by communications provider for vendor invoice reconciliation. |
-| **Queue Usage for Billing** | Interaction counts, connected time, wrap-up, queue wait, transfers, and recordings by queue for invoice support. |
+| **Agent usage for billing** | Interaction counts and measured service time by agent for staffing, payroll, and chargeback support. |
+| **Channel usage for billing** | Interaction counts and measured service time by channel for service allocation and chargeback. |
+| **Daily usage for billing** | Daily interaction counts and measured service time for invoice period reconciliation. |
+| **Provider usage for billing** | Interaction counts and measured service time by communications provider for vendor invoice reconciliation. |
+| **Queue usage for billing** | Interaction counts, connected time, wrap-up, queue wait, transfers, and recordings by queue for invoice support. |
 
 ### Compliance & Audit
 
@@ -308,13 +308,13 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Abandoned Interaction Detail** | Interaction-level audit of inbound customers who left before answer. |
-| **Agent Activity Timeline** | Every agent state, offer, connection and call change in order, with start, end, duration and who made each change. |
-| **Agent Presence Audit** | Detailed auditable presence transitions with status, reason, and membership counts. |
-| **Agent Recording Coverage** | Recorded interaction volume and supporting performance metrics by agent. |
-| **Interaction Detail** | One row per interaction with routing, agent, provider, timing, and transfer details. |
-| **Long Interaction Detail** | Interaction-level audit of connected sessions lasting at least 15 minutes. |
-| **Recording Coverage** | Answered voice interaction recording coverage grouped by provider. |
+| **Abandoned interaction detail** | Interaction-level audit of inbound customers who left before answer. |
+| **Agent activity timeline** | Every agent state, offer, connection and call change in order, with start, end, duration and who made each change. |
+| **Agent presence audit** | Detailed auditable presence transitions with status, reason, and membership counts. |
+| **Agent recording coverage** | Recorded interaction volume and supporting performance metrics by agent. |
+| **Interaction detail** | One row per interaction with routing, agent, provider, timing, and transfer details. |
+| **Long interaction detail** | Interaction-level audit of connected sessions lasting at least 15 minutes. |
+| **Recording coverage** | Answered voice interaction recording coverage grouped by provider. |
 
 ### Technical & IT
 
@@ -322,47 +322,47 @@ The **Reports** page and the **Reports** menu group the Contact Center reports i
 
 | Report | What it shows |
 | --- | --- |
-| **Call Leg Performance** | Provider call-leg volume, answer state, status, and average duration for technical operations. |
-| **Failed Interaction Detail** | Interaction-level audit of failed communications. |
-| **Provider Performance** | Interaction outcomes and duration metrics grouped by executing communications provider. |
+| **Call leg performance** | Provider call-leg volume, answer state, status, and average duration for technical operations. |
+| **Failed interaction detail** | Interaction-level audit of failed communications. |
+| **Provider performance** | Interaction outcomes and duration metrics grouped by executing communications provider. |
 
 ### CRM & Campaigns
 
 | Report | What it shows |
 | --- | --- |
-| **Campaign Summary** | Per-campaign completed-versus-pending progress across the activity inventory, with the pending records split by what the dialer can do with them right now. |
-| **Dialer Queue Inventory** | What each campaign queue holds right now, by the dialer profile its items are stamped with, and why the records that are not being dialed are held back. |
-| **Subject Inventory** | Per-subject completed-versus-pending progress across the activity inventory. |
+| **Campaign summary** | Per-campaign completed-versus-pending progress across the activity inventory, with the pending records split by what the dialer can do with them right now. |
+| **Dialer queue inventory** | What each campaign queue holds right now, by the dialer profile its items are stamped with, and why the records that are not being dialed are held back. |
+| **Subject inventory** | Per-subject completed-versus-pending progress across the activity inventory. |
 
 ## Which report answers which question
 
 | Question | Report |
 | --- | --- |
-| How many calls came in and out, and how many were answered or abandoned? | **Call Insights** |
-| Are calls sounding bad, for whom, and why? | **Call Quality** |
-| How long do agents talk, hold and ring, and how long do callers wait? | **Talk, Hold, Ring and Queue Wait** |
-| What did each agent handle, and what is their average handle time? | **Agent Productivity** |
-| How busy is each queue right now and over the period? | **Queue Usage** |
-| How far along is each campaign or subject, and how many numbers were not in service? | **Campaign Summary** (see [below](#campaign-summary)), **Subject Inventory** |
-| How many of a campaign's pending records can be dialed right now, and why can the rest not? | **Campaign Summary** (see [below](#campaign-summary)) |
-| What did an agent do, minute by minute? | **Agent Activity Timeline** |
-| Why is an available agent not getting calls, and how long has each agent waited? | **Agent Availability and Wait Time** (see [below](#agent-availability-and-wait-time)) |
-| How much paid time did each agent spend in each state? | **Reconciled Payroll Timecard** and the other *Workforce & Payroll* reports |
-| Which dispositions are agents choosing? | **Disposition Breakdown** |
-| Which numbers did the dialer call, and how did each call end? | **Dialer Call Detail** (see [below](#dialer-call-detail)) |
-| Is the dialer dialing, waiting for agents, out of work, or stuck? | **Dialer Activity and Health** (see [below](#dialer-activity-and-health)) |
-| What is waiting in each campaign queue right now, and why is it not being dialed? | **Dialer Queue Inventory** (see [below](#dialer-queue-inventory)) |
-| Why was a record not called, or why did an agent not get a call? Has routing stopped looking at a queue? | **Dialer Decision Log** (see [below](#dialer-decision-log)) |
-| How often did the AI hand a conversation to a person? | **AI Handoff & Containment** |
-| How many leads converted, from which source and list, and what is in the sales pipeline? | **Lead Funnel**, **Lead Conversion by Source and List**, **Opportunity Pipeline** (see [Leads, Accounts and Opportunities](leads-accounts-opportunities.md#reports)) |
-| What did the store sell, and what did it keep after refunds? What is an average order worth? Which products, categories and countries sold most? How much tax did orders charge, and what did promotion codes take off? | **Sales**, **Sales by Product**, **Sales by Category**, **Sales by Country**, **Tax on Orders**, **Discounts on Orders**, **Refunds** under *Commerce* (see [Carts and orders](commerce/carts-and-orders.md#store-reports)) |
+| How many calls came in and out, and how many were answered or abandoned? | **Call insights** |
+| Are calls sounding bad, for whom, and why? | **Call quality** |
+| How long do agents talk, hold and ring, and how long do callers wait? | **Talk, hold, ring and queue wait** |
+| What did each agent handle, and what is their average handle time? | **Agent productivity** |
+| How busy is each queue right now and over the period? | **Queue usage** |
+| How far along is each campaign or subject, and how many numbers were not in service? | **Campaign summary** (see [below](#campaign-summary)), **Subject inventory** |
+| How many of a campaign's pending records can be dialed right now, and why can the rest not? | **Campaign summary** (see [below](#campaign-summary)) |
+| What did an agent do, minute by minute? | **Agent activity timeline** |
+| Why is an available agent not getting calls, and how long has each agent waited? | **Agent availability and wait time** (see [below](#agent-availability-and-wait-time)) |
+| How much paid time did each agent spend in each state? | **Reconciled payroll timecard** and the other *Workforce & Payroll* reports |
+| Which dispositions are agents choosing? | **Disposition breakdown** |
+| Which numbers did the dialer call, and how did each call end? | **Dialer call detail** (see [below](#dialer-call-detail)) |
+| Is the dialer dialing, waiting for agents, out of work, or stuck? | **Dialer activity and health** (see [below](#dialer-activity-and-health)) |
+| What is waiting in each campaign queue right now, and why is it not being dialed? | **Dialer queue inventory** (see [below](#dialer-queue-inventory)) |
+| Why was a record not called, or why did an agent not get a call? Has routing stopped looking at a queue? | **Dialer decision log** (see [below](#dialer-decision-log)) |
+| How often did the AI hand a conversation to a person? | **AI handoff and containment** |
+| How many leads converted, from which source and list, and what is in the sales pipeline? | **Lead funnel**, **Lead conversion by source and list**, **Opportunity pipeline** (see [Leads, Accounts and Opportunities](leads-accounts-opportunities.md#reports)) |
+| What did the store sell, and what did it keep after refunds? What is an average order worth? Which products, categories and countries sold most? How much tax did orders charge, and what did promotion codes take off? | **Sales**, **Sales by product**, **Sales by category**, **Sales by country**, **Tax on orders**, **Discounts on orders**, **Refunds** under *Commerce* (see [Carts and orders](commerce/carts-and-orders.md#store-reports)) |
 | Who buys, how many come back, and how many checkouts end in a sale? | **Customers**, **Checkouts** under *Commerce* |
-| Which paid orders still have to ship, how fast does the store ship, and what is running out of stock? | **Orders to Ship**, **Shipping Times**, **Stock on Hand**, **Stock Movements** under *Commerce* |
-| Are buyers downloading what they bought, and what do they think of it? | **Downloads**, **Product Reviews** under *Commerce* |
+| Which paid orders still have to ship, how fast does the store ship, and what is running out of stock? | **Orders to ship**, **Shipping times**, **Stock on hand**, **Stock movements** under *Commerce* |
+| Are buyers downloading what they bought, and what do they think of it? | **Downloads**, **Product reviews** under *Commerce* |
 
 ## Agent availability and wait time
 
-**Agent Availability and Wait Time**, under *Queue & Routing*, answers "why is this agent not getting calls?". It shows each agent as they are right now: how long they have waited for a call, the calls they took today, whether their workspace is really connected, anything stuck on them, and, for every queue and campaign they can work, whether they can be given work and why not. Use it when an agent says they are free but nothing comes through, when the live dashboard and the time reports disagree, or before you move people between queues.
+**Agent availability and wait time**, under *Queue & Routing*, answers "why is this agent not getting calls?". It shows each agent as they are right now: how long they have waited for a call, the calls they took today, whether their workspace is really connected, anything stuck on them, and, for every queue and campaign they can work, whether they can be given work and why not. Use it when an agent says they are free but nothing comes through, when the live dashboard and the time reports disagree, or before you move people between queues.
 
 The report is live: it ignores the **Date range** and reads everything as of the moment you click **Show**. "Today" starts at midnight in the site's time zone. Pick an **Agent** to look at one person.
 
@@ -439,7 +439,7 @@ A flag means something is holding the agent in a state that nothing real is behi
 
 ### History check
 
-The *Workforce & Payroll* reports, such as **Agent Time Summary**, count an agent's time from the state changes the system recorded, up to now when no later change is recorded. The **History check** column says when that record and the agent's state now disagree:
+The *Workforce & Payroll* reports, such as **Agent time summary**, count an agent's time from the state changes the system recorded, up to now when no later change is recorded. The **History check** column says when that record and the agent's state now disagree:
 
 - **No sign-out is recorded after the change to ... so the time summary counts this agent as ... up to now, but the agent has no live session.** The agent left without signing out (for example they closed the browser), so the time reports keep counting them, for example as Available for many hours, although nobody is there.
 - **The profile says ..., but the last recorded change is to ...** The agent's state now is not the one the record ends with.
@@ -447,14 +447,14 @@ The *Workforce & Payroll* reports, such as **Agent Time Summary**, count an agen
 
 ### Find out why an agent is not getting calls
 
-1. Open **Reports** → **Queue & Routing** → **Agent Availability and Wait Time**, pick the **Agent** and click **Show**.
+1. Open **Reports** → **Queue & Routing** → **Agent availability and wait time**, pick the **Agent** and click **Show**.
 2. In **Agents**, check **Presence**, **Live session** and **Stale-state flags**. A red flag usually is the answer: use **Free agent** on the live dashboard, or ask the agent to reload their workspace.
 3. In **Why each queue or campaign is or is not giving work**, find the queue or campaign that has work **Waiting** and read **Why not eligible** and **Routing detail**.
 4. If **On live dashboard** says *No*, the row says why the board does not show the agent.
 
 ## Dialer call detail
 
-**Dialer Call Detail**, under *CRM & Campaigns*, lists the phone numbers the dialer called, one row per call attempt, with how each one ended. Use it when you want the numbers behind a count: every number that ended as *No answer* today, or everything a campaign dialed this week.
+**Dialer call detail**, under *CRM & Campaigns*, lists the phone numbers the dialer called, one row per call attempt, with how each one ended. Use it when you want the numbers behind a count: every number that ended as *No answer* today, or everything a campaign dialed this week.
 
 | Column | What it shows |
 | --- | --- |
@@ -481,7 +481,7 @@ How it works:
 
 <YouTube video="contact-center-dialer-reports" title="Video of the Dialer activity and health report and what each state means" start={50} end={147} />
 
-**Dialer Activity and Health**, under *Operations*, tells you what the dialer is doing for each campaign it dials automatically, and what it did over the period you pick. It appears when the Contact Center Paced Dialing feature is on.
+**Dialer activity and health**, under *Operations*, tells you what the dialer is doing for each campaign it dials automatically, and what it did over the period you pick. It appears when the Contact Center Paced Dialing feature is on.
 
 A dialer that places no calls can be in three very different situations, and the report keeps them apart:
 
@@ -511,7 +511,7 @@ The state and the **Last cycle** columns always describe right now, whatever dat
 
 <YouTube video="contact-center-dialer-reports" title="Video of the Dialer queue inventory" start={260} end={277} />
 
-**Dialer Queue Inventory**, under *CRM & Campaigns*, shows what the dialer holds right now: what is waiting in each campaign's queue, which dialer profile those records are stamped with, how many can be dialed now, and why the rest are held back. Use it when a campaign has pending records and agents are available but nothing is being dialed. It answers on one screen, without reading logs.
+**Dialer queue inventory**, under *CRM & Campaigns*, shows what the dialer holds right now: what is waiting in each campaign's queue, which dialer profile those records are stamped with, how many can be dialed now, and why the rest are held back. Use it when a campaign has pending records and agents are available but nothing is being dialed. It answers on one screen, without reading logs.
 
 The report always shows the present. The **Date range** does not change it; the times it shows are in the site's time zone. Filter it by **Campaign group** and **Campaign**.
 
@@ -536,7 +536,7 @@ The **Campaign queues by stamped dialer profile** table has one row for each cam
 | **Flags** | Problems to fix, in red: records stamped with a different dialer profile than their activity carries, pending records that are in no queue, and a stamped profile that is turned off or no longer exists. |
 | **Last dialed** | When the queue last placed a call. |
 
-The **Campaign Summary** report splits the same pending records the same way (see [below](#campaign-summary)), so the two reports agree. This report's **Held back** counts every record that cannot be dialed now; the Campaign summary shows scheduled, not-in-a-queue and assigned records in columns of their own, so its **Held back** is what is left.
+The **Campaign summary** report splits the same pending records the same way (see [below](#campaign-summary)), so the two reports agree. This report's **Held back** counts every record that cannot be dialed now; the Campaign summary shows scheduled, not-in-a-queue and assigned records in columns of their own, so its **Held back** is what is left.
 
 The **Why records are held back** table lists each reason again, with the **Count** of records and, for records that wait by themselves (scheduled for later, retry delay), when the first becomes due.
 
@@ -549,7 +549,7 @@ What to do about a flag:
 
 ## Campaign summary
 
-**Campaign Summary**, under *CRM & Campaigns*, shows how far along each campaign is: how many of the records created in the date range are completed, pending, in progress, failed or cancelled, and how many numbers were not in service. Its pending records are also split by what the dialer can do with them **right now**, so you can see per campaign how many can be dialed and why the rest cannot.
+**Campaign summary**, under *CRM & Campaigns*, shows how far along each campaign is: how many of the records created in the date range are completed, pending, in progress, failed or cancelled, and how many numbers were not in service. Its pending records are also split by what the dialer can do with them **right now**, so you can see per campaign how many can be dialed and why the rest cannot.
 
 Filter it by **Campaign group**, **Campaign**, **Channel**, **Source**, **Status**, **Interaction type** (*Manual* or *Automated*), **Dialer profile** and **Queue state**.
 
@@ -571,7 +571,7 @@ The **Campaigns** table has these columns beside the progress columns (**Total**
 | **Next due** | When the first record that waits for a time becomes due. |
 | **Stamped dialer profile** | The dialer profiles stamped on the campaign's queued pending records, with how many carry each. |
 
-**Dialable now**, **Held back**, **Scheduled for later**, **Not in any queue**, **Assigned to a user** and **Not explained** always add up to **Pending**. Pending records that belong to no campaign are not split. The split shows where the records the date range covers stand **now**, whatever the date range; with a date range that covers every record, it matches the **Dialer Queue Inventory** report.
+**Dialable now**, **Held back**, **Scheduled for later**, **Not in any queue**, **Assigned to a user** and **Not explained** always add up to **Pending**. Pending records that belong to no campaign are not split. The split shows where the records the date range covers stand **now**, whatever the date range; with a date range that covers every record, it matches the **Dialer queue inventory** report.
 
 The **Why pending records are not dialing** table lists every reason a campaign's pending records cannot be dialed now, with the number of records and, for records that wait for a time, when the first becomes due.
 
@@ -579,11 +579,11 @@ The **Why pending records are not dialing** table lists every reason a campaign'
 
 <YouTube video="contact-center-dialer-reports" title="Video of the Dialer decision log by reason, by record and by agent, and what each reason means" start={147} end={260} />
 
-**Dialer Decision Log**, under *Queue & Routing*, lists every decision routing and the dialer made about queued work: each time routing looked for an agent for a record, and each time the dialer refused to call a record. Use it to answer "why was this record not called?" or "why did this agent not get that call?" without asking for the system logs.
+**Dialer decision log**, under *Queue & Routing*, lists every decision routing and the dialer made about queued work: each time routing looked for an agent for a record, and each time the dialer refused to call a record. Use it to answer "why was this record not called?" or "why did this agent not get that call?" without asking for the system logs.
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Queue & Routing** → **Dialer Decision Log** |
+| **Menu** | **Reports** → **Queue & Routing** → **Dialer decision log** |
 | **Permission** | View Contact Center reports |
 | **Feature** | Contact Center Work Distribution and Reports. Suppressions are listed when the Contact Center Outbound Dialer is on. |
 
@@ -591,7 +591,7 @@ The **Why pending records are not dialing** table lists every reason a campaign'
 
 ### See the decisions made about one record or one agent
 
-1. Open **Reports** → **Queue & Routing** → **Dialer Decision Log**.
+1. Open **Reports** → **Queue & Routing** → **Dialer decision log**.
 2. Set the **Date range**.
 3. To see one record, type its activity ID in **Activity ID**. You find the ID in the address of the activity's page.
 4. To see one agent, pick them in **Agent**. The report then lists every routing decision that considered or chose the agent, and every dialer refusal of a call that was reserved for them.
@@ -636,15 +636,15 @@ Tips:
 
 <YouTube video="omnichannel-reports" title="Video overview of the omnichannel reports: which report answers which question" />
 
-The omnichannel reports read your CRM activities (the calls to make, texts to send and follow-ups), the campaigns and dispositions they carry, and your leads and opportunities. Each one needs **View Omnichannel reports**, which administrators and supervisors have by default, and so does anyone who may manage activities. They come with **Omnichannel Management**; the three lead and opportunity reports also need **Omnichannel CRM**. They sit in the categories below, and most are under **CRM & Campaigns**.
+The omnichannel reports read your CRM activities (the calls to make, texts to send and follow-ups), the campaigns and dispositions they carry, and your leads and opportunities. Each one needs **View omnichannel reports**, which administrators and supervisors have by default, and so does anyone who may manage activities. They come with **Omnichannel Management**; the three lead and opportunity reports also need **Omnichannel CRM**. They sit in the categories below, and most are under **CRM & Campaigns**.
 
 <YouTube video="omnichannel-reports" title="Video of where the omnichannel reports are, their filters and the permission they need" start={43} end={83} />
 
 ### The filters they share
 
-The activity reports offer **Date range**, **Campaign group**, **Campaign**, **Channel** (Phone or SMS), **Source** (Automatic, Callback, Dialer, Inbound or Manual), **Status** and **Disposition**, and you can tick several dispositions at once. **Dialer Call Detail** opens on the **Dialer** source and adds a page picker. **Lead Funnel**, **Lead Conversion by Source and List** and **Opportunity Pipeline** use the **Date range** only.
+The activity reports offer **Date range**, **Campaign group**, **Campaign**, **Channel** (Phone or SMS), **Source** (Automatic, Callback, Dialer, Inbound or Manual), **Status** and **Disposition**, and you can tick several dispositions at once. **Dialer call detail** opens on the **Dialer** source and adds a page picker. **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** use the **Date range** only.
 
-An activity belongs to the period in which it was **created**, except where a report says otherwise: **Disposition Breakdown** and **AI Handoff & Containment** place an activity by when it was **completed**, and **Dialer Call Detail** by its completion time, or by its scheduled time while it is open. **Activity backlog** and **Activity aging** ignore the start of the range and list all work still open that was created by its end. **Daily user productivity** groups by the day an activity was completed in the site time zone. A row of **Not set** means the activity has no value for the grouping, such as no assigned user or no recorded creator.
+An activity belongs to the period in which it was **created**, except where a report says otherwise: **Disposition breakdown** and **AI handoff and containment** place an activity by when it was **completed**, and **Dialer call detail** by its completion time, or by its scheduled time while it is open. **Activity backlog** and **Activity aging** ignore the start of the range and list all work still open that was created by its end. **Daily user productivity** groups by the day an activity was completed in the site time zone. A row of **Not set** means the activity has no value for the grouping, such as no assigned user or no recorded creator.
 
 The rows show the source as stored, so a dialer activity appears as *PreviewDial*, *PowerDial*, *ProgressiveDial* or *PredictiveDial* while the **Source** filter offers *Dialer* for all four.
 
@@ -654,9 +654,9 @@ The rows show the source as stored, so a dialer activity appears as *PreviewDial
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Activity Summary** | Operations | How many activities were created, how many are completed, pending, in progress, failed or cancelled, the completion rate, and the daily trend. Bars break the same activities down by source, channel and status. |
-| **Campaign Performance** | CRM & Campaigns | The same counts for each campaign, and again for each campaign group. |
-| **Disposition Breakdown** | Compliance & Audit | How the activities completed in the period were dispositioned, and each disposition's share. |
+| **Activity summary** | Operations | How many activities were created, how many are completed, pending, in progress, failed or cancelled, the completion rate, and the daily trend. Bars break the same activities down by source, channel and status. |
+| **Campaign performance** | CRM & Campaigns | The same counts for each campaign, and again for each campaign group. |
+| **Disposition breakdown** | Compliance & Audit | How the activities completed in the period were dispositioned, and each disposition's share. |
 
 ### Backlog and age
 
@@ -715,8 +715,8 @@ These reports share one table, with the total, the completed, in progress, pendi
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Dialer Call Detail** | CRM & Campaigns | Which numbers the dialer worked: one row per number with its contact, campaign, last disposition, attempts, completion time, agent and status. It shows 100 rows a page, and an export includes every row. |
-| **AI Handoff & Containment** | CRM & Campaigns | Of the automated conversations completed in the period, how many the AI contained and how many it passed to a live agent, the containment and escalation rates, the average time to escalate, and the reasons. |
+| **Dialer call detail** | CRM & Campaigns | Which numbers the dialer worked: one row per number with its contact, campaign, last disposition, attempts, completion time, agent and status. It shows 100 rows a page, and an export includes every row. |
+| **AI handoff and containment** | CRM & Campaigns | Of the automated conversations completed in the period, how many the AI contained and how many it passed to a live agent, the containment and escalation rates, the average time to escalate, and the reasons. |
 
 ### Leads and deals
 
@@ -724,9 +724,9 @@ These reports share one table, with the total, the completed, in progress, pendi
 
 | Report | Category | What it answers |
 | --- | --- | --- |
-| **Lead Funnel** | CRM & Campaigns | The leads created in the period by the status they have now, the share of each, and how many converted. |
-| **Lead Conversion by Source and List** | CRM & Campaigns | For each lead source and each list, the leads, how many converted, the rate and the average time to convert. |
-| **Opportunity Pipeline** | CRM & Campaigns | The open opportunities by stage with their amount and weighted amount (the amount times the stage's probability), and for deals closed in the period the win rate and the amount won. |
+| **Lead funnel** | CRM & Campaigns | The leads created in the period by the status they have now, the share of each, and how many converted. |
+| **Lead conversion by source and list** | CRM & Campaigns | For each lead source and each list, the leads, how many converted, the rate and the average time to convert. |
+| **Opportunity pipeline** | CRM & Campaigns | The open opportunities by stage with their amount and weighted amount (the amount times the stage's probability), and for deals closed in the period the win rate and the amount won. |
 
 ### Build your own from the same data
 

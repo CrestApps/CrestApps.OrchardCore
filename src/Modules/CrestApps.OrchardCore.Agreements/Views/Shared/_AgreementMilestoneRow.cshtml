@@ -12,7 +12,7 @@
     var open = AgreementEditorSections.IsOpen(ViewData.ModelState, prefix);
 }
 <fieldset class="border rounded p-3 mb-3" data-repeater-row>
-    <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New Milestone"] : T["Milestone {0}", row.Name])</legend>
+    <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New milestone"] : T["Milestone {0}", row.Name])</legend>
     <input type="hidden" name="@(listName).Index" value="@key" />
     <input type="hidden" asp-for="Id" />
     <input type="hidden" asp-for="IsNew" />
@@ -71,7 +71,7 @@
                             kind = "ProjectTask",
                             selectedValues = string.IsNullOrEmpty(row.DueOn) ? Array.Empty<string>() : new[] { row.DueOn },
                             valueType = "reference",
-                            buttonText = T["Choose a Project Milestone"].Value,
+                            buttonText = T["Choose a project milestone"].Value,
                         })
                         <span class="hint">@T["The project milestone whose achievement makes this one billable."]</span>
                     </div>

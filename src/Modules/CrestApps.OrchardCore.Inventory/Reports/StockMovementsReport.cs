@@ -40,7 +40,7 @@ public sealed class StockMovementsReport : IReport
 
     public static string Name => "stock-movements";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<StockMovementsReport>("Stock Movements");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<StockMovementsReport>("Stock movements");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<StockMovementsReport>("What each item received, sold, got back and was corrected by in the period, with what is on hand now and how many days it lasts at the period's rate of sale.");
 

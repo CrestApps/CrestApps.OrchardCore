@@ -18,16 +18,16 @@ A project plans fixed-scope work, such as onboarding a customer or a migration, 
 
 ## Add a project
 
-1. Go to **Projects** → **All Projects**.
-2. Select **Add Project**, or **Add From Template** and a template to start from its phases, tasks, work roles and budget.
+1. Go to **Projects** → **All projects**.
+2. Select **Add project**, or **Add from template** and a template to start from its phases, tasks, work roles and budget.
 3. Enter a **Name**, the **Account** the project is for (leave it empty for an internal project), how it is billed, and, when its time is charged to an agreement, select **Choose an agreement** and search for it by number or name. When Products manages currencies, pick the project's **Currency** from the list.
-4. On the **Schedule and Team** card, choose the day it **Starts**, the **Working hours** it follows, the **Project manager** and the **Team**.
-5. Select **Add Phase** for each phase that groups the tasks, and on the **Budget** card **Add Budget Line** for the hours and amounts by phase and category. The trash button on a row removes it.
+4. On the **Schedule and team** card, choose the day it **Starts**, the **Working hours** it follows, the **Project manager** and the **Team**.
+5. Select **Add phase** for each phase that groups the tasks, and on the **Budget** card **Add budget line** for the hours and amounts by phase and category. The trash button on a row removes it.
 6. Select **Save**. The project gets a number, such as PRJ-00001, and starts in **Planning**.
 
 ## Tasks, milestones and the schedule
 
-On the project's **Tasks** tab, select **Add Task** or **Add Milestone**. A task has a duration in working hours, the effort it is estimated to take, an assignee or the work role it needs, and the tasks it depends on, one **Add Dependency** each:
+On the project's **Tasks** tab, select **Add task** or **Add milestone**. A task has a duration in working hours, the effort it is estimated to take, an assignee or the work role it needs, and the tasks it depends on, one **Add dependency** each:
 
 - **Starts after it finishes**, **Starts after it starts**, **Finishes after it finishes** or **Finishes after it starts**;
 - a **lag** in working hours, or a negative lag to let it overlap.
@@ -36,7 +36,7 @@ A milestone takes no time; it marks a point, such as sign-off. Each time a task 
 
 The **Schedule** tab shows the tasks as a Gantt chart, with critical tasks in red and milestones as diamonds.
 
-To work on a task, move it through **Not started**, **In progress**, **Blocked** and **Completed** from its row's menu (**Mark In Progress**, **Mark Blocked**, **Mark Completed**), or on a board of project tasks (see [Boards](./boards.md)). Select **Log Time** to record the time you spent on it; it is charged to the project's agreement and approved with your time.
+To work on a task, move it through **Not started**, **In progress**, **Blocked** and **Completed** from its row's menu (**Mark in progress**, **Mark blocked**, **Mark completed**), or on a board of project tasks (see [Boards](./boards.md)). Select **Log time** to record the time you spent on it; it is charged to the project's agreement and approved with your time.
 
 ## Budget, baselines and change orders
 
@@ -44,14 +44,14 @@ The **Budget** tab compares the budget with the actual cost of the approved time
 
 On the **Baselines** tab, select **Capture Baseline** to keep the schedule, effort and budget as they are, and later see which tasks finish later than planned. A project keeps up to 10 baselines.
 
-On the **Change Orders** tab, select **Add Change Order** to describe a change of scope with the hours and amount it adds. Select **Submit for Approval** from its menu. Once approved, in Approvals or by someone who may approve change orders, its line is added to the budget. A change order's line shows read-only on the project's **Budget** card; change it with another change order.
+On the **Change orders** tab, select **Add change order** to describe a change of scope with the hours and amount it adds. Select **Submit for approval** from its menu. Once approved, in Approvals or by someone who may approve change orders, its line is added to the budget. A change order's line shows read-only on the project's **Budget** card; change it with another change order.
 
 ## Status, milestone billing and closing
 
-Use **Change Status** to move the project from **Planning** to **Active**, **On hold**, **Completed** or **Cancelled**. When a milestone marked **Bill when achieved** is achieved on a fixed-price project, the agreement's milestone that names it becomes billable.
+Use **Change status** to move the project from **Planning** to **Active**, **On hold**, **Completed** or **Cancelled**. When a milestone marked **Bill when achieved** is achieved on a fixed-price project, the agreement's milestone that names it becomes billable.
 
-A completed project shows **Close the Project**. If tasks are still open, time is not approved, an achieved milestone is not billed yet or a billed milestone is not invoiced yet, you can close it only with a reason, which is kept with the project. An achieved milestone that wasn't billed is billed again when you try to close; try again a moment later.
+A completed project shows **Close the project**. If tasks are still open, time is not approved, an achieved milestone is not billed yet or a billed milestone is not invoiced yet, you can close it only with a reason, which is kept with the project. An achieved milestone that wasn't billed is billed again when you try to close; try again a moment later.
 
 ## Templates and types
 
-Under **Projects** → **Project Templates**, a template holds phases, tasks with the work role each needs (people are chosen on each project), dependencies and a budget, each added with its card's **Add Phase**, **Add Task** or **Add Budget Line** button. A task can depend on several others: save the template once its tasks are added, then on the **Dependencies** table select **Add Dependency** for each link (the task, the task it depends on, the type and the lag). Under **Projects** → **Project Types**, a type names the template its projects start from. When a quote is accepted, its labor section can become a project, from the template with the same name as the section.
+Under **Projects** → **Project templates**, a template holds phases, tasks with the work role each needs (people are chosen on each project), dependencies and a budget, each added with its card's **Add phase**, **Add task** or **Add budget line** button. A task can depend on several others: save the template once its tasks are added, then on the **Dependencies** table select **Add dependency** for each link (the task, the task it depends on, the type and the lag). Under **Projects** → **Project types**, a type names the template its projects start from. When a quote is accepted, its labor section can become a project, from the template with the same name as the section.

@@ -33,7 +33,7 @@
                                 <option value="@AccountMemberRole.Member" selected="@(member.Role == AccountMemberRole.Member)">@T["Member"]</option>
                                 <option value="@AccountMemberRole.Admin" selected="@(member.Role == AccountMemberRole.Admin)">@T["Admin"]</option>
                             </select>
-                            <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">@T["Change Role"]</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">@T["Change role"]</button>
                         </form>
                         <form method="post" action="~/account/members/@member.UserId/remove">
                             @Html.AntiForgeryToken()

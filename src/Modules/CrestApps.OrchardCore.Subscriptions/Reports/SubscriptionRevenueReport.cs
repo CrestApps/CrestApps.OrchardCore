@@ -39,7 +39,7 @@ public sealed class SubscriptionRevenueReport : SubscriptionReportBase, IReport
     public static string Name => "subscription-revenue";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SubscriptionRevenueReport>("Subscription Revenue");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SubscriptionRevenueReport>("Subscription revenue");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SubscriptionRevenueReport>("Gross revenue, transaction volume, average transaction value, and tax collected, with a monthly revenue trend.");

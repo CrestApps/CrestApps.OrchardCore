@@ -104,7 +104,7 @@ public sealed class ChangesController : Controller
         if (HttpContext.RequestServices.GetService<ChangeCalendar>() is not { } changeCalendar
             || await changeCalendar.GetCalendarAsync(HttpContext.RequestAborted) is not { } calendar)
         {
-            await _notifier.WarningAsync(H["Turn on Calendars to see the change calendar."]);
+            await _notifier.WarningAsync(H["Turn on 'Calendars' to see the change calendar."]);
 
             return RedirectToAction(nameof(Index));
         }

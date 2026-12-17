@@ -36,11 +36,11 @@
         @if (!string.IsNullOrEmpty(Model.AccountContentItemId))
         {
             <div class="mt-1 small">
-                <a asp-action="Edit" asp-controller="Admin" asp-route-area="OrchardCore.Contents" asp-route-contentItemId="@Model.AccountContentItemId">@T["Open Account"]</a>
+                <a asp-action="Edit" asp-controller="Admin" asp-route-area="OrchardCore.Contents" asp-route-contentItemId="@Model.AccountContentItemId">@T["Open account"]</a>
                 @if (!string.IsNullOrEmpty(Model.ContactContentItemId))
                 {
                     <span class="mx-1">&middot;</span>
-                    <a asp-action="Edit" asp-controller="Admin" asp-route-area="OrchardCore.Contents" asp-route-contentItemId="@Model.ContactContentItemId">@T["Open Contact"]</a>
+                    <a asp-action="Edit" asp-controller="Admin" asp-route-area="OrchardCore.Contents" asp-route-contentItemId="@Model.ContactContentItemId">@T["Open contact"]</a>
                 }
             </div>
         }

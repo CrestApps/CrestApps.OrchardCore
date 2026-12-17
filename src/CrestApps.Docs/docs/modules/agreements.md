@@ -30,7 +30,7 @@ It is three projects:
 | `ExpiringNoticeDays` | How long before its end it is told to be about to end |
 | `Properties` | The terms other modules keep on it |
 
-The handler checks the name, the dates, the notice (0 to 365 days), the hours (more than none, at most 100,000, when it covers hours) and the rounding, for the editor and recipes alike. Only a draft can be deleted. A copy (**Copy as a Draft**, `AgreementsController.InitializeClone`) starts as a draft with its source's terms and none of its history: no number, signature, notices, entitlement purchases or renewal chain (`Version` 1, no `ParentAgreementId` or `RenewedById`), its milestones back to `Pending` with no billable item, and without the Agreements Billing state (`AgreementBillingState`, the recurring plan), so activating the copy makes a plan of its own.
+The handler checks the name, the dates, the notice (0 to 365 days), the hours (more than none, at most 100,000, when it covers hours) and the rounding, for the editor and recipes alike. Only a draft can be deleted. A copy (**Copy as a draft**, `AgreementsController.InitializeClone`) starts as a draft with its source's terms and none of its history: no number, signature, notices, entitlement purchases or renewal chain (`Version` 1, no `ParentAgreementId` or `RenewedById`), its milestones back to `Pending` with no billable item, and without the Agreements Billing state (`AgreementBillingState`, the recurring plan), so activating the copy makes a plan of its own.
 
 ## Hours used and left
 
@@ -52,10 +52,10 @@ Agreements registers the record source `Agreement` (`AgreementsConstants.RecordK
 
 With Reports on, two reports under **Reports** → **Billing & Usage** need `ViewAgreements` (`AgreementReportsStartup`). Both read each active agreement with covered hours, or the one chosen in their **Agreement** filter, as of the last day of the chosen days (today at the latest), in the period that holds that day: the whole agreement for a block, the month for an allowance.
 
-- **Agreement Usage**: for each agreement, the hours covered, used, left and past the cover, the share used (colored from 80% and at 100%), and the day the hours ran out or, at the pace from the period's start, are expected to (`AgreementBurnDown.ProjectRunOut`); then where the hours went, by usage provider.
+- **Agreement usage**: for each agreement, the hours covered, used, left and past the cover, the share used (colored from 80% and at 100%), and the day the hours ran out or, at the pace from the period's start, are expected to (`AgreementBurnDown.ProjectRunOut`); then where the hours went, by usage provider.
 - **Agreement Burn-Down**: a line chart of the hours left at the end of each day of the period against an even pace through it (a period without an end has no even line), with a table of the days for the chosen agreement; without a choice, the six agreements that used the most of their hours (`AgreementBurnDown.Days`).
 
-Tickets adds **Account Health** (see [Tickets](./tickets/data-sets-and-reports.md#reports)).
+Tickets adds **Account health** (see [Tickets](./tickets/data-sets-and-reports.md#reports)).
 
 ## Permissions
 
@@ -104,7 +104,7 @@ Work Orders is one consumer: its visit schedules are `WorkOrderAgreementTerms` w
 
 An agreement has a `Kind`, one of the kinds registered with `AddAgreementKind` (`IAgreementKind`). Agreements registers seven: `RecurringService`, `BlockHours`, `Retainer`, `PerIncident`, `TimeAndMaterials`, `FixedPrice` and `Umbrella`. A kind nobody registered is refused; an agreement made before kinds has none. Only `Umbrella` changes how coverage ranks.
 
-An `AgreementType` (**Content > Agreements > Types**, permission `ManageAgreementTypes`) is a template: kind, term in months, rounding, currency, entitlements and coverage rules. `IAgreementTypeService.NewFromTypeAsync` (and **Add Agreement** on a type's row, `agreements/create?typeId=...`) copies the template onto a new agreement, with new entitlement ids; later changes to the type don't reach it. The `AgreementTypes` recipe and deployment steps carry types.
+An `AgreementType` (**Content > Agreements > Types**, permission `ManageAgreementTypes`) is a template: kind, term in months, rounding, currency, entitlements and coverage rules. `IAgreementTypeService.NewFromTypeAsync` (and **Add agreement** on a type's row, `agreements/create?typeId=...`) copies the template onto a new agreement, with new entitlement ids; later changes to the type don't reach it. The `AgreementTypes` recipe and deployment steps carry types.
 
 ## Entitlements
 

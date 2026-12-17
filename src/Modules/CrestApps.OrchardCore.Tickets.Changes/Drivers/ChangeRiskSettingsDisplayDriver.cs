@@ -7,6 +7,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tickets.Changes.Drivers;
@@ -18,6 +19,8 @@ namespace CrestApps.OrchardCore.Tickets.Changes.Drivers;
 /// </summary>
 internal sealed class ChangeRiskSettingsDisplayDriver : SiteDisplayDriver<ChangeRiskSettings>
 {
+    private static readonly LocalizationSource _changeRiskSource = LocalizationSource.Create<ChangeRiskSettingsDisplayDriver>("Change risk");
+
     /// <summary>
     /// The settings group of Settings &gt; Service Desk.
     /// </summary>
@@ -49,7 +52,7 @@ internal sealed class ChangeRiskSettingsDisplayDriver : SiteDisplayDriver<Change
             model.Questions = [.. effective.Questions.Select(question => new ChangeRiskQuestionRow { Key = question.Key, Text = question.Text, Choices = string.Join(", ", question.Choices) })];
             model.Weights = [.. effective.Weights.Where(IsSimple).Select(weight => new ChangeRiskWeightRow { Question = weight.Rule.Conditions[0].Source, Answer = weight.Rule.Conditions[0].Values[0], Points = weight.Points })];
             model.KeptWeights = effective.Weights.Count(weight => !IsSimple(weight));
-        }).Location(l => l.Zone("Content", "6").Card(S["Change Risk"], "70"))
+        }).Location(l => l.Zone("Content", "6").Card(_changeRiskSource, "70"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TicketsPermissions.ManageTicketSettings))
         .OnGroup(SettingsGroupId);
 

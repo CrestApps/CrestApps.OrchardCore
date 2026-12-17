@@ -130,7 +130,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
 
         if (_services.GetService<ProjectDrafts>() is not { } drafts || _services.GetService<ICatalogManager<Project>>() is not { } projects)
         {
-            return AISuggestionApplyResult.Fail(S["Turn on Projects to create a project from a plan."]);
+            return AISuggestionApplyResult.Fail(S["Turn on 'Projects' to create a project from a plan."]);
         }
 
         var result = suggestion.Result;

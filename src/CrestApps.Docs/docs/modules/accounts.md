@@ -22,7 +22,7 @@ module extends instead of keeping an organization record of its own:
   and its locations as shipping addresses;
 - Field Service links assets, work orders and service agreements to an account.
 
-The module has three features. **Accounts** is the account type and everything below. **Account Members** and
+The module has three features. **Accounts** is the account type and everything below. **Account members** and
 **Account Locations** add the data more than one module needs: [the users who sign in for an
 account](#account-members) and [the places it has](#account-locations). A module that needs them depends on the
 feature; nothing about them is commerce-specific.
@@ -179,7 +179,7 @@ The **Account agent** gives an account's owner, members and locations, and adds 
 
 <YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
 
-The **Account Members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
+The **Account members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
 it to the `Account` type at position 4; another account type can be given the part by hand.
 
 | `AccountMember` | |
@@ -190,7 +190,7 @@ it to the `Account` type at position 4; another account type can be given the pa
 | `ContactContentItemId` | The account's contact with the member's email, or none. |
 
 - **Editor.** Which account a user belongs to is the user's own property, so it is chosen on Orchard Core's user editor
-  (**Access Control > Users**, create or edit a user): the **Account Membership** card
+  (**Access control > Users**, create or edit a user): the **Account membership** card
   (`UserAccountMembershipDisplayDriver`) has an **Account** picker, from the same account search as the other account
   pickers, and a **Role** (Member or Admin). Choosing another account moves the user, and choosing none takes them
   out. The change is made in the account's `AccountMembersPart`, its published version and its draft, once the user is

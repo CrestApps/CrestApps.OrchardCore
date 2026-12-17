@@ -123,7 +123,7 @@ public sealed class AgentAvailabilityReportProvider : ContactCenterReportBase, I
     public static string Name => "contact-center-agent-availability";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentAvailabilityReportProvider>("Agent Availability and Wait Time");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentAvailabilityReportProvider>("Agent availability and wait time");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<AgentAvailabilityReportProvider>("Live, per agent: how long each has waited for a call, today's calls, session health, stale states, and why each queue or campaign is or is not giving them work.");

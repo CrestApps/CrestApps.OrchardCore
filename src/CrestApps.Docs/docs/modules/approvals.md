@@ -230,7 +230,7 @@ Admin: **Approvals → Delegations** (`ApprovalDelegationsController`, `<admin-l
 
 ## Policy simulation
 
-`IApprovalPolicySimulator.SimulateAsync(submission, requester)` chooses the policy as `RequestAsync` does and returns each stage's approvers today (delegates marked `OnBehalfOfUserId`), without running the type's handler, asking anyone or storing anything. A stage whose rules depend on the request (`DependsOnRequest`) is named from what the submission says. **Approvals → Policy Simulation** (Manage approval policies) is its page.
+`IApprovalPolicySimulator.SimulateAsync(submission, requester)` chooses the policy as `RequestAsync` does and returns each stage's approvers today (delegates marked `OnBehalfOfUserId`), without running the type's handler, asking anyone or storing anything. A stage whose rules depend on the request (`DependsOnRequest`) is named from what the submission says. **Approvals → Policy simulation** (Manage approval policies) is its page.
 
 ## Decision links
 

@@ -1,7 +1,7 @@
 @using CrestApps.OrchardCore.Assets.Software
 @model SoftwareLicensesListViewModel
 
-<zone Name="Title"><breadcrumb name="SoftwareLicenses" title="@T["Software Licenses"]" /></zone>
+<zone Name="Title"><breadcrumb name="SoftwareLicenses" title="@T["Software licenses"]" /></zone>
 
 <form asp-action="Index" method="get" id="software-licenses-filter">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
@@ -18,7 +18,7 @@
                     <input type="hidden" asp-for="Account" />
                 }
                 <div class="col-auto">
-                    <a asp-action="Edit" class="btn btn-secondary create">@T["Add Software License"]</a>
+                    <a asp-action="Edit" class="btn btn-secondary create">@T["Add software license"]</a>
                 </div>
             </div>
         </div>

@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using OrchardCore.Localization;
 using CrestApps.OrchardCore.Agreements.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
 using Microsoft.AspNetCore.Http;

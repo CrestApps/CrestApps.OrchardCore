@@ -2,7 +2,7 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<ExpenseCategory>>
 
 <zone Name="Title">
-    <breadcrumb name="ExpenseCategories" title="@T["Expense Categories"]">
+    <breadcrumb name="ExpenseCategories" title="@T["Expense categories"]">
         <breadcrumb-item id="ExpenseReports" action="Index" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.ViewAllExpenses.Name">@T["Expenses"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -19,7 +19,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Category"]</a>
+                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add category"]</a>
                 </div>
             </div>
         </div>
@@ -27,7 +27,7 @@
 
     <admin-list name="ExpenseCategories" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> No expense category has been added yet. Categories, such as Travel, Meals or Mileage, are what people choose for each expense."]">
+                empty-message="@T["<strong>Nothing here!</strong> No expense category has been added yet. Categories, such as travel, meals or mileage, are what people choose for each expense."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />

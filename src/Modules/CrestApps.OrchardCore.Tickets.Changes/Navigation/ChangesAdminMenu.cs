@@ -17,13 +17,13 @@ internal sealed class ChangesAdminMenu : AdminNavigationProvider
 
     protected override ValueTask BuildAsync(NavigationBuilder builder)
     {
-        builder.Add(S["Service Desk"], S["Service Desk"].PrefixPosition("6"), desk => desk
+        builder.Add(S["Service desk"], S["Service desk"].PrefixPosition("6"), desk => desk
             .Add(S["Changes"], S["Changes"].PrefixPosition("1.7"), changes => changes
                 .Id("ticketChanges")
                 .Action("Index", "Changes", TicketsCmdbConstants.Features.Changes)
                 .Permission(TicketsChangesPermissions.ViewChanges)
                 .LocalNav())
-            .Add(S["Change Calendar"], S["Change Calendar"].PrefixPosition("1.8"), calendar => calendar
+            .Add(S["Change calendar"], S["Change calendar"].PrefixPosition("1.8"), calendar => calendar
                 .Id("ticketChangeCalendar")
                 .Action("Calendar", "Changes", TicketsCmdbConstants.Features.Changes)
                 .Permission(TicketsChangesPermissions.ViewChanges)

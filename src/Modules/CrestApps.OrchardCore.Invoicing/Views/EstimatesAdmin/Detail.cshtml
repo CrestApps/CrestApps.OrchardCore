@@ -19,7 +19,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="EstimatesDetail" title="@(string.IsNullOrEmpty(estimate.Number) ? T["Draft Estimate"] : T["Estimate {0}", estimate.Number])">
+    <breadcrumb name="EstimatesDetail" title="@(string.IsNullOrEmpty(estimate.Number) ? T["Draft estimate"] : T["Estimate {0}", estimate.Number])">
         <breadcrumb-item id="EstimatesIndex" action="Index" controller="EstimatesAdmin" area="@InvoicingConstants.Features.Area" permission="@InvoicingPermissions.ViewEstimates.Name">@T["Estimates"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -72,7 +72,7 @@
 
                 @if (!string.IsNullOrEmpty(estimate.OpportunityId))
                 {
-                    <a class="btn btn-outline-secondary" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@estimate.OpportunityId">@T["Open the Opportunity"]</a>
+                    <a class="btn btn-outline-secondary" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@estimate.OpportunityId">@T["Open the opportunity"]</a>
                 }
 
                 @if (Model.CanManage && estimate.Status == EstimateStatus.Draft)
@@ -81,13 +81,13 @@
                     @if (needsApproval)
                     {
                         <form asp-action="SubmitForApproval" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
-                            <button type="submit" class="btn btn-success">@T["Submit for Approval"]</button>
+                            <button type="submit" class="btn btn-success">@T["Submit for approval"]</button>
                         </form>
                     }
                     else
                     {
                         <form asp-action="Send" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
-                            <button type="submit" class="btn btn-success">@(Model.CanEmail ? T["Send to the Customer"] : T["Mark Sent"])</button>
+                            <button type="submit" class="btn btn-success">@(Model.CanEmail ? T["Send to the customer"] : T["Mark sent"])</button>
                         </form>
                     }
                     <form asp-action="Delete" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
@@ -280,7 +280,7 @@
                                                 <option value="@target" selected="@string.Equals(target, item.Section.ConversionTarget, StringComparison.OrdinalIgnoreCase)">@TargetName(target)</option>
                                             }
                                         </select>
-                                        <button type="submit" class="btn btn-outline-primary">@(item.Conversion is null ? T["Convert"] : T["Try Again"])</button>
+                                        <button type="submit" class="btn btn-outline-primary">@(item.Conversion is null ? T["Convert"] : T["Try again"])</button>
                                     </form>
                                 }
                                 else if (item.Targets.Count == 0)

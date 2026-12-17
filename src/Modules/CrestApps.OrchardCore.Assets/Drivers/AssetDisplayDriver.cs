@@ -78,7 +78,7 @@ internal sealed class AssetDisplayDriver : DisplayDriver<Asset>
                 await FillOwnerAsync(model);
 
                 model.Location = await _addressEditor.BuildAsync(asset.Location, _locationOptions);
-            }).Location(l => l.Zone("Content", "2").Card(S["Owner and Place"], "20")),
+            }).Location(l => l.Zone("Content", "2").Card(_ownerAndPlaceSource, "20")),
             Initialize<AssetEditViewModel>("AssetWarranty_Edit", model => FillValues(model, asset, context))
                 .Location(l => l.Zone("Content", "3").Card(_installationAndWarrantySource, "30")),
             Initialize<AssetEditViewModel>("AssetAttributes_Edit", async model =>

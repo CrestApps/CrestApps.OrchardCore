@@ -78,7 +78,7 @@ public sealed class QuoteToAgreementTests
         var publicText = await publicPage.Locator("body").InnerTextAsync();
         await publicPage.Locator("#estimate-accept-name").FillAsync("Pat Doe");
         await publicPage.Locator("#estimate-accept-agree").CheckAsync();
-        await publicPage.Locator("button:has-text('Accept and Sign')").ClickAsync();
+        await publicPage.Locator("button:has-text('Accept and sign')").ClickAsync();
         await publicPage.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var signedText = await publicPage.Locator("body").InnerTextAsync();
 

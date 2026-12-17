@@ -1,6 +1,6 @@
 @model TimeApprovalsIndexViewModel
 
-<zone Name="Title"><breadcrumb name="TimeTrackerApprovals" title="@T["Time Approvals"]" /></zone>
+<zone Name="Title"><breadcrumb name="TimeTrackerApprovals" title="@T["Time approvals"]" /></zone>
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
@@ -16,7 +16,7 @@
                     </div>
                 </div>
                 <div class="col-auto">
-                    <a asp-action="Week" class="btn btn-secondary">@T["My Week"]</a>
+                    <a asp-action="Week" class="btn btn-secondary">@T["My week"]</a>
                 </div>
             </div>
         </div>
@@ -29,7 +29,7 @@
 <admin-list name="TimeApprovals" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> A period shows up here once its time is submitted. Change the search and filters to see more."]">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
-        <admin-list-column name="Name" position="20" title="@T["Person and Period"]" />
+        <admin-list-column name="Name" position="20" title="@T["Person and period"]" />
         <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
         <admin-list-column name="Hours" position="40" title="@T["Hours"]" width="auto" />
         <admin-list-column type="Actions" title="@T["Actions"]" />

@@ -10,7 +10,7 @@ Articles go out of date. With the article lifecycle, each article has an owner w
 
 | | |
 | --- | --- |
-| **Menu** | The article's editor (**Content** → **Content Items**); the category's term in **Content** → **Taxonomies**; a ticket's page for **Create Article** |
+| **Menu** | The article's editor (**Content** → **Content Items**); the category's term in **Content** → **Taxonomies**; a ticket's page for **Create article** |
 | **Permission** | Edit Knowledge Articles; **Manage knowledge article lifecycle** to retire articles from workflows and read the articles data set |
 | **Feature** | Knowledge Base Lifecycle; **Approvals** for approval, **Notifications** for reminders, **Tickets** for articles from tickets |
 
@@ -44,7 +44,7 @@ When someone publishes an article of a governed category, it isn't published yet
 ## Write an article from a ticket
 
 1. Open a solved ticket.
-2. In the **Knowledge** card, select **Create Article**.
+2. In the **Knowledge** card, select **Create article**.
 3. A draft opens, with the ticket's subject, the problem as asked and the last answer. You are its owner. Edit it and publish it.
 
 The ticket and the article are linked: the ticket's **Knowledge** card lists the articles that document it. An article written from a problem ticket with incidents is marked as a **Known error** of that ticket.

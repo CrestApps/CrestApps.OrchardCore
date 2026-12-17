@@ -5,6 +5,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Rates.Drivers;
 
@@ -13,6 +14,8 @@ namespace CrestApps.OrchardCore.Rates.Drivers;
 /// </summary>
 internal sealed class WorkRoleDisplayDriver : DisplayDriver<WorkRole>
 {
+    private static readonly LocalizationSource _workRoleSource = LocalizationSource.Create<WorkRoleDisplayDriver>("Work role");
+
     internal readonly IStringLocalizer S;
 
     public WorkRoleDisplayDriver(IStringLocalizer<WorkRoleDisplayDriver> stringLocalizer)
@@ -51,7 +54,7 @@ internal sealed class WorkRoleDisplayDriver : DisplayDriver<WorkRole>
             model.Name = role.Name;
             model.Description = role.Description;
             model.Active = role.Active;
-        }).Location(l => l.Zone("Content", "1").Card(S["Work Role"], "10"));
+        }).Location(l => l.Zone("Content", "1").Card(_workRoleSource, "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(WorkRole role, UpdateEditorContext context)
     {

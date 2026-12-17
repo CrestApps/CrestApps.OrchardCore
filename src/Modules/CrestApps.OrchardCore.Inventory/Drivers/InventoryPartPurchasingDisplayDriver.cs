@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Inventory.Drivers;
@@ -19,6 +20,8 @@ namespace CrestApps.OrchardCore.Inventory.Drivers;
 /// </summary>
 internal sealed class InventoryPartPurchasingDisplayDriver : ContentPartDisplayDriver<InventoryPart>
 {
+    private static readonly LocalizationSource _purchasingSource = LocalizationSource.Create<InventoryPartPurchasingDisplayDriver>("Purchasing");
+
     private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
@@ -51,7 +54,7 @@ internal sealed class InventoryPartPurchasingDisplayDriver : ContentPartDisplayD
             }
         })
         .RenderWhen(() => Task.FromResult(_serviceProvider.GetService<ISupplierDirectory>() is not null || _serviceProvider.GetServices<IStockUnitTracker>().Any()))
-        .Location(l => l.Zone("Parts", "2").Card(S["Purchasing"], "20"));
+        .Location(l => l.Zone("Parts", "2").Card(_purchasingSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(InventoryPart part, UpdatePartEditorContext context)
     {

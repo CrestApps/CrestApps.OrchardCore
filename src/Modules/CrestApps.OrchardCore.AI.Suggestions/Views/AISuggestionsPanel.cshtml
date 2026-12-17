@@ -20,7 +20,7 @@
 {
     <div class="card mb-3">
         <div class="card-body">
-            <h2 class="h6">@T["AI Suggestions"]</h2>
+            <h2 class="h6">@T["AI suggestions"]</h2>
             @foreach (var kind in kinds)
             {
                 <form asp-area="@AISuggestionsConstants.Feature.Area" asp-controller="AISuggestions" asp-action="Suggest" method="post" class="@(kind.InputLabel is null ? "d-inline" : "d-block mb-2") no-multisubmit">

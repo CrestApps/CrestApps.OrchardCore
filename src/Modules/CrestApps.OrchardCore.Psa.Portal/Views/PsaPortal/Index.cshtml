@@ -3,7 +3,7 @@
 
 @{
     ViewLayout = "Layout";
-    var title = string.IsNullOrEmpty(Model.Viewer.AccountName) ? T["Client Portal"] : T["{0} Portal", Model.Viewer.AccountName];
+    var title = string.IsNullOrEmpty(Model.Viewer.AccountName) ? T["Client portal"] : T["{0} portal", Model.Viewer.AccountName];
 }
 
 <zone Name="Title"><breadcrumb name="PsaPortal" title="@title" /></zone>

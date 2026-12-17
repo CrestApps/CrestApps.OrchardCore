@@ -60,7 +60,7 @@ public sealed class CampaignSummaryReportProvider : ContactCenterReportBase, IRe
     public static string Name => "contact-center-campaign-summary";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CampaignSummaryReportProvider>("Campaign Summary");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CampaignSummaryReportProvider>("Campaign summary");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CampaignSummaryReportProvider>("Per-campaign completed-versus-pending progress across the activity inventory, with the pending records split by what the dialer can do with them right now.");

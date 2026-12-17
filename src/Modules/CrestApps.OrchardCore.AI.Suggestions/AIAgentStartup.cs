@@ -34,7 +34,7 @@ public sealed class AIAgentStartup : StartupBase
     {
         services.AddAIAgent(AgentName, agent =>
         {
-            agent.DisplayText = S["AI Suggestions Agent"];
+            agent.DisplayText = S["AI suggestions agent"];
             agent.Description = S["Asks for AI suggestions on records, which wait on the record's page for a person to accept, change or dismiss: triage, summaries, draft replies and articles, plans, fields read from a document, time entries, whatever the site's modules offer. Hand it any job that asks to suggest, draft, summarize or triage a record. Pass the record's number or id, or the day the user gave."];
             agent.Instructions = """
                 You ask for AI suggestions on records. A suggestion is a draft: it is shown on the record's page and changes nothing until a person accepts it.

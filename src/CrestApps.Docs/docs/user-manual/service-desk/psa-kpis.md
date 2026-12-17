@@ -10,7 +10,7 @@ The **PSA KPIs** bring together figures that no single list shows: how much of t
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Executive** → **PSA KPIs** and **PSA Financial KPIs**, and the tiles on the admin dashboard |
+| **Menu** | **Reports** → **Executive** → **PSA KPIs** and **PSA financial KPIs**, and the tiles on the admin dashboard |
 | **Permission** | View PSA KPIs; View PSA financial KPIs for the money |
 | **Feature** | PSA Analytics |
 
@@ -18,12 +18,12 @@ The **PSA KPIs** bring together figures that no single list shows: how much of t
 
 ## Read the KPIs
 
-1. Go to **Reports** → **Executive** and open **PSA KPIs** (or **PSA Financial KPIs**).
+1. Go to **Reports** → **Executive** and open **PSA KPIs** (or **PSA financial KPIs**).
 2. Choose the dates. The report opens on the last 30 days.
 3. Read the figures at the top. Select a figure to open the list behind it: the tickets, the time approvals, the billing review, the invoices or the changes.
 4. Scroll down for the tables behind the figures (service levels per priority, utilization per person, the hours each agreement grants and how many are used, the profit of each agreement, the margin of each project, the age of what is owed and of unbilled work) and the trend since the snapshots began.
 
-If the report starts with **Incomplete Data**, some records were left out: a list couldn't be read, had too many records, or had amounts in a currency with no exchange rate. The figures below it may be too low until that is fixed; ask your administrator, or add the missing exchange rate.
+If the report starts with **Incomplete data**, some records were left out: a list couldn't be read, had too many records, or had amounts in a currency with no exchange rate. The figures below it may be too low until that is fixed; ask your administrator, or add the missing exchange rate.
 
 You only see KPIs over the records you may see. A team lead who sees their team's time sees their team's utilization; a person without the financial permission doesn't see the financial report or its tile.
 

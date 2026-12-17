@@ -34,7 +34,7 @@ public sealed class CallInsightsReportProvider : ContactCenterReportBase, IRepor
     public static string Name => "contact-center-call-insights";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CallInsightsReportProvider>("Call Insights");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CallInsightsReportProvider>("Call insights");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CallInsightsReportProvider>("Inbound and outbound call volume, answered, abandoned, and failed calls, handle time, and a daily trend.");
