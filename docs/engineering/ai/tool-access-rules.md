@@ -765,7 +765,7 @@
 | `sendMessagingBroadcast` | Omnichannel.Messaging | External | not declared |
 | `sendMessagingMessage` | Omnichannel.Messaging | External | not declared |
 | `sendNoteToLiveAIVoiceCall` | ContactCenter | External | not declared |
-| `sendNotification` | AI.Agent | Write | Anyone |
+| `sendNotification` | AI.Agent | External | Anyone |
 | `sendOrderInvoice` | Orders | External | not declared |
 | `sendOrderToFulfillmentPartners` | Fulfillment | External | not declared |
 | `sendReportSubscription` | Reports | External | not declared |

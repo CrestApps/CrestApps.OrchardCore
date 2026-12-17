@@ -583,7 +583,7 @@ public sealed class NotificationsStartup : StartupBase
             .WithTitle(S["Send user notification"])
             .WithDescription(S["Sends a notification message to a user."])
             .WithCategory(S["Communications"])
-            .AsWrite()
+            .AsExternal()
             .AnonymousSafe()
             .Selectable();
     }
