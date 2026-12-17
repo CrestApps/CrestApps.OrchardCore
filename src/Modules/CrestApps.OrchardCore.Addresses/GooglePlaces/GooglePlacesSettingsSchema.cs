@@ -17,6 +17,7 @@ internal sealed class GooglePlacesSettingsSchema : SiteSettingsSchemaBase
             .Properties(
                 (nameof(GooglePlacesSettings.ApiKey), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String, SchemaValueType.Null)
-                    .Description("The Google Places API key, encrypted with the site's data protection keys. A clear-text key set by a recipe can't be read, so enter the key under Settings in the admin instead; a value exported from another site only works where the same data protection keys are used.")))
+                    .Description("The Google Places API key, encrypted with the site's data protection keys. A clear-text key set by a recipe can't be read, so name a secret in 'ApiKeySecretName' or enter the key under Settings in the admin instead; a value exported from another site only works where the same data protection keys are used.")),
+                (nameof(GooglePlacesSettings.ApiKeySecretName), SecretName("Google Places API key")))
             .AdditionalProperties(true);
 }

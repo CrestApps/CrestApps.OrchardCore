@@ -20,6 +20,7 @@ public sealed class UsaFtcDncRegistrySettingsSchema : SiteSettingsSchemaBase
             .Type(SchemaValueType.Object)
             .Description("Configuration for the USA FTC Do Not Call Registry provider.")
             .Properties(
+                ("ApiKeySecretName", SecretName("USA FTC Do Not Call Registry API key")),
                 ("ProtectedApiKey", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The encrypted API key used to authenticate with the USA FTC Do Not Call Registry.")),
                 ("OrganizationId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The USA FTC organization identifier used for registry lookups.")),
                 ("BaseUrl", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The base URL for the USA FTC Do Not Call Registry API.")))

@@ -29,6 +29,7 @@ public sealed class StripeConnectService : IStripeConnectService
 {
     private readonly ISiteService _siteService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly StripeWorkflowNotifier _workflowNotifier;
     private readonly StripeConfigurationOptions _configurationOptions;
@@ -38,7 +39,8 @@ public sealed class StripeConnectService : IStripeConnectService
     /// Initializes a new instance of the <see cref="StripeConnectService"/> class.
     /// </summary>
     /// <param name="siteService">The site service used to read and persist Stripe settings.</param>
-    /// <param name="dataProtectionProvider">The provider used to protect and unprotect Stripe secrets.</param>
+    /// <param name="dataProtectionProvider">The provider used to protect Stripe secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="optionsUpdateNotifier">The notifier that refreshes the runtime Stripe options after the connection changes.</param>
     /// <param name="workflowNotifier">The notifier used to raise Stripe workflow events on failures.</param>
     /// <param name="configurationOptions">The Stripe values supplied by the application configuration.</param>
@@ -46,6 +48,7 @@ public sealed class StripeConnectService : IStripeConnectService
     public StripeConnectService(
         ISiteService siteService,
         IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         StripeWorkflowNotifier workflowNotifier,
         IOptions<StripeConfigurationOptions> configurationOptions,
@@ -53,6 +56,7 @@ public sealed class StripeConnectService : IStripeConnectService
     {
         _siteService = siteService;
         _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _optionsUpdateNotifier = optionsUpdateNotifier;
         _workflowNotifier = workflowNotifier;
         _configurationOptions = configurationOptions.Value;
@@ -95,7 +99,7 @@ public sealed class StripeConnectService : IStripeConnectService
         }
         else
         {
-            effectiveSecret = GetStoredSecret(settings, isLive);
+            effectiveSecret = await GetStoredSecretAsync(settings, isLive);
         }
 
         if (string.IsNullOrEmpty(effectiveSecret))
@@ -130,15 +134,16 @@ public sealed class StripeConnectService : IStripeConnectService
             return StripeConnectionResult.Failure($"Stripe rejected the secret key: {ex.StripeError?.Message ?? ex.Message}");
         }
 
-        // Persist the verified credentials first so API calls work even if the webhook cannot be created. A secret
-        // that comes from the configuration is never copied into the stored settings.
-        var storedSecret = configured.HasSecretKey
-            ? null
-            : _dataProtectionProvider.ProtectSetting(StripeSettingsDisplayDriver.ProtectionPurpose, effectiveSecret);
+        // Persist the verified credentials first so API calls work even if the webhook cannot be created. Only a key the
+        // form carried is stored: a configured key is never copied into the settings, and a key that was read from the
+        // settings, or from the secret they reference, already is where it belongs.
+        if (!configured.HasSecretKey && !string.IsNullOrWhiteSpace(secretKey))
+        {
+            settings.SetPrivateSecret(isLive, new StoredSecret(Protect(effectiveSecret), SecretName: null));
+        }
 
         if (isLive)
         {
-            settings.LivePrivateSecret = storedSecret ?? settings.LivePrivateSecret;
             settings.LiveAccountId = accountId;
 
             if (!string.IsNullOrEmpty(effectivePublishable))
@@ -148,7 +153,6 @@ public sealed class StripeConnectService : IStripeConnectService
         }
         else
         {
-            settings.TestPrivateSecret = storedSecret ?? settings.TestPrivateSecret;
             settings.TestAccountId = accountId;
 
             if (!string.IsNullOrEmpty(effectivePublishable))
@@ -221,12 +225,16 @@ public sealed class StripeConnectService : IStripeConnectService
             if (isLive)
             {
                 settings.LiveWebhookId = webhook.Id;
-                settings.LiveWebhookSecret = string.IsNullOrEmpty(webhook.Secret) ? settings.LiveWebhookSecret : _dataProtectionProvider.ProtectSetting(StripeSettingsDisplayDriver.ProtectionPurpose, webhook.Secret);
             }
             else
             {
                 settings.TestWebhookId = webhook.Id;
-                settings.TestWebhookSecret = string.IsNullOrEmpty(webhook.Secret) ? settings.TestWebhookSecret : _dataProtectionProvider.ProtectSetting(StripeSettingsDisplayDriver.ProtectionPurpose, webhook.Secret);
+            }
+
+            // The new webhook has a signing secret of its own, so it replaces the one stored or referenced before.
+            if (!string.IsNullOrEmpty(webhook.Secret))
+            {
+                settings.SetWebhookSecret(isLive, new StoredSecret(Protect(webhook.Secret), SecretName: null));
             }
 
             return null;
@@ -250,7 +258,7 @@ public sealed class StripeConnectService : IStripeConnectService
         var configured = _configurationOptions.GetKeys(isLive);
 
         var accountId = isLive ? settings.LiveAccountId : settings.TestAccountId;
-        var storedSecret = GetStoredSecret(settings, isLive);
+        var storedSecret = await GetStoredSecretAsync(settings, isLive);
         var webhookId = isLive ? settings.LiveWebhookId : settings.TestWebhookId;
 
         if (string.IsNullOrEmpty(accountId) && string.IsNullOrEmpty(storedSecret))
@@ -285,8 +293,11 @@ public sealed class StripeConnectService : IStripeConnectService
         return StripeConnectionResult.Success(message, accountId);
     }
 
-    private string GetStoredSecret(StripeSettings settings, bool isLive)
-        => _dataProtectionProvider.UnprotectSetting(StripeSettingsDisplayDriver.ProtectionPurpose, isLive ? settings.LivePrivateSecret : settings.TestPrivateSecret);
+    private Task<string> GetStoredSecretAsync(StripeSettings settings, bool isLive)
+        => _serviceProvider.ReadSecretAsync(StripeSettingsDisplayDriver.ProtectionPurpose, settings.GetPrivateSecret(isLive), _logger);
+
+    private string Protect(string secret)
+        => _dataProtectionProvider.ProtectSetting(StripeSettingsDisplayDriver.ProtectionPurpose, secret);
 
     // Wallet buttons (Apple Pay above all) are only offered on a domain registered with the Stripe account, so the
     // site's own domain is registered while connecting. A site that is not publicly reachable cannot be
@@ -347,11 +358,12 @@ public sealed class StripeConnectService : IStripeConnectService
 
     private static void ClearConnection(StripeSettings settings, bool isLive)
     {
+        settings.SetPrivateSecret(isLive, default);
+        settings.SetWebhookSecret(isLive, default);
+
         if (isLive)
         {
             settings.LivePublishableKey = null;
-            settings.LivePrivateSecret = null;
-            settings.LiveWebhookSecret = null;
             settings.LiveAccountId = null;
             settings.LiveWebhookId = null;
 
@@ -359,8 +371,6 @@ public sealed class StripeConnectService : IStripeConnectService
         }
 
         settings.TestPublishableKey = null;
-        settings.TestPrivateSecret = null;
-        settings.TestWebhookSecret = null;
         settings.TestAccountId = null;
         settings.TestWebhookId = null;
     }

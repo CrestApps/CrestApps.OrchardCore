@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Subscriptions.ViewModels;
 
@@ -16,7 +17,7 @@ public class SubscriptionOnboardingSettingsViewModel
     /// Gets or sets a new connection string provisioned sites are created with. It is never filled with the stored
     /// one; leaving it blank keeps the stored connection string.
     /// </summary>
-    public string ConnectionString { get; set; }
+    public SecretInputViewModel ConnectionString { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a connection string is stored.

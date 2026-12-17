@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Asterisk.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -25,7 +25,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     private static readonly JsonSerializerOptions JsonOptions = JsonSerializerOptions.Web;
 
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly DefaultAsteriskOptions _defaultOptions;
     private readonly ShellSettings _shellSettings;
@@ -36,7 +36,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     /// Initializes a new instance of the <see cref="AsteriskAriClient"/> class.
     /// </summary>
     /// <param name="siteService">The site service used to read tenant Asterisk settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to unprotect tenant secrets.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
     /// <param name="defaultOptions">The configuration-backed default Asterisk options.</param>
     /// <param name="shellSettings">The current tenant shell settings used to scope the host-default fallback.</param>
@@ -44,7 +44,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
     /// <param name="logger">The logger instance.</param>
     public AsteriskAriClient(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IHttpClientFactory httpClientFactory,
         IOptions<DefaultAsteriskOptions> defaultOptions,
         ShellSettings shellSettings,
@@ -52,7 +52,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         ILogger<AsteriskAriClient> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _httpClientFactory = httpClientFactory;
         _defaultOptions = defaultOptions.Value;
         _shellSettings = shellSettings;
@@ -809,7 +809,7 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
                 ProviderName = AsteriskConstants.ProviderTechnicalName,
                 BaseUrl = tenantSettings.BaseUrl,
                 UserName = tenantSettings.UserName,
-                Password = UnprotectPassword(tenantSettings.Password),
+                Password = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
                 ApplicationName = tenantSettings.ApplicationName,
                 TimeoutSeconds = tenantSettings.TimeoutSeconds,
             };
@@ -873,25 +873,6 @@ internal sealed class AsteriskAriClient : IAsteriskAriClient
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", token);
 
         return client;
-    }
-
-    private string UnprotectPassword(string protectedPassword)
-    {
-        if (string.IsNullOrWhiteSpace(protectedPassword))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedPassword);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Unable to unprotect the tenant Asterisk password for ARI.");
-
-            return null;
-        }
     }
 
     private static void ValidateOriginateRequest(AsteriskAriOriginateRequest request)

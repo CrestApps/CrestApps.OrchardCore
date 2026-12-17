@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -69,7 +70,7 @@ public static class AIDataSourceToolDescriptions
                     authenticationType = azure.GetAuthenticationType(),
                     indexName = azure.IndexName,
                     identityClientId = azure.IdentityClientId,
-                    hasApiKey = !string.IsNullOrWhiteSpace(azure.ApiKey),
+                    hasApiKey = dataSource.GetStoredSecret(nameof(azure.ApiKey), azure.ApiKey).IsSet,
                 },
             elasticsearch = elasticsearch is null
                 ? null
@@ -82,9 +83,9 @@ public static class AIDataSourceToolDescriptions
                     indexName = elasticsearch.IndexName,
                     username = elasticsearch.Username,
                     apiKeyId = elasticsearch.ApiKeyId,
-                    hasPassword = !string.IsNullOrWhiteSpace(elasticsearch.Password),
-                    hasApiKey = !string.IsNullOrWhiteSpace(elasticsearch.ApiKey),
-                    hasBase64ApiKey = !string.IsNullOrWhiteSpace(elasticsearch.Base64ApiKey),
+                    hasPassword = dataSource.GetStoredSecret(nameof(elasticsearch.Password), elasticsearch.Password).IsSet,
+                    hasApiKey = dataSource.GetStoredSecret(nameof(elasticsearch.ApiKey), elasticsearch.ApiKey).IsSet,
+                    hasBase64ApiKey = dataSource.GetStoredSecret(nameof(elasticsearch.Base64ApiKey), elasticsearch.Base64ApiKey).IsSet,
                     hasCertificateFingerprint = !string.IsNullOrWhiteSpace(elasticsearch.CertificateFingerprint),
                 },
             postgreSQL = postgreSql is null
@@ -92,7 +93,7 @@ public static class AIDataSourceToolDescriptions
                 : new
                 {
                     tableName = postgreSql.TableName,
-                    hasConnectionString = !string.IsNullOrWhiteSpace(postgreSql.ConnectionString),
+                    hasConnectionString = dataSource.GetStoredSecret(nameof(postgreSql.ConnectionString), postgreSql.ConnectionString).IsSet,
                 },
             createdAt = await AIModuleTools.ToLocalAsync(localClock, dataSource.CreatedUtc),
             modifiedAt = await AIModuleTools.ToLocalAsync(localClock, dataSource.ModifiedUtc),

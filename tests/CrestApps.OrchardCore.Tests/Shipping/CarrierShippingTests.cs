@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Shipping;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Memory;
@@ -209,7 +210,7 @@ public sealed class CarrierShippingTests
         var siteService = new Mock<ISiteService>();
         siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
 
-        return new EasyPostCarrierProvider(factory.Object, siteService.Object, protection, NullLogger<EasyPostCarrierProvider>.Instance, new PassThroughStringLocalizer<EasyPostCarrierProvider>());
+        return new EasyPostCarrierProvider(factory.Object, siteService.Object, SecretServices.Create(protection), NullLogger<EasyPostCarrierProvider>.Instance, new PassThroughStringLocalizer<EasyPostCarrierProvider>());
     }
 
     private static ISiteService SiteService(ShippingSettings settings)

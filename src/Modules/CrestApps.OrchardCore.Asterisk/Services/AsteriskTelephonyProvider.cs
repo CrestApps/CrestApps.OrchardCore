@@ -1,6 +1,6 @@
 using CrestApps.OrchardCore.Asterisk.Models;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telephony.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IAsteriskAriApplicationGate _applicationGate;
     private readonly ILogger _logger;
 
@@ -23,7 +23,7 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
     /// Initializes a new instance of the <see cref="AsteriskTelephonyProvider"/> class.
     /// </summary>
     /// <param name="siteService">The site service used to read the tenant-configured Asterisk settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to unprotect the stored password.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
     /// <param name="applicationGate">The gate that enforces single-tenant ownership of each ARI application.</param>
     /// <param name="clock">The clock.</param>
@@ -32,7 +32,7 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
     /// <param name="stringLocalizer">The string localizer.</param>
     public AsteriskTelephonyProvider(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IHttpClientFactory httpClientFactory,
         IAsteriskAriApplicationGate applicationGate,
         IClock clock,
@@ -42,7 +42,7 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
         : base(httpClientFactory, clock, redactorProvider, logger, stringLocalizer)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _applicationGate = applicationGate;
         _logger = logger;
     }
@@ -86,7 +86,7 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
             ProviderName = ProviderName,
             BaseUrl = settings.BaseUrl,
             UserName = settings.UserName,
-            Password = UnprotectPassword(settings.Password),
+            Password = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredPassword, _logger),
             ApplicationName = settings.ApplicationName,
             EndpointTemplate = settings.EndpointTemplate,
             OutboundCallerId = settings.OutboundCallerId,
@@ -97,13 +97,13 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
             WebSocketUrl = settings.WebSocketUrl,
             SipDomain = settings.SipDomain,
             TurnUrls = settings.TurnUrls,
-            TurnSharedSecret = UnprotectPassword(settings.TurnSharedSecret),
+            TurnSharedSecret = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, _logger),
             IceTransportPolicy = settings.IceTransportPolicy,
             WebRtcCodecs = settings.WebRtcCodecs,
             PjsipCredentialLifetimeMinutes = settings.PjsipCredentialLifetimeMinutes,
             PjsipContactExpirationSeconds = settings.PjsipContactExpirationSeconds,
             PjsipRealtimeProviderInvariantName = settings.PjsipRealtimeProviderInvariantName,
-            PjsipRealtimeConnectionString = UnprotectPassword(settings.PjsipRealtimeConnectionString),
+            PjsipRealtimeConnectionString = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, _logger),
             PjsipRealtimeTablePrefix = settings.PjsipRealtimeTablePrefix,
         };
 
@@ -118,25 +118,6 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
         }
 
         return ValueTask.FromResult(resolved);
-    }
-
-    private string UnprotectPassword(string protectedPassword)
-    {
-        if (string.IsNullOrWhiteSpace(protectedPassword))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedPassword);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to unprotect the tenant-configured Asterisk password.");
-
-            return null;
-        }
     }
 
     private sealed class AsteriskConnectionSettingsAdapter : AsteriskConnectionSettings

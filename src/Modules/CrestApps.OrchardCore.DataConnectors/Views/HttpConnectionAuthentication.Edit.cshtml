@@ -5,7 +5,6 @@
     var authTypeId = Html.IdFor(model => model.AuthenticationType);
     var grantTypeId = Html.IdFor(model => model.GrantType);
     var sectionId = authTypeId + "_Section";
-    var savedPlaceholder = T["Saved. Leave empty to keep it."].Value;
 }
 
 <div id="@sectionId">
@@ -45,7 +44,7 @@
         <div class="ocat-wrapper">
             <label asp-for="ApiKey" class="ocat-label">@T["API key"]</label>
             <div class="ocat-end">
-                <input asp-for="ApiKey" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasApiKey ? savedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <secret-input asp-for="ApiKey" secret-name="DataConnection.ApiKey" />
                 <span asp-validation-for="ApiKey" class="text-danger"></span>
             </div>
         </div>
@@ -62,7 +61,8 @@
         <div class="ocat-wrapper" data-auth="Basic" data-grant="Password">
             <label asp-for="Password" class="ocat-label">@T["Password"]</label>
             <div class="ocat-end">
-                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasPassword ? savedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <secret-input asp-for="Password" secret-name="DataConnection.Password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
             </div>
         </div>
     </div>
@@ -71,7 +71,7 @@
         <div class="ocat-wrapper">
             <label asp-for="BearerToken" class="ocat-label">@T["Bearer token"]</label>
             <div class="ocat-end">
-                <input asp-for="BearerToken" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasBearerToken ? savedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <secret-input asp-for="BearerToken" secret-name="DataConnection.BearerToken" />
                 <span asp-validation-for="BearerToken" class="text-danger"></span>
                 <span class="hint">@T["Sent as \"Authorization: Bearer &lt;token&gt;\" with every request. Use OAuth 2.0 or OpenID Connect instead when the token expires."]</span>
             </div>
@@ -113,7 +113,8 @@
         <div class="ocat-wrapper">
             <label asp-for="ClientSecret" class="ocat-label">@T["Client secret"]</label>
             <div class="ocat-end">
-                <input asp-for="ClientSecret" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasClientSecret ? savedPlaceholder : string.Empty)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <secret-input asp-for="ClientSecret" secret-name="DataConnection.ClientSecret" />
+                <span asp-validation-for="ClientSecret" class="text-danger"></span>
             </div>
         </div>
         <div class="ocat-wrapper">

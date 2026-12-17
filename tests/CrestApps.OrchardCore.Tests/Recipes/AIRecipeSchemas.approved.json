@@ -3293,6 +3293,23 @@
                   },
                   "additionalProperties": true,
                   "description": "Metadata for Azure AI Inference connections."
+                },
+                "SecretReferences": {
+                  "type": "object",
+                  "properties": {
+                    "Names": {
+                      "type": "object",
+                      "properties": {
+                        "ApiKey": {
+                          "type": "string",
+                          "description": "The name of the secret (OrchardCore.Secrets feature) that holds the API key. It wins over the key in the metadata. Create the secret with the \u0027Secrets\u0027 recipe step."
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": true,
+                  "description": "The secrets the connection uses instead of a key of its own."
                 }
               },
               "additionalProperties": true,

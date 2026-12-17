@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Webhooks;
@@ -39,7 +40,7 @@ public sealed class MailgunDeliveryEventParser : IEmailDeliveryEventParser
         using var document = await DeliveryEventJson.ReadAsync(request.Body, cancellationToken);
 
         var root = document?.RootElement ?? default;
-        var signingKey = _secretProtector.Unprotect(settings?.MailgunSigningKey);
+        var signingKey = await _secretProtector.ReadAsync(new StoredSecret(settings?.MailgunSigningKey, settings?.MailgunSigningKeySecretName));
 
         // The signature is checked before anything the caller sends can end the call early: a body that cannot be read
         // carries no valid signature either.

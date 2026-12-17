@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Asterisk.Models;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhoneRegistrationConfigContributor
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly DefaultAsteriskOptions _defaultOptions;
     private readonly IAsteriskPjsipCredentialIssuer _credentialIssuer;
     private readonly IClock _clock;
@@ -24,7 +24,7 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
 
     public AsteriskSoftPhoneRegistrationConfigContributor(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<DefaultAsteriskOptions> defaultOptions,
         IAsteriskPjsipCredentialIssuer credentialIssuer,
         IClock clock,
@@ -32,7 +32,7 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
         ILogger<AsteriskSoftPhoneRegistrationConfigContributor> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _defaultOptions = defaultOptions.Value;
         _credentialIssuer = credentialIssuer;
         _clock = clock;
@@ -135,13 +135,13 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
             WebSocketUrl = settings.WebSocketUrl,
             SipDomain = settings.SipDomain,
             TurnUrls = settings.TurnUrls,
-            TurnSharedSecret = Unprotect(settings.TurnSharedSecret),
+            TurnSharedSecret = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, _logger),
             IceTransportPolicy = settings.IceTransportPolicy,
             WebRtcCodecs = settings.WebRtcCodecs,
             PjsipCredentialLifetimeMinutes = settings.PjsipCredentialLifetimeMinutes,
             PjsipContactExpirationSeconds = settings.PjsipContactExpirationSeconds,
             PjsipRealtimeProviderInvariantName = settings.PjsipRealtimeProviderInvariantName,
-            PjsipRealtimeConnectionString = Unprotect(settings.PjsipRealtimeConnectionString),
+            PjsipRealtimeConnectionString = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, _logger),
             PjsipRealtimeTablePrefix = settings.PjsipRealtimeTablePrefix,
         };
 
@@ -216,23 +216,6 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
 #pragma warning restore CA5350
 
         return Convert.ToBase64String(hash);
-    }
-
-    private string Unprotect(string protectedValue)
-    {
-        if (string.IsNullOrWhiteSpace(protectedValue))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedValue);
-        }
-        catch
-        {
-            return null;
-        }
     }
 
     private static bool IsCheckedInDevelopmentValue(string value, out string reason)

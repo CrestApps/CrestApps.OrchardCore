@@ -14,5 +14,6 @@ public sealed class ClaudeSiteSettingsSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, ClaudeSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, ClaudeSecretSettingsSchema>();
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.OpenAI.ViewModels;
 
@@ -15,7 +16,7 @@ public class OpenAIConnectionViewModel
     /// <summary>
     /// Gets or sets the api key.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has api key.

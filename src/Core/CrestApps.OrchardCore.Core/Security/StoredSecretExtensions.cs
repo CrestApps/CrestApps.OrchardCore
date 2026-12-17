@@ -1,0 +1,201 @@
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Localization;
+using OrchardCore.Secrets;
+using OrchardCore.Security.Permissions;
+
+namespace CrestApps.OrchardCore.Core.Security;
+
+/// <summary>
+/// Saves and reads a credential that an editor renders with the <c>&lt;secret-input&gt;</c> tag helper. It works with and
+/// without the Orchard Core Secrets feature: without it, the credential is a protected value as before.
+/// </summary>
+/// <remarks>
+/// Keep the data protection purpose a credential was first stored with, so the values sites already hold stay readable.
+/// A private key in PEM format does not fit here: the tag helper and the editor of a text secret are single-line
+/// password inputs, and a browser removes the line breaks of what is pasted in them.
+/// </remarks>
+public static class StoredSecretExtensions
+{
+    // The permissions of the Secrets module. Permissions are matched by name, and a library can't reference the module.
+    private static readonly Permission _manageSecrets = new("ManageSecrets");
+    private static readonly Permission _viewSecrets = new("ViewSecrets", LocalizationSource.Create("View secrets", typeof(StoredSecretExtensions)), [_manageSecrets]);
+
+    /// <summary>
+    /// Applies what a form posted for a credential and returns what to store. A new value is protected, a blank value
+    /// keeps the stored one, a chosen secret replaces the stored value with its name, and <paramref name="remove"/>
+    /// clears both. When the post is not valid, the error is added to <paramref name="modelState"/> and the stored
+    /// credential is returned unchanged.
+    /// </summary>
+    /// <remarks>
+    /// Choosing a secret other than the stored one takes the <b>View secrets</b> permission. The picker offers every text
+    /// secret of the tenant, so without this check anyone who may edit a field with an address next to it could send any
+    /// of them to a server of their own. Saving the page again with the secret it already uses takes no permission.
+    /// </remarks>
+    /// <param name="services">The tenant's services.</param>
+    /// <param name="purpose">The data protection purpose of the protected value.</param>
+    /// <param name="stored">The credential as it is stored now.</param>
+    /// <param name="posted">The posted credential; <see langword="null"/>, when the form did not hold it, changes nothing.</param>
+    /// <param name="modelState">The model state that receives the validation errors.</param>
+    /// <param name="htmlFieldName">The full HTML field name of the credential.</param>
+    /// <param name="remove">Whether the user asked to remove the stored credential.</param>
+    /// <param name="trim">
+    /// Whether white space around a new value is removed. Leave it on for keys and tokens, which a service refuses with a
+    /// space or a line break around them; turn it off for a password that may hold one.
+    /// </param>
+    public static async Task<StoredSecret> ApplySecretAsync(
+        this IServiceProvider services,
+        string purpose,
+        StoredSecret stored,
+        SecretInputViewModel posted,
+        ModelStateDictionary modelState,
+        string htmlFieldName,
+        bool remove = false,
+        bool trim = true)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(purpose);
+
+        if (remove)
+        {
+            return default;
+        }
+
+        if (posted is null)
+        {
+            return stored;
+        }
+
+        if (ChoosesAnotherSecret(services, stored, posted) && !await CanChooseSecretsAsync(services))
+        {
+            var S = services.GetRequiredService<IStringLocalizer<StoredSecret>>();
+
+            modelState.AddModelError($"{htmlFieldName}.{nameof(SecretInputViewModel.SecretName)}", S["You need the 'View secrets' permission to choose a secret."]);
+
+            return stored;
+        }
+
+        if (trim)
+        {
+            posted.Value = posted.Value?.Trim();
+        }
+
+        var protector = services.GetRequiredService<IDataProtectionProvider>().CreateProtector(purpose);
+        var result = await posted.UpdateAsync(new SecretInputUpdateContext(services, protector, modelState, htmlFieldName)
+        {
+            ProtectedValue = stored.ProtectedValue,
+            SecretName = stored.SecretName,
+        });
+
+        return result.Succeeded
+            ? new StoredSecret(result.ProtectedValue, result.SecretName)
+            : stored;
+    }
+
+    /// <summary>
+    /// Reads a credential in clear text: the referenced secret, or else the protected value. A credential that is
+    /// missing or can't be read is logged, without its value, and treated as not entered.
+    /// </summary>
+    /// <param name="services">The tenant's services.</param>
+    /// <param name="purpose">The data protection purpose of the protected value.</param>
+    /// <param name="stored">The stored credential.</param>
+    /// <param name="logger">The logger the reason is written to, if any.</param>
+    /// <returns>The credential in clear text, or <see langword="null"/>.</returns>
+    public static async Task<string> ReadSecretAsync(
+        this IServiceProvider services,
+        string purpose,
+        StoredSecret stored,
+        ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(purpose);
+
+        if (!stored.IsSet)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await services.ReadRequiredSecretAsync(purpose, stored, logger);
+        }
+        catch (CryptographicException exception)
+        {
+            logger?.LogWarning(exception, "The credential stored for '{Purpose}' couldn't be read; enter it again, or choose its secret again, in its settings.", purpose);
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Reads a credential as <see cref="ReadSecretAsync"/> does, for a caller that must stop when there is none.
+    /// </summary>
+    /// <param name="services">The tenant's services.</param>
+    /// <param name="purpose">The data protection purpose of the protected value.</param>
+    /// <param name="stored">The stored credential.</param>
+    /// <param name="logger">The logger that is told why a referenced secret can't be read, if any.</param>
+    /// <returns>The credential in clear text.</returns>
+    /// <exception cref="CryptographicException">
+    /// The credential is missing, or can't be read with the tenant's data protection keys.
+    /// </exception>
+    public static async Task<string> ReadRequiredSecretAsync(
+        this IServiceProvider services,
+        string purpose,
+        StoredSecret stored,
+        ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(purpose);
+
+        // Orchard Core logs why a referenced secret can't be read. The protected value is read here, so the reason it
+        // can't be read reaches the caller.
+        var value = string.IsNullOrWhiteSpace(stored.SecretName)
+            ? null
+            : await services.GetSecretValueAsync(stored.SecretName, protectedValue: null, protector: null, logger);
+
+        if (string.IsNullOrEmpty(value))
+        {
+            value = services.GetRequiredService<IDataProtectionProvider>().UnprotectSetting(purpose, stored.ProtectedValue);
+        }
+
+        return string.IsNullOrEmpty(value)
+            ? throw new CryptographicException("The credential is not stored, or the secret that holds it is missing or empty.")
+            : value;
+    }
+
+    /// <summary>
+    /// Reads a credential as <see cref="ReadSecretAsync"/> does, for a caller that can't wait asynchronously, such as an
+    /// <c>IConfigureOptions&lt;T&gt;</c>. Orchard Core reads the secrets of its own options the same way.
+    /// </summary>
+    /// <param name="services">The tenant's services.</param>
+    /// <param name="purpose">The data protection purpose of the protected value.</param>
+    /// <param name="stored">The stored credential.</param>
+    /// <param name="logger">The logger the reason is written to.</param>
+    public static string ReadSecret(
+        this IServiceProvider services,
+        string purpose,
+        StoredSecret stored,
+        ILogger logger)
+        => services.ReadSecretAsync(purpose, stored, logger).GetAwaiter().GetResult();
+
+    // Without the Secrets feature there is nothing to choose: the posted source is ignored.
+    private static bool ChoosesAnotherSecret(IServiceProvider services, StoredSecret stored, SecretInputViewModel posted)
+        => posted.Source == SecretInputSource.Secret &&
+            !string.IsNullOrWhiteSpace(posted.SecretName) &&
+            !string.Equals(posted.SecretName.Trim(), stored.SecretName, StringComparison.OrdinalIgnoreCase) &&
+            services.GetService<ISecretManager>() is not null;
+
+    private static async Task<bool> CanChooseSecretsAsync(IServiceProvider services)
+    {
+        var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
+
+        return httpContext?.User is not null &&
+            await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, _viewSecrets);
+    }
+}

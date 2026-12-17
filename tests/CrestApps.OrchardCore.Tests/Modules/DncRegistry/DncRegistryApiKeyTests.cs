@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Moq;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Modules.DncRegistry;
@@ -42,7 +43,7 @@ public sealed class DncRegistryApiKeyTests
         var settings = new UsaFtcDncRegistrySettings();
         var context = PostedFormUpdateModel.CreateContext(new UsaFtcDncRegistrySettingsViewModel
         {
-            ApiKey = FakeFtcApiKey,
+            ApiKey = new SecretInputViewModel { Value = FakeFtcApiKey },
             OrganizationId = "org-1",
             BaseUrl = "https://ftc.example.test/api",
         });
@@ -50,7 +51,7 @@ public sealed class DncRegistryApiKeyTests
         var driver = new UsaFtcDncRegistrySettingsDisplayDriver(
             CreateHttpContextAccessor(),
             CreateAuthorizationService(),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             CreateLocalizer<UsaFtcDncRegistrySettingsDisplayDriver>());
 
         await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
@@ -108,7 +109,7 @@ public sealed class DncRegistryApiKeyTests
         var settings = new CanadaDnclRegistrySettings();
         var context = PostedFormUpdateModel.CreateContext(new CanadaDnclRegistrySettingsViewModel
         {
-            ApiKey = FakeDnclApiKey,
+            ApiKey = new SecretInputViewModel { Value = FakeDnclApiKey },
             AccountNumber = "account-1",
             BaseUrl = "https://dncl.example.test/api",
         });
@@ -116,7 +117,7 @@ public sealed class DncRegistryApiKeyTests
         var driver = new CanadaDnclRegistrySettingsDisplayDriver(
             CreateHttpContextAccessor(),
             CreateAuthorizationService(),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             CreateLocalizer<CanadaDnclRegistrySettingsDisplayDriver>());
 
         await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
@@ -291,7 +292,7 @@ public sealed class DncRegistryApiKeyTests
         => new(
             CreateHttpClientFactory(nameof(UsaFtcDncRegistry), handler),
             CreateSiteService(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             CreateLocalizer<UsaFtcDncRegistry>(),
             logger);
 
@@ -303,7 +304,7 @@ public sealed class DncRegistryApiKeyTests
         => new(
             CreateHttpClientFactory(nameof(CanadaDnclRegistry), handler),
             CreateSiteService(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             CreateLocalizer<CanadaDnclRegistry>(),
             logger);
 

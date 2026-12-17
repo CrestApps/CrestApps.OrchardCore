@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Drivers;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Moq;
 using OrchardCore.Data;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Subscriptions;
@@ -35,7 +37,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
     {
         // Arrange
         var settings = new SubscriptionOnboardingSettings();
-        var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Postgres", ConnectionString = " Host=db;Password=secret " });
+        var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Postgres", ConnectionString = new SecretInputViewModel { Value = " Host=db;Password=secret " } });
 
         // Act
         await Driver(authorized: true).UpdateAsync(Mock.Of<ISite>(), settings, context);
@@ -86,7 +88,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
     {
         // Arrange
         var settings = new SubscriptionOnboardingSettings();
-        var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Oracle", ConnectionString = "Data Source=db" });
+        var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Oracle", ConnectionString = new SecretInputViewModel { Value = "Data Source=db" } });
 
         // Act
         await Driver(authorized: true).UpdateAsync(Mock.Of<ISite>(), settings, context);
@@ -118,7 +120,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
     {
         // Arrange
         var settings = new SubscriptionOnboardingSettings();
-        var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Postgres", ConnectionString = "Host=db" });
+        var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Postgres", ConnectionString = new SecretInputViewModel { Value = "Host=db" } });
         var driver = Driver(authorized: false);
 
         // Act
@@ -147,7 +149,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
         return new SubscriptionOnboardingSettingsDisplayDriver(
             httpContextAccessor,
             authorizationService.Object,
-            _protection,
+            SecretServices.Create(_protection),
             _providers,
             new PassThroughStringLocalizer<SubscriptionOnboardingSettingsDisplayDriver>());
     }

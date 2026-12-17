@@ -47,7 +47,7 @@ internal sealed class ChatInteractionClaudeDisplayDriver : DisplayDriver<ChatInt
             model.ClaudeEffortLevel = claudeSettings.EffortLevel;
 
             var siteSettings = await _siteService.GetSettingsAsync<ClaudeSettings>();
-            model.IsClaudeConfigured = siteSettings.IsConfigured();
+            model.IsClaudeConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<ClaudeSecretSettings>());
             model.AvailableModels = await LoadModelsAsync(siteSettings, model.ClaudeModel);
         }).Location(l => l.Zone("Parameters", "5").Tab(CommonLocalizationSources.Settings, "1").Card(CommonLocalizationSources.General, "1"));
     }

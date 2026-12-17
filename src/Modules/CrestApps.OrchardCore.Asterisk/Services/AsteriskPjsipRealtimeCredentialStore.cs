@@ -1,6 +1,6 @@
 using System.Data.Common;
 using CrestApps.OrchardCore.Asterisk.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
 
@@ -9,16 +9,16 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealtimeCredentialStore
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly DefaultAsteriskOptions _defaultOptions;
 
     public AsteriskPjsipRealtimeCredentialStore(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<DefaultAsteriskOptions> defaultOptions)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _defaultOptions = defaultOptions.Value;
     }
 
@@ -106,12 +106,12 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
     {
         var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
 
-        if (!string.IsNullOrWhiteSpace(tenantSettings.PjsipRealtimeConnectionString))
+        if (tenantSettings.StoredPjsipRealtimeConnectionString.IsSet)
         {
             return new AsteriskResolvedSettings
             {
                 PjsipRealtimeProviderInvariantName = tenantSettings.PjsipRealtimeProviderInvariantName,
-                PjsipRealtimeConnectionString = Unprotect(tenantSettings.PjsipRealtimeConnectionString),
+                PjsipRealtimeConnectionString = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, tenantSettings.StoredPjsipRealtimeConnectionString, null) ?? tenantSettings.PjsipRealtimeConnectionString,
                 PjsipRealtimeTablePrefix = tenantSettings.PjsipRealtimeTablePrefix,
             };
         }
@@ -170,22 +170,5 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
         return prefix.Length == 0
             ? tableName
             : prefix + tableName;
-    }
-
-    private string Unprotect(string protectedValue)
-    {
-        if (string.IsNullOrWhiteSpace(protectedValue))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedValue);
-        }
-        catch
-        {
-            return protectedValue;
-        }
     }
 }

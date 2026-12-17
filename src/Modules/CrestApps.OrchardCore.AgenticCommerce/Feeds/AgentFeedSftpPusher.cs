@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Documents;
 using OrchardCore.Modules;
@@ -21,7 +20,7 @@ public sealed partial class AgentFeedSftpPusher
     private readonly ISiteService _siteService;
     private readonly OpenAIProductFeedService _feeds;
     private readonly IDocumentManager<AgentFeedStatusDocument> _statusManager;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -31,21 +30,21 @@ public sealed partial class AgentFeedSftpPusher
     /// <param name="siteService">The site service, for the agent feed settings.</param>
     /// <param name="feeds">The OpenAI product feed.</param>
     /// <param name="statusManager">The document the last push is recorded in.</param>
-    /// <param name="dataProtectionProvider">The tenant's data protection, for the stored password and key.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public AgentFeedSftpPusher(
         ISiteService siteService,
         OpenAIProductFeedService feeds,
         IDocumentManager<AgentFeedStatusDocument> statusManager,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IClock clock,
         ILogger<AgentFeedSftpPusher> logger)
     {
         _siteService = siteService;
         _feeds = feeds;
         _statusManager = statusManager;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _clock = clock;
         _logger = logger;
     }
@@ -73,7 +72,7 @@ public sealed partial class AgentFeedSftpPusher
             var shards = OpenAIProductFeedWriter.Shard(feed.Records, format);
             var folder = string.IsNullOrWhiteSpace(settings.RemoteFolder) ? "/" : settings.RemoteFolder.Trim().TrimEnd('/') + "/";
 
-            using var client = new SftpClient(CreateConnectionInfo(settings));
+            using var client = new SftpClient(await CreateConnectionInfoAsync(settings));
 
             client.HostKeyReceived += (_, e) =>
             {
@@ -137,16 +136,16 @@ public sealed partial class AgentFeedSftpPusher
         return result;
     }
 
-    private ConnectionInfo CreateConnectionInfo(AgentFeedSftpSettings settings)
+    private async Task<ConnectionInfo> CreateConnectionInfoAsync(AgentFeedSftpSettings settings)
     {
         var username = settings.Username.Trim();
         var methods = new List<AuthenticationMethod>();
-        var privateKey = _dataProtectionProvider.UnprotectSettingOrDefault(AgentFeedSettings.ProtectionPurpose, settings.PrivateKey, _logger, "SFTP private key");
-        var password = _dataProtectionProvider.UnprotectSettingOrDefault(AgentFeedSettings.ProtectionPurpose, settings.Password, _logger, "SFTP password");
+        var privateKey = await _serviceProvider.ReadSecretAsync(AgentFeedSettings.ProtectionPurpose, new StoredSecret(settings.PrivateKey, null), _logger);
+        var password = await _serviceProvider.ReadSecretAsync(AgentFeedSettings.ProtectionPurpose, settings.StoredPassword, _logger);
 
         if (!string.IsNullOrEmpty(privateKey))
         {
-            var passphrase = _dataProtectionProvider.UnprotectSettingOrDefault(AgentFeedSettings.ProtectionPurpose, settings.PrivateKeyPassphrase, _logger, "SFTP key passphrase");
+            var passphrase = await _serviceProvider.ReadSecretAsync(AgentFeedSettings.ProtectionPurpose, settings.StoredPrivateKeyPassphrase, _logger);
             using var keyStream = new MemoryStream(Encoding.UTF8.GetBytes(privateKey));
             var keyFile = string.IsNullOrEmpty(passphrase) ? new PrivateKeyFile(keyStream) : new PrivateKeyFile(keyStream, passphrase);
 

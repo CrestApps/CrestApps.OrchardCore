@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.AI.Workflows.Models;
 using CrestApps.OrchardCore.AI.Workflows.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -20,7 +19,7 @@ public sealed class SendSignedWebhookTaskDisplayDriver : ActivityDisplayDriver<S
     private static readonly LocalizationSource _webhookSource = LocalizationSource.Create<SendSignedWebhookTaskDisplayDriver>("Webhook");
 
     private readonly ILiquidTemplateManager _liquidTemplateManager;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
@@ -28,15 +27,15 @@ public sealed class SendSignedWebhookTaskDisplayDriver : ActivityDisplayDriver<S
     /// Initializes a new instance of the <see cref="SendSignedWebhookTaskDisplayDriver"/> class.
     /// </summary>
     /// <param name="liquidTemplateManager">The Liquid template manager, which validates the templates.</param>
-    /// <param name="dataProtectionProvider">The data protection provider the secret is kept with.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SendSignedWebhookTaskDisplayDriver(
         ILiquidTemplateManager liquidTemplateManager,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IStringLocalizer<SendSignedWebhookTaskDisplayDriver> stringLocalizer)
     {
         _liquidTemplateManager = liquidTemplateManager;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -47,7 +46,8 @@ public sealed class SendSignedWebhookTaskDisplayDriver : ActivityDisplayDriver<S
         model.EventName = activity.EventName;
         model.Body = activity.Body;
         model.MaxAttempts = activity.MaxAttempts;
-        model.HasSecret = ProtectedSettingExtensions.HasSecret(activity.ProtectedSecret);
+        model.Secret = new StoredSecret(activity.ProtectedSecret, activity.SecretName).ToInput();
+        model.HasSecret = new StoredSecret(activity.ProtectedSecret, activity.SecretName).IsSet;
     }
 
     /// <inheritdoc/>
@@ -77,7 +77,9 @@ public sealed class SendSignedWebhookTaskDisplayDriver : ActivityDisplayDriver<S
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Body), S["The body is not a valid Liquid template."]);
         }
 
-        if (string.IsNullOrWhiteSpace(model.Secret) && string.IsNullOrEmpty(activity.ProtectedSecret))
+        (activity.ProtectedSecret, activity.SecretName) = await _serviceProvider.ApplySecretAsync(SendSignedWebhookTask.ProtectorPurpose, new StoredSecret(activity.ProtectedSecret, activity.SecretName), model.Secret, context.Updater.ModelState, $"{Prefix}.{nameof(model.Secret)}");
+
+        if (!new StoredSecret(activity.ProtectedSecret, activity.SecretName).IsSet)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Secret), S["Enter the signing secret the receiver checks the signature with."]);
         }
@@ -91,8 +93,6 @@ public sealed class SendSignedWebhookTaskDisplayDriver : ActivityDisplayDriver<S
         activity.EventName = model.EventName?.Trim();
         activity.Body = model.Body;
         activity.MaxAttempts = model.MaxAttempts;
-
-        activity.ProtectedSecret = _dataProtectionProvider.ApplySecret(SendSignedWebhookTask.ProtectorPurpose, activity.ProtectedSecret, model.Secret);
 
         return Edit(activity, context);
     }

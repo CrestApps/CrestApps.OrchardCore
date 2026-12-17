@@ -1,8 +1,11 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Environment.Shell.Configuration;
 
 namespace CrestApps.OrchardCore.Tests.Mcp;
@@ -102,7 +105,9 @@ public sealed class McpServerOptionsConfigurationTests
 
         new McpServerOptionsConfiguration(
             SiteServiceFactory.Create(settings),
-            new MockShellConfiguration(configuration)).Configure(options);
+            new MockShellConfiguration(configuration),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
+            NullLogger<McpServerOptionsConfiguration>.Instance).Configure(options);
 
         return options;
     }

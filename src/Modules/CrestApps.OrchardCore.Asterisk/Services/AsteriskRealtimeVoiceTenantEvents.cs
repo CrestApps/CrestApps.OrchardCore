@@ -1,5 +1,5 @@
 using CrestApps.OrchardCore.Asterisk.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell;
@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly DefaultAsteriskOptions _defaultOptions;
     private readonly ShellSettings _shellSettings;
     private readonly IAsteriskRealtimeVoiceListener _listener;
@@ -20,7 +20,7 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
 
     public AsteriskRealtimeVoiceTenantEvents(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<DefaultAsteriskOptions> defaultOptions,
         ShellSettings shellSettings,
         IAsteriskRealtimeVoiceListener listener,
@@ -28,7 +28,7 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
         ILogger<AsteriskRealtimeVoiceTenantEvents> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _defaultOptions = defaultOptions.Value;
         _shellSettings = shellSettings;
         _listener = listener;
@@ -86,10 +86,7 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
 
         if (tenantSettings?.IsEnabled == true)
         {
-            var protectedPassword = tenantSettings.Password;
-            var password = string.IsNullOrWhiteSpace(protectedPassword)
-                ? null
-                : TryUnprotectPassword(protectedPassword);
+            var password = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger);
 
             resolved = new AsteriskResolvedSettings
             {
@@ -159,19 +156,5 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
         }
 
         return [resolved];
-    }
-
-    private string TryUnprotectPassword(string protectedPassword)
-    {
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedPassword);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to unprotect the tenant-configured Asterisk password for the real-time listener.");
-
-            return null;
-        }
     }
 }

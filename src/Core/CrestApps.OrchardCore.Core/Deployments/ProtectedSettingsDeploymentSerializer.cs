@@ -20,6 +20,9 @@ namespace CrestApps.OrchardCore.Core.Deployments;
 /// </remarks>
 public static class ProtectedSettingsDeploymentSerializer
 {
+    // A setting that can use an Orchard Core secret keeps the name of the secret in a member named after the credential.
+    private const string SecretNameSuffix = "SecretName";
+
     /// <summary>
     /// Serializes the settings into the JSON a deployment plan carries, without any protected member.
     /// </summary>
@@ -36,6 +39,10 @@ public static class ProtectedSettingsDeploymentSerializer
         foreach (var member in protectedMembers)
         {
             node.Remove(member);
+
+            // The name of the secret that holds the credential is not a secret, so it travels. A plan never carries an
+            // empty one: importing it would drop the reference the destination holds.
+            RemoveEmptySecretName(node, member);
         }
 
         return node;
@@ -69,6 +76,7 @@ public static class ProtectedSettingsDeploymentSerializer
         foreach (var member in protectorPurposes.Keys)
         {
             plain.Remove(member);
+            RemoveEmptySecretName(plain, member);
         }
 
         CatalogDeploymentSerializer.Populate(settings, plain);
@@ -95,6 +103,20 @@ public static class ProtectedSettingsDeploymentSerializer
             }
 
             property.SetValue(settings, dataProtectionProvider.ProtectSetting(purpose, value));
+
+            // A value the plan brings is the one to use, not the secret the settings referenced before.
+            if (!plain.ContainsKey(member + SecretNameSuffix))
+            {
+                type.GetProperty(member + SecretNameSuffix, BindingFlags.Public | BindingFlags.Instance)?.SetValue(settings, null);
+            }
+        }
+    }
+
+    private static void RemoveEmptySecretName(JsonObject settings, string member)
+    {
+        if (string.IsNullOrWhiteSpace(settings[member + SecretNameSuffix]?.ToString()))
+        {
+            settings.Remove(member + SecretNameSuffix);
         }
     }
 }

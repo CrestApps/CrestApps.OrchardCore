@@ -48,7 +48,7 @@ internal sealed class AIProfileClaudeDisplayDriver : DisplayDriver<AIProfile>
             model.ClaudeEffortLevel = claudeSettings.EffortLevel;
 
             var siteSettings = await _siteService.GetSettingsAsync<ClaudeSettings>();
-            model.IsClaudeConfigured = siteSettings.IsConfigured();
+            model.IsClaudeConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<ClaudeSecretSettings>());
             model.AvailableModels = await LoadModelsAsync(siteSettings, model.ClaudeModel);
         }).Location(l => l.Zone("Content", "3.6").Card(CommonLocalizationSources.General, "1"));
     }

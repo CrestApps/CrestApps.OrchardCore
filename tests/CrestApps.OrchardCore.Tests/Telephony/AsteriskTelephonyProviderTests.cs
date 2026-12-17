@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Asterisk;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
 using CrestApps.OrchardCore.Telephony.Models;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -145,7 +146,7 @@ public sealed class AsteriskTelephonyProviderTests
         var handler = new StubHttpMessageHandler(HttpStatusCode.OK, "{\"id\":\"call-1\"}");
         var provider = new AsteriskTelephonyProvider(
             SiteServiceFactory.Create(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             new StubHttpClientFactory(handler),
             gate,
             new StubClock(),
@@ -653,7 +654,7 @@ public sealed class AsteriskTelephonyProviderTests
 
         return new AsteriskTelephonyProvider(
             SiteServiceFactory.Create(settings),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             new StubHttpClientFactory(handler),
             gate,
             new StubClock(),

@@ -119,7 +119,10 @@ public sealed partial class ContactCenterConfigurationPortabilityTests
             foreach (var member in settings.ProtectedMembers.Keys)
             {
                 Assert.False(carried.ContainsKey(member), $"{settings.ProviderStepName} exported its secret '{member}'.");
-                Assert.DoesNotContain(SecretMarker(settings.SettingsType, member), exported, StringComparison.Ordinal);
+
+                // The whole value is looked for: the name of the Orchard Core secret a setting references is exported, and
+                // its marker starts with the one of the secret.
+                Assert.DoesNotContain($"\"{SecretMarker(settings.SettingsType, member)}\"", exported, StringComparison.Ordinal);
             }
         }
 

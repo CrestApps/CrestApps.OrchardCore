@@ -51,7 +51,7 @@ internal sealed class AIProfileTemplateClaudeDisplayDriver : DisplayDriver<AIPro
             model.ClaudeEffortLevel = claudeSettings.EffortLevel;
 
             var siteSettings = await _siteService.GetSettingsAsync<ClaudeSettings>();
-            model.IsClaudeConfigured = siteSettings.IsConfigured();
+            model.IsClaudeConfigured = siteSettings.IsConfigured(await _siteService.GetSettingsAsync<ClaudeSecretSettings>());
             model.AvailableModels = await LoadModelsAsync(siteSettings, model.ClaudeModel);
         }).Location(l => l.Zone("Content", "3").Card(_parametersSource, "5"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));

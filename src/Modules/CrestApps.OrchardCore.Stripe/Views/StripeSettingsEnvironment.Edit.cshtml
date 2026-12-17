@@ -132,7 +132,7 @@
                 continue;
             }
 
-            const keyInputs = environment.querySelectorAll('[data-stripe-secret], [data-stripe-publishable]');
+            const keyInputs = environment.querySelectorAll('[data-stripe-secret] input, [data-stripe-secret] select, [data-stripe-publishable]');
             const initialValues = Array.prototype.map.call(keyInputs, (input) => input.value);
 
             const syncConnect = () => {

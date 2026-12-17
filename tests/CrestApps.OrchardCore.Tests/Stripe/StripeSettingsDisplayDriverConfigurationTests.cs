@@ -14,6 +14,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.Environment.Options;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Stripe;
@@ -53,8 +54,8 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
         {
             IsLive = true,
             TestPublishableKey = "pk_test_posted",
-            TestPrivateSecret = "sk_test_posted",
-            TestWebhookSecret = "whsec_posted",
+            TestPrivateSecret = new SecretInputViewModel { Value = "sk_test_posted" },
+            TestWebhookSecret = new SecretInputViewModel { Value = "whsec_posted" },
         });
 
         var driver = CreateDriver(dataProtectionProvider, configuration, out _);
@@ -116,8 +117,8 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
 
         var context = CreateContext(new StripeSettingsViewModel
         {
-            LivePrivateSecret = "not-a-key",
-            LiveWebhookSecret = "not-a-secret",
+            LivePrivateSecret = new SecretInputViewModel { Value = "not-a-key" },
+            LiveWebhookSecret = new SecretInputViewModel { Value = "not-a-secret" },
         });
 
         var driver = CreateDriver(new EphemeralDataProtectionProvider(), configuration, out _);
@@ -142,7 +143,7 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
         {
             IsLive = true,
             LivePublishableKey = "pk_live_posted",
-            LivePrivateSecret = "sk_live_posted",
+            LivePrivateSecret = new SecretInputViewModel { Value = "sk_live_posted" },
         });
 
         var driver = CreateDriver(dataProtectionProvider, new StripeConfigurationOptions(), out var optionsUpdateNotifier);
@@ -167,7 +168,7 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
         return new StripeSettingsDisplayDriver(
             CreateAuthorizationService(),
             CreateHttpContextAccessor(),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             optionsUpdateNotifier.Object,
             Options.Create(configuration),
             CreateLocalizer());

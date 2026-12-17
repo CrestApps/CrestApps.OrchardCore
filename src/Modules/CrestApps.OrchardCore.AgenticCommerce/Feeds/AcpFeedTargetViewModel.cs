@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 
@@ -16,7 +17,7 @@ public class AcpFeedTargetViewModel
     /// <summary>
     /// Gets or sets a new bearer key, or none to keep the one stored.
     /// </summary>
-    public string BearerToken { get; set; }
+    public SecretInputViewModel BearerToken { get; set; }
 
     public string FeedId { get; set; }
 

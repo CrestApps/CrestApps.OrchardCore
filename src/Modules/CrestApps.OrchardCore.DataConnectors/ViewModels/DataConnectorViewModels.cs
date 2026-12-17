@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.DataConnectors.ViewModels;
 
@@ -257,7 +258,7 @@ public class HttpConnectionViewModel
     /// <summary>
     /// Gets or sets a new API key; empty keeps the stored one.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets the user name.
@@ -267,12 +268,12 @@ public class HttpConnectionViewModel
     /// <summary>
     /// Gets or sets a new password; empty keeps the stored one.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets a new bearer token; empty keeps the stored one.
     /// </summary>
-    public string BearerToken { get; set; }
+    public SecretInputViewModel BearerToken { get; set; }
 
     /// <summary>
     /// Gets or sets the OAuth 2.0 token endpoint.
@@ -292,7 +293,7 @@ public class HttpConnectionViewModel
     /// <summary>
     /// Gets or sets a new client secret; empty keeps the stored one.
     /// </summary>
-    public string ClientSecret { get; set; }
+    public SecretInputViewModel ClientSecret { get; set; }
 
     /// <summary>
     /// Gets or sets the scopes.

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
@@ -52,7 +53,7 @@ public sealed class MailgunInboundEmailParser : IInboundEmailWebhookParser
         // The signature is checked before anything the caller chooses (the content type included) can end the call early,
         // so no shape of request reaches the email without passing it.
         var form = request.HasFormContentType ? await request.ReadFormAsync(cancellationToken) : FormCollection.Empty;
-        var signingKey = _secretProtector.Unprotect(settings?.MailgunSigningKey);
+        var signingKey = await _secretProtector.ReadAsync(new StoredSecret(settings?.MailgunSigningKey, settings?.MailgunSigningKeySecretName));
 
         if (!string.IsNullOrEmpty(signingKey) &&
             !IsSignatureValid(signingKey, form["timestamp"].ToString(), form["token"].ToString(), form["signature"].ToString(), _clock.UtcNow))

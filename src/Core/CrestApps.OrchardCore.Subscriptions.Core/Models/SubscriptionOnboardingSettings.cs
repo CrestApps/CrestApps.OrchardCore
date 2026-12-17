@@ -24,6 +24,11 @@ public sealed class SubscriptionOnboardingSettings
     public string ProtectedConnectionString { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the connection string. It wins over the protected value.
+    /// </summary>
+    public string ConnectionStringSecretName { get; set; }
+
+    /// <summary>
     /// Gets or sets the schema provisioned sites are created in, when the provider supports one.
     /// </summary>
     public string Schema { get; set; }
