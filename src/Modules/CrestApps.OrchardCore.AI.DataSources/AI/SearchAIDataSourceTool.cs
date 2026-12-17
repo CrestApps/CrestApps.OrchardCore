@@ -69,11 +69,6 @@ public sealed class SearchAIDataSourceTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AIModuleTools.IsAuthorizedAsync(services, AIPermissions.ManageAIDataSources))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var id = AIModuleTools.ReadString(arguments, "id");
         var query = AIModuleTools.ReadString(arguments, "query");
 

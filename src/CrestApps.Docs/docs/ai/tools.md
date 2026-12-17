@@ -920,7 +920,7 @@ Until a site-wide guard for AI configuration exists, the tools that change profi
 
 - **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
 - **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
-- **Only tools the user may use.** Every tool and tool instance a change adds needs the user's own **Access AI tool** permission for it, as the profile editor asks.
+- **Only tools the user may use.** The user must be allowed to [pick](#who-may-pick-a-tool) every tool and tool instance a change adds, as the profile editor asks.
 
 ### AI profile template tools
 
@@ -2804,27 +2804,88 @@ Each works only for a signed-in person with **Manage forecasts**. These are read
 
 ## Tool permissions
 
-Tool permissions decide who may **attach** a tool, and, for chat interactions, who may **use** it. They do not limit who may use the tools of an AI profile: for a profile, the profile itself is the authorization boundary.
+Three things decide what a person can do with a tool:
+
+- **The tool's own rule** says who may call it. It is checked right before every call, in a chat, inside an agent, on a phone call, from an MCP client and from a browser agent.
+- **The profile or the interaction** decides which tools the model is offered.
+- **The permission to pick a tool** decides who can tick it on a profile, a template, a chat interaction, the MCP server or WebMCP.
+
+### Who may call a tool
+
+A tool declares one rule where it is registered:
+
+| Rule | Who may call the tool |
+| --- | --- |
+| `.RequirePermission(permission)` | Anyone who holds the Orchard Core permission, which is the permission of the admin action the tool does. Visitors may call it when the **Anonymous** role holds the permission. |
+| `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
+| `.RequireSignedInUser()` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. |
+| `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
+
+```csharp
+using CrestApps.OrchardCore.AI.Access;
+
+services.AddCoreAITool<ListOrdersTool>(ListOrdersTool.TheName)
+    .WithTitle(S["List orders"])
+    .AsRead()
+    .RequirePermission(OrdersPermissions.ManageOrders)
+    .Selectable();
+```
+
+A policy that checks the permission on one record derives from `AIToolRecordPolicy<TRecord>`. It loads the record, checks the permission on it, and hands it to the tool, which reads it with `arguments.GetAuthorizedRecord<TRecord>()`:
+
+```csharp
+public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
+{
+    private readonly IInvoiceManager _invoices;
+
+    public EditInvoicePolicy(IAuthorizationService authorizationService, IInvoiceManager invoices)
+        : base(authorizationService)
+    {
+        _invoices = invoices;
+    }
+
+    public override Permission Permission => InvoicingPermissions.ManageInvoices;
+
+    protected override async ValueTask<Invoice> FindAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+        => context.Arguments.TryGetFirstString("number", out var number)
+            ? await _invoices.FindByNumberAsync(number, cancellationToken)
+            : null;
+
+    protected override string GetRefusal(AIToolAccessContext context)
+        => "The user has no invoice with that number. Use findInvoices to find it.";
+}
+```
+
+- The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
+- The check runs once, before the tool. A tool that lists records still leaves out the ones its caller may not see, and reads the caller with `AIToolCaller.Get(services)`.
+- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
+- The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they get what the **Anonymous** role may do.
+- See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.
+
+The tools are being moved to these rules module by module. [`docs/engineering/ai/tool-access-rules.md`](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) lists the rule of every tool. A tool that is listed as "not declared" still checks access in its own code.
+
+### Who may pick a tool
 
 | Permission | Description |
 | --- | --- |
-| `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, and with it to use every tool the profile is configured with. |
-| `AccessAnyAITool` | Allows the identity to use every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. |
-| `AccessAITool_{toolName}` | Allows the identity to use one specific AI function. |
+| `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, which offers the model every tool the profile is configured with. |
+| `AccessAnyAITool` | Allows the identity to pick every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. It does not let anyone call a tool whose own rule refuses them. |
+| The permission the tool needs | Allows the identity to pick the tool as well as call it. A tool anyone may call can be picked by anyone. |
+| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists only for a tool that declares no rule yet, and for a tool instance. |
 
-The tool permissions are checked in two places:
+The permission to pick is checked in two places:
 
-- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user holds `AccessAnyAITool` or `AccessAITool_{toolName}` for.
-- **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they are not authorized for is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
+- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user may pick.
+- **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they may not pick is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
-AI profile chats run the profile exactly as it is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Anyone allowed to query the profile can use all of its tools, without holding any tool permission. That includes anonymous visitors when the `Anonymous` role has `QueryAIProfile_{profileName}`.
+AI profile chats offer the model the tools exactly as the profile is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Whether a call then runs depends on the tool's own rule. A tool without a rule that does not check access in its own code runs for everyone who may query the profile, anonymous visitors included when the `Anonymous` role has `QueryAIProfile_{profileName}`.
 
 :::warning[Choose a profile's tools for its least-privileged user]
 Do not attach tools that change data or site configuration, such as tools that create or edit content, enable features, manage tenants, run recipes, change settings, or send email or SMS, to a profile that less-privileged or anonymous users can query. Remember that text the model reads, such as uploaded documents, crawled pages and content items, can steer it toward calling those tools.
 :::
 
 :::tip
-Custom roles and OpenID applications that query a profile need only the profile query permission to use its tools. To use the tools of a chat interaction, a user needs `AccessAnyAITool`, or the matching `AccessAITool_{toolName}` permission for every tool the interaction uses.
+Custom roles and OpenID applications that query a profile need the profile query permission, and the permission of each tool they should be able to use. To use the tools of a chat interaction, a user must be allowed to pick every tool the interaction uses.
 :::
 
 ### How the caller is resolved
@@ -2833,7 +2894,7 @@ The identity used for the chat interaction check comes from the framework's `IUs
 
 Two cases are treated differently:
 
-- **No caller at all**, such as a background task, a workflow, or a recipe. Permission checks are skipped and every configured tool stays available, because trusted server-side code is not a security boundary.
+- **No caller at all**, such as a background task, a workflow, or a recipe. The permission to pick a tool is not checked, so every configured tool stays available. A call runs only when the tool declares that anyone may call it, or declares no rule.
 - **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission alone decides what they can use.
 
 ## Invocation Context (AIInvocationScope)

@@ -2,9 +2,9 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.WebMcp.Models;
 using CrestApps.OrchardCore.AI.Core.Extensions;
-using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.WebMcp.Endpoints;
 using CrestApps.OrchardCore.AI.WebMcp.Models;
 using CrestApps.OrchardCore.AI.WebMcp.Services;
@@ -20,39 +20,51 @@ using Moq;
 namespace CrestApps.OrchardCore.Tests.AI.WebMcp;
 
 /// <summary>
-/// The storefront tools are the selected tools marked safe for anonymous callers. The server offers nothing else to
+/// The storefront tools are the selected tools anyone may call. The server offers nothing else to
 /// anyone who calls the storefront endpoints, and offers nothing while the setting is off.
 /// </summary>
 public sealed class StorefrontWebMcpToolsTests
 {
     [Fact]
-    public void AnonymousAIToolOptions_MatchesMarkedNamesWithoutRegardToCase()
-    {
-        // Arrange
-        var options = new AnonymousAIToolOptions();
-
-        // Act
-        options.MarkSafe(" searchStoreProducts ");
-
-        // Assert
-        Assert.True(options.IsSafe("searchstoreproducts"));
-        Assert.False(options.IsSafe("deleteEverything"));
-        Assert.False(options.IsSafe(null));
-    }
-
-    [Fact]
-    public void MarkAIToolAnonymousSafe_AddsTheToolToTheOptions()
+    public void MarkAIToolAnonymousSafe_DeclaresTheRule_WhicheverIsCalledFirst()
     {
         // Arrange
         var services = new ServiceCollection();
 
         // Act
-        services.MarkAIToolAnonymousSafe(SafeTool.ToolName).MarkAIToolAnonymousSafe(OtherSafeTool.ToolName);
+#pragma warning disable CS0618 // The marking stays for modules that still call it.
+        services.MarkAIToolAnonymousSafe(" safetool ");
+        services.AddCoreAITool<SafeTool>(SafeTool.ToolName);
+        services.AddCoreAITool<OtherSafeTool>(OtherSafeTool.ToolName);
+        services.MarkAIToolAnonymousSafe(OtherSafeTool.ToolName);
+#pragma warning restore CS0618
+        services.AddCoreAITool<UnsafeTool>(UnsafeTool.ToolName);
 
         // Assert
-        var options = services.BuildServiceProvider().GetRequiredService<IOptions<AnonymousAIToolOptions>>().Value;
+        var tools = services.BuildServiceProvider().GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
 
-        Assert.Equal([OtherSafeTool.ToolName, SafeTool.ToolName], options.Tools.Order(StringComparer.Ordinal));
+        Assert.True(tools.Tools[SafeTool.ToolName].AccessRule.IsAnonymousSafe);
+        Assert.True(tools.Tools[OtherSafeTool.ToolName].AccessRule.IsAnonymousSafe);
+        Assert.Null(tools.Tools[UnsafeTool.ToolName].AccessRule);
+    }
+
+    [Fact]
+    public void AToolThatAsksForAnApproval_IsNotGivenToVisitors()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddCoreAITool<SafeTool>(SafeTool.ToolName).AnonymousSafe();
+        services.AddCoreAITool<OtherSafeTool>(OtherSafeTool.ToolName).AsExternal().AnonymousSafe();
+
+        // Assert
+        var tools = services.BuildServiceProvider().GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
+
+        Assert.True(tools.IsSafeForVisitors(SafeTool.ToolName));
+        Assert.False(tools.IsSafeForVisitors(OtherSafeTool.ToolName));
+        Assert.False(tools.IsSafeForVisitors("unknown"));
+        Assert.False(tools.IsSafeForVisitors(null));
     }
 
     [Fact]
@@ -230,17 +242,12 @@ public sealed class StorefrontWebMcpToolsTests
     {
         var services = new ServiceCollection();
 
-        services.AddCoreAITool<SafeTool>(SafeTool.ToolName).WithTitle("Safe tool").Selectable();
-        services.AddCoreAITool<OtherSafeTool>(OtherSafeTool.ToolName).Selectable();
+        services.AddCoreAITool<SafeTool>(SafeTool.ToolName).WithTitle("Safe tool").AnonymousSafe().Selectable();
+        services.AddCoreAITool<OtherSafeTool>(OtherSafeTool.ToolName).AnonymousSafe().Selectable();
         services.AddCoreAITool<UnsafeTool>(UnsafeTool.ToolName).Selectable();
 
-        // Marked, but a system tool, which is never offered outside the server.
-        services.AddCoreAITool<HiddenSafeTool>(HiddenSafeTool.ToolName);
-
-        services
-            .MarkAIToolAnonymousSafe(SafeTool.ToolName)
-            .MarkAIToolAnonymousSafe(OtherSafeTool.ToolName)
-            .MarkAIToolAnonymousSafe(HiddenSafeTool.ToolName);
+        // Safe for anyone, but a system tool, which is never offered outside the server.
+        services.AddCoreAITool<HiddenSafeTool>(HiddenSafeTool.ToolName).AnonymousSafe();
 
         var provider = services.BuildServiceProvider();
         var monitor = new Mock<IOptionsMonitor<WebMcpOptions>>();
@@ -251,8 +258,7 @@ public sealed class StorefrontWebMcpToolsTests
 
         return new StorefrontWebMcpToolService(
             provider,
-            provider.GetRequiredService<IOptions<CrestApps.Core.AI.Tooling.AIToolDefinitionOptions>>(),
-            provider.GetRequiredService<IOptions<AnonymousAIToolOptions>>(),
+            provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
             monitor.Object,
             NullLogger<StorefrontWebMcpToolService>.Instance);
     }

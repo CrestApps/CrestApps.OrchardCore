@@ -11,6 +11,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +26,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 /// configuration guard exists:
 /// <list type="bullet">
 /// <item>From inside an AI turn, nothing the running assistant is built from can be changed or deleted (rule A).</item>
-/// <item>A profile that callers who are not signed in can reach may only gain tools marked safe for them (rule B).</item>
+/// <item>A profile that callers who are not signed in can reach may only gain tools that are safe for anyone to call (rule B).</item>
 /// <item>Each added tool needs the caller's own permission to use it, as the profile editor asks (rule C).</item>
 /// </list>
 /// </summary>
@@ -336,15 +337,15 @@ internal static class AIConfigurationGuard
 
     private static async Task<List<string>> GetUnsafeForUntrustedCallersAsync(IServiceProvider services, AIProfileCapabilities added, CancellationToken cancellationToken)
     {
-        var anonymousTools = services.GetService<IOptions<AnonymousAIToolOptions>>()?.Value;
+        var toolDefinitions = services.GetService<IOptions<AIToolDefinitionOptions>>()?.Value;
         var unsafeItems = new List<string>();
 
         unsafeItems.AddRange(added.ToolNames
-            .Where(name => anonymousTools?.IsSafe(name) != true)
+            .Where(name => !toolDefinitions.IsSafeForVisitors(name))
             .Order(StringComparer.OrdinalIgnoreCase)
             .Select(name => $"the tool '{name}'"));
 
-        // A tool instance has no anonymous-safe marking, so none is allowed.
+        // A tool instance declares no rule, so none is allowed.
         unsafeItems.AddRange(added.ToolInstanceNames.Order(StringComparer.OrdinalIgnoreCase).Select(name => $"the tool instance '{name}'"));
         unsafeItems.AddRange(added.McpConnectionIds.Order(StringComparer.Ordinal).Select(id => $"the MCP connection '{id}'"));
         unsafeItems.AddRange(added.A2AConnectionIds.Order(StringComparer.Ordinal).Select(id => $"the A2A connection '{id}'"));

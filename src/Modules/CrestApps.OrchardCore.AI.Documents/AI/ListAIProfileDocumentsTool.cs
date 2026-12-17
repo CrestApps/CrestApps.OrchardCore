@@ -72,11 +72,6 @@ public sealed class ListAIProfileDocumentsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AIModuleTools.IsAuthorizedAsync(services, AIPermissions.ManageAIProfiles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var profileId = AIModuleTools.ReadString(arguments, "profileId");
         var profileName = AIModuleTools.ReadString(arguments, "profileName");
 

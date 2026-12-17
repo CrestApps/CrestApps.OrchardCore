@@ -19,7 +19,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 | | |
 | --- | --- |
 | **Menu** | **Artificial intelligence** → **Tool instances**; **Artificial intelligence** → **Model context protocol** → **MCP hosts**; **Artificial intelligence** → **Agent to agent hosts** |
-| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
+| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, the permission a tool needs, or Access AI tool - *tool name*, to pick a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
 | **Feature** | Orchard Core AI Agent (every built-in tool and agent, with the feature of its area), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
 
 <AskYourAdmin />

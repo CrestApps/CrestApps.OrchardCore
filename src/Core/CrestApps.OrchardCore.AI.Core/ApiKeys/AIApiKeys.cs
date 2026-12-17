@@ -53,10 +53,20 @@ public static class AIApiKeys
     /// </summary>
     public const string ProfileClaimType = "crestapps_api_key_profile";
 
+    /// <summary>
+    /// The claim that marks a caller signed in with the one API key a host, such as the MCP server, is configured with.
+    /// </summary>
+    public const string HostKeyClaimType = "crestapps_host_api_key";
+
     private const string ScopePrefix = "ai.";
 
     // OpenIddict keeps the scopes of a validated token in its own claim type.
     private const string OpenIddictScopeClaimType = "oi_scp";
+
+    // Orchard Core's OpenID Connect server marks the token of an application, as opposed to a user, with this claim.
+    private const string OpenIdEntityTypeClaimType = "oc:entyp";
+
+    private const string OpenIdApplicationEntityType = "application";
 
     private const int PrefixLength = 12;
 
@@ -133,6 +143,19 @@ public static class AIApiKeys
         }
 
         return stored.AllowedOrigins.Any(allowed => string.Equals(allowed?.TrimEnd('/'), origin.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Determines whether a caller is an API key or another application, not a person who signed in.
+    /// </summary>
+    /// <param name="user">The caller.</param>
+    /// <returns><see langword="true"/> when the caller is an application.</returns>
+    public static bool IsApplication(ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        return user.HasClaim(claim => claim.Type is KeyClaimType or HostKeyClaimType ||
+            (claim.Type == OpenIdEntityTypeClaimType && claim.Value == OpenIdApplicationEntityType));
     }
 
     /// <summary>

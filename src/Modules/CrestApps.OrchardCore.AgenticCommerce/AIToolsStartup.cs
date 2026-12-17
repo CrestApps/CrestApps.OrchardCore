@@ -34,19 +34,13 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddScoped<UcpCatalog>();
-        services.AddCoreAITool<SearchStoreProductsTool>(SearchStoreProductsTool.ToolName).WithTitle(S["Search store products"]).WithDescription(S["Searches the store's products, with their variants, prices and stock."]).WithCategory(S["Commerce"]).Selectable();
-        services.AddCoreAITool<GetStoreProductTool>(GetStoreProductTool.ToolName).WithTitle(S["Get store product"]).WithDescription(S["Returns one of the store's products with its variants."]).WithCategory(S["Commerce"]).Selectable();
-        services.AddCoreAITool<StartStoreCheckoutTool>(StartStoreCheckoutTool.ToolName).WithTitle(S["Start store checkout"]).WithDescription(S["Starts a checkout for the buyer's chosen items and returns the link where they pay."]).WithCategory(S["Commerce"]).Selectable();
-        services.AddCoreAITool<AddToStoreCartTool>(AddToStoreCartTool.ToolName).WithTitle(S["Add to store cart"]).WithDescription(S["Adds an item to the buyer's own cart and returns the cart."]).WithCategory(S["Commerce"]).Selectable();
-        services.AddCoreAITool<GetStoreCartTool>(GetStoreCartTool.ToolName).WithTitle(S["Get store cart"]).WithDescription(S["Returns the buyer's own cart with its items, subtotal and the cart page link."]).WithCategory(S["Commerce"]).Selectable();
 
-        // Anyone may run these: they read the public catalog, or act on the caller's own cart and checkout, and none of
+        // Anyone may call these: they read the public catalog, or act on the caller's own cart and checkout, and none of
         // them pays. WebMCP offers them to storefront visitors when its storefront tools are on.
-        services
-            .MarkAIToolAnonymousSafe(SearchStoreProductsTool.ToolName)
-            .MarkAIToolAnonymousSafe(GetStoreProductTool.ToolName)
-            .MarkAIToolAnonymousSafe(StartStoreCheckoutTool.ToolName)
-            .MarkAIToolAnonymousSafe(AddToStoreCartTool.ToolName)
-            .MarkAIToolAnonymousSafe(GetStoreCartTool.ToolName);
+        services.AddCoreAITool<SearchStoreProductsTool>(SearchStoreProductsTool.ToolName).WithTitle(S["Search store products"]).WithDescription(S["Searches the store's products, with their variants, prices and stock."]).WithCategory(S["Commerce"]).AsRead().AnonymousSafe().Selectable();
+        services.AddCoreAITool<GetStoreProductTool>(GetStoreProductTool.ToolName).WithTitle(S["Get store product"]).WithDescription(S["Returns one of the store's products with its variants."]).WithCategory(S["Commerce"]).AsRead().AnonymousSafe().Selectable();
+        services.AddCoreAITool<StartStoreCheckoutTool>(StartStoreCheckoutTool.ToolName).WithTitle(S["Start store checkout"]).WithDescription(S["Starts a checkout for the buyer's chosen items and returns the link where they pay."]).WithCategory(S["Commerce"]).AsWrite().AnonymousSafe().Selectable();
+        services.AddCoreAITool<AddToStoreCartTool>(AddToStoreCartTool.ToolName).WithTitle(S["Add to store cart"]).WithDescription(S["Adds an item to the buyer's own cart and returns the cart."]).WithCategory(S["Commerce"]).AsWrite().AnonymousSafe().Selectable();
+        services.AddCoreAITool<GetStoreCartTool>(GetStoreCartTool.ToolName).WithTitle(S["Get store cart"]).WithDescription(S["Returns the buyer's own cart with its items, subtotal and the cart page link."]).WithCategory(S["Commerce"]).AsRead().AnonymousSafe().Selectable();
     }
 }

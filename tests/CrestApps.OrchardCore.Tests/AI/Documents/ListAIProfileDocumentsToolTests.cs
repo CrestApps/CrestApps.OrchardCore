@@ -6,8 +6,8 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Documents.AI;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.AI.Documents;
 
@@ -20,30 +20,10 @@ public sealed class ListAIProfileDocumentsToolTests
     private readonly InMemoryProfileManager _profiles = new();
 
     [Fact]
-    public async Task List_RefusesACallerWhoIsNotSignedIn()
+    public void List_NeedsManageAIProfiles()
     {
-        // Arrange
-        var services = BuildServices(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListAIProfileDocumentsTool(), services, new() { ["profileId"] = "support" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-    }
-
-    [Fact]
-    public async Task List_RefusesACallerWithoutManageAIProfiles()
-    {
-        // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != AIPermissions.ManageAIProfiles.Name);
-        AddProfile();
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new ListAIProfileDocumentsTool(), services, new() { ["profileId"] = "support" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(AIPermissions.ManageAIProfiles, ListAIProfileDocumentsTool.TheName);
     }
 
     [Fact]
@@ -93,9 +73,9 @@ public sealed class ListAIProfileDocumentsToolTests
         _profiles.Add(profile);
     }
 
-    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider BuildServices()
     {
-        var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+        var services = AgentToolTestContext.CreateServices();
 
         services.AddSingleton<IAIProfileManager>(_profiles);
 

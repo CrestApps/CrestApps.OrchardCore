@@ -12,11 +12,11 @@ using CrestApps.OrchardCore.AI.WebCrawlers;
 using CrestApps.OrchardCore.AI.WebCrawlers.AI;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.WebCrawlers;
 
@@ -46,34 +46,10 @@ public sealed class WebCrawlerAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public void Tool_NeedsManageWebCrawlers(string toolName)
     {
-        // Arrange
-        var services = BuildServices(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "crawler-1" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageWebCrawlers(string toolName)
-    {
-        // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != WebCrawlerPermissions.ManageWebCrawlers.Name);
-        AddCrawler();
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "crawler-1" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_crawlers.Created);
-        Assert.Empty(_crawlers.Updated);
-        Assert.Empty(_crawlers.Deleted);
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(WebCrawlerPermissions.ManageWebCrawlers, toolName);
     }
 
     [Fact]
@@ -411,9 +387,9 @@ public sealed class WebCrawlerAIToolTests
         return _crawlers.Add(crawler);
     }
 
-    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider BuildServices()
     {
-        var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+        var services = AgentToolTestContext.CreateServices();
 
         services.AddSingleton<ISourceCatalogManager<WebCrawler>>(_crawlers);
         services.AddSingleton<ISourceCatalogManager<AIDataSource>>(_dataSources);

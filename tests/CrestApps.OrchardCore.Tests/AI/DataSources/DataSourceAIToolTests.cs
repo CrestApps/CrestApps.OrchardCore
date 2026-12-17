@@ -8,13 +8,13 @@ using CrestApps.OrchardCore.AI.DataSources.AI;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.AI.DataSources;
 
@@ -38,32 +38,10 @@ public sealed class DataSourceAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public void Tool_NeedsManageAIDataSources(string toolName)
     {
-        // Arrange
-        var services = BuildServices(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "azure", ["query"] = "refunds" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageAIDataSources(string toolName)
-    {
-        // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != AIPermissions.ManageAIDataSources.Name);
-        AddDataSources();
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "azure", ["query"] = "refunds" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        _queue.VerifyNoOtherCalls();
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(AIPermissions.ManageAIDataSources, toolName);
     }
 
     [Fact]
@@ -186,9 +164,9 @@ public sealed class DataSourceAIToolTests
         _dataSources.Add(connected);
     }
 
-    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider BuildServices()
     {
-        var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+        var services = AgentToolTestContext.CreateServices();
         var indexStore = new Mock<IIndexProfileStore>();
         indexStore.Setup(store => store.GetByTypeAsync(DataSourceConstants.IndexingTaskType))
             .ReturnsAsync([new IndexProfile { Name = "kb", ProviderName = "Elasticsearch", Type = DataSourceConstants.IndexingTaskType }]);

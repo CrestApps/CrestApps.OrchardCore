@@ -124,7 +124,6 @@ internal sealed class AIConfigurationToolHarness
         services.AddSingleton(CreateDeploymentManager());
         services.AddSingleton(CreateCompletionService());
 
-        services.Configure<AnonymousAIToolOptions>(options => options.MarkSafe(SafeToolName));
         services.Configure<AIOptions>(options =>
         {
             options.AddToolInstanceSource("http-api-request");
@@ -134,7 +133,7 @@ internal sealed class AIConfigurationToolHarness
             options.AddTemplateSource(AITemplateSources.SystemPrompt);
         });
 
-        services.AddCoreAITool<FakeTool>(SafeToolName).WithTitle("Safe").WithDescription("Safe").WithCategory("Test").Selectable();
+        services.AddCoreAITool<FakeTool>(SafeToolName).WithTitle("Safe").WithDescription("Safe").WithCategory("Test").AnonymousSafe().Selectable();
         services.AddCoreAITool<FakeTool>(PowerfulToolName).WithTitle("Powerful").WithDescription("Powerful").WithCategory("Test").Selectable();
 
         return services.BuildServiceProvider();

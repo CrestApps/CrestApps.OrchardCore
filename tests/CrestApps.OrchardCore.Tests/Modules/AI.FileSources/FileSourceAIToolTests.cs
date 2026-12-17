@@ -12,10 +12,10 @@ using CrestApps.OrchardCore.AI.FileSources.AI;
 using CrestApps.OrchardCore.AI.FileSources.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.FileSources;
 
@@ -46,33 +46,10 @@ public sealed class FileSourceAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    public void Tool_NeedsManageFileSources(string toolName)
     {
-        // Arrange
-        var services = BuildServices(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "fs-1" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageFileSources(string toolName)
-    {
-        // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != FileSourcePermissions.ManageFileSources.Name);
-        AddSftpSource();
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "fs-1" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_fileSources.Deleted);
-        Assert.Empty(_fileSources.Updated);
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(FileSourcePermissions.ManageFileSources, toolName);
     }
 
     [Fact]
@@ -539,9 +516,9 @@ public sealed class FileSourceAIToolTests
         source.Put(FileSourceToolSupport.FtpConnectionKey, connection);
     }
 
-    private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider BuildServices()
     {
-        var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+        var services = AgentToolTestContext.CreateServices();
 
         services.AddSingleton<ISourceCatalogManager<FileSource>>(_fileSources);
         services.AddSingleton<ISourceCatalogManager<AIDataSource>>(_dataSources);

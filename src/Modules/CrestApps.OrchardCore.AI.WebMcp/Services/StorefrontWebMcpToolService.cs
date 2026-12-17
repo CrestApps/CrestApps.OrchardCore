@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.WebMcp.Models;
-using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -20,7 +20,6 @@ internal sealed class StorefrontWebMcpToolService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly AIToolDefinitionOptions _toolDefinitions;
-    private readonly AnonymousAIToolOptions _anonymousTools;
     private readonly IOptionsMonitor<WebMcpOptions> _options;
     private readonly ILogger _logger;
 
@@ -29,19 +28,16 @@ internal sealed class StorefrontWebMcpToolService
     /// </summary>
     /// <param name="serviceProvider">The request services, which resolve the tools and are given to them.</param>
     /// <param name="toolDefinitions">The registered AI tool definitions.</param>
-    /// <param name="anonymousTools">The tools marked safe for anonymous callers.</param>
     /// <param name="options">The WebMCP tool selection.</param>
     /// <param name="logger">The logger.</param>
     public StorefrontWebMcpToolService(
         IServiceProvider serviceProvider,
         IOptions<AIToolDefinitionOptions> toolDefinitions,
-        IOptions<AnonymousAIToolOptions> anonymousTools,
         IOptionsMonitor<WebMcpOptions> options,
         ILogger<StorefrontWebMcpToolService> logger)
     {
         _serviceProvider = serviceProvider;
         _toolDefinitions = toolDefinitions.Value;
-        _anonymousTools = anonymousTools.Value;
         _options = options;
         _logger = logger;
     }
@@ -122,7 +118,7 @@ internal sealed class StorefrontWebMcpToolService
         foreach (var (key, definition) in _toolDefinitions.Tools)
         {
             if (!definition.IsSelectable() ||
-                !_anonymousTools.IsSafe(key) ||
+                !_toolDefinitions.IsSafeForVisitors(key) ||
                 (!options.ExposeAllTools && !selected.Contains(key) && !(definition.Name is { } name && selected.Contains(name))))
             {
                 continue;

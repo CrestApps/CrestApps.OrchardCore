@@ -80,11 +80,6 @@ public sealed class ListAIDataSourcesTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AIModuleTools.IsAuthorizedAsync(services, AIPermissions.ManageAIDataSources))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<ISourceCatalogManager<AIDataSource>>();
         var id = AIModuleTools.ReadString(arguments, "id");
 

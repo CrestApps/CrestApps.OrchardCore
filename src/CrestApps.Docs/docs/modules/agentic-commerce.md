@@ -449,7 +449,7 @@ The cart tools take no cart id. `ICartService` finds the cart from the request: 
 
 The five tools belong to the **Shop agent**. Tick it on a profile that serves shoppers, and give the **Anonymous** role **Access AI agent - Shop Agent** so visitors who are not signed in can use it. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
 
-All five tools are marked safe for anyone (`MarkAIToolAnonymousSafe`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
+All five tools declare that anyone may call them (`AnonymousSafe()`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
 
 ## Recipes and deployment
 

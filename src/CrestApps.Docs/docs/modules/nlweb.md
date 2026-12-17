@@ -127,7 +127,7 @@ The AI steps use the deployment picked in the settings, or the default utility d
 
 ### The ask tool
 
-The `ask` AI tool takes the same `query`, `context` and `prefer` arguments as `POST /ask`, and returns the NLWeb JSON response. It answers as the user who calls it. Select it like any AI tool:
+The `ask` AI tool takes the same `query`, `context` and `prefer` arguments as `POST /ask`, and returns the NLWeb JSON response. It answers as the user who calls it, and its caller needs **Ask the site questions with NLWeb**, which visitors hold by default. Select it like any AI tool:
 
 - on the **MCP server** card, to offer it to MCP clients (see [MCP Server](../ai/mcp/server.md));
 - on the **WebMCP** card;

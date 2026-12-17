@@ -32,9 +32,8 @@ internal sealed class AIToolPermissionProvider : IPermissionProvider
     {
         var permissions = new List<Permission>(_allPermissions);
 
-        // Add dynamic permissions for tool definitions
-
-        foreach (var toolName in _toolDefinitions.Tools.Keys)
+        // A tool that declares who may call it is picked and called with that permission, so it needs none of its own.
+        foreach (var toolName in _toolDefinitions.GetToolsWithoutAccessRule())
         {
             permissions.Add(AIPermissions.CreateAIToolPermission(toolName));
         }
