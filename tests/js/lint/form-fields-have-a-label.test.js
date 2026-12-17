@@ -286,6 +286,14 @@ describe('form fields', () => {
         expect(offenders).toEqual([]);
     }, 120000);
 
+    it('take the id of the field in every shared picker', () => {
+        // PickerIdTests checks the id itself; this checks that the view gives it to the box, or to the selector it uses.
+        const pickers = views().filter(({ key }) => /\/Components\/(?!DateRangePicker)\w*(?:Picker|Selector)\/Default\.cshtml$/.test(key));
+
+        expect(pickers.length).toBeGreaterThan(0);
+        expect(pickers.filter(({ text }) => !/<select id="@Model\.Id"|\bid = Model\.Id,/.test(text)).map(({ key }) => key)).toEqual([]);
+    }, 120000);
+
     it('have a label in every view', () => {
         const offenders = [];
 
