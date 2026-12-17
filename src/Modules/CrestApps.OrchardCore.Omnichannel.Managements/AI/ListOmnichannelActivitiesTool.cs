@@ -26,7 +26,7 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
     /// <summary>
     /// The answer to the <c>mine</c> scope when nobody is signed in to the chat.
     /// </summary>
-    public const string NoSignedInUserMessage = "Nothing was listed: the mine scope lists the signed-in user's own activities, and nobody is signed in to this chat. Use the scope contact or all.";
+    internal const string NoSignedInUserMessage = "Nothing was listed: the mine scope lists the signed-in user's own activities, and nobody is signed in to this chat. Use the scope contact or all.";
 
     private const string _mine = "mine";
     private const string _contact = "contact";

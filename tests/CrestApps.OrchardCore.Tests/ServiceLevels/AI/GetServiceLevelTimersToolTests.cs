@@ -98,7 +98,7 @@ public sealed class GetServiceLevelTimersToolTests
     }
 
     [Fact]
-    public async Task ACallerWithNoPermission_SeesTheTimersOfARecordTheKindDoesNotGrant_WithoutItsTitleOrLink()
+    public async Task ACallerWithNoPermission_SeesTheTimersOfARecordTheKindDoesNotGrant_WithItsTitleAndLink()
     {
         // Arrange
         await using var harness = await CreateAsync(["a"]);
@@ -113,8 +113,8 @@ public sealed class GetServiceLevelTimersToolTests
         var record = json.GetProperty("record");
 
         Assert.Equal("b", record.GetProperty("id").GetString());
-        Assert.False(record.TryGetProperty("title", out _));
-        Assert.False(record.TryGetProperty("link", out _));
+        Assert.Equal("T-b Printer jams", record.GetProperty("title").GetString());
+        Assert.Equal("/Admin/tickets/b", record.GetProperty("link").GetString());
         Assert.Equal("breached", Assert.Single(json.GetProperty("timers").EnumerateArray()).GetProperty("outcome").GetString());
     }
 

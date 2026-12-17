@@ -12,8 +12,8 @@ namespace CrestApps.OrchardCore.ServiceLevels.AI;
 /// <summary>
 /// Lists the work whose service-level targets are past due, past their warning point or due soon, the most overdue
 /// first, across every kind of record with service levels (tickets, work orders...). The tool checks no permissions: it
-/// lists every timer, as the Service-level timers report does for those who manage service level policies. A record's
-/// title and link are given only when its module lets the caller see it.
+/// lists every timer, as the Service-level timers report does for those who manage service level policies, with each
+/// record's title and link.
 /// </summary>
 internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
 {
@@ -110,7 +110,7 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
         var more = skip + timers.Count < total;
 
         var describer = new ServiceLevelTimerDescriber(services);
-        var summaries = await describer.GetSummariesAsync(user, providers, timers.Select(timer => timer.Subject), cancellationToken);
+        var summaries = await describer.GetSummariesAsync(providers, timers.Select(timer => timer.Subject), cancellationToken);
         var items = new List<object>(timers.Count);
 
         foreach (var timer in timers)

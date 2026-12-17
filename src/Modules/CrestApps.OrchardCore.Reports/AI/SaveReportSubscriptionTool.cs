@@ -75,7 +75,7 @@ public sealed class SaveReportSubscriptionTool : ReportsAIToolBase
         },
         "attachmentFormat": {
           "type": "string",
-          "description": "The format of the file attached to the email, such as csv, xlsx or pdf, or none for no file. Attaching a file needs the permission to export the report."
+          "description": "The format of the file attached to the email, such as csv, xlsx or pdf, or none for no file. When the report has an export permission, the file is attached at each run only while the person who saved the subscription holds it."
         },
         "enabled": {
           "type": "boolean",

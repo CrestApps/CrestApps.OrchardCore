@@ -55,7 +55,7 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the automated AI voice calls in progress with contact, number, AI profile, direction and duration. Only calls of campaigns whose queue the caller supervises are listed; an AI call with no campaign is not. Customer numbers are shown by their last four digits; search by number with customerNumber.";
+    public override string Description => "Lists the automated AI voice calls in progress with contact, number, AI profile, direction and duration. Customer numbers are shown by their last four digits; search by number with customerNumber.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

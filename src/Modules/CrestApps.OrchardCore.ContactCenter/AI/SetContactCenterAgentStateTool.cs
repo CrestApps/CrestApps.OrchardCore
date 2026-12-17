@@ -15,8 +15,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// Changes a Contact Center agent's state. Without an agent it acts on the caller, as the agent workspace and soft phone
 /// do through <see cref="IAgentPresenceManager"/>: sign in to queues and campaigns, leave some, change presence or sign
 /// out. With an agent it sets that agent's state or signs the agent out, as the live dashboard's agent state action does
-/// through <see cref="IContactCenterSupervisorInterventionService"/>, which authorizes it against the queues the caller
-/// supervises and records it under the caller's name.
+/// through <see cref="SupervisorInterventionToolService"/>, which records it under the caller's name. It checks no
+/// permission and no supervised queue.
 /// </summary>
 internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBase
 {
@@ -87,7 +87,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Changes a Contact Center agent's state. Without agentId it acts on the calling user: sign in to queues and campaigns, leave some, change their own presence (available, break, away and so on) with a reason, or sign out; signing in means calls are offered to their soft phone, and entitlement rules can refuse a queue. With agentId a supervisor sets another agent to available, away or break, or signs the agent out; only agents of the queues the caller supervises, and when the agent is on a call the state applies once that work ends.";
+    public override string Description => "Changes a Contact Center agent's state. Without agentId it acts on the calling user: sign in to queues and campaigns, leave some, change their own presence (available, break, away and so on) with a reason, or sign out; signing in means calls are offered to their soft phone, and entitlement rules can refuse a queue. With agentId a supervisor sets another agent to available, away or break, or signs the agent out; when the agent is on a call the state applies once that work ends.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -183,9 +183,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
                 : $"Nothing was changed: give the status, one of: {string.Join(", ", _supervisorStatuses)}.";
         }
 
-        var interventions = services.GetService<IContactCenterSupervisorInterventionService>();
-
-        if (interventions is null)
+        if (services.GetService<IContactCenterSupervisorInterventionService>() is null)
         {
             return "Nothing was changed: changing another agent's state needs the Contact Center supervision feature, which is not enabled.";
         }
@@ -197,6 +195,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
             return $"Nothing was changed: no agent has the id or user name '{agentText}'.";
         }
 
+        var interventions = SupervisorInterventionToolService.Create(services);
         var result = signOut
             ? await interventions.SignOutAgentAsync(agent.ItemId, supervisorId, user, cancellationToken)
             : await interventions.SetAgentStateAsync(agent.ItemId, supervisorId, user, status.GetValueOrDefault(), reader.GetString("reason"), cancellationToken);

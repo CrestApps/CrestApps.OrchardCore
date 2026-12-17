@@ -11,8 +11,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Calls back the person who left a shared voicemail from the caller's own soft phone, as the Call back button of the
-/// Shared voicemail page does: <see cref="ISharedVoicemailService"/> authorizes and records the call-back, then the
-/// caller's soft phone is asked to dial.
+/// Shared voicemail page does: <see cref="SharedVoicemailToolService"/> records the call-back, then the caller's soft
+/// phone is asked to dial. It checks no permission.
 /// </summary>
 internal sealed class CallBackSharedVoicemailTool : ContactCenterSetupToolBase
 {
@@ -68,7 +68,7 @@ internal sealed class CallBackSharedVoicemailTool : ContactCenterSetupToolBase
             return "Nothing was done: calling back is not available because no soft phone is set up on this site.";
         }
 
-        var result = await services.GetRequiredService<ISharedVoicemailService>().RequestCallbackAsync(user, id, cancellationToken);
+        var result = await SharedVoicemailToolService.Create(services).RequestCallbackAsync(user, id, cancellationToken);
 
         if (!result.Succeeded)
         {

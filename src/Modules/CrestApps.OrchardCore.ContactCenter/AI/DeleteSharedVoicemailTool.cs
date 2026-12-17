@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Deletes a shared voicemail and erases its recording, as the Delete button of the Shared voicemail page does.
-/// <see cref="ISharedVoicemailService"/> authorizes the delete and refuses a recording under legal hold.
+/// It checks no permission; <see cref="SharedVoicemailToolService"/> refuses a recording under legal hold.
 /// </summary>
 internal sealed class DeleteSharedVoicemailTool : ContactCenterSetupToolBase
 {
@@ -52,7 +52,7 @@ internal sealed class DeleteSharedVoicemailTool : ContactCenterSetupToolBase
             return "Nothing was deleted: give the id of the voicemail.";
         }
 
-        var result = await services.GetRequiredService<ISharedVoicemailService>().DeleteAsync(user, id, cancellationToken);
+        var result = await SharedVoicemailToolService.Create(services).DeleteAsync(user, id, cancellationToken);
 
         if (!result.Succeeded)
         {

@@ -9,8 +9,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Claims, releases or resolves a shared voicemail, as the Claim, Release and Mark as done buttons of the Shared
-/// voicemail page do. <see cref="ISharedVoicemailService"/> authorizes each action, including taking over another
-/// person's claim, which needs the right to manage shared voicemail.
+/// voicemail page do, through <see cref="SharedVoicemailToolService"/>. It checks no permission, so it may also take
+/// over another person's claim.
 /// </summary>
 internal sealed class UpdateSharedVoicemailTool : ContactCenterSetupToolBase
 {
@@ -64,7 +64,7 @@ internal sealed class UpdateSharedVoicemailTool : ContactCenterSetupToolBase
             return "Nothing was done: give the id of the voicemail.";
         }
 
-        var voicemails = services.GetRequiredService<ISharedVoicemailService>();
+        var voicemails = SharedVoicemailToolService.Create(services);
 
         var (result, done) = action switch
         {

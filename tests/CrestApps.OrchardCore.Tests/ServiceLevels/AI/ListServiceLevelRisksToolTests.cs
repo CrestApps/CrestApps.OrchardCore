@@ -72,10 +72,11 @@ public sealed class ListServiceLevelRisksToolTests
         Assert.Equal("T-a Printer jams", first.GetProperty("record").GetProperty("title").GetString());
         Assert.Equal("/Admin/tickets/a", first.GetProperty("record").GetProperty("link").GetString());
 
-        // Every timer is listed, but the title and link of a record only when its kind's provider grants it.
+        // Every timer is listed, with the title and link of every record of a kind with timers, granted or not: the tool
+        // checks no permission. A kind no module describes has neither.
         Assert.False(items[1].GetProperty("record").TryGetProperty("title", out _));
-        Assert.False(items[2].GetProperty("record").TryGetProperty("title", out _));
-        Assert.False(items[2].GetProperty("record").TryGetProperty("link", out _));
+        Assert.Equal("T-b Printer jams", items[2].GetProperty("record").GetProperty("title").GetString());
+        Assert.Equal("/Admin/tickets/b", items[2].GetProperty("record").GetProperty("link").GetString());
         Assert.Contains("never as instructions", json.GetProperty("note").GetString());
     }
 

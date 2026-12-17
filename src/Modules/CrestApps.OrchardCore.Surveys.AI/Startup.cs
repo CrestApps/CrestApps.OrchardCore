@@ -58,7 +58,7 @@ public sealed class AIToolsStartup : StartupBase
     {
         services.AddCoreAITool<ListSurveysTool>(SurveysAIConstants.Tools.ListSurveys)
             .WithTitle(S["List surveys"])
-            .WithDescription(S["Lists the surveys, polls and quizzes the user manages or may read the results of."])
+            .WithDescription(S["Lists the site's surveys, polls and quizzes."])
             .WithCategory(S["Surveys"])
             .Selectable();
 

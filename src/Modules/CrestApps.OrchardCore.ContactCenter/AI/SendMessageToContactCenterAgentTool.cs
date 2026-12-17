@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// Shows a short message from the caller on an agent's desktop, as the live dashboard's Message action does. The
-/// intervention service authorizes it against the queues the caller supervises.
+/// Shows a short message from the caller on an agent's desktop, as the live dashboard's Message action does. It checks
+/// no permission and no supervised queue.
 /// </summary>
 internal sealed class SendMessageToContactCenterAgentTool : ContactCenterSetupToolBase
 {
@@ -41,7 +41,7 @@ internal sealed class SendMessageToContactCenterAgentTool : ContactCenterSetupTo
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Shows a short message from the supervisor on an agent's desktop. Only agents of the queues the caller supervises.";
+    public override string Description => "Shows a short message from the supervisor on an agent's desktop.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -72,7 +72,7 @@ internal sealed class SendMessageToContactCenterAgentTool : ContactCenterSetupTo
             return $"Nothing was sent: no agent has the id or user name '{agentText}'.";
         }
 
-        var result = await services.GetRequiredService<IContactCenterSupervisorInterventionService>()
+        var result = await SupervisorInterventionToolService.Create(services)
             .SendMessageAsync(agent.ItemId, supervisorId, user.Identity?.Name, user, text, cancellationToken);
 
         return ContactCenterOperationsSupport.Outcome(result, $"The message was sent to {SetContactCenterAgentStateTool.Describe(agent)}.");

@@ -13,8 +13,7 @@ namespace CrestApps.OrchardCore.ServiceLevels.AI;
 /// <summary>
 /// Gets the service-level timers of one record, as its page shows them (a ticket's Service levels card): each metric's
 /// target, when it started and is or was due, and how it stands. The tool checks no permissions: it reads the timers of
-/// any record, and a record without timers is answered as one that does not exist. The record's title and link are given
-/// only when its module lets the caller see it.
+/// any record, with its title and link, and a record without timers is answered as one that does not exist.
 /// </summary>
 internal sealed class GetServiceLevelTimersTool : ServiceLevelAIToolBase
 {
@@ -89,8 +88,8 @@ internal sealed class GetServiceLevelTimersTool : ServiceLevelAIToolBase
             : allTimers;
         var describer = new ServiceLevelTimerDescriber(services);
 
-        // The record's title and link only when its module lets the caller see it (none when nobody is signed in).
-        var summaries = await describer.GetSummariesAsync(user, providers, [subject], cancellationToken);
+        // The record's title and link.
+        var summaries = await describer.GetSummariesAsync(providers, [subject], cancellationToken);
 
         var now = services.GetRequiredService<IClock>().UtcNow;
         var items = new List<object>(timers.Count);

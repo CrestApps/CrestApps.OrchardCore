@@ -96,22 +96,24 @@ public sealed class LearningAIToolsTests
     }
 
     [Fact]
-    public async Task OverdueAndExpiring_ListOnlyLearnersInTheCallersScope()
+    public async Task OverdueAndExpiring_ListEveryLearner_WithoutCheckingTheCallersPermissions()
     {
         var setup = await SetUpAsync();
 
+        // The tools check no permission: whoever may use the AI profile gets the same list.
         var instructor = await _site.InTenantAsync(services => InvokeAsync(services, "instructor1", LearningAIConstants.Tools.OverdueLearners, ("take", "50")));
         var admin = await _site.InTenantAsync(services => InvokeAsync(services, "admin", LearningAIConstants.Tools.OverdueLearners, ("take", "50")));
-        var learner = await _site.InTenantAsync(services => InvokeAsync(services, setup.LearnerName, LearningAIConstants.Tools.OverdueLearners));
+        var learner = await _site.InTenantAsync(services => InvokeAsync(services, setup.LearnerName, LearningAIConstants.Tools.OverdueLearners, ("take", "50")));
         var expiring = await _site.InTenantAsync(services => InvokeAsync(services, "instructor1", LearningAIConstants.Tools.ExpiringLearners, ("days", "30"), ("take", "50")));
 
-        Assert.Contains(setup.LearnerName, instructor, StringComparison.Ordinal);
-        Assert.DoesNotContain(setup.OtherLearnerName, instructor, StringComparison.Ordinal);
-        Assert.Contains(setup.LearnerName, admin, StringComparison.Ordinal);
-        Assert.Contains(setup.OtherLearnerName, admin, StringComparison.Ordinal);
-        Assert.Contains("isn't allowed", learner, StringComparison.Ordinal);
+        foreach (var result in new[] { instructor, admin, learner })
+        {
+            Assert.Contains(setup.LearnerName, result, StringComparison.Ordinal);
+            Assert.Contains(setup.OtherLearnerName, result, StringComparison.Ordinal);
+            Assert.DoesNotContain("allowed", result, StringComparison.Ordinal);
+        }
+
         Assert.Contains(setup.LearnerName, expiring, StringComparison.Ordinal);
-        Assert.DoesNotContain(setup.OtherLearnerName, expiring, StringComparison.Ordinal);
     }
 
     private static async Task<string> InvokeAsync(IServiceProvider services, string userName, string toolName, params (string Name, string Value)[] arguments)
