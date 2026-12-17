@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Deletes a report view and its stored rows, as the Report Views page does: it needs the permission that changes every
-/// view, which a view's owner holds on it, and keeps a view that a report or another view still reads.
+/// Deletes a report view and its stored rows, as the Report Views page does, and keeps a view that a report or another
+/// view still reads.
 /// </summary>
 public sealed class DeleteReportViewTool : ReportsAIToolBase
 {
@@ -65,11 +64,6 @@ public sealed class DeleteReportViewTool : ReportsAIToolBase
         if (view is null)
         {
             return $"There is no report view with the id '{id}'. Call listReportViews to find it.";
-        }
-
-        if (!await IsAuthorizedAsync(services, user, ReportDesignerPermissions.ManageAllReportDesigns, view))
-        {
-            return NotAllowedMessage;
         }
 
         var usages = await designService.FindViewUsagesAsync(view.ItemId);

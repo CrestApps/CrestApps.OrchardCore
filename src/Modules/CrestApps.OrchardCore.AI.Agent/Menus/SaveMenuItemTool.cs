@@ -3,14 +3,12 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Contents;
 using OrchardCore.Infrastructure.Html;
 using OrchardCore.Security.Permissions;
 
@@ -118,11 +116,6 @@ public sealed class SaveMenuItemTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageMenu))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("menuContentItemId", out var menuContentItemId))
         {
             return "The menuContentItemId argument is required.";
@@ -137,11 +130,6 @@ public sealed class SaveMenuItemTool : AIFunction
         if (menu is null)
         {
             return $"No content item with the ID '{menuContentItemId}' was found. Use getMenuTree to list the menus.";
-        }
-
-        if (publish && !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, menu))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();

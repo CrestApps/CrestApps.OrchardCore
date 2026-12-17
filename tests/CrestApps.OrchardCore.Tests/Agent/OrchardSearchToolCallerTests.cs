@@ -2,7 +2,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.AI.Agent.Indexing;
 using CrestApps.OrchardCore.AI.Agent.Queries;
 using CrestApps.OrchardCore.AI.Agent.Search;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Tests.Agent.Indexing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,9 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.Agent;
 
 /// <summary>
-/// Every tool for search indexes, searches and queries acts for the person in the chat: it refuses a caller who is
-/// not signed in and a caller who does not hold the permission the matching admin action asks for, and it changes and
-/// runs nothing when it refuses. Each JSON schema takes no argument it does not declare and describes each argument.
+/// The tools for search indexes, searches and queries check no permission: whoever can chat with the profile may run
+/// them, a visitor who is not signed in and a signed-in caller who holds no permission alike. Each JSON schema takes no argument it does not declare and describes each argument.
 /// </summary>
 public sealed class OrchardSearchToolCallerTests
 {
@@ -31,7 +29,7 @@ public sealed class OrchardSearchToolCallerTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesAndChangesNothing(string toolName)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = CreateHarness();
@@ -46,20 +44,14 @@ public sealed class OrchardSearchToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        harness.VerifyNothingChangedOrRan();
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]
-    [InlineData(ListIndexProfilesTool.TheName, "ManageIndexes")]
-    [InlineData(GetIndexProfileTool.TheName, "ManageIndexes")]
-    [InlineData(SaveIndexProfileTool.TheName, "ManageIndexes")]
-    [InlineData(SynchronizeIndexProfileTool.TheName, "ManageIndexes")]
-    [InlineData(RebuildIndexProfileTool.TheName, "ManageIndexes")]
-    [InlineData(DeleteIndexProfileTool.TheName, "ManageIndexes")]
-    [InlineData(ListQueriesTool.TheName, "ManageQueries")]
-    [InlineData(RunQueryTool.TheName, "ExecuteApi_RecentPosts")]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminAction_RefusesAndChangesNothing(string toolName, string permission)
+    [MemberData(nameof(ToolNames))]
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyPermissionCheck(string toolName)
     {
         // Arrange
         var harness = CreateHarness();
@@ -74,43 +66,32 @@ public sealed class OrchardSearchToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, check.Permission);
-        Assert.Null(check.Resource);
-        harness.VerifyNothingChangedOrRan();
+        Assert.False(string.IsNullOrEmpty(result));
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task SearchIndex_WhenTheCallerMayNotQueryTheIndex_RefusesAndSearchesNothing()
+    public async Task SearchIndex_WhenNobodyIsSignedIn_SearchesTheIndex()
     {
         // Arrange
         var harness = CreateHarness();
 
-        harness.Authorize = (_, _) => false;
+        harness.SignedIn = false;
 
         using var services = harness.Build();
 
         var (tool, arguments) = CreateTool(SearchIndexTool.TheName);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+        await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("QuerySearchIndex", check.Permission);
-
-        // As on the search page, the permission is checked on the index profile, so the permission of one index is
-        // enough to search it.
-        Assert.Same(harness.Blog, check.Resource);
-        harness.VerifyNothingChangedOrRan();
+        Assert.NotEmpty(harness.LuceneSearch.Searches);
     }
 
     [Fact]
-    public async Task RunQuery_ForANameThatMatchesNoQuery_ChecksThePermissionOfThatNameFirst()
+    public async Task RunQuery_ForANameThatMatchesNoQuery_SaysSo()
     {
         // Arrange
         var harness = CreateHarness();
@@ -126,11 +107,8 @@ public sealed class OrchardSearchToolCallerTests
         });
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        // A caller who may not run queries gets the same refusal for a name that exists and one that does not.
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("ExecuteApi_Missing", check.Permission);
+        Assert.StartsWith("The query was not run: there is no saved query named 'Missing'", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]

@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
@@ -15,7 +14,6 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// Commerce › Inventory (<see cref="StockLocationEditor"/>): every location needs a name, at most
 /// <see cref="StockLocationEditor.MaxLocations"/> are listed, a location keeps its id, and the positions are numbered
 /// again in the new order. A location owned by another record, such as a van, is managed with its owner and is refused.
-/// It needs <see cref="InventoryPermissions.ManageInventory"/>.
 /// </summary>
 internal sealed class SaveStockLocationTool : InventoryAIToolBase
 {
@@ -59,9 +57,6 @@ internal sealed class SaveStockLocationTool : InventoryAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

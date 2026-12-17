@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Queries;
@@ -65,11 +64,6 @@ public sealed class ListQueriesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, QueryPermissions.ManageQueries))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var (page, pageSize) = AgentToolResults.ReadPaging(arguments);
 

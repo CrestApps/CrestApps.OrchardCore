@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.DataConnectors.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
@@ -52,9 +51,6 @@ public sealed class ListConnectedDataSetsTool : DataConnectorAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => DataConnectorPermissions.ManageConnectedDataSets;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)

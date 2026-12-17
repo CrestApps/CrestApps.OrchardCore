@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 public sealed class AIConfigurationToolsTests
 {
     [Fact]
-    public async Task ListAITools_ListsOnlyToolsTheCallerMayUse_WithTheVisitorFlag()
+    public async Task ListAITools_ListsEveryTool_WithTheVisitorFlag()
     {
         // Arrange
         var harness = new AIConfigurationToolHarness();
@@ -28,10 +28,12 @@ public sealed class AIConfigurationToolsTests
 
         // Assert
         var items = AgentToolTestContext.ReadJson(result).GetProperty("items").EnumerateArray().ToList();
+        var safe = Assert.Single(items, item => item.GetProperty("name").GetString() == AIConfigurationToolHarness.SafeToolName);
+        var powerful = Assert.Single(items, item => item.GetProperty("name").GetString() == AIConfigurationToolHarness.PowerfulToolName);
 
-        var item = Assert.Single(items);
-        Assert.Equal(AIConfigurationToolHarness.SafeToolName, item.GetProperty("name").GetString());
-        Assert.True(item.GetProperty("safeForVisitors").GetBoolean());
+        Assert.Equal(2, items.Count);
+        Assert.True(safe.GetProperty("safeForVisitors").GetBoolean());
+        Assert.False(powerful.GetProperty("safeForVisitors").GetBoolean());
     }
 
     [Fact]

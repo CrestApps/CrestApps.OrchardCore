@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -31,11 +30,9 @@ internal sealed class DeleteShiftScheduleTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageSchedules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, user, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
+        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
 
         if (error is not null)
         {

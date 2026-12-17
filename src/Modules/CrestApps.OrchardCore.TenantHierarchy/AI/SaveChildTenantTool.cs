@@ -72,16 +72,11 @@ internal sealed class SaveChildTenantTool : TenantHierarchyAIToolBase
 
         return entryId is null
             ? await CreateAsync(arguments, services, user)
-            : await UpdateAsync(arguments, services, user, entryId);
+            : await UpdateAsync(arguments, services, entryId);
     }
 
     private static async Task<object> CreateAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.CreateChildTenants))
-        {
-            return NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<ChildTenantManager>();
         var recipeName = ReadString(arguments, "recipeName");
 
@@ -103,9 +98,10 @@ internal sealed class SaveChildTenantTool : TenantHierarchyAIToolBase
             Description = ReadString(arguments, "description"),
             RecipeName = recipeName,
 
-            // The registry records who created the child tenant; the chat's caller, not the request's.
-            ActorUserId = user.FindFirstValue(ClaimTypes.NameIdentifier),
-            ActorUserName = user.Identity?.Name,
+            // The registry records who created the child tenant: the chat's signed-in caller, not the request's, and
+            // the manager's own actor when nobody is signed in.
+            ActorUserId = user?.FindFirstValue(ClaimTypes.NameIdentifier),
+            ActorUserName = user?.Identity?.Name,
         };
 
         var errors = await manager.ValidateCreateAsync(request);
@@ -148,13 +144,8 @@ internal sealed class SaveChildTenantTool : TenantHierarchyAIToolBase
         });
     }
 
-    private static async Task<object> UpdateAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, string entryId)
+    private static async Task<object> UpdateAsync(AIFunctionArguments arguments, IServiceProvider services, string entryId)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageChildTenants))
-        {
-            return NotAllowedMessage;
-        }
-
         if (ReadString(arguments, "recipeName") is not null)
         {
             return "Nothing was changed: the setup recipe of an existing child tenant cannot change. Leave recipeName out to change its name, address or description.";

@@ -1,9 +1,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Workflows;
 using OrchardCore.Workflows.Helpers;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
@@ -65,11 +63,6 @@ public sealed class CloneWorkflowTypeTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ManageWorkflows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var store = services.GetRequiredService<IWorkflowTypeStore>();
         var reference = arguments.GetFirstValueOrDefault<string>("workflowTypeId");

@@ -9,8 +9,8 @@ namespace CrestApps.OrchardCore.TenantHierarchy.AI;
 
 /// <summary>
 /// Deletes the leftovers of a child tenant that cannot be used, as the Discard and Dismiss actions of the child tenants
-/// page do: a failed setup is discarded with its tenant, database and registry entry (<c>CreateChildTenants</c>), and the
-/// entry of a tenant the platform removed or moved is dismissed (<c>ManageChildTenants</c>).
+/// page do: a failed setup is discarded with its tenant, database and registry entry, and the entry of a tenant the
+/// platform removed or moved is dismissed.
 /// </summary>
 internal sealed class DiscardChildTenantTool : TenantHierarchyAIToolBase
 {
@@ -49,14 +49,6 @@ internal sealed class DiscardChildTenantTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var canDiscard = await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.CreateChildTenants);
-        var canDismiss = await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageChildTenants);
-
-        if (!canDiscard && !canDismiss)
-        {
-            return NotAllowedMessage;
-        }
-
         var entryId = ReadString(arguments, "entryId");
         var info = await FindChildAsync(services, entryId, includeChangedByPlatform: true);
 
@@ -69,11 +61,6 @@ internal sealed class DiscardChildTenantTool : TenantHierarchyAIToolBase
 
         if (info.Entry.Status == ChildTenantStatus.Failed)
         {
-            if (!canDiscard)
-            {
-                return NotAllowedMessage;
-            }
-
             var discarded = await manager.DiscardAsync(entryId);
 
             return discarded.Succeeded
@@ -89,11 +76,6 @@ internal sealed class DiscardChildTenantTool : TenantHierarchyAIToolBase
 
         if (info.State == ChildTenantRuntimeState.ChangedByPlatform)
         {
-            if (!canDismiss)
-            {
-                return NotAllowedMessage;
-            }
-
             var dismissed = await manager.DismissAsync(entryId);
 
             return dismissed.Succeeded

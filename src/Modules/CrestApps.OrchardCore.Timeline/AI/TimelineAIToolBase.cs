@@ -11,17 +11,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Timeline.AI;
 
 /// <summary>
-/// A Timeline AI tool. It works only for a signed-in person and acts as that person: who may read or write a record's
-/// timeline is decided by the record kind's <see cref="ITimelineAccessProvider"/>, through
-/// <see cref="ITimelineAccessService"/>, as on the timeline card.
+/// A Timeline AI tool. It checks no permissions: whoever may chat with the AI profile that includes it may run it,
+/// anonymous visitors included. The record kinds it offers are those with an <see cref="ITimelineAccessProvider"/>.
 /// </summary>
 internal abstract class TimelineAIToolBase : AIFunction
 {
-    /// <summary>
-    /// What a tool says when nobody is signed in.
-    /// </summary>
-    public const string SignInRequired = "Only a signed-in person can read or write a record's timeline.";
-
     /// <summary>
     /// The number of results a page has when the model asks for none.
     /// </summary>
@@ -50,29 +44,29 @@ internal abstract class TimelineAIToolBase : AIFunction
 
         if (user?.Identity?.IsAuthenticated != true)
         {
-            return SignInRequired;
+            user = null;
         }
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in person.
+    /// Runs the tool.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the invocation.</param>
-    /// <param name="user">The person using the AI.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The tool's result.</returns>
     protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finds the record a call names: its kind, which must have a timeline, and its id, or a number or name looked up
-    /// among the records of that kind the user may see.
+    /// among the records of that kind the record directory finds for the caller.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the invocation.</param>
-    /// <param name="user">The person using the AI.</param>
+    /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The record, or what to tell the model instead.</returns>
     protected static async Task<RecordLookup> FindRecordAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)

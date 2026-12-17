@@ -102,11 +102,6 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageEstimates))
-        {
-            return NotAllowedMessage;
-        }
-
         var (lines, linesError) = ReadLines(arguments);
 
         if (linesError is not null)

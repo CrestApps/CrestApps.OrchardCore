@@ -138,7 +138,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
             return "Nothing was bought: the site can't keep idempotency keys right now, so a label bought from a chat can't be guarded against being bought twice. Buy it on the shipment's label page.";
         }
 
-        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{TheName}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{TheName}|{caller?.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller?.Identity?.Name}";
         var fingerprint = string.Join('|', shipment.ItemId, quoteId, rateId, amount.Value.ToString(CultureInfo.InvariantCulture), rate.Currency);
 
         var outcome = await IdempotentOperation.RunAsync(cache, locks, scope, key, fingerprint, _keyLifetime, async token =>

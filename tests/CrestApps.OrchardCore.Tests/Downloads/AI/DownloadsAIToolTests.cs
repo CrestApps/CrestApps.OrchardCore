@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.Downloads;
 using CrestApps.OrchardCore.Downloads.AI;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -11,8 +10,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.Downloads.AI;
 
 /// <summary>
-/// The download tools need Manage digital files and downloads (code name <c>ManageDigitalDownloads</c>) and check their
-/// arguments before they touch an entitlement. <c>DownloadService</c> reads entitlements through YesSql index queries,
+/// The download tools run for whoever may use the AI profile, signed in or not and without checking a permission, and
+/// check their arguments before they touch an entitlement. <c>DownloadService</c> reads entitlements through YesSql index queries,
 /// so its revoke, reset and list paths are not run here.
 /// </summary>
 public sealed class DownloadsAIToolTests
@@ -27,30 +26,31 @@ public sealed class DownloadsAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(DownloadsAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_orders.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageDownloads(string toolName)
+    public async Task Tool_RunsForACallerWithoutAnyPermission_AndChecksNone(string toolName)
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != DownloadsPermissions.ManageDownloads.Name);
+        _orders.Setup(store => store.FindByNumberAsync("404", It.IsAny<CancellationToken>())).ReturnsAsync((Order)null);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, Arguments(toolName));
 
         // Assert
-        Assert.Equal(DownloadsAIToolBase.NotAllowedMessage, result);
-        Assert.Equal("ManageDigitalDownloads", Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_orders.Invocations);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task ListOrderDownloads_RunsForACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        _orders.Setup(store => store.FindByNumberAsync("404", It.IsAny<CancellationToken>())).ReturnsAsync((Order)null);
+
+        // Act
+        var result = await InvokeAsync(ListOrderDownloadsTool.TheName, Build(signedIn: false), new() { ["orderNumber"] = "404" });
+
+        // Assert
+        Assert.Equal("No order has the number '404'.", result);
     }
 
     [Fact]
@@ -92,8 +92,8 @@ public sealed class DownloadsAIToolTests
     private static Dictionary<string, object> Arguments(string toolName)
         => toolName switch
         {
-            SetOrderDownloadAccessTool.TheName => new() { ["entitlementId"] = "entitlement-1", ["action"] = "revoke" },
-            _ => new() { ["orderNumber"] = "1042" },
+            SetOrderDownloadAccessTool.TheName => new() { ["entitlementId"] = "entitlement-1", ["action"] = "extend" },
+            _ => new() { ["orderNumber"] = "404" },
         };
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)

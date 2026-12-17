@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
@@ -13,8 +12,7 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// as the Skills card of the user and staff editors does; the service checks the skill exists, is enabled, and the
 /// proficiency and dates. With <c>remove</c> it takes the skill away through <see cref="ISkillAssignmentService.RemoveAsync"/>,
 /// as clearing a skill on the Skills card does; a skill held through a linked record (a staff member's user) is not removed. A skill that requires a certification is given even without a valid certificate, as the
-/// service does, but it does not count until one is valid; the result says so. A staff member must be among the people
-/// the caller manages. It needs <see cref="SkillsPermissions.AssignSkills"/>.
+/// service does, but it does not count until one is valid; the result says so.
 /// </summary>
 internal sealed class SaveSkillAssignmentTool : SkillsAIToolBase
 {
@@ -67,9 +65,6 @@ internal sealed class SaveSkillAssignmentTool : SkillsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.AssignSkills;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var skillId = ReadString(arguments, "skillId");
@@ -94,7 +89,7 @@ internal sealed class SaveSkillAssignmentTool : SkillsAIToolBase
             return "Nothing was saved: proficiency must be a whole number from 1 to 5.";
         }
 
-        var lookup = await FindSubjectAsync(arguments, services, caller, forChange: true, cancellationToken);
+        var lookup = await FindSubjectAsync(arguments, services, cancellationToken);
 
         if (lookup.Error is not null)
         {
@@ -111,7 +106,7 @@ internal sealed class SaveSkillAssignmentTool : SkillsAIToolBase
             EffectiveTo = Has(arguments, "effectiveTo") ? to : existing?.EffectiveTo,
         };
 
-        var result = await assignmentService.AssignAsync(lookup.Subject, input, caller.Identity?.Name, cancellationToken);
+        var result = await assignmentService.AssignAsync(lookup.Subject, input, caller?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {
@@ -155,14 +150,14 @@ internal sealed class SaveSkillAssignmentTool : SkillsAIToolBase
 
     private static async Task<object> RemoveAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, string skillId, CancellationToken cancellationToken)
     {
-        var lookup = await FindSubjectAsync(arguments, services, caller, forChange: true, cancellationToken);
+        var lookup = await FindSubjectAsync(arguments, services, cancellationToken);
 
         if (lookup.Error is not null)
         {
             return $"Nothing was removed: {lookup.Error}";
         }
 
-        var removed = await services.GetRequiredService<ISkillAssignmentService>().RemoveAsync(lookup.Subject, skillId, caller.Identity?.Name, cancellationToken);
+        var removed = await services.GetRequiredService<ISkillAssignmentService>().RemoveAsync(lookup.Subject, skillId, caller?.Identity?.Name, cancellationToken);
 
         if (!removed)
         {

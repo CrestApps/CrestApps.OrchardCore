@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -37,8 +36,6 @@ internal sealed class RecordWorkOrderPartUsedTool : WorkOrderToolBase
     public override string Description => "Records the quantity used of a product, labor or expense line of a work order, taken from a stock location when Inventory is on. Only an open work order takes parts.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrders;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
@@ -93,7 +90,7 @@ internal sealed class RecordWorkOrderPartUsedTool : WorkOrderToolBase
             }
         }
 
-        var result = await service.UsePartAsync(workOrder.ItemId, line.Id, quantity, locationId, user.Identity?.Name, cancellationToken);
+        var result = await service.UsePartAsync(workOrder.ItemId, line.Id, quantity, locationId, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

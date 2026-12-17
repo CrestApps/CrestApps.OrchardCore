@@ -9,7 +9,6 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
@@ -19,7 +18,7 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// new order can start with the items low on stock at its location, a draft's lines can be added, removed and their
 /// quantities changed, and once ordered only their costs. Stricter than the page: an unknown location, currency or stock
 /// item is refused instead of being ignored, and a quantity change to an ordered purchase order is refused. It sends
-/// nothing to the supplier, and needs <see cref="InventoryPermissions.ManageInventory"/>.
+/// nothing to the supplier.
 /// </summary>
 internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
 {
@@ -109,9 +108,6 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
@@ -216,8 +212,8 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             ItemId = UniqueId.GenerateId(),
             Status = PurchaseOrderStatus.Draft,
             CreatedUtc = now,
-            OwnerId = caller.FindFirstValue(ClaimTypes.NameIdentifier),
-            Author = caller.Identity?.Name,
+            OwnerId = caller?.FindFirstValue(ClaimTypes.NameIdentifier),
+            Author = caller?.Identity?.Name,
         };
 
         PurchaseOrderRules.ApplyDetails(order, new PurchaseOrderDetails

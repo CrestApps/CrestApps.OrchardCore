@@ -3,21 +3,16 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Subscriptions.AI;
 
 /// <summary>
-/// An installment plan tool: it needs <see cref="SubscriptionPermissions.ManageInstallmentPlans"/>, the permission of
-/// Subscriptions › Installment Plans, and shares finding a plan and describing it from an explicit list of fields. The
+/// An installment plan tool, as Subscriptions › Installment Plans: it shares finding a plan and describing it from an explicit list of fields. The
 /// customer's email, the saved card's provider references and the checkout sessions are never returned; a saved card is
 /// described by its brand and last four digits only, as the page shows it.
 /// </summary>
 internal abstract class InstallmentPlanToolBase : SubscriptionsAIToolBase
 {
-    /// <inheritdoc/>
-    protected override Permission Permission => SubscriptionPermissions.ManageInstallmentPlans;
-
     /// <summary>
     /// Finds a plan by its id.
     /// </summary>

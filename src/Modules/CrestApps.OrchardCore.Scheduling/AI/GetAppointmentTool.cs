@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
@@ -31,8 +30,6 @@ internal sealed class GetAppointmentTool : SchedulingAdminToolBase
     public override string Description => "Gets one appointment: type, time, status, resources, customer, notes, cancel reason and the calendar event it sits on.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => SchedulingPermissions.ViewAppointments;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

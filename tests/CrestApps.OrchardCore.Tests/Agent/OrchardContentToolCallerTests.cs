@@ -4,23 +4,13 @@ using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
 using CrestApps.OrchardCore.AI.Agent.Flows;
 using CrestApps.OrchardCore.AI.Agent.PublishLater;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
-using OrchardCore.ContentLocalization;
-using OrchardCore.ContentManagement;
-using OrchardCore.ContentManagement.Metadata;
-using OrchardCore.ContentManagement.Metadata.Builders;
-using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.ContentTypes;
 
 namespace CrestApps.OrchardCore.Tests.Agent;
 
 /// <summary>
-/// Every Orchard Core content tool acts for the person in the chat: it refuses a caller who is not signed in and a
-/// caller who does not hold the permission the matching admin action asks for, and it changes nothing when it refuses.
-/// Its JSON schema takes no argument it does not declare and describes each argument.
+/// The JSON schema of every Orchard Core content tool takes no argument it does not declare and describes each
+/// argument. The tools check no permission: their behavior for any caller is covered by the tests of each tool.
 /// </summary>
 public sealed class OrchardContentToolCallerTests
 {
@@ -43,41 +33,6 @@ public sealed class OrchardContentToolCallerTests
         RemoveNestedContentItemTool.TheName,
         ScheduleContentItemTool.TheName,
     ];
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesAndChangesNothing(string toolName)
-    {
-        // Arrange
-        var doubles = new Doubles();
-        var services = doubles.BuildServices(signedIn: false, authorized: true);
-        var (tool, arguments) = CreateTool(toolName);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        doubles.VerifyNothingChanged();
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermission_RefusesAndChangesNothing(string toolName)
-    {
-        // Arrange
-        var doubles = new Doubles();
-        var services = doubles.BuildServices(signedIn: true, authorized: false);
-        var (tool, arguments) = CreateTool(toolName);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.NotEmpty(services.GetRequiredService<FakeAuthorizationService>().Checks);
-        doubles.VerifyNothingChanged();
-    }
 
     [Theory]
     [MemberData(nameof(ToolNames))]
@@ -125,66 +80,5 @@ public sealed class OrchardContentToolCallerTests
             ScheduleContentItemTool.TheName => (new ScheduleContentItemTool(), new() { ["contentItemId"] = "item-1", ["action"] = "publish", ["when"] = "2999-01-01T08:00" }),
             _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, "The tool has no test arguments."),
         };
-    }
-
-    /// <summary>
-    /// The services the tools read before their permission check. Every service that changes the site is strict or
-    /// verified, so a refused call that still changed something fails the test.
-    /// </summary>
-    private sealed class Doubles
-    {
-        private readonly Mock<IContentManager> _contentManager = new();
-        private readonly Mock<IContentDefinitionService> _contentDefinitionService = new(MockBehavior.Strict);
-        private readonly Mock<IContentLocalizationManager> _contentLocalizationManager = new(MockBehavior.Strict);
-        private readonly Mock<IContentDefinitionManager> _contentDefinitionManager = new();
-
-        public ServiceProvider BuildServices(bool signedIn, bool authorized)
-        {
-            var contentItem = new ContentItem
-            {
-                ContentItemId = "item-1",
-                ContentItemVersionId = "version-1",
-                ContentType = "Page",
-                DisplayText = "About",
-                Latest = false,
-                Published = false,
-            };
-
-            var typeDefinition = new ContentTypeDefinitionBuilder()
-                .WithName("Page")
-                .WithPart("TitlePart")
-                .Build();
-
-            _contentManager.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>())).ReturnsAsync(contentItem);
-            _contentManager.Setup(manager => manager.GetVersionAsync(It.IsAny<string>())).ReturnsAsync(contentItem);
-            _contentManager.Setup(manager => manager.GetAllVersionsAsync(It.IsAny<string>())).ReturnsAsync([contentItem]);
-
-            _contentDefinitionManager.Setup(manager => manager.ListTypeDefinitionsAsync()).ReturnsAsync([typeDefinition]);
-            _contentDefinitionManager.Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>())).ReturnsAsync(typeDefinition);
-            _contentDefinitionManager.Setup(manager => manager.LoadTypeDefinitionAsync(It.IsAny<string>())).ReturnsAsync(typeDefinition);
-
-            var services = AgentToolTestContext.CreateServices(signedIn, (_, _) => authorized);
-
-            services.AddSingleton(_contentManager.Object);
-            services.AddSingleton(_contentDefinitionManager.Object);
-            services.AddSingleton(_contentDefinitionService.Object);
-            services.AddSingleton(_contentLocalizationManager.Object);
-
-            return services.BuildServiceProvider();
-        }
-
-        public void VerifyNothingChanged()
-        {
-            _contentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
-            _contentManager.Verify(manager => manager.RestoreAsync(It.IsAny<ContentItem>()), Times.Never);
-            _contentManager.Verify(manager => manager.DiscardDraftAsync(It.IsAny<ContentItem>()), Times.Never);
-            _contentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
-            _contentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Never);
-            _contentManager.Verify(manager => manager.GetAsync(It.IsAny<string>(), VersionOptions.DraftRequired), Times.Never);
-            _contentDefinitionManager.Verify(manager => manager.StoreTypeDefinitionAsync(It.IsAny<ContentTypeDefinition>()), Times.Never);
-            _contentDefinitionManager.Verify(manager => manager.StorePartDefinitionAsync(It.IsAny<ContentPartDefinition>()), Times.Never);
-            _contentDefinitionService.VerifyNoOtherCalls();
-            _contentLocalizationManager.VerifyNoOtherCalls();
-        }
     }
 }

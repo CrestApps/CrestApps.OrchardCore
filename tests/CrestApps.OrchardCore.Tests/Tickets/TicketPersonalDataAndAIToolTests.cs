@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Parties.Models;
@@ -27,7 +26,8 @@ namespace CrestApps.OrchardCore.Tests.Tickets;
 /// <summary>
 /// A person's tickets in a personal data request are found by their user and by the e-mail kept on a guest's ticket;
 /// an erasure removes their contact details and rewrites the subject and the timeline so nothing names them. The ticket
-/// AI tools act only for a signed-in user and only within what that user may do.
+/// AI tools check no permission: they run for whoever can use the AI profile and record the signed-in user, when there
+/// is one, as the actor.
 /// </summary>
 public sealed class TicketPersonalDataAndAIToolTests
 {
@@ -116,15 +116,17 @@ public sealed class TicketPersonalDataAndAIToolTests
     }
 
     [Fact]
-    public async Task TheTools_ActOnlyForASignedInUser_AndWithinWhatTheyMayDo()
+    public async Task TheTools_RunForAnAnonymousCaller_AndForASignedInUserWithoutPermissions()
     {
         // Arrange
         var ticket = Ticket("t1", "Printer jams", default, null);
+        var actors = new List<TicketActor>();
         var tickets = new Mock<ITicketService>();
         tickets.Setup(service => service.GetAsync("t1")).ReturnsAsync(ticket);
-        var access = new Mock<ITicketAccessService>();
-        access.Setup(service => service.CanAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<ContentItem>(), It.IsAny<TicketOperation>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((ClaimsPrincipal _, ContentItem _, TicketOperation operation, CancellationToken _) => operation is TicketOperation.ViewAssigned or TicketOperation.Edit);
+        tickets.Setup(service => service.UpdateAsync("t1", It.IsAny<TicketUpdate>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, TicketUpdate _, TicketActor actor, CancellationToken _) => actors.Add(actor))
+            .ReturnsAsync(new TicketResult { Ticket = ticket });
+        var access = new Mock<ITicketAccessService>(MockBehavior.Strict);
         HttpContext context = null;
         var accessor = new Mock<IHttpContextAccessor>();
         accessor.SetupGet(value => value.HttpContext).Returns(() => context);
@@ -141,9 +143,12 @@ public sealed class TicketPersonalDataAndAIToolTests
         var assign = await tool.InvokeAsync(Arguments(services, ("ticket", "t1"), ("assigneeId", "ben")), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("Only a signed-in user can work with tickets.", anonymous?.ToString());
-        Assert.Equal("The user may not assign this ticket.", assign?.ToString());
-        tickets.Verify(service => service.UpdateAsync(It.IsAny<string>(), It.IsAny<TicketUpdate>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Contains("t1", anonymous?.ToString(), StringComparison.Ordinal);
+        Assert.Contains("t1", assign?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(2, actors.Count);
+        Assert.Same(TicketActor.Site, actors[0]);
+        Assert.Equal("ana", actors[1].Party.Id);
+        access.VerifyNoOtherCalls();
     }
 
     private static AIFunctionArguments Arguments(IServiceProvider services, params (string Name, object Value)[] values)

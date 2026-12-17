@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,7 +54,7 @@ internal sealed class GetMessagingConversationTool : MessagingAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (conversation, refusal) = await MessagingConversationLookup.FindAsync(arguments, services, user, ConversationOperation.View, cancellationToken);
+        var (conversation, refusal) = await MessagingConversationLookup.FindAsync(arguments, services, cancellationToken);
 
         if (refusal is not null)
         {
@@ -64,7 +63,7 @@ internal sealed class GetMessagingConversationTool : MessagingAIToolBase
 
         var count = Math.Clamp(arguments.GetFirstValueOrDefault("messageCount", 20), 1, MaxMessages);
         var thread = await services.GetRequiredService<MessagingWorkspaceBuilder>().BuildThreadAsync(
-            user,
+            OrAnonymous(user),
             conversation,
             beforeUtc: null,
             conversationUrl: _ => null,
@@ -119,13 +118,6 @@ internal sealed class GetMessagingConversationTool : MessagingAIToolBase
             queueName = thread.OwnerQueueName,
             summary = conversation.Summary,
             summaryGenerated = await ToLocalAsync(localClock, conversation.SummaryGeneratedUtc),
-            youCan = new
-            {
-                send = thread.CanSend,
-                claim = thread.CanClaim,
-                changeStatus = thread.CanChangeStatus,
-                transfer = thread.CanTransfer,
-            },
             quietHours = thread.IsQuietHours ? thread.QuietHoursReason : null,
             messages,
             earlierMessages = thread.Messages.Count > count || thread.HasEarlierMessages,

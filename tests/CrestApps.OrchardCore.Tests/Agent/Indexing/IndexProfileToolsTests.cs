@@ -12,8 +12,8 @@ namespace CrestApps.OrchardCore.Tests.Agent.Indexing;
 
 /// <summary>
 /// The tools that list, read, save, synchronize, rebuild and delete search index profiles. They call the index profile
-/// manager and the index manager of the provider in the order the Indexes admin page does, a refused call changes
-/// nothing, and the tools that start indexing say that it was started, not that it is finished.
+/// manager and the index manager of the provider in the order the Indexes admin page does, they check no permission
+/// (anyone who may use the profile may run them), a refused call changes nothing, and the tools that start indexing say that it was started, not that it is finished.
 /// </summary>
 public sealed class IndexProfileToolsTests
 {
@@ -717,6 +717,50 @@ public sealed class IndexProfileToolsTests
         Assert.Equal(new[] { "blog", "site" }, json.GetProperty("deleted").EnumerateArray().Select(item => item.GetProperty("name").GetString()));
         Assert.Equal(new[] { "Delete:blog" }, harness.LuceneIndexes.Calls);
         Assert.Equal(new[] { "Delete:blog", "Delete:site" }, harness.IndexProfiles.Calls);
+    }
+
+    [Fact]
+    public async Task DeleteIndexProfile_WhenNobodyIsSignedIn_DeletesTheProfile()
+    {
+        // Arrange
+        var harness = new SearchToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DeleteIndexProfileTool(), services, new()
+        {
+            ["indexes"] = new[] { "blog" },
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("blog", Assert.Single(json.GetProperty("deleted").EnumerateArray()).GetProperty("name").GetString());
+        Assert.Equal(new[] { "Delete:blog" }, harness.IndexProfiles.Calls);
+    }
+
+    [Fact]
+    public async Task ListIndexProfiles_ForACallerWhoHoldsNoPermission_ListsTheProfiles()
+    {
+        // Arrange
+        var harness = new SearchToolHarness
+        {
+            Authorize = (_, _) => false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListIndexProfilesTool(), services);
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal(3, json.GetProperty("total").GetInt32());
     }
 
     private static AIFunction CreateTool(string toolName)

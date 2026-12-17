@@ -17,25 +17,25 @@ namespace CrestApps.OrchardCore.Tests.Agreements.AI;
 
 /// <summary>
 /// <c>getAgreementBalance</c> gives how an agreement's hours stand, as its editor and the account's Agreements tab show
-/// them: only for a signed-in person who may view agreements, by ID, number or account, with the period's day kept
+/// them: for whoever can use the AI profile, without checking permissions, by ID, number or account, with the period's day kept
 /// within the agreement as the reports keep it, the entries counted on request and what people wrote marked as data. It
 /// never asks for approval.
 /// </summary>
 public sealed class GetAgreementBalanceToolTests
 {
     [Fact]
-    public async Task ACallerWhoIsNotSignedIn_OrMayNotViewAgreements_IsRefused()
+    public async Task ACallerWhoIsNotSignedIn_OrHoldsNoPermissions_GetsTheBalance()
     {
         // Arrange
         await using var kit = await CreateAsync();
 
         // Act
-        var anonymous = await InvokeAsync(kit, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["accountId"] = "contoso" });
-        var other = await InvokeAsync(kit, CalendarTestHarness.User("ana", "SomethingElse"), new() { ["accountId"] = "contoso" });
+        var anonymous = JsonElement.Parse(await InvokeAsync(kit, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["accountId"] = "contoso" }));
+        var other = JsonElement.Parse(await InvokeAsync(kit, CalendarTestHarness.User("ana", "SomethingElse"), new() { ["accountId"] = "contoso" }));
 
         // Assert
-        Assert.Equal(GetAgreementBalanceTool.SignInRequired, anonymous);
-        Assert.Equal(GetAgreementBalanceTool.NotAllowed, other);
+        Assert.Equal("Contoso Ltd", anonymous.GetProperty("account").GetProperty("name").GetString());
+        Assert.Equal("Contoso Ltd", other.GetProperty("account").GetProperty("name").GetString());
     }
 
     [Fact]
@@ -166,21 +166,19 @@ public sealed class GetAgreementBalanceToolTests
     }
 
     [Fact]
-    public async Task AnAccountsName_IsGivenOnlyForAnAccountTheCallerMayView()
+    public async Task AnAccountsName_IsGivenOnlyForAnAccount()
     {
         // Arrange
         await using var kit = await CreateAsync();
 
         // Act
         var notAnAccount = await InvokeAsync(kit, Viewer(), new() { ["accountId"] = "minutes" });
-        var notViewable = JsonElement.Parse(await InvokeAsync(kit, CalendarTestHarness.User("ana", AgreementsPermissions.ViewAgreements.Name), new() { ["accountId"] = "contoso" }));
-        var viewable = JsonElement.Parse(await InvokeAsync(kit, Viewer(), new() { ["accountId"] = "contoso" }));
+        var account = JsonElement.Parse(await InvokeAsync(kit, Viewer(), new() { ["accountId"] = "contoso" }));
 
         // Assert
         Assert.DoesNotContain("Board minutes", notAnAccount, StringComparison.Ordinal);
         Assert.Equal(JsonValueKind.Null, JsonElement.Parse(notAnAccount).GetProperty("account").GetProperty("name").ValueKind);
-        Assert.Equal(JsonValueKind.Null, notViewable.GetProperty("account").GetProperty("name").ValueKind);
-        Assert.Equal("Contoso Ltd", viewable.GetProperty("account").GetProperty("name").GetString());
+        Assert.Equal("Contoso Ltd", account.GetProperty("account").GetProperty("name").GetString());
     }
 
     [Fact]

@@ -1,11 +1,8 @@
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.AuditTrail;
 using OrchardCore.AuditTrail.Services;
 using OrchardCore.Modules;
 
@@ -15,10 +12,8 @@ namespace CrestApps.OrchardCore.AI.Agent.AuditTrail;
 /// Gets one audit trail event through the audit trail manager, as the Display page of the Audit Trail admin area
 /// does. That page shows the data of an event through the display driver of the module that recorded it; the tool
 /// has no display drivers, so it knows the two event types of Orchard Core, user events and content events, by the
-/// name their data is stored under, and returns the header only for any other type. The details of a user event need
-/// the permission the Users module checks: the one for the caller's own events when the event is about the caller,
-/// the one for the events about any user otherwise. Every detail is built from an explicit list of fields; the stored
-/// user snapshot and the stored content item are never returned whole.
+/// name their data is stored under, and returns the header only for any other type. Every detail is built from an
+/// explicit list of fields; the stored user snapshot and the stored content item are never returned whole.
 /// </summary>
 public sealed class GetAuditTrailEventTool : AIFunction
 {
@@ -71,7 +66,7 @@ public sealed class GetAuditTrailEventTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Gets one audit trail event by id with its details, such as the user snapshot or the content item version it recorded, and the IP address when the site records it. The details of an event about a user need the permission to view user audit trail events.";
+    public override string Description => "Gets one audit trail event by id with its details, such as the user snapshot or the content item version it recorded, and the IP address when the site records it.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -89,12 +84,6 @@ public sealed class GetAuditTrailEventTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, AuditTrailPermissions.ViewAuditTrail))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!arguments.TryGetFirstString("eventId", out var eventId))
         {
@@ -114,14 +103,7 @@ public sealed class GetAuditTrailEventTool : AIFunction
 
         if (auditTrailEvent.Properties?[UserEventData] is JsonObject userEvent)
         {
-            if (await CanSeeUserEventAsync(services, caller, userEvent))
-            {
-                user = DescribeUserEvent(userEvent);
-            }
-            else
-            {
-                detailsNote = "The details of this event are about a user, and you are not allowed to view audit trail events about users.";
-            }
+            user = DescribeUserEvent(userEvent);
         }
         else if (auditTrailEvent.Properties?[ContentEventData] is JsonObject contentEvent)
         {
@@ -144,19 +126,6 @@ public sealed class GetAuditTrailEventTool : AIFunction
             adminUrl = AuditTrailToolSupport.GetAdminUrl(services, auditTrailEvent.EventId),
             timeZone = await AgentToolResults.GetTimeZoneIdAsync(services.GetRequiredService<ILocalClock>()),
         });
-    }
-
-    private static async Task<bool> CanSeeUserEventAsync(IServiceProvider services, ClaimsPrincipal caller, JsonObject userEvent)
-    {
-        // What the authorization handler of the Users module decides for the details of a user event: the caller's own
-        // events need the permission for own events, the events about anyone else the permission for every user.
-        var callerId = caller.FindFirstValue(ClaimTypes.NameIdentifier);
-        var isOwn = !string.IsNullOrEmpty(callerId) &&
-            string.Equals(callerId, ReadText(userEvent["UserId"]), StringComparison.OrdinalIgnoreCase);
-
-        return await AgentToolAuthorization.IsAuthorizedAsync(services, isOwn
-            ? OrchardCorePermissions.ViewOwnUserAuditTrailEvents
-            : OrchardCorePermissions.ViewUserAuditTrailEvents);
     }
 
     private static object DescribeUserEvent(JsonObject userEvent)

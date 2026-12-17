@@ -13,18 +13,17 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.Dispatch;
 
 /// <summary>
-/// The field service AI tools: run as the signed-in user with the admin's permissions, except the customer's "where is
-/// my technician", which answers only for the caller's own phone number.
+/// The field service AI tools: they do not check permissions (a caller who is not signed in may run them), except that the
+/// customer's "where is my technician" answers only for the caller's own phone number.
 /// </summary>
 public sealed class FieldServiceAIToolTests
 {
     [Fact]
-    public async Task WorkOrderCreate_NeedsThePermission_AndGivesTheNumber()
+    public async Task WorkOrderCreate_GivesTheNumber_ForACallerWithoutTheManagePermission()
     {
         await using var kit = await DispatchKit.CreateAsync();
 
-        var refused = await InvokeAsync<WorkOrderCreateTool>(kit, CalendarTestHarness.User("viewer", WorkOrdersPermissions.ViewWorkOrders.Name), new() { ["summary"] = "No heat" });
-        var created = await InvokeAsync<WorkOrderCreateTool>(kit, CalendarTestHarness.User("agent", WorkOrdersPermissions.ManageWorkOrders.Name), new()
+        var created = await InvokeAsync<WorkOrderCreateTool>(kit, CalendarTestHarness.User("viewer", WorkOrdersPermissions.ViewWorkOrders.Name), new()
         {
             ["summary"] = "No heat",
             ["priority"] = "Urgent",
@@ -36,10 +35,23 @@ public sealed class FieldServiceAIToolTests
         var number = JsonElement.Parse(created).GetProperty("number").GetString();
         var status = await InvokeAsync<WorkOrderStatusTool>(kit, CalendarTestHarness.User("agent", WorkOrdersPermissions.ViewWorkOrders.Name), new() { ["number"] = number });
 
-        Assert.Equal("You can't create work orders.", refused);
         Assert.StartsWith("WO-", number, StringComparison.Ordinal);
         Assert.Equal("Urgent", JsonElement.Parse(status).GetProperty("priority").GetString());
         Assert.Single(JsonElement.Parse(status).GetProperty("visits").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task WorkOrderStatus_RunsForACallerWhoIsNotSignedIn()
+    {
+        // Arrange
+        await using var kit = await DispatchKit.CreateAsync();
+        var (workOrder, _) = await kit.AddJobAsync("No heat", DispatchKit.Depot);
+
+        // Act
+        var status = await InvokeAsync<WorkOrderStatusTool>(kit, new ClaimsPrincipal(new ClaimsIdentity()), new() { ["number"] = workOrder.Number });
+
+        // Assert
+        Assert.Equal(workOrder.Number, JsonElement.Parse(status).GetProperty("number").GetString());
     }
 
     [Fact]

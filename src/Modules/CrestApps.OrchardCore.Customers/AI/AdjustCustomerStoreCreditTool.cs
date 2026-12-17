@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Customers.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
@@ -16,8 +15,7 @@ namespace CrestApps.OrchardCore.Customers.AI;
 /// (<see cref="StoreCreditService.ChangeAsync"/>), and the same record: the reason and the caller's user name are kept
 /// with the credit's activity. The balance never goes below zero, so the change made can be smaller than the one asked
 /// for; the result says what changed. The currency is always given, and every call carries an idempotency key
-/// (<see cref="IdempotentOperation"/>) so a retry never changes the balance twice. It needs
-/// <see cref="CustomerPermissions.ManageCustomers"/> and asks for approval.
+/// (<see cref="IdempotentOperation"/>) so a retry never changes the balance twice. It asks for approval.
 /// </summary>
 internal sealed class AdjustCustomerStoreCreditTool : CustomersAIToolBase
 {
@@ -65,9 +63,6 @@ internal sealed class AdjustCustomerStoreCreditTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ManageCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

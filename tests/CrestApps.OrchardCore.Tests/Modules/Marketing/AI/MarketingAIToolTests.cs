@@ -33,7 +33,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Modules.Marketing.AI;
 
 /// <summary>
-/// The marketing tools need Manage marketing, size a segment with the counts its page shows, send a test only to an address
+/// The marketing tools run for whoever may use the AI profile, signed in or not, and check no permission; they size a segment with the counts its page shows, send a test only to an address
 /// that did not opt out, queue or schedule a campaign through the page's send (never reporting it as sent), refuse to send
 /// without consent checks, and cancel only a scheduled or sending campaign. Segments and campaigns are read-only record kinds.
 /// </summary>
@@ -104,32 +104,28 @@ public sealed class MarketingAIToolTests
 
     [Theory]
     [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), Arguments(toolName));
-
-        // Assert
-        Assert.Equal(MarketingAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_campaigns.Invocations);
-        Assert.Empty(_segments.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageMarketing(string toolName)
+    public async Task Tool_RunsForACallerWithoutAnyPermission_AndChecksNone(string toolName)
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != MarketingPermissions.ManageMarketing.Name);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await InvokeAsync(toolName, services, Arguments(toolName));
 
         // Assert
-        Assert.Equal(MarketingAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(MarketingPermissions.ManageMarketing.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_campaigns.Invocations);
-        Assert.Empty(_conversations.Invocations);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+    }
+
+    [Fact]
+    public async Task GetMarketingSegment_RunsForACallerWhoIsNotSignedIn()
+    {
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetMarketingSegmentTool.TheName, Build(signedIn: false), new() { ["segmentId"] = "segment-1" }));
+
+        // Assert
+        Assert.Equal("Lapsed buyers", json.GetProperty("name").GetString());
+        Assert.Equal(2, json.GetProperty("customersInSegment").GetInt32());
     }
 
     [Fact]

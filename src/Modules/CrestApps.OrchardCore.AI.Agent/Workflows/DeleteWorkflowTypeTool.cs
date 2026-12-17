@@ -1,8 +1,6 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Workflows;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
 
@@ -65,11 +63,6 @@ public sealed class DeleteWorkflowTypeTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, WorkflowsPermissions.ManageWorkflows))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadStrings(arguments, "workflowTypeIds", out var references) || references is null || references.Count == 0)
         {

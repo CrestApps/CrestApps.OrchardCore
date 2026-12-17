@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Cysharp.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
@@ -109,12 +108,6 @@ public sealed class SetupTenantTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
-
-        // The permission the Tenants page checks on every action.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageTenants))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         var logger = arguments.Services.GetRequiredService<ILogger<SetupTenantTool>>();
 

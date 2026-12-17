@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -13,7 +12,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 
 /// <summary>
-/// Lists the agents out of adherence now in the teams the user manages: what they are scheduled to do, what they are
+/// Lists the agents out of adherence now: what they are scheduled to do, what they are
 /// doing, and for how long.
 /// </summary>
 public sealed class OutOfAdherenceTool : WorkforceAIToolBase
@@ -27,7 +26,7 @@ public sealed class OutOfAdherenceTool : WorkforceAIToolBase
         {
           "type": "object",
           "properties": {
-            "teamName": { "type": "string", "description": "Optional. One team the user manages; its sub-teams are included." }
+            "teamName": { "type": "string", "description": "Optional. One team; its sub-teams are included." }
           },
           "additionalProperties": false
         }
@@ -37,7 +36,7 @@ public sealed class OutOfAdherenceTool : WorkforceAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Lists the contact center agents out of adherence right now in the teams the user manages: each agent's team, the scheduled activity, the agent's state and reason, how many minutes they have been out, and whether an alert was raised.";
+    public override string Description => "Lists the contact center agents out of adherence right now: each agent's team, the scheduled activity, the agent's state and reason, how many minutes they have been out, and whether an alert was raised.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -45,11 +44,6 @@ public sealed class OutOfAdherenceTool : WorkforceAIToolBase
     /// <inheritdoc />
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, WorkforcePermissions.ViewAdherence))
-        {
-            return "You aren't allowed to see adherence.";
-        }
-
         string teamId = null;
 
         if (Read(arguments, "teamName") is { } teamName)
@@ -65,7 +59,7 @@ public sealed class OutOfAdherenceTool : WorkforceAIToolBase
             teamId = team.ItemId;
         }
 
-        var rows = await services.GetRequiredService<AdherenceService>().BoardAsync(user, teamId, services.GetRequiredService<IWorkforceScopeService>(), cancellationToken);
+        var rows = await services.GetRequiredService<AdherenceService>().BoardAsync(user, teamId, UnscopedWorkforceScopeService.Instance, cancellationToken);
         var now = services.GetRequiredService<IClock>().UtcNow;
         var scheduled = rows.Where(row => row.Scheduled is not null).ToList();
 

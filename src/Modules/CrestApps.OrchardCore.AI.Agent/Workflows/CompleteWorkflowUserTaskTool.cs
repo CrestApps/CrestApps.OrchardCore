@@ -7,7 +7,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Workflows;
-using OrchardCore.Contents;
 using OrchardCore.Workflows.Models;
 using OrchardCore.Workflows.Services;
 
@@ -15,9 +14,9 @@ namespace CrestApps.OrchardCore.AI.Agent.Workflows;
 
 /// <summary>
 /// Chooses a user task action for a content item, as the "{Action} and Save" buttons of the content editor do: the
-/// caller must be allowed to edit the item, and may choose only the actions of the User Task events that wait on it
-/// whose roles the caller has (any action when the event names no role). The tool triggers the event with the action;
-/// unlike the button it does not save or publish the item.
+/// caller may choose only the actions of the User Task events that wait on it whose roles the caller has (any action
+/// when the event names no role; a caller who is not signed in has no role). The tool triggers the event with the
+/// action; unlike the button it does not save or publish the item.
 /// </summary>
 public sealed class CompleteWorkflowUserTaskTool : AIFunction
 {
@@ -69,13 +68,7 @@ public sealed class CompleteWorkflowUserTaskTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var user = AgentToolAuthorization.GetCaller(services);
-
-        if (user is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
+        var user = AIModuleTools.GetCaller(services);
         var contentItemId = arguments.GetFirstValueOrDefault<string>("contentItemId")?.Trim();
 
         if (string.IsNullOrEmpty(contentItemId))
@@ -88,12 +81,6 @@ public sealed class CompleteWorkflowUserTaskTool : AIFunction
         if (contentItem is null)
         {
             return $"There is no content item '{contentItemId}'.";
-        }
-
-        // The buttons are only in the item's editor.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var available = await GetUserTaskActionsAsync(services.GetRequiredService<IWorkflowStore>(), contentItemId, user);
@@ -148,12 +135,12 @@ public sealed class CompleteWorkflowUserTaskTool : AIFunction
         });
     }
 
-    // The actions of the User Task events that wait on the item, for the roles of the caller, as the content editor
-    // lists them. Each event keeps its actions and roles in the state of the instance.
+    // The actions of the User Task events that wait on the item, for the roles of the caller (none when nobody is
+    // signed in), as the content editor lists them. Each event keeps its actions and roles in the state of the instance.
     private static async Task<List<string>> GetUserTaskActionsAsync(IWorkflowStore workflowStore, string contentItemId, ClaimsPrincipal user)
     {
         var workflows = await workflowStore.ListByActivityNameAsync(WorkflowToolSupport.UserTaskEventName, contentItemId);
-        var userRoles = user.Claims.Where(claim => claim.Type == ClaimTypes.Role).Select(claim => claim.Value).ToList();
+        var userRoles = (user?.Claims ?? []).Where(claim => claim.Type == ClaimTypes.Role).Select(claim => claim.Value).ToList();
         var actions = new List<string>();
 
         foreach (var workflow in workflows)

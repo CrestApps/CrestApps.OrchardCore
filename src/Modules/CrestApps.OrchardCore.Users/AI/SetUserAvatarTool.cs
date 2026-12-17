@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Users.Models;
 using CrestApps.OrchardCore.Users.Services;
@@ -9,14 +8,12 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Entities;
 using OrchardCore.Media;
 using OrchardCore.Media.Fields;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Users.AI;
 
 /// <summary>
-/// Sets or clears a user's avatar from a file already in the media library, as the avatar card of the user editor does:
-/// it needs <c>ManageMedia</c>, which the card needs, and <c>EditUsers</c> on that user, which the editor needs. The file
-/// must exist and have an image extension the media library allows, and clearing is refused when avatars are required.
+/// Sets or clears a user's avatar from a file already in the media library, as the avatar card of the user editor does.
+/// The file must exist and have an image extension the media library allows, and clearing is refused when avatars are required.
 /// </summary>
 internal sealed class SetUserAvatarTool : UsersAIToolBase
 {
@@ -58,26 +55,14 @@ internal sealed class SetUserAvatarTool : UsersAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, MediaPermissions.ManageMedia))
-        {
-            return NotAllowedMessage;
-        }
-
         var userId = ReadString(arguments, "userId");
         var user = await FindUserAsync(services, userId);
 
         if (user is null)
         {
-            return await IsAuthorizedAsync(services, caller, UsersPermissions.EditUsers)
-                ? $"No user has the id '{userId}'. Call searchForUsers to find it."
-                : NotAllowedMessage;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, UsersPermissions.EditUsers, user))
-        {
-            return NotAllowedMessage;
+            return $"No user has the id '{userId}'. Call searchForUsers to find it.";
         }
 
         var clear = ReadBool(arguments, "clear") == true;

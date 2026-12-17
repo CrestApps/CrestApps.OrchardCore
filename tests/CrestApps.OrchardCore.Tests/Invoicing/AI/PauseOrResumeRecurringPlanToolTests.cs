@@ -1,7 +1,6 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -11,29 +10,13 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>pauseOrResumeRecurringPlan</c> pauses and resumes a recurring plan through the plan service, as the plan's buttons
-/// do: a resumed plan runs again from today on, a plan that is not active is not paused, and a caller without the
-/// permission changes nothing.
+/// do: a resumed plan runs again from today on, and a plan that is not active is not paused.
 /// </summary>
 public sealed class PauseOrResumeRecurringPlanToolTests
 {
     private static readonly DateOnly _today = DateOnly.FromDateTime(InvoicingTestHarness.Now);
 
     private readonly InvoicingCreditToolContext _context = new();
-
-    [Fact]
-    public async Task Pause_IsRefused_WithoutThePermission()
-    {
-        // Arrange
-        await using var harness = await InvoicingTestHarness.CreateAsync();
-        var plan = await CreatePlanAsync(harness, activate: true);
-
-        // Act
-        var answer = await _context.InvokeAsync(harness, new PauseOrResumeRecurringPlanTool(), new() { ["planId"] = plan.ItemId, ["action"] = "pause" }, InvoicingCreditToolContext.AllBut(InvoicingPermissions.ManageRecurringInvoices));
-
-        // Assert
-        Assert.Contains("not allowed", answer, StringComparison.Ordinal);
-        Assert.Equal(RecurringPlanStatus.Active, (await FindAsync(harness, plan.ItemId)).Status);
-    }
 
     [Fact]
     public async Task PauseThenResume_StopsThePlan_AndRunsItAgainFromToday()

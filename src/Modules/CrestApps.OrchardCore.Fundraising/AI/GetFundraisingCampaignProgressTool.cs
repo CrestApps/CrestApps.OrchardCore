@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Fundraising.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Fundraising.AI;
 
@@ -13,7 +12,7 @@ namespace CrestApps.OrchardCore.Fundraising.AI;
 /// Returns a fundraising campaign's progress as its page computes it (<see cref="DonationService.GetProgressAsync"/>:
 /// raised net of refunds, goal, percent, donors, days left) and, when asked, its donations from
 /// <see cref="IDonationStore.ListByCampaignAsync"/>, largest first, capped and paged. No admin page lists a campaign's
-/// donations; donor names and emails are personal data, returned only to a caller with Manage fundraising.
+/// donations.
 /// </summary>
 internal sealed class GetFundraisingCampaignProgressTool : FundraisingAIToolBase
 {
@@ -61,9 +60,6 @@ internal sealed class GetFundraisingCampaignProgressTool : FundraisingAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => FundraisingPermissions.ManageFundraising;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

@@ -21,7 +21,7 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.DataConnectors.AI;
 
 /// <summary>
-/// The data connector tools check the caller's permission, never return or take a credential, keep a stored credential
+/// The data connector tools check no permission (anonymous callers included), never return or take a credential, keep a stored credential
 /// where it was, never create a SQL Server connection, apply the editors' checks, and cap what a preview returns.
 /// </summary>
 public sealed class DataConnectorAIToolTests
@@ -42,19 +42,19 @@ public sealed class DataConnectorAIToolTests
     private readonly FakeDataSourceManager _dataSources = new();
     private readonly FixedClock _clock = new();
 
-    public static TheoryData<string, string> ToolsAndPermissions => new()
+    public static TheoryData<string> ToolNames => new()
     {
-        { ListDataConnectionsTool.TheName, DataConnectorPermissions.ManageDataConnections.Name },
-        { SaveDataConnectionTool.TheName, DataConnectorPermissions.ManageDataConnections.Name },
-        { TestDataConnectionTool.TheName, DataConnectorPermissions.ManageDataConnections.Name },
-        { DeleteDataConnectionTool.TheName, DataConnectorPermissions.ManageDataConnections.Name },
-        { ListDataConnectionResourcesTool.TheName, DataConnectorPermissions.ManageConnectedDataSets.Name },
-        { ListConnectedDataSetsTool.TheName, DataConnectorPermissions.ManageConnectedDataSets.Name },
-        { GetConnectedDataSetTool.TheName, DataConnectorPermissions.ManageConnectedDataSets.Name },
-        { SaveConnectedDataSetTool.TheName, DataConnectorPermissions.ManageConnectedDataSets.Name },
-        { RefreshConnectedDataSetTool.TheName, DataConnectorPermissions.RefreshConnectedDataSets.Name },
-        { PreviewConnectedDataSetTool.TheName, DataConnectorPermissions.ManageConnectedDataSets.Name },
-        { DeleteConnectedDataSetTool.TheName, DataConnectorPermissions.ManageConnectedDataSets.Name },
+        ListDataConnectionsTool.TheName,
+        SaveDataConnectionTool.TheName,
+        TestDataConnectionTool.TheName,
+        DeleteDataConnectionTool.TheName,
+        ListDataConnectionResourcesTool.TheName,
+        ListConnectedDataSetsTool.TheName,
+        GetConnectedDataSetTool.TheName,
+        SaveConnectedDataSetTool.TheName,
+        RefreshConnectedDataSetTool.TheName,
+        PreviewConnectedDataSetTool.TheName,
+        DeleteConnectedDataSetTool.TheName,
     };
 
     public static TheoryData<string> CredentialArguments => new()
@@ -69,39 +69,20 @@ public sealed class DataConnectorAIToolTests
     };
 
     [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName, string permission)
+    [MemberData(nameof(ToolNames))]
+    public async Task Tool_ChecksNoPermission_ForACallerWhoIsNotSignedIn(string toolName)
     {
         // Arrange
         AddHttpConnection();
         AddDataSet();
-        var services = Build(signedIn: false);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, ArgumentsFor(toolName));
 
         // Assert
-        Assert.NotNull(permission);
-        Assert.Equal(DataConnectorAIToolBase.NotAllowedMessage, result);
-        AssertNothingChanged();
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolsAndPermissions))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName, string permission)
-    {
-        // Arrange
-        AddHttpConnection();
-        AddDataSet();
-        var services = Build(authorize: (checkedPermission, _) => checkedPermission.Name != permission);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, ArgumentsFor(toolName));
-
-        // Assert
-        Assert.Equal(DataConnectorAIToolBase.NotAllowedMessage, result);
-        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == permission);
-        AssertNothingChanged();
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -492,11 +473,11 @@ public sealed class DataConnectorAIToolTests
     }
 
     [Fact]
-    public async Task SaveConnectedDataSet_DoesNotStartTheImport_WhenTheUserMayNotRefresh()
+    public async Task SaveConnectedDataSet_StartsTheImport_ForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var connection = AddHttpConnection();
-        var services = Build(authorize: (permission, _) => permission.Name != DataConnectorPermissions.RefreshConnectedDataSets.Name);
+        var services = Build(signedIn: false, authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveConnectedDataSetTool(), services, new()
@@ -507,8 +488,11 @@ public sealed class DataConnectorAIToolTests
         });
 
         // Assert
-        Assert.False(AgentToolTestContext.ReadJson(result).GetProperty("importRequested").GetBoolean());
-        Assert.Null(Assert.Single(_dataSets.Items.Values).Import.RefreshRequestedUtc);
+        var dataSet = Assert.Single(_dataSets.Items.Values);
+
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("importRequested").GetBoolean());
+        Assert.Equal(_clock.UtcNow, dataSet.Import.RefreshRequestedUtc);
+        Assert.Null(dataSet.Author);
     }
 
     [Fact]
@@ -551,21 +535,19 @@ public sealed class DataConnectorAIToolTests
     }
 
     [Fact]
-    public async Task PreviewConnectedDataSet_NeedsTheReadPermission_AndReadsAsTheCaller()
+    public async Task PreviewConnectedDataSet_ChecksNoReadPermission_AndReadsAsTheCaller()
     {
         // Arrange
         AddHttpConnection();
         var dataSet = AddDataSet("live1", "Live", DataSetAccessMode.Live);
         _dataSources.Source.Rows.Add([1L, "First"]);
-        var refusedServices = Build(authorize: (permission, _) => permission.Name != "ReadConnectedDataSet_Live");
-        var services = Build();
+        var services = Build(authorize: (_, _) => false);
 
         // Act
-        var refused = await AgentToolTestContext.InvokeAsync(new PreviewConnectedDataSetTool(), refusedServices, new() { ["id"] = dataSet.ItemId });
         var result = await AgentToolTestContext.InvokeAsync(new PreviewConnectedDataSetTool(), services, new() { ["id"] = dataSet.ItemId });
 
         // Assert
-        Assert.Contains("ReadConnectedDataSet_Live", refused, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
         var json = AgentToolTestContext.ReadJson(result);
         Assert.Equal("First", json.GetProperty("rows")[0][1].GetString());
         var query = Assert.Single(_dataSources.Source.Queries);
@@ -702,17 +684,6 @@ public sealed class DataConnectorAIToolTests
         _dataSets.Add(dataSet);
 
         return dataSet;
-    }
-
-    private void AssertNothingChanged()
-    {
-        Assert.Empty(_connections.Created);
-        Assert.Empty(_connections.Updated);
-        Assert.Empty(_connections.Deleted);
-        Assert.Empty(_dataSets.Created);
-        Assert.Empty(_dataSets.Updated);
-        Assert.Empty(_dataSets.Deleted);
-        Assert.Empty(_dataSources.Source.Queries);
     }
 
     private static Dictionary<string, object> ArgumentsFor(string toolName)

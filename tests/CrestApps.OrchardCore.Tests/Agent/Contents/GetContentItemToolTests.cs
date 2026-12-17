@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.AI.Agent.Contents;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +15,8 @@ namespace CrestApps.OrchardCore.Tests.Agent.Contents;
 
 /// <summary>
 /// The tool that gets one content item by its ID or by an address, an alias or a handle, with its translations on
-/// request. The outline of its nested items is tested with the nested content item tools.
+/// request. The outline of its nested items is tested with the nested content item tools. The tool checks no
+/// permission: whoever may chat with the profile that includes it can use it.
 /// </summary>
 public sealed class GetContentItemToolTests
 {
@@ -46,11 +46,7 @@ public sealed class GetContentItemToolTests
         Assert.False(json.GetProperty("hasDraft").GetBoolean());
         Assert.False(json.TryGetProperty("localizations", out _));
         Assert.False(json.TryGetProperty("nested", out _));
-
-        var check = Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal("ViewContent", check.Permission);
-        Assert.Same(harness.Page, check.Resource);
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Theory]
@@ -256,38 +252,25 @@ public sealed class GetContentItemToolTests
     }
 
     [Fact]
-    public async Task GetContentItem_WhenTheCallerMayNotViewTheItem_Refuses()
+    public async Task GetContentItem_WhenNobodyIsSignedInAndNoPermissionIsGranted_ReturnsTheItemAndItsTranslations()
     {
         // Arrange
-        var harness = new Harness(authorized: false);
+        var harness = new Harness(signedIn: false, authorized: false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new GetContentItemTool(), harness.Services, new()
         {
             ["contentItemId"] = "page-en",
-            ["include"] = new[] { "localizations", "nested" },
+            ["include"] = new[] { "localizations" },
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("ViewContent", Assert.Single(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-    }
+        var json = AgentToolTestContext.ReadJson(result);
 
-    [Fact]
-    public async Task GetContentItem_WhenNobodyIsSignedIn_RefusesBeforeReadingAnything()
-    {
-        // Arrange
-        var harness = new Harness(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(new GetContentItemTool(), harness.Services, new()
-        {
-            ["contentItemId"] = "page-en",
-        });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        harness.ContentManager.Verify(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()), Times.Never);
+        Assert.True(json.GetProperty("found").GetBoolean());
+        Assert.Equal("page-en", json.GetProperty("contentItemId").GetString());
+        Assert.True(json.GetProperty("localizations").GetProperty("available").GetBoolean());
+        Assert.Empty(harness.Services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     /// <summary>

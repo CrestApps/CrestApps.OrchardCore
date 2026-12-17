@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Dispatch.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
 
@@ -34,8 +33,6 @@ internal sealed class UpdateVisitTool : DispatchAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => DispatchPermissions.ManageDispatch;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var reference = DispatchAdminTools.Read(arguments, "visit");
@@ -65,7 +62,7 @@ internal sealed class UpdateVisitTool : DispatchAdminToolBase
         }
 
         var dispatch = services.GetRequiredService<IDispatchService>();
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var changes = new List<string>();
 
         // Unpinned first, so a pinned visit can be taken off its technicians in the same call.

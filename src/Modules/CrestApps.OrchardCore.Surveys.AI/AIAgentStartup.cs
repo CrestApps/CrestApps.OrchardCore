@@ -33,7 +33,7 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Surveys agent"];
-            agent.Description = S["Works with surveys, polls and quizzes: lists the ones the user manages or may read the results of, reads a survey's results with counts, statistics and a few written answers per question, and drafts a new survey, poll or quiz from instructions or a document for the user to review. Hand it any job about surveys, polls, quizzes, questionnaires or their results. Pass the survey's name, what it is for and what it should ask, and whether it is a survey, a poll or a quiz."];
+            agent.Description = S["Works with surveys, polls and quizzes: lists them, reads a survey's results with counts, statistics and a few written answers per question, and drafts a new survey, poll or quiz from instructions or a document for the user to review. Hand it any job about surveys, polls, quizzes, questionnaires or their results. Pass the survey's name, what it is for and what it should ask, and whether it is a survey, a poll or a quiz."];
             agent.Instructions = """
                 You work with surveys, polls and quizzes.
                 - Find a survey with list_surveys before you read its results with get_survey_results.

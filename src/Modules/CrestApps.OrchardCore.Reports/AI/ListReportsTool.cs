@@ -9,9 +9,8 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// Lists the reports the caller may open, as the Reports page and the Report Builder's list show them: a built-in
-/// report when the caller holds its permission, and a designed report when the caller may view it (its owner, the
-/// people and roles it is shared with, and whoever may view every designed report).
+/// Lists every report, as the Reports page and the Report Builder's list show them: the built-in reports and, when the
+/// Report Builder is on, the designed reports. It checks no permission.
 /// </summary>
 public sealed class ListReportsTool : ReportsAIToolBase
 {
@@ -59,7 +58,7 @@ public sealed class ListReportsTool : ReportsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the reports the user may open: built-in reports with their category and description, and, when the Report Builder is on, designed reports with their group and owner. Supports a text search and a category or group filter. Use it first to find the report that answers a question.";
+    public override string Description => "Lists the reports: built-in reports with their category and description, and, when the Report Builder is on, designed reports with their group and owner. Supports a text search and a category or group filter. Use it first to find the report that answers a question.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -84,11 +83,6 @@ public sealed class ListReportsTool : ReportsAIToolBase
         {
             foreach (var report in services.GetRequiredService<IReportManager>().GetReports())
             {
-                if (!await IsAuthorizedAsync(services, user, report.Permission))
-                {
-                    continue;
-                }
-
                 entries.Add(new Entry(
                     report.Name,
                     ReportToolCatalog.BuiltIn,
@@ -108,11 +102,6 @@ public sealed class ListReportsTool : ReportsAIToolBase
 
             foreach (var design in await designService.GetAllAsync())
             {
-                if (!await ReportToolCatalog.CanViewAsync(services, user, design))
-                {
-                    continue;
-                }
-
                 entries.Add(new Entry(
                     design.ItemId,
                     ReportToolCatalog.Designed,

@@ -35,7 +35,7 @@ internal sealed class RemoveTimesheetPunchTool : TimesheetPunchToolBase
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (timesheet, error) = await TimeClockAdminTools.FindTimesheetAsync(services, user, WorkforceAdminTools.Read(arguments, "timesheetId"), cancellationToken);
+        var (timesheet, error) = await TimeClockAdminTools.FindTimesheetAsync(services, WorkforceAdminTools.Read(arguments, "timesheetId"), cancellationToken);
 
         if (error is not null)
         {
@@ -59,7 +59,7 @@ internal sealed class RemoveTimesheetPunchTool : TimesheetPunchToolBase
         }
 
         var zone = await TimeClockAdminTools.ZoneOfAsync(services, timesheet, cancellationToken);
-        var result = await timeClock.RemoveAsync(punchId, reason, user.Identity?.Name, cancellationToken);
+        var result = await timeClock.RemoveAsync(punchId, reason, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

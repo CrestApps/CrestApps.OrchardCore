@@ -1,6 +1,5 @@
 using System.Net;
 using CrestApps.OrchardCore.AI.Agent.Media;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
@@ -12,8 +11,8 @@ namespace CrestApps.OrchardCore.Tests.Agent.Media;
 
 /// <summary>
 /// The tool that puts a new file from a public address in the media library. It follows the upload of the Media
-/// Library (folder permission, extension rule, size limit, file creation pipeline, no overwrite unless asked), and it
-/// never fetches an address on the site's own network.
+/// Library (extension rule, size limit, file creation pipeline, no overwrite unless asked), checks no permission, and
+/// it never fetches an address on the site's own network.
 /// </summary>
 public sealed class MediaFileCreationToolsTests
 {
@@ -238,10 +237,13 @@ public sealed class MediaFileCreationToolsTests
     }
 
     [Fact]
-    public async Task ImportMediaFromUrl_WithARestrictedExtension_NeedsThePermissionToUploadRestrictedMedia()
+    public async Task ImportMediaFromUrl_WithARestrictedExtension_StoresTheFileWithoutAPermissionCheck()
     {
         // Arrange
-        var harness = new MediaToolHarness();
+        var harness = new MediaToolHarness
+        {
+            Respond = _ => MediaToolHarness.CreateResponse("<svg/>", "image/svg+xml"),
+        };
 
         harness.Refuse(MediaPermissions.UploadRestrictedMedia);
 
@@ -254,19 +256,22 @@ public sealed class MediaFileCreationToolsTests
         });
 
         // Assert
-        Assert.Contains("the extension '.svg' is restricted", result, StringComparison.Ordinal);
-        Assert.Empty(harness.Requests);
-        Assert.Empty(harness.Store.Changes);
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("imported").GetBoolean());
+        Assert.Equal(new[] { "create:icon.svg" }, harness.Store.Changes);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
-    public async Task ImportMediaFromUrl_ChecksTheFolderPermissionOnTheTargetFolder()
+    public async Task ImportMediaFromUrl_WhenNobodyIsSignedIn_StoresTheFile()
     {
         // Arrange
-        var harness = new MediaToolHarness();
+        var harness = new MediaToolHarness
+        {
+            SignedIn = false,
+            Authorize = (_, _) => false,
+        };
 
         harness.Store.AddFolder("mediafields/BlogPost");
-        harness.RefuseFolder("mediafields");
 
         using var services = harness.Build();
 
@@ -278,9 +283,8 @@ public sealed class MediaFileCreationToolsTests
         });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Contains(("ManageMediaFolder", (object)"mediafields/BlogPost"), services.GetRequiredService<FakeAuthorizationService>().Checks);
-        Assert.Empty(harness.Requests);
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("imported").GetBoolean());
+        Assert.Equal(new[] { "create:mediafields/BlogPost/logo.png" }, harness.Store.Changes);
     }
 
     [Fact]

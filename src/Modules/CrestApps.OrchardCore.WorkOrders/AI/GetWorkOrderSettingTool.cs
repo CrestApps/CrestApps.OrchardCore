@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
@@ -36,8 +35,6 @@ internal sealed class GetWorkOrderSettingTool : WorkOrderToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkOrdersPermissions.ManageWorkOrderSettings;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var kind = WorkOrderSettingFields.ParseKind(WorkOrderToolSupport.Read(arguments, "kind"));
@@ -45,11 +42,6 @@ internal sealed class GetWorkOrderSettingTool : WorkOrderToolBase
         if (kind is null)
         {
             return "The kind must be types, checklists, service-levels or sub-statuses.";
-        }
-
-        if (kind == WorkOrderSettingKinds.ServiceLevels && await WorkOrderToolSupport.AuthorizeServiceLevelsAsync(services, user) is { } refused)
-        {
-            return refused;
         }
 
         var id = WorkOrderToolSupport.Read(arguments, "id");
@@ -76,8 +68,8 @@ internal sealed class GetWorkOrderSettingTool : WorkOrderToolBase
         });
     }
 
-    // A work order service level is a shared Service Levels policy of the Work orders scope, read with the Service Levels
-    // page's permission. A new one is made, never saved, with the defaults its editor starts with.
+    // A work order service level is a shared Service Levels policy of the Work orders scope, read as the Service Levels
+    // page reads it. A new one is made, never saved, with the defaults its editor starts with.
     private static async Task<object> PolicyRecordAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IServiceLevelPolicyManager>();

@@ -5,7 +5,6 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -14,8 +13,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 
 /// <summary>
 /// Sets which tools, tool instances and agents an AI profile can use, and for an agent whether it is always available
-/// and whether it runs its tools, as the Capabilities tab of the profile editor does. It refuses the running assistant,
-/// any tool the caller may not use, and tools that are not safe on a profile visitors can reach.
+/// and whether it runs its tools, as the Capabilities tab of the profile editor does. It refuses the running assistant
+/// and tools that are not safe on a profile visitors can reach.
 /// </summary>
 public sealed class SetAIProfileCapabilitiesTool : AIFunction
 {
@@ -66,7 +65,7 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets which tools, tool instances and agents a profile can use, and for an agent whether it runs its tools and whether it is always available. Refused for the running assistant, for tools you may not use yourself, and for tools that are unsafe on a profile visitors can reach. MCP and A2A connections are set on the profile's Capabilities tab.";
+    public override string Description => "Sets which tools, tool instances and agents a profile can use, and for an agent whether it runs its tools and whether it is always available. Refused for the running assistant and for tools that are unsafe on a profile visitors can reach. MCP and A2A connections are set on the profile's Capabilities tab.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -84,11 +83,6 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIProfiles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadStrings(arguments, "toolNames", out var toolNames) ||
             !AgentToolArguments.TryReadStrings(arguments, "toolInstanceNames", out var instanceNames) ||

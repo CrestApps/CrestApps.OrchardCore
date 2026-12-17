@@ -7,10 +7,13 @@ namespace CrestApps.OrchardCore.Tests.Agent.Notifications;
 /// <summary>
 /// The notification tools act on the notifications of the signed-in caller only: they list with the filter of the
 /// Notifications admin page, and a notification that was sent to another user is never returned, marked or removed,
-/// even when its ID is given.
+/// even when its ID is given. They check no permission: a signed-in caller without any permission uses them, and with
+/// nobody signed in they say so instead of acting.
 /// </summary>
 public sealed class NotificationToolsTests
 {
+    private const string NoSignedInUserMessage = "Nothing was done: this works on the signed-in user's own notifications, and nobody is signed in to this chat.";
+
     [Fact]
     public async Task ListNotifications_ReturnsTheCallersNotifications()
     {
@@ -35,6 +38,66 @@ public sealed class NotificationToolsTests
         Assert.True(items[2].GetProperty("read").GetBoolean());
         Assert.Equal("2026-11-16T08:00:00+00:00", first.GetProperty("createdAt").GetString());
         Assert.Equal(["Import", "Mention"], result.GetProperty("knownTypes").EnumerateArray().Select(type => type.GetString()));
+    }
+
+    [Fact]
+    public async Task ListNotifications_ForACallerWithoutAnyPermission_ReturnsTheCallersNotifications()
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            Authorize = (_, _) => false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListNotificationsTool(), services));
+
+        // Assert
+        Assert.Equal(3, result.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task ListNotifications_WhenNobodyIsSignedIn_SaysSoAndListsNothing()
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListNotificationsTool(), services);
+
+        // Assert
+        Assert.Equal(NoSignedInUserMessage, result);
+        Assert.Null(harness.Notifications.NormalizedFilter);
+    }
+
+    [Fact]
+    public async Task MarkNotifications_WhenNobodyIsSignedIn_SaysSoAndChangesNothing()
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            SignedIn = false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new MarkNotificationsTool(), services, new()
+        {
+            ["action"] = "read",
+            ["all"] = true,
+        });
+
+        // Assert
+        Assert.Equal(NoSignedInUserMessage, result);
+        harness.VerifyNothingChanged();
     }
 
     [Fact]

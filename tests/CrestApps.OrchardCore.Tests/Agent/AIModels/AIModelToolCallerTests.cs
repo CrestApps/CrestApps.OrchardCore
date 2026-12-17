@@ -1,35 +1,33 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Agent.AIModels;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIModels;
 
 /// <summary>
-/// Every provider connection, deployment and voice tool acts for the person in the chat: it refuses a caller who is
-/// not signed in and a caller who lacks the permission the matching admin page asks for, and changes nothing then.
+/// Every provider connection, deployment and voice tool runs for whoever may chat with the profile that includes it:
+/// a caller who is not signed in and a caller who holds no permission get the same answer, and no permission is
+/// checked.
 /// </summary>
 public sealed class AIModelToolCallerTests
 {
-    public static TheoryData<string, string> Tools => new()
+    public static TheoryData<string> Tools => new()
     {
-        { ListAIProviderConnectionsTool.TheName, "ManageProviderConnections" },
-        { ListAIDeploymentsTool.TheName, "ManageAIDeployments" },
-        { SaveAIDeploymentTool.TheName, "ManageAIDeployments" },
-        { SetAIDeploymentPricingTool.TheName, "ManageAIDeployments" },
-        { DeleteAIDeploymentTool.TheName, "ManageAIDeployments" },
-        { ListAIVoicesTool.TheName, "ManageAIDeployments" },
-        { DeleteAIVoiceTool.TheName, "ManageAIDeployments" },
+        ListAIProviderConnectionsTool.TheName,
+        ListAIDeploymentsTool.TheName,
+        SaveAIDeploymentTool.TheName,
+        SetAIDeploymentPricingTool.TheName,
+        DeleteAIDeploymentTool.TheName,
+        ListAIVoicesTool.TheName,
+        DeleteAIVoiceTool.TheName,
     };
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName, string permission)
+    public async Task InvokeAsync_WhenNobodyIsSignedIn_RunsWithoutAnyCheck(string toolName)
     {
         // Arrange
-        _ = permission;
-
         var harness = CreateHarness();
         harness.SignedIn = false;
 
@@ -40,14 +38,13 @@ public sealed class AIModelToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(harness.Checks);
-        AssertNothingChanged(harness);
     }
 
     [Theory]
     [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminPage_Refuses(string toolName, string permission)
+    public async Task InvokeAsync_WhenTheCallerHoldsNoPermission_RunsWithoutAnyCheck(string toolName)
     {
         // Arrange
         var harness = CreateHarness();
@@ -60,9 +57,24 @@ public sealed class AIModelToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, harness.Checks[0]);
-        AssertNothingChanged(harness);
+        Assert.DoesNotContain("not allowed", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(harness.Checks);
+    }
+
+    [Fact]
+    public async Task ListAIProviderConnections_WhenNobodyIsSignedIn_ListsTheConnections()
+    {
+        // Arrange
+        var harness = CreateHarness();
+        harness.SignedIn = false;
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListAIProviderConnectionsTool(), services);
+
+        // Assert
+        Assert.Contains("connection-1", result, StringComparison.Ordinal);
     }
 
     private static AIModelToolHarness CreateHarness()
@@ -75,18 +87,6 @@ public sealed class AIModelToolCallerTests
         harness.Media.AddFile("voices/ceo.mp3", [1, 2, 3]);
 
         return harness;
-    }
-
-    private static void AssertNothingChanged(AIModelToolHarness harness)
-    {
-        Assert.Single(harness.Connections);
-        Assert.Equal(2, harness.Deployments.Count);
-        Assert.Empty(harness.ConnectionPayloads);
-        Assert.Empty(harness.UpdatedDeployments);
-        Assert.Equal(0, harness.ReleaseRequests);
-        Assert.Empty(harness.Voices.Searches);
-        Assert.Empty(harness.Voices.Clones);
-        Assert.Empty(harness.Voices.Deleted);
     }
 
     private static (AIFunction Tool, Dictionary<string, object> Arguments) Create(string toolName)

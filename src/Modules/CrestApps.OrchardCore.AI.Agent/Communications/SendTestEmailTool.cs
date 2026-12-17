@@ -78,12 +78,7 @@ public sealed class SendTestEmailTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AgentToolAuthorization.GetCaller(services);
-
-        if (caller is null || !await AgentToolAuthorization.IsAuthorizedAsync(services, EmailPermissions.ManageEmailSettings))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
+        var caller = AIModuleTools.GetCaller(services);
 
         // The providers the Email Test page offers: the enabled ones, with the name each shows.
         var resolver = services.GetRequiredService<IEmailProviderResolver>();
@@ -205,6 +200,12 @@ public sealed class SendTestEmailTool : AIFunction
             }
 
             return (to, null);
+        }
+
+        // Without a to argument the test goes to the signed-in caller's own address.
+        if (caller is null)
+        {
+            return (null, "Nothing was sent: without to, the test email goes to the signed-in user's own address, and nobody is signed in to this chat. Give to with the address the test email goes to.");
         }
 
         var userManager = services.GetService<UserManager<IUser>>();

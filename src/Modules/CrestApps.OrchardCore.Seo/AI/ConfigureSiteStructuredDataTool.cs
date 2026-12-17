@@ -1,9 +1,6 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Seo.Drivers;
 using CrestApps.OrchardCore.Seo.Models;
-using CrestApps.OrchardCore.Seo.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
@@ -82,14 +79,8 @@ public sealed class ConfigureSiteStructuredDataTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = arguments.Services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
-
-        if (user is null || !await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
-        {
-            return "You do not have permission to manage the advanced SEO settings.";
-        }
-
         var siteService = arguments.Services.GetRequiredService<ISiteService>();
+
         if (arguments.Count == 0)
         {
             return JsonSerializer.Serialize(await siteService.GetSettingsAsync<StructuredDataSettings>(), SchemaOrgPartSettingsDisplayDriver.EditorJsonOptions);

@@ -10,8 +10,8 @@ using TimelineAIToolsStartup = CrestApps.OrchardCore.Timeline.AIToolsStartup;
 namespace CrestApps.OrchardCore.Tests.Timeline.AI;
 
 /// <summary>
-/// <c>getTimeline</c> reads one record's timeline as the timeline card does: only for a signed-in person who may read
-/// it, newest first and a page at a time, with author names, local times, changes and file names, a redacted entry's
+/// <c>getTimeline</c> reads one record's timeline as the timeline card does, without checking permissions (anonymous
+/// callers included), public and internal entries alike, newest first and a page at a time, with author names, local times, changes and file names, a redacted entry's
 /// text and files left out, and what people wrote marked as data. It never asks for approval.
 /// </summary>
 public sealed class GetTimelineToolTests
@@ -19,31 +19,36 @@ public sealed class GetTimelineToolTests
     private static readonly RecordRef _acme = new("Content", "acme");
 
     [Fact]
-    public async Task ACallerWhoIsNotSignedIn_IsRefused()
+    public async Task ACallerWhoIsNotSignedIn_ReadsPublicAndInternalEntries()
     {
         // Arrange
         var kit = new TimelineAIToolTestKit { User = TimelineAIToolTestKit.Anonymous() };
+        kit.Timeline.Entries.Add(Entry("n1", TimelineConstants.Kinds.Note, TimelineVisibility.Internal, 9, entry => entry.Body = "Internal"));
+        kit.Timeline.Entries.Add(Entry("c1", TimelineConstants.Kinds.Comment, TimelineVisibility.Public, 10, entry => entry.Body = "Public"));
 
         // Act
-        var result = await kit.InvokeAsync(new GetTimelineTool(), new() { ["recordKind"] = "Content", ["recordId"] = "acme" });
+        var result = JsonElement.Parse(await kit.InvokeAsync(new GetTimelineTool(), new() { ["recordKind"] = "Content", ["recordId"] = "acme" }));
 
         // Assert
-        Assert.Equal(TimelineAIToolBase.SignInRequired, result);
+        Assert.Equal(["c1", "n1"], result.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetString()));
+        Assert.Equal(2, result.GetProperty("total").GetInt32());
     }
 
     [Fact]
-    public async Task ACallerWhoMayReadNeitherKindOfEntry_IsRefused_AsForARecordThatDoesNotExist()
+    public async Task TheTimelineAccessService_IsNotAsked_AndEveryEntryIsRead()
     {
         // Arrange
         var kit = new TimelineAIToolTestKit();
         kit.Access.View = (_, _) => false;
-        kit.Timeline.Entries.Add(Entry("n1", TimelineConstants.Kinds.Note, TimelineVisibility.Internal, 9, entry => entry.Body = "Secret"));
+        kit.Timeline.Entries.Add(Entry("n1", TimelineConstants.Kinds.Note, TimelineVisibility.Internal, 9, entry => entry.Body = "Internal"));
+        kit.Timeline.Entries.Add(Entry("c1", TimelineConstants.Kinds.Comment, TimelineVisibility.Public, 10, entry => entry.Body = "Public"));
 
         // Act
-        var result = await kit.InvokeAsync(new GetTimelineTool(), new() { ["recordKind"] = "Content", ["recordId"] = "acme" });
+        var result = JsonElement.Parse(await kit.InvokeAsync(new GetTimelineTool(), new() { ["recordKind"] = "Content", ["recordId"] = "acme" }));
 
         // Assert
-        Assert.Equal(GetTimelineTool.NotAllowed, result);
+        Assert.Equal(["c1", "n1"], result.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetString()));
+        Assert.Equal(2, result.GetProperty("total").GetInt32());
     }
 
     [Fact]
@@ -150,23 +155,6 @@ public sealed class GetTimelineToolTests
         Assert.Equal(TimelineAIToolBase.MaxPageSize, capped.GetProperty("pageSize").GetInt32());
         Assert.Equal("n2", Assert.Single(second.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
         Assert.True(second.GetProperty("truncated").GetBoolean());
-    }
-
-    [Fact]
-    public async Task ACallerWhoMayReadOnlyInternalEntries_DoesNotSeePublicOnes_AndGetsNoTotal()
-    {
-        // Arrange
-        var kit = new TimelineAIToolTestKit();
-        kit.Access.View = (_, visibility) => visibility == TimelineVisibility.Internal;
-        kit.Timeline.Entries.Add(Entry("n1", TimelineConstants.Kinds.Note, TimelineVisibility.Internal, 9, entry => entry.Body = "Internal"));
-        kit.Timeline.Entries.Add(Entry("c1", TimelineConstants.Kinds.Comment, TimelineVisibility.Public, 10, entry => entry.Body = "Public"));
-
-        // Act
-        var result = JsonElement.Parse(await kit.InvokeAsync(new GetTimelineTool(), new() { ["recordKind"] = "Content", ["recordId"] = "acme" }));
-
-        // Assert
-        Assert.Equal("n1", Assert.Single(result.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
-        Assert.Equal(JsonValueKind.Null, result.GetProperty("total").ValueKind);
     }
 
     [Fact]

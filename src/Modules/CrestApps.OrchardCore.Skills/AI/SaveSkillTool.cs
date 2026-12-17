@@ -4,14 +4,13 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
 /// Creates or changes a skill through the skill manager, whose catalog handler holds the editor's rules (a name is
 /// required and unique). The required certification must be an enabled certification type, as the editor offers only
-/// those. Only the fields given change. It needs <see cref="SkillsPermissions.ManageSkills"/>.
+/// those. Only the fields given change.
 /// </summary>
 internal sealed class SaveSkillTool : SkillsAIToolBase
 {
@@ -65,9 +64,6 @@ internal sealed class SaveSkillTool : SkillsAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ManageSkills;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

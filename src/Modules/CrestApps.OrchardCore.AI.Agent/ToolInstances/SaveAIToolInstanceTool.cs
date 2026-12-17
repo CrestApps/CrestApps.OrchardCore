@@ -81,11 +81,6 @@ public sealed class SaveAIToolInstanceTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIToolInstances))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!AgentToolArguments.TryReadJsonObject(arguments, "settings", out var settings))
         {
             return "Nothing was saved: settings must be an object of setting names and values.";
@@ -147,7 +142,7 @@ public sealed class SaveAIToolInstanceTool : AIFunction
         }
 
         // The catalog sets the owner from the request, which a chat does not always have.
-        var caller = AgentToolAuthorization.GetCaller(services);
+        var caller = AIModuleTools.GetCaller(services);
         instance.OwnerId ??= caller?.FindFirstValue(ClaimTypes.NameIdentifier);
         instance.Author ??= caller?.Identity?.Name;
 
@@ -176,11 +171,6 @@ public sealed class SaveAIToolInstanceTool : AIFunction
         if (instance is null)
         {
             return $"Nothing was saved: no tool instance has the ID '{instanceId}'. Use listAIToolInstances to find it.";
-        }
-
-        if (!await ToolInstanceSettings.CanManageAsync(services, instance))
-        {
-            return $"Nothing was saved: the tool instance '{instance.Name}' belongs to someone else, and you may not manage other people's tool instances.";
         }
 
         var editPath = AIProfileToolSupport.GetToolInstanceEditPath(services, instance.ItemId);

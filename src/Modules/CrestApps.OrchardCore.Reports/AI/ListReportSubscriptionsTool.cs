@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.OrchardCore.Reports.Subscriptions;
 using CrestApps.OrchardCore.Reports.Subscriptions.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,11 +58,6 @@ public sealed class ListReportSubscriptionsTool : ReportsAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, ReportSubscriptionPermissions.ManageReportSubscriptions))
-        {
-            return NotAllowedMessage;
-        }
-
         var store = services.GetRequiredService<IReportSubscriptionStore>();
         var canEmail = services.GetRequiredService<ReportSubscriptionService>().CanSend;
         var id = ReadString(arguments, "id");

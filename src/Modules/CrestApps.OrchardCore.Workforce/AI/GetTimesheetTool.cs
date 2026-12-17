@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -37,8 +36,6 @@ internal sealed class GetTimesheetTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var timesheets = services.GetRequiredService<ITimesheetService>();
@@ -47,7 +44,7 @@ internal sealed class GetTimesheetTool : WorkforceAdminToolBase
 
         if (timesheetId is not null)
         {
-            var (found, error) = await TimeClockAdminTools.FindTimesheetAsync(services, user, timesheetId, cancellationToken);
+            var (found, error) = await TimeClockAdminTools.FindTimesheetAsync(services, timesheetId, cancellationToken);
 
             if (error is not null)
             {
@@ -58,7 +55,7 @@ internal sealed class GetTimesheetTool : WorkforceAdminToolBase
         }
         else
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {
@@ -76,13 +73,6 @@ internal sealed class GetTimesheetTool : WorkforceAdminToolBase
             if (timesheet is null)
             {
                 return $"{worker.DisplayName} has no timesheet for the pay period of {WorkforceAdminTools.Day(date)}. Use prepareTimesheets for their team to create it.";
-            }
-
-            var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-            if (!scope.Covers(timesheet.TeamId))
-            {
-                return "The user doesn't manage this timesheet's team.";
             }
         }
 

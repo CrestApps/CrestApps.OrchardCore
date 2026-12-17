@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
@@ -13,10 +12,9 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// the certificate editor and the staff profile's "add certificate" do; the service checks the certification type, the
 /// dates, works out the expiry from the type's validity, and refuses a valid certificate without the copy its type
 /// requires. A new certificate is pending until it is verified with setCertificateStatus. The tool can't attach the copy
-/// of the certificate: it is a private file attached on the certificate's page. The holder of a certificate never changes,
-/// and a staff member must be among the people the caller manages. A certificate the site issued (one with a
-/// verification code) is refused, as the certificate editor refuses it: it is withdrawn with setCertificateStatus. It
-/// needs <see cref="SkillsPermissions.AssignSkills"/>.
+/// of the certificate: it is a private file attached on the certificate's page. The holder of a certificate never changes.
+/// A certificate the site issued (one with a verification code) is refused, as the certificate editor refuses it: it is
+/// withdrawn with setCertificateStatus.
 /// </summary>
 internal sealed class SaveCertificateTool : SkillsAIToolBase
 {
@@ -73,9 +71,6 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.AssignSkills;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         if (!TryReadDate(arguments, "issuedOn", out var issuedOn) || !TryReadDate(arguments, "expiresOn", out var expiresOn))
@@ -90,7 +85,7 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
 
         if (certificateId is null)
         {
-            var lookup = await FindSubjectAsync(arguments, services, caller, forChange: true, cancellationToken);
+            var lookup = await FindSubjectAsync(arguments, services, cancellationToken);
 
             if (lookup.Error is not null)
             {
@@ -128,11 +123,6 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
             if (!_fieldNames.Any(name => Has(arguments, name)))
             {
                 return "Nothing was changed: give at least one field to change.";
-            }
-
-            if (!await CanChangeAsync(services, caller, record, cancellationToken))
-            {
-                return $"Nothing was saved: you are not allowed to change the certificates of {record.SubjectName ?? record.SubjectId}.";
             }
 
             // The public verification page vouches for a certificate the site issued, so it is withdrawn and never
@@ -177,7 +167,7 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
             record.Notes = ReadString(arguments, "notes");
         }
 
-        var result = await recordService.SaveAsync(record, caller.Identity?.Name, cancellationToken);
+        var result = await recordService.SaveAsync(record, caller?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

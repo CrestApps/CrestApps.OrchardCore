@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,9 +8,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.AI.Agent.Settings;
 
 /// <summary>
-/// Reads one site settings page the way the Settings admin page opens it: the same permission check with the group
-/// ID, and the editor built by the site display drivers, so each driver applies its own permission and shows the
-/// values it shows on the page. Secrets are never returned.
+/// Reads one site settings page the way the Settings admin page opens it: the editor built by the site display drivers,
+/// so each driver shows the values it shows on the page. Secrets are never returned.
 /// </summary>
 public sealed class GetSiteSettingsTool : AIFunction
 {
@@ -60,23 +58,12 @@ public sealed class GetSiteSettingsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("groupId", out var groupId) || string.IsNullOrWhiteSpace(groupId))
         {
             return "Nothing was read: give the groupId of a settings page. Use listSiteSettingsGroups to find it.";
         }
 
         groupId = groupId.Trim();
-
-        // As the settings page does: the permission to manage this group, with the group ID as the resource.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, SettingsPermissions.ManageGroupSettings, groupId))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (await SiteSettingsEditor.IsCustomSettingsGroupAsync(services, groupId))
         {

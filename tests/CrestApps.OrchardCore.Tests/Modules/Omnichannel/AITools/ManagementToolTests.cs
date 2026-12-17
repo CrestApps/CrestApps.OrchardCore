@@ -5,9 +5,9 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI;
 using CrestApps.OrchardCore.Tests.Agent;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.AITools;
 
@@ -406,25 +406,25 @@ public sealed class ManagementToolTests
     }
 
     [Fact]
-    public async Task RecordContactOptOut_RefusesAContactTheCallerCannotEdit()
+    public async Task RecordContactOptOut_RecordsForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var contact = new ContentItem { ContentItemId = "contact-1", ContentType = "Contact" };
         contact.Apply(nameof(OmnichannelContactPart), new OmnichannelContactPart());
         _harness.ContentItems["contact-1"] = contact;
-        var services = _harness.Build(authorize: (permission, _) => permission.Name != CommonPermissions.EditContent.Name);
+        var services = _harness.Build(signedIn: false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new RecordContactOptOutTool(), services, new()
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new RecordContactOptOutTool(), services, new()
         {
             ["channel"] = "phone",
             ["address"] = "+15550102030",
             ["contactId"] = "contact-1",
-        });
+        }));
 
         // Assert
-        Assert.Equal(CrestApps.OrchardCore.AI.Core.AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Empty(_harness.RecordedConsent);
+        Assert.True(json.GetProperty("recorded").GetBoolean());
+        Assert.Equal("contact-1", Assert.Single(_harness.RecordedConsent).Change.ContactId);
     }
 
     [Fact]
@@ -527,24 +527,26 @@ public sealed class ManagementToolTests
     }
 
     [Fact]
-    public async Task CheckContactConsent_RefusesAContactTheCallerCannotView()
+    public async Task CheckContactConsent_ChecksAContactForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
         var contact = new ContentItem { ContentItemId = "contact-1", ContentType = "Contact" };
         contact.Apply(nameof(OmnichannelContactPart), new OmnichannelContactPart());
         _harness.ContentItems["contact-1"] = contact;
-        var services = _harness.Build(authorize: (permission, _) => permission.Name != CommonPermissions.ViewContent.Name);
+        var services = _harness.Build(authorize: (_, _) => false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(new CheckContactConsentTool(), services, new()
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new CheckContactConsentTool(), services, new()
         {
             ["channel"] = "phone",
             ["address"] = "+15550102030",
             ["contactId"] = "contact-1",
-        });
+        }));
 
         // Assert
-        Assert.Equal(CrestApps.OrchardCore.AI.Core.AIToolCallerAuthorization.NotAllowedMessage, result);
+        Assert.False(json.GetProperty("optedOut").GetBoolean());
+        Assert.Equal("contact-1", json.GetProperty("contactId").GetString());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]
@@ -643,15 +645,9 @@ public sealed class ManagementToolTests
         _harness.LeadConversion.Setup(service => service.ConvertAsync(It.IsAny<LeadConversionRequest>(), It.IsAny<CancellationToken>()))
             .Callback((LeadConversionRequest value, CancellationToken _) => request = value)
             .ReturnsAsync(result);
-        object checkedResource = null;
 
         // Act
-        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ConvertLeadTool(), _harness.Build(authorize: (permission, resource) =>
-        {
-            checkedResource = resource ?? checkedResource;
-
-            return true;
-        }), new()
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ConvertLeadTool(), _harness.Build(), new()
         {
             ["leadId"] = lead.ContentItemId,
             ["accountMode"] = "CreateNew",
@@ -664,7 +660,6 @@ public sealed class ManagementToolTests
         // Assert
         Assert.True(json.GetProperty("converted").GetBoolean());
         Assert.Equal("contact-9", json.GetProperty("contact").GetProperty("id").GetString());
-        Assert.Same(lead, checkedResource);
         Assert.Equal(LeadConversionAccountMode.CreateNew, request.AccountMode);
         Assert.Equal(12000m, request.OpportunityAmount);
         Assert.Equal(new DateTime(2026, 12, 18), request.OpportunityCloseDate);

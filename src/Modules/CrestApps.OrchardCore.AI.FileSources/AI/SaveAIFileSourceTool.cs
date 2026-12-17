@@ -129,12 +129,6 @@ public sealed class SaveAIFileSourceTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, FileSourcePermissions.ManageFileSources))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<ISourceCatalogManager<FileSource>>();
         var id = AIModuleTools.ReadString(arguments, "id");
         FileSource existing = null;

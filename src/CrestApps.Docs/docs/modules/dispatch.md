@@ -203,9 +203,9 @@ They filter by the day they were made (or read), and by their id, type, worker, 
 
 <YouTube video="field-service-workflows-and-ai" title="Video of the field service tools in an AI profile" start={207} end={294} />
 
-With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on, these tools can be chosen for an AI profile, under **Field Service**. Every tool but the last runs as the signed-in user, with the same permission as the admin page.
+With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on, these tools can be chosen for an AI profile, under **Field Service**. The tools check no permission: whoever can chat with a profile that has them can run them, so tick the staff tools only on profiles that staff use. When someone is signed in, a change is recorded under their name. The **Admin page permission** column names the permission of the matching admin page, for reference.
 
-| Tool | Name | Permission | Does |
+| Tool | Name | Admin page permission | Does |
 | --- | --- | --- | --- |
 | Create a work order | `workOrderCreate` | Manage work orders | Creates a work order with the problem, priority, contact, service address and access notes, and gives its number; when no type is named and there are several, it lists them. |
 | Work order status | `workOrderStatus` | View work orders | A work order's status, priority, response and resolution times, and its visits with their technicians, times and ETA. |

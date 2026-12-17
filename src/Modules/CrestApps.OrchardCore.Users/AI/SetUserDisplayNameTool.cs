@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Users.Core.Models;
 using CrestApps.OrchardCore.Users.Services;
@@ -6,13 +5,12 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
 using OrchardCore.Settings;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Users.AI;
 
 /// <summary>
-/// Sets a user's first, middle, last and display name, as the name card of the user editor does: it needs
-/// <c>EditUsers</c> on that user and applies the required-name rules of the User Display Name settings. The user is saved
+/// Sets a user's first, middle, last and display name, as the name card of the user editor does: it applies the
+/// required-name rules of the User Display Name settings. The user is saved
 /// through the user manager, so the user event handlers and the name index run.
 /// </summary>
 internal sealed class SetUserDisplayNameTool : UsersAIToolBase
@@ -71,22 +69,14 @@ internal sealed class SetUserDisplayNameTool : UsersAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var userId = ReadString(arguments, "userId");
         var user = await FindUserAsync(services, userId);
 
         if (user is null)
         {
-            // A caller who may not edit users learns nothing about which users exist.
-            return await IsAuthorizedAsync(services, caller, UsersPermissions.EditUsers)
-                ? $"No user has the id '{userId}'. Call searchForUsers to find it."
-                : NotAllowedMessage;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, UsersPermissions.EditUsers, user))
-        {
-            return NotAllowedMessage;
+            return $"No user has the id '{userId}'. Call searchForUsers to find it.";
         }
 
         if (!_argumentNames.Values.Any(name => HasArgument(arguments, name)))

@@ -5,12 +5,11 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists the labor rule overrides recorded in the teams the user manages, newest first, as the Rule Overrides page does.
+/// Lists the labor rule overrides recorded, newest first, as the Rule Overrides page does.
 /// </summary>
 internal sealed class ListLaborRuleOverridesTool : WorkforceAdminToolBase
 {
@@ -20,7 +19,7 @@ internal sealed class ListLaborRuleOverridesTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team the user manages, by name or ID; its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team, by name or ID; its sub-teams are included. Leave out for every team." },
         "page": { "type": "integer", "minimum": 1, "description": "The page, from 1." },
         "pageSize": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Overrides per page, 20 by default, at most 50." }
       },
@@ -34,11 +33,9 @@ internal sealed class ListLaborRuleOverridesTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageLaborRules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (teamError is not null)
         {

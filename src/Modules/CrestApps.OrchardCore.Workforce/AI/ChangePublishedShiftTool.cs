@@ -9,7 +9,6 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -46,11 +45,9 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ManageSchedules;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, user, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
+        var (period, team, error) = await ShiftScheduleToolSupport.FindPeriodAsync(services, WorkforceAdminTools.Read(arguments, "scheduleId"), cancellationToken);
 
         if (error is not null)
         {
@@ -74,7 +71,7 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
         var shifts = services.GetRequiredService<IShiftService>();
         var initiator = WorkforceAdminTools.ReadBool(arguments, "workerAsked") == true ? ScheduleChangeInitiator.Worker : ScheduleChangeInitiator.Employer;
         var reason = WorkforceAdminTools.Read(arguments, "reason");
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
         var timeZoneId = await ShiftScheduleToolSupport.TimeZoneAsync(services, team);
         PlanningResult<CalendarEvent> result;
 
@@ -93,7 +90,7 @@ internal sealed class ChangePublishedShiftTool : WorkforceAdminToolBase
         }
         else if (string.Equals(operation, "Reassign", StringComparison.OrdinalIgnoreCase))
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {

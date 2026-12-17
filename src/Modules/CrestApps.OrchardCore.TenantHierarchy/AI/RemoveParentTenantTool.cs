@@ -51,11 +51,6 @@ internal sealed class RemoveParentTenantTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageTenantHierarchy))
-        {
-            return NotAllowedMessage;
-        }
-
         var tenantName = ReadString(arguments, "tenantName");
 
         // The confirmation is compared as the parent's page compares it: trimmed, exact case.
