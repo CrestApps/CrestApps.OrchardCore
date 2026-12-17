@@ -44,7 +44,7 @@
                 <select id="ticket-desk" name="DeskId" class="form-select form-select-sm" asp-items="Model.Desks" disabled="@(!Model.CanEdit)"></select>
             </div>
             <div class="mb-2">
-                <label class="form-label small mb-1">@T["Team"]</label>
+                <label for="TeamId" class="form-label small mb-1">@T["Team"]</label>
                 @if (Model.CanAssign)
                 {
                     @await Component.InvokeAsync("TeamPicker", new { name = "TeamId", selectedValues = string.IsNullOrEmpty(part.TeamId) ? Array.Empty<string>() : new[] { part.TeamId } })
@@ -55,7 +55,7 @@
                 }
             </div>
             <div class="mb-3">
-                <label class="form-label small mb-1">@T["Assignee"]</label>
+                <label for="AssigneeId" class="form-label small mb-1">@T["Assignee"]</label>
                 @if (Model.CanAssign)
                 {
                     @await Component.InvokeAsync("UserPicker", new { name = "AssigneeId", selectedValues = string.IsNullOrEmpty(part.AssigneeId) ? Array.Empty<string>() : new[] { part.AssigneeId }, valueType = "userId", multiple = false, buttonText = T["Choose an agent"].Value, searchPlaceholder = T["Search users"].Value, smallButton = true })

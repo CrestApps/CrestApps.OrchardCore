@@ -127,7 +127,7 @@
                         var linked = booking.Attendees?.FirstOrDefault(attendee => attendee.Person == person)?.Party;
 
                         <div class="mb-2">
-                            <div class="small text-body-secondary mb-1">@T["Person {0}", person + 1]</div>
+                            <label for="@(BookingDetailViewModel.AttendeeField + person)" class="d-block small text-body-secondary mb-1">@T["Person {0}", person + 1]</label>
                             @await Component.InvokeAsync("PartyPicker", new { name = BookingDetailViewModel.AttendeeField + person, selectedValues = linked is { IsEmpty: false } party ? new[] { party.ToString() } : Array.Empty<string>(), buttonText = T["Choose who it is"].Value, smallButton = true })
                         </div>
                     }

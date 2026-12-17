@@ -5,7 +5,7 @@
 @model DefaultAIDeploymentSettingsViewModel
 
 <div class="ocat-wrapper">
-    <label asp-for="DefaultSpeechToTextDeploymentName" class="ocat-label">@T["Default speech-to-text deployment"]</label>
+    <label for="defaultSpeechToTextDeploymentId" class="ocat-label">@T["Default speech-to-text deployment"]</label>
     <div class="ocat-end">
         <select asp-for="DefaultSpeechToTextDeploymentName" asp-items="Model.SpeechToTextDeployments" class="form-select" id="defaultSpeechToTextDeploymentId">
             <option value="">@T["None"]</option>

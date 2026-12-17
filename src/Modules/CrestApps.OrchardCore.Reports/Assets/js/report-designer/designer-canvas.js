@@ -445,8 +445,22 @@
     };
 
     function labelled(text, control, hint) {
+        var attrs = { className: 'form-label small mb-1' };
+        var fields = !control || !control.tagName ? []
+            : /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) ? [control]
+                : control.querySelectorAll('input:not([type="hidden"]), select, textarea');
+
+        if (fields.length === 1 && !fields[0].hasAttribute('aria-label')) {
+            fields[0].id = fields[0].id || 'rd-' + Math.random().toString(36).slice(2, 9);
+            attrs.for = fields[0].id;
+        } else if (fields.length > 1 && !control.hasAttribute('role')) {
+            // Several fields under one label, such as the two ends of a range.
+            control.setAttribute('role', 'group');
+            control.setAttribute('aria-label', text);
+        }
+
         return h('div', { className: 'mb-2' },
-            h('label', { className: 'form-label small mb-1' }, text),
+            h('label', attrs, text),
             control,
             hint ? h('div', { className: 'form-text' }, hint) : null);
     }
@@ -1071,6 +1085,7 @@
                 className: 'form-control form-control-sm',
                 value: filter.values[index] || '',
                 placeholder: placeholder,
+                'aria-label': placeholder,
                 onchange: function (event) {
                     var values = filter.values.slice();
 

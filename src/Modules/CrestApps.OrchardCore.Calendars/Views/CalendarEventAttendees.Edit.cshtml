@@ -1,7 +1,7 @@
 @model CalendarEventAttendeesViewModel
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["People"]</label>
+    <label asp-for="UserIds" class="ocat-label">@T["People"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
         {

@@ -627,9 +627,9 @@
         var query = app.design.query;
         var fields = app.fields();
         var editing = existing || { name: '', label: (seed && seed.label) || '', expression: (seed && seed.expression) || '' };
-        var label = h('input', { type: 'text', className: 'form-control mb-2', value: editing.label || '', placeholder: app.t('Label, such as Profit margin'), maxlength: '200' });
-        var name = h('input', { type: 'text', className: 'form-control mb-2', value: editing.name || '', placeholder: app.t('Name used in formulas, such as ProfitMargin'), pattern: '[A-Za-z][A-Za-z0-9_]*', disabled: !!existing });
-        var formula = h('textarea', { className: 'form-control font-monospace mb-2', rows: '5', spellcheck: 'false', placeholder: 'SUM([Order.Total]) / COUNTD([Customer.ContentItemId])' }, editing.expression || '');
+        var label = h('input', { type: 'text', className: 'form-control mb-2', value: editing.label || '', 'aria-label': app.t('Label'), placeholder: app.t('Label, such as Profit margin'), maxlength: '200' });
+        var name = h('input', { type: 'text', className: 'form-control mb-2', value: editing.name || '', 'aria-label': app.t('Name'), placeholder: app.t('Name used in formulas, such as ProfitMargin'), pattern: '[A-Za-z][A-Za-z0-9_]*', disabled: !!existing });
+        var formula = h('textarea', { className: 'form-control font-monospace mb-2', rows: '5', spellcheck: 'false', 'aria-label': app.t('Formula'), placeholder: 'SUM([Order.Total]) / COUNTD([Customer.ContentItemId])' }, editing.expression || '');
         var feedback = h('div', { className: 'small mb-2' });
         var insert = function (text) {
             var start = formula.selectionStart || 0;

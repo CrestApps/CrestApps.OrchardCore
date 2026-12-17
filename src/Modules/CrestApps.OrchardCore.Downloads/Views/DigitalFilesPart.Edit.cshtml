@@ -10,7 +10,7 @@
 }
 
 <div class="ocat-wrapper" id="@listId" data-prefix="@prefix" data-upload-url="@Model.UploadUrl" data-file-url="@Model.FileUrlFormat">
-    <label class="ocat-label">@T["Files"]</label>
+    <label for="@inputId" class="ocat-label">@T["Files"]</label>
     <div class="ocat-end">
         <ul class="list-group mb-2" data-digital-files>
             @for (var i = 0; i < Model.Files.Count; i++)

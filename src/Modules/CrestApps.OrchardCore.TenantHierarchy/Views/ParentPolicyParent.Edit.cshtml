@@ -19,8 +19,7 @@
         }
         else
         {
-            <input value="@Model.TenantName" class="form-control" readonly />
-            <input asp-for="TenantName" type="hidden" />
+            <input asp-for="TenantName" class="form-control" readonly />
         }
         <span asp-validation-for="TenantName" class="text-danger"></span>
     </div>
@@ -48,7 +47,7 @@
         }
         else
         {
-            <input value="@Model.Host" class="form-control" readonly />
+            <input value="@Model.Host" class="form-control" readonly aria-label="@T["Host name"]" />
             <input asp-for="Slug" type="hidden" />
         }
         <span asp-validation-for="Slug" class="text-danger"></span>

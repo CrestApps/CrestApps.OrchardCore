@@ -36,6 +36,7 @@
             <span class="hint dashed">@T["Such as a bonus for a few people or the final pay of someone who left: they are paid whatever their schedule."]</span>
         </div>
         <div class="mt-2@(paysPeople ? null : " d-none")" data-pay-run-people>
+            <label asp-for="StaffMemberIds" class="visually-hidden">@T["Staff members"]</label>
             @await Component.InvokeAsync("StaffPicker", new { name = Html.NameFor(m => m.StaffMemberIds).ToString(), selectedValues = Model.StaffMemberIds, multiple = true, buttonText = T["Choose staff members"].Value })
         </div>
         <span asp-validation-for="StaffMemberIds" class="text-danger"></span>
