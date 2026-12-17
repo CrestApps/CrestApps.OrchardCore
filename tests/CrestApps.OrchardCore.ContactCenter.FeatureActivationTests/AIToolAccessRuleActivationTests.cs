@@ -52,7 +52,7 @@ public sealed class AIToolAccessRuleActivationTests
     ];
 
     // Raise it when a change adds policies, so a feature that is left out above is noticed.
-    private const int PolicyCount = 42;
+    private const int PolicyCount = 46;
 
     [Fact]
     public async Task EveryPolicy_CanBeCreated_AndOffersItsToolOnlyToThoseWhoMayUseIt()
