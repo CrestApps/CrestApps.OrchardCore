@@ -283,6 +283,13 @@ Every admin page that lists records follows one pattern, so all lists look alike
 Build admin UI the way Orchard Core builds it, and add a new concept only when Orchard Core has none.
 
 * Every field uses the `ocat-*` layout (`ocat-wrapper`, `ocat-label`, `ocat-end`, and `ocat-end-offset` for a checkbox): one label and field per line, stacked. No multi-column field grids.
+* Every field has a name that screen readers and the AI chat can read, so the chat can find, outline and fill it.
+  * Link the label to its field with `asp-for` on both. When the field has an `id` of its own, or the row is repeated or added by a script, link them with `for` and `id` instead, such as `for="@Html.IdFor(m => m.Rows[i].Name)"`.
+  * A field whose name shows another way (a table cell under its column header, the second box of an input group) gets `aria-label="@T["..."]"`. A placeholder is an example, not a name; only a search box over a list may rely on it.
+  * A picker of people, teams, records or schedules (`UserPicker`, `StaffPicker`, `TeamPicker`, `PartyPicker`, `RecordPicker`, `HoursSchedulePicker`) takes the id of the field it posts, so its label uses `asp-for` as usual. `ItemSelector` uses the `id` you pass; give it a `label` when nothing on the page labels it, such as in a table row.
+  * A value that can't change is one `<input asp-for="..." readonly />`, which posts its value, not a visible box beside a hidden field.
+  * A field made by a script gets the same: a linked label, or an `aria-label` with a localized text passed from the view.
+  * `tests/js/lint/form-fields-have-a-label.test.js` guards the views and the pickers.
 * A field never sets its own size: no `style="width|max-width|min-width: ..."` on an input, select, textarea or input group.
   * A short field (number, date, time, amount, code, or a select of a few short fixed choices) uses Orchard Core's limited row, `<div class="ocat-limited-wrapper">` > `ocat-label` + `<div class="ocat-limited">` holding the field, its validation and its hint.
   * Other fields fill `ocat-end`, including every multi-select and every select of record names (teams, workers, shifts, pay codes, bank accounts...), whose length the data decides.

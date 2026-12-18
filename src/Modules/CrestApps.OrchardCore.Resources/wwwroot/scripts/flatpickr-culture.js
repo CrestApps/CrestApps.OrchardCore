@@ -42,13 +42,34 @@
 			if (!(date instanceof Date) || isNaN(date.getTime())) return "";
 			return formatMachineDate(date) + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
 		}
+		function connectShownBox(selectedDates, value, picker) {
+			var field = picker.input;
+			var shown = picker.altInput;
+			if (!shown) return;
+			var label = field.id ? document.querySelector("label[for=\"" + CSS.escape(field.id) + "\"]") : null;
+			if (label) {
+				shown.id = field.id + "-shown";
+				label.htmlFor = shown.id;
+			}
+			[
+				"aria-label",
+				"aria-labelledby",
+				"aria-describedby"
+			].forEach(function(name) {
+				if (field.hasAttribute(name)) shown.setAttribute(name, field.getAttribute(name));
+			});
+			shown.addEventListener("change", function() {
+				if (shown.value.trim() !== (field.value ? picker.formatDate(picker.selectedDates[0], picker.config.altFormat) : "")) picker.setDate(shown.value, true, picker.config.altFormat);
+			});
+		}
 		function createLocalizedDateConfig(csharpDatePattern, options) {
 			var altFormat = datePatternToFlatpickr(csharpDatePattern);
 			return Object.assign({
 				allowInput: true,
 				dateFormat: machineDateFormat,
 				altInput: true,
-				altFormat
+				altFormat,
+				onReady: connectShownBox
 			}, options || {});
 		}
 		function createLocalizedDateTimeConfig(csharpDatePattern, csharpTimePattern, options) {
@@ -61,7 +82,8 @@
 				allowInput: true,
 				dateFormat: machineDateTimeFormat,
 				altInput: true,
-				altFormat: dp + " " + tp
+				altFormat: dp + " " + tp,
+				onReady: connectShownBox
 			}, options || {});
 		}
 		function createFlatpickrDateTimePattern(csharpDatePattern, csharpTimePattern) {

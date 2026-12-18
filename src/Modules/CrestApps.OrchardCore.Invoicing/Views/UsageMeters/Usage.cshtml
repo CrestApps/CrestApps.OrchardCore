@@ -51,7 +51,7 @@
             <div class="card-header">@T["Record usage"]</div>
             <form asp-action="Record" asp-route-id="@meter.ItemId" method="post" class="card-body no-multisubmit">
                 <div class="mb-3">
-                    <label class="form-label">@T["Customer"]</label>
+                    <label for="usage-party" class="form-label">@T["Customer"]</label>
                     @await Component.InvokeAsync("ItemSelector", new
                     {
                         id = "usage-party",

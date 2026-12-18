@@ -37,6 +37,7 @@ public sealed class ItemSelectorViewComponent : ViewComponent
     /// <param name="searchDelay">The debounce delay, in milliseconds, used for search-as-you-type.</param>
     /// <param name="smallButton">Whether the toggle button uses the small button size. Pass <see langword="false"/> when the selector sits in a form row beside full-height inputs.</param>
     /// <param name="required">Whether a value must be chosen. A required single selector doesn't list its empty choice.</param>
+    /// <param name="label">The name screen readers read. Pass it when no label on the page points to <paramref name="id"/>, such as in a table row.</param>
     /// <returns>The rendered selector view.</returns>
     public IViewComponentResult Invoke(
         string id,
@@ -64,7 +65,8 @@ public sealed class ItemSelectorViewComponent : ViewComponent
         bool closeOnSelect = false,
         int searchDelay = 300,
         bool smallButton = true,
-        bool required = false)
+        bool required = false,
+        string label = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentException.ThrowIfNullOrEmpty(inputName);
@@ -96,6 +98,7 @@ public sealed class ItemSelectorViewComponent : ViewComponent
             MenuHeader = buttonText,
             SmallButton = smallButton,
             Required = required,
+            Label = label,
         });
     }
 

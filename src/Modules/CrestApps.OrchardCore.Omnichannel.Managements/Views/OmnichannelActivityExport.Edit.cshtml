@@ -10,7 +10,7 @@
         <div class="ocat-end-offset">
             <div class="form-check">
                 <input type="checkbox" class="form-check-input" asp-for="IncludeLastActivity" id="omnichannel-include-last-activity" />
-                <label class="form-check-label" asp-for="IncludeLastActivity">@T["Include last completed activity information"]</label>
+                <label class="form-check-label" for="omnichannel-include-last-activity">@T["Include last completed activity information"]</label>
                 <span class="hint dashed">@T["Appends each contact's most recent completed activity of the selected subject: the agent note, completion date, disposition, the subject, and the subject's fields."]</span>
             </div>
         </div>
@@ -31,7 +31,7 @@
             <div class="ocat-end-offset">
                 <div class="form-check">
                     <input type="checkbox" class="form-check-input" asp-for="OnlyContactsWithLastActivity" id="omnichannel-only-with-last-activity" />
-                    <label class="form-check-label" asp-for="OnlyContactsWithLastActivity">@T["Include only contacts with a last activity record"]</label>
+                    <label class="form-check-label" for="omnichannel-only-with-last-activity">@T["Include only contacts with a last activity record"]</label>
                     <span class="hint dashed">@T["When enabled, contacts that have no completed activity of the selected subject are omitted from the export."]</span>
                 </div>
             </div>

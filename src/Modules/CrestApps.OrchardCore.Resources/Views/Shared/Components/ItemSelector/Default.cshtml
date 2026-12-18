@@ -18,7 +18,8 @@
         data-actions-box="@(Model.ActionsBox ? "true" : "false")"
         data-selected-text-format="count > 3"
         data-width="@(Model.SmallButton ? "auto" : "100%")"
-        title="@Model.ButtonText">
+        title="@Model.ButtonText"
+        aria-label="@Model.Label">
     @if (!Model.Multiple)
     {
         <option value="" data-hidden="@(Model.Required ? "true" : null)">@Model.ButtonText</option>

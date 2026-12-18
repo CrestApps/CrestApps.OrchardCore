@@ -99,7 +99,7 @@
                             </div>
                         }
                         <div class="mb-2">
-                            <select asp-for="Adjust.Kind" class="form-select">
+                            <select asp-for="Adjust.Kind" class="form-select" aria-label="@T["Kind of change"]">
                                 <option value="@StockMovementKind.Received">@T["Received: stock arrived"]</option>
                                 <option value="@StockMovementKind.Adjusted">@T["Adjusted: a correction, up or down"]</option>
                             </select>

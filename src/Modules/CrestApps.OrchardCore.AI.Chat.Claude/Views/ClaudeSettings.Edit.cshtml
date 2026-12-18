@@ -9,7 +9,7 @@
 </div>
 
 <div class="ocat-limited-wrapper">
-    <label asp-for="AuthenticationType" class="ocat-label">@T["Authentication type"]</label>
+    <label for="claude-auth-type" class="ocat-label">@T["Authentication type"]</label>
     <div class="ocat-limited">
         <select asp-for="AuthenticationType" asp-items="Model.AuthenticationTypes" class="form-select" id="claude-auth-type">
         </select>

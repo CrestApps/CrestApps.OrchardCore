@@ -30,7 +30,7 @@ public sealed class CartesiaDeploymentDisplayDriverTests
         // Assert
         Assert.Equal(0, context.Updater.ModelState.ErrorCount);
         Assert.NotEqual("ca-secret", deployment.Properties["ApiKey"]);
-        var entry = await AIDeploymentConnectionEntryFactory.CreateAsync(deployment, new DataProtectionCredentialReader(_dataProtectionProvider));
+        var entry = await AIDeploymentConnectionEntryFactory.CreateAsync(deployment, new DataProtectionCredentialReader(_dataProtectionProvider), TestContext.Current.CancellationToken);
         Assert.Equal("ca-secret", entry.GetApiKey());
         Assert.Equal(new Uri("https://api.cartesia.ai"), entry.GetEndpoint(throwException: false));
     }

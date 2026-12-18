@@ -11,7 +11,7 @@
         <partial name="_GeoMap" model="Model.Map" />
         <details class="mb-3" @(ViewData.ModelState.ContainsKey(nameof(Model.Shape)) && ViewData.ModelState[nameof(Model.Shape)].Errors.Count > 0 ? "open" : null)>
             <summary class="small">@T["The shape as GeoJSON"]</summary>
-            <textarea asp-for="Shape" class="form-control font-monospace mt-2" rows="5" spellcheck="false"></textarea>
+            <textarea asp-for="Shape" class="form-control font-monospace mt-2" rows="5" spellcheck="false" aria-label="@T["The shape as GeoJSON"]"></textarea>
             <span class="hint">@T["Paste a Polygon, MultiPolygon, Feature or FeatureCollection to load it on the map. Positions are longitude, then latitude."]</span>
         </details>
     </div>

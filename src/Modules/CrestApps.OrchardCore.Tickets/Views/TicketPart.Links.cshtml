@@ -87,6 +87,7 @@
                     {
                         var kind = Model.Kinds[index];
                         <div class="mb-2" data-ticket-link-picker="@kind.Value" hidden="@(index > 0)">
+                            <label for="record-@kind.Value" class="visually-hidden">@kind.Text</label>
                             @await Component.InvokeAsync("RecordPicker", new { name = "record-" + kind.Value, kind = kind.Value, valueType = "reference", smallButton = true })
                         </div>
                     }

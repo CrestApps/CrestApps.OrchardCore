@@ -140,8 +140,8 @@
                             </div>
 
                             <div class="mb-1">
-                                <label class="form-label">@T["Template parameters"]</label>
-                                <textarea name="@Html.NameFor(m => m.PromptTemplates[i].PromptParameters)"
+                                <label for="@Html.IdFor(m => m.PromptTemplates[i].PromptParameters)" class="form-label prompt-template-parameters-label">@T["Template parameters"]</label>
+                                <textarea id="@Html.IdFor(m => m.PromptTemplates[i].PromptParameters)" name="@Html.NameFor(m => m.PromptTemplates[i].PromptParameters)"
                                           class="form-control prompt-template-parameters-input"
                                           rows="3"
                                           placeholder='@T["e.g., {{\"key1\": \"value1\", \"key2\": \"value2\"}}"]'>@selection.PromptParameters</textarea>
@@ -265,7 +265,7 @@
             '<ul class="mb-0 small text-muted prompt-template-parameters-list">' + parametersMarkup + '</ul>' +
             '</div>' +
             '<div class="mb-1">' +
-            '<label class="form-label">' + escapeHtml(localized.templateParameters) + '</label>' +
+            '<label class="form-label prompt-template-parameters-label">' + escapeHtml(localized.templateParameters) + '</label>' +
             '<textarea class="form-control prompt-template-parameters-input" rows="3" placeholder="' + escapeHtml(localized.parameterPlaceholder) + '"></textarea>' +
             '<span class="hint">' + escapeHtml(localized.parameterHint) + '</span>' +
             '<div class="text-danger small d-none prompt-template-parameters-error"></div>' +
@@ -348,6 +348,8 @@
 
                 if (parametersInput) {
                     parametersInput.name = templatesPrefix + '[' + index + '].PromptParameters';
+                    parametersInput.id = '@containerId' + '_parameters_' + index;
+                    card.querySelector('.prompt-template-parameters-label').htmlFor = parametersInput.id;
                 }
 
                 syncCollapsedState(card);

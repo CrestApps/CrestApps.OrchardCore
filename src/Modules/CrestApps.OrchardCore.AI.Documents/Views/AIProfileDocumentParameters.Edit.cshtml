@@ -40,7 +40,7 @@
         </span>
     </label>
     <div class="ocat-end">
-        <input type="number" class="form-control" name="@Html.NameFor(m => m.TopN)" value="@Model.TopN" min="1" max="20" />
+        <input id="@Html.IdFor(m => m.TopN)" type="number" class="form-control" name="@Html.NameFor(m => m.TopN)" value="@Model.TopN" min="1" max="20" />
         <div class="form-text">@T["Default: 3. Recommended range: 1-10."]</div>
     </div>
 </div>

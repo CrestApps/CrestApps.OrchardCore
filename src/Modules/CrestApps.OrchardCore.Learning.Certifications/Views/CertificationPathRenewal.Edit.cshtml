@@ -9,10 +9,10 @@
     <span class="hint">@T["How long a certificate lasts comes from \"Valid for (months)\" above."]</span>
 </div></div>
 
-<div class="ocat-wrapper"><label class="ocat-label">@T["Fixed day"]</label><div class="ocat-end d-flex gap-2 flex-wrap">
-    <div class="input-group w-auto"><span class="input-group-text">@T["Month"]</span><input asp-for="FixedMonth" type="number" min="1" max="12" class="form-control" /></div>
-    <div class="input-group w-auto"><span class="input-group-text">@T["Day"]</span><input asp-for="FixedDay" type="number" min="1" max="31" class="form-control" /></div>
-    <div class="input-group w-auto"><span class="input-group-text">@T["Shortest first period (months)"]</span><input asp-for="MinimumIntervalMonths" type="number" min="0" class="form-control" /></div>
+<div class="ocat-wrapper"><span id="@Html.IdFor(m => m.FixedDay)_Label" class="ocat-label">@T["Fixed day"]</span><div class="ocat-end d-flex gap-2 flex-wrap" role="group" aria-labelledby="@Html.IdFor(m => m.FixedDay)_Label">
+    <div class="input-group w-auto"><label asp-for="FixedMonth" class="input-group-text">@T["Month"]</label><input asp-for="FixedMonth" type="number" min="1" max="12" class="form-control" /></div>
+    <div class="input-group w-auto"><label asp-for="FixedDay" class="input-group-text">@T["Day"]</label><input asp-for="FixedDay" type="number" min="1" max="31" class="form-control" /></div>
+    <div class="input-group w-auto"><label asp-for="MinimumIntervalMonths" class="input-group-text">@T["Shortest first period (months)"]</label><input asp-for="MinimumIntervalMonths" type="number" min="0" class="form-control" /></div>
     <span asp-validation-for="FixedMonth"></span>
 </div></div>
 

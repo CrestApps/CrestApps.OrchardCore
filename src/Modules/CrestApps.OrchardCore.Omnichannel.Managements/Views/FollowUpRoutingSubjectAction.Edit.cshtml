@@ -59,7 +59,7 @@
         </div>
 
         <div class="ocat-wrapper" asp-validation-class-for="NormalizedUserName" data-follow-up-assign-to-value="@nameof(SubjectActionOwnerAssignmentType.SpecificOwner)">
-            <label asp-for="NormalizedUserName" class="ocat-label ocat-label-required">@T["User"]</label>
+            <label for="@(Html.IdFor(m => m.NormalizedUserName))_Selector" class="ocat-label ocat-label-required">@T["User"]</label>
             <div class="ocat-end">
                 @await Component.InvokeAsync("ItemSelector", new
                 {

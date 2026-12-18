@@ -3,9 +3,9 @@
 @if (Model.ReportIsFixed)
 {
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Report"]</label>
+        <label for="@Html.IdFor(m => m.FixedReportDisplayName)" class="ocat-label">@T["Report"]</label>
         <div class="ocat-end">
-            <input type="text" class="form-control" value="@Model.FixedReportDisplayName" disabled />
+            <input id="@Html.IdFor(m => m.FixedReportDisplayName)" type="text" class="form-control" value="@Model.FixedReportDisplayName" disabled />
             <span class="hint">@T["This kind of widget always shows this report. Add the 'Report' widget to choose any report."]</span>
         </div>
     </div>

@@ -135,7 +135,7 @@
             </div>
 
             <div class="mb-3 d-none" data-th-for="User">
-                <span class="form-label d-block ocat-label-required">@T["Person"]</span>
+                <label asp-for="Principal" class="form-label d-block ocat-label-required">@T["Person"]</label>
                 @await Component.InvokeAsync("UserPicker", new
                 {
                     name = Html.NameFor(m => m.Principal).ToString(),
