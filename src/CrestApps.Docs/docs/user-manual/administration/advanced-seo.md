@@ -44,7 +44,7 @@ The video shows the settings page, field by field, and fills in a publisher.
 | **Add structured data to pages** | When on, every public page describes the site and the content item it shows. On at first. |
 | **Describe the web site** | When on, each page names the web site it belongs to and its publisher. On at first. |
 | **Describe the site search** | When on, search engines are told how to search the site, so they can show a search box for it. This needs the site's search to be on. On at first. |
-| **Describe breadcrumbs** | When on, each page tells search engines where it sits in the site, from its address: the home page, then each page whose address the page's address starts with, such as the blog for a blog post. Search engines may show that trail instead of the address. On at first. |
+| **Describe breadcrumbs** | When on, each page tells search engines where it sits in the site, from its address: the home page, then each page whose address the page's address starts with, such as `/guides` for `/guides/composting-at-home`. Search engines may show that trail instead of the address. This needs the page's content type to have an address (the **Autoroute** part). On at first. |
 | **Publisher** | Who publishes the site: an **Organization**, such as a company, or a **Person**. Choose **None** to leave it out. |
 | **Publisher name** | The name of the organization or person. Leave it empty to use the site name. |
 | **Logo URL** | The organization's logo, or the person's photo. A URL that starts with a slash is on this site. |
@@ -145,11 +145,44 @@ A page is checked a few minutes after you publish it, when **Audit pages after t
 
 <YouTube video="seo-page-scores" title="Video of the scores in the content editor and of raising a page's score" start={278} end={372} />
 
-To tell the audit what a page is about, add the **Search Optimization** part to the content type. It adds a focus keyphrase, the questions the page answers, whether it is a cornerstone page (one of your main pages on its topic, expected to be longer), and two options: **Do not offer this page to AI agents** (see [Offer the site to AI agents](#offer-the-site-to-ai-agents)) and **Do not audit this page**.
+To tell the audit what a page is about, add the **Search Optimization** part to the content type. The video shows it from adding the part to the permissions.
 
-In the settings, the **Audits** tab sets when pages are checked, which content types and checks are used, and limits such as the fewest words of a page. Pick only the content types you want scored: each audit opens the page like a visitor does. A background task named **SEO page audits** checks pages that were never checked and pages whose last check is older than the interval you set; disable it in the background tasks admin to stop the checks.
+<YouTube video="seo-search-optimization-and-audits" title="Video of Search Optimization and SEO audits: the part, the checks, breadcrumbs, the Audits settings, the background task and the permissions" />
 
-**View the SEO scores and reports of pages** lets a role see these pages and the score panel in the editor; **Audit pages for SEO on demand** lets it start audits with **Audit now** and **Audit all pages**.
+1. Open **Design** → **Content definition** → **Content types**, click **Edit** next to the type, click **Add parts**, tick **Search Optimization** and click **Add selected parts**. Add it to each type whose pages you want to target. A page without it is still audited: its report says it has no focus keyphrase.
+2. Edit a page of that type and open its **SEO** tab. The **Search Optimization** fields come after the score panel and Orchard Core's SEO fields:
+
+| Field | What it does |
+| --- | --- |
+| **Focus keyphrase** | The phrase people search for that the page should be found for. The audit looks for it in the title, the meta description, the first paragraph, the headings and the address, and checks that it is not used too often. |
+| **Related keyphrases** | Other phrases, synonyms or variants, one per line. They are kept with the page; the audit checks only the focus keyphrase. |
+| **Questions this page answers** | One question per line, as people ask them. The audit looks for a subheading that asks each, because answer engines quote a short answer under a heading that asks the question. |
+| **Cornerstone page** | One of your main pages on its topic. The audit expects more words of it: **Fewest words of a cornerstone page**, 900 unless you change it. |
+| **Do not offer this page to AI agents** | Keeps the page out of `llms.txt`, serves no Markdown version of it and does not send it to IndexNow. |
+| **Do not audit this page** | Takes the page out of the audits and the scores. The audit it already has goes when the background task next picks the page, not at once. **Audit now** still audits it. |
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of adding the Search Optimization part to a content type and filling it in" start={80} end={185} />
+
+3. Click **Publish**. Open the page's report from **Content** → **SEO** → **Pages** and click **Audit now**: the checks that use the new fields now say where the keyphrase is missing, which question has no heading and how many words a cornerstone page needs.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of how the report's checks change once the page has a keyphrase, questions and a cornerstone mark" start={185} end={235} />
+
+The report's **Structured data** group includes **The page has breadcrumbs**. It passes when the page describes where it sits in the site, which **Describe breadcrumbs** on the Structured data tab of the settings turns on or off.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of the breadcrumbs check and the Describe breadcrumbs setting" start={235} end={261} />
+
+The settings' **Audits** tab has two cards. The audit opens each page by its address, so set the **Base URL** in **Settings** → **General** first.
+
+- **When pages are audited**: **Audit pages after they are published** (a page is audited in the background a few minutes after publishing), **Audit again after (days)** (7 at first), **Pages per run** (20) and **Content types**. Leave **Content types** empty to audit every type whose items have pages of their own. Pick only the types you want scored: each audit opens the page like a visitor does.
+- **Checks**: **Checks that run** lists every check; untick one to leave it out of the scores (saved audits remember which checks they ran). **Fewest words of a page** (300), **Fewest words of a cornerstone page** (900), **Most words without a subheading** (300) and **Lowest reading ease** (60) are the limits the content checks use.
+
+A background task named **SEO page audits** (**Tools** → **Background tasks**) runs every five minutes. It audits pages that were never audited and pages whose last audit is older than **Audit again after (days)**, at most **Pages per run** each time. **Run now**, in the task's **Actions** menu, starts it at once. No setting turns the audits off: disable the task to stop them.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of the Audits settings tab and the SEO page audits background task" start={261} end={347} />
+
+**View the SEO scores and reports of pages** lets a role see these pages and the score panel; **Audit pages for SEO on demand** lets it start **Audit now** and **Audit all pages**. The **Editor** role has both at first. **Manage the advanced SEO settings** opens the settings and includes both.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of the permissions that show the scores and start audits" start={347} end={381} />
 
 ## Improve pages with the SEO Expert
 
