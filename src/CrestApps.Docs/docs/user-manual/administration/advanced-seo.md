@@ -217,15 +217,45 @@ Only published pages that anonymous visitors may view and that search engines ma
 
 ## Choose which AI crawlers may read the site
 
-The **AI crawlers** tab adds rules to the site's `robots.txt` for the crawlers of AI companies, grouped by what they do: AI search, pages a person asked an assistant to read, training, and AI use. Choose **Allow**, **Disallow** or **No rule** for each group, and change one crawler on its own if you need to. Nothing is added until you choose. The tab shows only while Orchard Core's own **SEO** feature is on, because that feature serves `robots.txt`. Blocking training crawlers does not stop AI search: they are separate crawlers.
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of setting the AI crawler policies, giving one crawler its own rule, adding a crawler and opening the site's robots.txt" start={109} end={296} />
 
-A crawler that is not in the list can be added with **Add crawler**: type its user agent (the name it gives in `robots.txt`, such as `ExampleBot`), its company and what it does. It then follows the rule of its kind, or one you choose for it.
+This video sets the AI crawler policies, gives one crawler its own rule, adds a crawler, and opens the site's `robots.txt`.
+
+The **AI crawlers** tab adds rules to the site's `robots.txt` for the crawlers of AI companies. It needs Orchard Core's **SEO** feature, which serves `robots.txt`: turn it on first. Open **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**, then the tab. It has three cards: **Policies** for each kind of crawler, **Crawlers** for single ones, and **Robots.txt**, a preview of the file as the site serves it. Nothing is written until you choose a policy, and `robots.txt` is a request: well-behaved crawlers follow it, others may not.
+
+**Policies** has one list for each kind of crawler. Choose **No rule**, **Allow** or **Disallow**:
+
+- **AI search**: crawlers that read pages to show and cite them in AI search answers. Blocking them keeps the site out of those answers.
+- **Assistant fetch**: assistants that open a page because a person asked them to.
+- **AI training**: crawlers that collect pages to train AI models. Blocking them does not remove the site from AI search: they are separate crawlers.
+- **AI use tokens**: tokens such as `Google-Extended` and `Applebot-Extended`. They are not crawlers: disallowing them keeps pages out of those companies' AI models while their search crawlers still index the site.
+
+Three more choices shape what is written:
+
+- **Preset** sets the four policies when you save: **Allow AI search, block training**, **Allow all AI crawlers**, **Block all AI crawlers** or **Write no AI rules**. A preset also clears the policy of every single crawler. After the save the list reads **Keep the policies below** again, and the four lists show what the preset chose.
+- **Paths allowed crawlers may not read** takes one path per line. A crawler that is allowed gets a group of its own and then follows only that group, so the admin path and these paths are written in it.
+- **Write content signals** adds a `Content-Signal` line (`ai-input` and `ai-train`) that states the same choices. It is a newer, non-standard line that some crawlers and networks read.
+
+**Crawlers** lists the AI crawlers the site knows, with their company, their kind and, under **Now**, the rule each follows today. A crawler follows the policy of its kind. To give one its own rule, choose **Allow** or **Disallow** in its **Policy** list instead of **Same as its kind**.
+
+A crawler that is not in the list can be added with **Add crawler**: type its user agent (the name it gives in `robots.txt`, such as `ExampleBot`) and its company, and choose its kind. It then follows the policy of its kind, or one you choose for it. The red trash button removes a crawler you added. Its **Now** column fills in after you save.
+
+The **Robots.txt** card shows the file as the site serves it now, and changes when you save. **Open robots.txt** opens the real file in the browser.
 
 ## Tell search engines about changes
 
-The **IndexNow** tab sends the address of each page you publish, change or remove to the search engines that share IndexNow, such as Bing. They update their results sooner. Google does not take part. Turn it on and save: a key is made for you. It works once the site has a public address in **Settings** → **General**.
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of turning on IndexNow, opening its key file and what is sent" start={296} end={393} />
 
-**Send to** picks the one address the pages go to. Keep **All IndexNow engines**: each engine passes what it receives to the others, so one address reaches them all, and choosing more than one would only send each page twice.
+This video turns on IndexNow, opens the key file, and explains what is sent and when.
+
+The **IndexNow** tab sends the address of each page that is published, unpublished or removed to the search engines that share IndexNow, such as Bing, Yandex, Naver and Seznam. They update their results sooner. Google does not take part and keeps using the sitemaps. Tick **Send changed pages to IndexNow**, leave **Key** empty and save: a key is made for you. The address is sent once the change is saved; saving a draft sends nothing.
+
+- **Key** proves the site sent its own pages. It is public by design: the site serves it as a file, and the link under the box (`/<key>.txt`) opens it while IndexNow is on. Tick **Make a new key when saving** to replace it.
+- **Send to** picks the one address the pages go to. Keep **All IndexNow engines**: each engine passes what it receives to the others, so one address reaches them all, and choosing more than one would only send each page twice.
+- Pages hidden from search engines, and pages kept from AI agents with the **Search Optimization** part, are not sent when they are published.
+- Search engines must be able to fetch the key file, so IndexNow works once the site has a public address in **Settings** → **General**. While the base URL is not a public address, the tab says so and nothing is sent.
+
+Only the address is sent, never the page: the engines then visit it. The site keeps no list of what it sent, and the tab shows no status or history, so use a search engine's webmaster tools to see what it received.
 
 ## Pages that are not content items
 
