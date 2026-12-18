@@ -85,7 +85,7 @@ public sealed class Batch18ToolRegistrationTests
     [InlineData(typeof(DisplayNameAIToolsStartup), 1, UsersConstants.Feature.DisplayName)]
     [InlineData(typeof(AvatarAIToolsStartup), 1, UsersConstants.Feature.Avatars)]
     [InlineData(typeof(ContentAccessAIToolsStartup), 2, null)]
-    [InlineData(typeof(SeoAIToolsStartup), 1, null)]
+    [InlineData(typeof(SeoAIToolsStartup), 8, null)]
     [InlineData(typeof(ParentAIToolsStartup), 12, TenantHierarchyConstants.Features.Parent)]
     [InlineData(typeof(PlatformAIToolsStartup), 7, TenantHierarchyConstants.Features.Platform)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)

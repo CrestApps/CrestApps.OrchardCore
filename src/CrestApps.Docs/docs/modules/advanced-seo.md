@@ -212,21 +212,21 @@ To describe pages by their route or another rule, write an `IStructuredDataProvi
 
 When AI is enabled, the module adds these selectable tools, in the **Search engine optimization** category; the last eight need the AI Agent feature too. Add them to an AI profile, such as the one the admin's AI chat uses, to set up structured data by asking for it.
 
-| Tool | What it does | Admin page permission (not checked by the tool) |
+| Tool | What it does | Who may call it |
 | --- | --- | --- |
-| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | None (read-only) |
-| `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Edit content types |
-| `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Manage the advanced SEO settings |
-| `getContentItemStructuredData` | Returns the JSON-LD a published item's page publishes. | View content |
+| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | Anyone who may use the profile (reads only) |
+| `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Anyone who may use the profile (admin page: edit content types) |
+| `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Anyone who may use the profile (admin page: manage the advanced SEO settings) |
+| `getContentItemStructuredData` | Returns the JSON-LD a published item's page publishes. | Anyone who may use the profile (admin page: view content) |
 | `getSiteSeoOverview` | The average score of each lens, pages by grade and the most common issues with their check ids. | View SEO reports |
 | `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. | View SEO reports |
-| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes; `refresh` audits it again first. | View SEO reports (Run SEO audits to refresh) |
+| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes; `refresh` audits it again first. | View SEO reports |
 | `getPageMarkdown` | The published page as crawlers read it: head tags, headings, JSON-LD and Markdown. | View SEO reports |
-| `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. | Edit the content item |
-| `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. | Edit the content item |
-| `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end; with only the id, returns the body's source. | Edit the content item |
+| `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. | Who may edit the content item it names |
+| `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. | Who may edit the content item it names |
+| `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end; with only the id, returns the body's source. | Who may edit the content item it names |
 
-Like every AI tool, these tools check no permission themselves: whoever can chat with a profile that has them can run them. The last column names the permission of the matching admin page, for reference. Tick them only on profiles that trusted people can reach.
+The SEO Expert's tools declare who may call them where they are registered ([Who may call a tool](../ai/tools.md#who-may-call-a-tool)): the reading tools need **View SEO reports**, and the draft tools the right to edit the content item they name, so a caller never changes a page they could not edit in the admin. `getPageSeoReport` can audit the page again with **View SEO reports**, since an audit only reads the published page. The structured data tools do not declare a rule yet, so whoever may use a profile that offers them can run them: tick them only on profiles that trusted people can reach.
 
 ## Site settings
 

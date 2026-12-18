@@ -256,6 +256,7 @@
 | `findFreeTime` | Calendars | - | not declared |
 | `findInvoices` | Invoicing | - | not declared |
 | `findParty` | Users | - | not declared |
+| `findSeoPages` | Seo | Read | Permission `ViewSeoReports` |
 | `findServiceTerritory` | Geo | External | not declared |
 | `findSkillHolders` | Skills | - | not declared |
 | `findToolsForTask` | CrestApps.Core.AI.A2A | - | Anyone |
@@ -330,6 +331,8 @@
 | `getOrder` | Orders | - | not declared |
 | `getOrderFulfillment` | Shipping | - | not declared |
 | `getOrderReturn` | Orders | - | not declared |
+| `getPageMarkdown` | Seo | Read | Permission `ViewSeoReports` |
+| `getPageSeoReport` | Seo | Read | Permission `ViewSeoReports` |
 | `getProductFeedStatus` | Products | - | not declared |
 | `getPurchaseOrder` | Inventory | - | not declared |
 | `getRecord` | AI.Agent | Read | Policy `ReadAIRecordKindPolicy` |
@@ -345,6 +348,7 @@
 | `getShiftSchedule` | Workforce | - | not declared |
 | `getShipmentLabelRates` | Shipping | - | not declared |
 | `getSiteFeature` | AI.Agent | Read | Permission `ManageFeatures` |
+| `getSiteSeoOverview` | Seo | Read | Permission `ViewSeoReports` |
 | `getSiteSettings` | AI.Agent | Read | Policy `ManageSiteSettingsGroupPolicy` |
 | `getStaffMember` | Staff | - | not declared |
 | `getStockItem` | Inventory | - | not declared |
@@ -593,6 +597,7 @@
 | `preview_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `preview_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `preview_word` | CrestApps.Core.AI.Documents.Word | - | Anyone |
+| `proposeContentEdit` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `protect_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `publishContentItem` | AI.Agent | Write | Policy `PublishContentItemDraftPolicy` |
 | `publishShiftSchedule` | Workforce | External | not declared |
@@ -838,6 +843,8 @@
 | `updateMessagingConversation` | Omnichannel.Messaging | - | not declared |
 | `updateOrderReturnStatus` | Orders | External | not declared |
 | `updateProductPricing` | Products | - | not declared |
+| `updateSearchOptimization` | Seo | Write | Policy `EditSeoContentItemPolicy` |
+| `updateSeoMetadata` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `updateSharedVoicemail` | ContactCenter | - | not declared |
 | `updateShipmentStatus` | Shipping | - | not declared |
 | `updateSiteSettings` | AI.Agent | Security | Policy `ManageSiteSettingsGroupPolicy` |
