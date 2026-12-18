@@ -159,7 +159,7 @@ To tell the audit what a page is about, add the **Search Optimization** part to 
 | **Questions this page answers** | One question per line, as people ask them. The audit looks for a subheading that asks each, because answer engines quote a short answer under a heading that asks the question. |
 | **Cornerstone page** | One of your main pages on its topic. The audit expects more words of it: **Fewest words of a cornerstone page**, 900 unless you change it. |
 | **Do not offer this page to AI agents** | Keeps the page out of `llms.txt`, serves no Markdown version of it and does not send it to IndexNow. |
-| **Do not audit this page** | Takes the page out of the audits and the scores. The audit it already has goes when the background task next picks the page, not at once. **Audit now** still audits it. |
+| **Do not audit this page** | Takes the page out of the audits and the scores. The audit it already has goes as soon as you publish the page. **Audit now** still audits it. |
 
 <YouTube video="seo-search-optimization-and-audits" title="Video of adding the Search Optimization part to a content type and filling it in" start={80} end={185} />
 
