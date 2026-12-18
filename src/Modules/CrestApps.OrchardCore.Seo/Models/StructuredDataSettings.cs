@@ -41,4 +41,10 @@ public sealed class StructuredDataSettings
     /// Orchard Core's Search feature is enabled.
     /// </summary>
     public bool IncludeSearchAction { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a page's <c>BreadcrumbList</c> is written from its URL: the home page,
+    /// then each page whose URL the page's URL starts with, then the page.
+    /// </summary>
+    public bool IncludeBreadcrumbs { get; set; } = true;
 }

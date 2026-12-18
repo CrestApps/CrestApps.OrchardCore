@@ -1,7 +1,7 @@
 ---
 sidebar_label: Advanced SEO
-title: Advanced SEO (schema.org JSON-LD)
-description: Publish schema.org structured data (JSON-LD) for the site and its content items with the Schema.org part, AI tools and a code API, from one engine that pages, search engines and AI agents all read.
+title: Advanced SEO (structured data, llms.txt and page scores)
+description: Publish schema.org structured data, llms.txt and Markdown versions of pages, set rules for AI crawlers, score every page for SEO, AEO, GEO, AIO and LLMO, improve pages with the SEO Expert and notify search engines through IndexNow.
 user_manual:
   - user-manual/administration/advanced-seo
 ---
@@ -13,7 +13,7 @@ user_manual:
 | **Category** | Content Management |
 | **Depends on** | `OrchardCore.Contents`, `OrchardCore.Liquid` |
 
-The module adds to Orchard Core's SEO what search engines and AI agents need to understand the site. It publishes structured data: the site and its content items described with the [schema.org](https://schema.org) vocabulary, in JSON-LD. It has one engine, `IStructuredDataManager`, with two outputs:
+The module adds to Orchard Core's SEO what search engines and AI agents need to understand the site, and tells you how well each page serves them. It publishes structured data, offers the site to AI agents through [llms.txt and Markdown pages](#llmstxt-and-markdown-pages), sets [rules for AI crawlers](#ai-crawlers), [scores every page](#page-audits-and-scores) for search engines and AI answers, helps editors improve pages with [the SEO Expert](#the-seo-expert), and notifies search engines through [IndexNow](#indexnow). Structured data comes first: the site and its content items described with the [schema.org](https://schema.org) vocabulary, in JSON-LD. It has one engine, `IStructuredDataManager`, with two outputs:
 
 - **Pages.** Every front-end page gets a single `<script type="application/ld+json">` in its head. The script is one `@graph`: the site's publisher (`Organization` or `Person`), the `WebSite`, and the content item the page displays or what code said about the page.
 - **Agents.** The same engine builds the schema.org object of a content item for an answer. [NLWeb](nlweb.md) returns these objects, so an agent always gets the data the page publishes.
@@ -35,6 +35,8 @@ The module has one feature. Integrations with other modules are startups marked 
 | Orchard Core **SEO** (`OrchardCore.Seo`) | Uses the SEO part's meta description and social image. Merges the JSON-LD an editor types in the part's **Google Schema** field into the page's graph, and stops Orchard Core from writing it a second time. |
 | Orchard Core **Search** (`OrchardCore.Search`) | Adds a `SearchAction` to the `WebSite` node that points at `/search?terms={search_term_string}`. |
 | **AI** (`CrestApps.OrchardCore.AI`) | Adds the [AI tools](#ai-tools) that configure the structured data. |
+| **AI Agent** (`CrestApps.OrchardCore.AI.Agent`) | Adds the [SEO Expert](#the-seo-expert)'s tools and profile template. |
+| Orchard Core **Autoroute** (`OrchardCore.Autoroute`) | Serves the [Markdown versions of pages](#llmstxt-and-markdown-pages) and writes [breadcrumbs](#breadcrumbs). |
 | **Products** | Describes products as `Product` nodes with their offer. See [Products](#products). |
 | **Reviews** | Adds the `AggregateRating` of a product's approved reviews. |
 
@@ -208,19 +210,27 @@ To describe pages by their route or another rule, write an `IStructuredDataProvi
 
 ## AI tools
 
-When AI is enabled, the module adds three selectable tools, in the **Search engine optimization** category. Add them to an AI profile, such as the one the admin's AI chat uses, to set up structured data by asking for it.
+When AI is enabled, the module adds these selectable tools, in the **Search engine optimization** category; the last eight need the AI Agent feature too. Add them to an AI profile, such as the one the admin's AI chat uses, to set up structured data by asking for it.
 
-| Tool | What it does | Admin page permission (not checked by the tool) |
+| Tool | What it does | Who may call it |
 | --- | --- | --- |
-| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | None (read-only) |
-| `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Edit content types |
-| `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Manage the advanced SEO settings |
+| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | Anyone who may use the profile (reads only) |
+| `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Anyone who may use the profile (admin page: edit content types) |
+| `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Anyone who may use the profile (admin page: manage the advanced SEO settings) |
+| `getContentItemStructuredData` | Returns the JSON-LD a published item's page publishes. | Anyone who may use the profile (admin page: view content) |
+| `getSiteSeoOverview` | The average score of each lens, pages by grade and the most common issues with their check ids. | View SEO reports |
+| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. | View SEO reports |
+| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes; `refresh` audits it again first. | View SEO reports |
+| `getPageMarkdown` | The published page as crawlers read it: head tags, headings, JSON-LD and Markdown. | View SEO reports |
+| `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. | Who may edit the content item it names |
+| `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. | Who may edit the content item it names |
+| `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end; with only the id, returns the body's source. | Who may edit the content item it names |
 
-Like every AI tool, these tools check no permission themselves: whoever can chat with a profile that has them can run them. The last column names the permission of the matching admin page, for reference. Tick them only on profiles that trusted people can reach.
+The SEO Expert's tools declare who may call them where they are registered ([Who may call a tool](../ai/tools.md#who-may-call-a-tool)): the reading tools need **View SEO reports**, and the draft tools the right to edit the content item they name, so a caller never changes a page they could not edit in the admin. `getPageSeoReport` can audit the page again with **View SEO reports**, since an audit only reads the published page. The structured data tools do not declare a rule yet, so whoever may use a profile that offers them can run them: tick them only on profiles that trusted people can reach.
 
 ## Site settings
 
-`StructuredDataSettings` is a site setting, so the `Settings` recipe step sets it:
+`StructuredDataSettings`, `LlmsTxtSettings`, `AICrawlerSettings`, `SeoAuditSettings` and `IndexNowSettings` are site settings, so the `Settings` recipe step sets them:
 
 ```json
 {
@@ -237,9 +247,98 @@ Like every AI tool, these tools check no permission themselves: whoever can chat
 }
 ```
 
-The **Structured data settings** deployment step writes them into a `Settings` step like the one above, so they move to another site with a deployment plan.
+```json
+{
+  "name": "Settings",
+  "LlmsTxtSettings": { "Enabled": true, "FullEnabled": false, "MarkdownPagesEnabled": true, "ContentTypes": [ "Article" ] },
+  "AICrawlerSettings": { "SearchPolicy": "Allow", "UserFetchPolicy": "Allow", "TrainingPolicy": "Disallow" },
+  "SeoAuditSettings": { "AuditOnPublish": true, "ReauditDays": 7, "DisabledChecks": [] },
+  "IndexNowSettings": { "Enabled": true, "Endpoint": "https://api.indexnow.org/indexnow" }
+}
+```
+
+The **Structured data settings**, **llms.txt settings**, **AI crawler settings**, **SEO audit settings** and **IndexNow settings** deployment steps write them into `Settings` steps like the ones above, so they move to another site with a deployment plan. The **Search Optimization** part is described to CrestApps Recipes for content definition steps.
 
 Changing the settings needs the **Manage the advanced SEO settings** permission (`ManageAdvancedSeoSettings`). Administrators have it by default.
+
+## llms.txt and Markdown pages
+
+The settings' **llms.txt** tab offers the site to AI agents as the [llms.txt proposal](https://llmstxt.org) describes. Everything is off until you turn it on.
+
+| Address | What it serves |
+| --- | --- |
+| `/llms.txt` | A Markdown index: the site's title and summary, the key links you type, and the newest pages of the content types you choose, each linked to its Markdown version. |
+| `/llms-full.txt` | The same index with the Markdown of each listed page under its link, capped by a number of pages and a size. |
+| `/{path}.md` | The Markdown version of a page, with YAML front matter (title, URL, description, language, type, dates). The home page is `/index.md`. A request whose `Accept` header prefers `text/markdown` gets it at the page's own URL. |
+
+How it works, and how it differs from Orchard Core's `robots.txt`:
+
+- **A physical file wins.** As with `robots.txt`, a `llms.txt` in the tenant's static files is served as it is.
+- **Sections come from providers.** `ILlmsTxtSectionProvider` writes sections into a structured `LlmsTxtDocument`, not plain text, so a module adds its own section without touching the others. The built-in provider writes the settings' sections.
+- **One rule decides what is offered.** `ISeoContentVisibility` offers a published item only when anonymous visitors may view it, its page may be indexed (no `noindex` in the SEO part) and it is not excluded from the sitemaps or by the **Search Optimization** part. llms.txt, the Markdown pages, the audit and IndexNow all use it.
+- **Cached.** Both files are cached for the minutes you choose and rebuilt when content is published, unpublished or removed, or the settings change. Responses carry an `ETag`, `Last-Modified` and `X-Robots-Tag: noindex`.
+
+A page's Markdown comes from the first `IContentMarkdownProvider` that gives one, for example the Markdown body of a `MarkdownBodyPart` that holds no Liquid or shortcodes. Otherwise the page's `Detail` display is rendered and converted from HTML with CrestApps.Core's `IHtmlToMarkdownConverter`. **Point pages to their Markdown version** adds `<link rel="alternate" type="text/markdown">` and a `Link` header to each page, so an agent that opens the page finds the Markdown.
+
+## AI crawlers
+
+The **AI crawlers** tab adds rules for the crawlers of AI companies to Orchard Core's `robots.txt`, through an `IRobotsProvider`. Crawlers are grouped by purpose: search (such as `OAI-SearchBot`), fetches a user asked for (such as `ChatGPT-User`), training (such as `GPTBot`) and AI use tokens (such as `Google-Extended`). Each group gets **No rule**, **Allow** or **Disallow**, a crawler can have its own override, and allowed crawlers also get the paths you disallow, because a crawler with a group of its own ignores the `*` group. Nothing is written until you pick a policy. Modules add crawlers to `AICrawlerOptions.Crawlers`; administrators add others in the tab, saved in `AICrawlerSettings.CustomCrawlers` (a user agent the module list already has is ignored).
+
+## Breadcrumbs
+
+With Autoroute on, a page whose path has parents, such as `/guides/garden/tools`, gets a `BreadcrumbList` node built from the published items at `/guides` and `/guides/garden`. Turn it off with **Describe breadcrumbs** in the structured data settings.
+
+## Page audits and scores
+
+The audit opens each published page as a crawler does, runs about forty checks, and scores the page from 0 to 100 on five lenses:
+
+| Lens | Goal |
+| --- | --- |
+| **SEO** | Ranking in search results. |
+| **AEO**, answer engine optimization | Being the direct answer, such as a featured snippet or a voice answer. |
+| **GEO**, generative engine optimization | Being cited in AI answers, such as ChatGPT search or Perplexity. |
+| **AIO**, AI Overviews optimization | Appearing in the AI summaries of search engines. |
+| **LLMO**, large language model optimization | Being understood and described correctly by AI models. |
+
+Each check names its source: Lighthouse, Google Search Central, Schema.org, the Flesch readability formulas, or the research on what generative engines cite. A check counts for one or more lenses with a weight from its severity (critical 10, major 5, minor 2, info 0.5). A lens score is the weighted share of its checks met, and a failed critical check caps it at 40. Grades are A from 90, B from 75, C from 60, D from 40 and F below. Readability is measured for English only. The scores show what to improve; they are not any search engine's ranking.
+
+| Group | Checks |
+| --- | --- |
+| Crawling and indexing | HTTP status, indexable, canonical, crawlable links, link text, image alt text, viewport, page language, URL slug, HTTPS, text rendered on the server |
+| Content | Title, meta description, heading structure, focus keyphrase placement and density, length, section length, readability, internal links, social cards |
+| Structured data | Valid JSON-LD, required and recommended properties of the type, publisher, breadcrumb, author, data that matches the page |
+| Answers | Question headings, short direct answers, lists and tables |
+| Generative engines | Cited sources, statistics, quotations, sections that stand on their own, a visible date |
+| AI access | AI crawlers allowed, a Markdown version, listed in llms.txt |
+
+When audits run: a few minutes after a page is published, and in the background for pages never audited and audits older than **Audit again after (days)**. The `SEO page audits` background task runs every five minutes and audits at most **Pages per run** pages. There is no setting to turn the background audits off: disable the task in the background tasks admin instead, and choose **Content types** on the **Audits** tab so only the pages that matter are audited. Each audit is a `SeoPageAudit` document with indexes for the lens scores and the failed checks. It keeps a 90-day history of scores, one point a day.
+
+The pages are under **Content** › **SEO**:
+
+- **Overview**: the average score of each lens, pages by grade, the issues found on the most pages, and **Audit all pages**.
+- **Pages**: every audited page with its grade and lens scores, filtered by content type, grade or issue, in the admin's list or grid layout.
+- **Report**: a page's lens scores, every check with its message, recommendation, evidence and source, and its history, with **Audit now**.
+
+The content editor's **SEO** tab shows the page's latest scores with a link to the report. The **Search Optimization** part (`SearchOptimizationPart`), attached to a content type, adds the focus keyphrase, related keyphrases, target questions, a cornerstone flag, and options to leave the item out of AI files or of audits.
+
+The **Audits** tab of the settings (`SeoAuditSettings`) sets when audits run, which content types and checks are used, and the thresholds of the content checks.
+
+| Permission | Allows |
+| --- | --- |
+| **View SEO reports** (`ViewSeoReports`) | The SEO pages and the score panel in the editor. |
+| **Run SEO audits** (`RunSeoAudits`) | **Audit now** and **Audit all pages**. |
+
+To add a check, implement `ISeoCheck` and register it with `services.AddSeoCheck<TCheck>()`. A check reads the page through `SeoAuditContext` (the fetched `SeoPage` with its headings, blocks, links, images, JSON-LD and Markdown, the text statistics, the keyphrase and the thresholds) and returns a `SeoCheckResult`.
+
+## The SEO Expert
+
+When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, and the **SEO Expert** profile template (**Artificial Intelligence** › **Profiles** › **Add** › **SEO Expert**). The SEO agent (`seo-agent`) carries them too. The SEO Expert explains a page's scores, ranks fixes by impact and suggests the text: titles, descriptions, direct answers, subheadings, internal links. Its instructions forbid inventing statistics, quotes or sources and changing URLs.
+
+Its tools that write save **drafts** only: an editor reviews and publishes them. The published page never changes through them.
+
+## IndexNow
+
+The **IndexNow** tab sends the address of each page that is published, unpublished or removed to [IndexNow](https://www.indexnow.org), which Bing, Yandex, Naver, Seznam and other engines share. Google does not take part. The addresses of one request go in one batch, after the request's work is saved, through a resilient HTTP client. The key is public by design: the site serves it at `/{key}.txt` while IndexNow is on. Nothing is sent while the site's base URL is not a public address.
 
 ## Products
 
@@ -267,6 +366,12 @@ When **Reviews** is enabled, a product with approved reviews also gets an `aggre
 | `IStructuredDataManager` | Build the JSON-LD document of a page, or the schema.org object of a content item for an agent (`StructuredDataPurpose.Answer`). |
 | `IPageStructuredData` | Describe the current page (`MainEntity`), add nodes (`Add`, `AddJsonLd`), or turn off the page's script (`Suppressed`). |
 | `JsonLd`, `JsonLdGraph` | Create, read, merge and safely write JSON-LD nodes. |
+| `ILlmsTxtSectionProvider` | Add a section of links to `llms.txt` and `llms-full.txt`. |
+| `IContentMarkdownProvider` | Give the Markdown of your content items' pages instead of converting their HTML. |
+| `IContentMarkdownRenderer` | Get the Markdown of a content item's page. |
+| `ISeoContentVisibility` | Ask whether an item is offered to search engines and AI agents, with its URL. |
+| `AICrawlerOptions.Crawlers` | Add an AI crawler to the AI crawlers tab. |
+| `ISeoCheck`, `AddSeoCheck<TCheck>()` | Add a check to the page audit. |
 
 ```csharp
 internal sealed class EventStructuredDataProvider : ContentPartStructuredDataProvider<EventPart>

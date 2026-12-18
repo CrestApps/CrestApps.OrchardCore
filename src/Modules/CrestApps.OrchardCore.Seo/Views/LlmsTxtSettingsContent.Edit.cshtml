@@ -1,0 +1,60 @@
+@model LlmsTxtSettingsViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="ocat-wrapper" asp-validation-class-for="Title">
+    <label asp-for="Title" class="ocat-label">@T["Title"]</label>
+    <div class="ocat-end">
+        <input asp-for="Title" class="form-control" />
+        <span class="hint">@T["The heading of the file. Leave empty to use the site name."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Summary">
+    <label asp-for="Summary" class="ocat-label">@T["Summary"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Summary" class="form-control" rows="2"></textarea>
+        <span class="hint">@T["One or two sentences that say what the site is and who it is for. Agents read it first."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Details">
+    <label asp-for="Details" class="ocat-label">@T["Details"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Details" class="form-control" rows="4"></textarea>
+        <span class="hint">@T["Optional Markdown written after the summary, such as what the site offers and how its content is organized. Headings in it start at level 3."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="KeyLinksTitle">
+    <label asp-for="KeyLinksTitle" class="ocat-label">@T["Key links heading"]</label>
+    <div class="ocat-end">
+        <input asp-for="KeyLinksTitle" class="form-control" placeholder="@T["Key pages"]" />
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="KeyLinks">
+    <label asp-for="KeyLinks" class="ocat-label">@T["Key links"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="KeyLinks" class="form-control font-monospace" rows="5" placeholder="[About us](/about): Who we are and what we do"></textarea>
+        <span asp-validation-for="KeyLinks"></span>
+        <span class="hint">@T["The pages an agent should read first, one per line, as [Title](/path) or [Title](/path): notes. A path that starts with a slash is on this site."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="ContentTypes">
+    <label asp-for="ContentTypes" class="ocat-label">@T["Content types"]</label>
+    <div class="ocat-end">
+        <select asp-for="ContentTypes" asp-items="Model.AvailableContentTypes" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3" title="@T["None"]"></select>
+        <span class="hint">@T["Each content type gets a section with its most recently changed public pages. Only content types whose items have pages of their own are listed."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="OptionalContentTypes">
+    <label asp-for="OptionalContentTypes" class="ocat-label">@T["Optional content types"]</label>
+    <div class="ocat-end">
+        <select asp-for="OptionalContentTypes" asp-items="Model.AvailableContentTypes" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3" title="@T["None"]"></select>
+        <span class="hint">@T["Content types listed in the 'Optional' section, which agents may skip when they need a shorter context."]</span>
+    </div>
+</div>
