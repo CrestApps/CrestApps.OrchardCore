@@ -262,7 +262,14 @@
                             <div class="fw-semibold">@(item.Section.Title ?? T["Main section"].Value)</div>
                             @if (item.Conversion is { Status: EstimateConversionStatus.Done } done)
                             {
-                                <div class="text-success">@T["Turned into {0}: {1}", TargetName(done.Target), done.TargetRef]</div>
+                                @if (item.Record is { } record && !string.IsNullOrEmpty(record.AdminUrl))
+                                {
+                                    <div class="text-success">@T["Turned into {0}:", TargetName(done.Target)] <a href="@Url.Content(record.AdminUrl)">@(string.IsNullOrWhiteSpace(record.Title) ? record.Id : record.Title)</a></div>
+                                }
+                                else
+                                {
+                                    <div class="text-success">@T["Turned into {0}: {1}", TargetName(done.Target), done.TargetRef]</div>
+                                }
                             }
                             else
                             {

@@ -90,6 +90,11 @@ public sealed class Order : CatalogItem
     public string AccountId { get; set; }
 
     /// <summary>
+    /// Gets or sets the record the order was made from, such as the accepted estimate whose section became it, or none.
+    /// </summary>
+    public CrestApps.OrchardCore.Records.RecordRef Source { get; set; }
+
+    /// <summary>
     /// Gets or sets the quote the order started as, when a buyer asked the store for one: what they asked, and whether
     /// it was sent, accepted or turned down.
     /// </summary>
