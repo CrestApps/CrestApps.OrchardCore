@@ -2776,6 +2776,11 @@
 		var h = ui.h;
 		var app = designer.app;
 		var PILL_MIME = "application/x-report-pill";
+		var lastFieldId = 0;
+		function newFieldId() {
+			lastFieldId++;
+			return "rd-field-" + lastFieldId;
+		}
 		function dropIndex(zone, event) {
 			var pills = Array.prototype.slice.call(zone.querySelectorAll("[data-pill-index]"));
 			for (var index = 0; index < pills.length; index++) {
@@ -3177,7 +3182,7 @@
 			var attrs = { className: "form-label small mb-1" };
 			var fields = !control || !control.tagName ? [] : /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) ? [control] : control.querySelectorAll("input:not([type=\"hidden\"]), select, textarea");
 			if (fields.length === 1 && !fields[0].hasAttribute("aria-label")) {
-				fields[0].id = fields[0].id || "rd-" + Math.random().toString(36).slice(2, 9);
+				fields[0].id = fields[0].id || newFieldId();
 				attrs.for = fields[0].id;
 			} else if (fields.length > 1 && !control.hasAttribute("role")) {
 				control.setAttribute("role", "group");
@@ -3186,7 +3191,7 @@
 			return h("div", { className: "mb-2" }, h("label", attrs, text), control, hint ? h("div", { className: "form-text" }, hint) : null);
 		}
 		function check(text, value, onChange, hint) {
-			var id = "rd-" + Math.random().toString(36).slice(2, 9);
+			var id = newFieldId();
 			return h("div", { className: "form-check mb-2" }, h("input", {
 				type: "checkbox",
 				className: "form-check-input",

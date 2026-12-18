@@ -12,6 +12,15 @@
 
     var PILL_MIME = 'application/x-report-pill';
 
+    // The last id given to a field of the properties panel, so each label points to its own field.
+    var lastFieldId = 0;
+
+    function newFieldId() {
+        lastFieldId++;
+
+        return 'rd-field-' + lastFieldId;
+    }
+
     function dropIndex(zone, event) {
         var pills = Array.prototype.slice.call(zone.querySelectorAll('[data-pill-index]'));
 
@@ -451,7 +460,7 @@
                 : control.querySelectorAll('input:not([type="hidden"]), select, textarea');
 
         if (fields.length === 1 && !fields[0].hasAttribute('aria-label')) {
-            fields[0].id = fields[0].id || 'rd-' + Math.random().toString(36).slice(2, 9);
+            fields[0].id = fields[0].id || newFieldId();
             attrs.for = fields[0].id;
         } else if (fields.length > 1 && !control.hasAttribute('role')) {
             // Several fields under one label, such as the two ends of a range.
@@ -466,7 +475,7 @@
     }
 
     function check(text, value, onChange, hint) {
-        var id = 'rd-' + Math.random().toString(36).slice(2, 9);
+        var id = newFieldId();
 
         return h('div', { className: 'form-check mb-2' },
             h('input', { type: 'checkbox', className: 'form-check-input', id: id, checked: !!value, onchange: function (event) {
