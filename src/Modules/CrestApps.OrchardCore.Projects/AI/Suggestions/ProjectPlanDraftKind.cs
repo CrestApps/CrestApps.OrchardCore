@@ -1,3 +1,4 @@
+using OrchardCore.Security.Permissions;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
@@ -81,6 +82,9 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
 
     /// <inheritdoc/>
     public override string ToolDescription => "Drafts a project plan (phases and tasks with work roles, never people) from an estimate's (id) scope and lines. Nothing is created until the user accepts the plan.";
+
+    /// <inheritdoc/>
+    public override Permission ToolPermission => ProjectsPermissions.ManageProjects;
 
     /// <inheritdoc/>
     public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)

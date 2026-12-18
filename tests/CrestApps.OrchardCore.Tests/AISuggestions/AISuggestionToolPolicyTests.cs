@@ -6,9 +6,13 @@ using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tests.AI.Access;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using OrchardCore.Localization;
+using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.AISuggestions;
 
@@ -23,7 +27,7 @@ public sealed class AISuggestionToolPolicyTests
     {
         // Arrange
         var kind = new FakeKind(allowed: "report-1");
-        var policy = new AISuggestionToolPolicy<FakeKind>(kind);
+        var policy = CreatePolicy(kind);
 
         // Act
         var decision = await policy.AuthorizeAsync(CreateContext(SignedIn(), new() { ["id"] = "report-1" }), TestContext.Current.CancellationToken);
@@ -38,7 +42,7 @@ public sealed class AISuggestionToolPolicyTests
     public async Task AuthorizeAsync_TheKindRefusesTheRecord_RefusesLikeForAMissingRecord()
     {
         // Arrange
-        var policy = new AISuggestionToolPolicy<FakeKind>(new FakeKind(allowed: "report-1"));
+        var policy = CreatePolicy(new FakeKind(allowed: "report-1"));
 
         // Act
         var notAllowed = await policy.AuthorizeAsync(CreateContext(SignedIn(), new() { ["id"] = "report-2" }), TestContext.Current.CancellationToken);
@@ -55,7 +59,7 @@ public sealed class AISuggestionToolPolicyTests
     {
         // Arrange
         var kind = new FakeKind(allowed: "report-1");
-        var policy = new AISuggestionToolPolicy<FakeKind>(kind);
+        var policy = CreatePolicy(kind);
 
         // Act
         var decision = await policy.AuthorizeAsync(CreateContext(new ClaimsPrincipal(new ClaimsIdentity()), new() { ["id"] = "report-1" }), TestContext.Current.CancellationToken);
@@ -70,7 +74,7 @@ public sealed class AISuggestionToolPolicyTests
     {
         // Arrange
         var kind = new FakeKind(allowed: "report-1");
-        var policy = new AISuggestionToolPolicy<FakeKind>(kind);
+        var policy = CreatePolicy(kind);
 
         // Act
         var decision = await policy.AuthorizeAsync(CreateContext(SignedIn(), []), TestContext.Current.CancellationToken);
@@ -86,7 +90,7 @@ public sealed class AISuggestionToolPolicyTests
     {
         // Arrange: a receipt's text comes with the expense report's id.
         var kind = new FakeKind(allowed: "report-1");
-        var policy = new AISuggestionToolPolicy<FakeKind>(kind);
+        var policy = CreatePolicy(kind);
 
         // Act
         await policy.AuthorizeAsync(CreateContext(SignedIn(), new() { ["id"] = "report-1", ["receiptText"] = "Taxi 24.00" }), TestContext.Current.CancellationToken);
@@ -94,6 +98,37 @@ public sealed class AISuggestionToolPolicyTests
         // Assert
         Assert.Equal("Taxi 24.00", kind.Asked.Values["receiptText"]);
         Assert.False(kind.Asked.Values.ContainsKey("id"));
+    }
+
+    [Fact]
+    public async Task CanOfferAsync_OffersTheToolToThoseWhoHoldTheKindsPermission()
+    {
+        // Arrange
+        var granted = new List<string>();
+        var policy = CreatePolicy(new FakeKind(allowed: "report-1"), granted);
+
+        // Act
+        var without = await policy.CanOfferAsync(SignedIn());
+        granted.Add(FakeKind.Permission.Name);
+        var with = await policy.CanOfferAsync(SignedIn());
+
+        // Assert
+        Assert.Same(FakeKind.Permission, policy.Permission);
+        Assert.False(without);
+        Assert.True(with);
+    }
+
+    private static AISuggestionToolPolicy<FakeKind> CreatePolicy(FakeKind kind, List<string> granted = null)
+    {
+        var authorization = new Mock<IAuthorizationService>();
+        authorization
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
+                requirements.OfType<PermissionRequirement>().All(requirement => granted?.Contains(requirement.Permission.Name) == true)
+                    ? AuthorizationResult.Success()
+                    : AuthorizationResult.Failed());
+
+        return new AISuggestionToolPolicy<FakeKind>(authorization.Object, kind);
     }
 
     private static ClaimsPrincipal SignedIn()
@@ -114,6 +149,8 @@ public sealed class AISuggestionToolPolicyTests
     {
         public const string KindName = "FakeReceipt";
 
+        public static readonly Permission Permission = new("SubmitFakeReceipts", LocalizationSource.Create("Submit fake receipts"));
+
         private readonly string _allowed;
 
         public FakeKind(string allowed)
@@ -130,6 +167,8 @@ public sealed class AISuggestionToolPolicyTests
         public override string SubjectKind => "ExpenseReport";
 
         public override string ToolDescription => "Reads a receipt.";
+
+        public override Permission ToolPermission => Permission;
 
         public override Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
         {

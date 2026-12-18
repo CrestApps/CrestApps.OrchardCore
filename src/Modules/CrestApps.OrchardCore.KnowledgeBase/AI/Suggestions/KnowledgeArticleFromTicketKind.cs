@@ -1,3 +1,4 @@
+using OrchardCore.Security.Permissions;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -79,6 +80,9 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
 
     /// <inheritdoc/>
     public override string ToolDescription => "Drafts a knowledge article from a solved ticket (id), from its public thread, without names or e-mail addresses. Nothing is published: the user reviews the draft.";
+
+    /// <inheritdoc/>
+    public override Permission ToolPermission => TicketsPermissions.ViewAssignedTickets;
 
     /// <inheritdoc/>
     public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)

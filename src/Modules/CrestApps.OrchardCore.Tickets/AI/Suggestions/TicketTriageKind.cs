@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using OrchardCore.Security.Permissions;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -29,6 +30,10 @@ public abstract class TicketSuggestionKind : AISuggestionKindBase
     /// <inheritdoc/>
     public override string SubjectKind
         => TicketsConstants.RecordKind;
+
+    /// <inheritdoc/>
+    public override Permission ToolPermission
+        => TicketsPermissions.ViewAssignedTickets;
 
     /// <inheritdoc/>
     public override IDictionary<string, object> GetSubjectRoute(RecordRef subject)

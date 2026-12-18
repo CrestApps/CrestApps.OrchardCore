@@ -1,3 +1,4 @@
+using OrchardCore.Security.Permissions;
 using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Controllers;
@@ -162,6 +163,8 @@ public sealed class AISuggestionDecisionTests
 
         public override Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(false);
+
+        public override Permission ToolPermission => AISuggestionsPermissions.ManageAISuggestions;
 
         public override Task<AISuggestionApplyResult> AcceptAsync(AISuggestion suggestion, ClaimsPrincipal user, string text, CancellationToken cancellationToken = default)
         {

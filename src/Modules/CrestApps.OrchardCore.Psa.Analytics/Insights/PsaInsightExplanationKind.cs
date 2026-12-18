@@ -1,3 +1,4 @@
+using OrchardCore.Security.Permissions;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -60,6 +61,9 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
 
     /// <inheritdoc/>
     public override string ToolDescription => "Drafts an explanation and a next step for a PSA insight card (id): a spike in ticket volume or an agreement at risk, from the reasons the nightly detection found. The card shows it once the user accepts it.";
+
+    /// <inheritdoc/>
+    public override Permission ToolPermission => PsaAnalyticsPermissions.ViewPsaAnalytics;
 
     /// <inheritdoc/>
     public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)

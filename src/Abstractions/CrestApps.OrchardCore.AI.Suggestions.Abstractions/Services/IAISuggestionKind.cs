@@ -1,3 +1,4 @@
+using OrchardCore.Security.Permissions;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
@@ -69,6 +70,14 @@ public interface IAISuggestionKind
     /// <returns><see langword="true"/> when the user may ask. The answer is the same for a record that does not exist and
     /// one the user may not use.</returns>
     Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the permission a person needs to be offered the AI tool of this kind, such as on an AI profile's
+    /// capabilities: the main permission of the record's page. Each call still checks the record with
+    /// <see cref="CanSuggestAsync"/>.
+    /// </summary>
+    [JsonIgnore]
+    Permission ToolPermission { get; }
 
     /// <summary>
     /// Applies an accepted suggestion as the user: it creates the draft (an article, a plan, time entries) or fills
@@ -200,6 +209,10 @@ public abstract class AISuggestionKindBase : IAISuggestionKind
 
     /// <inheritdoc/>
     public abstract Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default);
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public abstract Permission ToolPermission { get; }
 
     /// <inheritdoc/>
     public abstract Task<AISuggestionApplyResult> AcceptAsync(AISuggestion suggestion, ClaimsPrincipal user, string text, CancellationToken cancellationToken = default);

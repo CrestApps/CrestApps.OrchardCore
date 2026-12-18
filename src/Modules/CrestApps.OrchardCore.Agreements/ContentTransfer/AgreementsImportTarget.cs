@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 
@@ -57,7 +58,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
     private readonly AgreementStore _store;
     private readonly IAgreementTypeManager _types;
     private readonly IAgreementTypeService _typeService;
-    private readonly IAgreementLifecycleService _lifecycle;
+    private readonly IServiceProvider _services;
     private readonly IPartyDirectory _parties;
     private readonly ILocalClock _localClock;
 
@@ -68,7 +69,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         AgreementStore store,
         IAgreementTypeManager types,
         IAgreementTypeService typeService,
-        IAgreementLifecycleService lifecycle,
+        IServiceProvider services,
         IPartyDirectory parties,
         ILocalClock localClock,
         IStringLocalizer<AgreementsImportTarget> stringLocalizer)
@@ -77,7 +78,7 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
         _store = store;
         _types = types;
         _typeService = typeService;
-        _lifecycle = lifecycle;
+        _services = services;
         _parties = parties;
         _localClock = localClock;
         S = stringLocalizer;
@@ -306,7 +307,9 @@ internal sealed class AgreementsImportTarget : IContentTransferRecordImporter
 
             if (activate)
             {
-                var result = await _lifecycle.ApplyAsync(agreement.ItemId, AgreementAction.Activate, cancellationToken);
+                // The lifecycle runs every agreement observer; it is resolved only when an imported agreement is
+                // activated, so the import target can be created anywhere the target list is read.
+                var result = await _services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Activate, cancellationToken);
 
                 if (!result.Succeeded)
                 {

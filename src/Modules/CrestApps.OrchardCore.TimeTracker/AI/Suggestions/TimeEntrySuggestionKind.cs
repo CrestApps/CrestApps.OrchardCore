@@ -1,3 +1,4 @@
+using OrchardCore.Security.Permissions;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
@@ -74,6 +75,9 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
 
     /// <inheritdoc/>
     public override string ToolDescription => "Suggests the user's own time entries for a day (id: the date as yyyy-MM-dd, or today) from the work they did, minus what they already logged. Nothing is logged until they accept.";
+
+    /// <inheritdoc/>
+    public override Permission ToolPermission => TimeTrackerPermissions.TrackOwnTime;
 
     /// <inheritdoc/>
     public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)

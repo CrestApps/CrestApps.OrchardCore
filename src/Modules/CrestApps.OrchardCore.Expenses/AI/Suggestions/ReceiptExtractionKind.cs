@@ -1,3 +1,4 @@
+using OrchardCore.Security.Permissions;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
@@ -63,6 +64,9 @@ public sealed class ReceiptExtractionKind : AISuggestionKindBase
         => """
             "receiptText": { "type": "string", "description": "The receipt's text." }
             """;
+
+    /// <inheritdoc/>
+    public override Permission ToolPermission => ExpensesPermissions.SubmitExpenses;
 
     /// <inheritdoc/>
     public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
