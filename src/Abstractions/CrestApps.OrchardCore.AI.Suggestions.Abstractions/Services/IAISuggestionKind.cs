@@ -59,6 +59,18 @@ public interface IAISuggestionKind
     Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Determines whether the user may ask for a suggestion about the record, with the check the record's page makes
+    /// (see the record and act on it). The AI tool of the kind asks before every call, so the tool never runs for a
+    /// record the caller may not use. The kind's own rules (a solved ticket, a draft expense report) are checked when
+    /// it suggests.
+    /// </summary>
+    /// <param name="context">The record, the user and the extra values.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when the user may ask. The answer is the same for a record that does not exist and
+    /// one the user may not use.</returns>
+    Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Applies an accepted suggestion as the user: it creates the draft (an article, a plan, time entries) or fills
     /// the record. Nothing is sent or published.
     /// </summary>
@@ -108,10 +120,9 @@ public sealed class AISuggestionContext
 
     /// <summary>
     /// Gets or sets whether the kind checks that the user may see the record and act on it, and reads only what they may
-    /// see, as the record's page does. On by default. The AI tool of a kind turns it off: AI tools check no permission,
-    /// so whoever may use the AI profile or agent may use the tool, and the record is read whole. The kind's own rules
-    /// (a solved ticket, a draft expense report) still apply, and the user must still be signed in: the suggestion is
-    /// theirs, and accepting it on its page checks them again.
+    /// see, as the record's page does. On by default, the AI tool of a kind included: its access rule
+    /// (<see cref="IAISuggestionKind.CanSuggestAsync"/>) decided the caller may ask, and the kind still reads only what
+    /// they may see. Turn it off only for a request made by the site itself, such as a workflow's.
     /// </summary>
     public bool CheckAccess { get; set; } = true;
 
@@ -186,6 +197,9 @@ public abstract class AISuggestionKindBase : IAISuggestionKind
 
     /// <inheritdoc/>
     public abstract Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default);
+
+    /// <inheritdoc/>
+    public abstract Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default);
 
     /// <inheritdoc/>
     public abstract Task<AISuggestionApplyResult> AcceptAsync(AISuggestion suggestion, ClaimsPrincipal user, string text, CancellationToken cancellationToken = default);

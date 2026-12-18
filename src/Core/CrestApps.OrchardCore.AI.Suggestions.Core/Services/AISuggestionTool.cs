@@ -10,9 +10,9 @@ namespace CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 
 /// <summary>
 /// The AI tool of a suggestion kind: it asks the kind for a suggestion about a record for the signed-in user, and answers
-/// with the draft and the page where the user accepts or rejects it. As every AI tool, it checks no permission: whoever
-/// may use the AI profile or agent may use it, on any record (<see cref="AISuggestionContext.CheckAccess"/> is off). The
-/// user must be signed in, as the suggestion is theirs. The tool never applies anything.
+/// with the draft and the page where the user accepts or rejects it. Register it with
+/// <see cref="AISuggestionToolPolicy{TKind}"/> as its access rule: a signed-in user who may ask about the record, as on
+/// its page. The kind reads only what the caller may see. The tool never applies anything.
 /// </summary>
 /// <typeparam name="TKind">The suggestion kind.</typeparam>
 public sealed class AISuggestionTool<TKind> : AIFunction
@@ -62,27 +62,11 @@ public sealed class AISuggestionTool<TKind> : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        if (arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User is not { Identity.IsAuthenticated: true } user)
-        {
-            return "Only a signed-in user can ask for suggestions.";
-        }
+        // AISuggestionToolPolicy<TKind> allowed the call: a signed-in caller who may ask about this record. The kind
+        // still reads only what they may see.
+        var context = CreateContext(arguments, arguments.Services.GetService<IHttpContextAccessor>()?.HttpContext?.User);
 
-        var context = new AISuggestionContext
-        {
-            SubjectId = Text(arguments, "id"),
-            User = user,
-            CheckAccess = false,
-        };
-
-        foreach (var name in arguments.Keys.Where(name => !string.Equals(name, "id", StringComparison.OrdinalIgnoreCase)))
-        {
-            if (Text(arguments, name) is { } value)
-            {
-                context.Values[name] = value;
-            }
-        }
-
-        if (string.IsNullOrEmpty(context.SubjectId))
+        if (context.User is null || string.IsNullOrEmpty(context.SubjectId))
         {
             return "Say which record: its id.";
         }
@@ -106,6 +90,34 @@ public sealed class AISuggestionTool<TKind> : AIFunction
             sources = suggestion.Sources.Select(source => source.ToString()),
             note = "This is a draft. Tell the user to open AI suggestions to accept or reject it.",
         }, _jsonOptions);
+    }
+
+    /// <summary>
+    /// Makes the suggestion request of a call: the record's id, the caller, and the other arguments as extra values.
+    /// </summary>
+    /// <param name="arguments">The call's arguments.</param>
+    /// <param name="user">The caller.</param>
+    /// <returns>The request, which checks what the caller may see.</returns>
+    internal static AISuggestionContext CreateContext(AIFunctionArguments arguments, ClaimsPrincipal user)
+    {
+        var context = new AISuggestionContext
+        {
+            SubjectId = arguments is null ? null : Text(arguments, "id"),
+            User = user,
+        };
+
+        if (arguments is not null)
+        {
+            foreach (var name in arguments.Keys.Where(name => !string.Equals(name, "id", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (Text(arguments, name) is { } value)
+                {
+                    context.Values[name] = value;
+                }
+            }
+        }
+
+        return context;
     }
 
     private static string Text(AIFunctionArguments arguments, string name)

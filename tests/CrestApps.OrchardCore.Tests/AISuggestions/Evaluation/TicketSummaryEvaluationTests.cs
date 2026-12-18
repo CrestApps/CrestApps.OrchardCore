@@ -66,15 +66,19 @@ public sealed class TicketSummaryEvaluationTests
         var page = TicketAIEvaluationWorld.Create(input, TicketEvaluation.EchoSummary);
         var tool = TicketAIEvaluationWorld.Create(input, TicketEvaluation.EchoSummary);
 
-        // Act: the page checks access; the AI tool, like every AI tool, checks no permission.
+        // Act: the page checks access, and the AI tool's access rule asks the same; only a request the site makes (a
+        // workflow's) checks no one's rights.
         var refused = await new TicketSummaryKind(page.Reader, page.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
             .SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger }, TestContext.Current.CancellationToken);
+        var toolMayAsk = await new TicketSummaryKind(tool.Reader, tool.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
+            .CanSuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger }, TestContext.Current.CancellationToken);
         var summarized = await new TicketSummaryKind(tool.Reader, tool.Suggestions, new EvaluationLocalizer<TicketSummaryKind>())
             .SuggestAsync(new AISuggestionContext { SubjectId = TicketAIEvaluationWorld.TicketId, User = stranger, CheckAccess = false }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(refused.Succeeded);
         Assert.Empty(page.Prompts);
+        Assert.False(toolMayAsk);
         Assert.True(summarized.Succeeded, summarized.Error);
         Assert.Single(tool.Prompts);
     }

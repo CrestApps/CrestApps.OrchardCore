@@ -59,6 +59,14 @@ public sealed class TicketDraftReplyKind : TicketSuggestionKind
             """;
 
     /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Reply, cancellationToken) is not null;
+    }
+
+    /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

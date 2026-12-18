@@ -110,6 +110,14 @@ public sealed class TicketTriageKind : TicketSuggestionKind
     public override string ToolDescription => "Suggests the category, priority and desk of a ticket, with how sure the model is.";
 
     /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.Edit, cancellationToken) is not null;
+    }
+
+    /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

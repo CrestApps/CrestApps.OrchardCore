@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -47,6 +48,6 @@ public sealed class AISuggestionToolsStartup : StartupBase
             .WithTitle(S["Draft a project plan from an estimate"])
             .WithDescription(S["Drafts phases and tasks (with work roles, never people) from an estimate's scope; nothing is created until the user accepts."])
             .WithCategory(S["Projects"])
-            .Selectable();
+            .AsWrite().RequirePolicy<AISuggestionToolPolicy<ProjectPlanDraftKind>>().Selectable();
     }
 }

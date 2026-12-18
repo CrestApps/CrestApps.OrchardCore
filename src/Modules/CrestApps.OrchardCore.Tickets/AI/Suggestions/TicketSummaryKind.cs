@@ -50,6 +50,14 @@ public sealed class TicketSummaryKind : TicketSuggestionKind
     public override string ToolDescription => "Summarizes a ticket and says the next step.";
 
     /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not null;
+    }
+
+    /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

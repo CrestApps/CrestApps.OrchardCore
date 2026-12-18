@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -150,6 +151,6 @@ public sealed class AISuggestionToolsStartup : StartupBase
             .WithTitle(S["Explain a PSA insight"])
             .WithDescription(S["Drafts an explanation and a next step for a ticket volume spike or an agreement at risk; the card shows it once the user accepts it."])
             .WithCategory(S["PSA"])
-            .Selectable();
+            .AsWrite().RequirePolicy<AISuggestionToolPolicy<PsaInsightExplanationKind>>().Selectable();
     }
 }

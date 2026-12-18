@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -60,6 +61,6 @@ public sealed class ArticleFromTicketToolStartup : StartupBase
             .WithTitle(S["Draft an article from a ticket"])
             .WithDescription(S["Drafts a knowledge article from a solved ticket's public thread; nothing is published until a person does."])
             .WithCategory(S["Knowledge base"])
-            .Selectable();
+            .AsWrite().RequirePolicy<AISuggestionToolPolicy<KnowledgeArticleFromTicketKind>>().Selectable();
     }
 }

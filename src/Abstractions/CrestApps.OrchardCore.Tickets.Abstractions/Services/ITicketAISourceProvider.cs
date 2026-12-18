@@ -37,8 +37,9 @@ public sealed class TicketAISourceQuery
     public string Text { get; set; }
 
     /// <summary>
-    /// Gets or sets whether only the sources the user may see are offered. On by default; an AI tool turns it off, as AI
-    /// tools check no permission. The ticket's own account and <see cref="CustomerFacing"/> still limit the sources.
+    /// Gets or sets whether only the sources the user may see are offered. On by default, the AI tools included; a
+    /// request the site makes (a workflow's) turns it off. The ticket's own account and <see cref="CustomerFacing"/> still
+    /// limit the sources.
     /// </summary>
     public bool CheckAccess { get; set; } = true;
 

@@ -160,6 +160,9 @@ public sealed class AISuggestionDecisionTests
         public override Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(AISuggestionResult.Fail("Not used."));
 
+        public override Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+
         public override Task<AISuggestionApplyResult> AcceptAsync(AISuggestion suggestion, ClaimsPrincipal user, string text, CancellationToken cancellationToken = default)
         {
             Accepted++;

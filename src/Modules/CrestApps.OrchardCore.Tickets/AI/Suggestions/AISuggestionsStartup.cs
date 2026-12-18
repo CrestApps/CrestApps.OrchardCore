@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
@@ -65,13 +66,13 @@ public sealed class AISuggestionToolsStartup : StartupBase
             AISuggestionTool<TicketDraftReplyKind>.ToolName(TicketDraftReplyKind.KindName));
 
         services.AddCoreAITool<AISuggestionTool<TicketTriageKind>>(AISuggestionTool<TicketTriageKind>.ToolName(TicketTriageKind.KindName))
-            .WithTitle(S["Suggest ticket triage"]).WithDescription(S["Suggests a ticket's category, priority and desk as a draft the user accepts."]).WithCategory(S["Tickets"]).Selectable();
+            .WithTitle(S["Suggest ticket triage"]).WithDescription(S["Suggests a ticket's category, priority and desk as a draft the user accepts."]).WithCategory(S["Tickets"]).AsWrite().RequirePolicy<AISuggestionToolPolicy<TicketTriageKind>>().Selectable();
         services.AddCoreAITool<AISuggestionTool<TicketSummaryKind>>(AISuggestionTool<TicketSummaryKind>.ToolName(TicketSummaryKind.KindName))
-            .WithTitle(S["Summarize ticket"]).WithDescription(S["Summarizes a ticket and says the next step."]).WithCategory(S["Tickets"]).Selectable();
+            .WithTitle(S["Summarize ticket"]).WithDescription(S["Summarizes a ticket and says the next step."]).WithCategory(S["Tickets"]).AsWrite().RequirePolicy<AISuggestionToolPolicy<TicketSummaryKind>>().Selectable();
         services.AddCoreAITool<AISuggestionTool<TicketResolutionKind>>(AISuggestionTool<TicketResolutionKind>.ToolName(TicketResolutionKind.KindName))
-            .WithTitle(S["Suggest ticket resolution"]).WithDescription(S["Suggests how to resolve a ticket from the articles and the account's solved tickets."]).WithCategory(S["Tickets"]).Selectable();
+            .WithTitle(S["Suggest ticket resolution"]).WithDescription(S["Suggests how to resolve a ticket from the articles and the account's solved tickets."]).WithCategory(S["Tickets"]).AsWrite().RequirePolicy<AISuggestionToolPolicy<TicketResolutionKind>>().Selectable();
         services.AddCoreAITool<AISuggestionTool<TicketDraftReplyKind>>(AISuggestionTool<TicketDraftReplyKind>.ToolName(TicketDraftReplyKind.KindName))
-            .WithTitle(S["Draft ticket reply"]).WithDescription(S["Drafts a reply to a ticket's customer; the draft is never sent."]).WithCategory(S["Tickets"]).Selectable();
+            .WithTitle(S["Draft ticket reply"]).WithDescription(S["Drafts a reply to a ticket's customer; the draft is never sent."]).WithCategory(S["Tickets"]).AsWrite().RequirePolicy<AISuggestionToolPolicy<TicketDraftReplyKind>>().Selectable();
     }
 }
 

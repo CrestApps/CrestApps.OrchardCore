@@ -20,8 +20,8 @@ using YesSql;
 namespace CrestApps.OrchardCore.Tests.Architecture.Isolation;
 
 /// <summary>
-/// The AI suggestions asked from a record's page (WP15-T04), which check access; the AI tools check no permission, as
-/// every AI tool. Each user asks for a suggestion on every ticket of both accounts, and the probe
+/// The AI suggestions asked from a record's page (WP15-T04), which check access, as the AI tools do through their access
+/// rule. Each user asks for a suggestion on every ticket of both accounts, and the probe
 /// lists the tickets a suggestion was made for and every record the model was given. A source search that returns the
 /// records of both accounts stands in for the tenant, so only the production filters (the ticket access service and the
 /// suggestion composer) keep the other account's records out.

@@ -81,11 +81,23 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
     public override string ToolDescription => "Drafts a knowledge article from a solved ticket (id), from its public thread, without names or e-mail addresses. Nothing is published: the user reviews the draft.";
 
     /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return !string.IsNullOrEmpty(context.SubjectId)
+            && context.User?.Identity?.IsAuthenticated == true
+            && await _tickets.GetAsync(context.SubjectId) is { } ticket
+            && await _access.CanAsync(context.User, ticket, TicketOperation.ViewAssigned, cancellationToken)
+            && await _authorizationService.AuthorizeAsync(context.User, CommonPermissions.EditContent, await _contentManager.NewAsync(KnowledgeBaseConstants.ArticleType));
+    }
+
+    /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // An AI tool's request checks no permission (CheckAccess is off); the ticket must still be solved.
+        // A request the site makes (CheckAccess off) checks no one's rights; the ticket must still be solved.
         if (string.IsNullOrEmpty(context.SubjectId)
             || context.User?.Identity?.IsAuthenticated != true
             || await _tickets.GetAsync(context.SubjectId) is not { } ticket

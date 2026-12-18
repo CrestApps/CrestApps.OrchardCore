@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -60,6 +61,6 @@ public sealed class AISuggestionToolsStartup : StartupBase
             .WithTitle(S["Suggest my time entries"])
             .WithDescription(S["Suggests the user's own time entries for a day from the work they did; nothing is logged until they accept."])
             .WithCategory(S["Time tracker"])
-            .Selectable();
+            .AsWrite().RequirePolicy<AISuggestionToolPolicy<TimeEntrySuggestionKind>>().Selectable();
     }
 }

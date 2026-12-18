@@ -14,8 +14,9 @@ namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 
 /// <summary>
 /// Reads a ticket for an AI suggestion, as the user who asks: the ticket only when they may see it, and who they are to
-/// it (an agent who reads internal notes, or a customer of its account). An AI tool, which checks no permission, reads
-/// the ticket with <see cref="FindAsync(AISuggestionContext, TicketOperation, CancellationToken)"/> whole, as an agent.
+/// it (an agent who reads internal notes, or a customer of its account), from the ticket's page and from the AI tools
+/// alike. A request the site makes (<see cref="AISuggestionContext.CheckAccess"/> off, such as a workflow's) reads the
+/// ticket with <see cref="FindAsync(AISuggestionContext, TicketOperation, CancellationToken)"/> whole, as an agent.
 /// </summary>
 public sealed class TicketAIReader
 {

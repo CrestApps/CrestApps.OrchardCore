@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 
 /// <summary>
 /// The AI explanation of an insight card: what its reasons say and a next step, drafted from the reasons the user may
-/// see (or every reason, from the AI tool, which checks no permission). The draft waits in AI Suggestions; accepting it
+/// see, from the card's page and from the AI tool alike. The draft waits in AI Suggestions; accepting it
 /// puts it on the card, and the card shows it to the people who see every reason of the card.
 /// </summary>
 internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
@@ -60,6 +60,15 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
 
     /// <inheritdoc/>
     public override string ToolDescription => "Drafts an explanation and a next step for a PSA insight card (id): a spike in ticket volume or an agreement at risk, from the reasons the nightly detection found. The card shows it once the user accepts it.";
+
+    /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return context.User?.Identity?.IsAuthenticated == true
+            && await FindAsync(context.SubjectId, context.User, true, cancellationToken) is not null;
+    }
 
     /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)

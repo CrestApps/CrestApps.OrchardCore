@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -46,6 +47,6 @@ public sealed class AISuggestionToolsStartup : StartupBase
             .WithTitle(S["Read a receipt"])
             .WithDescription(S["Reads an expense's merchant, date, total and tax from a receipt's text; nothing is saved until the user confirms."])
             .WithCategory(S["Expenses"])
-            .Selectable();
+            .AsWrite().RequirePolicy<AISuggestionToolPolicy<ReceiptExtractionKind>>().Selectable();
     }
 }

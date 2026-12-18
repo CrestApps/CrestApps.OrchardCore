@@ -120,17 +120,20 @@ public sealed partial class ProjectPlanEvaluationTests
     }
 
     [Fact]
-    public async Task WithoutEstimateRights_TheAIToolStillDraftsThePlan()
+    public async Task WithoutEstimateRights_TheAIToolIsRefused_AndOnlyARequestOfTheSiteDraftsThePlan()
     {
-        // Arrange: the AI tool turns the access check off, as AI tools check no permission.
+        // Arrange: a user without the estimate and project rights.
         var input = AIEvaluationKit.LoadCases("project-plan-draft.json")[0]["input"]!.AsObject();
         var prompts = new List<AIModelPrompt>();
         var kind = CreateKind(input, prompts, allow: false);
+        var estimateId = AIEvaluationKit.String(input["quote"], "id");
 
-        // Act
-        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = AIEvaluationKit.String(input["quote"], "id"), User = CalendarTestHarness.User("u-ann"), CheckAccess = false }, TestContext.Current.CancellationToken);
+        // Act: the tool's access rule asks the kind first; a request the site makes (a workflow's) checks no one's rights.
+        var canAsk = await kind.CanSuggestAsync(new AISuggestionContext { SubjectId = estimateId, User = CalendarTestHarness.User("u-ann") }, TestContext.Current.CancellationToken);
+        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = estimateId, User = CalendarTestHarness.User("u-ann"), CheckAccess = false }, TestContext.Current.CancellationToken);
 
         // Assert
+        Assert.False(canAsk);
         Assert.True(result.Succeeded, result.Error);
         Assert.Single(prompts);
     }

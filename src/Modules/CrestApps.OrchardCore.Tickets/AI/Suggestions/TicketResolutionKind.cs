@@ -52,6 +52,14 @@ public sealed class TicketResolutionKind : TicketSuggestionKind
     public override string ToolDescription => "Suggests how to resolve a ticket, from the knowledge articles and the account's solved tickets, and lists them.";
 
     /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return await _reader.FindAsync(context.SubjectId, context.User, TicketOperation.ViewAssigned, cancellationToken) is not null;
+    }
+
+    /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

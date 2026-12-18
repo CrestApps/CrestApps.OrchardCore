@@ -83,6 +83,14 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
     public override string ToolDescription => "Drafts a project plan (phases and tasks with work roles, never people) from an estimate's (id) scope and lines. Nothing is created until the user accepts the plan.";
 
     /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return await FindAsync(context.SubjectId, context.User, true, cancellationToken) is not null;
+    }
+
+    /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -232,7 +240,7 @@ public sealed class ProjectPlanDraftKind : AISuggestionKindBase
                 line.Kind is DocumentLineKind.Labor or DocumentLineKind.Time ? line.Quantity : null,
                 line.EstimateOptions?.WorkRoleId));
 
-    // An AI tool's request checks no permission; accepting the plan on its page always does.
+    // A request the site makes (CheckAccess off) checks no one's rights; accepting the plan on its page always does.
     private async Task<Estimate> FindAsync(string estimateId, ClaimsPrincipal user, bool checkAccess, CancellationToken cancellationToken)
         => !string.IsNullOrEmpty(estimateId)
             && user?.Identity?.IsAuthenticated == true

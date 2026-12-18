@@ -76,13 +76,23 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     public override string ToolDescription => "Suggests the user's own time entries for a day (id: the date as yyyy-MM-dd, or today) from the work they did, minus what they already logged. Nothing is logged until they accept.";
 
     /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // The entries are the signed-in user's own.
+        return !string.IsNullOrEmpty(context.User?.FindFirstValue(ClaimTypes.NameIdentifier))
+            && await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime);
+    }
+
+    /// <inheritdoc/>
     public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var userId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        // The entries are the signed-in user's own; an AI tool's request checks no permission.
+        // The entries are the signed-in user's own.
         if (string.IsNullOrEmpty(userId) || context.CheckAccess && !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
         {
             return AISuggestionResult.Fail(S["You may not track time."]);
