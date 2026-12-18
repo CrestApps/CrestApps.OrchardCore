@@ -1,0 +1,97 @@
+@model SeoOverviewViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SeoOverview" title="@T["SEO"]" />
+</zone>
+
+<div class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2 align-items-center">
+            <div class="col">
+                @if (Model.LastAuditedUtc is { } last)
+                {
+                    <span class="text-body-secondary">@T.Plural(Model.AuditedPages, "1 page audited", "{0} pages audited") &middot; @T["last audit {0}", await DisplayAsync(await New.DateTime(Utc: last, Format: "g"))]</span>
+                }
+                @if (Model.WaitingPages > 0)
+                {
+                    <span class="badge ta-badge fw-normal ms-2"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> @T.Plural(Model.WaitingPages, "1 page waiting", "{0} pages waiting")</span>
+                }
+            </div>
+            <div class="col-auto">
+                <a asp-action="Pages" class="btn btn-secondary">@T["All pages"]</a>
+            </div>
+            @if (Model.CanRunAudits)
+            {
+                <div class="col-auto">
+                    <form asp-action="AuditAll" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-primary">@T["Audit all pages"]</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<p class="hint">@T["Each page is scored from 0 to 100 for five goals, from checks based on published guidelines such as Lighthouse, Google Search Central and research on generative engines. The scores help you find what to improve. They are not a search engine's ranking, which no tool can know."]</p>
+
+<div class="row row-cols-1 row-cols-md-3 row-cols-xl-5 g-3 mb-3">
+    @foreach (var lens in Model.Lenses)
+    {
+        <div class="col">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h3 class="h6 mb-1">@lens.Name</h3>
+                        @if (lens.Grade is not null)
+                        {
+                            <span class="badge @SeoGradeCss.Badge(lens.Grade)">@lens.Grade</span>
+                        }
+                    </div>
+                    <div class="display-6 @SeoGradeCss.Text(lens.Score)">@(lens.Score?.ToString() ?? "–")</div>
+                    <div class="small text-body-secondary">@lens.Description</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">@T["Pages by SEO grade"]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var (grade, pages) in Model.Grades)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a asp-action="Pages" asp-route-grade="@grade"><span class="badge @SeoGradeCss.Badge(grade) me-2">@grade</span>@T["Grade {0}", grade]</a>
+                        <span>@pages</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">@T["Top issues"]</div>
+            @if (Model.TopIssues.Count == 0)
+            {
+                <div class="card-body text-body-secondary">@T["No issue found yet."]</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var issue in Model.TopIssues)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a asp-action="Pages" asp-route-issue="@issue.CheckId">@issue.Title</a>
+                            <span>
+                                <span class="badge ta-badge fw-normal me-2">@issue.Severity</span>
+                                @T.Plural(issue.Pages, "1 page", "{0} pages")
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

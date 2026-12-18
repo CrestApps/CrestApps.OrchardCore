@@ -256,6 +256,7 @@
 | `findFreeTime` | Calendars | Read | Permission `AccessCalendars` |
 | `findInvoices` | Invoicing | Read | Permission `ViewInvoices` |
 | `findParty` | Users | Read | Policy `FindPartyPolicy` |
+| `findSeoPages` | Seo | Read | Permission `ViewSeoReports` |
 | `findServiceTerritory` | Geo | External | Policy `FindServiceTerritoryPolicy` |
 | `findSkillHolders` | Skills | Read | Permission `ViewSkills` |
 | `findToolsForTask` | CrestApps.Core.AI.A2A | - | Anyone |
@@ -330,6 +331,8 @@
 | `getOrder` | Orders | Read | Permission `ManageOrders` |
 | `getOrderFulfillment` | Shipping | Read | Permission `FulfillOrders` |
 | `getOrderReturn` | Orders | Read | Permission `ManageOrders` |
+| `getPageMarkdown` | Seo | Read | Permission `ViewSeoReports` |
+| `getPageSeoReport` | Seo | Read | Permission `ViewSeoReports` |
 | `getProductFeedStatus` | Products | Read | Permission `ManageProductFeeds` |
 | `getPurchaseOrder` | Inventory | Read | Permission `ViewInventory` |
 | `getRecord` | AI.Agent | Read | Policy `ReadAIRecordKindPolicy` |
@@ -345,6 +348,7 @@
 | `getShiftSchedule` | Workforce | Read | Policy `TeamSchedulesPolicy` |
 | `getShipmentLabelRates` | Shipping | Read | Permission `FulfillOrders` |
 | `getSiteFeature` | AI.Agent | Read | Permission `ManageFeatures` |
+| `getSiteSeoOverview` | Seo | Read | Permission `ViewSeoReports` |
 | `getSiteSettings` | AI.Agent | Read | Policy `ManageSiteSettingsGroupPolicy` |
 | `getStaffMember` | Staff | Read | Policy `ViewStaffRecordPolicy` |
 | `getStockItem` | Inventory | Read | Permission `ViewInventory` |
@@ -593,6 +597,7 @@
 | `preview_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `preview_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `preview_word` | CrestApps.Core.AI.Documents.Word | - | Anyone |
+| `proposeContentEdit` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `protect_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `publishContentItem` | AI.Agent | Write | Policy `PublishContentItemDraftPolicy` |
 | `publishShiftSchedule` | Workforce | External | Policy `TeamSchedulesPolicy` |
@@ -838,6 +843,8 @@
 | `updateMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
 | `updateOrderReturnStatus` | Orders | External | Permission `ManageOrders` |
 | `updateProductPricing` | Products | Write | Policy `EditProductPolicy` |
+| `updateSearchOptimization` | Seo | Write | Policy `EditSeoContentItemPolicy` |
+| `updateSeoMetadata` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `updateSharedVoicemail` | ContactCenter | Write | Policy `SharedVoicemailPolicy` |
 | `updateShipmentStatus` | Shipping | Write | Permission `FulfillOrders` |
 | `updateSiteSettings` | AI.Agent | Security | Policy `ManageSiteSettingsGroupPolicy` |

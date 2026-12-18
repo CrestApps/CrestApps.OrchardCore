@@ -53,6 +53,10 @@ public sealed class ConfigureSiteStructuredDataTool : AIFunction
         "includeSearchAction": {
           "type": "boolean",
           "description": "Whether the web site tells search engines how to search it."
+        },
+        "includeBreadcrumbs": {
+          "type": "boolean",
+          "description": "Whether each page tells search engines where it sits in the site, from its URL."
         }
       }
     }
@@ -134,6 +138,7 @@ public sealed class ConfigureSiteStructuredDataTool : AIFunction
         settings.RenderOnPages = SchemaOrgToolArguments.GetBoolean(arguments, "renderOnPages") ?? settings.RenderOnPages;
         settings.IncludeWebSite = SchemaOrgToolArguments.GetBoolean(arguments, "includeWebSite") ?? settings.IncludeWebSite;
         settings.IncludeSearchAction = SchemaOrgToolArguments.GetBoolean(arguments, "includeSearchAction") ?? settings.IncludeSearchAction;
+        settings.IncludeBreadcrumbs = SchemaOrgToolArguments.GetBoolean(arguments, "includeBreadcrumbs") ?? settings.IncludeBreadcrumbs;
 
         site.Put(settings);
         await siteService.UpdateSiteSettingsAsync(site);

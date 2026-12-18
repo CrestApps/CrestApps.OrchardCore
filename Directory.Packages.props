@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <OrchardCoreVersion>4.0.0-preview-19266</OrchardCoreVersion>
-    <CrestAppsCoreVersion>2.0.0-preview.419</CrestAppsCoreVersion>
+    <CrestAppsCoreVersion>2.0.0-preview.420</CrestAppsCoreVersion>
     <ModelContextProtocolVersion>2.4.0</ModelContextProtocolVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -157,6 +157,7 @@
     <PackageVersion Include="CrestApps.Core.AI" Version="$(CrestAppsCoreVersion)" />
     <PackageVersion Include="CrestApps.Core.AI.Abstractions" Version="$(CrestAppsCoreVersion)" />
     <PackageVersion Include="CrestApps.Core.AI.WebCrawlers" Version="$(CrestAppsCoreVersion)" />
+    <PackageVersion Include="CrestApps.Core.DataIngestion" Version="$(CrestAppsCoreVersion)" />
     <PackageVersion Include="CrestApps.Core.AI.A2A" Version="$(CrestAppsCoreVersion)" />
     <PackageVersion Include="CrestApps.Core.AI.AzureAIInference" Version="$(CrestAppsCoreVersion)" />
     <PackageVersion Include="CrestApps.Core.AI.Chat" Version="$(CrestAppsCoreVersion)" />

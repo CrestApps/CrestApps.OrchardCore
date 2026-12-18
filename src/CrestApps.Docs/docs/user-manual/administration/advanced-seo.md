@@ -1,7 +1,7 @@
 ---
 sidebar_label: Advanced SEO
 title: "Advanced SEO: Describe Your Site to Search Engines and AI"
-description: Describe the site and its pages with schema.org structured data, so search engines show rich results and AI agents understand your content.
+description: Describe the site and its pages with schema.org structured data, score every page for search engines and AI answers, improve pages with the SEO Expert, and offer the site to AI agents.
 technical_manual:
   - modules/advanced-seo
 ---
@@ -10,8 +10,8 @@ Structured data describes the site and each page in a standard vocabulary, [sche
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**; **Design** → **Content Definition** → **Content Types** (each content type) |
-| **Permission** | Manage the advanced SEO settings (for the site settings); Edit content types (to add and set up the Schema.org part) |
+| **Menu** | **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**; **Content** → **SEO**; **Design** → **Content Definition** → **Content Types** (each content type) |
+| **Permission** | Manage the advanced SEO settings (for the site settings); View SEO reports and Run SEO audits (for **Content** → **SEO**); Edit content types (to add and set up the Schema.org part) |
 | **Feature** | Advanced SEO |
 
 <AskYourAdmin />
@@ -111,9 +111,65 @@ When the content item has Orchard Core's **SEO** part, its **Meta Description** 
 
 ## Move the settings to another site
 
-In a deployment plan, add the **Structured data settings** step: it carries whether structured data is added to pages, and the publisher with its logo and profiles. What you chose for each content type travels with the content type, so add the **Update Content Definitions** step too and pick the content types.
+In a deployment plan, add the **Structured data settings** step: it carries whether structured data is added to pages, and the publisher with its logo and profiles. The **llms.txt settings**, **AI crawler settings**, **SEO audit settings** and **IndexNow settings** steps carry the other tabs. What you chose for each content type travels with the content type, so add the **Update Content Definitions** step too and pick the content types.
 
 <YouTube video="advanced-seo-assistant-and-administration" title="Video of a deployment plan with the Structured data settings and Update Content Definitions steps" start={255} end={283} />
+
+## Score your pages
+
+**Content** → **SEO** scores every published page from 0 to 100, with a grade from A to F, for five goals:
+
+- **SEO**: ranking in search results.
+- **AEO** (answer engines): being the direct answer, such as a featured snippet or a voice answer.
+- **GEO** (generative engines): being cited in AI answers, such as ChatGPT search or Perplexity.
+- **AIO** (AI Overviews): appearing in the AI summaries of search engines.
+- **LLMO** (language models): being understood and described correctly by AI models.
+
+The scores come from about forty checks based on published guidelines, such as Google's search documentation and Lighthouse. They show what to improve. They are not a search engine's ranking, which no tool can know.
+
+- **Overview** shows the average of each score, how many pages have each grade, and the problems found on the most pages. Click a problem to list its pages. **Audit all pages** checks every page again in the background.
+- **Pages** lists the pages with their grade and scores. Filter them by content type, grade or problem.
+- Open a page to see its **report**: every check, what it found, how to fix it and where the rule comes from, with the page's score history. **Audit now** checks it again. **View as Markdown** opens what AI agents read when Markdown pages are on.
+
+A page is checked a few minutes after you publish it. The **SEO** tab of the content editor shows its latest scores, with a link to the report.
+
+To tell the audit what a page is about, add the **Search Optimization** part to the content type. It adds a focus keyphrase, the questions the page answers, whether it is a cornerstone page (one of your main pages on its topic, expected to be longer), and options to keep the item out of the AI files or the audits.
+
+In the settings, the **Audits** tab sets when pages are checked, which content types and checks are used, and limits such as the fewest words of a page. Pick only the content types you want scored: each audit opens the page like a visitor does. A background task named **SEO page audits** checks pages that were never checked and pages whose last check is older than the interval you set; disable it in the background tasks admin to stop the checks.
+
+**View SEO reports** lets a role see these pages; **Run SEO audits** lets it start audits.
+
+## Improve pages with the SEO Expert
+
+With AI on, the **SEO Expert** profile template (**Artificial Intelligence** → **Profiles** → **Add**) creates a chat assistant that knows your scores. It needs the **Orchard Core AI Agent** feature. Ask it, for example:
+
+- *"Which ten pages would gain most?"*
+- *"Why does the pricing page score low for answer engines?"*
+- *"Write a better title and meta description for the garden tools guide."*
+
+It reads the page and its report, explains the score in plain words and suggests the text. When you agree, it saves the change as a **draft** and gives you the editor link: nothing changes on the site until you review and publish the draft. It never invents statistics, quotes or sources, and never changes a page's address.
+
+## Offer the site to AI agents
+
+The **llms.txt** tab, off until you turn it on, publishes:
+
+- **/llms.txt**, an index of the site for AI assistants: its name, a summary, links you choose and the newest pages of the content types you pick.
+- **/llms-full.txt**, the same with the full text of each page.
+- **Markdown versions of pages**, at each page's address with `.md` added (the home page at `/index.md`), which AI agents read more easily than HTML.
+
+Only pages that anyone may view and that search engines may index are offered. The **Preview** card shows the file as it is served.
+
+## Choose which AI crawlers may read the site
+
+The **AI crawlers** tab adds rules to the site's `robots.txt` for the crawlers of AI companies, grouped by what they do: AI search, pages a person asked an assistant to read, training, and AI use. Choose **Allow**, **Disallow** or **No rule** for each group, and change one crawler on its own if you need to. Nothing is added until you choose. Blocking training crawlers does not stop AI search: they are separate crawlers.
+
+A crawler that is not in the list can be added with **Add crawler**: type its user agent (the name it gives in `robots.txt`, such as `ExampleBot`), its company and what it does. It then follows the rule of its kind, or one you choose for it.
+
+## Tell search engines about changes
+
+The **IndexNow** tab sends the address of each page you publish, change or remove to the search engines that share IndexNow, such as Bing. They update their results sooner. Google does not take part. Turn it on and save: a key is made for you. It works once the site has a public address in **Settings** → **General**.
+
+**Send to** picks the one address the pages go to. Keep **All IndexNow engines**: each engine passes what it receives to the others, so one address reaches them all, and choosing more than one would only send each page twice.
 
 ## Pages that are not content items
 

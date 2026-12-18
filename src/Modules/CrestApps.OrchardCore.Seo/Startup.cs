@@ -1,17 +1,31 @@
 using CrestApps.Core.AI;
+using CrestApps.Core.DataIngestion;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Seo.AI;
+using CrestApps.OrchardCore.Seo.AICrawlers;
+using CrestApps.OrchardCore.Seo.Audits;
+using CrestApps.OrchardCore.Seo.Audits.Checks;
 using CrestApps.OrchardCore.Seo.Drivers;
+using CrestApps.OrchardCore.Seo.Endpoints;
 using CrestApps.OrchardCore.Seo.Handlers;
+using CrestApps.OrchardCore.Seo.Indexes;
+using CrestApps.OrchardCore.Seo.IndexNow;
 using CrestApps.OrchardCore.Seo.Liquid;
+using CrestApps.OrchardCore.Seo.LlmsTxt;
+using CrestApps.OrchardCore.Seo.Markdown;
 using CrestApps.OrchardCore.Seo.Migrations;
 using CrestApps.OrchardCore.Seo.Models;
 using CrestApps.OrchardCore.Seo.Navigation;
 using CrestApps.OrchardCore.Seo.Providers;
 using CrestApps.OrchardCore.Seo.SchemaOrg;
 using CrestApps.OrchardCore.Seo.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
@@ -23,13 +37,16 @@ using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Seo;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using OrchardCore.Data;
 
 namespace CrestApps.OrchardCore.Seo;
 
 /// <summary>
-/// Registers the structured data engine, the page's JSON-LD script, the site settings and the Schema.org part.
+/// Registers the structured data engine, the page's JSON-LD script, llms.txt and the Markdown pages, the page audit,
+/// the site settings and the Schema.org and Search Optimization parts.
 /// </summary>
 public sealed class Startup : StartupBase
 {
@@ -43,6 +60,7 @@ public sealed class Startup : StartupBase
             .AddScoped<IStructuredDataProvider, SiteStructuredDataProvider>();
 
         services.AddScoped<IContentDisplayDriver, StructuredDataContentDriver>();
+        services.AddScoped<IContentDisplayDriver, MarkdownAlternateContentDriver>();
         services.AddScoped<IShapeDisplayEvents, StructuredDataScriptShapeEvents>();
         services.AddLiquidFilter<StructuredDataFilter>("structured_data");
         services
@@ -57,11 +75,131 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<SchemaOrgPartMigrations>();
 
         services
+            .AddContentPart<SearchOptimizationPart>()
+            .UseDisplayDriver<SearchOptimizationPartDisplayDriver>();
+        services.AddDataMigration<SearchOptimizationPartMigrations>();
+
+        // The one rule of what is offered to search engines and AI agents, and the Markdown of pages.
+        services.AddScoped<ISeoContentVisibility, SeoContentVisibility>();
+        services.AddCoreHtmlToMarkdownConverter();
+        services
+            .AddScoped<IContentMarkdownRenderer, ContentMarkdownRenderer>()
+            .AddScoped<IContentMarkdownProvider, MarkdownBodyMarkdownProvider>();
+
+        // llms.txt and llms-full.txt.
+        services
+            .AddScoped<LlmsTxtService>()
+            .AddScoped<ILlmsTxtSectionProvider, SiteSettingsLlmsTxtProvider>()
+            .AddScoped<IContentHandler, LlmsTxtCacheContentHandler>()
+            .AddSiteDisplayDriver<LlmsTxtSettingsDisplayDriver>();
+
+        // The page audit: the checks, the scores and the admin pages under Content › SEO.
+        services
+            .AddScoped<SeoPageReader>()
+            .AddScoped<SeoAuditService>()
+            .AddScoped<IContentHandler, SeoAuditContentHandler>()
+            .AddScoped<IContentDisplayDriver, SeoAuditContentDriver>()
+            .AddSingleton<IBackgroundTask, SeoAuditBackgroundTask>()
+            .AddIndexProvider<SeoPageAuditIndexProvider>()
+            .AddDisplayDriver<SeoPageAudit, SeoPageAuditDisplayDriver>()
+            .AddSiteDisplayDriver<SeoAuditSettingsDisplayDriver>();
+        services.AddDataMigration<SeoPageAuditMigrations>();
+        services.AddHttpClient(SeoPageReader.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("CrestApps-SEO-Audit/1.0");
+        });
+        AddChecks(services);
+
+        // IndexNow: changed pages are sent to the search engines that share it.
+        services
+            .AddScoped<IndexNowClient>()
+            .AddScoped<IndexNowChangeTracker>()
+            .AddScoped<IContentHandler, IndexNowContentHandler>()
+            .AddSiteDisplayDriver<IndexNowSettingsDisplayDriver>();
+        services.AddHttpClient(IndexNowClient.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(60);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("CrestApps-SEO-IndexNow/1.0");
+        })
+            .AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
+
+        services
             .AddPermissionProvider<AdvancedSeoPermissionsProvider>()
             .AddSiteDisplayDriver<StructuredDataSettingsDisplayDriver>()
             .AddNavigationProvider<AdvancedSeoAdminMenu>();
         services.AddSiteSettingsPermission(StructuredDataConstants.SettingsGroupId, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings);
+    }
 
+    /// <inheritdoc/>
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+    {
+        routes.MapLlmsTxtEndpoints();
+        app.UseMiddleware<IndexNowKeyMiddleware>();
+    }
+
+    private static void AddChecks(IServiceCollection services)
+    {
+        services
+            .AddSeoCheck<HttpStatusCheck>()
+            .AddSeoCheck<IndexableCheck>()
+            .AddSeoCheck<CanonicalCheck>()
+            .AddSeoCheck<CrawlableLinksCheck>()
+            .AddSeoCheck<LinkTextCheck>()
+            .AddSeoCheck<ImageAltCheck>()
+            .AddSeoCheck<ViewportCheck>()
+            .AddSeoCheck<HtmlLanguageCheck>()
+            .AddSeoCheck<UrlSlugCheck>()
+            .AddSeoCheck<HttpsCheck>()
+            .AddSeoCheck<ServerRenderedTextCheck>()
+            .AddSeoCheck<TitleCheck>()
+            .AddSeoCheck<MetaDescriptionCheck>()
+            .AddSeoCheck<HeadingStructureCheck>()
+            .AddSeoCheck<KeyphrasePlacementCheck>()
+            .AddSeoCheck<KeyphraseDensityCheck>()
+            .AddSeoCheck<ContentLengthCheck>()
+            .AddSeoCheck<SectionLengthCheck>()
+            .AddSeoCheck<ReadabilityCheck>()
+            .AddSeoCheck<InternalLinksCheck>()
+            .AddSeoCheck<SocialCardsCheck>()
+            .AddSeoCheck<StructuredDataValidCheck>()
+            .AddSeoCheck<SchemaRequiredPropertiesCheck>()
+            .AddSeoCheck<SchemaRecommendedPropertiesCheck>()
+            .AddSeoCheck<PublisherCheck>()
+            .AddSeoCheck<BreadcrumbCheck>()
+            .AddSeoCheck<AuthorCheck>()
+            .AddSeoCheck<StructuredDataMatchesCheck>()
+            .AddSeoCheck<QuestionHeadingsCheck>()
+            .AddSeoCheck<DirectAnswerCheck>()
+            .AddSeoCheck<ListsAndTablesCheck>()
+            .AddSeoCheck<CitesSourcesCheck>()
+            .AddSeoCheck<StatisticsCheck>()
+            .AddSeoCheck<QuotationsCheck>()
+            .AddSeoCheck<SelfContainedSectionsCheck>()
+            .AddSeoCheck<DateShownCheck>()
+            .AddSeoCheck<AICrawlersAllowedCheck>()
+            .AddSeoCheck<MarkdownVersionCheck>()
+            .AddSeoCheck<LlmsTxtListedCheck>();
+    }
+}
+
+/// <summary>
+/// Serves the Markdown version of pages and writes their breadcrumbs, which need Autoroute to map paths to content
+/// items.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Autoroute)]
+public sealed class AutorouteStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IStructuredDataProvider, BreadcrumbStructuredDataProvider>();
+    }
+
+    /// <inheritdoc/>
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+    {
+        app.UseMiddleware<MarkdownPageMiddleware>();
     }
 }
 
@@ -78,6 +216,13 @@ public sealed class SeoStartup : StartupBase
             .AddScoped<IStructuredDataProvider, SeoMetaStructuredDataProvider>()
             .AddScoped<IStructuredDataProvider, EditorJsonLdStructuredDataProvider>()
             .AddScoped<IContentHandler, SeoAspectJsonLdHandler>();
+
+        // What robots.txt tells AI crawlers, added to Orchard Core's robots.txt.
+        services
+            .AddTransient<IConfigureOptions<AICrawlerOptions>, AICrawlerCatalog>()
+            .AddScoped<RobotsTxtReader>()
+            .AddTransient<IRobotsProvider, AICrawlerRobotsProvider>()
+            .AddSiteDisplayDriver<AICrawlerSettingsDisplayDriver>();
     }
 }
 
