@@ -98,6 +98,32 @@ The task is measured through the background task meters of `CrestAppsOrchardCore
 
 Money is in its own data set, so a person without `ViewPsaFinancials` never reads it, in a report, the Report Builder or a data pipeline.
 
+## Insight cards
+
+Every night (02:45 by default) the **PSA Insight Cards** background task looks for two kinds of trouble in the records, with fixed rules and no AI, and keeps a card for each record it finds. The cards are derived data, so they have no recipe or deployment step; a card is never recomputed when a page shows it.
+
+**Ticket volume.** The tickets created in the latest window (7 days) are counted on the whole site, on each desk and for each account, and compared with the windows of the same length before them (8 by default, the usual volume). A spike has at least the fewest tickets set (10), is more than the standard deviations set (2) over the mean of the usual volume, and is at least the increase set (50%) over it. It is high when the tickets doubled. Nothing is compared until the records reach back over every window.
+
+**At-risk agreement.** An active agreement gets one card that lists every reason that holds:
+
+| Reason | When | Severity |
+| --- | --- | --- |
+| Entitlement burn | An entitlement (not Unlimited) has at least 50% used, and 25 points more used than the share of its period gone. The card says the day it runs out at this rate. | High when all used |
+| Ending without renewal | Its last day is within 60 days and no agreement renews it. | High within 14 days |
+| Loss or low margin | Over the last 90 days it lost money, or its margin is under 20%, as the Agreements block's profitability calculator measures it. **Financial.** | Loss high, low margin medium |
+| Service level breaches | 3 or more of its account's tickets created in the last 30 days are over a service level target. | High at twice the minimum |
+| Rising tickets | Its account has a ticket volume spike. | As the spike |
+
+Set the thresholds, or turn the detection off, under **Settings** → **PSA analytics** (`ManagePsaAnalyticsSettings`). A value out of its range is refused on the form; one a recipe's `Settings` step imports as `PsaInsightSettings` is brought into its range.
+
+**Dismiss and handle.** Each card has a fingerprint: its reason codes and severity. **Dismiss** a card that needs nothing, or **Mark handled** one you dealt with; it stays so on the nights that find the same fingerprint, with its figures kept up to date, and opens again when the fingerprint changes, such as an agreement that ends in 7 days instead of 20. **Open again** undoes either. A card whose signal is gone is cleared, and deleted 180 days later.
+
+**Who sees what.** The cards are found as the site's super user and filtered for each viewer when they are shown, through the same data sets the KPIs read as the viewer: a person needs `ViewPsaAnalytics`; a financial reason needs `ViewPsaFinancials`; a reason built on tickets shows only to a person who sees as many tickets in its range; an agreement card only to a person who sees the agreement. A card with no reason left is hidden. Dismissing or handling a card is open to everyone who sees it.
+
+**Where.** **Reports** → **PSA insights** (`/Admin/psa/insights`) lists the cards, most severe first, filtered by state and kind; each card links to its agreement, account or desk's tickets. The **PSA Insights** admin dashboard widget (with Admin Dashboard on) shows the most severe open cards (5 by default) to people with `ViewPsaAnalytics`; the [PSA recipe](./psa.md#role-dashboards) adds it below the KPIs.
+
+**AI explanation.** With [AI Suggestions](../ai/suggestions) on and a model set up, **Explain with AI** drafts what the reasons say and one next step, from the reasons the person sees (prompt `psa-insight-explanation`, kind `PsaInsightExplanation`). The draft waits in AI Suggestions; accepting it puts it on the card, and the card shows it to people who see every reason. With AI Agent on too, the `suggestPsaInsightExplanation` tool joins the AI Suggestions Agent. With no AI model the cards show their reasons as they are.
+
 ## Workflows
 
 | Activity | Kind | Input |
@@ -112,9 +138,12 @@ Use it, for example, to notify the service manager when service level attainment
 | --- | --- | --- |
 | `ViewPsaAnalytics` | See the service and delivery KPIs, over the records they may see. | Administrator; the PSA recipe gives it to the managers and Executive. |
 | `ViewPsaFinancials` | See the financial KPIs too. Implies `ViewPsaAnalytics`. | Administrator; the PSA recipe gives it to Finance and Executive. |
+| `ManagePsaAnalyticsSettings` | Set the thresholds of the insight cards under **Settings** → **PSA analytics**. | Administrator. |
 
 ## Testing
 
 `PsaKpiGoldenTests` runs every case of `tests/fixtures/psa/analytics/kpis.json` on its fixed data set `dec-2026` and compares the whole result in the fixture's shape.
 
 `PsaKpiLoaderTests` (in `CrestApps.OrchardCore.Psa.IntegrationTests`) stores records on a tenant set up from the PSA recipe through the blocks' own services and runs the real loader and reports over them: agreements in every status, a renewal, a line priced per contact, invoices and work in two currencies, a payment after the period, items that are not billable and capacity over a past period. `PsaKpiDataLoaderTests` checks that a data set that fails or is cut off is reported.
+
+`PsaInsightDetectorTests` runs the detection on `tests/fixtures/psa/analytics/insights.json`: a spike on one account and its desk, steady and quiet accounts that are not spikes, and one agreement for each at-risk reason (and some that must not be flagged), with every expected card and figure. `PsaInsightsTests` (PSA integration tests) runs the nightly detection on a tenant, dismisses a card through the signal changing, and opens the Insights page and the dashboard as people with and without the financial and agreement permissions.

@@ -11,6 +11,11 @@ public static class PsaAnalyticsConstants
     public const string Feature = "CrestApps.OrchardCore.Psa.Analytics";
 
     /// <summary>
+    /// The site settings group of Settings &gt; PSA analytics.
+    /// </summary>
+    public const string SettingsGroupId = "psa-analytics";
+
+    /// <summary>
     /// The YesSql collection of the KPI snapshots.
     /// </summary>
     public const string CollectionName = "PsaAnalytics";

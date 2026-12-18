@@ -1374,6 +1374,7 @@ Each tool asks for an [AI suggestion](./suggestions.md) on one record for the si
 | `suggestTicketDraftReply` | Tickets | Drafts a reply to the ticket's customer, citing the articles and solved tickets it used; `tone` (`friendly` or `formal`) and `language` (an ISO 639-1 code). The draft is never sent. |
 | `suggestArticleFromTicket` | Knowledge Base Lifecycle, with Tickets | Drafts a knowledge article from a solved ticket's public thread. |
 | `suggestProjectPlan` | Projects, with Invoicing Estimates | Drafts phases and tasks (with work roles, never people) from an estimate's scope. |
+| `suggestPsaInsightExplanation` | PSA Analytics | Drafts an explanation and a next step for a [PSA insight card](../modules/psa-analytics.md#insight-cards) (a ticket volume spike or an agreement at risk) from all its reasons. |
 | `suggestReceiptExtraction` | Expenses | Reads an expense's merchant, date, total and tax from `receiptText`, for a draft or rejected expense report. |
 | `suggestTimeEntries` | Time Tracker | Suggests the user's own time entries for a day (`id` is the date as `yyyy-MM-dd`, or `today`) from the work they did, minus what they already logged. |
 

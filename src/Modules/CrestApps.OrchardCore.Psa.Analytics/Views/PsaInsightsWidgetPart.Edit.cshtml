@@ -1,0 +1,10 @@
+@model PsaInsightsWidgetEditViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="MaxCards" class="ocat-label ocat-label-required">@T["Cards to show"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaxCards" type="number" min="1" max="20" class="form-control" />
+        <span asp-validation-for="MaxCards" class="text-danger"></span>
+        <span class="hint">@T["The most severe open insights the viewer may see, from 1 to 20. The widget shows only to people who may see the PSA KPIs."]</span>
+    </div>
+</div>

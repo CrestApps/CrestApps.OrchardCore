@@ -5,6 +5,7 @@ Written by an independent fixture agent, 2026-12-03/04, for WP15-T00 (plan secti
 | File | Cases | Used by |
 | --- | --- | --- |
 | `kpis.json` | 21 | Psa.Analytics golden test (WP15-T03) |
+| `insights.json` | 8 expected cards | Insight cards detection (M23, `PsaInsightDetectorTests`) |
 | `ai-evaluation/*.json` | 8 files, 97 cases | AI use-case evaluation sets (WP15-T04); see [`ai-evaluation/README.md`](ai-evaluation/README.md) |
 
 ## `kpis.json`
@@ -110,3 +111,18 @@ General rules (numbered for reference by the implementer):
 | `first-time-fix-rate` | First-time fix rate |
 | `account-health-default-weights` | Account health score, equal weights |
 | `account-health-custom-weights` | Account health score, custom weights |
+
+## `insights.json`
+
+Written with the insight cards (M23) by the agent that built them, not by the independent fixture agent: the records are
+built so that each signal holds for exactly one agreement, and every expected figure was worked out by hand from the
+detection rules in the Psa.Analytics README, with the default thresholds the file repeats in `settings`.
+
+| Section | Fields |
+| --- | --- |
+| `asOf`, `timeZone`, `currency` | The last day the detection looks at (31 December 2026), `America/New_York`, USD. |
+| `ticketBatches[]` | `account`, `desk`, `deskName`, `day` (UTC date; each ticket is created at 15:00 UTC), `count`, `breached` (how many of the batch missed a service level target). Nine weekly windows: 2 tickets a week then 12 on `acct-spike`, 3 a week on `acct-normal`, 30 a week on `acct-steady`, and 5 tickets (4 breached) on `acct-sla` on 10 December. |
+| `agreements[]` | `id`, `number`, `name`, `account`, `start`, `end`, `status`, `cancelledOn?`, `renewalOf?`. One per signal, plus a renewed, a healthy, a cancelled and a draft agreement that must not be flagged. |
+| `entitlementBalances[]` | The Agreements balances data set's rows: `agreement`, `name`, `kind`, `periodStart`, `periodEnd`, `allowance`, `used`, `usedPercent`. |
+| `invoices[]`, `timeEntries[]`, `staff[]` | Revenue and labor cost of the margin signals: 1,000 of revenue each, against 1,500, 900 and 500 of time at 100 an hour. |
+| `expected[]` | Every card the detection finds: `kind`, `subjectKind`, `subjectId`, `severity`, and each reason's `code`, `severity` and figures (`count`, `baseline`, `percent`, `amount`, `days`, `date`, `name`, `financial`, `ticketCount` = the tickets of the evidence range). |

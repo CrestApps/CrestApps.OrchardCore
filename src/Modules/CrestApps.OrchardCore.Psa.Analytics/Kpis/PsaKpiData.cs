@@ -91,6 +91,11 @@ public sealed class PsaKpiData
     /// Gets or sets the account health signals per account, 0 to 100 by signal kind.
     /// </summary>
     public List<KpiAccountSignals> AccountSignals { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the balance of each entitlement of the agreements in force, in the period that holds today.
+    /// </summary>
+    public List<KpiEntitlementBalance> EntitlementBalances { get; set; } = [];
 }
 
 /// <summary>What kind of records the KPIs leave out.</summary>
@@ -125,7 +130,7 @@ public sealed record KpiTimeApproval(string Staff, DateOnly PeriodStart, DateOnl
 /// <summary>A service-level timer of a ticket.</summary>
 public sealed record KpiTimer(string Metric, long TargetSeconds, long ElapsedSeconds, DateTime? CompletedUtc);
 
-/// <summary>A ticket.</summary>
+/// <summary>A ticket, with the desk it is on.</summary>
 public sealed record KpiTicket(
     string Id,
     string Account,
@@ -137,7 +142,9 @@ public sealed record KpiTicket(
     string Status,
     bool SurveySent,
     int? Rating,
-    IReadOnlyList<KpiTimer> Timers)
+    IReadOnlyList<KpiTimer> Timers,
+    string Desk = null,
+    string DeskName = null)
 {
     /// <summary>The status of a ticket that isn't solved or closed.</summary>
     public const string Open = "Open";
@@ -147,7 +154,9 @@ public sealed record KpiTicket(
 /// An agreement with its recurring amount and the minutes it grants a month. <paramref name="CancelledOn"/> is the
 /// first day it no longer bills: the day it was cancelled, or the day after it expired or was renewed.
 /// <paramref name="IsRenewal"/> marks a renewal of an earlier agreement and <paramref name="EndedByRenewal"/> one a
-/// renewal replaced, so a renewal is neither new nor churned revenue.
+/// renewal replaced, so a renewal is neither new nor churned revenue. <paramref name="End"/> is its last day,
+/// <paramref name="Status"/> where it stands (such as <c>Active</c>) and <paramref name="RenewalOf"/> the agreement it
+/// renews.
 /// </summary>
 public sealed record KpiAgreement(
     string Id,
@@ -161,7 +170,10 @@ public sealed record KpiAgreement(
     bool IsRenewal = false,
     bool EndedByRenewal = false,
     string Number = null,
-    string Name = null);
+    string Name = null,
+    DateOnly? End = null,
+    string Status = null,
+    string RenewalOf = null);
 
 /// <summary>How often a recurring amount is billed.</summary>
 public enum KpiFrequency
@@ -210,6 +222,20 @@ public sealed record KpiVisit(DateOnly Date, string Status)
 
 /// <summary>A work order and its visits.</summary>
 public sealed record KpiWorkOrder(string Id, DateOnly? CompletedDate, IReadOnlyList<KpiVisit> Visits);
+
+/// <summary>
+/// The balance of an entitlement of an agreement in its current period: the allowance, what was used and the share used,
+/// in the entitlement's unit (<c>Hours</c>, <c>Money</c>, <c>Incidents</c> or <c>Unlimited</c>).
+/// </summary>
+public sealed record KpiEntitlementBalance(
+    string Agreement,
+    string Name,
+    string Kind,
+    DateOnly? PeriodStart,
+    DateOnly? PeriodEnd,
+    decimal? Allowance,
+    decimal? Used,
+    decimal? UsedPercent);
 
 /// <summary>The health signals of an account.</summary>
 public sealed record KpiAccountSignals(string Account, IReadOnlyDictionary<string, decimal> Signals);

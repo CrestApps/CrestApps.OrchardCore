@@ -21,7 +21,7 @@ public sealed class PsaDashboardTests
         var grid = Place(widgets, out var placed);
 
         // Assert
-        Assert.Equal(11, widgets.Count);
+        Assert.Equal(12, widgets.Count);
         Assert.All(widgets, widget => Assert.InRange(widget.Width, 1, Columns));
         Assert.Equal(widgets.Count, placed);
 

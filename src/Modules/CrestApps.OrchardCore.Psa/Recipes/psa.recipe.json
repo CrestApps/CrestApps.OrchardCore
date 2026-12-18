@@ -121,6 +121,21 @@
       "AuditTrailTrimmingSettings": {
         "RetentionDays": 400
       },
+      "PsaInsightSettings": {
+        "Enabled": true,
+        "VolumeWindowDays": 7,
+        "VolumeBaselineWindows": 8,
+        "VolumeMinimumTickets": 10,
+        "VolumeStandardDeviations": 2,
+        "VolumeMinimumIncreasePercent": 50,
+        "EndingWithinDays": 60,
+        "BurnMinimumUsedPercent": 50,
+        "BurnLeadPoints": 25,
+        "MarginDays": 90,
+        "MinimumMarginPercent": 20,
+        "SlaBreachDays": 30,
+        "SlaBreachMinimum": 3
+      },
       "SecuritySettings": {
         "ContentSecurityPolicy": {
           "frame-ancestors": "'self'",
@@ -958,6 +973,24 @@
               "Finance",
               "Executive"
             ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000012",
+          "ContentType": "PsaInsightsWidget",
+          "DisplayText": "Insights",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Insights"
+          },
+          "DashboardPart": {
+            "Position": 35,
+            "Width": 6,
+            "Height": 2
+          },
+          "PsaInsightsWidgetPart": {
+            "MaxCards": 5
           }
         }
       ]

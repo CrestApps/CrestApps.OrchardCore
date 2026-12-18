@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Services;
 /// A data source that isn't enabled leaves its records out. Money is converted to one reporting currency; what can't be
 /// read, was cut off or has no exchange rate is recorded in <see cref="PsaKpiData.Issues"/> so the reports say so.
 /// </summary>
-internal sealed class PsaKpiDataLoader
+public sealed class PsaKpiDataLoader
 {
     // The most days the CapacityDays data set gives for one read.
     private const int CapacityDaysPerRead = 92;
@@ -280,7 +280,9 @@ internal sealed class PsaKpiDataLoader
                 status,
                 score.HasValue,
                 score.HasValue ? (int)Math.Round(score.Value) : null,
-                timers.GetValueOrDefault(id ?? string.Empty) ?? []));
+                timers.GetValueOrDefault(id ?? string.Empty) ?? [],
+                row.Text("DeskId"),
+                row.Text("Desk")));
         }
     }
 
@@ -311,7 +313,22 @@ internal sealed class PsaKpiDataLoader
             }
         }
 
-        var granted = (await ReadAsync(data, "Agreements", "AgreementBalances", user, [], cancellationToken))
+        var balances = await ReadAsync(data, "Agreements", "AgreementBalances", user, [], cancellationToken);
+
+        foreach (var row in balances)
+        {
+            data.EntitlementBalances.Add(new KpiEntitlementBalance(
+                row.Text("AgreementId"),
+                row.Text("EntitlementName"),
+                row.Text("EntitlementKind"),
+                row.Date("PeriodStart"),
+                row.Date("PeriodEnd"),
+                row.Decimal("Allowance"),
+                row.Decimal("Used"),
+                row.Decimal("UsedPercent")));
+        }
+
+        var granted = balances
             .Where(row => string.Equals(row.Text("EntitlementKind"), "Hours", StringComparison.OrdinalIgnoreCase))
             .GroupBy(row => row.Text("AgreementId"), StringComparer.Ordinal)
             .ToDictionary(group => group.Key ?? string.Empty, group => (long)Math.Round(group.Sum(row => row.Decimal("Allowance") ?? 0) * 60m), StringComparer.Ordinal);
@@ -347,7 +364,10 @@ internal sealed class PsaKpiDataLoader
                 IsRenewal: !string.IsNullOrEmpty(row.Text("ParentAgreementId")),
                 EndedByRenewal: status == "Renewed",
                 Number: row.Text("Number"),
-                Name: row.Text("Name")));
+                Name: row.Text("Name"),
+                End: row.Date("EndDate"),
+                Status: status,
+                RenewalOf: row.Text("ParentAgreementId")));
         }
     }
 
@@ -514,7 +534,7 @@ internal sealed class PsaKpiDataLoader
             .ThenBy(group => group.Key, StringComparer.Ordinal)
             .FirstOrDefault()?.Key;
 
-    private static DataCondition Between(string field, DateOnly from, DateOnly to)
+    internal static DataCondition Between(string field, DateOnly from, DateOnly to)
         => new()
         {
             Field = field,
@@ -522,37 +542,74 @@ internal sealed class PsaKpiDataLoader
             Values = [from.ToDateTime(TimeOnly.MinValue), to.ToDateTime(TimeOnly.MinValue)],
         };
 
-    private async Task<IReadOnlyList<KpiRow>> ReadAsync(PsaKpiData data, string source, string dataSet, ClaimsPrincipal user, IReadOnlyList<DataCondition> conditions, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reads some fields of a data set as a person; <see langword="null"/> when its data source isn't enabled or it can't
+    /// be read.
+    /// </summary>
+    internal async Task<IReadOnlyList<KpiRow>> ReadFieldsAsync(string source, string dataSet, ClaimsPrincipal user, IReadOnlyList<DataCondition> conditions, IEnumerable<string> fields, CancellationToken cancellationToken = default)
+    {
+        if (_dataSources.GetDataSource(source) is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var (rows, _) = await ReadTableAsync(source, dataSet, user, conditions, new HashSet<string>(fields, StringComparer.Ordinal), cancellationToken);
+
+            return rows;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogWarning(exception, "The data set {DataSet} couldn't be read.", dataSet);
+
+            return null;
+        }
+    }
+
+    private async Task<(IReadOnlyList<KpiRow> Rows, bool Truncated)> ReadTableAsync(string source, string dataSet, ClaimsPrincipal user, IReadOnlyList<DataCondition> conditions, HashSet<string> fields, CancellationToken cancellationToken)
     {
         var dataSource = _dataSources.GetDataSource(source);
 
         if (dataSource is null)
+        {
+            return ([], false);
+        }
+
+        var table = await dataSource.ReadRowsAsync(new DataSourceQuery
+        {
+            DataSet = dataSet,
+            Fields = fields,
+            Conditions = [.. conditions],
+            MaxRows = PsaAnalyticsConstants.MaxRows,
+            Context = new DataSourceContext { User = user },
+        }, PsaAnalyticsConstants.MaxRows, cancellationToken);
+        var indexes = (table.Fields ?? [])
+            .Select((field, index) => (field.Name, index))
+            .GroupBy(field => field.Name, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().index, StringComparer.Ordinal);
+
+        return ([.. table.Rows.Select(row => new KpiRow(indexes, row))], table.Truncated);
+    }
+
+    private async Task<IReadOnlyList<KpiRow>> ReadAsync(PsaKpiData data, string source, string dataSet, ClaimsPrincipal user, IReadOnlyList<DataCondition> conditions, CancellationToken cancellationToken)
+    {
+        if (_dataSources.GetDataSource(source) is null)
         {
             return [];
         }
 
         try
         {
-            var table = await dataSource.ReadRowsAsync(new DataSourceQuery
-            {
-                DataSet = dataSet,
-                Fields = new HashSet<string>(StringComparer.Ordinal),
-                Conditions = [.. conditions],
-                MaxRows = PsaAnalyticsConstants.MaxRows,
-                Context = new DataSourceContext { User = user },
-            }, PsaAnalyticsConstants.MaxRows, cancellationToken);
-            var fields = (table.Fields ?? [])
-                .Select((field, index) => (field.Name, index))
-                .GroupBy(field => field.Name, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First().index, StringComparer.Ordinal);
+            var (rows, truncated) = await ReadTableAsync(source, dataSet, user, conditions, new HashSet<string>(StringComparer.Ordinal), cancellationToken);
 
-            if (table.Truncated)
+            if (truncated)
             {
                 _logger.LogWarning("The PSA KPIs read the first {MaxRows} rows of the data set {DataSet}; the rest were left out.", PsaAnalyticsConstants.MaxRows, dataSet);
                 AddIssue(data, new KpiDataIssue(source, dataSet, KpiDataIssueKind.Truncated));
             }
 
-            return [.. table.Rows.Select(row => new KpiRow(fields, row))];
+            return rows;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -635,7 +692,10 @@ internal sealed class PsaKpiDataLoader
         }
     }
 
-    private sealed class KpiRow
+    /// <summary>
+    /// A row of a data set, read by field name.
+    /// </summary>
+    internal sealed class KpiRow
     {
         private readonly IReadOnlyDictionary<string, int> _fields;
         private readonly IReadOnlyList<object> _values;

@@ -188,6 +188,7 @@ public sealed class PsaAccessibilityTests
     [InlineData("Admin/expenses/reports")]
     [InlineData("Admin/my-work/expenses")]
     [InlineData("Admin/Reports/view/psa-kpis")]
+    [InlineData("Admin/psa/insights")]
     [InlineData("Admin/integrations/rmm/alerts")]
     [InlineData("Admin/purchase-orders")]
     [InlineData("Admin/work-orders")]
