@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.DataPipelines;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +33,8 @@ public sealed class DataPipelinesToolsStartup : StartupBase
             .WithTitle(S["List data pipeline step types"])
             .WithDescription(S["Lists the step types available on this site by category (source, transform, file, destination) with their input and output ports."])
             .WithCategory(S["Data pipelines"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewDataPipelines)
             .Selectable();
     }
 }

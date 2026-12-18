@@ -1,7 +1,9 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Surveys.AI.Drivers;
 using CrestApps.OrchardCore.Surveys.AI.Services;
 using CrestApps.OrchardCore.Surveys.AI.Tools;
+using CrestApps.OrchardCore.Surveys.AI.Tools.Access;
 using CrestApps.OrchardCore.Surveys.Core.Schemas;
 using CrestApps.OrchardCore.Surveys.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,18 +62,24 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List surveys"])
             .WithDescription(S["Lists the site's surveys, polls and quizzes."])
             .WithCategory(S["Surveys"])
+            .AsRead()
+            .RequirePermission(SurveysPermissions.ViewSurveyResponses)
             .Selectable();
 
         services.AddCoreAITool<GetSurveyResultsTool>(SurveysAIConstants.Tools.GetSurveyResults)
             .WithTitle(S["Get survey results"])
             .WithDescription(S["Gets the results of a survey the user may read: counts, statistics and a few written answers per question."])
             .WithCategory(S["Surveys"])
+            .AsRead()
+            .RequirePolicy<ViewSurveyResultsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<CreateSurveyDraftTool>(SurveysAIConstants.Tools.CreateSurveyDraft)
             .WithTitle(S["Create survey draft"])
             .WithDescription(S["Drafts a new survey, poll or quiz from instructions or a document, for the user to review and publish."])
             .WithCategory(S["Surveys"])
+            .AsWrite()
+            .RequirePermission(SurveysPermissions.ManageOwnSurveys)
             .Selectable();
     }
 }

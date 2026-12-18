@@ -27,17 +27,17 @@ internal abstract class InvoiceActionToolBase : InvoiceMoneyAIToolBase
     /// <summary>
     /// The void action.
     /// </summary>
-    protected const string VoidAction = "void";
+    internal const string VoidAction = "void";
 
     /// <summary>
     /// The write-off action.
     /// </summary>
-    protected const string WriteOffAction = "writeOff";
+    internal const string WriteOffAction = "writeOff";
 
     /// <summary>
     /// The record-payment action.
     /// </summary>
-    protected const string RecordPaymentAction = "recordPayment";
+    internal const string RecordPaymentAction = "recordPayment";
 
     /// <summary>
     /// The longest payment reference.
@@ -48,6 +48,14 @@ internal abstract class InvoiceActionToolBase : InvoiceMoneyAIToolBase
     /// The longest payment note.
     /// </summary>
     protected const int MaxNoteLength = 500;
+
+    /// <summary>
+    /// Reads the action a call asks for, for the check before the tool.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The action, or <see langword="null"/> when it is missing.</returns>
+    internal static string ReadAction(AIFunctionArguments arguments)
+        => Read(arguments, "action");
 
     /// <summary>
     /// Reads and checks an action's arguments against the invoice and its ledger.

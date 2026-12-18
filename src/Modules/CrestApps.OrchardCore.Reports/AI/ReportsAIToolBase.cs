@@ -14,9 +14,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
-/// A Reports AI tool. It checks no permission and runs for whoever may use the AI profile, agent or MCP server that
-/// includes it, anonymous visitors included; the signed-in caller, when there is one, is passed to the tool for what it
-/// records, such as the author of a report it publishes.
+/// A Reports AI tool. Its registration says who may call it. The signed-in caller, when there is one, is passed to the
+/// tool for what it records, such as the author of a report it publishes.
 /// </summary>
 public abstract class ReportsAIToolBase : AIFunction
 {
@@ -111,7 +110,7 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -154,7 +153,7 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns><see langword="true"/> when it was given with a value.</returns>
-    protected static bool Has(AIFunctionArguments arguments, string name)
+    protected internal static bool Has(AIFunctionArguments arguments, string name)
         => arguments is not null && arguments.TryGetValue(name, out var value) && value is not null &&
             !(value is JsonElement element && element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined);
 
@@ -212,7 +211,7 @@ public abstract class ReportsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed, non-empty texts, or <see langword="null"/> when the argument is missing.</returns>
-    protected static IList<string> ReadStringList(AIFunctionArguments arguments, string name)
+    protected internal static IList<string> ReadStringList(AIFunctionArguments arguments, string name)
     {
         if (!Has(arguments, name))
         {

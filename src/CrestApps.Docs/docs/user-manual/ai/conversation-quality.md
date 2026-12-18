@@ -156,7 +156,7 @@ A cohort starts with the conversations that close after it is saved, and scores 
 
 <YouTube video="ai-conversation-scoring" title="Video of the QA dashboard" start={183} end={243} />
 
-The QA dashboard is the **AI QA Dashboard** report, under **Reports** → **Artificial Intelligence Reports**, so it needs the **Reports** feature. Open it from **Artificial Intelligence** → **QA** with **QA dashboard**, or with **Dashboard** on a cohort to see only that cohort's last 7 days. It shows, for one cohort or for every scored conversation, over the date range you choose (the last 7 days at first; **Last 24 hours**, **Last 30 days** and **Last 90 days** are one click away in the **Date range**, beside the other choices):
+The QA dashboard is the **AI QA Dashboard** report, under **Reports** → **Artificial intelligence reports**, so it needs the **Reports** feature. Open it from **Artificial Intelligence** → **QA** with **QA dashboard**, or with **Dashboard** on a cohort to see only that cohort's last 7 days. It shows, for one cohort or for every scored conversation, over the date range you choose (the last 7 days at first; **Last 24 hours**, **Last 30 days** and **Last 90 days** are one click away in the **Date range**, beside the other choices):
 
 - how many conversations were scored, their average score, and the share that passed and that were resolved;
 - the scores day by day;

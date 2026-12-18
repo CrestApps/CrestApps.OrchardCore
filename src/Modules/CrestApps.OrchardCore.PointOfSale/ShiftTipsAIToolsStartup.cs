@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.PointOfSale.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -35,6 +36,7 @@ public sealed class ShiftTipsAIToolsStartup : StartupBase
             .WithDescription(S["Declares or corrects the card and cash tips of a closed register shift until payroll took them; with 'Payroll' on, card tips are paid on the next pay run."])
             .WithCategory(S["Point of sale"])
             .AsExternal()
+            .RequirePermission(PosPermissions.ManageRegisters)
             .Selectable();
     }
 }

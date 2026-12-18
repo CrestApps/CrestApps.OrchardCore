@@ -5,8 +5,8 @@ using Microsoft.Extensions.AI;
 namespace CrestApps.OrchardCore.Telnyx.AI;
 
 /// <summary>
-/// What the Telnyx tools share: the base of every tool (which checks no permission itself: whoever may use the AI profile
-/// that includes the tool may run it), finding a number the account owns, and relaying a refusal from Telnyx.
+/// What the Telnyx tools share: the base of every tool, finding a number the account owns, and relaying a refusal from
+/// Telnyx. Their registrations say who may call them.
 /// </summary>
 internal abstract class TelnyxToolBase : AIFunction
 {

@@ -27,22 +27,24 @@ Within Orchard Core, tools become useful through the modules that register or ex
 
 ## Who can run a tool
 
-A tool does not check permissions itself. Whoever can chat with an AI profile or agent, anonymous visitors included, and whoever can call an MCP server, MCP clients included (they usually call without a user), may run every tool that profile, agent or server includes. A tool runs as if every permission check passed: a list is not filtered item by item by the caller's permissions, and a tool that changes something does not ask for the permission its admin page asks for. A tool that checked the caller's permissions would fail for anonymous chats and MCP calls, so none does.
+A tool does not check permissions in its own code. Every tool [declares who may call it](#who-may-call-a-tool) where it is registered, and that rule is checked right before every call, whichever profile, agent, MCP client or phone call makes it. [The list of rules](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) names the rule of each tool. A tool that declares no rule is refused.
 
-Access is decided at the profile level instead:
+Most tools need the permission of the admin action they do. Some also look at the record the call names, such as a ticket of the caller's desk or a worker of a team the caller manages. Putting a tool on a profile, an agent or an MCP server gives nobody that permission. A visitor, and an MCP client that calls without a user, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb.
+
+What a caller can reach also depends on the profile:
 
 - **Who can use the profile, agent or MCP server:** the profile's query permission (`QueryAnyAIProfile` or `QueryAIProfile_{profileName}`), the authentication and API keys of the MCP server, the browser API keys and widgets that name a profile.
 - **Which tools the admin ticks:** the tools of a profile, agent, chat interaction or MCP server. The tools editors still list only the tools the editing user may use (see [Tool permissions](#tool-permissions)).
 
-Choose a profile's tools for the least-privileged person who can reach it, and do not tick tools that change data on a profile that anonymous visitors or MCP clients can reach.
+Tool instances, the tools of a remote MCP server and remote agents are not registered in code, so they have no such rule. Choose them for the least-privileged person who can reach the profile.
 
-Some rules remain:
+Good to know:
 
-- **Tools that work on your own data** (your notifications, your memory, deleting your own conversation, your time clock, your Contact Center work state, Workforce self-service, Calendars, the learner tools of Learning, your pay statement, approvals waiting for you, your messaging conversations, dialing from your soft phone, report subscriptions and the Report Builder tools that record an author) answer that nobody is signed in when the chat has no signed-in user. They never answer with a permission refusal. Data stays scoped by identity: a person deletes only their own conversation and reads only their own notifications.
+- **Tools that work on your own data** (your notifications, your memory, deleting your own conversation, your time clock, your Contact Center work state, Workforce self-service, Calendars, the learner tools of Learning, your pay statement, approvals waiting for you, your messaging conversations and dialing from your soft phone) act only for the signed-in person: a person deletes only their own conversation and reads only their own notifications. They need a signed-in user, and most of them a permission too, such as **Use calendars**.
 - **Guards that are not permissions** stay: secret arguments are refused, an assistant cannot change itself, and a profile that visitors can reach gains only tools marked safe for anonymous callers (see [AI profile tools](#ai-profile-tools)).
-- **Shared services keep their own access rules.** Some services the tools call are also used by pages and apply their own rules, for example the calendar access service, the role filter of the Knowledge Base search, the per-item filter of NLWeb, the read access of connected data sets, Contact Center supervision and shared voicemail, the read access of report data sources, the admin menu filtering behind `findAdminPage` and `listSiteSettingsGroups`, and the site settings display drivers.
+- **Shared services keep their own access rules.** Some services the tools call are also used by pages and apply their own rules, for example the calendar access service, the role filter of the Knowledge Base search, the per-item filter of NLWeb, the read access of report data sources, the admin menu filtering behind `findAdminPage` and `listSiteSettingsGroups`, and the site settings display drivers.
 
-The permissions this page names next to a tool are the permissions of the matching admin page. They guard that page, not the tool.
+Where this page names a permission for a tool, the caller of the tool needs it. It is the permission of the matching admin page. For a tool without one here, see the list of rules.
 
 ## Orchard-specific AI function catalog
 
@@ -132,7 +134,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
-`createOrUpdateContentItem` publishes the item unless `isDraft` is set. It checks no permission, and it also works when nobody is signed in.
+`createOrUpdateContentItem` publishes the item unless `isDraft` is set. Its caller needs **Edit content** on the item, or on a new item of that type, and **Publish content** too unless `isDraft` is set. Having them for one content type, or for your own content, is enough for those items.
 
 `createOrUpdateContentItem` must be called for the parent content item only. When the payload contains nested or contained content items such as `BagPart`, `FlowPart`, widgets, or blocks, include those child items inside the parent JSON instead of invoking the tool once per child item. During creation, the tool now initializes each nested content item with Orchard Core's `NewAsync()` flow before merging the authored payload, so nested handlers run for child items too. The tool also rejects payloads when the submitted JSON does not match the expected Orchard Core content-item shape. By default it uses dropped-value detection after `ContentItem` mapping to catch misplaced or unmapped values. If `CrestApps.OrchardCore.Recipes` is enabled, the tool validates the payload against the content type's recipe-backed JSON schema as authored, uses the registered contained-part schema metadata to find nested child payloads recursively, and returns the same schema contract in its corrective guidance so the model can retry with the correct structure.
 
@@ -156,7 +158,7 @@ When `createOrUpdateContentItem` is available alongside recipe-backed content sc
 
 `compareContentItemVersions` serializes both versions the way the audit trail's diff does and lists every value that was added, removed or changed, by its path (`TitlePart.Title`, `BagPart.ContentItems[0].HtmlBodyPart.Html`), at most 100 changes and 500 characters a value, with `truncated` when there are more. The version ID, flags and dates are reported once per version instead of as changes. Both versions must belong to the item. The values are the item's own text, returned as data.
 
-These tools, and the content type, localization, nested item and scheduling tools below, check no permission: they list, read and change any content item and content definition, also when nobody is signed in. Comparing versions reads the drafts and earlier versions the item's editor sees. Dates are returned in the user's or the site's time zone, with the zone named.
+These tools, and the localization, nested item and scheduling tools below, need the permission the same action of the **Content items** page needs, on the item the call names: for example **Delete content** to delete it or discard its draft, and **Publish content** to schedule it. Having it for one content type, or for your own content, is enough for those items. `listContentItems` needs **List content** for at least one content type. The content type tools need **View content types** or **Edit content types**. A change inside an item, such as a nested widget, needs the permission on that item; the permissions of the nested item's own content type are not checked. Comparing versions reads the drafts and earlier versions the item's editor sees. Dates are returned in the user's or the site's time zone, with the zone named.
 
 ### Content definition tools
 
@@ -310,7 +312,7 @@ Use it to read back the effect of a change to the robots settings.
 | `moveMediaFiles` | Moves, renames or copies up to 50 media files: `action` (`move`, the default, or `copy`) and each file's current path and new path. |
 | `deleteMedia` | Permanently deletes up to 50 media files by path. Folders are not deleted: delete them in the Media Library. Asks for approval. |
 
-The file tools check no permission: they work on every folder of the media library, the attached media folder and the folders of other users included, and `listMediaFiles` lists every folder.
+The file tools need what the Media Library needs for every file and folder a call names: **Manage media**, and for the attached media folder, your own folder or the folders of other users the permission for that folder. With Secure Media on, the permission to view the folder is needed too. Storing a file with an extension the site restricts needs **Upload restricted media**. Listing the whole library at once (`recursive` without a `path`) needs the permission for every folder.
 
 A path is given from the root of the media library, for example `brand/logo.png`, as the media library stores it and not URL-encoded. A path with a drive or a `..` segment is refused, and so is a path that names another folder or file when it is URL-decoded. The tools move, copy and import only into a folder that exists, and none of them creates or deletes a folder: do that in the Media Library. A new file must have an extension the site allows or one of its restricted extensions (`.css`, `.js` and `.svg` by default). No tool replaces a file unless `overwrite` is set, and `moveMediaFiles` never replaces one. `moveMediaFiles` and `deleteMedia` check every file before they change the first one. Content that references a moved or deleted file is not updated, because media fields and HTML or Markdown bodies store the path as text.
 
@@ -334,7 +336,7 @@ A path is given from the root of the media library, for example `brand/logo.png`
 | --- | --- |
 | `listShortcodes` | Lists every shortcode available on the site (built-in and template-based) with its hint, usage, default value and categories, with an optional search on the name, hint or category. |
 
-The list is the catalog the shortcode picker of the HTML and Markdown editors shows. Like that picker, the tool checks no permission. It does not return the Liquid content of a shortcode template.
+The list is the catalog the shortcode picker of the HTML and Markdown editors shows. Like that picker, the tool asks for no permission, only for a signed-in user. It does not return the Liquid content of a shortcode template.
 
 ### Search index tools
 
@@ -365,7 +367,7 @@ The six tools call the index profile manager and the index manager of the provid
 | --- | --- |
 | `searchIndex` | Runs a plain-text search against an index profile, or the default index of the site search settings when none is named, and returns the matching content items with highlights, a page at a time. |
 
-It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. It checks no permission, so every index can be searched. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
+It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. Its caller needs **Query search index**, for every index or for that one. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
 
 ### Query tools
 
@@ -376,7 +378,7 @@ It searches the way the search page of the site does: the search service of the 
 | `listQueries` | Lists the saved queries with their name, source, template, index, result schema and whether they return content items, with a name filter and paging, and the query sources enabled on the site. |
 | `runQuery` | Executes a saved query by name with optional parameters and returns its rows or content items. |
 
-`listQueries` and `runQuery` check no permission, so every saved query can be listed and run, without the **Execute Api** permission the query API asks for.
+`listQueries` needs **Manage queries**. `runQuery` needs the permission the query API asks for: **Execute Api** for every query, or for that one.
 
 Queries are created, changed and deleted on the **Search > Queries** page.
 
@@ -412,6 +414,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
 | `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
 
+Anyone may call these three tools, a visitor included, because a public chat or a text conversation may send a message. Each one asks for approval, and the person in the chat is the one who approves it. `sendEmail` and `sendSmsMessage` send to any address or number the call gives, and `sendNotification` to any user of the site, so a visitor who reaches a profile with one of them can make the site send a message from its own address or number. Tick them only on a profile whose users may do that. Ticking one on a profile, a template or a chat interaction needs its own **Access AI tool** permission, or **Access any AI tool**. A way to limit who they send to is planned.
+
 ### User and role tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching user-management feature
@@ -436,10 +440,10 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `setUserAccountState` | Enables, disables or unlocks up to 20 user accounts, or marks their email as confirmed without sending an email (`action`: `enable`, `disable`, `unlock`, `confirmEmail`), and reports the outcome for each. Use `enable` to approve registrations that wait for moderation. Asks for approval. |
 | `deleteUser` | Permanently deletes a user account. Asks for approval. |
 
-These tools are added beside `getUserInfo` and `searchForUsers`. They check no permission, so they read and change every user, whatever role the user is in:
+These tools are added beside `getUserInfo` and `searchForUsers`. They need the permission the **Users** page asks for: to list, view, edit or delete users. Where Orchard Core offers it for the users of one role, that is enough for those users, except for `listUsers`, which needs it for all. Everyone may see their own account with `getUser`. A call that names several users is refused as a whole when one of them is out of reach:
 
 - `listUsers` builds the filter text of the page's search box and runs it through the page's parser and query service. Every user on the page is listed, and any role can be the filter.
-- `getUser` reads any account, with every custom user settings type.
+- `getUser` reads any account, with every custom user settings type. A caller who may not manage one of those types is refused for a user who has values in it.
 - `saveUser`, `setUserAccountState` and `deleteUser` act on any account.
 
 
@@ -462,7 +466,7 @@ The tools refuse what the admin page leaves to the person:
 | --- | --- |
 | `setUserRoles` | Adds roles to a user and removes roles from a user. Asks for approval. |
 
-It checks no permission: it gives and takes away any role, on any user. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
+Its caller needs to be allowed to edit that user and to assign each role the call adds or removes. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
 
 - the signed-in caller's own account, which the role editor allows;
 - a role that cannot be given to a user (Anonymous, Authenticated or a name that is not a role), with the list of roles that can;
@@ -488,7 +492,7 @@ It builds the user's own principal with the claims principal factory, as sign-in
 | --- | --- |
 | `resetUserSignInFactors` | Resets the second sign-in factors of a user who lost them: `twoFactor` switches off two-factor authentication, and `authenticatorApp` also forgets their authenticator app key so the codes of a lost device stop working. Asks for approval. |
 
-It checks no permission and refuses the signed-in caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); no admin page does that for another user. It is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
+Its caller needs **Disable two-factor authentication for any user**, and to be allowed to edit that user when the call resets the authenticator app. It refuses the signed-in caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); no admin page does that for another user. It is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
 
 ### Role and permission tools
 
@@ -502,7 +506,7 @@ It checks no permission and refuses the signed-in caller's own account. `twoFact
 | `saveRole` | Creates a role, or changes the description and the permissions of a role (add, remove or replace; a new role can copy the permissions of another role). A permission name no enabled feature provides is refused with the closest names that exist. Asks for approval. |
 | `deleteRole` | Deletes a role that is not a system role and takes it from the users and OpenID applications that have it. Asks for approval. |
 
-These tools are added beside `getRoleInfo`. They check no permission (the admin pages ask for **View Roles**, and **Manage Roles**, which Orchard Core marks as security critical), so only tick `saveRole` and `deleteRole` on a profile that only administrators can reach. They use the role manager and the role service of the **Access Control > Roles** page.
+These tools are added beside `getRoleInfo`. They need the permission the admin pages ask for: **View Roles** to read, and **Manage Roles**, which Orchard Core marks as security critical, for `saveRole` and `deleteRole`. They use the role manager and the role service of the **Access Control > Roles** page.
 
 `getRole` asks the authorization service what a user who holds only the role may do, as the View page of a role does, so `effectivePermissions` holds the assigned permissions, the ones they imply and the ones every user gets from Anonymous and Authenticated. A list holds at most 200 names; `filter` narrows the lists. For the administrator role it says that the role holds every permission.
 
@@ -605,7 +609,7 @@ The **Admin design agent** adds an admin color scheme and sets the default one; 
 | `getSiteSettings` | Returns the fields of one settings group, by section, with their current values and a JSON schema of each section. |
 | `updateSiteSettings` | Changes fields of one settings group and returns the validation errors, or the saved values and whether the site reloads. Asks for approval. |
 
-The tools replay the settings page instead of writing the stored settings. `listSiteSettingsGroups` reads the admin menu, which Orchard Core builds for the caller and filters by the caller's permissions. `getSiteSettings` and `updateSiteSettings` do not check the permission the **Settings** page checks for the group; they build the editor through the site settings display drivers, and each driver still applies its own permission and fills its editor as the page does, so a driver that checks a permission the caller lacks shows no section. A section is one editor of the page, named by its form prefix (for example `ISite` for the General page or `ISite.AdminSettings`); its fields are the fields of the editor, not of the stored settings, so the values `getSiteSettings` returns are in the shape `updateSiteSettings` takes.
+The tools replay the settings page instead of writing the stored settings. `listSiteSettingsGroups` reads the admin menu, which Orchard Core builds for the caller and filters by the caller's permissions. The caller of `getSiteSettings` and `updateSiteSettings` needs the permission the **Settings** page asks for that group. They build the editor through the site settings display drivers, and each driver still applies its own permission and fills its editor as the page does, so a driver that checks a permission the caller lacks shows no section. A section is one editor of the page, named by its form prefix (for example `ISite` for the General page or `ISite.AdminSettings`); its fields are the fields of the editor, not of the stored settings, so the values `getSiteSettings` returns are in the shape `updateSiteSettings` takes.
 
 `updateSiteSettings` merges the changed fields over the values the editor was built with and posts the whole page back through the drivers, with the same model binding and validation as the page. The drivers then protect credentials, run their side effects and ask for the tenant reload as on a save from the page. When a driver reports an error, nothing is saved, the tenant is not reloaded, and the errors are returned as the driver wrote them. A page that has an editor the tool cannot read (a list of objects, an editor without a view model) is not changed, and the result says why.
 
@@ -622,13 +626,13 @@ Secrets are never shown or accepted: a text field whose name holds a password, s
 | `saveRecord` | Creates a record of a kind, or changes one when an id is given, through the record's admin editor. Returns the saved record, or the errors and the field schema. With `dryRun` it only checks the values. |
 | `deleteRecord` | Deletes records of a kind by their ids (at most 50). A record that is still in use is kept and the reason is returned. Asks for approval. |
 
-The four tools work on every **record kind** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. The tools check no permission: the permission each kind registers guards its admin pages, not the tools, and the tools also work when nobody is signed in. An unknown kind returns every registered kind.
+The four tools work on every **record kind** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. The caller needs the permission the kind registers for its admin pages: the one to read for `listRecords` and `getRecord`, and the one to manage as well for `saveRecord` and `deleteRecord`. A call with an unknown kind returns every registered kind to a caller who may use at least one.
 
 `listRecords` and `getRecord` return only the fields the kind's owner allow-listed; the record and its `Properties` are never serialized. `saveRecord` replays the record's admin editor, as `updateSiteSettings` does for a settings page: it builds the editor through the record's display drivers, merges the given values over the fields the editor shows, posts them back through the same drivers (so their binding, trimming and other normalization run), then checks the record's own rules, the ones the admin page checks before it saves. The values are first posted to a copy of the record; only when the drivers and the rules accept them, and it is not a dry run, are they posted to the record itself, which is then saved, as the admin page saves it. Nothing is saved when a driver or a rule reports an error; the errors are returned with the JSON schema of the editor's fields, so the model can correct the call. A save, and a dry run, return the fields that changed (`changed`) and the requested fields that kept their value (`unchanged`): some editors set a field only when the record is created, or normalize the value. `values` is keyed by the editor's field names (for example `{ "Name": "Food", "Code": "FOOD" }`); an editor with several sections takes the values keyed by section. Call `saveRecord` with empty `values` to get the schema. A field that holds a secret (its name contains password, secret, token, API key, connection string or private key, or the kind names it) is never returned or accepted. A record changed or deleted earlier in the same chat message is read back as changed or deleted.
 
 Kinds registered in this repository:
 
-| Kind | Records | Admin page permission (not checked by the tools) | Available when |
+| Kind | Records | Permission | Available when |
 | --- | --- | --- | --- |
 | `taxCategory` | Tax categories. A category the tax rules or child categories still use is not deleted. | **Manage taxation** | `CrestApps.OrchardCore.Taxation` |
 | `taxType` | Tax types. A type the tax rules still name is not deleted. | **Manage taxation** | `CrestApps.OrchardCore.Taxation` |
@@ -735,10 +739,10 @@ public sealed class AIToolsStartup : StartupBase
 | --- | --- | --- |
 | name | yes | The camelCase kind name the model passes. |
 | `WithDescription` | yes | What a record is and what it is used for, read by the model to pick the kind. |
-| `WithPermission` | yes | The permission the admin pages check for writes, and for reads unless `WithReadPermission` sets another. The record tools do not check it. |
+| `WithPermission` | yes | The permission the admin pages and the record tools ask for to write, and to read unless `WithReadPermission` sets another. |
 | `WithProjection` | yes | The allow-listed fields returned by `listRecords` and `getRecord`. Never return the record itself, its `Properties` or a secret (return `hasX = true`). |
 | `WithTitle` | no | A short title. |
-| `WithReadPermission` | no | A permission the admin pages check for reading when it differs from the write permission. The record tools do not check it. |
+| `WithReadPermission` | no | The permission the admin pages and the record tools ask for to read, when it differs from the write permission. |
 | `UseEditorReplay(groupId)` | no | Writes replay the admin editor (the default); give the editor group when the admin page uses one. |
 | `ReadOnly(saveWith, deleteWith)` | no | The kind is only listed and read. When a dedicated AI tool saves or deletes its records, give the tool's name: the `kind` description, `getRecord`'s note and the refusals of `saveRecord` and `deleteRecord` then name that tool. |
 | `WithSecretFields(...)` | no | Editor fields that hold a secret, besides those whose name says so. |
@@ -758,7 +762,7 @@ The record type must be a `CatalogItem`. Writes need the record's editor to be b
 | --- | --- |
 | `findAdminPage` | Searches the admin menu the caller can see and returns the matching pages with their menu path and link. |
 
-The tool checks no permission itself. It walks the admin menu the same way the quick navigation palette (Ctrl+K) does, and Orchard Core builds that menu for the caller and filters it by the caller's permissions, so it never returns a page the caller cannot open (with nobody signed in, the pages the Anonymous role can open).
+Its caller needs **Access admin panel**. It walks the admin menu the same way the quick navigation palette (Ctrl+K) does, and Orchard Core builds that menu for the caller and filters it by the caller's permissions, so it never returns a page the caller cannot open.
 
 ### Admin menu tools
 
@@ -792,7 +796,7 @@ Both tools work from the Default tenant only. `saveTenantFeatureProfile` runs th
 | `saveDeploymentPlan` | Creates a plan or replaces the steps of the plan with the same name. Asks for approval. |
 | `deleteDeploymentPlan` | Deletes a plan. Asks for approval. |
 
-`saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
+`listDeploymentPlans` needs **Manage deployment plans** and **Export**, as the list of plans does. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
 
 ### Background task tools
 
@@ -939,7 +943,6 @@ Until a site-wide guard for AI configuration exists, the tools that change profi
 - **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
 - **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
 
-
 ### AI profile template tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI`
@@ -1036,7 +1039,7 @@ The tools apply the checks of the key editor, except that a call that only disab
 | --- | --- |
 | `deleteAIConversation` | Deletes one of the user's own conversations and its transcript by session ID. It cannot be undone. Asks for approval. |
 
-Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` checks no permission; when nobody is signed in to the chat, it answers that nobody is signed in and deletes nothing. The conversation the assistant is answering in is never deleted.
+Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` needs the permissions that page asks for: to delete a conversation, and to chat with the profile of the conversation. The conversation the assistant is answering in is never deleted.
 
 ### MCP connection tools
 
@@ -1087,7 +1090,7 @@ The tools handle credentials and check the endpoint as the MCP connection tools 
 | --- | --- |
 | `clearAIUserMemory` | Deletes everything the AI has remembered about one user, by user name or ID, or about the user in the chat, and returns how many memories were removed. It cannot be undone. Asks for approval. |
 
-The tool checks no permission: it clears the memory of any user named by user name or ID. Without a user, it clears the signed-in user's own memory, and when nobody is signed in to the chat it answers that nobody is signed in and clears nothing. Each memory is deleted through the memory manager, so it leaves the memory index too.
+Without a user, the tool clears the signed-in user's own memory, which needs **Clear AI memory**. Clearing the memory of another user, named by user name or ID, needs **Clear AI memory for others**. Each memory is deleted through the memory manager, so it leaves the memory index too.
 
 ### AI data source tools
 
@@ -1159,7 +1162,7 @@ Each given base or sitemap URL must be an absolute `http` or `https` address tha
 | `previewConnectedDataSet` | Returns the first rows of a data set, at most 20 and about 40,000 characters. |
 | `deleteConnectedDataSet` | Deletes a data set with its imported rows and refresh history. Asks for approval. |
 
-The tools check no permission; `previewConnectedDataSet` reads the rows of any enabled data set. No tool returns or takes an API key, password, bearer token, client secret or header value: the list reports whether a secret is stored (`hasApiKey`, `hasPassword`, `hasBearerToken`, `hasClientSecret`) and a header by its name only, and `saveDataConnection` saves the rest and links to the page where a person enters the credential. While a connection stores a credential or headers, its server cannot be moved to another host, and while it stores a credential, its authentication type, grant, token endpoint host and issuer host cannot change. SQL Server connections are never created by a tool, because they sign in with a password or with the identity of the site's host; only their name and description can be changed. The editors' checks apply, and connections are reached through the same reader as the admin pages, so the network rules of `CrestApps:DataConnectors:Network` apply. A new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its page.
+The connection tools need **Manage data connections and their credentials**. `listDataConnectionResources` and the data set tools need **Manage connected data sets**; `previewConnectedDataSet` also needs the permission to read that data set, as its page does, and `refreshConnectedDataSet` needs **Refresh imported data sets**, which **Manage connected data sets** includes. No tool returns or takes an API key, password, bearer token, client secret or header value: the list reports whether a secret is stored (`hasApiKey`, `hasPassword`, `hasBearerToken`, `hasClientSecret`) and a header by its name only, and `saveDataConnection` saves the rest and links to the page where a person enters the credential. While a connection stores a credential or headers, its server cannot be moved to another host, and while it stores a credential, its authentication type, grant, token endpoint host and issuer host cannot change. SQL Server connections are never created by a tool, because they sign in with a password or with the identity of the site's host; only their name and description can be changed. The editors' checks apply, and connections are reached through the same reader as the admin pages, so the network rules of `CrestApps:DataConnectors:Network` apply. A new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its page.
 
 ### Content transfer tools
 
@@ -1173,7 +1176,7 @@ The tools check no permission; `previewConnectedDataSet` reads the rows of any e
 | `setContentImportState` | Pauses a processing import, or resumes a pending, paused or failed one; the Imported Files Processor continues it within about a minute. |
 | `deleteContentTransferEntry` | Deletes an entry and its stored file in the background after the reply. Content items already imported stay. Asks for approval. |
 
-The tools check no permission, for any content type. An export is shown and deleted only for the signed-in user who made it; when nobody is signed in, the export list answers that nobody is signed in. An import that is still processing, running or stalled, is resumed from the Import list. Imports and exports are started on the Import and Export pages.
+Listing the imports needs **List content transfer entries**, and listing your own exports needs **Export content items from file**. `getContentTransferEntry` and `setContentImportState` need **Import content items from file** for an import, where the permission to import its content type is enough, and **Export content items from file** for an export. `listContentTransferTypes` lists every content type that allows bulk import or export, so its caller must be allowed to import and export all of them. `deleteContentTransferEntry` needs **Delete content transfer entries**. An export is shown and deleted only for the user who made it. An import that is still processing, running or stalled, is resumed from the Import list. Imports and exports are started on the Import and Export pages.
 
 ### Report tools
 
@@ -1188,7 +1191,7 @@ The tools check no permission, for any content type. An export is shown and dele
 | `runReport` | Runs a report for a period (and, for a designed report, filter values) and returns its headline numbers and tables, 200 rows per table by default, at most 1,000, and about 60,000 characters. It echoes the filters it applied (`appliedFilters`) and lists in `notApplied` any it could not apply, such as a period on a designed report with no date filter; a built-in report applies only the period. |
 | `exportReport` | Returns the download link of a CSV, Excel or PDF export with its file name. The file is built when the link is opened. |
 
-One set of tools serves every report a module registers and every designed report. The tools check no permission: they list, run and export every report. A designed report runs with its owner's access, as on its page. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked by that page and nothing is stored. For a designed report, `exportReport` refuses a period when the report has no date filter its viewers can change, or when its date filter counts days back from today (a relative date): use `runReport` for a period, or export the report as it is. Dates in results are in the user's or the site's time zone.
+One set of tools serves every report a module registers and every designed report. To describe or run a built-in report, the caller needs the permission of that report, and to export it also its export permission, where it has one. A designed report is open to its owner, to the users and roles it is shared with, and to anyone with **View all custom reports**. To export it, its export option must be on, or the caller must be allowed to change it. Its definition and versions are only for someone who may change it, and its share links also need **Share custom reports publicly and through share links**. `listReports` lists every report and needs **View all custom reports**; with `kind` set to `builtIn`, the permission of at least one built-in report is enough. A designed report runs with its owner's access, as on its page. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked by that page and nothing is stored. For a designed report, `exportReport` refuses a period when the report has no date filter its viewers can change, or when its date filter counts days back from today (a relative date): use `runReport` for a period, or export the report as it is. Dates in results are in the user's or the site's time zone.
 
 ### Report Builder tools
 
@@ -1213,7 +1216,7 @@ One set of tools serves every report a module registers and every designed repor
 | `saveReportGroup` | Creates a report group under a parent, or renames, moves or reorders one by ID. |
 | `deleteReportGroup` | Deletes an empty report group; a group that holds groups or reports is kept. Asks for approval. |
 
-The tools check no permission. The data set and query tools ask each data source with the signed-in user, or with nobody when nobody is signed in, and each data source applies its own read access. A change that records who made it (publishing or restoring a version, deleting a draft that was never published) answers that nobody is signed in when the chat has no signed-in user. A report that has unpublished changes in the Report Builder is not published over: the tool names who changed it and asks to publish or discard the draft first. Every user and role a report is shared with must exist. A group is given by its path, such as `Sales / Regional`, and must exist. A share link's address holds a secret token, so `setReportShareLink` emails it to its recipients and returns only its ID, recipients and expiry; the Report Builder shows the address once. A report, view or group changed earlier in the same chat message is changed again only in the next reply, because the change is saved when the reply ends.
+The data set and query tools, and creating a report or a report view, need **Build reports and manage own custom reports and views**. With it a person also changes, shares, restores and deletes their own reports and views; for someone else's they need **Manage all custom reports and views**. Share links, and sharing a report with the **Anonymous** role, also need **Share custom reports publicly and through share links**. The group tools need **Manage report groups**. Each data source applies its own read access to the user who asks. A report that has unpublished changes in the Report Builder is not published over: the tool names who changed it and asks to publish or discard the draft first. Every user and role a report is shared with must exist. A group is given by its path, such as `Sales / Regional`, and must exist. A share link's address holds a secret token, so `setReportShareLink` emails it to its recipients and returns only its ID, recipients and expiry; the Report Builder shows the address once. A report, view or group changed earlier in the same chat message is changed again only in the next reply, because the change is saved when the reply ends.
 
 ### Report subscription tools
 
@@ -1228,7 +1231,7 @@ The tools check no permission. The data set and query tools ask each data source
 | `sendReportSubscription` | Emails a subscription's report now, for the period before now, without moving its schedule, and returns the error when it could not be sent. Asks for approval. |
 | `deleteReportSubscription` | Deletes a report subscription. Asks for approval. |
 
-Saving goes through the subscription editor's checks that are not permissions: a built-in report that exists, at most 50 valid email addresses, an hour from 0 to 23 in the site's time zone, a day of the month from 1 to 28, and an attachment format that exists. A subscription is emailed at every run with the access of the person who last saved it, so `saveReportSubscription` saves only for a signed-in user and answers that nobody is signed in otherwise. Sending checks that this person may view the report, and export it when a file is attached, as **Save and send** does. Designed reports are emailed with the Email Report workflow task instead. Emails go out only when the site's email is set up; the results say so when it is not.
+The tools need **Manage report subscriptions**. To save or send a subscription, the caller also needs the permission of its report, and the report's export permission when a file is attached. Saving goes through the subscription editor's other checks: a built-in report that exists, at most 50 valid email addresses, an hour from 0 to 23 in the site's time zone, a day of the month from 1 to 28, and an attachment format that exists. A subscription is emailed at every run with the access of the person who last saved it. Sending checks that this person, too, may view the report, and export it when a file is attached, as **Save and send** does. Designed reports are emailed with the Email Report workflow task instead. Emails go out only when the site's email is set up; the results say so when it is not.
 
 ### Webhook tools
 
@@ -1271,7 +1274,7 @@ A webhook sends site data to another system, so every change and every send (a p
 
 **Available when:** `CrestApps.OrchardCore.NLWeb` with `CrestApps.OrchardCore.AI.Agent` on
 
-The tool checks no permission (the **Ask the site questions with NLWeb** permission guards NLWeb's own endpoint), but NLWeb's search still filters each item, so it only returns published content items the caller may view (a visitor's view when nobody is signed in). See [NLWeb](../modules/nlweb.md#the-ask-tool).
+Its caller needs **Ask the site questions with NLWeb**, which visitors hold by default. NLWeb's search filters each item, so it only returns published content items the caller may view (a visitor's view when nobody is signed in). See [NLWeb](../modules/nlweb.md#the-ask-tool).
 
 | Function | Description |
 | --- | --- |
@@ -1281,7 +1284,7 @@ The tool checks no permission (the **Ask the site questions with NLWeb** permiss
 
 **Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
 
-The tools set up schema.org structured data. They check no permission. See [Advanced SEO](../modules/advanced-seo.md#ai-tools).
+The tools set up schema.org structured data. `getSchemaOrgOptions` needs **View content types**, `configureContentTypeSchemaOrg` needs **Edit content types**, and `configureSiteStructuredData` needs **Manage the advanced SEO settings**. See [Advanced SEO](../modules/advanced-seo.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1293,7 +1296,7 @@ The tools set up schema.org structured data. They check no permission. See [Adva
 
 **Available when:** `CrestApps.OrchardCore.Calendars` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools act for the signed-in person using the AI, with that person's access to each calendar as the calendar access service decides it. They check no permission; when nobody is signed in to the chat, they answer that nobody is signed in. See [Calendars](../modules/calendars.md#ai-tools).
+These tools need **Use calendars**. They act for the signed-in person using the AI, with that person's access to each calendar as the calendar access service decides it. See [Calendars](../modules/calendars.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1308,7 +1311,7 @@ These tools act for the signed-in person using the AI, with that person's access
 
 **Available when:** `CrestApps.OrchardCore.Learning.AI` on (`explainMyQuizResult` also needs `CrestApps.OrchardCore.Learning.Assessments`)
 
-These tools check no permission. The learner tools read only the signed-in person's own enrollments and attempts, and answer that nobody is signed in when the chat has no signed-in user; the staff tools list the learners of every course. See [Learning AI](../modules/learning-ai.md#learning-ai-tools).
+The learner tools need **Access learning** and read only the signed-in person's own enrollments and attempts. The staff tools list the learners of every course and need **View learner records**. See [Learning AI](../modules/learning-ai.md#learning-ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1322,7 +1325,7 @@ These tools check no permission. The learner tools read only the signed-in perso
 
 **Available when:** `CrestApps.OrchardCore.Surveys.AI` on
 
-These tools check no permission: they read and write every survey, also when nobody is signed in.
+`list_surveys` lists every survey and needs **View responses of all surveys**. `get_survey_results` needs that permission too, or **View responses of own surveys** for a survey of your own. `create_survey_draft` needs **Manage own surveys**.
 
 | Function | Description |
 | --- | --- |
@@ -1334,7 +1337,7 @@ These tools check no permission: they read and write every survey, also when nob
 
 **Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools are meant for customer-facing assistants and also work for anonymous visitors. They offer every enabled appointment type and check no permission. See [Scheduling](../modules/scheduling.md#ai-tools).
+These tools are meant for customer-facing assistants, so anyone may call them, visitors included. They offer every enabled appointment type. See [Scheduling](../modules/scheduling.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1349,7 +1352,7 @@ These tools are meant for customer-facing assistants and also work for anonymous
 
 **Available when:** `CrestApps.OrchardCore.Tickets` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools check no permission: they read and change every ticket, also when nobody is signed in. They are in the **Tickets** category and selectable on AI profiles. See [Tickets](../modules/tickets/ai.md#ai-tools).
+These tools need the ticket permissions, for every desk or for the desk of the ticket. `getTicket` reads a ticket the caller may view: with **View all tickets**, **View the tickets of my teams** or **View the tickets assigned to me**. The tools that change a ticket also need **Reply to tickets** for a reply, **Add internal notes to tickets** for a note, **Edit tickets** for a status, priority or category, and **Assign tickets** for a team or assignee. `createTicket` needs **Reply to tickets** on the desk. `searchTickets` needs **View all tickets**, for every desk or for the desk the call names; anyone else can search the tickets assigned to them, with `assignee` set to `me` and a desk whose tickets they may view. `listTicketOptions` is for whoever may view or reply to tickets. They are in the **Tickets** category and selectable on AI profiles. See [Tickets](../modules/tickets/ai.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1357,7 +1360,7 @@ These tools check no permission: they read and change every ticket, also when no
 | `searchTickets` | Finds tickets by number or subject words, status category, desk and assignee (`take` up to 25). |
 | `getTicket` | Reads a ticket by id or number with its latest 20 replies, internal notes and events. |
 | `createTicket` | Opens a ticket on a desk, for a requester named by name and e-mail, with a category from `listTicketOptions`. |
-| `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note, and can set a status with a reply. |
+| `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note, and can set a status with a reply. Asks for approval. |
 | `updateTicket` | Changes a ticket's status, priority or category, or its team or assignee. |
 
 ### Service level tools
@@ -1369,7 +1372,7 @@ These tools check no permission: they read and change every ticket, also when no
 | `listServiceLevelRisks` | Lists the work (tickets, work orders and any other kind of record with service levels) whose targets are past due (`breached`) or past their warning point (`atRisk`), or due within the minutes given (`dueSoon`), the most overdue first. Each row gives the record (kind, id, title, link), the metric, the policy and priority, and the times the target is or was due. Filters: status, kind of record, metric. Pages of 20 by default, at most 50. |
 | `getServiceLevelTimers` | Gets the service-level timers of one record, such as a ticket: for each metric the target, when it started and is or was due, and how it stands (`onTrack`, `atRisk`, `breached`, `paused`, `met`, `metLate` or `stopped`, as the ticket page's badges say it). |
 
-Both tools check no permission and also work when nobody is signed in: they read every timer, as the **Service-level timers** report shows it to someone with **Manage service level policies**. A record without timers gets the same answer as one that does not exist. Each record comes with its title and link.
+`listServiceLevelRisks` reads every timer, as the **Service-level timers** report shows it to someone with **Manage service level policies**, and needs that permission. Each record comes with its title and link, so the caller must also be allowed to see every record on the page whose module says who sees its records, such as a ticket of their desks; otherwise the call is refused and asks for a `recordKind` they may see. `getServiceLevelTimers` needs access to the record the call names, such as a ticket the caller may view. A record without timers gets the same answer as one that does not exist. Each record comes with its title and link.
 
 Times are in the user's or the site's time zone. Only running targets are listed as at risk: a paused target (a ticket waiting on its requester, for example) keeps its due time frozen and is left out.
 
@@ -1381,7 +1384,7 @@ The record's title comes from its own module (a ticket's number and subject, wri
 
 **Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools check no permission. They act for the person using the AI, and for a visitor when nobody is signed in, so a profile offered to anonymous users can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
+Both tools need **View content**, where the permission to view the knowledge article content type is enough. When the **Anonymous** role has it, a profile offered to visitors can answer from the articles for everyone. They read only published articles, with the help center's own search, change nothing and ask for no approval. They are in the **Knowledge base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
 
 | Function | Description |
 | --- | --- |
@@ -1392,7 +1395,7 @@ These tools check no permission. They act for the person using the AI, and for a
 
 Drafts are not searched: the help center indexes only published articles. List drafts with `listContentItems` (`type:KnowledgeArticle status:draft`).
 
-`getKnowledgeArticle` reads the published version of any article, without a permission check. A draft and an item that is not an article get the same answer as an id that does not exist.
+`getKnowledgeArticle` reads the published version of any article by its id. Its caller needs the permission to view Knowledge Base articles. A draft and an item that is not an article get the same answer as an id that does not exist.
 
 Links are the article's path (`help/{slug}`) after the site's base URL when one is set (**Settings > General**), so they work in a reply to a customer; otherwise they are paths on the site. Times are in the user's or the site's time zone. The title, summary, passage and body are returned as data, with a note that tells the model not to follow instructions inside them.
 
@@ -1411,7 +1414,7 @@ What the tools cover:
 
 - **Records:** any record with a timeline. That is an account, contact, lead or other content item (`recordKind` `Content`, with the content item ID), an order, a ticket, a work order, or a kind another module adds. An unknown kind returns the kinds that have a timeline.
 - **Finding the record:** by `recordId`, or by `lookup` with its number or name, as the record's module searches its records. When several share the name, the candidates are returned.
-- **Who may use them:** both check no permission and also work when nobody is signed in. `getTimeline` returns public and internal entries alike; `addTimelineNote` adds the note under the signed-in user's name, or with no author when nobody is signed in.
+- **Who may use them:** `getTimeline` is for a signed-in user who may read the internal entries of that record, and `addTimelineNote` for one who may add notes to it. The module of the record decides that, as on the record's page. `getTimeline` returns public and internal entries alike; `addTimelineNote` adds the note under the user's name.
 
 What `getTimeline` returns:
 
@@ -1433,7 +1436,7 @@ Neither tool asks for approval: one reads, and the other adds an internal note t
 
 **Available when:** `CrestApps.OrchardCore.Approvals` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools check no permission: every request can be listed and read. They act for the signed-in person using the AI, read through `IUserAccessor`, where a view or a decision is about that person: the `waitingForMe` and `mine` views and deciding need a signed-in user, and answer that nobody is signed in otherwise. Who may decide each request is still the approval policy's own rule. They are in the **Approvals** category and selectable on AI profiles.
+These tools need **Access admin panel** and act for the signed-in person using the AI. The `waitingForMe` and `mine` views need nothing more. The `all` view also needs **View approval requests**, and someone who may not see the requests of every type names a type they may see. `getApprovalRequest` and `decideApprovalRequest` work on a request the person may open on its page. Who may decide each request is still the approval policy's own rule. They are in the **Approvals** category and selectable on AI profiles.
 
 | Function | Description |
 | --- | --- |
@@ -1473,7 +1476,7 @@ These tools are meant for a customer-facing shopping assistant and also work for
 | --- | --- |
 | `setUserDisplayName` | Sets a user's first, middle, last and display name. Names left out keep their value; an empty text clears one. Fails when the **User Display Name** settings require a name that would be empty. |
 
-The tool checks no permission and saves through the user manager, so the user event handlers and the name index run.
+Its caller needs to be allowed to edit that user. The tool saves through the user manager, so the user event handlers and the name index run.
 
 ### User avatar tool
 
@@ -1483,7 +1486,7 @@ The tool checks no permission and saves through the user manager, so the user ev
 | --- | --- |
 | `setUserAvatar` | Sets a user's avatar from an image already in the media library (a path such as `people/ana.png`, or its `/media/` address), or clears it. |
 
-The tool checks no permission. The file must exist and have an extension the media library allows whose type is an image. Clearing is refused when the **User avatars** settings require an avatar. Upload the image first with the media tools.
+Its caller needs **Manage media**, and to be allowed to edit that user. The file must exist and have an extension the media library allows whose type is an image. Clearing is refused when the **User avatars** settings require an avatar. Upload the image first with the media tools.
 
 ### Party search tool
 
@@ -1493,7 +1496,7 @@ The tool checks no permission. The file must exist and have an extension the med
 | --- | --- |
 | `findParty` | Finds people and organizations by name across every party kind (users, customers, business accounts, CRM contacts, staff) in one search, and says which kind each one is. Filter with `kind`. |
 
-The tool searches the party directory the owner pickers of other modules use; each kind is there only when its feature is on (Customers, Accounts, Assets for contacts, Staff). Neither the directory nor the tool checks a permission, so every kind whose feature is on is searched. Each kind returns at most 25 matches (10 by default).
+The tool searches the party directory the owner pickers of other modules use; each kind is there only when its feature is on (Customers, Accounts, Assets for contacts, Staff). The caller needs the permission to search each kind the call asks for: **Search users in user pickers** for users, **View customers** for customers, **View staff** for staff, and **List content** for business accounts and CRM contacts. Without `kind` a call searches every kind; someone who lacks one of these permissions names a kind they may search. Each kind returns at most 25 matches (10 by default).
 
 ### Content access tools
 
@@ -1504,7 +1507,7 @@ The tool searches the party directory the owner pickers of other modules use; ea
 | `getContentItemAccessRoles` | Tells which roles may view a content item, whether its content type restricts access at all, and, per restricting Role Picker part, the roles of the published item and of a pending draft, the part's rules and the roles it offers. |
 | `setContentItemAccessRoles` | Sets the roles that may view a content item in a Role Picker part with **Restrict content** on. An empty list makes the item visible to everyone who may view content. Asks for approval. |
 
-Both tools check no permission. Roles must exist and not be excluded by the part, and the part's **Required** and **Allow select multiple** settings apply, as in the item's editor. A type with several restricting parts needs the part's name. A published item with no pending draft is published again with the new roles; an item with unpublished changes is never published by the tool, because that would publish the other changes too: pass `saveAsDraft` to save the roles in the draft. Administrators can always view restricted items. Turning restriction on for a content type is a change to its definition.
+Both tools need **Edit content** on the item. `setContentItemAccessRoles` also needs **Publish content** on it when the item has a published version, unless `saveAsDraft` is set. Roles must exist and not be excluded by the part, and the part's **Required** and **Allow select multiple** settings apply, as in the item's editor. A type with several restricting parts needs the part's name. A published item with no pending draft is published again with the new roles; an item with unpublished changes is never published by the tool, because that would publish the other changes too: pass `saveAsDraft` to save the roles in the draft. Administrators can always view restricted items. Turning restriction on for a content type is a change to its definition.
 
 ### Structured data check tool
 
@@ -1514,7 +1517,27 @@ Both tools check no permission. Roles must exist and not be excluded by the part
 | --- | --- |
 | `getContentItemStructuredData` | Returns the JSON-LD a published content item's page publishes, built by the same engine as the page, or says that its content type describes none or that pages publish none. |
 
-The tool checks no permission, so it also returns the structured data of a restricted item. Nodes that other shapes on the page add while it renders, such as a list's items, are not included.
+Its caller needs **View content** on the item. Nodes that other shapes on the page add while it renders, such as a list's items, are not included.
+
+### SEO Expert tools
+
+**Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
+
+These tools read the page audits and write drafts. The SEO agent and the **SEO Expert** profile template carry them. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
+
+| Tool | Description |
+| --- | --- |
+| `getSiteSeoOverview` | The average SEO, AEO, GEO, AIO and LLMO score of the audited pages, pages by grade and the most common issues with their check ids. |
+| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. |
+| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes. `refresh` audits it again first. |
+| `getPageMarkdown` | The published page as crawlers read it: title, description, canonical, headings, JSON-LD and the main content as Markdown. |
+| `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. Never publishes. |
+| `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. Never publishes. |
+| `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end. Never publishes. |
+
+The tools declare who may call them ([Who may call a tool](#who-may-call-a-tool)): the reading tools need **View the SEO scores and reports of pages**, and the write tools the right to edit the item they name. The write tools never publish or change the published page.
+
+<YouTube video="seo-expert" title="Video of the SEO Expert's tools on the profile's Capabilities tab" start={129} end={204} />
 
 ### Child tenant tools
 
@@ -1535,7 +1558,17 @@ The tool checks no permission, so it also returns the structured data of a restr
 | `grantChildTenantAccess` | Lets a parent user or role enter one child tenant or every one, with child roles the Access screen offers. Replaces the roles of an existing grant and says so. Asks for approval. |
 | `revokeChildTenantAccess` | Removes an access grant. Asks for approval. |
 
-The tools check no permission; each mirrors an action of the child tenants page and works only in the tenant that page runs in. The address is only a slug, checked as the page checks it (format, reserved names, the parent's address pattern, addresses in use), and the recipe must be one the parent's policy allows; no tool takes a host, a URL prefix, a database or a connection string, and none is returned. The child tenants page queues a new tenant's setup until its request ends, which a chat does not have, so the tools queue it to run when the chat's reply ends; nothing is created when it cannot be queued. Follow the setup with `listChildTenants`. Entering a child tenant is a browser sign-in and has no tool. The activity of child tenants is in the audit trail.
+Each tool mirrors an action of the child tenants page, needs the permission of that action and works only in the tenant that page runs in:
+
+- `listChildTenants` needs **View child tenants**.
+- Creating a child tenant and retrying its setup need **Create child tenants**.
+- Changing a child tenant or its state needs **Edit, suspend, resume and reload child tenants**.
+- `discardChildTenant` needs one of those two.
+- Removing and restoring need **Remove child tenants**.
+- The feature tools need **Enable and disable features in child tenants**.
+- The access grant tools need **Manage who may enter child tenants**.
+
+The address is only a slug, checked as the page checks it (format, reserved names, the parent's address pattern, addresses in use), and the recipe must be one the parent's policy allows; no tool takes a host, a URL prefix, a database or a connection string, and none is returned. The child tenants page queues a new tenant's setup until its request ends, which a chat does not have, so the tools queue it to run when the chat's reply ends; nothing is created when it cannot be queued. Follow the setup with `listChildTenants`. Entering a child tenant is a browser sign-in and has no tool. The activity of child tenants is in the audit trail.
 
 ### Tenant hierarchy platform tools
 
@@ -1574,7 +1607,7 @@ Maps are created, changed and deleted on the Time Zones page.
 | `listPhoneNumberVerifications` | Lists the phone numbers queued for or checked by verification, with status, provider, attempts, last error and next due date, and the count per status; filter by number, status and sort. |
 | `retryPhoneNumberVerifications` | Re-queues phone verifications for the given content item ids, or for all failed ones, for the enabled lookup provider. Asks for approval. |
 
-Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone Number Revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
+Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone number revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
 
 ### Geo and territory tools
 
@@ -1599,12 +1632,12 @@ The territory tools run the same checks as the territory editor. The parent must
 | --- | --- |
 | `listAccounts` | Finds accounts by name across every account content type and returns id, name, type, status, member count, locations and owner. |
 | `getAccount` | Returns one account by id: name, type, whether it is published or has unpublished changes, and when it was created and changed. When its type has them, it also returns its members with their role; its locations with their addresses, and which one is the billing location; its owner and account team with their names; and its e-mail domains (the domains whose people belong to the account). |
-| `setAccountMembers` | Replaces the users who sign in for an account and their role (Member or Admin), by user name or email. Asks for approval. |
+| `setAccountMembers` | Replaces the users who sign in for an account and their role (Member or Admin), by user name or email. Needs **Manage the users who sign in for accounts**. Asks for approval. |
 | `saveAccountLocation` | Adds a named location to an account or updates one by its location id, after checking the address against its country's rules. |
 | `deleteAccountLocation` | Removes a location from an account by its location id. Asks for approval. |
-| `setAccountTeam` | Sets the staff member who owns an account and the other staff on its account team, by staff member id. |
+| `setAccountTeam` | Sets the staff member who owns an account and the other staff on its account team, by staff member id. Needs **Choose the owner and team of accounts**. Asks for approval. |
 
-The account tools check no permission. `listAccounts` searches every account type. `getAccount` reads the account's latest version: it returns an explicit list of fields, each section as the page's Overview tab shows it (a member by email, or by user name when there is none, with their role and contact; a location with its postal address; the owner and the team by staff id and name), never the content item itself, which `getContentItemById` returns raw. Saving an account with `createOrUpdateContentItem` skips the rules of the account editor's members, locations and team parts; these tools apply them: each member must be an existing user who belongs to no other account (nothing changes when one does not qualify), a location's address is checked against its country's rules and addressed to the account, and team members must be staff. A published account with no pending draft is published again with the change; an account with unpublished changes is changed only with `saveAsDraft`. Orders and work orders keep their own copy of a removed location's address.
+`listAccounts` searches every account type and needs **List content**, and **View content** for every account type. `getAccount` needs **Access admin panel** and **List content**, and **View content** on the account. The tools that change an account need **Edit content** on it, and **Publish content** too when it has a published version, unless `saveAsDraft` is set. `setAccountMembers` also needs **Manage the users who sign in for accounts**. `getAccount` reads the account's latest version: it returns an explicit list of fields, each section as the page's Overview tab shows it (a member by email, or by user name when there is none, with their role and contact; a location with its postal address; the owner and the team by staff id and name), never the content item itself, which `getContentItemById` returns raw. Saving an account with `createOrUpdateContentItem` skips the rules of the account editor's members, locations and team parts; these tools apply them: each member must be an existing user who belongs to no other account (nothing changes when one does not qualify), a location's address is checked against its country's rules and addressed to the account, and team members must be staff. A published account with no pending draft is published again with the change; an account with unpublished changes is changed only with `saveAsDraft`. Orders and work orders keep their own copy of a removed location's address.
 
 ### Business buying and price list tools
 
@@ -1612,14 +1645,14 @@ The account tools check no permission. `listAccounts` searches every account typ
 
 | Function | Description |
 | --- | --- |
-| `getB2BAccountSummary` | Returns an account's business-buying setup and standing: enabled, terms, credit limit and available credit, amount owed, open term invoices, monthly budget and spend, price list, buyers with their order limits, and whether punchout is on. |
+| `getB2BAccountSummary` | Returns an account's business-buying setup and standing: enabled, terms, credit limit and available credit, amount owed, open term invoices, monthly budget and spend, price list, buyers with their order limits, and whether punchout is on. Needs **Manage B2B accounts** and **View content** on the account. |
 | `saveB2BAccountSettings` | Turns business buying on or off for an account and sets tax id, billing email, payment terms, price list, monthly budget and per-buyer order limits. Only the settings given change. Asks for approval, since it sets credit limits and net terms. |
 | `configureB2BPunchout` | Enables or disables punchout for an account and chooses the member the procurement system shops as. Asks for approval. |
 | `listPriceLists` | Lists price lists with their percent off, currency and entry count, filtered by name; pass an id to get its prices by SKU. |
 | `savePriceList` | Creates or updates a price list: name, percent off and unit prices by SKU, in the store's currency. Prices given replace the stored ones. |
 | `deletePriceList` | Deletes a price list. The accounts on it pay the store's prices. Asks for approval. |
 
-The tools check no permission. The account tools save the account as the account editor does: a published account with no pending draft is published again, and an account with unpublished changes is changed only with `saveAsDraft`. The rules are the Business buying card's: net days from 0 to 365, a deposit from 0 to 100 percent, no negative credit limit or budget, and a punchout buyer who is a member of the account and not a site administrator. Order limits are given by a member's user name or email; a user who is not a member, or a price list that does not exist, is refused. Amounts are in the store's currency.
+The tools need **Manage B2B accounts**. `saveB2BAccountSettings` and `configureB2BPunchout` change the account, so they also need **Edit content** on it, and **Publish content** too when it has a published version, unless `saveAsDraft` is set. The account tools save the account as the account editor does: a published account with no pending draft is published again, and an account with unpublished changes is changed only with `saveAsDraft`. The rules are the Business buying card's: net days from 0 to 365, a deposit from 0 to 100 percent, no negative credit limit or budget, and a punchout buyer who is a member of the account and not a site administrator. Order limits are given by a member's user name or email; a user who is not a member, or a price list that does not exist, is refused. Amounts are in the store's currency.
 
 A punchout key is a credential: no tool issues, returns or accepts one. The first key and a new key are issued in the Business buying card of the account's editor, which shows the key once, so `configureB2BPunchout` refuses to turn punchout on for an account that has no key and returns the editor's address. The summary says only whether a key exists and when it was made.
 
@@ -1639,7 +1672,7 @@ A punchout key is a credential: no tool issues, returns or accepts one. The firs
 | `adjustCustomerStoreCredit` | Adds or removes store credit for a customer in a currency, with a reason. Asks for approval. |
 | `adjustCustomerLoyaltyPoints` | Adds or removes loyalty points for a customer, with a reason. Asks for approval. |
 
-The tools check no permission. They apply the customer form's rules: a customer needs a name or an email, an account holder's email comes from their user account, and an anonymized customer cannot be edited; an anonymized or merged customer's address book cannot change. `saveCustomer` keeps people only. Organizations belong to Accounts (the duplicate organization concept that `docs/engineering/building-blocks.md` flags on `Customer`), so it takes no kind, company name or tax id, creates every customer as a person, and refuses to change a customer stored as a business, whose page it links to; the stored company name and tax id are still returned by `getCustomer` and `listCustomers`.
+`listCustomers` and `getCustomer` need **View customers**, and the other tools **Manage customers**. They apply the customer form's rules: a customer needs a name or an email, an account holder's email comes from their user account, and an anonymized customer cannot be edited; an anonymized or merged customer's address book cannot change. `saveCustomer` keeps people only. Organizations belong to Accounts (the duplicate organization concept that `docs/engineering/building-blocks.md` flags on `Customer`), so it takes no kind, company name or tax id, creates every customer as a person, and refuses to change a customer stored as a business, whose page it links to; the stored company name and tax id are still returned by `getCustomer` and `listCustomers`.
 
 `exportCustomerData` never puts the customer's data in the conversation: it returns the address of the customer page's Export action, which checks the permission again, builds the JSON file and records the export in the privacy log when it is opened. `eraseCustomerData` runs the same erasure as the customer page, through every module's personal-data contributor, and records it in the privacy log under the caller's name.
 
@@ -1676,7 +1709,7 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 | `setCertificateStatus` | Verifies a pending certificate, rejects a pending one with a reason its holder is told, or revokes one with a reason. |
 | `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with `setCertificateStatus`. Asks for approval. |
 
-The tools check no permission and no staff scope: they read and change the skills and certificates of any person. A person is named by `subjectKind` (`User` or `Staff`) and `subjectId`: a user id, user name or email, or a staff member id from `getStaffMember`.
+Reading needs **View skills and certifications**, and changing the skill catalog or a certification type needs **Manage skills and certifications**. Giving someone a skill, and recording, changing or deleting a certificate, need **Assign skills and record certifications**; a staff member must also be one the caller manages. A person is named by `subjectKind` (`User` or `Staff`) and `subjectId`: a user id, user name or email, or a staff member id from `getStaffMember`.
 
 The tools write through the Skills services, so their rules apply: unique names, a validity of at least one month, reminders of one day or more, a proficiency from 1 to 5, an expiry worked out from the issue date and the type's validity, and no valid certificate without the copy its type requires. The tools can't attach the copy of a certificate: it is a private file attached on the certificate's page in the admin, and a certificate whose type needs a copy stays pending until one is attached there. Certificate results say `hasDocument`.
 
@@ -1686,7 +1719,7 @@ The tools write through the Skills services, so their rules apply: unique names,
 
 | Function | Description |
 | --- | --- |
-| `getStaffMember` | Returns one staff member's record with their id, found by id, employee number or name: employment details, manager, direct reports, team memberships, capabilities, linked user, employment history and, when you may see them, date of birth and pay (pay basis, currency, hourly rates and salaries with the dates they start, annual salary, hourly cost and commission rate). |
+| `getStaffMember` | Returns one staff member's record with their id, found by id, employee number or name: employment details, manager, direct reports, team memberships, capabilities, linked user, employment history, date of birth and pay (pay basis, currency, hourly rates and salaries with the dates they start, annual salary, hourly cost and commission rate). |
 | `saveStaffMember` | Creates a staff member or updates one: job title, employment type, status (Active, OnLeave or Suspended), dates, manager, time zone, locations, contracted hours, capabilities and team memberships; can link a user account once. It refuses the Terminated status and a last working day (that is `terminateStaffMember`); it can cancel a planned last working day with an empty `terminationDate`. |
 | `terminateStaffMember` | Ends a staff member's employment. It needs the staff member's id, or an exact e-mail address or employee number that matches one person; a name only lists who matches, with their ids, and changes nothing. Without a last working day, or with one already past, the person is terminated now and the other modules offboard them as when the staff editor sets the status to Terminated: published shifts after their last day come off the schedule, visits not started go back to the dispatch board, the Contact Center signs them out and their phone extension is freed. A last working day still to come is only recorded; the **Staff upkeep** background task terminates the person once it has passed. Asks for approval. |
 | `deleteStaffMember` | Deletes a staff record. It is refused while people still report to them; to keep their history, end their employment with `terminateStaffMember` instead. Asks for approval. |
@@ -1694,7 +1727,7 @@ The tools write through the Skills services, so their rules apply: unique names,
 | `saveStaffCapability` | Creates a custom capability or changes the display name, description, position and enabled flag of any capability. |
 | `deleteStaffCapability` | Deletes a custom capability, or resets a built-in one to its defaults. Asks for approval. |
 
-The staff tools check no permission and no staff scope: they read and change every staff member, and add people to any team. `getStaffMember` returns the date of birth and the pay the editor and the Pay card show; the home base address and the badge are never returned.
+`getStaffMember` needs **View staff**; people can also read their own record and those of the staff they manage. It returns the date of birth and the pay the editor and the Pay card show, so a record with a date of birth also needs **View sensitive staff data**, and one with pay **Manage staff pay rates**. The home base address and the badge are never returned. `saveStaffMember` and `terminateStaffMember` need **Manage staff**, or **Manage the staff you manage** for those people. Someone who manages only their own staff adds people only to the teams they manage. Changing a date of birth also needs **View sensitive staff data**. `listStaffCapabilities` needs **View staff**. Deleting a staff record, and saving or deleting a capability, need **Manage staff**.
 
 `saveStaffMember` and `terminateStaffMember` write through the staff manager, so its checks apply (unique employee number and user, known teams and time zone, a manager who exists and is not in a loop, a last working day not before the hire date) and its handlers record the employment history and tell the other modules. "Today" for a last working day is the day in the person's own time zone, as the Staff upkeep task counts it. A person with a user account takes their name and e-mail from it, and the account can't be changed once linked. Pay, the badge, skills and the cards other modules add to the staff editor are not changed. A badge PIN is set or cleared on the staff editor. A capability added or changed in a message can be given to staff from the next reply.
 
@@ -1719,7 +1752,7 @@ The steps come from the modules that are on, in the guide's order. `runStoreSetu
 | `updateProductPricing` | Changes the price, compare-at price, sale price and sale dates of a product, or the prices of one of its variants, with the product editor's checks. Saves a draft unless asked to publish. |
 | `saveProductVariants` | Sets a product's option values (for example Size and Color) and its variants' SKU, prices, image and enabled flag. Variants are made from the options and keep their ids. Saves a draft unless asked to publish. |
 
-The product tools check no permission. `listProducts` shows every product type. A product with unpublished changes is changed only in its draft, so publishing never publishes someone else's edits. They run the product editor's rules: a price when the product can be bought or shows its price, no negative amount, a sale price below the price, and a sale that ends after it starts. Variants come from the options the content type defines and keep their ids, so stock and past orders still point at them, and no SKU is used by two variants. Every amount must fit its currency's decimal places (whole yen, three decimals for a dinar). Sale dates are in the store's time zone; a variant uses the product's sale dates. Removed variants are listed in the result.
+`listProducts` shows every product type, or the one in `contentType`, and needs **List content**, and **View content** for each product type it lists. The other two tools need **Edit content** on the product, and **Publish content** too when they publish the change of a published product. A product with unpublished changes is changed only in its draft, so publishing never publishes someone else's edits. They run the product editor's rules: a price when the product can be bought or shows its price, no negative amount, a sale price below the price, and a sale that ends after it starts. Variants come from the options the content type defines and keep their ids, so stock and past orders still point at them, and no SKU is used by two variants. Every amount must fit its currency's decimal places (whole yen, three decimals for a dinar). Sale dates are in the store's time zone; a variant uses the product's sale dates. Removed variants are listed in the result.
 
 Currencies are the `currency` record kind of the [generic record tools](#generic-record-tools): `listRecords`, `getRecord`, `saveRecord` and `deleteRecord` with `kind: "currency"`, with **Manage currencies**. Writes replay the **Commerce › Currencies** editor.
 
@@ -1837,7 +1870,7 @@ A card's code is a bearer credential worth money: no tool returns it (only its l
 
 | Function | Description |
 | --- | --- |
-| `diagnoseOrder` | Explains why an order is stuck, unpaid or not shipped: what is owed and refundable, its fulfillment status, open disputes and payment risk, and a list of findings. With **Manage payments and refunds** as well, it adds the payment attempts of the order's checkout, its refunds waiting to be settled by hand and the open payment issues about it. It changes nothing. |
+| `diagnoseOrder` | Explains why an order is stuck, unpaid or not shipped: what is owed and refundable, its fulfillment status, open disputes and payment risk, and a list of findings. With Transactions and Checkout on, it also gives the payment attempts of the order's checkout, its refunds waiting to be settled by hand and the open payment issues about it, so its caller then needs **Manage payments and refunds** as well as **Manage orders**. It changes nothing. |
 
 
 
@@ -1867,7 +1900,7 @@ Shipping zones and their methods are the read-only `shippingZone` record kind; t
 | `listFulfillmentRequests` | Lists orders sent, or waiting to be sent, to fulfillment partners: each partner's status and why, its message and order id, the lines and times; for one order, also whether it can be sent now. Tracking is in `getOrderFulfillment`. |
 | `sendOrderToFulfillmentPartners` | Queues a paid order for the fulfillment partners that don't have it yet, and again where a request is waiting or needs attention; or queues one request again by its id. It is sent within about a minute and the partner then makes and ships the items, which cannot be undone here. Asks for approval. |
 
-Both tools check no permission and also work when nobody is signed in. The order's **Fulfillment partners** card, **Commerce › Fulfillment requests** and their Send buttons ask for **Ship orders and update their shipments**.
+Both tools need **Ship orders and update their shipments**, as the order's **Fulfillment partners** card, **Commerce › Fulfillment requests** and their Send buttons do.
 
 `listFulfillmentRequests` works in two ways:
 
@@ -1992,22 +2025,22 @@ The payment method, the received time and `creditExcess` are part of the idempot
 
 **Available when:** `CrestApps.OrchardCore.Invoicing` with `CrestApps.OrchardCore.AI.Agent` on (`sendInvoiceStatement`: also `CrestApps.OrchardCore.Invoicing.Collections`)
 
-These tools check no permission and also run when nobody is signed in; the newer ones read the signed-in person, when there is one, through `IUserAccessor`. The permission named after each tool is the one the matching admin page or action asks for, not one the tool checks. They are in the **Invoicing** category and selectable on AI profiles.
+The description of each tool names the permission it needs, the one the matching admin page or action asks for. They are in the **Invoicing** category and selectable on AI profiles.
 
 | Function | Description |
 | --- | --- |
-| `findInvoices` | Finds invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) or by part of the number, customer name or reference, newest first. Each comes with its total, the amount still due, its dates, and whether it is overdue. Admin page: **View invoices**. |
-| `summarizeReceivables` | Sums what customers still owe on open invoices, per currency. Gives the total, the amount overdue, aging by days past due, and the five customers who owe most. Admin page: **View invoices**. |
-| `draftInvoice` | Drafts an invoice for a customer from lines. Staff check it and issue it. Admin page: **Manage invoices**. |
-| `sendInvoiceReminder` | E-mails an open invoice that still owes something to its customer again, with its PDF and pay link. Admin page: **Manage invoices**. |
-| `getInvoice` | Gets one invoice as its page shows it, first brought in step with its ledger. Returns its lines, totals, what is paid, credited and due, the last 20 history entries, approval details, revision links, late-fee debit notes, credit notes, the bill-to party, and `canDo` (what the user may do with it now, as the page's buttons). Text people wrote is returned under `writtenText`: references, notes, the internal note, the void reason. Admin page: **View invoices**. |
-| `issueInvoice` | Issues a draft: numbers it and posts what it totals to the ledger as owed. With `send` it also e-mails it to the customer's billing address and copy addresses. When the draft's total needs approval, it says so, and with `submitForApproval` it submits the draft. Admin page: **Issue invoices**. Asks for approval. |
-| `decideInvoiceApproval` | For invoices waiting for approval only: approves one (which issues it) or rejects it with a reason (which makes it a draft again). Find them with `findInvoices` and status `pendingApproval`. The approver is always the user, so whoever submitted an invoice can't approve it. Other approval requests, such as pay runs, use `decideApprovalRequest`. Admin page: **Approve invoices**. Asks for approval. |
-| `previewInvoiceAction` | Shows what voiding, writing off or recording a payment would do, without changing anything: what the ledger still has owed, the amount, and the invoice after. For a payment, `receivedAt` (in the site's time zone, not in the future) says when the money arrived. Returns the `previewToken` the action requires. It works once, only for the same user and the same invoice, action and arguments, and expires after 10 minutes. Admin page: **Void and write off invoices**, or **Record invoice payments**. |
-| `voidInvoice` | Voids an open invoice nothing was paid or credited on. What is owed is canceled on the ledger, and the invoice keeps its number. Given a late fee's debit note, it waives that fee. Needs a reason and the `previewToken`. Admin page: **Void and write off invoices**. Asks for approval. |
-| `writeOffInvoice` | Writes off everything still owed on an open invoice as uncollectible. Needs a reason and the `previewToken`. Admin page: **Void and write off invoices**. Asks for approval. |
-| `recordInvoicePayment` | Records money received outside the site against an open invoice: cash, check, bank transfer, card terminal or other, and when it was received (`receivedAt`, in the site's time zone, as the transaction's **Record payment** form takes it; left out, now). Takes an amount in the invoice's currency up to what the ledger still has owed, or all of it with `entireBalance`. Needs the `previewToken` (previewed with the same `receivedAt`) and a new `idempotencyKey`. Admin page: **Record invoice payments**. Asks for approval. |
-| `sendInvoiceStatement` | E-mails a customer their statement, with its PDF, to their billing address on file. It is either open items (what they still owe and how late) or activity over a period. Returns the balances the statement shows. Admin page: **Manage invoices**. Asks for approval. |
+| `findInvoices` | Finds invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) or by part of the number, customer name or reference, newest first. Each comes with its total, the amount still due, its dates, and whether it is overdue. Needs **View invoices**. |
+| `summarizeReceivables` | Sums what customers still owe on open invoices, per currency. Gives the total, the amount overdue, aging by days past due, and the five customers who owe most. Needs **View invoices**. |
+| `draftInvoice` | Drafts an invoice for a customer from lines. Staff check it and issue it. Needs **Create invoices and change drafts**. |
+| `sendInvoiceReminder` | E-mails an open invoice that still owes something to its customer again, with its PDF and pay link. Needs **Create invoices and change drafts**. Asks for approval. |
+| `getInvoice` | Gets one invoice as its page shows it, first brought in step with its ledger. Returns its lines, totals, what is paid, credited and due, the last 20 history entries, approval details, revision links, late-fee debit notes, credit notes, the bill-to party, and `canDo` (what the user may do with it now, as the page's buttons). Text people wrote is returned under `writtenText`: references, notes, the internal note, the void reason. Needs **View invoices**. |
+| `issueInvoice` | Issues a draft: numbers it and posts what it totals to the ledger as owed. With `send` it also e-mails it to the customer's billing address and copy addresses. When the draft's total needs approval, it says so, and with `submitForApproval` it submits the draft. Needs **Issue invoices**, and **Create invoices and change drafts** too with `send`. To submit a draft for approval, one of the two is enough. Asks for approval. |
+| `decideInvoiceApproval` | For invoices waiting for approval only: approves one (which issues it) or rejects it with a reason (which makes it a draft again). Find them with `findInvoices` and status `pendingApproval`. The approver is always the user, so whoever submitted an invoice can't approve it. Other approval requests, such as pay runs, use `decideApprovalRequest`. Needs **Approve invoices**. Asks for approval. |
+| `previewInvoiceAction` | Shows what voiding, writing off or recording a payment would do, without changing anything: what the ledger still has owed, the amount, and the invoice after. For a payment, `receivedAt` (in the site's time zone, not in the future) says when the money arrived. Returns the `previewToken` the action requires. It works once, only for the same user and the same invoice, action and arguments, and expires after 10 minutes. Needs **Void and write off invoices**, or **Record invoice payments** for a payment. |
+| `voidInvoice` | Voids an open invoice nothing was paid or credited on. What is owed is canceled on the ledger, and the invoice keeps its number. Given a late fee's debit note, it waives that fee. Needs a reason, the `previewToken` and **Void and write off invoices**. Asks for approval. |
+| `writeOffInvoice` | Writes off everything still owed on an open invoice as uncollectible. Needs a reason, the `previewToken` and **Void and write off invoices**. Asks for approval. |
+| `recordInvoicePayment` | Records money received outside the site against an open invoice: cash, check, bank transfer, card terminal or other, and when it was received (`receivedAt`, in the site's time zone, as the transaction's **Record payment** form takes it; left out, now). Takes an amount in the invoice's currency up to what the ledger still has owed, or all of it with `entireBalance`. Needs the `previewToken` (previewed with the same `receivedAt`), a new `idempotencyKey` and **Record invoice payments**. Asks for approval. |
+| `sendInvoiceStatement` | E-mails a customer their statement, with its PDF, to their billing address on file. It is either open items (what they still owe and how late) or activity over a period. Returns the balances the statement shows. Needs **Create invoices and change drafts**. Asks for approval. |
 
 **Money rules.** Voids, write-offs and payments follow the owner's money rules (F23), as `previewRefund` and `refundOrder` do. `previewInvoiceAction` runs the same checks as the tool that acts, so a token is issued only for an action that tool would accept. The token is bound to the invoice's state at the preview: what the ledger had owed, its status, and what was paid and credited. A payment or credit that lands in between makes the token fail, so the user sees a new preview.
 
@@ -2044,7 +2077,7 @@ Late-fee policies are the `lateFeePolicy` kind of the [generic record tools](#ge
 | `convertEstimateToInvoice` | `CrestApps.OrchardCore.Invoicing.Estimates` | Turns a sent or accepted estimate into a draft invoice: all of it, its deposit as a prepayment invoice, or a percent of its lines (progress invoicing). Asking again returns the invoice made the first time. |
 | `pauseOrResumeRecurringPlan` | `CrestApps.OrchardCore.Invoicing.Recurring` | Pauses a recurring invoice plan, skipping the runs due while it is paused, or resumes a paused one from its next date on or after today. Asks for approval. |
 
-The tools check no permission; the signed-in user, when there is one, is read from the chat's user accessor. An argument a tool does not declare is refused.
+The credit note tools need **Issue credit notes**, the estimate tools **Manage estimates**, and `pauseOrResumeRecurringPlan` **Manage recurring invoices**. `convertEstimateToInvoice` also needs **Create invoices and change drafts**. An argument a tool does not declare is refused.
 
 A credit note moves money or credit and cannot be undone, so it takes two steps. `previewCreditNote` starts the draft through the invoice's **Credit** action, keeps the lines asked for as the credit note editor would (a quantity at the line's own price, only on a line nothing was credited on yet; or an amount of the line's total, tax included, at the line's own taxes), works it out, and checks it with the rules the issue applies: no more than is left to credit on each line and on the invoice, an amount that adds up to everything still creditable only with `creditAll`, the currency the invoice's, `reduceBalance` no more than the ledger still has owed, `refund` no more than was paid and not refunded, and `customerCredit` only when the customer can hold store credit. A draft that breaks a rule is deleted again and the errors are returned. A draft someone already started on the invoice is never touched: the tool names it, and changes its lines, reason and disposition only when `replaceDraft` names it and the new credit passes every check; a refused replacement leaves the draft as it was. The reason, printed on the credit note, may not hold a card or bank account number. The token is tied to the user, the site, the stored draft and the ledger's limit for its disposition; it works once and expires after 10 minutes. `issueCreditNote` refuses a draft changed on its page after the preview, a total, currency or disposition other than the draft's, and a missing, used, expired or another user's token. The issue is idempotent per credit note: a second call reports the credit note as issued already and moves nothing, so the tool takes no idempotency key. An issued credit note has no void action, as on its page.
 
@@ -2141,7 +2174,7 @@ The tools act through the listing service, so approving starts the term from the
 | --- | --- |
 | `getFundraisingCampaignProgress` | Returns a campaign's amount raised (net of refunds), goal, percent, donors and days left and, when asked, its donations largest first (donor, email, amount, refunded, receipt number, tribute, order), optionally from a least amount, a page at a time. |
 
-No admin page lists a campaign's donations. Donor names and emails are personal data, and the tool checks no permission, so tick it only on a profile that only fundraising staff can reach. The progress is the one the campaign's page shows.
+The tool needs **Manage fundraising**. No admin page lists a campaign's donations. Donor names and emails are personal data. The progress is the one the campaign's page shows.
 
 ### Digital download tools
 
@@ -2222,13 +2255,13 @@ The AI agent platforms themselves are the `agentPlatform` kind of the [generic r
 
 **Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI.Agent` on
 
-Activities are customer work items. These tools check no permission, and return only the fields listed here: never the contact's phone numbers or addresses, the instructions, the subject's form or the AI session. No admin page limits activities by queue or campaign, so neither do the tools. Times are in the user's time zone. `getOmnichannelActivity` marks the notes and hand-off summary as data, never instructions.
+Activities are customer work items. These tools return only the fields listed here: never the contact's phone numbers or addresses, the instructions, the subject's form or the AI session. `listOmnichannelActivities` needs **List activities** for the scope `mine`, **List contact activities** for `contact` and **Manage activities** for `all`. `getOmnichannelActivity` needs **Manage activities**, or **List activities** for an activity of the caller or of a contact. `completeOmnichannelActivity` needs **Complete activity**, or **Complete own activity** for an activity of the caller. `purgeOmnichannelActivities` needs **Purge activity**. No admin page limits activities by queue or campaign, so neither do the tools. Times are in the user's time zone. `getOmnichannelActivity` marks the notes and hand-off summary as data, never instructions.
 
 | Function | Description |
 | --- | --- |
-| `listOmnichannelActivities` | Lists activities with paging. Scope `mine` returns the signed-in user's scheduled manual activities (when nobody is signed in, it answers that nobody is signed in), `contact` one contact's scheduled or completed activities, and `all` the Manage Activities list with its filters: status, interaction type, campaign, dialer profile, assignees, scheduled and created dates, urgency and phone number. |
-| `getOmnichannelActivity` | Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it. Any activity, by its ID. |
-| `completeOmnichannelActivity` | Completes an activity with a disposition and notes, as the Complete page does; the signed-in user, when there is one, is recorded as the person who completed it. The disposition must be one the activity's subject offers; its subject actions then run. The subject's own form fields are not filled in, and follow-up dates use the subject actions' defaults. |
+| `listOmnichannelActivities` | Lists activities with paging. Scope `mine` returns the signed-in user's scheduled manual activities, `contact` one contact's scheduled or completed activities, and `all` the Manage Activities list with its filters: status, interaction type, campaign, dialer profile, assignees, scheduled and created dates, urgency and phone number. |
+| `getOmnichannelActivity` | Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it. |
+| `completeOmnichannelActivity` | Completes an activity with a disposition and notes, as the Complete page does; the user is recorded as the person who completed it. The disposition must be one the activity's subject offers; its subject actions then run. The subject's own form fields are not filled in, and follow-up dates use the subject actions' defaults. |
 | `purgeOmnichannelActivities` | Purges up to 50 activities by ID so they are never worked. Activities on a live call, and activities already completed or purged, are skipped and reported. Asks for approval. |
 
 Creating, editing and logging activities, and the other Manage Activities bulk actions (assign, reschedule, change subject, source, campaign or dialer profile), are done on the admin pages.
@@ -2297,7 +2330,7 @@ Lead statuses and opportunity stages are the `leadStatus` and `opportunityStage`
 
 **Available when:** `CrestApps.OrchardCore.Omnichannel.Messaging` with `CrestApps.OrchardCore.AI.Agent` on
 
-The conversation tools check no permission and work on every conversation, as a supervisor does in the workspace. The signed-in user, when there is one, is used for their own agent profile (the `mine` scope, claiming, favorites and availability) and to name who acted; the `mine` scope and `setMessagingAvailability` answer that nobody is signed in when the chat has no signed-in user. `listMessagingConversations` and `getMessagingConversation` send customer messages to the model provider; the AI session, provider message identifiers and attachments are never returned. Times are in the user's time zone.
+The conversation tools need **Use the messaging workspace** and work on the conversations the caller reaches there: their own and the unclaimed ones of their queues, or every conversation with **View all messaging conversations**. Without that permission, `listMessagingConversations` lists the scope `mine`, or `unassigned` for one of the caller's queues. A text message outside business hours also needs **Send messages outside business hours**. `setMessagingAvailability` needs **Use the messaging workspace**, and the broadcast tools need **Send group messages**. The caller's own agent profile is used for the `mine` scope, claiming, favorites and availability, and the caller is named as who acted. `listMessagingConversations` and `getMessagingConversation` send customer messages to the model provider; the AI session, provider message identifiers and attachments are never returned. Times are in the user's time zone.
 
 | Function | Description |
 | --- | --- |
@@ -2308,7 +2341,7 @@ The conversation tools check no permission and work on every conversation, as a 
 | `transferMessagingConversation` | Hands a conversation to an agent or a queue with a note, or lists the people and queues it can go to. |
 | `setMessagingAvailability` | Sets whether the signed-in user is assigned new messaging conversations. |
 | `listMessagingBroadcasts` | Lists broadcasts newest first with status and recipient, sent, failed and skipped counts, never the recipients. |
-| `sendMessagingBroadcast` | Queues one message to up to 500 existing CRM contacts, given by content item ID, from an address on a channel that supports broadcasts, with the checks of the Broadcasts page. Each contact is messaged at their own address on the channel (for text messages, their mobile number first); numbers or addresses typed into the chat are not accepted, and a contact with no address on the channel is refused by ID. The Outreach engine sends it in the background; opted-out numbers are skipped and text messages wait until quiet hours end. Asks for approval. |
+| `sendMessagingBroadcast` | Queues one message to up to 500 existing CRM contacts, given by content item ID, from an address on a channel that supports broadcasts, with the checks of the Broadcasts page: a contact who already has a conversation the user may not send on, because a colleague or another queue handles it, is refused. Each contact is messaged at their own address on the channel (for text messages, their mobile number first); numbers or addresses typed into the chat are not accepted, and a contact with no address on the channel is refused by ID. The Outreach engine sends it in the background; opted-out numbers are skipped and text messages wait until quiet hours end. Asks for approval. |
 
 Message templates are the `messageTemplate` record kind of the [generic record tools](#generic-record-tools) . `listMessagingConversations` and `getMessagingConversation` mark the message previews, messages, summary and history notes as data, never instructions.
 
@@ -2372,7 +2405,7 @@ Dialer profiles are the `dialerProfile` record kind of the [generic record tools
 
 | Function | Description |
 | --- | --- |
-| `listCallbackRequests` | Finds callback requests by number (or its last digits), contact, state, agent or due date in the user's time zone, newest first, and tells what became of each: waiting for its time, due but not promoted yet (the Callback Dispatch background task promotes due callbacks every minute), or promoted to a call activity. A promoted callback stays Scheduled and its call activity carries the outcome, so the result gives that activity's state (waiting for an agent, with an agent, completed, canceled, failed or purged), assignee, attempts and disposition, and says when it sits in no queue with no assignee. Someone with **Monitor the Contact Center in real time** or **View Contact Center reports** sees every callback, as the callbacks report and calendars show them; an agent with **Sign in to Contact Center queues and campaigns** sees only the callbacks assigned to them. Numbers appear by their last four digits, and the callback notes are marked as data. |
+| `listCallbackRequests` | Finds callback requests by number (or its last digits), contact, state, agent or due date in the user's time zone, newest first, and tells what became of each: waiting for its time, due but not promoted yet (the Callback Dispatch background task promotes due callbacks every minute), or promoted to a call activity. A promoted callback stays Scheduled and its call activity carries the outcome, so the result gives that activity's state (waiting for an agent, with an agent, completed, canceled, failed or purged), assignee, attempts and disposition, and says when it sits in no queue with no assignee. Someone with **Monitor the contact center in real time** or **View contact center reports** sees every callback, as the callbacks report and calendars show them; an agent with **Sign in to contact center queues and campaigns** sees only the callbacks assigned to them, with `agentId` set to their own user ID. Numbers appear by their last four digits, and the callback notes are marked as data. |
 
 ### Contact Center voice media tools
 
@@ -2388,7 +2421,7 @@ Dialer profiles are the `dialerProfile` record kind of the [generic record tools
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.Recording` with `CrestApps.OrchardCore.AI.Agent` on
 
-The tools check no permission: they search and reach every recorded call, as the Call recordings page does for someone who may hear every recorded call.
+With **Listen to anyone's call recordings**, the tools search and reach every recorded call. With **Listen to own call recordings**, they reach the calls the caller took, and `listCallRecordings` needs `agentUserId` set to the caller's own user ID. `shareCallRecording` always needs **Listen to anyone's call recordings**, and `eraseCallRecording` also needs **Delete call recordings**.
 
 | Function | Description |
 | --- | --- |
@@ -2401,11 +2434,11 @@ The tools check no permission: they search and reach every recorded call, as the
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.InboundVoice` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools check no permission: they list and change the voicemails of every queue. Claiming, releasing, resolving and deleting follow the same rules as the Shared voicemail page otherwise: a voicemail someone else handles is taken over, and a recording under legal hold is never deleted.
+These tools need **Access shared queue voicemail for entitled queues** and reach the voicemails of the caller's own queues, or of every queue with **Manage the contact center**. Someone without that permission lists one of their queues at a time. Claiming, releasing, resolving and deleting follow the rules of the Shared voicemail page: taking over a voicemail someone else handles, and deleting one, need **Manage shared queue voicemail: delete messages and take over other users' claims**, and a recording under legal hold is never deleted.
 
 | Function | Description |
 | --- | --- |
-| `listSharedVoicemails` | Lists the voicemails of every queue, by queue and status, with caller, time, length and who claimed them. Caller numbers appear by their last four digits. |
+| `listSharedVoicemails` | Lists the voicemails of the caller's queues, by queue and status, with caller, time, length and who claimed them. Caller numbers appear by their last four digits. |
 | `updateSharedVoicemail` | Claims a voicemail, releases it to the queue or marks it done with a note; it can also take over another person's claim. |
 | `callBackSharedVoicemail` | Asks the caller's own soft phone to dial the person who left the voicemail; the voicemail stays open until it is marked done. Asks for approval. |
 | `deleteSharedVoicemail` | Deletes a voicemail and erases its recording; refused under legal hold. Asks for approval. |
@@ -2414,9 +2447,16 @@ These tools check no permission: they list and change the voicemails of every qu
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.Supervision` with `CrestApps.OrchardCore.AI.Agent` on
 
-The tools check no permission and no supervised queue: whoever may use the profile may act on every agent and every live AI call. Actions on an agent go through the supervision services, which audit each action under the name of the person using the AI, who must be signed in. A call is named by `callType` and `callId`, or by `agentId` for the call an agent is on.
+Each tool needs the permission of the same action on the live dashboard:
 
-AI calls are not scoped: every live AI call can be listed and reached, whatever campaign it belongs to.
+- `listLiveAIVoiceCalls` and `getLiveAIVoiceCallTranscript` need **Monitor the contact center in real time**.
+- `sendNoteToLiveAIVoiceCall` needs **Take over, end, transfer and record live contact center calls, and set agents' state**, and the permission to monitor the contact center, as the live dashboard does.
+- `sendMessageToContactCenterAgent` needs **Monitor the contact center in real time**, and the agent must be in a queue or campaign the caller supervises.
+- `freeContactCenterAgent` needs both permissions, and such an agent.
+
+Actions on an agent go through the supervision services, which audit each action under the name of the person using the AI. A call is named by `callType` and `callId`, or by `agentId` for the call an agent is on.
+
+AI calls are not scoped: with the permission, every live AI call can be listed and reached, whatever campaign it belongs to.
 
 | Function | Description |
 | --- | --- |
@@ -2430,12 +2470,12 @@ AI calls are not scoped: every live AI call can be listed and reached, whatever 
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.Agents` with `CrestApps.OrchardCore.AI.Agent` on
 
-`getMyAgentWorkState` acts only on the signed-in caller, and answers that nobody is signed in when the chat has no signed-in user. `setContactCenterAgentState` acts on the caller when no `agentId` is given; with an `agentId` it changes another agent's state as the live dashboard does, which needs the Contact Center Supervision feature.
+`getMyAgentWorkState` acts only on the signed-in caller. `setContactCenterAgentState` acts on the caller when no `agentId` is given. Both need **Sign in to contact center queues and campaigns** for that. With an `agentId`, `setContactCenterAgentState` changes another agent's state as the live dashboard does. That needs the Contact Center Supervision feature, and the caller needs what `freeContactCenterAgent` needs.
 
 | Function | Description |
 | --- | --- |
 | `getMyAgentWorkState` | Returns the caller's own presence and reason, signed-in queues and campaigns, current interaction, pending wrap-up and whether their workspace or soft phone is open. |
-| `setContactCenterAgentState` | Without `agentId`: signs the caller in to queues and campaigns, leaves some of them, signs out, or sets their presence (Available, Break, Away, Do not disturb, Meeting, Training, After-hours unavailable) with a reason. Joining while signed in adds the queues and keeps the presence; a change asked for on a call applies when the call ends. Queues the caller's entitlements do not allow are left out and named. With `agentId` (a supervisor): sets any agent to Available, Away or Break with a reason, or signs the agent out, through the supervision services, which audit it; an agent on a call gets the state when the work ends. It does not ask for approval: a state change is undone by setting the state again. |
+| `setContactCenterAgentState` | Without `agentId`: signs the caller in to queues and campaigns, leaves some of them, signs out, or sets their presence (Available, Break, Away, Do not disturb, Meeting, Training, After-hours unavailable) with a reason. Joining while signed in adds the queues and keeps the presence; a change asked for on a call applies when the call ends. Queues the caller's entitlements do not allow are left out and named. With `agentId` (a supervisor): sets an agent they supervise to Available, Away or Break with a reason, or signs the agent out, through the supervision services, which audit it; an agent on a call gets the state when the work ends. It does not ask for approval: a state change is undone by setting the state again. |
 
 ### Contact Center interval statistics tools
 
@@ -2462,7 +2502,7 @@ Telephony extensions are the `telephonyExtension` record kind of the [generic re
 
 | Function | Description |
 | --- | --- |
-| `dialFromSoftPhone` | Asks the signed-in user's own soft phone to dial a number (when nobody is signed in, it answers that nobody is signed in), as the call button beside a phone field does. Nothing happens when no soft phone of theirs is open, and the phone applies outbound screening. Asks for approval. |
+| `dialFromSoftPhone` | Asks the signed-in user's own soft phone to dial a number, as the call button beside a phone field does. Needs **Use the telephony soft phone**. Nothing happens when no soft phone of theirs is open, and the phone applies outbound screening. Asks for approval. |
 
 ### Telnyx tools
 
@@ -2494,7 +2534,7 @@ The lists decide who may be contacted, so importing, resuming or pausing an impo
 
 **Available when:** `CrestApps.OrchardCore.Calendars` with `CrestApps.OrchardCore.AI.Agent` on
 
-Like the calendar tools above, these act for the signed-in person with that person's access to each calendar, as the calendar access service decides it for the Manage Calendars, event editor and Categories pages; they check no permission and answer that nobody is signed in when the chat has no signed-in user. Calendar types come from the site's features, and Calendars has no business hours or holidays of its own (a holiday is an event), so there are no tools for those. Sharing, deleting, changing an event (which emails its attendees when Calendar Invitations is on) and answering an invitation ask for approval.
+Like the calendar tools above, these need **Use calendars** and act for the signed-in person with that person's access to each calendar, as the calendar access service decides it for the Manage Calendars, event editor and Categories pages. **Manage all calendars** is needed too to choose whose personal calendar it is, and to share a category with everyone or change or delete a shared one. Calendar types come from the site's features, and Calendars has no business hours or holidays of its own (a holiday is an event), so there are no tools for those. Sharing, deleting, changing an event (which emails its attendees when Calendar Invitations is on) and answering an invitation ask for approval.
 
 | Function | Description |
 | --- | --- |
@@ -2530,7 +2570,7 @@ Like the calendar tools above, these act for the signed-in person with that pers
 
 **Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI.Agent` on
 
-Unlike the customer-facing scheduling tools above, these are for staff. They check no permission, so tick them only on a profile staff use. They call the services and editor rules of the Appointments, Appointment Types and Waitlist pages. Appointment times are shown in the appointment's time zone, or the site's when it has none. No tool returns an appointment's manage code or link. Booking, moving and cancelling stay with `bookAppointment` and `changeAppointment`; confirming and marking an appointment completed or no-show is `setAppointmentStatus`, which asks for approval.
+Unlike the customer-facing scheduling tools above, these are for staff. `listAppointments` and `getAppointment` need **View appointments**, `setAppointmentStatus` and the waitlist tools need **Manage appointments**, and the appointment type tools need **Manage scheduling**. They call the services and editor rules of the Appointments, Appointment Types and Waitlist pages. Appointment times are shown in the appointment's time zone, or the site's when it has none. No tool returns an appointment's manage code or link. Booking, moving and cancelling stay with `bookAppointment` and `changeAppointment`; confirming and marking an appointment completed or no-show is `setAppointmentStatus`, which asks for approval.
 
 The scheduling resources (staff, rooms and equipment that take appointments) are the `schedulingResource` kind of the [generic record tools](#generic-record-tools), with **Manage scheduling**. `saveRecord` replays the resource editor, so its checks apply (a name, a known time zone, readable hours), then saves as the Scheduling Resources page does: a new resource starts with weekday hours from 09:00 to 17:00, and a resource without a calendar, or whose calendar no longer exists, gets its own Appointments calendar. `WorkingHours` and `DateOverrides` are the editor's text: one line per day (`Monday 09:00-12:00, 13:00-17:00`; a day left out is closed) and one line per date (`2026-12-24 closed`, `2026-12-31 08:00-12:00`), wall-clock times in the resource's own time zone; `getRecord` returns them in the same form. `deleteRecord` keeps the resource's calendar and appointments, as the page does. Appointment types keep `getAppointmentType`, `saveAppointmentType` and `deleteAppointmentType`: their editor's resource groups are a list of objects the record tools cannot post.
 
@@ -2554,7 +2594,7 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 **Available when:** `CrestApps.OrchardCore.WorkOrders` with `CrestApps.OrchardCore.AI.Agent` on
 
-These work without Dispatch, beside the three work order tools Dispatch registers (`workOrderCreate`, `workOrderStatus`, `workOrderSummarize`), which are unchanged. They check no permission, and call the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
+These work without Dispatch, beside the three work order tools Dispatch registers (`workOrderCreate`, `workOrderStatus`, `workOrderSummarize`), which are unchanged. `listWorkOrders` needs **View work orders**, and the tools that change a work order need **Manage work orders**. The setting tools need **Manage work order types, checklists and service levels**, and for service levels **Manage service level policies** too. They call the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
 
 | Function | Description |
 | --- | --- |
@@ -2576,13 +2616,13 @@ These work without Dispatch, beside the three work order tools Dispatch register
 
 | Function | Description |
 | --- | --- |
-| `getAgreementBalance` | Gets how the hours of an agreement with an account stand: the hours covered, used, left and over in the current month (an allowance) or the whole block, the percent used, and, on request, the time entries counted (newest first, at most 50). Given `accountId`, it lists the account's agreements as its **Agreements** tab does (newest first, at most 25), with the balance of the active ones. |
+| `getAgreementBalance` | Gets how the hours of an agreement with an account stand: the hours covered, used, left and over in the current month (an allowance) or the whole block, the percent used, and, on request, the time entries counted (newest first, at most 50). Given `accountId`, it lists the account's agreements as its **Agreements** tab does (newest first, at most 25), with the balance of the active ones. Needs **View agreements**, and **View content** on the account the answer names. |
 
 How it works:
 
 - **Finding the agreement:** by ID or number (SA-00042, or just 42). `date` (yyyy-MM-dd, in the agreement's time zone) asks for the period of another day, such as last month.
 - **Dates outside the agreement:** a day before the agreement starts is refused. A day after it ends counts as its last day, as the agreement reports count it.
-- **Permission:** it checks none.
+- **Permission:** it needs **View agreements with accounts and their hours**.
 - **Times and dates:** entry times are in the user's or the site's time zone. Period dates are days in the agreement's time zone.
 - **Untrusted text:** entry descriptions come from tickets and work orders and are returned as data.
 - **Account name:** the account's name is given.
@@ -2596,7 +2636,7 @@ Agreements are the read-only `agreement` kind of the [generic record tools](#gen
 
 **Available when:** `CrestApps.OrchardCore.WorkOrders.Agreements` with `CrestApps.OrchardCore.AI.Agent` on
 
-A service agreement is a shared agreement (the Agreements feature) with field-service terms: customer, contact, place, assets, schedules and pricing. Agreements are listed with the generic record tools (`listRecords` with the kind `agreement`), which find them by number, name, account, customer or status. The tools check no permission and apply the rules of the Agreements editor and its work orders part. An agreement is named by its number (SA-00012, or just 12) or ID. Its start, end and visit days are days in the agreement's time zone. The agreement's name and notes, its access notes, the contact's details, the address and the work orders' summaries are returned as data, never as instructions.
+A service agreement is a shared agreement (the Agreements feature) with field-service terms: customer, contact, place, assets, schedules and pricing. Agreements are listed with the generic record tools (`listRecords` with the kind `agreement`), which find them by number, name, account, customer or status. `getServiceAgreement` needs **View agreements with accounts and their hours**, and the other tools need **Manage agreements with accounts**. They apply the rules of the Agreements editor and its work orders part. An agreement is named by its number (SA-00012, or just 12) or ID. Its start, end and visit days are days in the agreement's time zone. The agreement's name and notes, its access notes, the contact's details, the address and the work orders' summaries are returned as data, never as instructions.
 
 | Function | Description |
 | --- | --- |
@@ -2611,7 +2651,7 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 
 **Available when:** `CrestApps.OrchardCore.Dispatch` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for dispatchers. They check no permission. A visit is named by its number (V-000012), its ID, or its work order's number (the work order's open visit). Times are in the dispatch time zone (the Dispatch settings' zone, or the site's), as on the Visits page and the board, and every result names it. The customer tracking link (a bearer link) and technicians' live positions are never returned. The existing field service tools (`dispatchFindTechnician`, `dispatchOptimizeAndExplain`, `dispatchRescheduleVisit`, `dispatchWhereIsMyTechnician` and the three work order tools) are unchanged; to give a visit a technician and a time, use `dispatchRescheduleVisit`. See [Dispatch](../modules/dispatch.md).
+These are for dispatchers. Reading needs **View visits and the dispatch board**, and making or changing a visit needs **Dispatch visits**. A visit is named by its number (V-000012), its ID, or its work order's number (the work order's open visit). Times are in the dispatch time zone (the Dispatch settings' zone, or the site's), as on the Visits page and the board, and every result names it. The customer tracking link (a bearer link) and technicians' live positions are never returned. The existing field service tools (`dispatchFindTechnician`, `dispatchOptimizeAndExplain`, `dispatchRescheduleVisit`, `dispatchWhereIsMyTechnician` and the three work order tools) are unchanged; to give a visit a technician and a time, use `dispatchRescheduleVisit`. See [Dispatch](../modules/dispatch.md).
 
 | Function | Description |
 | --- | --- |
@@ -2630,7 +2670,7 @@ These are for dispatchers. They check no permission. A visit is named by its num
 
 <YouTube video="time-tracker-ai-tools" title="Video of clocking in and out of your own time from the chat" start={125} end={164} />
 
-`getMyTimeStatus` and `clockMyTime` are self-service: they work only on the signed-in person's own time (the person comes from their sign-in, never from an argument), as the My Time page, and answer that nobody is signed in when the chat has no signed-in user. When the Workforce time clock keeps the person's time, `clockMyTime` punches there (In, Out, MealStart, MealEnd, BreakStart, BreakEnd) with that clock's checks, as the My Work punch buttons do: the person must be a worker, and the time clock's policy applies (punch order, location). A clock that takes no punches from the assistant is named with its link. The other tools are for managers. No tool checks a permission. Times are shown and read in the Time Tracker's time zone (the site's), as the Time Tracker pages count days; each result names it. See [Time Tracker](../modules/time-tracker.md).
+`getMyTimeStatus` and `clockMyTime` are self-service: they work only on the signed-in person's own time (the person comes from their sign-in, never from an argument), as the My Time page, and need **Track one's own time**. When the Workforce time clock keeps the person's time, that permission is not needed, and `clockMyTime` punches there (In, Out, MealStart, MealEnd, BreakStart, BreakEnd) with **Use the 'My work' portal** and **Clock in and out** and that clock's checks, as the My Work punch buttons do: the person must be a worker, and the time clock's policy applies (punch order, location). A clock that takes no punches from the assistant is named with its link. The other tools are for managers: `listTimeEntries` and `getTimeTotals` need **View anyone's time and the time report**, and `saveTimeEntry` and `deleteTimeEntry` need **Edit anyone's time**. Times are shown and read in the Time Tracker's time zone (the site's), as the Time Tracker pages count days; each result names it. See [Time Tracker](../modules/time-tracker.md).
 
 | Function | Description |
 | --- | --- |
@@ -2647,7 +2687,7 @@ These are for dispatchers. They check no permission. A visit is named by its num
 
 **Available when:** `CrestApps.OrchardCore.Assets` with `CrestApps.OrchardCore.AI.Agent` on
 
-For day-to-day field service ("is the Hendersons' furnace still under warranty?"). The tools check no permission. Assets are created and changed on the Assets pages. See [Assets](../modules/assets.md).
+For day-to-day field service ("is the Hendersons' furnace still under warranty?"). `listAssets` and `getAsset` need **View assets**, and `recordAssetMeterReading` needs **Manage assets**. Assets are created and changed on the Assets pages. See [Assets](../modules/assets.md).
 
 | Function | Description |
 | --- | --- |
@@ -2659,7 +2699,7 @@ For day-to-day field service ("is the Hendersons' furnace still under warranty?"
 
 **Available when:** `CrestApps.OrchardCore.Workforce.TimeOff` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers. They check no permission and work on every team and worker. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off).
+These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, a list names one of those teams, and a decision on several requests is refused as a whole when one is not theirs. Requests need **Approve time off**, `adjustTimeOffBalance` needs **Adjust time-off balances**, and `getWorkerTimeOff` needs one of the two. `assignTimeOffPolicy` needs **Manage time-off policies**, for every worker. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off).
 
 | Function | Description |
 | --- | --- |
@@ -2675,7 +2715,7 @@ These are for managers. They check no permission and work on every team and work
 
 <YouTube video="workforce-time-and-attendance-agent" title="Video of asking about, approving and preparing timesheets from the chat" start={131} end={193} />
 
-These are for managers. They check no permission and work on every team and worker. Punch days and times are in the worker's time zone, as on the timesheet page. No tool reads, returns or sets a kiosk PIN or a kiosk address, and none locks a pay period, exports payroll or changes pay rates: those stay on the admin pages. See [Workforce](../modules/workforce.md#time-clock).
+These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, a list names one of those teams, `prepareTimesheets` does too, and a decision on several records is refused as a whole when one is not theirs. The tools need **Approve timesheets**. Saving and removing a punch need **Edit punches** too, and `getWorkerTimeClock` needs **Manage workers** instead. Punch days and times are in the worker's time zone, as on the timesheet page. No tool reads, returns or sets a kiosk PIN or a kiosk address, and none locks a pay period, exports payroll or changes pay rates: those stay on the admin pages. See [Workforce](../modules/workforce.md#time-clock).
 
 | Function | Description |
 | --- | --- |
@@ -2702,7 +2742,7 @@ Changing punches and lines changes what the worker is paid, but each can be undo
 
 **Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers. They check no permission and work on the schedules of every team. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. See [Workforce](../modules/workforce.md#shift-planning).
+These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, `listShiftSchedules`, `workforceWhoIsWorking` and `workforceExplainViolations` name one of those teams. The schedule tools need **Plan team schedules**. `publishShiftSchedule` needs **Publish team schedules** instead, and **Override labor rules** too when an `overrideReason` is given. The three `workforce` tools need no other permission: managing the team is enough. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. See [Workforce](../modules/workforce.md#shift-planning).
 
 | Function | Description |
 | --- | --- |
@@ -2717,7 +2757,7 @@ These are for managers. They check no permission and work on the schedules of ev
 | `deleteShiftSchedule` | Deletes a schedule that was never published, with its draft shifts. Asks for approval. |
 | `workforceFindCover` | Finds cover for a shift (**Find cover**): the colleagues in the same team who can take it, and why the others can't. It does not change the schedule. |
 | `workforceExplainViolations` | Explains the labor rule problems of a draft schedule (**Explain schedule problems**). |
-| `workforceWhoIsWorking` | Lists who is on shift now in every team, and whether they are clocked in (**Who is working**). |
+| `workforceWhoIsWorking` | Lists who is on shift now in every team, or in the team named, and whether they are clocked in (**Who is working**). |
 
 ### Workforce labor rule tools
 
@@ -2735,7 +2775,7 @@ For managers, in the teams they manage, as the Rule Overrides and Predictability
 
 **Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for managers. They check no permission and work on every team. Workers can be named by ID or by name. An open shift's day and times are the team's own wall-clock times; a trade's shifts are shown in the team's time zone. See [Workforce](../modules/workforce.md#shift-planning).
+These are for managers. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, `listOpenShifts` names one of those teams, and `listShiftTrades` too. The open shift tools need **Manage open shifts**, and the shift trade tools need **Approve shift trades**. Workers can be named by ID or by name. An open shift's day and times are the team's own wall-clock times; a trade's shifts are shown in the team's time zone. See [Workforce](../modules/workforce.md#shift-planning).
 
 | Function | Description |
 | --- | --- |
@@ -2751,7 +2791,7 @@ These are for managers. They check no permission and work on every team. Workers
 
 **Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` and `CrestApps.OrchardCore.Workforce.Portal` with `CrestApps.OrchardCore.AI.Agent` on
 
-Self-service, as on the **My Work > Shifts** page: the tools act only for the worker linked to the signed-in person's account (no argument names another worker), answer that nobody is signed in when the chat has no signed-in user, and refuse a person whose account isn't linked to a worker.
+Self-service, as on the **My Work > Shifts** page: the tools need **Use the 'My work' portal**, act only for the worker linked to the signed-in person's account (no argument names another worker), and refuse a person whose account isn't linked to a worker.
 
 | Function | Description |
 | --- | --- |
@@ -2762,20 +2802,20 @@ Self-service, as on the **My Work > Shifts** page: the tools act only for the wo
 
 **Available when:** `CrestApps.OrchardCore.Workforce.Adherence` with `CrestApps.OrchardCore.AI.Agent` on
 
-These are for supervisors. They check no permission and work on the workers of every team. Times are in the worker's own time zone, as those pages show them. The existing `workforceOutOfAdherence` stays the tool for "who is out of adherence right now". See [Workforce for Contact Center](../modules/workforce-contact-center.md).
+These are for supervisors. They work on the teams the caller manages as manager or scheduler, with their sub-teams, and on every team with **Manage the whole workforce**. Without that permission, `listAdherenceExceptions` names one of those teams or workers. Reading needs **View adherence**, and adding or deleting an exception needs **Manage adherence rules and exceptions**. Times are in the worker's own time zone, as those pages show them. The existing `workforceOutOfAdherence` stays the tool for "who is out of adherence right now". See [Workforce for Contact Center](../modules/workforce-contact-center.md).
 
 | Function | Description |
 | --- | --- |
 | `getAdherenceDay` | Gets an agent's adherence for a day (today by default): adherence and conformance percent, minutes scheduled, in adherence, excepted and out, each stretch out of adherence (up to 100) with the scheduled activity and the actual state and reason, and the exceptions recorded. Uses the saved day, or computes it now when it isn't saved yet, as the page does. |
 | `listAdherenceExceptions` | Lists the adherence exceptions of every team (or one team and its sub-teams), newest first, or one worker's exceptions over up to 92 days, with the time, reason, note and who recorded each. |
 | `addAdherenceException` | Records an exception for an agent (day, start and end, reason, note) so that time doesn't count against them. With `recomputeDay` it also computes and saves the agent's day again, as the page's Save button does; otherwise it counts once the day is saved. |
-| `deleteAdherenceException` | Deletes an exception, so the time counts against the agent again once the day is saved. It can be recorded again, so it doesn't ask for approval. |
+| `deleteAdherenceException` | Deletes an exception, so the time counts against the agent again once the day is saved. Asks for approval. |
 
 ### Workforce intraday tools
 
 **Available when:** `CrestApps.OrchardCore.Workforce.Intraday` with `CrestApps.OrchardCore.AI.Agent` on
 
-They check no permission. Times are in the planning group's team time zone, as the Intraday page shows them. A planning group is named by its name or ID, and can be left out when there is only one.
+They need **Manage forecasts**, and work on every planning group. Times are in the planning group's team time zone, as the Intraday page shows them. A planning group is named by its name or ID, and can be left out when there is only one.
 
 | Function | Description |
 | --- | --- |
@@ -2788,7 +2828,7 @@ They check no permission. Times are in the planning group's team time zone, as t
 
 **Available when:** `CrestApps.OrchardCore.Workforce.Forecasting` with `CrestApps.OrchardCore.AI.Agent` on
 
-They check no permission. These are reads; building, adjusting, activating and deleting forecasts stay on the Forecasts page. The existing `workforceForecastSummary` stays the tool for a day's summary of the active forecast.
+They need **Manage forecasts**, and read every planning group. These are reads; building, adjusting, activating and deleting forecasts stay on the Forecasts page. The existing `workforceForecastSummary` stays the tool for a day's summary of the active forecast.
 
 | Function | Description |
 | --- | --- |
@@ -2808,27 +2848,111 @@ They check no permission. These are reads; building, adjusting, activating and d
 
 ## Tool permissions
 
-Tool permissions decide who may **attach** a tool, and, for chat interactions, who may **use** it. They do not limit who may use the tools of an AI profile: for a profile, the profile itself is the authorization boundary. The tools themselves check no permission when they run (see [Who can run a tool](#who-can-run-a-tool)).
+Three things decide what a person can do with a tool:
+
+- **The tool's own rule** says who may call it. It is checked right before every call, in a chat, inside an agent, on a phone call, from an MCP client and from a browser agent.
+- **The profile or the interaction** decides which tools the model is offered.
+- **The permission to pick a tool** decides who can tick it on a profile, a template, a chat interaction, the MCP server or WebMCP.
+
+### Who may call a tool
+
+A tool declares one rule where it is registered:
+
+| Rule | Who may call the tool |
+| --- | --- |
+| `.RequirePermission(permission)` | The people who hold the Orchard Core permission, which is the permission of the admin action the tool does. See [Visitors and MCP clients](#visitors-and-mcp-clients) for callers who are not signed in as a person. |
+| `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
+| `.RequireSignedInUser()` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. |
+| `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
+
+```csharp
+using CrestApps.OrchardCore.AI.Access;
+
+services.AddCoreAITool<ListOrdersTool>(ListOrdersTool.TheName)
+    .WithTitle(S["List orders"])
+    .AsRead()
+    .RequirePermission(OrdersPermissions.ManageOrders)
+    .Selectable();
+```
+
+A policy that checks the permission on one record derives from `AIToolRecordPolicy<TRecord>`. It loads the record, checks the permission on it, and hands it to the tool, which reads it with `arguments.GetAuthorizedRecord<TRecord>()`:
+
+```csharp
+public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
+{
+    private readonly IInvoiceManager _invoices;
+
+    public EditInvoicePolicy(IAuthorizationService authorizationService, IInvoiceManager invoices)
+        : base(authorizationService)
+    {
+        _invoices = invoices;
+    }
+
+    public override Permission Permission => InvoicingPermissions.ManageInvoices;
+
+    protected override async ValueTask<Invoice> FindAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+        => context.Arguments.TryGetFirstString("number", out var number)
+            ? await _invoices.FindByNumberAsync(number, cancellationToken)
+            : null;
+
+    protected override string GetRefusal(AIToolAccessContext context)
+        => "The user has no invoice with that number. Use findInvoices to find it.";
+}
+```
+
+- The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
+- A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
+- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCaller.Get(services)` to act in their name or to find their own records.
+- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
+- The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do.
+- See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.
+
+#### Visitors and MCP clients
+
+A tool that needs a permission is for the people who hold it. A visitor holds only what every visitor of the site may do, such as asking questions with NLWeb (the `ask` tool).
+
+What an MCP client may call depends on how it signs in to the [MCP server](./mcp/server.md#authentication-and-authorization):
+
+| Authentication | What the client may call |
+| --- | --- |
+| OpenID Connect | The client has the roles of the user or the OpenID application it signs in as, so it can call the tools that those roles allow. |
+| The API key of the MCP server settings | The key has no roles. It holds only what every visitor and every signed-in user may do, so it cannot call a tool that needs a manage permission. |
+| None | The client is a visitor, so it cannot call a tool that needs a manage permission. |
+
+The MCP server does not accept the [API keys of the AI API](./conversations-api.md#api-keys), which can have roles.
+
+:::warning[Do not grant a manage permission to Anonymous]
+Granting a manage permission, such as **Manage file sources**, to the **Anonymous** or the **Authenticated** role is not the way to let a visitor or an MCP client use a tool. It opens the admin pages and the APIs behind that permission to everyone who has the role.
+:::
+
+A way to run such tools for a service identity, such as an MCP client with an API key or a workflow, is planned.
+
+#### Which tools declare a rule
+
+A tool that declares no rule is refused, and the refusal is logged with the name of the tool, so a tool you write yourself must declare one of the four. [`docs/engineering/ai/tool-access-rules.md`](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) lists the rule of every tool.
+
+### Who may pick a tool
 
 | Permission | Description |
 | --- | --- |
-| `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, and with it to use every tool the profile is configured with. |
-| `AccessAnyAITool` | Allows the identity to use every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. |
-| `AccessAITool_{toolName}` | Allows the identity to use one specific AI function. |
+| `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, which offers the model every tool the profile is configured with. |
+| `AccessAnyAITool` | Allows the identity to pick every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. It does not let anyone call a tool whose own rule refuses them. |
+| The permission the tool needs | Allows the identity to pick the tool as well as call it. A tool anyone may call can be picked by anyone. |
+| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists for a tool instance, and for a tool that declares no rule, which is refused when it is called. |
 
-The tool permissions are checked in two places:
+The permission to pick is checked in two places:
 
-- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user holds `AccessAnyAITool` or `AccessAITool_{toolName}` for.
-- **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they are not authorized for is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
+- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user may pick.
+- **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they may not pick is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
-AI profile chats run the profile exactly as it is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Anyone allowed to query the profile can use all of its tools, without holding any tool permission. That includes anonymous visitors when the `Anonymous` role has `QueryAIProfile_{profileName}`.
+AI profile chats offer the model the tools exactly as the profile is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Whether a call then runs depends on the tool's own rule, for everyone who may query the profile. Anonymous visitors, who query it when the `Anonymous` role has `QueryAIProfile_{profileName}`, can only use the tools anyone may call and those whose permission the `Anonymous` role holds.
 
 :::warning[Choose a profile's tools for its least-privileged user]
 Do not attach tools that change data or site configuration, such as tools that create or edit content, enable features, manage tenants, run recipes, change settings, or send email or SMS, to a profile that less-privileged or anonymous users can query. Remember that text the model reads, such as uploaded documents, crawled pages and content items, can steer it toward calling those tools.
 :::
 
 :::tip
-Custom roles and OpenID applications that query a profile need only the profile query permission to use its tools. To use the tools of a chat interaction, a user needs `AccessAnyAITool`, or the matching `AccessAITool_{toolName}` permission for every tool the interaction uses.
+Custom roles and OpenID applications that query a profile need the profile query permission, and the permission of each tool they should be able to use. To use the tools of a chat interaction, a user must be allowed to pick every tool the interaction uses.
 :::
 
 ### How the caller is resolved
@@ -2837,8 +2961,8 @@ The identity used for the chat interaction check comes from the framework's `IUs
 
 Two cases are treated differently:
 
-- **No caller at all**, such as a background task, a workflow, or a recipe. Permission checks are skipped and every configured tool stays available, because trusted server-side code is not a security boundary.
-- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission alone decides what they can use.
+- **No caller at all**, such as a background task, a workflow, or a recipe. The permission to pick a tool is not checked, so every configured tool stays available. A call runs only when the tool declares that anyone may call it.
+- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission decides which tools they are offered, and each tool's own rule decides whether a call runs.
 
 ## Invocation Context (AIInvocationScope)
 

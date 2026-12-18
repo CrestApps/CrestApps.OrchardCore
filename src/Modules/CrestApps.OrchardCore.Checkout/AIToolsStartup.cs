@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Checkout.AI;
+using CrestApps.OrchardCore.Checkout.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -35,12 +37,16 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List coupons"])
             .WithDescription(S["Lists coupons and automatic discounts with code, description, what they take off, dates, use limit and uses so far, and whether each can be used now. Filters by text and by active, not available or disabled, with paging; it also flags enabled coupons that have neither a use limit nor an end date."])
             .WithCategory(S["Promotions"])
+            .AsRead()
+            .RequirePermission(CheckoutPermissions.ManageCoupons)
             .Selectable();
 
         services.AddCoreAITool<GetCouponTool>(GetCouponTool.TheName)
             .WithTitle(S["Get coupon"])
             .WithDescription(S["Returns one coupon by ID or code with all its rules, its recent uses with what each paid for, uses currently held by open checkouts, the count of generated codes and how many were used, and its discount link. The generated codes themselves are never returned in the chat; the result gives a link that downloads them as a CSV file."])
             .WithCategory(S["Promotions"])
+            .AsRead()
+            .RequirePermission(CheckoutPermissions.ManageCoupons)
             .Selectable();
 
         services.AddCoreAITool<SaveCouponTool>(SaveCouponTool.TheName)
@@ -49,6 +55,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithCategory(S["Promotions"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(CheckoutPermissions.ManageCoupons)
             .Selectable();
 
         services.AddCoreAITool<DeleteCouponTool>(DeleteCouponTool.TheName)
@@ -56,6 +63,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Deletes a coupon together with all its generated codes. Orders that already used it keep their discount."])
             .WithCategory(S["Promotions"])
             .AsDestructive()
+            .RequirePermission(CheckoutPermissions.ManageCoupons)
             .Selectable();
 
         services.AddCoreAITool<GenerateCouponCodesTool>(GenerateCouponCodesTool.TheName)
@@ -64,6 +72,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithCategory(S["Promotions"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(CheckoutPermissions.ManageCoupons)
             .Selectable();
     }
 }

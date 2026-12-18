@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// what makes the roller single-writer across nodes.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Agent Time Summaries",
+    Title = "Contact center agent time summaries",
     Schedule = "*/5 * * * *",
     Description = "Summarizes each finished day of agent state changes for the workforce reports, and backfills earlier days.",
     LockTimeout = 5_000,

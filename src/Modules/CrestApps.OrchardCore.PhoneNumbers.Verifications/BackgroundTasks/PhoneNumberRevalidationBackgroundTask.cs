@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.BackgroundTasks;
 /// batches and provider calls are throttled so the task scales and respects provider rate limits.
 /// </summary>
 [BackgroundTask(
-    Title = "Phone Number Revalidation",
+    Title = "Phone number revalidation",
     Schedule = "*/5 * * * *",
     Description = "Revalidates contact phone numbers that are due for verification, including re-queued records.",
     LockTimeout = 3_000,

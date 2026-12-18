@@ -8,7 +8,7 @@ using OrchardCore.BackgroundTasks;
 namespace CrestApps.OrchardCore.AI.DataSources.BackgroundTasks;
 
 [BackgroundTask(
-    Title = "AI Data Source Alignment",
+    Title = "AI data source alignment",
     Schedule = "0 2 * * *",
     Description = "Daily alignment of AI knowledge-base indexes with their mapped data sources.",
     LockTimeout = 5_000,

@@ -1,8 +1,11 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Analytics;
 using CrestApps.OrchardCore.AI.Agent.Communications;
+using CrestApps.OrchardCore.AI.Agent.ContentTypes.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Features;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Quality;
@@ -13,12 +16,18 @@ using CrestApps.OrchardCore.AI.Agent.System;
 using CrestApps.OrchardCore.AI.Agent.Tenants;
 using CrestApps.OrchardCore.AI.Agent.Users;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
+using CrestApps.OrchardCore.AI.Agent.Workflows.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Contents;
+using OrchardCore.Deployment;
 using OrchardCore.Modules;
+using OrchardCore.Roles;
+using OrchardCore.Users;
+using OrchardCore.Workflows;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -44,36 +53,48 @@ public sealed class Startup : StartupBase
             .WithTitle(S["List system time zones"])
             .WithDescription(S["Retrieves a list of the available time zones in the system."])
             .WithCategory(S["System"])
+            .AsRead()
+            .AnonymousSafe()
             .Selectable();
 
         services.AddCoreAITool<ListAIProfilesTool>(ListAIProfilesTool.TheName)
             .WithTitle(S["List AI profiles"])
             .WithDescription(S["Lists AI profiles with optional filters for type, analytics, data extraction, and post-session processing."])
             .WithCategory(S["AI profiles"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<ViewAIProfileTool>(ViewAIProfileTool.TheName)
             .WithTitle(S["View AI profile"])
             .WithDescription(S["Retrieves detailed configuration for a specific AI profile by ID or name."])
             .WithCategory(S["AI profiles"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<ListAIConversationsTool>(ListAIConversationsTool.TheName)
             .WithTitle(S["List AI conversations"])
             .WithDescription(S["Lists AI conversations on every channel, newest first, with optional filters."])
             .WithCategory(S["AI conversations"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<ViewAIConversationTool>(ViewAIConversationTool.TheName)
             .WithTitle(S["View AI conversation"])
             .WithDescription(S["Reads an AI conversation's transcript, variables, extracted fields, analysis, evaluations and flow."])
             .WithCategory(S["AI conversations"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
 
         services.AddCoreAITool<GetAIContactMemoryTool>(GetAIContactMemoryTool.TheName)
             .WithTitle(S["Get AI contact memory"])
             .WithDescription(S["Reads what the AI remembers about a contact."])
             .WithCategory(S["AI conversations"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIProfiles)
             .Selectable();
     }
 }
@@ -104,18 +125,23 @@ public sealed class RecipesStartup : StartupBase
             .WithDescription(S["Applies predefined system configurations and settings using AI assistance."])
             .WithCategory(S["Recipes"])
             .AsSecurity()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<GetRecipeJsonSchemaTool>(GetRecipeJsonSchemaTool.TheName)
             .WithTitle(S["Get Orchard Core recipe JSON schema"])
             .WithDescription(S["Returns a JSON Schema definition for Orchard Core recipes or a specific recipe step. Call this immediately before importOrchardCoreRecipe whenever that tool is available, then build the recipe JSON to match the schema."])
             .WithCategory(S["Recipes"])
+            .AsRead()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<ListRecipeStepsAndSchemasTool>(ListRecipeStepsAndSchemasTool.TheName)
             .WithTitle(S["List Orchard Core recipe steps and schemas"])
             .WithDescription(S["Lists all available Orchard Core recipe steps and returns their JSON schema definitions."])
             .WithCategory(S["Recipes"])
+            .AsRead()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<ImportOrchardTool>(ImportOrchardTool.TheName)
@@ -124,12 +150,15 @@ public sealed class RecipesStartup : StartupBase
             .WithCategory(S["Recipes"])
             .WithDependency(GetRecipeJsonSchemaTool.TheName)
             .AsSecurity()
+            .RequirePermission(DeploymentPermissions.Import)
             .Selectable();
 
         services.AddCoreAITool<ListNonStartupRecipesTool>(ListNonStartupRecipesTool.TheName)
             .WithTitle(S["List non-startup recipes"])
             .WithDescription(S["Retrieves all available Orchard Core recipes that are not executed during startup."])
             .WithCategory(S["Recipes"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageRecipes)
             .Selectable();
 
         services.AddCoreAITool<ExecuteStartupRecipesTool>(ExecuteStartupRecipesTool.TheName)
@@ -137,6 +166,7 @@ public sealed class RecipesStartup : StartupBase
             .WithDescription(S["Executes Orchard Core recipes that are not configured to run at application startup."])
             .WithCategory(S["Recipes"])
             .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageRecipes)
             .Selectable();
     }
 }
@@ -164,30 +194,40 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["List startup recipes"])
             .WithDescription(S["Retrieves a list of Orchard Core recipes configured to run at application startup."])
             .WithCategory(S["Tenants management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<CreateTenantTool>(CreateTenantTool.TheName)
             .WithTitle(S["Create tenant"])
             .WithDescription(S["Creates a new tenant in the Orchard Core application."])
             .WithCategory(S["Tenants management"])
+            .AsWrite()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<GetTenantTool>(GetTenantTool.TheName)
             .WithTitle(S["Get tenant information"])
             .WithDescription(S["Retrieves detailed information about a specific tenant."])
             .WithCategory(S["Tenants management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<ListTenantTool>(ListTenantTool.TheName)
             .WithTitle(S["List all tenants"])
             .WithDescription(S["Returns information about all tenants in the system."])
             .WithCategory(S["Tenants management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<EnableTenantTool>(EnableTenantTool.TheName)
             .WithTitle(S["Enable tenant"])
             .WithDescription(S["Enables a tenant that is currently disabled."])
             .WithCategory(S["Tenants management"])
+            .AsWrite()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<DisableTenantTool>(DisableTenantTool.TheName)
@@ -195,6 +235,7 @@ public sealed class TenantsStartup : StartupBase
             .WithDescription(S["Disables a tenant that is currently active."])
             .WithCategory(S["Tenants management"])
             .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<RemoveTenantTool>(RemoveTenantTool.TheName)
@@ -202,12 +243,15 @@ public sealed class TenantsStartup : StartupBase
             .WithDescription(S["Removes an existing tenant that can be safely deleted."])
             .WithCategory(S["Tenants management"])
             .AsDestructive()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<ReloadTenantTool>(ReloadTenantTool.TheName)
             .WithTitle(S["Reload tenant"])
             .WithDescription(S["Reloads the configuration and state of an existing tenant."])
             .WithCategory(S["Tenants management"])
+            .AsWrite()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
         services.AddCoreAITool<SetupTenantTool>(SetupTenantTool.TheName)
@@ -215,6 +259,7 @@ public sealed class TenantsStartup : StartupBase
             .WithDescription(S["Sets up new tenants."])
             .WithCategory(S["Tenants management"])
             .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
     }
 }
@@ -245,30 +290,40 @@ public sealed class ContentsStartup : StartupBase
             .WithTitle(S["Search content items"])
             .WithDescription(S["Provides a way to search for content items."])
             .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePermission(CommonPermissions.EditContent)
             .Selectable();
 
         services.AddCoreAITool<GetSampleContentItemForContentTypeTool>(GetSampleContentItemForContentTypeTool.TheName)
             .WithTitle(S["Generate content item sample"])
             .WithDescription(S["Generates a structured sample content item for a specified content type. Before calling createOrUpdateContentItem, call getContentItemSchema first whenever it is available to inspect the exact schema contract. If the sample contains nested or contained content items, include them in the parent payload when calling createOrUpdateContentItem instead of creating them separately."])
             .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePolicy<EditContentTypeItemsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<PublishContentTool>(PublishContentTool.TheName)
             .WithTitle(S["Publish content item"])
             .WithDescription(S["Publishes a draft or previously unpublished content item."])
             .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<PublishContentItemDraftPolicy>()
             .Selectable();
 
         services.AddCoreAITool<UnpublishContentTool>(UnpublishContentTool.TheName)
             .WithTitle(S["Unpublish content item"])
             .WithDescription(S["Unpublishes a currently published content item."])
             .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<PublishContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetContentTool>(GetContentTool.TheName)
             .WithTitle(S["Retrieve content item"])
             .WithDescription(S["Retrieves a specific content item by its ID or type."])
             .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePolicy<ViewPublishedContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteContentTool>(DeleteContentTool.TheName)
@@ -276,12 +331,15 @@ public sealed class ContentsStartup : StartupBase
             .WithDescription(S["Deletes a content item from the system."])
             .WithCategory(S["Content management"])
             .AsDestructive()
+            .RequirePolicy<DeleteContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<CloneContentTool>(CloneContentTool.TheName)
             .WithTitle(S["Clone content item"])
             .WithDescription(S["Creates a duplicate of an existing content item."])
             .WithCategory(S["Content management"])
+            .AsWrite()
+            .RequirePolicy<CloneContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<CreateOrUpdateContentTool>(CreateOrUpdateContentTool.TheName)
@@ -289,12 +347,16 @@ public sealed class ContentsStartup : StartupBase
             .WithDescription(S["Creates a new content item or updates an existing one. Before calling this tool, call getContentItemSchema first whenever it is available and request the parent content type plus any nested content types you plan to include. Call this tool once for the top-level content item and include any nested or contained content items in the same payload instead of calling it separately for each nested item."])
             .WithCategory(S["Content management"])
             .WithDependency(GetContentItemSchemaTool.TheName)
+            .AsWrite()
+            .RequirePolicy<SaveContentItemPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetContentItemLinkTool>(GetContentItemLinkTool.TheName)
             .WithTitle(S["Retrieve a link for a content item"])
             .WithDescription(S["Retrieves a link for a content item."])
             .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePermission(CommonPermissions.ViewContent)
             .Selectable();
     }
 }
@@ -323,7 +385,9 @@ public sealed class ContentRecipesStartup : StartupBase
         services.AddCoreAITool<GetContentItemSchemaTool>(GetContentItemSchemaTool.TheName)
             .WithTitle(S["Get content item schema"])
             .WithDescription(S["Returns the current content-item JSON schema for one or more Orchard Core content types. Call this immediately before createOrUpdateContentItem whenever that tool is available so the payload follows the exact schema contract for the parent content type and any nested content types."])
-            .WithCategory(S["Content management"]);
+            .WithCategory(S["Content management"])
+            .AsRead()
+            .RequirePolicy<EditContentTypeItemsPolicy>();
     }
 }
 
@@ -352,30 +416,40 @@ public sealed class ContentDefinitionsStartup : StartupBase
             .WithTitle(S["Get content type definitions"])
             .WithDescription(S["Retrieves the definitions of all available content types."])
             .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<GetContentPartDefinitionsTool>(GetContentPartDefinitionsTool.TheName)
             .WithTitle(S["Get content part definitions"])
             .WithDescription(S["Retrieves the definitions of all available content parts."])
             .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ListContentTypesDefinitionsTool>(ListContentTypesDefinitionsTool.TheName)
             .WithTitle(S["List available content types definitions"])
             .WithDescription(S["Provides a list of available content types definitions."])
             .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ListContentPartsDefinitionsTool>(ListContentPartsDefinitionsTool.TheName)
             .WithTitle(S["List available content parts definitions"])
             .WithDescription(S["Provides a list of available content parts definitions."])
             .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ListContentFieldsTool>(ListContentFieldsTool.TheName)
             .WithTitle(S["List available content fields"])
             .WithDescription(S["Provides a list of available content fields."])
             .WithCategory(S["Content definitions"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ViewContentTypes)
             .Selectable();
     }
 }
@@ -404,6 +478,7 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
             .WithDescription(S["Removes the content type definition."])
             .WithCategory(S["Content definitions"])
             .AsDestructive()
+            .RequirePermission(OrchardCorePermissions.EditContentTypes)
             .Selectable();
 
         services.AddCoreAITool<RemoveContentPartDefinitionsTool>(RemoveContentPartDefinitionsTool.TheName)
@@ -411,6 +486,7 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
             .WithDescription(S["Removes the content part definition."])
             .WithCategory(S["Content definitions"])
             .AsDestructive()
+            .RequirePermission(OrchardCorePermissions.EditContentTypes)
             .Selectable();
 
         // Recipe import gate (review of PR 1334, H1): the recipe can hold any step, so it asks for approval as
@@ -420,6 +496,7 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
             .WithDescription(S["Creates a new content type definition or updates an existing one."])
             .WithCategory(S["Content definitions"])
             .AsSecurity()
+            .RequirePolicy<ImportContentTypeDefinitionsPolicy>()
             .Selectable();
     }
 }
@@ -448,30 +525,39 @@ public sealed class FeaturesStartup : StartupBase
             .WithDescription(S["Disabled site features."])
             .WithCategory(S["Features management"])
             .AsSecurity()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<EnableFeatureTool>(EnableFeatureTool.TheName)
             .WithTitle(S["Enable site feature"])
             .WithDescription(S["Enable site features."])
             .WithCategory(S["Features management"])
+            .AsWrite()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<FeaturesSearchTool>(FeaturesSearchTool.TheName)
             .WithTitle(S["Search for site feature"])
             .WithDescription(S["Search available features for a match."])
             .WithCategory(S["Features management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<ListFeaturesTool>(ListFeaturesTool.TheName)
             .WithTitle(S["List site features"])
             .WithDescription(S["Retrieves available site features."])
             .WithCategory(S["Features management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
         services.AddCoreAITool<GetFeatureTool>(GetFeatureTool.TheName)
             .WithTitle(S["Get site features"])
             .WithDescription(S["Retrieves info about a feature."])
             .WithCategory(S["Features management"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
     }
 }
@@ -499,6 +585,8 @@ public sealed class NotificationsStartup : StartupBase
             .WithTitle(S["Send user notification"])
             .WithDescription(S["Sends a notification message to a user."])
             .WithCategory(S["Communications"])
+            .AsExternal()
+            .AnonymousSafe()
             .Selectable();
     }
 }
@@ -527,6 +615,7 @@ public sealed class EmailStartup : StartupBase
             .WithDescription(S["Sends an email using the configured email provider."])
             .WithCategory(S["Communications"])
             .AsExternal()
+            .AnonymousSafe()
             .Selectable();
     }
 }
@@ -555,6 +644,7 @@ public sealed class SmsStartup : StartupBase
             .WithDescription(S["Sends a SMS message to a user."])
             .WithCategory(S["Communications"])
             .AsExternal()
+            .AnonymousSafe()
             .Selectable();
     }
 }
@@ -582,12 +672,16 @@ public sealed class UsersStartup : StartupBase
             .WithTitle(S["Get user info"])
             .WithDescription(S["Gets information about a user."])
             .WithCategory(S["Users management"])
+            .AsRead()
+            .RequirePermission(UsersPermissions.ViewUsers)
             .Selectable();
 
         services.AddCoreAITool<SearchForUsersTool>(SearchForUsersTool.TheName)
             .WithTitle(S["Search users"])
             .WithDescription(S["Search the system for users."])
             .WithCategory(S["Users management"])
+            .AsRead()
+            .RequirePermission(UsersPermissions.ManageUsers)
             .Selectable();
     }
 }
@@ -615,6 +709,8 @@ public sealed class RolesStartup : StartupBase
             .WithTitle(S["Get role info"])
             .WithDescription(S["Gets information about a role."])
             .WithCategory(S["Roles management"])
+            .AsRead()
+            .RequirePermission(RolesPermissions.ViewRoles)
             .Selectable();
     }
 }
@@ -642,12 +738,16 @@ public sealed class WorkflowsStartup : StartupBase
             .WithTitle(S["Get workflow type info"])
             .WithDescription(S["Gets information about a workflow type."])
             .WithCategory(S["Workflow management"])
+            .AsRead()
+            .RequirePermission(WorkflowsPermissions.ManageWorkflows)
             .Selectable();
 
         services.AddCoreAITool<ListWorkflowTypesTool>(ListWorkflowTypesTool.TheName)
             .WithTitle(S["List workflow type"])
             .WithDescription(S["List information about a workflow types."])
             .WithCategory(S["Workflow management"])
+            .AsRead()
+            .RequirePermission(WorkflowsPermissions.ManageWorkflows)
             .Selectable();
     }
 }
@@ -678,12 +778,15 @@ public sealed class WorkflowsRecipesStartup : StartupBase
             .WithDescription(S["Create or update information a workflow."])
             .WithCategory(S["Workflow management"])
             .AsSecurity()
+            .RequirePolicy<ImportWorkflowPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListWorkflowActivitiesTool>(ListWorkflowActivitiesTool.TheName)
             .WithTitle(S["List workflow activities"])
             .WithDescription(S["List all available tasks and activities a workflow."])
             .WithCategory(S["Workflow management"])
+            .AsRead()
+            .RequirePermission(WorkflowsPermissions.ManageWorkflows)
             .Selectable();
     }
 }
@@ -711,6 +814,8 @@ public sealed class ChatAnalyticsToolsStartup : StartupBase
             .WithTitle(S["Query chat session metrics"])
             .WithDescription(S["Queries aggregated chat session analytics metrics with optional date range and profile filters. Returns statistics for generating charts and reports."])
             .WithCategory(S["AI analytics"])
+            .AsRead()
+            .RequirePermission(AIModulePermissions.ViewChatAnalytics)
             .Selectable();
     }
 }

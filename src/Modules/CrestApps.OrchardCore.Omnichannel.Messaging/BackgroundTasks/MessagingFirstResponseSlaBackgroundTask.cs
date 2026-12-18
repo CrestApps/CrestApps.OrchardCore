@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 /// than thirty seconds out — instead of looping inside its run and holding the tenant's background loop.
 /// </summary>
 [BackgroundTask(
-    Title = "Messaging First Response SLA",
+    Title = "Messaging first response SLA",
     Schedule = "* * * * *",
     Description = "Escalates conversations that missed their first-response target.",
     LockTimeout = 3_000,

@@ -14,7 +14,7 @@ The video below walks through every helper on a site.
 
 ## AI tools
 
-The tools check no permission: whoever can chat with a profile that has them can run them, on every survey of the site. Tick them only on profiles that the people who run surveys use.
+The person using the AI needs the survey permissions: **View responses of all surveys** for `list_surveys`, which lists every survey of the site; that permission, or **View responses of own surveys** for their own, for `get_survey_results`; and **Manage own surveys** for `create_survey_draft`.
 
 | Tool | Does |
 | --- | --- |

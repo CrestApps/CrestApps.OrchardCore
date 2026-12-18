@@ -7,8 +7,7 @@ namespace CrestApps.OrchardCore.Stripe.AI;
 
 /// <summary>
 /// A Stripe AI tool. It refuses any argument its schema does not declare. No tool returns or takes a key or a secret.
-/// The tools check no permissions: whoever may chat with the AI profile may use the tools the profile includes, signed in
-/// or not.
+/// Their registrations say who may call them.
 /// </summary>
 internal abstract class StripeAIToolBase : AIFunction
 {

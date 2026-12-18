@@ -11,9 +11,9 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// durable provider-command state machine.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Provider Command Recovery",
+    Title = "Contact center provider command recovery",
     Schedule = "* * * * *",
-    Description = "Recovers due Contact Center provider commands for dispatch and reconciliation.",
+    Description = "Recovers due contact center provider commands for dispatch and reconciliation.",
     LockTimeout = 5_000,
     LockExpiration = 1_800_000)]
 public sealed class ProviderCommandRecoveryBackgroundTask : IBackgroundTask

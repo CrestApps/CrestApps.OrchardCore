@@ -8,8 +8,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// <summary>
 /// The supervisor intervention service the AI tools use to act on another agent: the same
 /// <see cref="ContactCenterSupervisorInterventionService"/> as the live dashboard, without its permission and
-/// supervised-queue checks. The tools check no permission; whoever may use the AI profile may use them. The person using
-/// the AI is still recorded as the supervisor who acted.
+/// supervised-queue checks. Their registrations say who may call them. The person using the AI is still recorded as the
+/// supervisor who acted.
 /// </summary>
 internal static class SupervisorInterventionToolService
 {

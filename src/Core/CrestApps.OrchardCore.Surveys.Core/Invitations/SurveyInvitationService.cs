@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Net.Mail;
 using CrestApps.Core;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
@@ -1355,7 +1356,7 @@ public sealed class SurveyInvitationService : ISurveyInvitationService
         }
 
         AnotherSendIsGoingOut = true;
-        _logger.LogWarning("The notification lock '{LockKey}' of an invitation list could not be acquired in time; another send of the list is notifying its users.", key);
+        _logger.LogWarning("The notification lock '{LockKey}' of an invitation list could not be acquired in time; another send of the list is notifying its users.", key.SanitizeLogValue());
 
         return null;
     }

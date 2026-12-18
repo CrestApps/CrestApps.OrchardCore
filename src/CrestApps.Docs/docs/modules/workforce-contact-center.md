@@ -59,8 +59,8 @@ The **Contact Center Time Tracker** feature keeps every agent's states in [Time 
 `AdherenceService`:
 
 - `CurrentAsync` and `BoardAsync` give each agent's state now against what is scheduled now, from the agent profile's presence and one calendar query for every shift in the 14 hours around now.
-- `RaiseAlertsAsync` raises the **Agent out of adherence** workflow event (`WorkforceEvents.OutOfAdherence`) for an agent out longer than the rule's alert time, once per episode (the worker, the scheduled activity's start and when they went out), recorded in `AdherenceAlert`. The **Workforce Adherence Alerts** background task runs it every minute.
-- `ComputeDayAsync` and `SaveDayAsync` work out a worker's day in their time zone (`IWorkerTimeZoneService`: theirs, else their team's, else the site's) from the schedule, the agent's state spans (`IAgentStateHistory`, the same timeline the Contact Center workforce reports build) and the exceptions, and save it as an `AdherenceDay` with its segments. The **Workforce Adherence History** background task saves every agent's previous day each hour once it is over.
+- `RaiseAlertsAsync` raises the **Agent out of adherence** workflow event (`WorkforceEvents.OutOfAdherence`) for an agent out longer than the rule's alert time, once per episode (the worker, the scheduled activity's start and when they went out), recorded in `AdherenceAlert`. The **Workforce adherence alerts** background task runs it every minute.
+- `ComputeDayAsync` and `SaveDayAsync` work out a worker's day in their time zone (`IWorkerTimeZoneService`: theirs, else their team's, else the site's) from the schedule, the agent's state spans (`IAgentStateHistory`, the same timeline the Contact Center workforce reports build) and the exceptions, and save it as an `AdherenceDay` with its segments. The **Workforce adherence history** background task saves every agent's previous day each hour once it is over.
 - Exceptions are `AdherenceException` documents by worker, team and time.
 
 The workflow event's input has `WorkerId`, `WorkerName`, `TeamId`, `Status`, `Reason`, `ScheduledActivity`, `OutSinceUtc` and `Minutes`.
@@ -125,10 +125,10 @@ The **Workforce** report data source gains **Forecast intervals** (`WorkforceFor
 
 ## AI tools
 
-When the AI feature is on, two tools join the Workforce tools. Like them, they check no permission and are not limited to the teams the caller manages; the permission in brackets is that of the matching admin page:
+When the AI feature is on, two tools join the Workforce tools. They need the permission in brackets, the one of the matching admin page:
 
-- `workforceForecastSummary` (**Workforce Forecasting**; admin page: **Manage forecasts**): the active forecast of each planning group, or a named one, for a day in its team's time zone: the contacts, the average handle time, when the work starts and ends, the agent hours, and the most agents to schedule and when.
-- `workforceOutOfAdherence` (**Workforce Adherence**; admin page: **View adherence**): the agents scheduled now in every team, or a named team, and those out of adherence, with the scheduled activity, their state and reason, the minutes out and whether an alert was raised.
+- `workforceForecastSummary` (**Workforce Forecasting**; **Manage forecasts**): the active forecast of each planning group, or a named one, for a day in its team's time zone: the contacts, the average handle time, when the work starts and ends, the agent hours, and the most agents to schedule and when.
+- `workforceOutOfAdherence` (**Workforce Adherence**; **View adherence**): the agents scheduled now in a team the caller manages, or in every team with **Manage the whole workforce**, and those out of adherence, with the scheduled activity, their state and reason, the minutes out and whether an alert was raised.
 
 ## Recipes
 

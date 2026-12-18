@@ -21,7 +21,7 @@ Conventions used in this section:
 - AI profile and AI profile template editors: attach data sources to a profile (`AIProfileDataSourceDisplayDriver`; belongs to the AI profile area).
 - Search → Indexing: the providers add the index source "AI Knowledge Base Index (Azure AI Search)" / "(Elasticsearch)" (belongs to the Orchard Core indexing area).
 - AI tool instances: a "data source search" tool instance source (`AddDataSourceSearchSource`, when the Tool Instances feature is on).
-- Background task "AI Data Source Alignment", daily at 02:00 (`IAIDataSourceIndexingService.SyncAllAsync`).
+- Background task "AI data source alignment", daily at 02:00 (`IAIDataSourceIndexingService.SyncAllAsync`).
 - REST API when the AI Chat WebAPI feature is on: `api/ai/v1/data-sources` list/get/create/update/delete (`MapAISourceCatalogApi<AIDataSource>`), and `GET ai/data-sources/fields/{indexProfileName}` for the field picker.
 
 **Already covered:** recipe step `AIDataSource` (create or update by item id; usable through `importOrchardCoreRecipe`, schema `AIDataSourceRecipeStep` when the CrestApps Recipes feature is on) and the deployment step of the same name. Nothing lists, deletes, synchronizes or test-searches a data source. The framework's `SearchDataSources` system tool (`DataSourceSearchTool`) searches the data sources of the profile in the conversation; it is not an admin tool.
@@ -92,7 +92,7 @@ Conventions used in this section:
 - Artificial Intelligence → File Sources (`ai/file-sources`, `FileSourcesController`): list with search and paging; Add (pick a connector from `IngestionConnectorOptions.Connectors`: the tenant's file system folder, FTP, SFTP); Edit; Delete (knowledge base cleanup is queued); bulk Delete; Run (reads the folder now and reports items read, discovered, removed and failed).
 - File source editor: name, the File AI data source it feeds (`AIDataSourceId`), enabled, re-index interval in minutes, figure mode, vision deployment, utility deployment, maximum figure descriptions per document, maximum items per run, language. File system connector: root path (always inside the tenant's own `file-sources` folder, `ITenantFileSourceRoot`), recursive, maximum items. FTP: host, port, user name, password, encryption mode, data connection type, validate any certificate, timeouts, retry attempts, remote root path, recursive, maximum items. SFTP: host, port, user name, password, private key, passphrase, proxy type/host/port/user name/password, connection timeout, keep-alive interval, remote root path, recursive, maximum items.
 - Data source editor: adds the `File` source type (`FileAIDataSourceDisplayDriver`).
-- Background task "File Source Ingestion", hourly (`IFileSourceScheduler.RunDueAsync`).
+- Background task "File source ingestion", hourly (`IFileSourceScheduler.RunDueAsync`).
 - REST API when the AI Chat WebAPI feature is on: `api/ai/v1/file-sources`.
 
 **Already covered:** recipe step `FileSources` (entries in `Sources`; usable through `importOrchardCoreRecipe`, schema `FileSourcesRecipeStepSchema`) and its deployment step, which exports file sources without passwords and keys. Nothing lists, runs or deletes a file source.
@@ -124,7 +124,7 @@ Conventions used in this section:
 - Artificial Intelligence → Web Crawlers (`ai/web-crawlers`, `WebCrawlersController`): list with search and paging; Add (pick a crawl strategy; sitemap is the one registered); Edit; Delete; bulk Delete; Sync (re-crawls the site now and queues the new, changed and removed pages for indexing, reporting the three counts).
 - Crawler editor: name, the Web AI data source it feeds, enabled, re-index interval in minutes; sitemap strategy: base URL, sitemap URL, maximum pages, maximum concurrent requests, request timeout, user agent, include URL patterns, exclude URL patterns.
 - Data source editor: adds the `Web` source type (`WebAIDataSourceDisplayDriver`).
-- Background task "Web Crawler Re-index", hourly (`IWebCrawlerReindexService.ReindexDueAsync`).
+- Background task "Web crawler re-index", hourly (`IWebCrawlerReindexService.ReindexDueAsync`).
 - REST API when the AI Chat WebAPI feature is on: `api/ai/v1/web-crawlers`.
 
 **Already covered:** recipe step `WebCrawlers` (entries in `Crawlers`; schema `WebCrawlersRecipeStepSchema`) and its deployment step. Nothing lists, runs or deletes a crawler.
@@ -153,7 +153,7 @@ Conventions used in this section:
 - Tools → Data Connectors → Data Sets (`data-connectors/data-sets`, `ConnectedDataSetsController`): list with search; Add (pick a connection); Edit; Discover fields; Preview rows; History (refresh runs); Refresh (imported data sets only); Delete (also drops the imported rows and the run history).
 - Data set editor: display name, technical name, description, resource (picked from what the connection discovers, such as tables and views), access mode Live or Imported, enabled, fields (name, source name, display name, type, identifier, included), default date field, refresh interval in minutes, refresh mode Full or Incremental with its incremental field, schema change policy Accept or Fail; connector fields: HTTP method, body, records path, format, pagination; Elasticsearch query and scroll minutes; relational query and command timeout; media file delimiter, header row, sheet name.
 - A data set appears to reports and data pipelines through the `ConnectedData` (live) and `ImportedData` (imported) data sources.
-- Background task "Connected Data Set Refresh", every minute (`IDataSetRefreshService.RefreshDueAsync`).
+- Background task "Connected data set refresh", every minute (`IDataSetRefreshService.RefreshDueAsync`).
 - Not in the UI: limits and network rules come from `CrestApps:DataConnectors` and `CrestApps:DataConnectors:Network` in configuration.
 
 **Already covered:** recipe steps `DataConnection` (may carry `Secrets`) and `ConnectedDataSet` (entries in `DataSets`), usable through `importOrchardCoreRecipe`, and the two deployment steps of the same names. Nothing tests a connection, lists resources, previews, refreshes or deletes.
@@ -195,7 +195,7 @@ Conventions used in this section:
 - Import a content type (`import/contents/{contentTypeId}`): see the importable columns, download a template file, upload a .csv file (or .xlsx with Content Transfer (OpenXml)) with the option to publish the imported items; the upload is chunked and the import runs in the background.
 - Content → Export (`export/contents`): choose a content type and file format, optionally a partial export (created from/to, modified from/to, owners, published only, latest only, all versions) and options contributed by other modules; a small export downloads at once, a large one (above `ExportQueueThreshold`) is queued; list the user's own export entries, download a completed one, bulk Remove. An export dashboard (`export/dashboard`) lists the same entries.
 - Content type editor: "Allow bulk import" and "Allow bulk export" (`ContentTypeTransferSettings`).
-- Background tasks: "Imported Files Processor" (every minute), "Export Files Processor" (every 5 minutes), "Content Transfer Upload Cleanup" (hourly).
+- Background tasks: "Imported files processor" (every minute), "Export files processor" (every 5 minutes), "Content transfer upload cleanup" (hourly).
 - Not in the UI: limits come from `CrestApps:ContentTransfer` in configuration (`ContentImportOptions`); Content Transfer - Azure Blob Storage moves the files to blob storage from `CrestApps:ContentTransfer:AzureBlobStorage`.
 
 **Already covered:** the content tools create, update and export single items but not in bulk and not to a file. The `AllowBulkImport` / `AllowBulkExport` content type settings are type settings, so `applyContentTypeDefinitionFromRecipe` covers turning them on. No recipe or deployment step exists for transfers.
@@ -351,7 +351,7 @@ Conventions used in this section:
 - Settings → Webhooks (`webhooks`, `WebhooksAdminController`): list the webhook subscriptions with paging; Add; Edit (the page shows the signing secret to copy into the receiver); Rotate secret; Send a ping (creates a `ping` delivery and sends it at once, showing the receiver's status code); Delete (its delivery log goes with it); Deliveries (log of every delivery with a status filter and paging); Resend a delivery.
 - Webhook fields: name, URL (https, checked by `EgressNetwork.IsAllowedUrl`), enabled, all events or a selection from the event catalog (`IWebhookEventCatalog.GetEvents()`, grouped; other modules declare the events).
 - Background task "Webhook deliveries", every minute: retries failed deliveries with backoff and deletes old ones.
-- The Provider Webhook Inbox feature has no admin page: only the background task "Provider Webhook Inbox Dispatch" and storage.
+- The Provider Webhook Inbox feature has no admin page: only the background task "Provider webhook inbox dispatch" and storage.
 
 **Already covered:** recipe step `WebhookSubscriptions` (entries in `Subscriptions`, matched by `ItemId`, may carry `Secret`; usable through `importOrchardCoreRecipe`) and its deployment step. Nothing lists deliveries, pings, resends or rotates.
 

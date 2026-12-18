@@ -8,7 +8,7 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
 namespace CrestApps.OrchardCore.Omnichannel.Voice.BackgroundTasks
 {
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Concludes automated voice calls whose end the telephony provider never reported.", LockExpiration=120000, LockTimeout=5000, Schedule="*/5 * * * *", Title="Stranded Automated Voice Call Recovery")]
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Concludes automated voice calls whose end the telephony provider never reported.", LockExpiration=120000, LockTimeout=5000, Schedule="*/5 * * * *", Title="Stranded automated voice call recovery")]
     public sealed class StrandedVoiceCallRecoveryBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public StrandedVoiceCallRecoveryBackgroundTask() { }

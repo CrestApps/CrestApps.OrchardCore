@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.WebCrawlers.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List AI web crawlers"])
             .WithDescription(S["Lists the web crawlers that feed web AI data sources, with site, sitemap, limits, URL patterns, data source, enabled state and schedule, with optional name search or one crawler by ID."])
             .WithCategory(S["AI knowledge"])
+            .AsRead()
+            .RequirePermission(WebCrawlerPermissions.ManageWebCrawlers)
             .Selectable();
 
         services.AddCoreAITool<SaveAIWebCrawlerTool>(SaveAIWebCrawlerTool.TheName)
@@ -39,6 +42,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Creates a web crawler for a public website, or updates one by ID. It needs an existing web AI data source. Saving queues a full synchronization of that data source, which crawls the site and spends embedding tokens in the background."])
             .WithCategory(S["AI knowledge"])
             .AsExternal()
+            .RequirePermission(WebCrawlerPermissions.ManageWebCrawlers)
             .Selectable();
 
         services.AddCoreAITool<DeleteAIWebCrawlerTool>(DeleteAIWebCrawlerTool.TheName)
@@ -46,6 +50,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Deletes a web crawler. Its pages stop being refreshed in the knowledge base."])
             .WithCategory(S["AI knowledge"])
             .AsDestructive()
+            .RequirePermission(WebCrawlerPermissions.ManageWebCrawlers)
             .Selectable();
 
         services.AddCoreAITool<RunAIWebCrawlerTool>(RunAIWebCrawlerTool.TheName)
@@ -53,6 +58,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Re-crawls one website now and queues its new, changed and removed pages for indexing, returning the three counts. It sends requests to the website and spends embedding tokens for every changed page."])
             .WithCategory(S["AI knowledge"])
             .AsExternal()
+            .RequirePermission(WebCrawlerPermissions.ManageWebCrawlers)
             .Selectable();
     }
 }

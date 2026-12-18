@@ -21,7 +21,7 @@
     "fullcalendar": "7.1.5",
     "intl-tel-input": "^29.5.12",
     "leaflet": "1.9.4",
-    "leaflet.markercluster": "1.5.3",
+    "leaflet.markercluster": "2.0.0",
     "medium-zoom": "1.1.2",
     "sip.js": "0.21.2"
   }

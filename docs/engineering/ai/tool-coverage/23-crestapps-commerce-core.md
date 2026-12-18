@@ -52,7 +52,7 @@ Findings that apply to the whole group:
 - Import and export products as CSV through Content Transfer handlers (`ContentTransfer/*`, another group's module).
 - Storefront only: listing pages, compare (`products/compare`), cards, the feed URLs, the Catalog API (`CatalogApiEndpoints`).
 
-**Already covered:** content tools cover creating, reading, editing, cloning, publishing and deleting products, bundles, grouped products, recommendations, feed fields and listing pages — but see the validation gap above, and `searchForContentItems` takes only a text term (no content type, SKU, price or stock filter). `applyContentTypeDefinitionFromRecipe` covers the part and field settings. Recipe step `Currencies` (through `importOrchardCoreRecipe`) creates or updates currencies. `ProductFeedSettings` goes through the generic settings tools. Background tasks "Product Sales" and "Product Search Indexing" need no tool.
+**Already covered:** content tools cover creating, reading, editing, cloning, publishing and deleting products, bundles, grouped products, recommendations, feed fields and listing pages — but see the validation gap above, and `searchForContentItems` takes only a text term (no content type, SKU, price or stock filter). `applyContentTypeDefinitionFromRecipe` covers the part and field settings. Recipe step `Currencies` (through `importOrchardCoreRecipe`) creates or updates currencies. `ProductFeedSettings` goes through the generic settings tools. Background tasks "Product sales" and "Product search indexing" need no tool.
 
 **Settings groups:** `ProductFeedSettings` / group `product-feeds` / permission `ManageProductFeeds` / secrets: `Key` (the feed access key; it is generated, never typed — the form posts `KeyAction` = `new` or `remove`, so exclude it from `updateSiteSettings` and use `regenerateProductFeedKey`).
 
@@ -169,7 +169,7 @@ Findings that apply to the whole group:
 - Settings → Commerce → Checkout (`CheckoutSettingsDisplayDriver`, `ManageCheckoutSettings`): the checkout layout.
 - Storefront only: the checkout pages, payment endpoints, discount links, the Checkout API. The Test payments feature is switched by configuration and environment.
 
-**Already covered:** recipe step `Coupons` (through `importOrchardCoreRecipe`) creates or updates coupons by code with the editor's rules; it never changes use counts. `CheckoutSettings` goes through the generic settings tools. Background task "Checkout Payment Reconciliation" needs no tool. The headless Coupon API (`CouponAdminApiEndpoints`: list, get, create, update, delete with `ManageCoupons`) already does what the tools need without the display manager.
+**Already covered:** recipe step `Coupons` (through `importOrchardCoreRecipe`) creates or updates coupons by code with the editor's rules; it never changes use counts. `CheckoutSettings` goes through the generic settings tools. Background task "Checkout payment reconciliation" needs no tool. The headless Coupon API (`CouponAdminApiEndpoints`: list, get, create, update, delete with `ManageCoupons`) already does what the tools need without the display manager.
 
 **Settings groups:** `CheckoutSettings` / group `checkout` / permission `ManageCheckoutSettings` / secrets: none. Only `Layout` is edited on this page; `Currency` is set by the setup guide's currency step (`CurrencySetupStep`), and no editor was found in this group for `DefaultPaymentMethod` or `SessionLifetimeHours` (unverified whether another module edits them).
 
@@ -474,7 +474,7 @@ Findings that apply to the whole group:
 - Printable invoice and receipt pages (`TransactionInvoiceController`, `TransactionReceiptController`).
 - Commerce → My Transactions (`TransactionController`, `ViewOwnTransactions`): the signed-in person's own statement and paying online.
 - Settings → Commerce → Transactions (`TransactionReminderSettingsDisplayDriver`, `ManageTransactionSettings`): reminders on or off, first delay, interval, maximum, upcoming-payment reminder.
-- Background task "Transaction Payment Reminders".
+- Background task "Transaction payment reminders".
 
 **Already covered:** nothing for transactions (no recipe step). `TransactionReminderSettings` goes through the generic settings tools.
 

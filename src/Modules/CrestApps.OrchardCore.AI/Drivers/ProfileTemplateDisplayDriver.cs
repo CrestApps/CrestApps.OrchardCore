@@ -135,8 +135,14 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         metadata.WelcomeMessage = profileFieldsModel.WelcomeMessage;
         metadata.PromptTemplate = profileFieldsModel.PromptTemplate;
         metadata.PromptSubject = profileFieldsModel.PromptSubject;
-        metadata.Description = profileFieldsModel.Description?.Trim();
         metadata.ProfileType = profileFieldsModel.ProfileType;
+
+        // Only an agent has a description of its own. Any other profile, and an agent left without one, takes the
+        // template's, which AIProfileTemplateDisplayDriver has already read.
+        metadata.Description = profileFieldsModel.ProfileType == AIProfileType.Agent && !string.IsNullOrWhiteSpace(profileFieldsModel.AgentDescription)
+            ? profileFieldsModel.AgentDescription.Trim()
+            : template.Description?.Trim();
+
         metadata.AgentAvailability = profileFieldsModel.AgentAvailability;
 
         // Only an agent reads this, so the template keeps no opinion on it for any other profile type.
@@ -166,7 +172,7 @@ internal sealed class ProfileTemplateDisplayDriver : DisplayDriver<AIProfileTemp
         model.WelcomeMessage = metadata.WelcomeMessage;
         model.PromptTemplate = metadata.PromptTemplate;
         model.PromptSubject = metadata.PromptSubject;
-        model.Description = metadata.Description;
+        model.AgentDescription = metadata.Description;
         model.ProfileType = metadata.ProfileType;
         model.AgentAvailability = metadata.AgentAvailability;
         model.AllowToolInvocation = metadata.AllowToolInvocation ?? false;

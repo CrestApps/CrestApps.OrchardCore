@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.DncRegistry.AI;
+using CrestApps.OrchardCore.DncRegistry.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -33,6 +35,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List local do-not-call lists"])
             .WithDescription(S["Lists the local do-not-call lists with country, status, number count, processed and imported totals and any import error."])
             .WithCategory(S["Telephony"])
+            .AsRead()
+            .RequirePermission(DncRegistryPermissions.ManageDncRegistrySettings)
             .Selectable();
 
         services.AddCoreAITool<ImportLocalDncListTool>(ImportLocalDncListTool.TheName)
@@ -41,6 +45,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithCategory(S["Telephony"])
             .AsWrite()
             .RequireApproval()
+            .RequirePolicy<ImportLocalDncListPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SetLocalDncListImportStateTool>(SetLocalDncListImportStateTool.TheName)
@@ -49,6 +54,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithCategory(S["Telephony"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(DncRegistryPermissions.ManageDncRegistrySettings)
             .Selectable();
 
         services.AddCoreAITool<DeleteLocalDncListTool>(DeleteLocalDncListTool.TheName)
@@ -56,6 +62,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Deletes a local do-not-call list and all its numbers in the background. Those numbers can be dialed again afterwards, so this weakens compliance screening and cannot be undone."])
             .WithCategory(S["Telephony"])
             .AsDestructive()
+            .RequirePermission(DncRegistryPermissions.ManageDncRegistrySettings)
             .Selectable();
     }
 }

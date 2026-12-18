@@ -13,8 +13,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// <summary>
 /// A Contact Center setup AI tool: it reads or changes the configuration records the Contact Center admin pages manage
 /// (queues, entry points, business hours, agents, reason codes and dialer profiles), or works with the Contact Center
-/// operations (recordings, shared voicemail, live supervision). It does not check permissions: whoever may use the AI
-/// profile that includes the tool may run it. It acts as the signed-in person when there is one.
+/// operations (recordings, shared voicemail, live supervision). Its registration says who may call it. It acts as the
+/// signed-in person when there is one.
 /// </summary>
 internal abstract class ContactCenterSetupToolBase : AIFunction
 {

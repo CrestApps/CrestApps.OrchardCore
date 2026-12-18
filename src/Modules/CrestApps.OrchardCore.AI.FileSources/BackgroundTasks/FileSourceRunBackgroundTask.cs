@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.AI.FileSources.BackgroundTasks;
 /// </para>
 /// </remarks>
 [BackgroundTask(
-    Title = "File Source Ingestion",
+    Title = "File source ingestion",
     Schedule = "0 * * * *",
     Description = "Hourly evaluation of file sources; reads and ingests each source that is due.",
     LockTimeout = 5_000,

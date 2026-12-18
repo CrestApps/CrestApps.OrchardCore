@@ -16,8 +16,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.ContentTransfer.AI;
 
 /// <summary>
-/// A content transfer AI tool. It checks no permission: whoever may use the AI profile that includes it may run it,
-/// signed in or not. Export entries belong to the user who made them, so they are shown only to that user.
+/// A content transfer AI tool. Its registration says who may call it. Export entries belong to the user who made them,
+/// so they are shown only to that user.
 /// </summary>
 public abstract class ContentTransferAIToolBase : AIFunction
 {
@@ -98,7 +98,7 @@ public abstract class ContentTransferAIToolBase : AIFunction
     /// <param name="entryId">The entry's ID.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The entry, or <see langword="null"/>.</returns>
-    protected static Task<ContentTransferEntry> FindEntryAsync(IServiceProvider services, string entryId, CancellationToken cancellationToken)
+    protected internal static Task<ContentTransferEntry> FindEntryAsync(IServiceProvider services, string entryId, CancellationToken cancellationToken)
         => services.GetRequiredService<YesSqlSession>()
             .Query<ContentTransferEntry, ContentTransferEntryIndex>(index => index.EntryId == entryId)
             .FirstOrDefaultAsync(cancellationToken);
@@ -125,7 +125,7 @@ public abstract class ContentTransferAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

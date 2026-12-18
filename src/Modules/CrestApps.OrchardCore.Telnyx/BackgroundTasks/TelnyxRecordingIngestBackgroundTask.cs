@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Telnyx.BackgroundTasks;
 /// ingest jobs.
 /// </summary>
 [BackgroundTask(
-    Title = "Telnyx Recording Ingest",
+    Title = "Telnyx recording ingest",
     Schedule = "* * * * *",
     Description = "Securely ingests completed Telnyx recordings into the encrypted media store with retry and dead-lettering.",
     LockTimeout = 5_000,

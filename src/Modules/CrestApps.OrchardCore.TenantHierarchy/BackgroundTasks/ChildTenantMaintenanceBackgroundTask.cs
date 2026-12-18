@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.TenantHierarchy.BackgroundTasks;
 /// Deletes expired one-time codes and removes the child tenants whose removal grace period ended.
 /// </summary>
 [BackgroundTask(
-    Title = "Tenant Hierarchy Maintenance",
+    Title = "Tenant hierarchy maintenance",
     Schedule = "*/5 * * * *",
     Description = "Deletes expired delegated access codes and removes child tenants whose grace period ended.",
     LockTimeout = 5_000,

@@ -76,33 +76,12 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
     {
         var providers = ServiceLevelTimerVisibility.ByKind(services.GetServices<IServiceLevelTimerAccessProvider>());
 
-        if (!TryReadStatus(arguments, out var status))
+        if (!TryReadPage(services, arguments, providers, out var filter, out var page, out var pageSize))
         {
             return "Give status as any, breached or atRisk.";
         }
 
-        var kind = ReadText(arguments, "recordKind");
-
-        // Kinds are matched as stored; the provider's spelling wins, so "ticket" finds Ticket records.
-        if (kind is not null && providers.Keys.FirstOrDefault(key => string.Equals(key, kind, StringComparison.OrdinalIgnoreCase)) is { } providerKind)
-        {
-            kind = providerKind;
-        }
-
-        var page = Math.Max(1, arguments.GetFirstValueOrDefault("page", 1));
-        var pageSize = Math.Clamp(arguments.GetFirstValueOrDefault("pageSize", DefaultPageSize), 1, MaxPageSize);
-        var within = arguments.GetFirstValueOrDefault<int?>("dueWithinMinutes", null) is int minutes and > 0
-            ? TimeSpan.FromMinutes(Math.Min(minutes, 10080))
-            : (TimeSpan?)null;
-        var now = services.GetRequiredService<IClock>().UtcNow;
-        var filter = new ServiceLevelDueFilter
-        {
-            NowUtc = now,
-            Status = status,
-            DueWithin = within,
-            SubjectKind = kind,
-            Metric = ReadText(arguments, "metric"),
-        };
+        var now = filter.NowUtc;
         var due = services.GetRequiredService<ServiceLevelDueTimers>();
         var skip = (page - 1) * pageSize;
         var total = await due.CountAsync(filter, cancellationToken);
@@ -147,6 +126,59 @@ internal sealed class ListServiceLevelRisksTool : ServiceLevelAIToolBase
             more,
             note = UntrustedNote,
         });
+    }
+
+    /// <summary>
+    /// Reads the page of timers the call asks for. The tool's rule reads it here too, so it checks the records the tool
+    /// lists.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="providers">The modules that say who sees their records, by kind of record.</param>
+    /// <param name="filter">The timers to list.</param>
+    /// <param name="page">The page, from 1.</param>
+    /// <param name="pageSize">The number of timers on a page.</param>
+    /// <returns><see langword="false"/> when the status is not one the tool knows.</returns>
+    internal static bool TryReadPage(
+        IServiceProvider services,
+        AIFunctionArguments arguments,
+        IReadOnlyDictionary<string, IServiceLevelTimerAccessProvider> providers,
+        out ServiceLevelDueFilter filter,
+        out int page,
+        out int pageSize)
+    {
+        page = Math.Max(1, arguments.GetFirstValueOrDefault("page", 1));
+        pageSize = Math.Clamp(arguments.GetFirstValueOrDefault("pageSize", DefaultPageSize), 1, MaxPageSize);
+
+        if (!TryReadStatus(arguments, out var status))
+        {
+            filter = default;
+
+            return false;
+        }
+
+        var kind = ReadText(arguments, "recordKind");
+
+        // Kinds are matched as stored; the provider's spelling wins, so "ticket" finds Ticket records.
+        if (kind is not null && providers.Keys.FirstOrDefault(key => string.Equals(key, kind, StringComparison.OrdinalIgnoreCase)) is { } providerKind)
+        {
+            kind = providerKind;
+        }
+
+        var within = arguments.GetFirstValueOrDefault<int?>("dueWithinMinutes", null) is int minutes and > 0
+            ? TimeSpan.FromMinutes(Math.Min(minutes, 10080))
+            : (TimeSpan?)null;
+
+        filter = new ServiceLevelDueFilter
+        {
+            NowUtc = services.GetRequiredService<IClock>().UtcNow,
+            Status = status,
+            DueWithin = within,
+            SubjectKind = kind,
+            Metric = ReadText(arguments, "metric"),
+        };
+
+        return true;
     }
 
     private static bool TryReadStatus(AIFunctionArguments arguments, out ServiceLevelDueStatus status)

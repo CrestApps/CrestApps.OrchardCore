@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Shipping.Models;
@@ -193,7 +194,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
 
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("EasyPost answered {StatusCode} to {Path}: {Error}", (int)response.StatusCode, path, error);
+                    _logger.LogWarning("EasyPost answered {StatusCode} to {Path}: {Error}", (int)response.StatusCode, path.SanitizeLogValue(), error.SanitizeLogValue());
                 }
 
                 return (null, error);
@@ -203,7 +204,7 @@ public sealed class EasyPostCarrierProvider : ICarrierProvider
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
         {
-            _logger.LogWarning(exception, "EasyPost couldn't be reached for {Path}.", path);
+            _logger.LogWarning(exception, "EasyPost couldn't be reached for {Path}.", path.SanitizeLogValue());
 
             return (null, S["EasyPost couldn't be reached. Try again in a moment."].Value);
         }

@@ -122,7 +122,7 @@ public sealed class GetContentItemSchemaTool : AIFunction
         return result.ToJsonString();
     }
 
-    private static string[] GetRequestedContentTypes(AIFunctionArguments arguments)
+    internal static string[] GetRequestedContentTypes(AIFunctionArguments arguments)
     {
         if (arguments.TryGetFirstString("contentTypes", out var singleContentType) &&
             !string.IsNullOrWhiteSpace(singleContentType))

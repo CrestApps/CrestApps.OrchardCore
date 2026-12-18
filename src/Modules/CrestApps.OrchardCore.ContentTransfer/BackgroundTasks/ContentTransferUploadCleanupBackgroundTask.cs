@@ -5,7 +5,7 @@ using OrchardCore.BackgroundTasks;
 namespace CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
 
 [BackgroundTask(
-    Title = "Content Transfer Upload Cleanup",
+    Title = "Content transfer upload cleanup",
     Schedule = "0 * * * *",
     Description = "Removes abandoned temporary files left over from chunked import uploads.",
     LockTimeout = 3_000,

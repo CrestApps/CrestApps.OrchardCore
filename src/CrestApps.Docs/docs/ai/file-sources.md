@@ -116,7 +116,7 @@ Both feed the same ingestion pipeline as the local connector, so the shared fiel
 
 ## Scheduling
 
-An hourly Orchard background task, **File Source Ingestion**, evaluates every enabled source and runs the
+An hourly Orchard background task, **File source ingestion**, evaluates every enabled source and runs the
 ones whose interval has elapsed. It runs per tenant, so a source only ever reads and writes within the
 tenant that owns it.
 

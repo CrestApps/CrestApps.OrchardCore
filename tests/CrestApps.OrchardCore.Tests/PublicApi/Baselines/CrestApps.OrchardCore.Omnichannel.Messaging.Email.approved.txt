@@ -10,14 +10,14 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks
 {
-    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Deletes email delivery log entries older than 30 days.", LockExpiration=600000, LockTimeout=3000, Schedule="*/10 * * * *", Title="Email Delivery Log Pruning")]
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Deletes email delivery log entries older than 30 days.", LockExpiration=600000, LockTimeout=3000, Schedule="*/10 * * * *", Title="Email delivery log pruning")]
     public sealed class EmailDeliveryLogPruningBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public EmailDeliveryLogPruningBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
     [OrchardCore.BackgroundTasks.BackgroundTask(Description="Receives new mail from the mailboxes of the email addresses that read their mailb" +
-        "ox over IMAP.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Email Mailbox Reader")]
+        "ox over IMAP.", LockExpiration=600000, LockTimeout=5000, Schedule="* * * * *", Title="Email mailbox reader")]
     public sealed class EmailMailboxBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
     {
         public EmailMailboxBackgroundTask() { }

@@ -15,8 +15,8 @@ namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
 /// An account AI tool. It refuses any argument its schema does not declare, and a change is saved the way the editor's
-/// buttons save it: published when the account is published and has no pending draft, and otherwise kept in a draft. The
-/// tools check no permissions: whoever may chat with the AI profile may use the tools the profile includes, signed in or not.
+/// buttons save it: published when the account is published and has no pending draft, and otherwise kept in a draft.
+/// Their registrations say who may call them.
 /// </summary>
 internal abstract class AccountsAIToolBase : AIFunction
 {
@@ -285,7 +285,7 @@ internal abstract class AccountsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -310,7 +310,7 @@ internal abstract class AccountsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => bool.TryParse(ReadString(arguments, name), out var value) ? value : null;
 
     /// <summary>

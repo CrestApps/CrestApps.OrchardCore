@@ -10,10 +10,9 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Accounts.AI;
 
 /// <summary>
-/// Replaces the users who sign in for an account with the members editor's rules (<see cref="AccountMemberRules"/>):
+/// Replaces the users who sign in for an account with the rules of account membership (<see cref="AccountMemberRules"/>):
 /// each user must exist and may belong to one account only, and nothing changes when one does not qualify. Saving an
-/// account through the content tools skips those rules, which live in the members editor. It needs
-/// <c>ManageAccountMembers</c>, which the members editor needs, and <c>EditContent</c> on the account.
+/// account through the content tools skips those rules.
 /// </summary>
 internal sealed class SetAccountMembersTool : AccountsAIToolBase
 {

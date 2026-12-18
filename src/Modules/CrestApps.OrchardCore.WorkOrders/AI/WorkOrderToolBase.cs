@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.WorkOrders.AI;
 
 /// <summary>
-/// A work order or service agreement AI tool. It does not check permissions: whoever may use the AI profile that
-/// includes the tool may run it. It acts as the signed-in person when there is one.
+/// A work order or service agreement AI tool. Its registration says who may call it. It acts as the signed-in person
+/// when there is one.
 /// </summary>
 internal abstract class WorkOrderToolBase : AIFunction
 {

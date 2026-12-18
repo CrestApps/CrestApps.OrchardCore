@@ -1,0 +1,54 @@
+@model SearchOptimizationPartViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="FocusKeyphrase">
+    <label asp-for="FocusKeyphrase" class="ocat-label">@T["Focus keyphrase"]</label>
+    <div class="ocat-end">
+        <input asp-for="FocusKeyphrase" class="form-control" />
+        <span class="hint">@T["The phrase people search for that this page should be found for. The SEO audit checks the title, the first paragraph, the headings and the URL for it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="RelatedKeyphrases">
+    <label asp-for="RelatedKeyphrases" class="ocat-label">@T["Related keyphrases"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="RelatedKeyphrases" class="form-control" rows="2"></textarea>
+        <span class="hint">@T["Other phrases, synonyms or variants, one per line. They are kept with the page; the audit checks only the focus keyphrase."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="TargetQuestions">
+    <label asp-for="TargetQuestions" class="ocat-label">@T["Questions this page answers"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="TargetQuestions" class="form-control" rows="3"></textarea>
+        <span class="hint">@T["One per line, as people ask them, such as 'How long does shipping take?'. Answer engines quote a short, direct answer under a heading that asks the question."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="Cornerstone" />
+            <label class="form-check-label" asp-for="Cornerstone">@T["Cornerstone page"]</label>
+            <span class="hint dashed">@T["One of the site's most important pages. The audit expects more text on it."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="ExcludeFromAI" />
+            <label class="form-check-label" asp-for="ExcludeFromAI">@T["Do not offer this page to AI agents"]</label>
+            <span class="hint dashed">@T["Leaves the page out of llms.txt, serves no Markdown version of it, and does not send it to IndexNow."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="ExcludeFromAudits" />
+            <label class="form-check-label" asp-for="ExcludeFromAudits">@T["Do not audit this page"]</label>
+        </div>
+    </div>
+</div>

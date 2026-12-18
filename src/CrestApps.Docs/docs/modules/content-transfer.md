@@ -66,7 +66,7 @@ Enable **Content Transfer (OpenXml)** feature to add Excel workbook support (`.x
 ## Import processing
 
 An upload is stored through the content transfer file store and saved as a `ContentTransferEntry` with the
-**Pending** status, and processing is triggered right away. The **Imported Files Processor** background task
+**Pending** status, and processing is triggered right away. The **Imported files processor** background task
 (every 10 minutes) is the safety net that picks up pending entries and resumes stalled ones.
 
 Large files are supported. When a file exceeds the configured chunk size it is uploaded to the server in chunks, and the import UI reports a clear, specific message when an upload is rejected (for example when a file exceeds the maximum allowed size). See [Large file uploads](#large-file-uploads) to tune the limits.
@@ -215,7 +215,7 @@ Export supports:
 - queued background processing for larger exports
 - extra options contributed by other modules for the selected content type (see [Contributing export options](#contributing-export-options))
 
-An export whose item count exceeds `ExportQueueThreshold` (default `500`), or whose contributed options set `ExportRequest.RequiresQueue`, is saved as a queued entry and processed in the background by the **Export Files Processor** task (every 5 minutes, and also triggered immediately). Smaller exports stream straight to the response. When notifications are enabled, users receive an in-app notification when a queued export is ready.
+An export whose item count exceeds `ExportQueueThreshold` (default `500`), or whose contributed options set `ExportRequest.RequiresQueue`, is saved as a queued entry and processed in the background by the **Export files processor** task (every 5 minutes, and also triggered immediately). Smaller exports stream straight to the response. When notifications are enabled, users receive an in-app notification when a queued export is ready.
 
 Modules can add their own options to the export form for specific content types. For example, when the Omnichannel management feature is enabled and you export a contact content type, the form shows a **CRM last activity** section that appends each contact's most recent completed activity to the export. See [Omnichannel management](../omnichannel/management#export-contacts-with-their-last-activity) for that feature, and [Contributing export options](#contributing-export-options) to add your own.
 

@@ -48,7 +48,7 @@ Keep quizzes out of AI knowledge base indexes all the same: the filter drops the
 
 ## Learning AI tools
 
-The tools are registered with `AddCoreAITool` and can be picked on any AI profile (category **Learning**). They check no permission: whoever can chat with a profile that has them can run them. The three learner tools work on the signed-in person's own learning and answer that nobody is signed in when the chat is anonymous; the two staff tools list learners across every course. Times are written in the person's time zone through `ILocalClock`.
+The tools are registered with `AddCoreAITool` and can be picked on any AI profile (category **Learning**). The three learner tools need **Access learning** and work on the signed-in person's own learning. The two staff tools need **View learner records** and list learners across every course. Times are written in the person's time zone through `ILocalClock`.
 
 | Tool | Scope | Returns |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ The tools are registered with `AddCoreAITool` and can be picked on any AI profil
 | `listOverdueLearners` | Every course | Active enrollments past their due date, soonest due first: learner, course, enrollment number, due date and progress. Never answers or grades. Argument `take` (1 to 50). |
 | `listLearnersExpiringSoon` | Every course | Active enrollments whose access ends within `days` (1 to 90, default 14), soonest first. Argument `take`. |
 
-The two staff tools no longer narrow the list to the learners of the person asking: they read the matching enrollments of every course, so tick them only on profiles that staff use.
+The two staff tools do not narrow the list to the learners of the person asking: they read the matching enrollments of every course.
 
 <YouTube video="learning-ai-tools-for-staff" title="Video of asking the staff tools as a training manager" start={132} end={178} />
 
