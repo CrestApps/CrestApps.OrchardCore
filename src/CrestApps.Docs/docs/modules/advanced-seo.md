@@ -352,11 +352,18 @@ To add a check, implement `ISeoCheck` and register it with `services.AddSeoCheck
 
 ## The SEO Expert
 
-When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, and the **SEO Expert** profile template (**Artificial intelligence** › **Profiles** › **Add profile** › **SEO Expert**). The SEO agent (`seo-agent`) carries them too. The SEO Expert explains a page's scores, ranks fixes by impact and suggests the text: titles, descriptions, direct answers, subheadings, internal links. Its instructions forbid inventing statistics, quotes or sources and changing URLs.
+When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, the **SEO Expert** profile template (**Artificial intelligence** › **Profiles** › **Add profile** › **SEO Expert**) and the **SEO page agent** (`seo-page-agent`). Everything the module does can be asked for in a chat: scan a page, fix its findings, queue audits and change each settings tab. The [AI tools](../ai/tools#seo-expert-tools) page lists each tool with its access rule.
+
+The SEO Expert scans and fixes in two steps:
+
+1. **"Do an SEO scan of this page."** `auditSeoPage` audits the published page now and returns its lens scores, its findings and a fix plan. The page is the one the user is on (the admin chat window sends the ID of the content item being edited or viewed), a link the user shares (a public address, a path, `/path.md`, or the admin address of the editor or SEO report), or a content item ID. `getPageSeoReport` returns the last audit without running one.
+2. **"Fix all findings."** Each finding says who can fix it (`fix.by`, from `SeoFixGuide`) and with which tools. The SEO Expert fixes the **assistant** findings at once (titles, descriptions, keyphrases, target questions, direct answers, subheadings, links, image text, schema.org values), asks for the facts behind the **assistantWithFacts** ones (sources, figures, quotes, a longer text), names the **settings** changes and asks once before making them, and says what a **person** must do for the rest, such as a slow server, a missing HTTPS redirect or a social image. It ends with a summary of the drafts it saved, with their editor links.
+
+Its instructions forbid inventing statistics, quotes or sources, changing URLs and publishing. The SEO agent (`seo-agent`) carries the site-wide tools: sitemaps, redirects, robots.txt, schema.org setup, llms.txt, AI crawlers and IndexNow.
 
 <YouTube video="seo-expert" title="Video of the SEO Expert: creating it, its tools, asking it, publishing a draft and who may use it" />
 
-Its tools that write save **drafts** only: an editor reviews and publishes them. The published page never changes through them.
+Its tools that write save **drafts** only: an editor reviews and publishes them. The published page never changes through them, and a draft that fails validation is not saved. The settings tools change only the arguments given, which apply to the whole site at once, and save nothing when an argument is wrong. **Audit all pages** and `queueSeoAudits` share `SeoAuditService.QueueAsync`.
 
 ## IndexNow
 

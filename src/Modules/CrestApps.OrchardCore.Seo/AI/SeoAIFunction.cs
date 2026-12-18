@@ -7,6 +7,8 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.Entities;
+using OrchardCore.Settings;
 using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Seo.AI;
@@ -136,6 +138,39 @@ internal abstract class SeoAIFunction : AIFunction
             : null;
 
     /// <summary>
+    /// Reads a whole number argument that must lie in a range.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="name">The name of the argument.</param>
+    /// <param name="minimum">The smallest value allowed.</param>
+    /// <param name="maximum">The largest value allowed.</param>
+    /// <param name="value">The value, or <see langword="null"/> when the argument is missing.</param>
+    /// <param name="error">The message to return when the value is not a number in the range.</param>
+    /// <returns><see langword="true"/> when the argument is missing or valid.</returns>
+    protected static bool TryReadInteger(AIFunctionArguments arguments, string name, int minimum, int maximum, out int? value, out string error)
+    {
+        value = null;
+        error = null;
+
+        if (!arguments.TryGetValue(name, out var raw) || raw is null || raw is JsonElement { ValueKind: JsonValueKind.Null })
+        {
+            return true;
+        }
+
+        value = ReadInteger(arguments, name);
+
+        if (value is null || value < minimum || value > maximum)
+        {
+            error = $"Nothing was changed: {name} must be a whole number from {minimum} to {maximum}.";
+            value = null;
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Reads a list of texts.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
@@ -195,6 +230,27 @@ internal abstract class SeoAIFunction : AIFunction
         var definition = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(contentType);
 
         return definition?.Parts.Any(part => part.Name == partName || part.PartDefinition.Name == partName) == true;
+    }
+
+    /// <summary>
+    /// Changes a group of site settings and saves them.
+    /// </summary>
+    /// <typeparam name="TSettings">The type of the settings.</typeparam>
+    /// <param name="services">The services of the request.</param>
+    /// <param name="change">The change.</param>
+    /// <returns>The saved settings.</returns>
+    protected static async Task<TSettings> UpdateSiteSettingsAsync<TSettings>(IServiceProvider services, Action<TSettings> change)
+        where TSettings : new()
+    {
+        var siteService = services.GetRequiredService<ISiteService>();
+        var site = await siteService.LoadSiteSettingsAsync();
+        var settings = site.GetOrCreate<TSettings>();
+
+        change(settings);
+        site.Put(settings);
+        await siteService.UpdateSiteSettingsAsync(site);
+
+        return settings;
     }
 
     /// <summary>

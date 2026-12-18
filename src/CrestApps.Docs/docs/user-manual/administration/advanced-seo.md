@@ -194,13 +194,28 @@ Create it from a profile template: **Artificial intelligence** → **Profiles** 
 
 <YouTube video="seo-expert" title="Video of the New AI profile window, the SEO Expert card and the profile's tools" start={84} end={204} />
 
-On the profile's **Capabilities** tab, the **Search engine optimization** group has the tools it uses: four read the overview, the pages, a page's report and a page as Markdown, and three save drafts (**Update SEO metadata**, **Update search optimization** and **Propose content edit**). The **SEO agent** carries the same tools, so you can tick it on an assistant you already have instead.
+On the profile's **Capabilities** tab, the **Search engine optimization** group has the tools it uses: some read the overview, the pages, a page's report and a page as Markdown, **Audit SEO page** scans a page now, four save drafts (**Update SEO metadata**, **Update search optimization**, **Propose content edit** and **Set content item Schema.org values**), and the rest change the **Audits**, **llms.txt** and **IndexNow** tabs and the AI crawler rules. The **SEO page agent** carries the page tools, so you can tick it on an assistant you already have instead.
 
 To use it, open the profile's **Actions** menu and click **New chat**. Ask it, for example:
 
 - *"Which pages score worst, and why?"*
 - *"Review Garden notes for me. What should I fix first?"*
 - *"Write a better title and meta description for the garden tools guide."*
+
+### Scan a page and fix its findings
+
+Open the page in the editor, open the chat and ask *"Do an SEO scan of this page."* The assistant knows which page you are on. You can also paste the page's address. It audits the page now, like **Audit now**, and answers with the scores and what it found. The page must be published.
+
+Then ask *"Fix all findings."* The assistant:
+
+- fixes what it can on its own, such as the title, the description, the focus keyphrase, a direct answer under a question heading, a subheading or the text of an image, and saves each change to a **draft**;
+- asks you for the facts it must not invent, such as sources, figures or quotes;
+- lists the changes that affect the whole site, such as letting AI crawlers in or turning on Markdown pages, and makes them only if you say yes;
+- tells you what only a person can fix, such as a slow server or a missing social image.
+
+Review the drafts it lists and publish them, then ask it to scan the page again.
+
+You can also ask it to change the settings, for example *"Turn on llms.txt with a summary of the site"*, *"Block AI training crawlers but allow AI search"* or *"Audit every blog post again"*.
 
 It reads the page and its report, explains the score in plain words and suggests the text. Its answers come from the AI model you chose, so they differ each time.
 
@@ -212,7 +227,7 @@ When you agree, it saves the change as a **draft** and tells you where to open i
 
 ### Who can use it
 
-A role needs **Query AI profile** for the profile (or **Query any AI profile**) to chat with it. Each tool also checks the person chatting: the reading tools need **View the SEO scores and reports of pages**, and the draft tools save only to a page the person may edit, with **Edit content for others** or **Edit own content**. **Ask AI to review pages and suggest SEO improvements** gives no access on its own.
+A role needs **Query AI profile** for the profile (or **Query any AI profile**) to chat with it. Each tool also checks the person chatting: the reading tools need **View the SEO scores and reports of pages**, scanning a page also needs **Audit pages for SEO on demand**, the draft tools save only to a page the person may edit, with **Edit content for others** or **Edit own content**, and the settings tools need **Manage the advanced SEO settings**. Sending pages to IndexNow asks for approval in the chat first. **Ask AI to review pages and suggest SEO improvements** gives no access on its own.
 
 <YouTube video="seo-expert" title="Video of the permissions that decide who may use the SEO Expert" start={346} end={398} />
 

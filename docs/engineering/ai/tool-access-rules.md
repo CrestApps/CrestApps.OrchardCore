@@ -46,6 +46,7 @@
 | `ask` | NLWeb | Read | Permission `QueryNLWeb` |
 | `ask_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `assignTimeOffPolicy` | Workforce | Write | Permission `ManageTimeOffPolicies` |
+| `auditSeoPage` | Seo | Write | Policy `AuditSeoPagePolicy` |
 | `bookAppointment` | Scheduling | Write | Anyone |
 | `buyShipmentLabel` | Shipping | External | Permission `FulfillOrders` |
 | `callBackSharedVoicemail` | ContactCenter | External | Policy `SharedVoicemailPolicy` |
@@ -93,8 +94,12 @@
 | `completeOmnichannelActivity` | Omnichannel.Managements | Write | Policy `OmnichannelActivityPolicy` |
 | `completeWorkOrder` | WorkOrders | Destructive | Permission `ManageWorkOrders` |
 | `completeWorkflowUserTask` | AI.Agent | Destructive | Policy `EditContentItemPolicy` |
+| `configureAICrawlers` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `configureB2BPunchout` | Accounts.B2B | Security | Policy `EditB2BAccountPolicy` |
 | `configureContentTypeSchemaOrg` | Seo | Write | Permission `EditContentTypes` |
+| `configureIndexNow` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
+| `configureLlmsTxt` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
+| `configureSeoAudits` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `configureSiteStructuredData` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `convertEstimateToInvoice` | Invoicing | Write | Policy `ConvertEstimatePolicy` |
 | `convertLead` | Omnichannel.Managements | Write | Permission `ConvertLead` |
@@ -606,6 +611,7 @@
 | `queryChatSessionMetrics` | AI.Agent | Read | Permission `ViewChatAnalytics` |
 | `queryReportData` | Reports | Read | Permission `ManageOwnReportDesigns` |
 | `query_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
+| `queueSeoAudits` | Seo | Write | Permission `RunSeoAudits` |
 | `read_document` | CrestApps.Core.AI.Documents | - | Anyone |
 | `rebuildIndexProfile` | AI.Agent | Destructive | Permission `ManageIndexes` |
 | `rebuildIntervalStatistics` | ContactCenter | Write | Permission `ManageContactCenter` |
@@ -789,6 +795,7 @@
 | `setContactCenterAgentState` | ContactCenter | Write | Policy `SupervisedAgentPolicy` |
 | `setContentImportState` | ContentTransfer | Write | Policy `ContentTransferEntryPolicy` |
 | `setContentItemAccessRoles` | ContentAccessControl | Security | Policy `ContentItemAccessRolesPolicy` |
+| `setContentItemSchemaOrg` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `setDefaultAdminScheme` | AI.Agent | Write | Permission `ApplyTheme` |
 | `setHomepage` | AI.Agent | Write | Policy `SetHomepagePolicy` |
 | `setLocalDncListImportState` | DncRegistry | Write | Permission `ManageDncRegistrySettings` |
@@ -821,6 +828,7 @@
 | `staffReportingLine` | Staff | Read | Permission `ViewStaff` |
 | `startAIActivity` | Omnichannel.Managements | External | Permission `EditActivity` |
 | `startStoreCheckout` | AgenticCommerce | Write | Anyone |
+| `submitToIndexNow` | Seo | External | Permission `ManageAdvancedSeoSettings` |
 | `summarizeAIQuality` | AI.Agent | Read | Permission `ManageAIQuality` |
 | `summarizeReceivables` | Invoicing | Read | Permission `ViewInvoices` |
 | `summarize_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
