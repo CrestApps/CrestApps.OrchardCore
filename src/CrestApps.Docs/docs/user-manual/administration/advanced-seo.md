@@ -36,7 +36,7 @@ The video shows the settings page, field by field, and fills in a publisher.
 <YouTube video="advanced-seo" title="Video of the Advanced SEO settings page: the Structured data tab, its Pages and Publisher cards, breadcrumbs, the publisher, its logo and its profiles" start={102} end={186} />
 
 1. Open **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**.
-2. Fill in the fields. The page has tabs: **Structured data**, **llms.txt**, **AI crawlers**, **Audits** and **IndexNow**. The first tab has two cards: **Pages**, with the four switches, and **Publisher**. The other tabs are described below.
+2. Fill in the fields. The page has tabs: **Structured data**, **llms.txt**, **Audits** and **IndexNow**. The AI crawler rules are on Orchard Core's **Robots** page, described below. The first tab has two cards: **Pages**, with the four switches, and **Publisher**. The other tabs are described below.
 3. Click **Save**.
 
 | Field | What it does |
@@ -269,9 +269,9 @@ Only published pages that anonymous visitors may view and that search engines ma
 
 This video sets the AI crawler policies, gives one crawler its own rule, adds a crawler, and opens the site's `robots.txt`.
 
-The **AI crawlers** tab adds rules to the site's `robots.txt` for the crawlers of AI companies. It needs Orchard Core's **SEO** feature, which serves `robots.txt`: turn it on first. Open **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**, then the tab. It has three cards: **Policies** for each kind of crawler, **Crawlers** for single ones, and **Robots.txt**, a preview of the file as the site serves it. Nothing is written until you choose a policy, and `robots.txt` is a request: well-behaved crawlers follow it, others may not.
+Advanced SEO adds rules to the site's `robots.txt` for the crawlers of AI companies. They sit on Orchard Core's own robots.txt page, below its **Rules** card, so everything about `robots.txt` is in one place. It needs Orchard Core's **SEO** feature, which serves `robots.txt`: turn it on first. Open **Settings** → **Search** → **Search engine optimization** → **Robots**. Advanced SEO adds three cards: **AI crawlers** with the policy of each kind of crawler, **AI crawler list** for single ones, and **Preview**, the file as the site serves it. The cards need the permission to manage the Advanced SEO settings, which also opens the Robots page. Nothing is written until you choose a policy, and `robots.txt` is a request: well-behaved crawlers follow it, others may not.
 
-**Policies** has one list for each kind of crawler. Choose **No rule**, **Allow** or **Disallow**:
+**AI crawlers** has one list for each kind of crawler. Choose **No rule**, **Allow** or **Disallow**:
 
 - **AI search**: crawlers that read pages to show and cite them in AI search answers. Blocking them keeps the site out of those answers.
 - **Assistant fetch**: assistants that open a page because a person asked them to.
@@ -281,14 +281,15 @@ The **AI crawlers** tab adds rules to the site's `robots.txt` for the crawlers o
 Three more choices shape what is written:
 
 - **Preset** sets the four policies when you save: **Allow AI search, block training**, **Allow all AI crawlers**, **Block all AI crawlers** or **Write no AI rules**. A preset also clears the policy of every single crawler. After the save the list reads **Keep the policies below** again, and the four lists show what the preset chose.
-- **Paths allowed crawlers may not read** takes one path per line. A crawler that is allowed gets a group of its own and then follows only that group, so the admin path and these paths are written in it.
 - **Write content signals** adds a `Content-Signal` line (`ai-input` and `ai-train`) that states the same choices. It is a newer, non-standard line that some crawlers and networks read.
 
-**Crawlers** lists the AI crawlers the site knows, with their company, their kind and, under **Now**, the rule each follows today. A crawler follows the policy of its kind. To give one its own rule, choose **Allow** or **Disallow** in its **Policy** list instead of **Same as its kind**.
+**AI crawler list** shows the AI crawlers the site knows, with their company, their kind and, under **Now**, the rule each follows today. A crawler follows the policy of its kind. To give one its own rule, choose **Allow** or **Disallow** in its **Policy** list instead of **Same as its kind**.
 
 A crawler that is not in the list can be added with **Add crawler**: type its user agent (the name it gives in `robots.txt`, such as `ExampleBot`) and its company, and choose its kind. It then follows the policy of its kind, or one you choose for it. The red trash button removes a crawler you added. Its **Now** column fills in after you save.
 
-The **Robots.txt** card shows the file as the site serves it now, and changes when you save. **Open robots.txt** opens the real file in the browser.
+Paths are set once, in Orchard Core's **Additional rules**. A crawler that is allowed gets a group of its own and then follows only that group, so Advanced SEO copies the admin path and the `Allow` and `Disallow` lines of the `User-agent: *` group into it. For example, `Disallow: /members` in **Additional rules** keeps allowed AI crawlers out of `/members` too.
+
+The **Preview** card shows the file as the site serves it now, and changes when you save. **Open robots.txt** opens the real file in the browser. It warns when **Additional rules** also has a group for an AI crawler that these settings write a group for: a crawler merges every group that names it, so set it in one place only.
 
 ## Tell search engines about changes
 
