@@ -23,8 +23,8 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// (<see cref="InvoicingToolScope"/>).
 /// </summary>
 /// <remarks>
-/// It derives from <see cref="InvoicingToolBase"/> to answer with the same invoice summary as <c>findInvoices</c>. The
-/// tools check no permissions: whoever may chat with the AI profile may use the tools the profile includes.
+/// It derives from <see cref="InvoicingToolBase"/> to answer with the same invoice summary as <c>findInvoices</c>.
+/// Their registrations say who may call them.
 /// </remarks>
 internal abstract class InvoiceAIToolBase : InvoicingToolBase
 {
@@ -234,7 +234,7 @@ internal abstract class InvoiceAIToolBase : InvoicingToolBase
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing or not true or false.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element
             ? element.ValueKind switch
             {

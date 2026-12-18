@@ -443,7 +443,7 @@ The video below shows a chat interaction calling a tool of this site through an 
 - Treat API keys as secrets and rotate them periodically.
 - Do not use `None` outside local development.
 - Keep `RequireAccessPermission` enabled in `OpenId` mode when you want an extra authorization layer.
-- A tool that [declares who may call it](../tools.md#who-may-call-a-tool) runs only for a client that meets its rule. Every other tool checks no permission of the calling identity: an MCP client, usually anonymous, can run it when the server exposes it. Control access through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools you want every authorized client to run. Tenant boundaries still apply.
+- Every tool [declares who may call it](../tools.md#who-may-call-a-tool), and that is checked for the user the client calls as. What a client may call depends on how it signs in: see [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients). Tool instances have no such rule. Control access to the server through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools its clients need. Tenant boundaries still apply.
 
 ## Troubleshooting
 

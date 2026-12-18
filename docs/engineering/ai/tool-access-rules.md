@@ -1,16 +1,16 @@
 # Who may call each AI tool
 
-`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool that is "not declared" runs for whoever may use the profile that offers it.
+`AIToolAccessRuleListTests` writes this list and fails when it differs from the code. See [Who may call a tool](../../../src/CrestApps.Docs/docs/ai/tools.md#who-may-call-a-tool) for what the rules mean. A tool without a rule does not run.
 
 | Tool | Module | Kind | Who may call it |
 | --- | --- | --- | --- |
-| `addAdherenceException` | Workforce.ContactCenter | - | not declared |
-| `addTicketReply` | Tickets | - | not declared |
-| `addTimelineNote` | Timeline | - | not declared |
-| `addTimesheetLine` | Workforce | Write | not declared |
-| `addToAppointmentWaitlist` | Scheduling | - | not declared |
+| `addAdherenceException` | Workforce.ContactCenter | Write | Policy `TeamAdherencePolicy` |
+| `addTicketReply` | Tickets | External | Policy `TicketPolicy` |
+| `addTimelineNote` | Timeline | Write | Policy `TimelineRecordPolicy` |
+| `addTimesheetLine` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
+| `addToAppointmentWaitlist` | Scheduling | Write | Permission `ManageAppointments` |
 | `addToStoreCart` | AgenticCommerce | Write | Anyone |
-| `addTransactionNote` | Transactions | - | not declared |
+| `addTransactionNote` | Transactions | Write | Permission `ManageTransactions` |
 | `add_pdf_bookmarks` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `add_pdf_content` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `add_pdf_links` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -26,109 +26,109 @@
 | `add_word_page_break` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `add_word_section` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `add_word_toc` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `adjustCustomerLoyaltyPoints` | Customers | External | not declared |
-| `adjustCustomerStoreCredit` | Customers | External | not declared |
-| `adjustGiftCardBalance` | Orders | External | not declared |
-| `adjustStock` | Inventory | - | not declared |
-| `adjustTimeOffBalance` | Workforce | Destructive | not declared |
-| `adjustTransaction` | Transactions | External | not declared |
+| `adjustCustomerLoyaltyPoints` | Customers | External | Permission `ManageCustomers` |
+| `adjustCustomerStoreCredit` | Customers | External | Permission `ManageCustomers` |
+| `adjustGiftCardBalance` | Orders | External | Permission `ManageGiftCards` |
+| `adjustStock` | Inventory | Write | Permission `ManageInventory` |
+| `adjustTimeOffBalance` | Workforce | Destructive | Policy `TeamTimeOffPolicy` |
+| `adjustTransaction` | Transactions | External | Permission `ManageTransactions` |
 | `analyze_pdf_images` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `analyze_pdf_layout` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `analyze_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
-| `answerWorkOrderChecklist` | WorkOrders | - | not declared |
+| `answerWorkOrderChecklist` | WorkOrders | Write | Permission `ManageWorkOrders` |
 | `applyContentTypeDefinitionFromRecipe` | AI.Agent | Security | Policy `ImportContentTypeDefinitionsPolicy` |
 | `applySiteSettings` | AI.Agent | Security | Permission `Import` |
-| `applyTransactionCredit` | Transactions | External | not declared |
+| `applyTransactionCredit` | Transactions | External | Permission `ManageTransactions` |
 | `apply_presentation_branding` | CrestApps.Core.AI.Documents | - | Anyone |
 | `apply_presentation_template` | CrestApps.Core.AI.Documents | - | Anyone |
 | `apply_slide_layout` | CrestApps.Core.AI.Documents | - | Anyone |
 | `arrange_slide_elements` | CrestApps.Core.AI.Documents | - | Anyone |
 | `ask` | NLWeb | Read | Permission `QueryNLWeb` |
 | `ask_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `assignTimeOffPolicy` | Workforce | - | not declared |
-| `bookAppointment` | Scheduling | - | not declared |
-| `buyShipmentLabel` | Shipping | External | not declared |
-| `callBackSharedVoicemail` | ContactCenter | External | not declared |
-| `cancelAIActivity` | Omnichannel.Managements | - | not declared |
-| `cancelBooking` | Bookings | Destructive | not declared |
-| `cancelCalendarEvent` | Calendars | - | not declared |
-| `cancelInstallmentPlan` | Subscriptions | Destructive | not declared |
-| `cancelMarketingCampaign` | Marketing | - | not declared |
-| `cancelOpenShift` | Workforce | - | not declared |
-| `cancelOrder` | Orders | Destructive | not declared |
-| `cancelPurchaseOrder` | Inventory | Destructive | not declared |
-| `cancelSubscription` | Subscriptions | Destructive | not declared |
-| `cancelTransaction` | Transactions | Destructive | not declared |
-| `cancelTransactionAutoCharge` | Transactions | Destructive | not declared |
+| `assignTimeOffPolicy` | Workforce | Write | Permission `ManageTimeOffPolicies` |
+| `bookAppointment` | Scheduling | Write | Anyone |
+| `buyShipmentLabel` | Shipping | External | Permission `FulfillOrders` |
+| `callBackSharedVoicemail` | ContactCenter | External | Policy `SharedVoicemailPolicy` |
+| `cancelAIActivity` | Omnichannel.Managements | Write | Permission `EditActivity` |
+| `cancelBooking` | Bookings | Destructive | Permission `ManageBookings` |
+| `cancelCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `cancelInstallmentPlan` | Subscriptions | Destructive | Permission `ManageInstallmentPlans` |
+| `cancelMarketingCampaign` | Marketing | Write | Permission `ManageMarketing` |
+| `cancelOpenShift` | Workforce | Write | Policy `TeamShiftExchangePolicy` |
+| `cancelOrder` | Orders | Destructive | Permission `ManageOrders` |
+| `cancelPurchaseOrder` | Inventory | Destructive | Permission `ManageInventory` |
+| `cancelSubscription` | Subscriptions | Destructive | Permission `ManageSubscriptions` |
+| `cancelTransaction` | Transactions | Destructive | Permission `ManageTransactions` |
+| `cancelTransactionAutoCharge` | Transactions | Destructive | Permission `ManageTransactions` |
 | `cancelWorkflowInstances` | AI.Agent | Destructive | Permission `ManageWorkflows` |
-| `changeAppointment` | Scheduling | - | not declared |
-| `changeChildTenantState` | TenantHierarchy | Security | not declared |
+| `changeAppointment` | Scheduling | Write | Anyone |
+| `changeChildTenantState` | TenantHierarchy | Security | Permission `ManageChildTenants` |
 | `changeContentItemOwner` | AI.Agent | Security | Policy `ChangeContentItemOwnerPolicy` |
-| `changeParentTenantState` | TenantHierarchy | Security | not declared |
-| `changePublishedShift` | Workforce | External | not declared |
-| `chargeBookingBalance` | Bookings | External | not declared |
-| `chargeInstallmentPayment` | Subscriptions | External | not declared |
-| `checkBusinessHours` | ContactCenter | - | not declared |
-| `checkContactConsent` | Omnichannel.Managements | - | not declared |
+| `changeParentTenantState` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
+| `changePublishedShift` | Workforce | External | Policy `TeamSchedulesPolicy` |
+| `chargeBookingBalance` | Bookings | External | Permission `ManageBookings` |
+| `chargeInstallmentPayment` | Subscriptions | External | Permission `ManageInstallmentPlans` |
+| `checkBusinessHours` | ContactCenter | Read | Permission `ManageBusinessHoursSchedules` |
+| `checkContactConsent` | Omnichannel.Managements | Read | Policy `ContactConsentPolicy` |
 | `check_pdf_accessibility` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `check_pdf_quality` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `check_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `check_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `claimOpenShift` | Workforce | - | not declared |
+| `claimOpenShift` | Workforce | Write | Permission `UseWorkforcePortal` |
 | `classify_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `clearAIUserMemory` | AI.Agent | Destructive | Policy `ClearAIUserMemoryPolicy` |
-| `clockMyTime` | TimeTracker | - | not declared |
+| `clockMyTime` | TimeTracker | Write | Policy `OwnTimePolicy` |
 | `cloneContentItem` | AI.Agent | Write | Policy `CloneContentItemPolicy` |
 | `cloneWorkflowType` | AI.Agent | Write | Permission `ManageWorkflows` |
-| `closeIntradayOffer` | Workforce.ContactCenter | - | not declared |
-| `closeVisit` | Dispatch | Destructive | not declared |
-| `closeWorkOrder` | WorkOrders | Destructive | not declared |
-| `collectSecureDigits` | Omnichannel.Voice.Core | - | not declared |
+| `closeIntradayOffer` | Workforce.ContactCenter | Write | Permission `ManageWorkforceForecasts` |
+| `closeVisit` | Dispatch | Destructive | Permission `ManageDispatch` |
+| `closeWorkOrder` | WorkOrders | Destructive | Permission `ManageWorkOrders` |
+| `collectSecureDigits` | Omnichannel.Voice.Core | Write | Anyone |
 | `compareContentItemVersions` | AI.Agent | Read | Policy `EditContentItemVersionsPolicy` |
 | `compare_pdfs` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `compare_presentations` | CrestApps.Core.AI.Documents | - | Anyone |
 | `compare_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `compare_word_documents` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `completeBooking` | Bookings | - | not declared |
-| `completeOmnichannelActivity` | Omnichannel.Managements | - | not declared |
-| `completeWorkOrder` | WorkOrders | Destructive | not declared |
+| `completeBooking` | Bookings | Write | Permission `ManageBookings` |
+| `completeOmnichannelActivity` | Omnichannel.Managements | Write | Policy `OmnichannelActivityPolicy` |
+| `completeWorkOrder` | WorkOrders | Destructive | Permission `ManageWorkOrders` |
 | `completeWorkflowUserTask` | AI.Agent | Destructive | Policy `EditContentItemPolicy` |
-| `configureB2BPunchout` | Accounts.B2B | Security | not declared |
-| `configureContentTypeSchemaOrg` | Seo | - | not declared |
-| `configureSiteStructuredData` | Seo | - | not declared |
-| `convertEstimateToInvoice` | Invoicing | - | not declared |
-| `convertLead` | Omnichannel.Managements | - | not declared |
+| `configureB2BPunchout` | Accounts.B2B | Security | Policy `EditB2BAccountPolicy` |
+| `configureContentTypeSchemaOrg` | Seo | Write | Permission `EditContentTypes` |
+| `configureSiteStructuredData` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
+| `convertEstimateToInvoice` | Invoicing | Write | Policy `ConvertEstimatePolicy` |
+| `convertLead` | Omnichannel.Managements | Write | Permission `ConvertLead` |
 | `convert_from_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `convert_to_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `copy_slide_elements` | CrestApps.Core.AI.Documents | - | Anyone |
 | `createAITestCaseFromConversation` | AI.Agent | Write | Permission `ManageAIQuality` |
-| `createCalendarEvent` | Calendars | - | not declared |
-| `createInstallmentPlan` | Subscriptions | - | not declared |
+| `createCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `createInstallmentPlan` | Subscriptions | Write | Permission `ManageInstallmentPlans` |
 | `createOrUpdateContentItem` | AI.Agent | Write | Policy `SaveContentItemPolicy` |
 | `createOrUpdateWorkflow` | AI.Agent | Security | Policy `ImportWorkflowPolicy` |
-| `createShiftSchedule` | Workforce | - | not declared |
-| `createShiftTrade` | Workforce | External | not declared |
-| `createShipment` | Shipping | - | not declared |
+| `createShiftSchedule` | Workforce | Write | Policy `TeamSchedulesPolicy` |
+| `createShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
+| `createShipment` | Shipping | Write | Permission `FulfillOrders` |
 | `createTenant` | AI.Agent | Write | Permission `ManageTenants` |
-| `createTicket` | Tickets | - | not declared |
-| `createVisits` | Dispatch | - | not declared |
-| `createWorkersForAgents` | Workforce.ContactCenter | - | not declared |
+| `createTicket` | Tickets | Write | Policy `TicketDeskPolicy` |
+| `createVisits` | Dispatch | Write | Permission `ManageDispatch` |
+| `createWorkersForAgents` | Workforce.ContactCenter | Write | Permission `ManageWorkers` |
 | `create_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `create_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
-| `create_survey_draft` | Surveys.AI | - | not declared |
+| `create_survey_draft` | Surveys.AI | Write | Permission `ManageOwnSurveys` |
 | `create_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `cross_reference_pdfs` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `current_date_time` | CrestApps.Core.AI | - | Anyone |
-| `decideApprovalRequest` | Approvals | Destructive | not declared |
-| `decideAttendanceException` | Workforce | - | not declared |
-| `decideInvoiceApproval` | Invoicing | Destructive | not declared |
-| `decideOpenShiftClaim` | Workforce | External | not declared |
-| `decidePredictabilityPay` | Workforce | External | not declared |
-| `decidePunchCorrection` | Workforce | Write | not declared |
-| `decideShiftTrade` | Workforce | External | not declared |
-| `decideTimeOffRequest` | Workforce | External | not declared |
-| `decideTimesheet` | Workforce | External | not declared |
-| `declareShiftTips` | PointOfSale | External | not declared |
+| `decideApprovalRequest` | Approvals | Destructive | Policy `ApprovalRequestPolicy` |
+| `decideAttendanceException` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
+| `decideInvoiceApproval` | Invoicing | Destructive | Permission `ApproveInvoices` |
+| `decideOpenShiftClaim` | Workforce | External | Policy `TeamShiftExchangePolicy` |
+| `decidePredictabilityPay` | Workforce | External | Policy `TeamLaborRulesPolicy` |
+| `decidePunchCorrection` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
+| `decideShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
+| `decideTimeOffRequest` | Workforce | External | Policy `TeamTimeOffPolicy` |
+| `decideTimesheet` | Workforce | External | Policy `TeamTimesheetsPolicy` |
+| `declareShiftTips` | PointOfSale | External | Permission `ManageRegisters` |
 | `deleteA2AConnection` | AI.Agent | Destructive | Permission `ManageA2AConnections` |
 | `deleteAIApiKey` | AI.Agent | Security | Permission `ManageAIApiKeys` |
 | `deleteAIConversation` | AI.Agent | Destructive | Policy `DeleteAIConversationPolicy` |
@@ -141,97 +141,97 @@
 | `deleteAIToolInstance` | AI.Agent | Destructive | Policy `ManageAIToolInstancePolicy` |
 | `deleteAIVoice` | AI.Agent | Destructive | Permission `ManageAIDeployments` |
 | `deleteAIWebCrawler` | AI.WebCrawlers | Destructive | Permission `ManageWebCrawlers` |
-| `deleteAccountLocation` | Accounts | Destructive | not declared |
-| `deleteActivityBatch` | Omnichannel.Managements | Destructive | not declared |
-| `deleteAdherenceException` | Workforce.ContactCenter | - | not declared |
-| `deleteAppointmentType` | Scheduling | Destructive | not declared |
-| `deleteCalendar` | Calendars | Destructive | not declared |
-| `deleteCalendarCategory` | Calendars | Destructive | not declared |
-| `deleteCalendarEvent` | Calendars | Destructive | not declared |
-| `deleteCertificate` | Skills | Destructive | not declared |
-| `deleteCertificationType` | Skills | Destructive | not declared |
-| `deleteConnectedDataSet` | DataConnectors | Destructive | not declared |
-| `deleteContactCenterRecord` | ContactCenter | Destructive | not declared |
+| `deleteAccountLocation` | Accounts | Destructive | Policy `EditAccountPolicy` |
+| `deleteActivityBatch` | Omnichannel.Managements | Destructive | Policy `DeleteOmnichannelRecordPolicy` |
+| `deleteAdherenceException` | Workforce.ContactCenter | Destructive | Policy `TeamAdherencePolicy` |
+| `deleteAppointmentType` | Scheduling | Destructive | Permission `ManageScheduling` |
+| `deleteCalendar` | Calendars | Destructive | Permission `AccessCalendars` |
+| `deleteCalendarCategory` | Calendars | Destructive | Policy `ChangeCalendarCategoryPolicy` |
+| `deleteCalendarEvent` | Calendars | Destructive | Permission `AccessCalendars` |
+| `deleteCertificate` | Skills | Destructive | Policy `ChangeSkillSubjectPolicy` |
+| `deleteCertificationType` | Skills | Destructive | Permission `ManageSkills` |
+| `deleteConnectedDataSet` | DataConnectors | Destructive | Permission `ManageConnectedDataSets` |
+| `deleteContactCenterRecord` | ContactCenter | Destructive | Policy `DeleteContactCenterRecordPolicy` |
 | `deleteContentItem` | AI.Agent | Destructive | Policy `DeleteContentItemPolicy` |
-| `deleteContentTransferEntry` | ContentTransfer | Destructive | not declared |
-| `deleteCoupon` | Checkout | Destructive | not declared |
-| `deleteCustomerAddress` | Customers | Destructive | not declared |
-| `deleteDataConnection` | DataConnectors | Destructive | not declared |
+| `deleteContentTransferEntry` | ContentTransfer | Destructive | Permission `DeleteContentTransferEntries` |
+| `deleteCoupon` | Checkout | Destructive | Permission `ManageCoupons` |
+| `deleteCustomerAddress` | Customers | Destructive | Permission `ManageCustomers` |
+| `deleteDataConnection` | DataConnectors | Destructive | Permission `ManageDataConnections` |
 | `deleteDeploymentPlan` | AI.Agent | Destructive | Permission `ManageDeploymentPlan` |
-| `deleteDraftShift` | Workforce | - | not declared |
+| `deleteDraftShift` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `deleteIndexProfile` | AI.Agent | Destructive | Permission `ManageIndexes` |
-| `deleteLocalDncList` | DncRegistry | Destructive | not declared |
+| `deleteLocalDncList` | DncRegistry | Destructive | Permission `ManageDncRegistrySettings` |
 | `deleteMcpConnection` | AI.Agent | Destructive | Permission `ManageMcpConnections` |
 | `deleteMcpPrompt` | AI.Agent | Destructive | Permission `ManageMcpPrompts` |
 | `deleteMcpResource` | AI.Agent | Destructive | Permission `ManageMcpResources` |
 | `deleteMedia` | AI.Agent | Destructive | Policy `ManageMediaPathPolicy` |
 | `deleteMenuItem` | AI.Agent | Destructive | Policy `EditMenuPolicy` |
-| `deleteOmnichannelRecord` | Omnichannel.Managements | Destructive | not declared |
-| `deletePriceList` | Accounts.B2B | Destructive | not declared |
-| `deleteProductReview` | Reviews | Destructive | not declared |
-| `deletePurchaseOrder` | Inventory | Destructive | not declared |
+| `deleteOmnichannelRecord` | Omnichannel.Managements | Destructive | Policy `DeleteOmnichannelRecordPolicy` |
+| `deletePriceList` | Accounts.B2B | Destructive | Permission `ManageB2BAccounts` |
+| `deleteProductReview` | Reviews | Destructive | Permission `ManageProductReviews` |
+| `deletePurchaseOrder` | Inventory | Destructive | Permission `ManageInventory` |
 | `deleteRecord` | AI.Agent | Destructive | Policy `WriteAIRecordKindPolicy` |
-| `deleteReportDesign` | Reports | Destructive | not declared |
-| `deleteReportGroup` | Reports | Destructive | not declared |
-| `deleteReportSubscription` | Reports | Destructive | not declared |
-| `deleteReportView` | Reports | Destructive | not declared |
+| `deleteReportDesign` | Reports | Destructive | Policy `ChangeReportDesignPolicy` |
+| `deleteReportGroup` | Reports | Destructive | Permission `ManageReportGroups` |
+| `deleteReportSubscription` | Reports | Destructive | Permission `ManageReportSubscriptions` |
+| `deleteReportView` | Reports | Destructive | Policy `ReportViewPolicy` |
 | `deleteRole` | AI.Agent | Security | Permission `ManageRoles` |
-| `deleteServiceAgreement` | WorkOrders | Destructive | not declared |
-| `deleteServiceTerritory` | Geo | Destructive | not declared |
+| `deleteServiceAgreement` | WorkOrders | Destructive | Permission `ManageAgreements` |
+| `deleteServiceTerritory` | Geo | Destructive | Permission `ManageGeoTerritories` |
 | `deleteSharedLink` | AI.Agent | Security | Permission `ManageSharedLinks` |
-| `deleteSharedVoicemail` | ContactCenter | Destructive | not declared |
-| `deleteShiftSchedule` | Workforce | Destructive | not declared |
-| `deleteShipment` | Shipping | Destructive | not declared |
+| `deleteSharedVoicemail` | ContactCenter | Destructive | Policy `SharedVoicemailPolicy` |
+| `deleteShiftSchedule` | Workforce | Destructive | Policy `TeamSchedulesPolicy` |
+| `deleteShipment` | Shipping | Destructive | Permission `FulfillOrders` |
 | `deleteSitemap` | AI.Agent | Destructive | Permission `ManageSitemaps` |
-| `deleteSkill` | Skills | Destructive | not declared |
-| `deleteStaffCapability` | Staff | Destructive | not declared |
-| `deleteStaffMember` | Staff | Destructive | not declared |
-| `deleteStockLocation` | Inventory | Destructive | not declared |
+| `deleteSkill` | Skills | Destructive | Permission `ManageSkills` |
+| `deleteStaffCapability` | Staff | Destructive | Permission `ManageStaff` |
+| `deleteStaffMember` | Staff | Destructive | Permission `ManageStaff` |
+| `deleteStockLocation` | Inventory | Destructive | Permission `ManageInventory` |
 | `deleteTaxonomyTerm` | AI.Agent | Destructive | Policy `EditTaxonomyPolicy` |
-| `deleteTimeEntry` | TimeTracker | Destructive | not declared |
+| `deleteTimeEntry` | TimeTracker | Destructive | Permission `ManageTimeEntries` |
 | `deleteUrlRewriteRule` | AI.Agent | Destructive | Permission `ManageUrlRewritingRules` |
 | `deleteUser` | AI.Agent | Destructive | Policy `DeleteUserPolicy` |
-| `deleteWebhook` | Webhooks | Destructive | not declared |
-| `deleteWorkOrderSetting` | WorkOrders | Destructive | not declared |
+| `deleteWebhook` | Webhooks | Destructive | Permission `ManageCommerceWebhooks` |
+| `deleteWorkOrderSetting` | WorkOrders | Destructive | Policy `WorkOrderSettingPolicy` |
 | `deleteWorkflowInstances` | AI.Agent | Destructive | Permission `ManageWorkflows` |
 | `deleteWorkflowType` | AI.Agent | Destructive | Permission `ManageWorkflows` |
 | `delete_slide` | CrestApps.Core.AI.Documents | - | Anyone |
 | `delete_slide_element` | CrestApps.Core.AI.Documents | - | Anyone |
-| `detachChildTenant` | TenantHierarchy | Security | not declared |
+| `detachChildTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
 | `detect_pdf_language` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `diagnoseAIProfile` | AI.Agent | Read | Permission `ManageAIProfiles` |
-| `diagnoseOrder` | Orders | - | not declared |
-| `dialFromSoftPhone` | Telephony | External | not declared |
+| `diagnoseOrder` | Orders | Read | Policy `DiagnoseOrderPolicy` |
+| `dialFromSoftPhone` | Telephony | External | Permission `UseTelephonySoftPhone` |
 | `disableSiteFeature` | AI.Agent | Security | Permission `ManageFeatures` |
 | `disableTenant` | AI.Agent | Security | Permission `ManageTenants` |
-| `discardChildTenant` | TenantHierarchy | Destructive | not declared |
+| `discardChildTenant` | TenantHierarchy | Destructive | Policy `CreateOrManageChildTenantPolicy` |
 | `discardContentItemDraft` | AI.Agent | Destructive | Policy `DeleteContentItemPolicy` |
-| `disconnectStripe` | Stripe | Security | not declared |
-| `dispatchFindTechnician` | Dispatch | - | not declared |
-| `dispatchOptimizeAndExplain` | Dispatch | - | not declared |
-| `dispatchRescheduleVisit` | Dispatch | - | not declared |
-| `dispatchWhereIsMyTechnician` | Dispatch | - | not declared |
-| `draftEstimate` | Invoicing | - | not declared |
-| `draftInvoice` | Invoicing | - | not declared |
+| `disconnectStripe` | Stripe | Security | Permission `ManageStripeSettings` |
+| `dispatchFindTechnician` | Dispatch | Read | Permission `ViewDispatch` |
+| `dispatchOptimizeAndExplain` | Dispatch | Write | Permission `ManageDispatch` |
+| `dispatchRescheduleVisit` | Dispatch | Write | Permission `ManageDispatch` |
+| `dispatchWhereIsMyTechnician` | Dispatch | Read | Anyone |
+| `draftEstimate` | Invoicing | Write | Permission `ManageEstimates` |
+| `draftInvoice` | Invoicing | Write | Permission `ManageInvoices` |
 | `duplicate_slide` | CrestApps.Core.AI.Documents | - | Anyone |
 | `editWorkflowDraft` | AI.Agent | Write | Permission `ManageWorkflows` |
 | `edit_pdf_content` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_form` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_metadata` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_pages` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `emailGiftCard` | Orders | External | not declared |
+| `emailGiftCard` | Orders | External | Permission `ManageGiftCards` |
 | `enableSiteFeature` | AI.Agent | Write | Permission `ManageFeatures` |
 | `enableTenant` | AI.Agent | Write | Permission `ManageTenants` |
-| `endCall` | Omnichannel.Voice.Core | - | not declared |
-| `endMembership` | Memberships | Destructive | not declared |
-| `eraseCallRecording` | ContactCenter | Destructive | not declared |
-| `eraseCustomerData` | Customers | Destructive | not declared |
+| `endCall` | Omnichannel.Voice.Core | Write | Anyone |
+| `endMembership` | Memberships | Destructive | Permission `ManageMemberships` |
+| `eraseCallRecording` | ContactCenter | Destructive | Policy `CallRecordingPolicy` |
+| `eraseCustomerData` | Customers | Destructive | Permission `ManageCustomers` |
 | `executeNonStartupRecipe` | AI.Agent | Security | Permission `ManageRecipes` |
 | `execute_tabular_command` | CrestApps.Core.AI.Documents | - | Anyone |
-| `explainMyQuizResult` | Learning.AI | - | not declared |
+| `explainMyQuizResult` | Learning.AI | Read | Permission `AccessLearning` |
 | `explainUserAccess` | AI.Agent | Read | Policy `ExplainUserAccessPolicy` |
-| `exportCustomerData` | Customers | Security | not declared |
-| `exportReport` | Reports | - | not declared |
+| `exportCustomerData` | Customers | Security | Permission `ManageCustomers` |
+| `exportReport` | Reports | Read | Policy `OpenReportPolicy` |
 | `export_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `export_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `export_presentation_content` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -246,19 +246,19 @@
 | `extract_pdf_text` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `extract_presentation_content` | CrestApps.Core.AI.Documents | - | Anyone |
 | `extract_word_content` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `fillShiftSchedule` | Workforce | - | not declared |
+| `fillShiftSchedule` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `fill_empty_tabular_cells` | CrestApps.Core.AI.Documents | - | Anyone |
 | `fill_pdf_form` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `findAdminPage` | AI.Agent | Read | Permission `AccessAdminPanel` |
 | `findAgentForTask` | CrestApps.Core.AI.A2A | - | Anyone |
-| `findAppointmentSlots` | Scheduling | - | not declared |
-| `findCalendarEvents` | Calendars | - | not declared |
-| `findFreeTime` | Calendars | - | not declared |
-| `findInvoices` | Invoicing | - | not declared |
-| `findParty` | Users | - | not declared |
+| `findAppointmentSlots` | Scheduling | Read | Anyone |
+| `findCalendarEvents` | Calendars | Read | Permission `AccessCalendars` |
+| `findFreeTime` | Calendars | Read | Permission `AccessCalendars` |
+| `findInvoices` | Invoicing | Read | Permission `ViewInvoices` |
+| `findParty` | Users | Read | Policy `FindPartyPolicy` |
 | `findSeoPages` | Seo | Read | Permission `ViewSeoReports` |
-| `findServiceTerritory` | Geo | External | not declared |
-| `findSkillHolders` | Skills | - | not declared |
+| `findServiceTerritory` | Geo | External | Policy `FindServiceTerritoryPolicy` |
+| `findSkillHolders` | Skills | Read | Permission `ViewSkills` |
 | `findToolsForTask` | CrestApps.Core.AI.A2A | - | Anyone |
 | `find_pdf_sensitive_data` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `flatten_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -267,8 +267,8 @@
 | `format_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `format_word_content` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `format_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `freeContactCenterAgent` | ContactCenter | Destructive | not declared |
-| `generateCouponCodes` | Checkout | Write | not declared |
+| `freeContactCenterAgent` | ContactCenter | Destructive | Policy `SupervisedAgentPolicy` |
+| `generateCouponCodes` | Checkout | Write | Permission `ManageCoupons` |
 | `generate_chart` | CrestApps.Core.AI | - | Anyone |
 | `generate_file` | CrestApps.Core.AI.Documents | - | Anyone |
 | `generate_image` | CrestApps.Core.AI | - | Anyone |
@@ -276,105 +276,105 @@
 | `generate_slide_diagram` | CrestApps.Core.AI.Documents | - | Anyone |
 | `generate_slide_image` | CrestApps.Core.AI.Documents | - | Anyone |
 | `getAIContactMemory` | AI.Agent | Read | Permission `ManageAIProfiles` |
-| `getAccount` | Accounts | - | not declared |
-| `getAdherenceDay` | Workforce.ContactCenter | - | not declared |
-| `getAgentFeedStatus` | AgenticCommerce | - | not declared |
-| `getAgreementBalance` | Agreements | - | not declared |
-| `getAppointment` | Scheduling | - | not declared |
-| `getAppointmentType` | Scheduling | - | not declared |
-| `getApprovalRequest` | Approvals | - | not declared |
-| `getAsset` | Assets | - | not declared |
+| `getAccount` | Accounts | Read | Policy `ViewAccountPolicy` |
+| `getAdherenceDay` | Workforce.ContactCenter | Read | Policy `TeamAdherencePolicy` |
+| `getAgentFeedStatus` | AgenticCommerce | Read | Permission `ManageAgentFeeds` |
+| `getAgreementBalance` | Agreements | Read | Policy `GetAgreementBalancePolicy` |
+| `getAppointment` | Scheduling | Read | Permission `ViewAppointments` |
+| `getAppointmentType` | Scheduling | Read | Permission `ManageScheduling` |
+| `getApprovalRequest` | Approvals | Read | Policy `ApprovalRequestPolicy` |
+| `getAsset` | Assets | Read | Permission `ViewAssets` |
 | `getAuditTrailEvent` | AI.Agent | Read | Policy `ViewAuditTrailEventPolicy` |
-| `getB2BAccountSummary` | Accounts.B2B | - | not declared |
-| `getBooking` | Bookings | - | not declared |
-| `getCalendar` | Calendars | - | not declared |
-| `getCalendarEvent` | Calendars | - | not declared |
-| `getCallRecording` | ContactCenter | - | not declared |
-| `getCapacityPlanProjection` | Workforce.ContactCenter | - | not declared |
-| `getConnectedDataSet` | DataConnectors | - | not declared |
-| `getContactCenterHealth` | ContactCenter | - | not declared |
-| `getContactCenterTimeStages` | Workforce.ContactCenter | - | not declared |
+| `getB2BAccountSummary` | Accounts.B2B | Read | Policy `ViewB2BAccountPolicy` |
+| `getBooking` | Bookings | Read | Permission `ManageBookings` |
+| `getCalendar` | Calendars | Read | Permission `AccessCalendars` |
+| `getCalendarEvent` | Calendars | Read | Policy `ViewCalendarEventPolicy` |
+| `getCallRecording` | ContactCenter | Read | Policy `CallRecordingPolicy` |
+| `getCapacityPlanProjection` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
+| `getConnectedDataSet` | DataConnectors | Read | Permission `ManageConnectedDataSets` |
+| `getContactCenterHealth` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `getContactCenterTimeStages` | Workforce.ContactCenter | Read | Permission `ManageTimeTrackerSettings` |
 | `getContentItem` | AI.Agent | Read | Policy `ViewContentItemPolicy` |
-| `getContentItemAccessRoles` | ContentAccessControl | - | not declared |
+| `getContentItemAccessRoles` | ContentAccessControl | Read | Policy `ContentItemAccessRolesPolicy` |
 | `getContentItemById` | AI.Agent | Read | Policy `ViewPublishedContentItemPolicy` |
 | `getContentItemSchema` | AI.Agent | Read | Policy `EditContentTypeItemsPolicy` |
-| `getContentItemStructuredData` | Seo | - | not declared |
+| `getContentItemStructuredData` | Seo | Read | Policy `ViewStructuredDataPolicy` |
 | `getContentPartDefinition` | AI.Agent | Read | Permission `ViewContentTypes` |
-| `getContentTransferEntry` | ContentTransfer | - | not declared |
+| `getContentTransferEntry` | ContentTransfer | Read | Policy `ContentTransferEntryPolicy` |
 | `getContentTypeDefinition` | AI.Agent | Read | Permission `ViewContentTypes` |
-| `getCoupon` | Checkout | - | not declared |
-| `getCustomer` | Customers | - | not declared |
-| `getDispatchBoard` | Dispatch | - | not declared |
-| `getFieldServiceKpis` | Dispatch | - | not declared |
-| `getForecast` | Workforce.ContactCenter | - | not declared |
-| `getFundraisingCampaignProgress` | Fundraising | - | not declared |
-| `getGiftCard` | Orders | - | not declared |
+| `getCoupon` | Checkout | Read | Permission `ManageCoupons` |
+| `getCustomer` | Customers | Read | Permission `ViewCustomers` |
+| `getDispatchBoard` | Dispatch | Read | Permission `ViewDispatch` |
+| `getFieldServiceKpis` | Dispatch | Read | Permission `ViewDispatch` |
+| `getForecast` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
+| `getFundraisingCampaignProgress` | Fundraising | Read | Permission `ManageFundraising` |
+| `getGiftCard` | Orders | Read | Permission `ManageGiftCards` |
 | `getIndexProfile` | AI.Agent | Read | Permission `ManageIndexes` |
-| `getInstallmentPlan` | Subscriptions | - | not declared |
-| `getIntervalStatisticsStatus` | ContactCenter | - | not declared |
-| `getIntradayStatus` | Workforce.ContactCenter | - | not declared |
-| `getInvoice` | Invoicing | - | not declared |
-| `getKnowledgeArticle` | KnowledgeBase | - | not declared |
+| `getInstallmentPlan` | Subscriptions | Read | Permission `ManageInstallmentPlans` |
+| `getIntervalStatisticsStatus` | ContactCenter | Read | Permission `ViewContactCenterReports` |
+| `getIntradayStatus` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
+| `getInvoice` | Invoicing | Read | Permission `ViewInvoices` |
+| `getKnowledgeArticle` | KnowledgeBase | Read | Permission `View_KnowledgeArticle` |
 | `getLinkForContentItem` | AI.Agent | Read | Permission `ViewContent` |
-| `getLiveAIVoiceCallTranscript` | ContactCenter | - | not declared |
-| `getMarketingSegment` | Marketing | - | not declared |
+| `getLiveAIVoiceCallTranscript` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `getMarketingSegment` | Marketing | Read | Permission `ManageMarketing` |
 | `getMediaFile` | AI.Agent | Read | Policy `ManageMediaPathPolicy` |
 | `getMenuTree` | AI.Agent | Read | Policy `ViewMenuPolicy` |
-| `getMessagingConversation` | Omnichannel.Messaging | - | not declared |
-| `getMyAgentWorkState` | ContactCenter | - | not declared |
-| `getMyLearningProgress` | Learning.AI | - | not declared |
-| `getMyNextLesson` | Learning.AI | - | not declared |
-| `getMyTimeStatus` | TimeTracker | - | not declared |
-| `getOmnichannelActivity` | Omnichannel.Managements | - | not declared |
+| `getMessagingConversation` | Omnichannel.Messaging | Read | Policy `MessagingConversationPolicy` |
+| `getMyAgentWorkState` | ContactCenter | Read | Permission `ContactCenterSignIntoQueues` |
+| `getMyLearningProgress` | Learning.AI | Read | Permission `AccessLearning` |
+| `getMyNextLesson` | Learning.AI | Read | Permission `AccessLearning` |
+| `getMyTimeStatus` | TimeTracker | Read | Policy `OwnTimePolicy` |
+| `getOmnichannelActivity` | Omnichannel.Managements | Read | Policy `OmnichannelActivityPolicy` |
 | `getOpenIdApplication` | AI.Agent | Read | Permission `ManageApplications` |
 | `getOrchardCoreRecipeJsonSchema` | AI.Agent | Read | Permission `Import` |
-| `getOrder` | Orders | - | not declared |
-| `getOrderFulfillment` | Shipping | - | not declared |
-| `getOrderReturn` | Orders | - | not declared |
+| `getOrder` | Orders | Read | Permission `ManageOrders` |
+| `getOrderFulfillment` | Shipping | Read | Permission `FulfillOrders` |
+| `getOrderReturn` | Orders | Read | Permission `ManageOrders` |
 | `getPageMarkdown` | Seo | Read | Permission `ViewSeoReports` |
 | `getPageSeoReport` | Seo | Read | Permission `ViewSeoReports` |
-| `getProductFeedStatus` | Products | - | not declared |
-| `getPurchaseOrder` | Inventory | - | not declared |
+| `getProductFeedStatus` | Products | Read | Permission `ManageProductFeeds` |
+| `getPurchaseOrder` | Inventory | Read | Permission `ViewInventory` |
 | `getRecord` | AI.Agent | Read | Policy `ReadAIRecordKindPolicy` |
-| `getReport` | Reports | - | not declared |
-| `getReportDataSetSchema` | Reports | - | not declared |
+| `getReport` | Reports | Read | Policy `OpenReportPolicy` |
+| `getReportDataSetSchema` | Reports | Read | Permission `ManageOwnReportDesigns` |
 | `getRobotsTxt` | AI.Agent | Read | Permission `ManageSeoSettings` |
 | `getRole` | AI.Agent | Read | Permission `ViewRoles` |
 | `getRoleInfo` | AI.Agent | Read | Permission `ViewRoles` |
 | `getSampleContentItemForContentType` | AI.Agent | Read | Policy `EditContentTypeItemsPolicy` |
-| `getSchemaOrgOptions` | Seo | - | not declared |
-| `getServiceAgreement` | WorkOrders | - | not declared |
-| `getServiceLevelTimers` | ServiceLevels | - | not declared |
-| `getShiftSchedule` | Workforce | - | not declared |
-| `getShipmentLabelRates` | Shipping | - | not declared |
+| `getSchemaOrgOptions` | Seo | Read | Permission `ViewContentTypes` |
+| `getServiceAgreement` | WorkOrders | Read | Permission `ViewAgreements` |
+| `getServiceLevelTimers` | ServiceLevels | Read | Policy `ServiceLevelTimersPolicy` |
+| `getShiftSchedule` | Workforce | Read | Policy `TeamSchedulesPolicy` |
+| `getShipmentLabelRates` | Shipping | Read | Permission `FulfillOrders` |
 | `getSiteFeature` | AI.Agent | Read | Permission `ManageFeatures` |
 | `getSiteSeoOverview` | Seo | Read | Permission `ViewSeoReports` |
 | `getSiteSettings` | AI.Agent | Read | Policy `ManageSiteSettingsGroupPolicy` |
-| `getStaffMember` | Staff | - | not declared |
-| `getStockItem` | Inventory | - | not declared |
+| `getStaffMember` | Staff | Read | Policy `ViewStaffRecordPolicy` |
+| `getStockItem` | Inventory | Read | Permission `ViewInventory` |
 | `getStoreCart` | AgenticCommerce | Read | Anyone |
 | `getStoreProduct` | AgenticCommerce | Read | Anyone |
-| `getStoreSetupGuide` | Commerce | - | not declared |
-| `getStripeConnectionStatus` | Stripe | - | not declared |
-| `getSubjectSkills` | Skills | - | not declared |
-| `getSubscription` | Subscriptions | - | not declared |
+| `getStoreSetupGuide` | Commerce | Read | Permission `SetUpStore` |
+| `getStripeConnectionStatus` | Stripe | Read | Permission `ManageStripeSettings` |
+| `getSubjectSkills` | Skills | Read | Permission `ViewSkills` |
+| `getSubscription` | Subscriptions | Read | Permission `ManageSubscriptions` |
 | `getTaxonomyTerms` | AI.Agent | Read | Policy `ViewTaxonomyPolicy` |
-| `getTeamAvailability` | Calendars | - | not declared |
-| `getTelnyxConnectionStatus` | Telnyx | - | not declared |
+| `getTeamAvailability` | Calendars | Read | Permission `AccessCalendars` |
+| `getTelnyxConnectionStatus` | Telnyx | Read | Permission `ManageTelephonySettings` |
 | `getTenant` | AI.Agent | Read | Permission `ManageTenants` |
-| `getTenantHierarchyOverview` | TenantHierarchy | - | not declared |
-| `getTicket` | Tickets | - | not declared |
-| `getTimeTotals` | TimeTracker | - | not declared |
-| `getTimeline` | Timeline | - | not declared |
-| `getTimesheet` | Workforce | - | not declared |
-| `getTransaction` | Transactions | - | not declared |
+| `getTenantHierarchyOverview` | TenantHierarchy | Read | Permission `ManageTenantHierarchy` |
+| `getTicket` | Tickets | Read | Policy `TicketPolicy` |
+| `getTimeTotals` | TimeTracker | Read | Permission `ViewTimeEntries` |
+| `getTimeline` | Timeline | Read | Policy `TimelineRecordPolicy` |
+| `getTimesheet` | Workforce | Read | Policy `TeamTimesheetsPolicy` |
+| `getTransaction` | Transactions | Read | Permission `ManageTransactions` |
 | `getUser` | AI.Agent | Read | Policy `ViewUserPolicy` |
 | `getUserInfo` | AI.Agent | Read | Permission `View Users` |
-| `getVendor` | Marketplace | - | not declared |
-| `getVisit` | Dispatch | - | not declared |
-| `getWorkOrderSetting` | WorkOrders | - | not declared |
-| `getWorkerTimeClock` | Workforce | - | not declared |
-| `getWorkerTimeOff` | Workforce | - | not declared |
+| `getVendor` | Marketplace | Read | Permission `ManageMarketplace` |
+| `getVisit` | Dispatch | Read | Permission `ViewDispatch` |
+| `getWorkOrderSetting` | WorkOrders | Read | Policy `WorkOrderSettingPolicy` |
+| `getWorkerTimeClock` | Workforce | Read | Policy `TeamTimesheetsPolicy` |
+| `getWorkerTimeOff` | Workforce | Read | Policy `TeamTimeOffPolicy` |
 | `getWorkflowActivity` | AI.Agent | Read | Permission `ManageWorkflows` |
 | `getWorkflowInstance` | AI.Agent | Read | Permission `ManageWorkflows` |
 | `getWorkflowType` | AI.Agent | Read | Permission `ManageWorkflows` |
@@ -385,21 +385,21 @@
 | `get_presentation_outline` | CrestApps.Core.AI.Documents | - | Anyone |
 | `get_presentation_theme` | CrestApps.Core.AI.Documents | - | Anyone |
 | `get_slide_content` | CrestApps.Core.AI.Documents | - | Anyone |
-| `get_survey_results` | Surveys.AI | - | not declared |
+| `get_survey_results` | Surveys.AI | Read | Policy `ViewSurveyResultsPolicy` |
 | `get_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `get_word_document_outline` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `grantChildTenantAccess` | TenantHierarchy | Security | not declared |
+| `grantChildTenantAccess` | TenantHierarchy | Security | Permission `ManageChildAccess` |
 | `group_slide_elements` | CrestApps.Core.AI.Documents | - | Anyone |
-| `importLocalDncList` | DncRegistry | Write | not declared |
+| `importLocalDncList` | DncRegistry | Write | Policy `ImportLocalDncListPolicy` |
 | `importMediaFromUrl` | AI.Agent | External | Policy `ManageMediaPathPolicy` |
 | `importOrchardCoreRecipe` | AI.Agent | Security | Permission `Import` |
-| `importStockCounts` | Inventory | - | not declared |
+| `importStockCounts` | Inventory | Write | Permission `ManageInventory` |
 | `import_word` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `insert_slide_element` | CrestApps.Core.AI.Documents | - | Anyone |
 | `inspect_image` | CrestApps.Core.AI.Documents | - | Anyone |
-| `issueCreditNote` | Invoicing | External | not declared |
-| `issueGiftCard` | Orders | External | not declared |
-| `issueInvoice` | Invoicing | Destructive | not declared |
+| `issueCreditNote` | Invoicing | External | Permission `ManageCreditNotes` |
+| `issueGiftCard` | Orders | External | Permission `ManageGiftCards` |
+| `issueInvoice` | Invoicing | Destructive | Policy `IssueInvoicePolicy` |
 | `link_slide_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `listA2AConnections` | AI.Agent | Read | Permission `ManageA2AConnections` |
 | `listAIAlerts` | AI.Agent | Read | Permission `ManageAIQuality` |
@@ -420,146 +420,146 @@
 | `listAITools` | AI.Agent | Read | Permission `ManageAIProfiles` |
 | `listAIVoices` | AI.Agent | Read | Permission `ManageAIDeployments` |
 | `listAIWebCrawlers` | AI.WebCrawlers | Read | Permission `ManageWebCrawlers` |
-| `listAccounts` | Accounts | - | not declared |
-| `listActivityBatches` | Omnichannel.Managements | - | not declared |
-| `listAdherenceExceptions` | Workforce.ContactCenter | - | not declared |
+| `listAccounts` | Accounts | Read | Policy `ListAccountsPolicy` |
+| `listActivityBatches` | Omnichannel.Managements | Read | Permission `ManageActivityBatches` |
+| `listAdherenceExceptions` | Workforce.ContactCenter | Read | Policy `TeamAdherencePolicy` |
 | `listAdminMenus` | AI.Agent | Read | Permission `ManageAdminMenu` |
 | `listAdminSchemes` | AI.Agent | Read | Permission `ApplyTheme` |
-| `listAgentCheckouts` | AgenticCommerce | - | not declared |
-| `listAppointmentTypes` | Scheduling | - | not declared |
-| `listAppointmentWaitlist` | Scheduling | - | not declared |
-| `listAppointments` | Scheduling | - | not declared |
-| `listApprovalRequests` | Approvals | - | not declared |
-| `listAssets` | Assets | - | not declared |
-| `listAttendanceExceptions` | Workforce | - | not declared |
+| `listAgentCheckouts` | AgenticCommerce | Read | Permission `ManageAgentPlatforms` |
+| `listAppointmentTypes` | Scheduling | Read | Anyone |
+| `listAppointmentWaitlist` | Scheduling | Read | Permission `ManageAppointments` |
+| `listAppointments` | Scheduling | Read | Permission `ViewAppointments` |
+| `listApprovalRequests` | Approvals | Read | Policy `ApprovalRequestPolicy` |
+| `listAssets` | Assets | Read | Permission `ViewAssets` |
+| `listAttendanceExceptions` | Workforce | Read | Policy `TeamTimesheetsPolicy` |
 | `listAuditTrailEvents` | AI.Agent | Read | Permission `ViewAuditTrail` |
 | `listAvailableAgents` | CrestApps.Core.AI.A2A | - | Anyone |
 | `listBackgroundTasks` | AI.Agent | Read | Permission `ManageBackgroundTasks` |
-| `listBookingDates` | Bookings | - | not declared |
-| `listBookings` | Bookings | - | not declared |
-| `listCalendarCategories` | Calendars | - | not declared |
-| `listCalendars` | Calendars | - | not declared |
-| `listCallRecordings` | ContactCenter | - | not declared |
-| `listCallbackRequests` | ContactCenter | - | not declared |
-| `listCertificates` | Skills | - | not declared |
-| `listChildTenantAccessGrants` | TenantHierarchy | - | not declared |
-| `listChildTenantFeatures` | TenantHierarchy | - | not declared |
-| `listChildTenants` | TenantHierarchy | - | not declared |
-| `listClassifieds` | Classifieds | - | not declared |
-| `listConnectedDataSets` | DataConnectors | - | not declared |
-| `listContactCenterAgents` | ContactCenter | - | not declared |
+| `listBookingDates` | Bookings | Read | Permission `ManageBookings` |
+| `listBookings` | Bookings | Read | Permission `ManageBookings` |
+| `listCalendarCategories` | Calendars | Read | Permission `AccessCalendars` |
+| `listCalendars` | Calendars | Read | Permission `AccessCalendars` |
+| `listCallRecordings` | ContactCenter | Read | Policy `CallRecordingPolicy` |
+| `listCallbackRequests` | ContactCenter | Read | Policy `ListCallbackRequestsPolicy` |
+| `listCertificates` | Skills | Read | Permission `ViewSkills` |
+| `listChildTenantAccessGrants` | TenantHierarchy | Read | Permission `ManageChildAccess` |
+| `listChildTenantFeatures` | TenantHierarchy | Read | Permission `ManageChildFeatures` |
+| `listChildTenants` | TenantHierarchy | Read | Permission `ViewChildTenants` |
+| `listClassifieds` | Classifieds | Read | Permission `ModerateClassifieds` |
+| `listConnectedDataSets` | DataConnectors | Read | Permission `ManageConnectedDataSets` |
+| `listContactCenterAgents` | ContactCenter | Read | Permission `ManageContactCenterAgents` |
 | `listContentFieldDefinitions` | AI.Agent | Read | Permission `ViewContentTypes` |
 | `listContentItemVersions` | AI.Agent | Read | Policy `ViewContentItemVersionsPolicy` |
 | `listContentItems` | AI.Agent | Read | Policy `ListContentItemsPolicy` |
 | `listContentPartsDefinitions` | AI.Agent | Read | Permission `ViewContentTypes` |
-| `listContentTransferEntries` | ContentTransfer | - | not declared |
-| `listContentTransferTypes` | ContentTransfer | - | not declared |
+| `listContentTransferEntries` | ContentTransfer | Read | Policy `ListContentTransferEntriesPolicy` |
+| `listContentTransferTypes` | ContentTransfer | Read | Policy `ListContentTransferTypesPolicy` |
 | `listContentTypesDefinitions` | AI.Agent | Read | Permission `ViewContentTypes` |
-| `listCoupons` | Checkout | - | not declared |
-| `listCustomers` | Customers | - | not declared |
-| `listDataConnectionResources` | DataConnectors | - | not declared |
-| `listDataConnections` | DataConnectors | - | not declared |
+| `listCoupons` | Checkout | Read | Permission `ManageCoupons` |
+| `listCustomers` | Customers | Read | Permission `ViewCustomers` |
+| `listDataConnectionResources` | DataConnectors | Read | Permission `ManageConnectedDataSets` |
+| `listDataConnections` | DataConnectors | Read | Permission `ManageDataConnections` |
 | `listDataPipelineStepTypes` | AI.Agent | Read | Permission `ViewDataPipelines` |
 | `listDeploymentPlans` | AI.Agent | Read | Policy `ListDeploymentPlansPolicy` |
 | `listDynamicTranslations` | AI.Agent | Read | Permission `ViewDynamicTranslations` |
-| `listForecasts` | Workforce.ContactCenter | - | not declared |
-| `listFulfillmentRequests` | Fulfillment | - | not declared |
-| `listGiftCards` | Orders | - | not declared |
+| `listForecasts` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
+| `listFulfillmentRequests` | Fulfillment | Read | Permission `FulfillOrders` |
+| `listGiftCards` | Orders | Read | Permission `ManageGiftCards` |
 | `listIndexProfiles` | AI.Agent | Read | Permission `ManageIndexes` |
-| `listInstallmentPlans` | Subscriptions | - | not declared |
-| `listLaborRuleOverrides` | Workforce | - | not declared |
-| `listLearnersExpiringSoon` | Learning.AI | - | not declared |
-| `listLiveAIVoiceCalls` | ContactCenter | - | not declared |
-| `listLocalDncLists` | DncRegistry | - | not declared |
+| `listInstallmentPlans` | Subscriptions | Read | Permission `ManageInstallmentPlans` |
+| `listLaborRuleOverrides` | Workforce | Read | Policy `TeamLaborRulesPolicy` |
+| `listLearnersExpiringSoon` | Learning.AI | Read | Permission `ViewLearnerRecords` |
+| `listLiveAIVoiceCalls` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `listLocalDncLists` | DncRegistry | Read | Permission `ManageDncRegistrySettings` |
 | `listMcpConnections` | AI.Agent | Read | Permission `ManageMcpConnections` |
 | `listMcpPrompts` | AI.Agent | Read | Permission `ManageMcpPrompts` |
 | `listMcpResources` | AI.Agent | Read | Permission `ManageMcpResources` |
 | `listMediaFiles` | AI.Agent | Read | Policy `ManageMediaPathPolicy` |
-| `listMemberships` | Memberships | - | not declared |
-| `listMessagingBroadcasts` | Omnichannel.Messaging | - | not declared |
-| `listMessagingConversations` | Omnichannel.Messaging | - | not declared |
-| `listMyOpenShifts` | Workforce | - | not declared |
+| `listMemberships` | Memberships | Read | Permission `ManageMemberships` |
+| `listMessagingBroadcasts` | Omnichannel.Messaging | Read | Permission `SendGroupMessages` |
+| `listMessagingConversations` | Omnichannel.Messaging | Read | Policy `ListMessagingConversationsPolicy` |
+| `listMyOpenShifts` | Workforce | Read | Permission `UseWorkforcePortal` |
 | `listNonStartupRecipes` | AI.Agent | Read | Permission `ManageRecipes` |
-| `listNotInServiceNumbers` | Omnichannel.Managements | - | not declared |
+| `listNotInServiceNumbers` | Omnichannel.Managements | Read | Permission `ManageActivities` |
 | `listNotifications` | AI.Agent | Read | Permission `ManageNotifications` |
-| `listOmnichannelActivities` | Omnichannel.Managements | - | not declared |
+| `listOmnichannelActivities` | Omnichannel.Managements | Read | Policy `OmnichannelActivityPolicy` |
 | `listOpenIdApplications` | AI.Agent | Read | Permission `ManageApplications` |
 | `listOpenIdScopes` | AI.Agent | Read | Permission `ManageScopes` |
-| `listOpenShifts` | Workforce | - | not declared |
+| `listOpenShifts` | Workforce | Read | Policy `TeamShiftExchangePolicy` |
 | `listOrchardCoreRecipeStepsAndSchemas` | AI.Agent | Read | Permission `Import` |
-| `listOrderDownloads` | Downloads | - | not declared |
-| `listOrderReturns` | Orders | - | not declared |
-| `listOrders` | Orders | - | not declared |
-| `listOverdueLearners` | Learning.AI | - | not declared |
-| `listPaymentIssues` | Transactions | - | not declared |
-| `listPayments` | Transactions | - | not declared |
+| `listOrderDownloads` | Downloads | Read | Permission `ManageDigitalDownloads` |
+| `listOrderReturns` | Orders | Read | Permission `ManageOrders` |
+| `listOrders` | Orders | Read | Permission `ManageOrders` |
+| `listOverdueLearners` | Learning.AI | Read | Permission `ViewLearnerRecords` |
+| `listPaymentIssues` | Transactions | Read | Permission `ManageRefunds` |
+| `listPayments` | Transactions | Read | Permission `ManageRefunds` |
 | `listPermissions` | AI.Agent | Read | Permission `ViewRoles` |
-| `listPhoneNumberVerifications` | PhoneNumbers.Verifications | - | not declared |
-| `listPredictabilityPay` | Workforce | - | not declared |
-| `listPriceLists` | Accounts.B2B | - | not declared |
-| `listProductReviews` | Reviews | - | not declared |
-| `listProducts` | Products | - | not declared |
-| `listPurchaseOrders` | Inventory | - | not declared |
+| `listPhoneNumberVerifications` | PhoneNumbers.Verifications | Read | Permission `RunPhoneNumberVerificationsReport` |
+| `listPredictabilityPay` | Workforce | Read | Policy `TeamLaborRulesPolicy` |
+| `listPriceLists` | Accounts.B2B | Read | Permission `ManageB2BAccounts` |
+| `listProductReviews` | Reviews | Read | Permission `ManageProductReviews` |
+| `listProducts` | Products | Read | Policy `ListProductsPolicy` |
+| `listPurchaseOrders` | Inventory | Read | Permission `ViewInventory` |
 | `listQueries` | AI.Agent | Read | Permission `ManageQueries` |
 | `listRateLimitPolicies` | AI.Agent | Read | Permission `ManageRateLimits` |
 | `listRecords` | AI.Agent | Read | Policy `ReadAIRecordKindPolicy` |
-| `listRefunds` | Transactions | - | not declared |
-| `listRegisterShifts` | PointOfSale | - | not declared |
-| `listReportDataSets` | Reports | - | not declared |
-| `listReportGroups` | Reports | - | not declared |
-| `listReportSubscriptions` | Reports | - | not declared |
-| `listReportViews` | Reports | - | not declared |
-| `listReports` | Reports | - | not declared |
+| `listRefunds` | Transactions | Read | Permission `ManageRefunds` |
+| `listRegisterShifts` | PointOfSale | Read | Permission `ManageRegisters` |
+| `listReportDataSets` | Reports | Read | Permission `ManageOwnReportDesigns` |
+| `listReportGroups` | Reports | Read | Permission `ManageReportGroups` |
+| `listReportSubscriptions` | Reports | Read | Permission `ManageReportSubscriptions` |
+| `listReportViews` | Reports | Read | Policy `ReportViewPolicy` |
+| `listReports` | Reports | Read | Policy `OpenReportPolicy` |
 | `listRoles` | AI.Agent | Read | Permission `ViewRoles` |
 | `listSecrets` | AI.Agent | Read | Permission `ViewSecrets` |
-| `listServiceLevelRisks` | ServiceLevels | - | not declared |
-| `listServiceTerritories` | Geo | - | not declared |
+| `listServiceLevelRisks` | ServiceLevels | Read | Policy `ListServiceLevelRisksPolicy` |
+| `listServiceTerritories` | Geo | Read | Permission `ManageGeoTerritories` |
 | `listShapeAlternates` | AI.Agent | Read | Permission `ViewContentTypes` |
 | `listSharedLinks` | AI.Agent | Read | Permission `ManageSharedLinks` |
-| `listSharedVoicemails` | ContactCenter | - | not declared |
-| `listShiftSchedules` | Workforce | - | not declared |
-| `listShiftTrades` | Workforce | - | not declared |
+| `listSharedVoicemails` | ContactCenter | Read | Policy `SharedVoicemailPolicy` |
+| `listShiftSchedules` | Workforce | Read | Policy `TeamSchedulesPolicy` |
+| `listShiftTrades` | Workforce | Read | Policy `TeamShiftExchangePolicy` |
 | `listShortcodes` | AI.Agent | Read | Any signed-in user |
 | `listSiteFeature` | AI.Agent | Read | Permission `ManageFeatures` |
-| `listSiteProvisioningJobs` | Subscriptions | - | not declared |
+| `listSiteProvisioningJobs` | Subscriptions | Read | Permission `ManageSubscriptions` |
 | `listSiteSettingsGroups` | AI.Agent | Read | Permission `AccessAdminPanel` |
 | `listSitemaps` | AI.Agent | Read | Permission `ManageSitemaps` |
-| `listSkills` | Skills | - | not declared |
-| `listStaffCapabilities` | Staff | - | not declared |
+| `listSkills` | Skills | Read | Permission `ViewSkills` |
+| `listStaffCapabilities` | Staff | Read | Permission `ViewStaff` |
 | `listStartupRecipes` | AI.Agent | Read | Permission `ManageTenants` |
-| `listStockItems` | Inventory | - | not declared |
-| `listStockLocations` | Inventory | - | not declared |
-| `listSubjectFlows` | Omnichannel.Managements | - | not declared |
-| `listSubscriptions` | Subscriptions | - | not declared |
-| `listTeamMembers` | Teams | - | not declared |
-| `listTelnyxNumbers` | Telnyx | - | not declared |
+| `listStockItems` | Inventory | Read | Permission `ViewInventory` |
+| `listStockLocations` | Inventory | Read | Permission `ViewInventory` |
+| `listSubjectFlows` | Omnichannel.Managements | Read | Permission `ManageSubjectFlows` |
+| `listSubscriptions` | Subscriptions | Read | Permission `ManageSubscriptions` |
+| `listTeamMembers` | Teams | Read | Permission `ManageTeams` |
+| `listTelnyxNumbers` | Telnyx | Read | Permission `ManageTelephonySettings` |
 | `listTenant` | AI.Agent | Read | Permission `ManageTenants` |
 | `listTenantFeatureProfiles` | AI.Agent | Read | Permission `ManageTenantFeatureProfiles` |
-| `listTicketOptions` | Tickets | - | not declared |
-| `listTimeEntries` | TimeTracker | - | not declared |
-| `listTimeOffRequests` | Workforce | - | not declared |
-| `listTimeZoneMaps` | TimeZones | - | not declared |
+| `listTicketOptions` | Tickets | Read | Policy `TicketDeskPolicy` |
+| `listTimeEntries` | TimeTracker | Read | Permission `ViewTimeEntries` |
+| `listTimeOffRequests` | Workforce | Read | Policy `TeamTimeOffPolicy` |
+| `listTimeZoneMaps` | TimeZones | Read | Permission `ManageTimeZoneMaps` |
 | `listTimeZones` | AI.Agent | Read | Anyone |
-| `listTimesheets` | Workforce | - | not declared |
-| `listTransactions` | Transactions | - | not declared |
+| `listTimesheets` | Workforce | Read | Policy `TeamTimesheetsPolicy` |
+| `listTransactions` | Transactions | Read | Permission `ManageTransactions` |
 | `listUrlRewriteRules` | AI.Agent | Read | Permission `ManageUrlRewritingRules` |
 | `listUsers` | AI.Agent | Read | Permission `ListUsers` |
-| `listVisits` | Dispatch | - | not declared |
-| `listVoiceMedia` | ContactCenter | - | not declared |
-| `listWebhookDeliveries` | Webhooks | - | not declared |
-| `listWebhookEvents` | Webhooks | - | not declared |
-| `listWebhooks` | Webhooks | - | not declared |
-| `listWorkOrderSettings` | WorkOrders | - | not declared |
-| `listWorkOrders` | WorkOrders | - | not declared |
+| `listVisits` | Dispatch | Read | Permission `ViewDispatch` |
+| `listVoiceMedia` | ContactCenter | Read | Permission `ManageContactCenterVoiceMedia` |
+| `listWebhookDeliveries` | Webhooks | Read | Permission `ManageCommerceWebhooks` |
+| `listWebhookEvents` | Webhooks | Read | Permission `ManageCommerceWebhooks` |
+| `listWebhooks` | Webhooks | Read | Permission `ManageCommerceWebhooks` |
+| `listWorkOrderSettings` | WorkOrders | Read | Policy `WorkOrderSettingPolicy` |
+| `listWorkOrders` | WorkOrders | Read | Permission `ViewWorkOrders` |
 | `listWorkflowActivities` | AI.Agent | Read | Permission `ManageWorkflows` |
 | `listWorkflowInstances` | AI.Agent | Read | Permission `ManageWorkflows` |
 | `listWorkflowTypeVersions` | AI.Agent | Read | Permission `ManageWorkflows` |
 | `listWorkflowTypes` | AI.Agent | Read | Permission `ManageWorkflows` |
 | `list_recent_conversations` | CrestApps.Core.AI | - | Anyone |
-| `list_surveys` | Surveys.AI | - | not declared |
+| `list_surveys` | Surveys.AI | Read | Permission `ViewSurveyResponses` |
 | `list_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `list_user_memories` | CrestApps.Core.AI | - | Anyone |
-| `loadActivityBatch` | Omnichannel.Managements | External | not declared |
+| `loadActivityBatch` | Omnichannel.Managements | External | Permission `ManageActivityBatches` |
 | `localizeContentItem` | AI.Agent | Write | Policy `LocalizeContentItemPolicy` |
 | `manage_pdf_annotations` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `manage_pdf_attachments` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -569,30 +569,30 @@
 | `manage_word_revisions` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `manage_word_styles` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `markNotifications` | AI.Agent | Write | Permission `ManageNotifications` |
-| `markPurchaseOrderOrdered` | Inventory | - | not declared |
+| `markPurchaseOrderOrdered` | Inventory | Write | Permission `ManageInventory` |
 | `mcp_invoke` | CrestApps.Core.AI.Mcp | - | Anyone |
-| `moderateClassified` | Classifieds | External | not declared |
-| `moderateProductReview` | Reviews | - | not declared |
-| `moveCalendarEvent` | Calendars | - | not declared |
-| `moveChildTenant` | TenantHierarchy | Security | not declared |
+| `moderateClassified` | Classifieds | External | Permission `ModerateClassifieds` |
+| `moderateProductReview` | Reviews | Write | Permission `ManageProductReviews` |
+| `moveCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `moveChildTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
 | `moveMediaFiles` | AI.Agent | Write | Policy `ManageMediaPathPolicy` |
 | `move_slide` | CrestApps.Core.AI.Documents | - | Anyone |
 | `move_word_content` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `ocr_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `optimize_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `pauseOrResumeRecurringPlan` | Invoicing | Write | not declared |
-| `payrollMyPayStatement` | Payroll | - | not declared |
-| `payrollPayRunChanges` | Payroll | - | not declared |
-| `postIntradayOffer` | Workforce.ContactCenter | Write | not declared |
-| `postOpenShift` | Workforce | Write | not declared |
-| `prepareTimesheets` | Workforce | - | not declared |
-| `pressKeys` | Omnichannel.Voice.Core | - | not declared |
-| `previewActivityBatch` | Omnichannel.Managements | - | not declared |
-| `previewConnectedDataSet` | DataConnectors | - | not declared |
-| `previewCreditNote` | Invoicing | - | not declared |
-| `previewInvoiceAction` | Invoicing | - | not declared |
-| `previewRefund` | Orders | - | not declared |
-| `previewTransactionAction` | Transactions | - | not declared |
+| `pauseOrResumeRecurringPlan` | Invoicing | Write | Permission `ManageRecurringInvoices` |
+| `payrollMyPayStatement` | Payroll | Read | Permission `ViewOwnPay` |
+| `payrollPayRunChanges` | Payroll | Read | Policy `ViewPayRunPolicy` |
+| `postIntradayOffer` | Workforce.ContactCenter | Write | Permission `ManageWorkforceForecasts` |
+| `postOpenShift` | Workforce | Write | Policy `TeamShiftExchangePolicy` |
+| `prepareTimesheets` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
+| `pressKeys` | Omnichannel.Voice.Core | Write | Anyone |
+| `previewActivityBatch` | Omnichannel.Managements | Read | Permission `ManageActivityBatches` |
+| `previewConnectedDataSet` | DataConnectors | Read | Policy `PreviewConnectedDataSetPolicy` |
+| `previewCreditNote` | Invoicing | Write | Permission `ManageCreditNotes` |
+| `previewInvoiceAction` | Invoicing | Read | Policy `PreviewInvoiceActionPolicy` |
+| `previewRefund` | Orders | Read | Permission `ManageOrders` |
+| `previewTransactionAction` | Transactions | Read | Permission `ManageTransactions` |
 | `preview_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `preview_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `preview_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -600,71 +600,71 @@
 | `proposeContentEdit` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `protect_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `publishContentItem` | AI.Agent | Write | Policy `PublishContentItemDraftPolicy` |
-| `publishShiftSchedule` | Workforce | External | not declared |
-| `purgeOmnichannelActivities` | Omnichannel.Managements | Destructive | not declared |
-| `pushAgentFeeds` | AgenticCommerce | External | not declared |
+| `publishShiftSchedule` | Workforce | External | Policy `TeamSchedulesPolicy` |
+| `purgeOmnichannelActivities` | Omnichannel.Managements | Destructive | Permission `PurgeActivity` |
+| `pushAgentFeeds` | AgenticCommerce | External | Permission `ManageAgentFeeds` |
 | `queryChatSessionMetrics` | AI.Agent | Read | Permission `ViewChatAnalytics` |
-| `queryReportData` | Reports | - | not declared |
+| `queryReportData` | Reports | Read | Permission `ManageOwnReportDesigns` |
 | `query_tabular_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `read_document` | CrestApps.Core.AI.Documents | - | Anyone |
 | `rebuildIndexProfile` | AI.Agent | Destructive | Permission `ManageIndexes` |
-| `rebuildIntervalStatistics` | ContactCenter | - | not declared |
-| `receiveOrderReturn` | Orders | - | not declared |
-| `receivePurchaseOrder` | Inventory | - | not declared |
-| `recordAssetMeterReading` | Assets | - | not declared |
-| `recordContactOptOut` | Omnichannel.Managements | - | not declared |
-| `recordInvoicePayment` | Invoicing | External | not declared |
-| `recordTransactionPayment` | Transactions | External | not declared |
-| `recordWorkOrderPartUsed` | WorkOrders | - | not declared |
+| `rebuildIntervalStatistics` | ContactCenter | Write | Permission `ManageContactCenter` |
+| `receiveOrderReturn` | Orders | Write | Permission `ManageOrders` |
+| `receivePurchaseOrder` | Inventory | Write | Permission `ManageInventory` |
+| `recordAssetMeterReading` | Assets | Write | Permission `ManageAssets` |
+| `recordContactOptOut` | Omnichannel.Managements | Write | Policy `ContactConsentPolicy` |
+| `recordInvoicePayment` | Invoicing | External | Permission `RecordInvoicePayments` |
+| `recordTransactionPayment` | Transactions | External | Permission `ManageTransactions` |
+| `recordWorkOrderPartUsed` | WorkOrders | Write | Permission `ManageWorkOrders` |
 | `redact_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `reforecastIntraday` | Workforce.ContactCenter | - | not declared |
-| `refreshConnectedDataSet` | DataConnectors | - | not declared |
+| `reforecastIntraday` | Workforce.ContactCenter | Write | Permission `ManageWorkforceForecasts` |
+| `refreshConnectedDataSet` | DataConnectors | Write | Permission `RefreshConnectedDataSets` |
 | `refresh_slide_data` | CrestApps.Core.AI.Documents | - | Anyone |
-| `refundOrder` | Orders | External | not declared |
-| `refundPayment` | Transactions | External | not declared |
-| `regenerateProductFeedKey` | Products | Security | not declared |
+| `refundOrder` | Orders | External | Permission `ManageOrders` |
+| `refundPayment` | Transactions | External | Permission `ManageRefunds` |
+| `regenerateProductFeedKey` | Products | Security | Permission `ManageProductFeeds` |
 | `reloadTenant` | AI.Agent | Write | Permission `ManageTenants` |
-| `removeChildTenant` | TenantHierarchy | Destructive | not declared |
+| `removeChildTenant` | TenantHierarchy | Destructive | Permission `RemoveChildTenants` |
 | `removeContentPartDefinition` | AI.Agent | Destructive | Permission `EditContentTypes` |
 | `removeContentPartField` | AI.Agent | Destructive | Permission `EditContentTypes` |
 | `removeContentTypeDefinition` | AI.Agent | Destructive | Permission `EditContentTypes` |
 | `removeContentTypePart` | AI.Agent | Destructive | Permission `EditContentTypes` |
-| `removeFromAppointmentWaitlist` | Scheduling | - | not declared |
+| `removeFromAppointmentWaitlist` | Scheduling | Write | Permission `ManageAppointments` |
 | `removeNestedContentItem` | AI.Agent | Destructive | Policy `EditNestedContentItemPolicy` |
-| `removeParentTenant` | TenantHierarchy | Destructive | not declared |
+| `removeParentTenant` | TenantHierarchy | Destructive | Permission `ManageTenantHierarchy` |
 | `removeTenant` | AI.Agent | Destructive | Permission `ManageTenants` |
-| `removeTimesheetLine` | Workforce | Destructive | not declared |
-| `removeTimesheetPunch` | Workforce | Destructive | not declared |
+| `removeTimesheetLine` | Workforce | Destructive | Policy `TeamTimesheetsPolicy` |
+| `removeTimesheetPunch` | Workforce | Destructive | Policy `TeamTimesheetsPolicy` |
 | `remove_pdf_security` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `remove_user_memory` | CrestApps.Core.AI | - | Anyone |
 | `remove_word_content` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `rerunWorkflowInstances` | AI.Agent | Destructive | Policy `RerunWorkflowInstancesPolicy` |
-| `resendOrderConfirmation` | Orders | External | not declared |
-| `resetCalendarFeedAddress` | Calendars | Security | not declared |
+| `resendOrderConfirmation` | Orders | External | Permission `ManageOrders` |
+| `resetCalendarFeedAddress` | Calendars | Security | Permission `AccessCalendars` |
 | `resetUserSignInFactors` | AI.Agent | Security | Policy `ResetUserSignInFactorsPolicy` |
-| `resolvePaymentIssue` | Transactions | - | not declared |
-| `resolveRefund` | Transactions | External | not declared |
-| `resolveSiteProvisioningJob` | Subscriptions | - | not declared |
-| `respondToCalendarEvent` | Calendars | Write | not declared |
+| `resolvePaymentIssue` | Transactions | Write | Permission `ManageRefunds` |
+| `resolveRefund` | Transactions | External | Permission `ManageRefunds` |
+| `resolveSiteProvisioningJob` | Subscriptions | Write | Permission `ManageSubscriptions` |
+| `respondToCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
 | `restoreAIProfileVersion` | AI.Agent | Security | Permission `ManageAIProfiles` |
-| `restoreChildTenant` | TenantHierarchy | Security | not declared |
+| `restoreChildTenant` | TenantHierarchy | Security | Permission `RemoveChildTenants` |
 | `restoreContentItemVersion` | AI.Agent | Write | Policy `RestoreContentItemVersionPolicy` |
-| `restoreReportDesignVersion` | Reports | - | not declared |
-| `resyncVoiceMedia` | ContactCenter | External | not declared |
-| `retryChildTenantSetup` | TenantHierarchy | Security | not declared |
-| `retryPhoneNumberVerifications` | PhoneNumbers.Verifications | External | not declared |
-| `reverseTransactionEntry` | Transactions | External | not declared |
-| `revokeChildTenantAccess` | TenantHierarchy | Security | not declared |
+| `restoreReportDesignVersion` | Reports | Write | Policy `ChangeReportDesignPolicy` |
+| `resyncVoiceMedia` | ContactCenter | External | Permission `ManageContactCenterVoiceMedia` |
+| `retryChildTenantSetup` | TenantHierarchy | Security | Permission `CreateChildTenants` |
+| `retryPhoneNumberVerifications` | PhoneNumbers.Verifications | External | Permission `VerifyPhoneNumbers` |
+| `reverseTransactionEntry` | Transactions | External | Permission `ManageTransactions` |
+| `revokeChildTenantAccess` | TenantHierarchy | Security | Permission `ManageChildAccess` |
 | `revokeSharedLink` | AI.Agent | Security | Permission `ManageSharedLinks` |
-| `rotateWebhookSecret` | Webhooks | Security | not declared |
+| `rotateWebhookSecret` | Webhooks | Security | Permission `ManageCommerceWebhooks` |
 | `runAIFileSource` | AI.FileSources | External | Permission `ManageFileSources` |
 | `runAITests` | AI.Agent | Write | Permission `ManageAIQuality` |
 | `runAIWebCrawler` | AI.WebCrawlers | External | Permission `ManageWebCrawlers` |
 | `runBackgroundTask` | AI.Agent | Destructive | Permission `ManageBackgroundTasks` |
 | `runQuery` | AI.Agent | Read | Policy `RunQueryPolicy` |
-| `runReport` | Reports | - | not declared |
-| `runServiceAgreement` | WorkOrders | Write | not declared |
-| `runStoreSetupStep` | Commerce | Security | not declared |
+| `runReport` | Reports | Read | Policy `OpenReportPolicy` |
+| `runServiceAgreement` | WorkOrders | Write | Permission `ManageAgreements` |
+| `runStoreSetupStep` | Commerce | Security | Permission `SetUpStore` |
 | `runWorkflowType` | AI.Agent | Destructive | Permission `ExecuteWorkflows` |
 | `sanitize_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `saveA2AConnection` | AI.Agent | External | Permission `ManageA2AConnections` |
@@ -677,33 +677,33 @@
 | `saveAIProfileTemplate` | AI.Agent | Write | Permission `ManageAIProfileTemplates` |
 | `saveAIToolInstance` | AI.Agent | External | Policy `ManageAIToolInstancePolicy` |
 | `saveAIWebCrawler` | AI.WebCrawlers | External | Permission `ManageWebCrawlers` |
-| `saveAccountLocation` | Accounts | - | not declared |
-| `saveActivityBatch` | Omnichannel.Managements | - | not declared |
+| `saveAccountLocation` | Accounts | Write | Policy `EditAccountPolicy` |
+| `saveActivityBatch` | Omnichannel.Managements | Write | Permission `ManageActivityBatches` |
 | `saveAdminMenu` | AI.Agent | Write | Permission `ManageAdminMenu` |
 | `saveAdminScheme` | AI.Agent | Write | Permission `ApplyTheme` |
-| `saveAppointmentType` | Scheduling | - | not declared |
-| `saveB2BAccountSettings` | Accounts.B2B | Write | not declared |
-| `saveBookingDate` | Bookings | - | not declared |
-| `saveBusinessHoursCalendar` | ContactCenter | Write | not declared |
-| `saveCalendar` | Calendars | Security | not declared |
-| `saveCalendarCategory` | Calendars | - | not declared |
-| `saveCertificate` | Skills | - | not declared |
-| `saveCertificationType` | Skills | - | not declared |
-| `saveChildTenant` | TenantHierarchy | Security | not declared |
-| `saveConnectedDataSet` | DataConnectors | - | not declared |
-| `saveContactCenterAgent` | ContactCenter | Security | not declared |
-| `saveContactCenterEntryPoint` | ContactCenter | - | not declared |
-| `saveContactCenterQueue` | ContactCenter | - | not declared |
-| `saveContactCenterTimeStages` | Workforce.ContactCenter | - | not declared |
+| `saveAppointmentType` | Scheduling | Write | Permission `ManageScheduling` |
+| `saveB2BAccountSettings` | Accounts.B2B | Write | Policy `EditB2BAccountPolicy` |
+| `saveBookingDate` | Bookings | Write | Permission `ManageBookings` |
+| `saveBusinessHoursCalendar` | ContactCenter | Write | Permission `ManageBusinessHoursSchedules` |
+| `saveCalendar` | Calendars | Security | Policy `SaveCalendarPolicy` |
+| `saveCalendarCategory` | Calendars | Write | Policy `ChangeCalendarCategoryPolicy` |
+| `saveCertificate` | Skills | Write | Policy `ChangeSkillSubjectPolicy` |
+| `saveCertificationType` | Skills | Write | Permission `ManageSkills` |
+| `saveChildTenant` | TenantHierarchy | Security | Policy `CreateOrManageChildTenantPolicy` |
+| `saveConnectedDataSet` | DataConnectors | Write | Permission `ManageConnectedDataSets` |
+| `saveContactCenterAgent` | ContactCenter | Security | Permission `ManageContactCenterAgents` |
+| `saveContactCenterEntryPoint` | ContactCenter | Write | Permission `ManageContactCenterQueues` |
+| `saveContactCenterQueue` | ContactCenter | Write | Permission `ManageContactCenterQueues` |
+| `saveContactCenterTimeStages` | Workforce.ContactCenter | Write | Permission `ManageTimeTrackerSettings` |
 | `saveContentPartField` | AI.Agent | Write | Permission `EditContentTypes` |
 | `saveContentTypePart` | AI.Agent | Write | Permission `EditContentTypes` |
-| `saveCoupon` | Checkout | Write | not declared |
-| `saveCustomer` | Customers | - | not declared |
-| `saveCustomerAddress` | Customers | - | not declared |
-| `saveDataConnection` | DataConnectors | External | not declared |
+| `saveCoupon` | Checkout | Write | Permission `ManageCoupons` |
+| `saveCustomer` | Customers | Write | Permission `ManageCustomers` |
+| `saveCustomerAddress` | Customers | Write | Permission `ManageCustomers` |
+| `saveDataConnection` | DataConnectors | External | Permission `ManageDataConnections` |
 | `saveDeploymentPlan` | AI.Agent | Write | Permission `ManageDeploymentPlan` |
-| `saveDraftOrder` | Orders | - | not declared |
-| `saveDraftShift` | Workforce | - | not declared |
+| `saveDraftOrder` | Orders | Write | Permission `ManageOrders` |
+| `saveDraftShift` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `saveDynamicTranslations` | AI.Agent | Write | Policy `ManageCultureTranslationsPolicy` |
 | `saveIndexProfile` | AI.Agent | Write | Permission `ManageIndexes` |
 | `saveMcpConnection` | AI.Agent | External | Permission `ManageMcpConnections` |
@@ -711,47 +711,47 @@
 | `saveMcpResource` | AI.Agent | Security | Permission `ManageMcpResources` |
 | `saveMenuItem` | AI.Agent | Write | Policy `EditMenuPolicy` |
 | `saveNestedContentItem` | AI.Agent | Write | Policy `EditNestedContentItemPolicy` |
-| `saveOmnichannelAddress` | Omnichannel.Managements | Write | not declared |
-| `saveOmnichannelCadence` | Omnichannel.Managements | - | not declared |
-| `saveParentTenant` | TenantHierarchy | Security | not declared |
-| `savePriceList` | Accounts.B2B | - | not declared |
-| `saveProductVariants` | Products | - | not declared |
-| `savePurchaseOrder` | Inventory | - | not declared |
+| `saveOmnichannelAddress` | Omnichannel.Managements | Write | Permission `ManageChannelEndpoints` |
+| `saveOmnichannelCadence` | Omnichannel.Managements | Write | Permission `ManageCadences` |
+| `saveParentTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
+| `savePriceList` | Accounts.B2B | Write | Permission `ManageB2BAccounts` |
+| `saveProductVariants` | Products | Write | Policy `EditProductPolicy` |
+| `savePurchaseOrder` | Inventory | Write | Permission `ManageInventory` |
 | `saveRecord` | AI.Agent | Write | Policy `WriteAIRecordKindPolicy` |
-| `saveReportDesign` | Reports | - | not declared |
-| `saveReportGroup` | Reports | - | not declared |
-| `saveReportSubscription` | Reports | External | not declared |
-| `saveReportView` | Reports | - | not declared |
+| `saveReportDesign` | Reports | Write | Policy `ChangeReportDesignPolicy` |
+| `saveReportGroup` | Reports | Write | Permission `ManageReportGroups` |
+| `saveReportSubscription` | Reports | External | Policy `ReportSubscriptionPolicy` |
+| `saveReportView` | Reports | Write | Policy `ReportViewPolicy` |
 | `saveRole` | AI.Agent | Security | Permission `ManageRoles` |
-| `saveServiceAgreement` | WorkOrders | Write | not declared |
-| `saveServiceTerritory` | Geo | - | not declared |
+| `saveServiceAgreement` | WorkOrders | Write | Permission `ManageAgreements` |
+| `saveServiceTerritory` | Geo | Write | Permission `ManageGeoTerritories` |
 | `saveSitemap` | AI.Agent | Write | Permission `ManageSitemaps` |
-| `saveSkill` | Skills | - | not declared |
-| `saveSkillAssignment` | Skills | - | not declared |
-| `saveStaffCapability` | Staff | - | not declared |
-| `saveStaffMember` | Staff | - | not declared |
-| `saveStockLocation` | Inventory | - | not declared |
-| `saveSubjectAction` | Omnichannel.Managements | - | not declared |
+| `saveSkill` | Skills | Write | Permission `ManageSkills` |
+| `saveSkillAssignment` | Skills | Write | Policy `ChangeSkillSubjectPolicy` |
+| `saveStaffCapability` | Staff | Write | Permission `ManageStaff` |
+| `saveStaffMember` | Staff | Write | Policy `ManageStaffMemberPolicy` |
+| `saveStockLocation` | Inventory | Write | Permission `ManageInventory` |
+| `saveSubjectAction` | Omnichannel.Managements | Write | Permission `ManageSubjectFlows` |
 | `saveTaxonomyTerm` | AI.Agent | Write | Policy `EditTaxonomyPolicy` |
 | `saveTenantFeatureProfile` | AI.Agent | Security | Permission `ManageTenantFeatureProfiles` |
-| `saveTimeEntry` | TimeTracker | - | not declared |
-| `saveTimesheetPunch` | Workforce | Write | not declared |
+| `saveTimeEntry` | TimeTracker | Write | Permission `ManageTimeEntries` |
+| `saveTimesheetPunch` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `saveUrlRewriteRule` | AI.Agent | Security | Permission `ManageUrlRewritingRules` |
 | `saveUser` | AI.Agent | Security | Policy `EditUserPolicy` |
-| `saveVoiceMedia` | ContactCenter | - | not declared |
-| `saveWebhook` | Webhooks | External | not declared |
-| `saveWorkOrderSetting` | WorkOrders | - | not declared |
+| `saveVoiceMedia` | ContactCenter | Write | Policy `SaveVoiceMediaPolicy` |
+| `saveWebhook` | Webhooks | External | Permission `ManageCommerceWebhooks` |
+| `saveWorkOrderSetting` | WorkOrders | Write | Policy `WorkOrderSettingPolicy` |
 | `save_user_memory` | CrestApps.Core.AI | - | Anyone |
 | `scheduleContentItem` | AI.Agent | Write | Policy `PublishContentItemPolicy` |
 | `searchAIDataSource` | AI.DataSources | Read | Permission `ManageAIDataSources` |
 | `searchForContentItems` | AI.Agent | Read | Permission `EditContent` |
 | `searchForUsers` | AI.Agent | Read | Permission `ManageUsers` |
 | `searchIndex` | AI.Agent | Read | Policy `SearchIndexPolicy` |
-| `searchKnowledgeBase` | KnowledgeBase | - | not declared |
+| `searchKnowledgeBase` | KnowledgeBase | Read | Permission `View_KnowledgeArticle` |
 | `searchSiteFeature` | AI.Agent | Read | Permission `ManageFeatures` |
 | `searchStoreProducts` | AgenticCommerce | Read | Anyone |
-| `searchTelnyxAvailableNumbers` | Telnyx | - | not declared |
-| `searchTickets` | Tickets | - | not declared |
+| `searchTelnyxAvailableNumbers` | Telnyx | Read | Permission `ManageTelephonySettings` |
+| `searchTickets` | Tickets | Read | Policy `TicketDeskPolicy` |
 | `search_conversation` | CrestApps.Core.AI | - | Anyone |
 | `search_data_sources` | CrestApps.Core.AI | - | Anyone |
 | `search_documents` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -761,96 +761,96 @@
 | `search_user_memories` | CrestApps.Core.AI | - | Anyone |
 | `search_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `sendEmail` | AI.Agent | External | Anyone |
-| `sendEstimate` | Invoicing | External | not declared |
-| `sendInvoiceReminder` | Invoicing | - | not declared |
-| `sendInvoiceStatement` | Invoicing | External | not declared |
-| `sendMarketingCampaign` | Marketing | External | not declared |
-| `sendMarketingCampaignTest` | Marketing | External | not declared |
-| `sendMessageToContactCenterAgent` | ContactCenter | - | not declared |
-| `sendMessagingBroadcast` | Omnichannel.Messaging | External | not declared |
-| `sendMessagingMessage` | Omnichannel.Messaging | External | not declared |
-| `sendNoteToLiveAIVoiceCall` | ContactCenter | External | not declared |
+| `sendEstimate` | Invoicing | External | Permission `ManageEstimates` |
+| `sendInvoiceReminder` | Invoicing | External | Permission `ManageInvoices` |
+| `sendInvoiceStatement` | Invoicing | External | Permission `ManageInvoices` |
+| `sendMarketingCampaign` | Marketing | External | Permission `ManageMarketing` |
+| `sendMarketingCampaignTest` | Marketing | External | Permission `ManageMarketing` |
+| `sendMessageToContactCenterAgent` | ContactCenter | Write | Policy `SupervisedAgentPolicy` |
+| `sendMessagingBroadcast` | Omnichannel.Messaging | External | Policy `SendMessagingBroadcastPolicy` |
+| `sendMessagingMessage` | Omnichannel.Messaging | External | Policy `MessagingConversationPolicy` |
+| `sendNoteToLiveAIVoiceCall` | ContactCenter | External | Policy `SendNoteToLiveAIVoiceCallPolicy` |
 | `sendNotification` | AI.Agent | External | Anyone |
-| `sendOrderInvoice` | Orders | External | not declared |
-| `sendOrderToFulfillmentPartners` | Fulfillment | External | not declared |
-| `sendReportSubscription` | Reports | External | not declared |
+| `sendOrderInvoice` | Orders | External | Permission `ManageOrders` |
+| `sendOrderToFulfillmentPartners` | Fulfillment | External | Permission `FulfillOrders` |
+| `sendReportSubscription` | Reports | External | Policy `ReportSubscriptionPolicy` |
 | `sendSmsMessage` | AI.Agent | External | Anyone |
 | `sendTestEmail` | AI.Agent | External | Permission `ManageEmailSettings` |
 | `sendTestSms` | AI.Agent | External | Permission `ManageSmsSettings` |
-| `sendTransactionNotice` | Transactions | External | not declared |
-| `sendWebhookDelivery` | Webhooks | External | not declared |
+| `sendTransactionNotice` | Transactions | External | Permission `ManageTransactions` |
+| `sendWebhookDelivery` | Webhooks | External | Permission `ManageCommerceWebhooks` |
 | `setAIDeploymentPricing` | AI.Agent | Write | Permission `ManageAIDeployments` |
 | `setAIProfileCapabilities` | AI.Agent | Security | Policy `SetAIProfileCapabilitiesPolicy` |
-| `setAccountMembers` | Accounts | Security | not declared |
-| `setAccountTeam` | Accounts | - | not declared |
-| `setAppointmentStatus` | Scheduling | Write | not declared |
-| `setCertificateStatus` | Skills | - | not declared |
-| `setChildTenantFeatures` | TenantHierarchy | Security | not declared |
-| `setContactCenterAgentState` | ContactCenter | - | not declared |
-| `setContentImportState` | ContentTransfer | - | not declared |
-| `setContentItemAccessRoles` | ContentAccessControl | Security | not declared |
+| `setAccountMembers` | Accounts | Security | Policy `EditAccountMembersPolicy` |
+| `setAccountTeam` | Accounts | Write | Policy `EditAccountPolicy` |
+| `setAppointmentStatus` | Scheduling | Write | Permission `ManageAppointments` |
+| `setCertificateStatus` | Skills | Write | Policy `ChangeSkillSubjectPolicy` |
+| `setChildTenantFeatures` | TenantHierarchy | Security | Permission `ManageChildFeatures` |
+| `setContactCenterAgentState` | ContactCenter | Write | Policy `SupervisedAgentPolicy` |
+| `setContentImportState` | ContentTransfer | Write | Policy `ContentTransferEntryPolicy` |
+| `setContentItemAccessRoles` | ContentAccessControl | Security | Policy `ContentItemAccessRolesPolicy` |
 | `setDefaultAdminScheme` | AI.Agent | Write | Permission `ApplyTheme` |
 | `setHomepage` | AI.Agent | Write | Policy `SetHomepagePolicy` |
-| `setLocalDncListImportState` | DncRegistry | Write | not declared |
-| `setMessagingAvailability` | Omnichannel.Messaging | - | not declared |
-| `setNumberNotInService` | Omnichannel.Managements | - | not declared |
-| `setOrderDownloadAccess` | Downloads | - | not declared |
-| `setPartyCollectionSettings` | Transactions | - | not declared |
+| `setLocalDncListImportState` | DncRegistry | Write | Permission `ManageDncRegistrySettings` |
+| `setMessagingAvailability` | Omnichannel.Messaging | Write | Permission `UseMessagingWorkspace` |
+| `setNumberNotInService` | Omnichannel.Managements | Write | Permission `ManageActivities` |
+| `setOrderDownloadAccess` | Downloads | Write | Permission `ManageDigitalDownloads` |
+| `setPartyCollectionSettings` | Transactions | Write | Permission `ManageTransactions` |
 | `setRateLimitPolicyEnabled` | AI.Agent | Security | Permission `ManageRateLimits` |
-| `setReportShareLink` | Reports | Security | not declared |
-| `setSubscriptionPaused` | Subscriptions | External | not declared |
-| `setTelnyxNumberCallerName` | Telnyx | External | not declared |
+| `setReportShareLink` | Reports | Security | Policy `ChangeReportDesignPolicy` |
+| `setSubscriptionPaused` | Subscriptions | External | Permission `ManageSubscriptions` |
+| `setTelnyxNumberCallerName` | Telnyx | External | Permission `ManageTelephonySettings` |
 | `setUserAccountState` | AI.Agent | Security | Policy `EditUserAccountsPolicy` |
-| `setUserAvatar` | Users | - | not declared |
-| `setUserDisplayName` | Users | - | not declared |
+| `setUserAvatar` | Users | Write | Policy `EditUserProfilePolicy` |
+| `setUserDisplayName` | Users | Write | Policy `EditUserProfilePolicy` |
 | `setUserRoles` | AI.Agent | Security | Policy `SetUserRolesPolicy` |
-| `setVisitStatus` | Dispatch | External | not declared |
-| `setWorkOrderStatus` | WorkOrders | - | not declared |
+| `setVisitStatus` | Dispatch | External | Permission `ManageDispatch` |
+| `setWorkOrderStatus` | WorkOrders | Write | Permission `ManageWorkOrders` |
 | `setWorkflowTypeEnabled` | AI.Agent | Security | Permission `ManageWorkflows` |
 | `set_presentation_footer` | CrestApps.Core.AI.Documents | - | Anyone |
 | `set_slide_background` | CrestApps.Core.AI.Documents | - | Anyone |
 | `set_word_page_background` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `set_word_page_layout` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `setupTenant` | AI.Agent | Security | Permission `ManageTenants` |
-| `shareCalendar` | Calendars | Security | not declared |
-| `shareCallRecording` | ContactCenter | Security | not declared |
-| `shareReportDesign` | Reports | Security | not declared |
-| `shipShipment` | Shipping | External | not declared |
+| `shareCalendar` | Calendars | Security | Permission `AccessCalendars` |
+| `shareCallRecording` | ContactCenter | Security | Permission `ListenToAllCallRecordings` |
+| `shareReportDesign` | Reports | Security | Policy `ChangeReportDesignPolicy` |
+| `shipShipment` | Shipping | External | Permission `FulfillOrders` |
 | `sign_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `staffFind` | Staff | - | not declared |
-| `staffReportingLine` | Staff | - | not declared |
-| `startAIActivity` | Omnichannel.Managements | External | not declared |
+| `staffFind` | Staff | Read | Permission `ViewStaff` |
+| `staffReportingLine` | Staff | Read | Permission `ViewStaff` |
+| `startAIActivity` | Omnichannel.Managements | External | Permission `EditActivity` |
 | `startStoreCheckout` | AgenticCommerce | Write | Anyone |
 | `summarizeAIQuality` | AI.Agent | Read | Permission `ManageAIQuality` |
-| `summarizeReceivables` | Invoicing | - | not declared |
+| `summarizeReceivables` | Invoicing | Read | Permission `ViewInvoices` |
 | `summarize_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `syncAIDataSource` | AI.DataSources | External | Permission `ManageAIDataSources` |
-| `syncInventory` | Inventory | - | not declared |
+| `syncInventory` | Inventory | Write | Permission `ManageInventory` |
 | `synchronizeIndexProfile` | AI.Agent | Write | Permission `ManageIndexes` |
 | `tag_pdf_accessibility` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `terminateStaffMember` | Staff | Destructive | not declared |
+| `terminateStaffMember` | Staff | Destructive | Policy `ManageStaffMemberPolicy` |
 | `testAIProfile` | AI.Agent | External | Policy `QueryAIProfilePolicy` |
-| `testDataConnection` | DataConnectors | - | not declared |
-| `testShippingRates` | Shipping | - | not declared |
-| `transferMessagingConversation` | Omnichannel.Messaging | - | not declared |
-| `transferStock` | Inventory | - | not declared |
+| `testDataConnection` | DataConnectors | Read | Permission `ManageDataConnections` |
+| `testShippingRates` | Shipping | Read | Permission `ManageShipping` |
+| `transferMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
+| `transferStock` | Inventory | Write | Permission `ManageInventory` |
 | `triggerWorkflowSignal` | AI.Agent | Destructive | Permission `ExecuteWorkflows` |
 | `undo_presentation_change` | CrestApps.Core.AI.Documents | - | Anyone |
-| `unmakeParentTenant` | TenantHierarchy | Security | not declared |
+| `unmakeParentTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
 | `unpublishContentItem` | AI.Agent | Write | Policy `PublishContentItemPolicy` |
-| `updateCalendarEvent` | Calendars | Write | not declared |
-| `updateGiftCard` | Orders | - | not declared |
-| `updateMessagingConversation` | Omnichannel.Messaging | - | not declared |
-| `updateOrderReturnStatus` | Orders | External | not declared |
-| `updateProductPricing` | Products | - | not declared |
+| `updateCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `updateGiftCard` | Orders | Write | Permission `ManageGiftCards` |
+| `updateMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
+| `updateOrderReturnStatus` | Orders | External | Permission `ManageOrders` |
+| `updateProductPricing` | Products | Write | Policy `EditProductPolicy` |
 | `updateSearchOptimization` | Seo | Write | Policy `EditSeoContentItemPolicy` |
 | `updateSeoMetadata` | Seo | Write | Policy `EditSeoContentItemPolicy` |
-| `updateSharedVoicemail` | ContactCenter | - | not declared |
-| `updateShipmentStatus` | Shipping | - | not declared |
+| `updateSharedVoicemail` | ContactCenter | Write | Policy `SharedVoicemailPolicy` |
+| `updateShipmentStatus` | Shipping | Write | Permission `FulfillOrders` |
 | `updateSiteSettings` | AI.Agent | Security | Policy `ManageSiteSettingsGroupPolicy` |
-| `updateTicket` | Tickets | - | not declared |
-| `updateVisit` | Dispatch | - | not declared |
-| `updateWorkOrder` | WorkOrders | - | not declared |
+| `updateTicket` | Tickets | Write | Policy `TicketPolicy` |
+| `updateVisit` | Dispatch | Write | Permission `ManageDispatch` |
+| `updateWorkOrder` | WorkOrders | Write | Permission `ManageWorkOrders` |
 | `update_presentation_sections` | CrestApps.Core.AI.Documents | - | Anyone |
 | `update_presentation_theme` | CrestApps.Core.AI.Documents | - | Anyone |
 | `update_slide` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -868,16 +868,16 @@
 | `viewAIConversation` | AI.Agent | Read | Permission `ManageAIProfiles` |
 | `viewAIProfile` | AI.Agent | Read | Permission `ManageAIProfiles` |
 | `view_document_figure` | CrestApps.Core.AI.Documents | - | Anyone |
-| `voidInvoice` | Invoicing | Destructive | not declared |
-| `workOrderCreate` | Dispatch | - | not declared |
-| `workOrderStatus` | Dispatch | - | not declared |
-| `workOrderSummarize` | Dispatch | - | not declared |
-| `workforceExplainViolations` | Workforce | - | not declared |
-| `workforceFindCover` | Workforce | - | not declared |
-| `workforceForecastSummary` | Workforce.ContactCenter | - | not declared |
-| `workforceMySchedule` | Workforce | - | not declared |
-| `workforceOutOfAdherence` | Workforce.ContactCenter | - | not declared |
-| `workforceRequestTimeOff` | Workforce | - | not declared |
-| `workforceTimeOffBalance` | Workforce | - | not declared |
-| `workforceWhoIsWorking` | Workforce | - | not declared |
-| `writeOffInvoice` | Invoicing | Destructive | not declared |
+| `voidInvoice` | Invoicing | Destructive | Permission `VoidInvoices` |
+| `workOrderCreate` | Dispatch | Write | Permission `ManageWorkOrders` |
+| `workOrderStatus` | Dispatch | Read | Permission `ViewWorkOrders` |
+| `workOrderSummarize` | Dispatch | Read | Permission `ViewWorkOrders` |
+| `workforceExplainViolations` | Workforce | Read | Policy `TeamOverviewPolicy` |
+| `workforceFindCover` | Workforce | Read | Policy `TeamOverviewPolicy` |
+| `workforceForecastSummary` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
+| `workforceMySchedule` | Workforce | Read | Any signed-in user |
+| `workforceOutOfAdherence` | Workforce.ContactCenter | Read | Policy `TeamAdherencePolicy` |
+| `workforceRequestTimeOff` | Workforce | Write | Permission `RequestTimeOff` |
+| `workforceTimeOffBalance` | Workforce | Read | Any signed-in user |
+| `workforceWhoIsWorking` | Workforce | Read | Policy `TeamOverviewPolicy` |
+| `writeOffInvoice` | Invoicing | Destructive | Permission `VoidInvoices` |

@@ -8,9 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Workforce.ContactCenter.AI;
 
 /// <summary>
-/// A contact center workforce AI tool: adherence, intraday, forecasts, agents' workers and their Time Tracker stages. It
-/// does not check permissions: whoever may use the AI profile that includes the tool may run it. It acts as the
-/// signed-in person when there is one.
+/// A contact center workforce AI tool: adherence, intraday, forecasts, agents' workers and their Time Tracker stages.
+/// Its registration says who may call it. It acts as the signed-in person when there is one.
 /// </summary>
 internal abstract class ContactCenterWorkforceToolBase : AIFunction
 {

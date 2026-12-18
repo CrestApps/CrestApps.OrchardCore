@@ -156,24 +156,25 @@ internal sealed class ImportLocalDncListTool : DncToolBase
     private static bool IsPhoneCharacter(char value)
         => char.IsAsciiDigit(value) || value is '+' or ' ' or '-' or '(' or ')' or '.';
 
-    // The CSV file the numbers are read from: a media library file.
-    private static async Task<(IMediaFileStore Store, string Path, string Error)> FindFileAsync(IServiceProvider services, string mediaPath)
+    /// <summary>
+    /// Finds the media library file a path names. A path copied from a file's public address may start with the media
+    /// library's address prefix.
+    /// </summary>
+    /// <param name="store">The media library.</param>
+    /// <param name="mediaPath">The path.</param>
+    /// <returns>
+    /// The path in the form of the store and the file, the file <see langword="null"/> when there is none. Both are
+    /// <see langword="null"/> when the path is not a media path.
+    /// </returns>
+    internal static async Task<(string Path, IFileStoreEntry File)> FindMediaFileAsync(IMediaFileStore store, string mediaPath)
     {
-        var store = services.GetService<IMediaFileStore>();
-
-        if (store is null)
-        {
-            return (null, null, "the media library is not available on this site. Give the numbers inline instead.");
-        }
-
         if (!TryNormalizePath(store, mediaPath, out var path))
         {
-            return (null, null, $"'{mediaPath}' is not a media path. Give the path from the root of the media library, for example dnc/state-list.csv, without a drive or a '..' segment, and not URL-encoded.");
+            return (null, null);
         }
 
         var file = await store.GetFileInfoAsync(path);
 
-        // A path copied from a file's public address starts with the media library's address prefix.
         if ((file is null || file.IsDirectory) && path.StartsWith(PublicPrefix, StringComparison.OrdinalIgnoreCase))
         {
             var withoutPrefix = path[PublicPrefix.Length..];
@@ -186,7 +187,27 @@ internal sealed class ImportLocalDncListTool : DncToolBase
             }
         }
 
-        if (file is null || file.IsDirectory)
+        return (path, file is null || file.IsDirectory ? null : file);
+    }
+
+    // The CSV file the numbers are read from: a media library file.
+    private static async Task<(IMediaFileStore Store, string Path, string Error)> FindFileAsync(IServiceProvider services, string mediaPath)
+    {
+        var store = services.GetService<IMediaFileStore>();
+
+        if (store is null)
+        {
+            return (null, null, "the media library is not available on this site. Give the numbers inline instead.");
+        }
+
+        var (path, file) = await FindMediaFileAsync(store, mediaPath);
+
+        if (path is null)
+        {
+            return (null, null, $"'{mediaPath}' is not a media path. Give the path from the root of the media library, for example dnc/state-list.csv, without a drive or a '..' segment, and not URL-encoded.");
+        }
+
+        if (file is null)
         {
             return (null, null, $"there is no media file at '{path}'.");
         }

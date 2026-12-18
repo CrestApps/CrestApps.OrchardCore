@@ -9,11 +9,10 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Surveys.AI.Services;
 
 /// <summary>
-/// Reads the results of a survey for AI tools, through each question type's analyzer. It checks no permission: the AI
-/// profile that includes the tool decides who may use it. Anonymous surveys with fewer responses than their minimum
-/// group size (never below the site's floor) show no results. Written answers are left out unless asked for; when they
-/// are given, they are cleaned of links and markdown and labeled as untrusted respondent text, because a respondent
-/// could write a prompt injection.
+/// Reads the results of a survey for AI tools, through each question type's analyzer. Its registration says who may
+/// call it. Anonymous surveys with fewer responses than their minimum group size (never below the site's floor) show no
+/// results. Written answers are left out unless asked for; when they are given, they are cleaned of links and markdown
+/// and labeled as untrusted respondent text, because a respondent could write a prompt injection.
 /// </summary>
 public sealed class SurveyResultsReader
 {

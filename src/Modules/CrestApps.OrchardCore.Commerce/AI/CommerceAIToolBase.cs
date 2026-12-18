@@ -7,8 +7,7 @@ namespace CrestApps.OrchardCore.Commerce.AI;
 
 /// <summary>
 /// A store setup AI tool. It refuses any argument its schema does not declare. Results are built from an explicit list
-/// of fields. The tools check no permissions: whoever may chat with the AI profile may use the tools the profile
-/// includes, signed in or not.
+/// of fields. Their registrations say who may call them.
 /// </summary>
 internal abstract class CommerceAIToolBase : AIFunction
 {

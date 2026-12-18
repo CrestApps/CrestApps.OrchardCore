@@ -75,7 +75,6 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
     {
         var name = ReadString(arguments, "name");
         var body = ReadString(arguments, "body");
-        var contactIds = ReadStrings(arguments, "contactIds");
 
         if (name is null)
         {
@@ -87,79 +86,12 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
             return "Nothing was queued: a message body is required.";
         }
 
-        if (contactIds.Count == 0)
+        var (check, refusal) = await CheckRecipientsAsync(services, OrAnonymous(user), arguments, cancellationToken);
+
+        if (refusal is not null)
         {
-            return "Nothing was queued: give at least one contact in contactIds.";
+            return refusal;
         }
-
-        if (contactIds.Count > MaxRecipients)
-        {
-            return $"Nothing was queued: give at most {MaxRecipients} contacts in one call, or use the Broadcasts page or an activity load for more.";
-        }
-
-        var endpointManager = services.GetRequiredService<IOmnichannelChannelEndpointManager>();
-        var channelResolver = services.GetRequiredService<IMessagingChannelResolver>();
-        var fromAddressId = ReadString(arguments, "fromAddressId");
-        var endpoint = fromAddressId is null ? null : await endpointManager.FindByIdAsync(fromAddressId, cancellationToken);
-
-        // The channel the composer and the Broadcasts page send on: the first messaging channel the address has.
-        var sendingChannel = endpoint is null ? null : channelResolver.GetAll().FirstOrDefault(candidate => endpoint.HasCapability(candidate.Name));
-
-        if (sendingChannel is null)
-        {
-            return FromAddressRefusal;
-        }
-
-        // Only existing contacts: each is messaged at their own address on the channel, so nothing typed into the chat
-        // becomes a recipient.
-        var contactTypes = await services.GetRequiredService<IOmnichannelContactTypeProvider>().GetContactContentTypesAsync(cancellationToken);
-        var contacts = (await services.GetRequiredService<IContentManager>().GetAsync(contactIds, VersionOptions.Latest))
-            .Where(item => item is not null && contactTypes.Contains(item.ContentType, StringComparer.OrdinalIgnoreCase))
-            .GroupBy(item => item.ContentItemId, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-
-        var unknown = contactIds.Where(id => !contacts.ContainsKey(id)).ToList();
-
-        if (unknown.Count > 0)
-        {
-            return $"Nothing was queued: these are not IDs of CRM contacts: {string.Join(", ", unknown)}. Find the contacts first, for example with listContentItems; numbers typed into the chat are not accepted.";
-        }
-
-        var addresses = new List<string>();
-        var withoutAddress = new List<string>();
-
-        foreach (var contactId in contactIds)
-        {
-            var contactAddresses = sendingChannel.GetContactAddresses(contacts[contactId]);
-
-            if (contactAddresses.Count == 0)
-            {
-                withoutAddress.Add(contactId);
-            }
-            else
-            {
-                addresses.Add(contactAddresses[0]);
-            }
-        }
-
-        if (withoutAddress.Count > 0)
-        {
-            return $"Nothing was queued: these contacts have no {sendingChannel.DisplayName.Value} address: {string.Join(", ", withoutAddress)}. Leave them out or add the address on the contact first.";
-        }
-
-        var workspaceBuilder = services.GetRequiredService<MessagingWorkspaceBuilder>();
-        // The rules also find the recipients whose existing conversation the user may not send on. The tool checks no
-        // permission, so it does not refuse them.
-        var check = await MessagingRecipientRules.CheckAsync(
-            endpointManager,
-            channelResolver,
-            services.GetRequiredService<MessagingContactSearch>(),
-            workspaceBuilder,
-            OrAnonymous(user),
-            fromAddressId,
-            recipientsText: null,
-            addresses,
-            cancellationToken);
 
         if (check.Endpoint is null || check.Channel is null)
         {
@@ -215,6 +147,97 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
             message = $"The broadcast was queued and will be sent to {broadcast.Recipients.Count} contact(s) in the background. Opted-out numbers are skipped; read the counts with listMessagingBroadcasts.",
             broadcast = await ListMessagingBroadcastsTool.DescribeAsync(services.GetService<ILocalClock>(), broadcast),
         });
+    }
+
+    /// <summary>
+    /// Checks the contacts the call names, by the rules of the composer and the Broadcasts page: the address each one is
+    /// messaged at, and whether they already have a conversation the user may not send on. The tool's rule checks them
+    /// here too, so the rule and the tool see the same recipients.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="user">The user of the call.</param>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result of the rules, or why nothing can be queued.</returns>
+    internal static async Task<(MessagingRecipientCheck Check, string Refusal)> CheckRecipientsAsync(IServiceProvider services, ClaimsPrincipal user, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        var contactIds = ReadStrings(arguments, "contactIds");
+
+        if (contactIds.Count == 0)
+        {
+            return (null, "Nothing was queued: give at least one contact in contactIds.");
+        }
+
+        if (contactIds.Count > MaxRecipients)
+        {
+            return (null, $"Nothing was queued: give at most {MaxRecipients} contacts in one call, or use the Broadcasts page or an activity load for more.");
+        }
+
+        var endpointManager = services.GetRequiredService<IOmnichannelChannelEndpointManager>();
+        var channelResolver = services.GetRequiredService<IMessagingChannelResolver>();
+        var fromAddressId = ReadString(arguments, "fromAddressId");
+        var endpoint = fromAddressId is null ? null : await endpointManager.FindByIdAsync(fromAddressId, cancellationToken);
+
+        // The channel the composer and the Broadcasts page send on: the first messaging channel the address has.
+        var sendingChannel = endpoint is null ? null : channelResolver.GetAll().FirstOrDefault(candidate => endpoint.HasCapability(candidate.Name));
+
+        if (sendingChannel is null)
+        {
+            return (null, FromAddressRefusal);
+        }
+
+        // Only existing contacts: each is messaged at their own address on the channel, so nothing typed into the chat
+        // becomes a recipient.
+        var contactTypes = await services.GetRequiredService<IOmnichannelContactTypeProvider>().GetContactContentTypesAsync(cancellationToken);
+        var contacts = (await services.GetRequiredService<IContentManager>().GetAsync(contactIds, VersionOptions.Latest))
+            .Where(item => item is not null && contactTypes.Contains(item.ContentType, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(item => item.ContentItemId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+        var unknown = contactIds.Where(id => !contacts.ContainsKey(id)).ToList();
+
+        if (unknown.Count > 0)
+        {
+            return (null, $"Nothing was queued: these are not IDs of CRM contacts: {string.Join(", ", unknown)}. Find the contacts first, for example with listContentItems; numbers typed into the chat are not accepted.");
+        }
+
+        var addresses = new List<string>();
+        var withoutAddress = new List<string>();
+
+        foreach (var contactId in contactIds)
+        {
+            var contactAddresses = sendingChannel.GetContactAddresses(contacts[contactId]);
+
+            if (contactAddresses.Count == 0)
+            {
+                withoutAddress.Add(contactId);
+            }
+            else
+            {
+                addresses.Add(contactAddresses[0]);
+            }
+        }
+
+        if (withoutAddress.Count > 0)
+        {
+            return (null, $"Nothing was queued: these contacts have no {sendingChannel.DisplayName.Value} address: {string.Join(", ", withoutAddress)}. Leave them out or add the address on the contact first.");
+        }
+
+        var workspaceBuilder = services.GetRequiredService<MessagingWorkspaceBuilder>();
+        // The rules also find the recipients whose existing conversation the user may not send on; the tool's rule refuses
+        // them.
+        var check = await MessagingRecipientRules.CheckAsync(
+            endpointManager,
+            channelResolver,
+            services.GetRequiredService<MessagingContactSearch>(),
+            workspaceBuilder,
+            user,
+            fromAddressId,
+            recipientsText: null,
+            addresses,
+            cancellationToken);
+
+        return (check, null);
     }
 
     private const string FromAddressRefusal = "Nothing was queued: fromAddressId must be the ID of an address that can send messages. Use listRecords with the kind omnichannelAddress, or sendMessagingMessage without fromAddressId, to list them.";

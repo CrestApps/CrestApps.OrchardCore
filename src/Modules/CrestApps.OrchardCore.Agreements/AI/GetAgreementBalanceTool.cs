@@ -17,11 +17,10 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Agreements.AI;
 
 /// <summary>
-/// Gets how the hours of agreements with accounts stand, as the agreement's editor and the account's Agreements tab show
-/// them (<see cref="IAgreementBalanceService.GetBalanceAsync"/>): the hours covered, used, left and over in a period, and
-/// the time entries counted. The period's day follows the agreement reports: a day before the agreement starts has no
-/// balance, and a day after it ends is the last day. It does not check permissions; who may use it is decided
-/// by the AI profile it is added to.
+/// Gets how the hours of agreements with accounts stand, as the agreement's editor and the account's Agreements tab
+/// show them (<see cref="IAgreementBalanceService.GetBalanceAsync"/>): the hours covered, used, left and over in a
+/// period, and the time entries counted. The period's day follows the agreement reports: a day before the agreement
+/// starts has no balance, and a day after it ends is the last day. Its registration says who may call it.
 /// </summary>
 internal sealed class GetAgreementBalanceTool : AIFunction
 {
@@ -290,6 +289,33 @@ internal sealed class GetAgreementBalanceTool : AIFunction
     // The account's name, only for an account: an ID of another kind of content item gives no name, so the tool never
     // reads out the title of something that is not an account.
     private static async Task<string> GetAccountNameAsync(IServiceProvider services, string accountId)
+        => (await LoadAccountAsync(services, accountId))?.DisplayText;
+
+    /// <summary>
+    /// Finds the account whose name the answer shows, as the tool finds it: the account the call names, or the account of
+    /// the agreement it names.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The account, or <see langword="null"/> when the call names none that exists.</returns>
+    internal static async Task<ContentItem> FindAccountAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        if (Read(arguments, "accountId") is { } accountId)
+        {
+            return await LoadAccountAsync(services, accountId);
+        }
+
+        var agreement = Read(arguments, "agreementId") is { } agreementId
+            ? await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, cancellationToken)
+            : Read(arguments, "agreementNumber") is { } agreementNumber
+                ? await FindByNumberAsync(services, agreementNumber, cancellationToken)
+                : null;
+
+        return await LoadAccountAsync(services, agreement?.AccountId);
+    }
+
+    private static async Task<ContentItem> LoadAccountAsync(IServiceProvider services, string accountId)
     {
         if (string.IsNullOrEmpty(accountId)
             || await services.GetRequiredService<IContentManager>().GetAsync(accountId, VersionOptions.Latest) is not { } account
@@ -298,7 +324,7 @@ internal sealed class GetAgreementBalanceTool : AIFunction
             return null;
         }
 
-        return account.DisplayText;
+        return account;
     }
 
     // The agreement's editor. The request only gives the link the tenant's path base.

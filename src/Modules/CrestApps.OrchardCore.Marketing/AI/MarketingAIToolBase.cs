@@ -15,7 +15,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Marketing.AI;
 
 /// <summary>
-/// A marketing AI tool. Whoever may use the AI profile that includes it may run it; it refuses any argument its schema
+/// A marketing AI tool. Its registration says who may call it; it refuses any argument its schema
 /// does not declare.
 /// </summary>
 internal abstract class MarketingAIToolBase : AIFunction

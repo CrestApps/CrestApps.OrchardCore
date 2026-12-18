@@ -9,9 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.ServiceLevels.AI;
 
 /// <summary>
-/// A service-level AI tool. It checks no permissions and sees every timer: whoever may chat with the AI profile that
-/// includes it may run it, anonymous visitors included. The caller, read from <see cref="IUserAccessor"/> (which the chat
-/// hubs set for the whole invocation), only decides which records' titles and links are given.
+/// A service-level AI tool. It sees every timer. Its registration says who may call it. The caller, read from <see
+/// cref="IUserAccessor"/> (which the chat hubs set for the whole invocation), only decides which records' titles and
+/// links are given.
 /// </summary>
 internal abstract class ServiceLevelAIToolBase : AIFunction
 {

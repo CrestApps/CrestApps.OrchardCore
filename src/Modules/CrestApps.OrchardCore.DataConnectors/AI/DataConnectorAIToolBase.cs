@@ -14,9 +14,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
 /// <summary>
-/// A data connector AI tool. It checks no permission: whoever may use the AI profile that includes it may run it,
-/// signed in or not. It never takes a credential (an API key, password, bearer token,
-/// client secret or header) as an argument, because a credential is entered on the admin page, never in a chat.
+/// A data connector AI tool. Its registration says who may call it. It never takes a credential (an API key, password,
+/// bearer token, client secret or header) as an argument, because a credential is entered on the admin page, never in a
+/// chat.
 /// </summary>
 public abstract class DataConnectorAIToolBase : AIFunction
 {
@@ -132,7 +132,7 @@ public abstract class DataConnectorAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         var node = ReadNode(arguments, name);
         var text = node is JsonValue value && value.TryGetValue<string>(out var raw) ? raw : node?.ToJsonString();

@@ -64,10 +64,10 @@ Who can use a tool depends on where it is ticked.
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of who can use a tool, and granting the permissions" start={120} end={200} />
 
-- **On an AI profile** (and on the agents it calls), the profile decides. Everyone who can chat with the profile gets every tool ticked on it, including visitors who are not signed in. The tools do not check the person's own permissions, so a tool that changes the site, such as deleting content, can be used by anyone who can reach the assistant. A tool instance calls another system, which does not know who is chatting either. Only tick tools that are safe for everyone the profile serves. A tool that works on the person's own information, such as their notifications or their time clock, answers that nobody is signed in when a visitor uses it.
-- **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only use a tool when their role has **Access any AI tool**, or the permission for that one tool, **Access AI tool - *tool name***. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
+- **On an AI profile** (and on the agents it calls), the profile decides which tools the assistant has, and each tool checks the person who is chatting. A tool needs the same permission as the page it works for: someone who may not manage orders can't list orders by asking. A few tools are for everyone, such as searching the knowledge base or booking an appointment. Visitors who are not signed in can use only those, and the ones for what every visitor may do on the site. A tool instance calls another system, which does not know who is chatting, so only tick the ones that are safe for everyone the profile serves.
+- **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only pick a tool when their role has the permission the tool needs, or **Access any AI tool**. A tool instance has a permission of its own, **Access AI tool - *tool name***. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
 
-When a chat interaction works for an administrator but not for someone else, check that person's role under **Access control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the individual tools.
+When a chat interaction works for an administrator but not for someone else, check that person's role under **Access control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the permissions the tools need. It lets a person pick every tool, but a tool still refuses someone who lacks its own permission.
 
 ## Tool instances
 
@@ -223,12 +223,12 @@ Being allowed to chat with an assistant does not give a person its agents. Each 
 - When someone chats, the assistant only offers the agents ticked on it that the person's role may use. A role that may only ask the assistant questions, for example about knowledge base articles, gets no agent until you grant its permission.
 - Visitors who are not signed in get the agents allowed for the **Anonymous** role, such as **Visitor Help** or **Shop**. So do callers and texters who reach an assistant by phone or SMS: grant those agents to **Anonymous** too.
 - On the **Capabilities** tab, people only see the agents they may use. An agent someone else ticked stays ticked when they save.
-- A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile.
+- A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile, but only the tools that are for everyone run.
 - An agent set to **Always available** is not ticked anywhere, so it has no permission of its own and runs for everyone.
 
 <YouTube video="ai-agents-ai-setup" title="Video of who may use the AI agents" start={381} end={415} />
 
-You set permissions per agent, not per tool. Whoever may use the agent can use every tool it has, except a tool that needs a permission the person does not have. Give such a permission only to the roles that do that work, never to **Anonymous**.
+The agent permission lets a person use the agent, and each tool inside it still checks the person. Someone with **View staff** but not **Manage staff** gets answers from the **Staff** agent, and a request to change a record is refused. So give a role the agent's permission and the permissions of the work it does. Give such a permission only to the roles that do that work, never to **Anonymous**.
 
 **Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 

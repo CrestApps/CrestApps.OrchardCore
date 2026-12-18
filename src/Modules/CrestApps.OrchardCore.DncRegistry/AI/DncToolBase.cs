@@ -7,8 +7,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.DncRegistry.AI;
 
 /// <summary>
-/// A DNC Registry AI tool. It does not check permissions: whoever may use the AI profile that includes the tool may
-/// run it.
+/// A DNC Registry AI tool. Its registration says who may call it.
 /// </summary>
 internal abstract class DncToolBase : AIFunction
 {

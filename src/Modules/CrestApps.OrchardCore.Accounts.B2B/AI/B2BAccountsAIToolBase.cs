@@ -19,8 +19,7 @@ namespace CrestApps.OrchardCore.Accounts.B2B.AI;
 /// <summary>
 /// A business buying AI tool. It refuses any argument its schema does not declare. A tool that changes an account saves
 /// the change the way the editor's buttons do: published when the account is published and has no pending draft, and
-/// otherwise kept in a draft. The tools check no permissions: whoever may chat with the AI profile may use the tools the
-/// profile includes, signed in or not.
+/// otherwise kept in a draft. Their registrations say who may call them.
 /// </summary>
 internal abstract class B2BAccountsAIToolBase : AIFunction
 {
@@ -86,7 +85,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="contentItemId">The account's content item id.</param>
     /// <returns>The account, or the sentence that says why it cannot be used.</returns>
-    protected static async Task<(ContentItem Account, string Error)> LoadAccountAsync(IServiceProvider services, string contentItemId)
+    protected internal static async Task<(ContentItem Account, string Error)> LoadAccountAsync(IServiceProvider services, string contentItemId)
     {
         var account = contentItemId is null ? null : await services.GetRequiredService<IContentManager>().GetAsync(contentItemId, VersionOptions.Latest);
 
@@ -330,7 +329,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    internal static string ReadString(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element ? Text(element) : null;
 
     /// <summary>
@@ -339,7 +338,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => bool.TryParse(ReadString(arguments, name), out var value) ? value : null;
 
     /// <summary>

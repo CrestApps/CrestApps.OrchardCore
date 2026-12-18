@@ -1,7 +1,10 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.KnowledgeBase.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Contents;
+using OrchardCore.Contents.Security;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.KnowledgeBase;
@@ -33,12 +36,16 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Search knowledge base"])
             .WithDescription(S["Finds the published help articles the user may read, by keywords or a question, with their link and the passage that matches."])
             .WithCategory(S["Knowledge base"])
+            .AsRead()
+            .RequirePermission(ContentTypePermissionsHelper.CreateDynamicPermissionOf(CommonPermissions.ViewContent.Name, KnowledgeBaseConstants.ArticleType))
             .Selectable();
 
         services.AddCoreAITool<GetKnowledgeArticleTool>(GetKnowledgeArticleTool.TheName)
             .WithTitle(S["Get knowledge article"])
             .WithDescription(S["Reads one published help article the user may read, in full."])
             .WithCategory(S["Knowledge base"])
+            .AsRead()
+            .RequirePermission(ContentTypePermissionsHelper.CreateDynamicPermissionOf(CommonPermissions.ViewContent.Name, KnowledgeBaseConstants.ArticleType))
             .Selectable();
     }
 }

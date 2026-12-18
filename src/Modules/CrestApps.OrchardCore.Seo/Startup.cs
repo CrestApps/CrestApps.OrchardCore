@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.DataIngestion;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Seo.AI;
 using CrestApps.OrchardCore.Seo.AICrawlers;
 using CrestApps.OrchardCore.Seo.Audits;
@@ -29,6 +30,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentTypes.Editors;
+using OrchardCore.Contents;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Implementation;
@@ -262,18 +264,24 @@ public sealed class AIStartup : StartupBase
             .WithTitle(S["Get Schema.org options"])
             .WithDescription(S["Lists the schema.org types and, for a content type, its structured data settings, its values and the suggested mappings."])
             .WithCategory(S["Search engine optimization"])
+            .AsRead()
+            .RequirePermission(ContentTypesPermissions.ViewContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ConfigureContentTypeSchemaOrgTool>(ConfigureContentTypeSchemaOrgTool.TheName)
             .WithTitle(S["Configure content type Schema.org"])
             .WithDescription(S["Sets the schema.org type of a content type and maps its properties to the content type's fields."])
             .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePermission(ContentTypesPermissions.EditContentTypes)
             .Selectable();
 
         services.AddCoreAITool<ConfigureSiteStructuredDataTool>(ConfigureSiteStructuredDataTool.TheName)
             .WithTitle(S["Configure site structured data"])
             .WithDescription(S["Reads or changes the site's publisher, logo and profiles, and whether pages describe the web site."])
             .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePermission(AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings)
             .Selectable();
     }
 }

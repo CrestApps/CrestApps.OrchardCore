@@ -201,7 +201,7 @@ A video shows the Scheduling tools of an AI profile, and an assistant booking an
 
 With **Scheduling** and **Orchard Core AI Agent** both on, the **Tools** list of an AI profile has a **Scheduling** group. For an assistant that customers talk to, tick **List appointment types**, **Find appointment slots**, **Book appointment** and **Change appointment**: it can list the appointment types, find open times, book an appointment, and move or cancel one. To move or cancel, the customer gives the code from their manage link, or the email or phone number they booked with; staff give the same proof. The assistant offers every appointment type that **Can be booked**, including types without **Customers can book it themselves**, so add these tools to a public assistant only when customers may book every type.
 
-The other tools of the group are for your staff: they list appointments, set an appointment's status, edit appointment types and manage the waitlist. The tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so tick the staff tools only on a profile your staff use.
+The other tools of the group are for your staff: they list appointments, set an appointment's status, edit appointment types and manage the waitlist. The person chatting needs **View appointments** to see appointments, **Manage appointments** to set a status or work with the waitlist, and **Manage scheduling** for appointment types.
 
 ## Troubleshooting
 

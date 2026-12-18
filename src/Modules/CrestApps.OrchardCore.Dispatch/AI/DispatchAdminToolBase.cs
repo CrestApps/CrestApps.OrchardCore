@@ -8,9 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Dispatch.AI;
 
 /// <summary>
-/// A dispatch administration AI tool: visits, the dispatch board and the field service KPIs. It does not check
-/// permissions: whoever may use the AI profile that includes the tool may run it. It acts as the signed-in person when
-/// there is one.
+/// A dispatch administration AI tool: visits, the dispatch board and the field service KPIs. Its registration says who
+/// may call it. It acts as the signed-in person when there is one.
 /// </summary>
 internal abstract class DispatchAdminToolBase : AIFunction
 {

@@ -9,8 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Surveys.AI.Tools;
 
 /// <summary>
-/// Lists the site's surveys, polls and quizzes. It checks no permission: whoever may use the AI profile that includes
-/// the tool may run it.
+/// Lists the site's surveys, polls and quizzes. Its registration says who may call it.
 /// </summary>
 public sealed class ListSurveysTool : SurveysAIToolBase
 {

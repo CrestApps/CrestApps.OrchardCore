@@ -11,8 +11,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
 /// Moves, renames or copies media files through the media store, with the checks of the Media Library. Every file is
-/// checked before the first one is moved or copied, so a refused call changes nothing. The tool does not check
-/// permissions: whoever may use the profile that includes it may move any media file.
+/// checked before the first one is moved or copied, so a refused call changes nothing. Its registration says who may
+/// call it.
 /// </summary>
 internal sealed class MoveMediaFilesTool : AIFunction
 {

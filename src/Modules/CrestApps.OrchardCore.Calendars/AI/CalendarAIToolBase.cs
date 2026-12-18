@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Calendars.AI;
 
 /// <summary>
 /// A calendar AI tool. It works on the calendars of the person signed in to the chat: their personal calendar and the
-/// calendars shared with them. It does not check permissions; who may use it is decided by the AI profile it is added to.
+/// calendars shared with them. Its registration says who may call it.
 /// </summary>
 public abstract class CalendarAIToolBase : AIFunction
 {

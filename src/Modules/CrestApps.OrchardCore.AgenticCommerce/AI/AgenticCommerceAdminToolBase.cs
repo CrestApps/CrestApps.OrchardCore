@@ -8,8 +8,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
 
 /// <summary>
-/// An agentic commerce admin AI tool. It refuses any argument its schema does not declare. It checks no permission itself:
-/// whoever may use the AI profile that includes the tool may run it, and the admin chooses which tools a profile includes.
+/// An agentic commerce admin AI tool. It refuses any argument its schema does not declare. Its registration says who
+/// may call it.
 /// </summary>
 internal abstract class AgenticCommerceAdminToolBase : AIFunction
 {

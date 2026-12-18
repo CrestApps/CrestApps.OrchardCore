@@ -36,6 +36,11 @@ internal sealed class FindPartyTool : UsersAIToolBase
 
     private static readonly string[] _knownKinds = [PartyKinds.User, PartyKinds.Customer, PartyKinds.Account, PartyKinds.Contact, StaffKind];
 
+    /// <summary>
+    /// Gets the kinds the tool searches when a call names none.
+    /// </summary>
+    public static IReadOnlyList<string> KnownKinds => _knownKinds;
+
     private static readonly JsonElement _jsonSchema = Schema(
     """
     {
