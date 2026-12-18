@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Products.AI;
 using CrestApps.OrchardCore.Products.AI.Access;
 using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Products.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
@@ -162,6 +163,26 @@ public sealed class ProductsToolAccessTests
     private static void AssertChecked(IServiceProvider services, params (string Permission, object Resource)[] expected)
         => Assert.Equal(expected, services.GetRequiredService<FakeAuthorizationService>().Checks.ToArray());
 
+    [Theory]
+    [InlineData(null, "Product", true)]
+    [InlineData(null, "Page", false)]
+    [InlineData("Product", "Product", true)]
+    [InlineData("Product", "Page", false)]
+    [InlineData("Page", "Product", true)]
+    public async Task ListingProducts_NeedsToViewTheProductsOfEachTypeItLists(string contentType, string viewable, bool expected)
+    {
+        // Arrange: a type that is no product lists nothing.
+        using var services = CreateServices((permission, resource) => permission.Name == "ListContent" ||
+            (permission.Name == "ViewContent" && (resource as ContentItem)?.ContentType == viewable));
+        var arguments = contentType is null ? [] : new Dictionary<string, object> { ["contentType"] = contentType };
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(ListProductsTool.TheName, services, arguments);
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+    }
+
     private ServiceProvider CreateServices(Func<Permission, object, bool> authorize = null)
     {
         var contentManager = new Mock<IContentManager>();
@@ -182,6 +203,7 @@ public sealed class ProductsToolAccessTests
 
         services.AddSingleton(contentManager.Object);
         services.AddSingleton(definitions.Object);
+        services.AddSingleton<ProductContentTypes>();
 
         return services.BuildServiceProvider();
     }

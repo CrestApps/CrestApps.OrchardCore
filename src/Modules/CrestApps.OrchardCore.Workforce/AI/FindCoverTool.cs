@@ -76,10 +76,9 @@ public sealed class FindCoverTool : WorkforceAIToolBase
         }
 
         var shiftService = services.GetRequiredService<IShiftService>();
-        var shifts = await shiftService.ListWorkerShiftsAsync(absent.ItemId, date.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(-1), date.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(2), cancellationToken);
-        var shift = shifts.FirstOrDefault(item => DateOnly.FromDateTime(item.Start) == date.Value);
+        var (shift, data) = await FindShiftAsync(services, absent, date.Value, cancellationToken);
 
-        if (shift is null || !ShiftEvents.TryRead(shift, out var data))
+        if (shift is null)
         {
             return $"{absent.DisplayName} has no published shift on {date.Value:yyyy-MM-dd}.";
         }
@@ -120,5 +119,24 @@ public sealed class FindCoverTool : WorkforceAIToolBase
             canCover,
             cannotCover,
         }, JsonOptions);
+    }
+
+    /// <summary>
+    /// Finds the published shift of a worker on a day. The members of its team are the ones who may cover it. The tool's
+    /// rule finds it here too.
+    /// </summary>
+    /// <param name="services">The services of the call.</param>
+    /// <param name="worker">The worker.</param>
+    /// <param name="date">The day.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The shift and what it holds, or nothing when the worker has no shift that day.</returns>
+    internal static async Task<(CalendarEvent Shift, ShiftData Data)> FindShiftAsync(IServiceProvider services, StaffMember worker, DateOnly date, CancellationToken cancellationToken)
+    {
+        var shifts = await services.GetRequiredService<IShiftService>().ListWorkerShiftsAsync(worker.ItemId, date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(-1), date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(2), cancellationToken);
+        var shift = shifts.FirstOrDefault(item => DateOnly.FromDateTime(item.Start) == date);
+
+        return shift is not null && ShiftEvents.TryRead(shift, out var data)
+            ? (shift, data)
+            : (null, null);
     }
 }

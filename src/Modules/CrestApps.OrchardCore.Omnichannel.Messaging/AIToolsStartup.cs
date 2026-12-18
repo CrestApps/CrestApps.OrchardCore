@@ -112,7 +112,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Queues one message to many existing CRM contacts (by contact ID, never typed numbers) from a chosen address; each contact gets an individual 1:1 thread at their own address. Opted-out numbers are skipped and text messages wait for quiet hours to end. Costs carrier fees per message."])
             .WithCategory(S["Messaging"])
             .AsExternal()
-            .RequirePermission(MessagingPermissions.SendGroupMessages)
+            .RequirePolicy<SendMessagingBroadcastPolicy>()
             .Selectable();
     }
 }

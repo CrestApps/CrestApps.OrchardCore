@@ -48,7 +48,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Lists the tickets, work orders and other work whose service-level targets are past due, at risk or due soon, most overdue first."])
             .WithCategory(S["Service levels"])
             .AsRead()
-            .RequirePermission(ServiceLevelsPermissions.ManageServiceLevelPolicies)
+            .RequirePolicy<ListServiceLevelRisksPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetServiceLevelTimersTool>(GetServiceLevelTimersTool.TheName)

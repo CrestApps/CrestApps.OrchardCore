@@ -50,7 +50,7 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<CreateTicketTool>(CreateTicketTool.TheName).WithTitle(S["Create ticket"]).WithDescription(S["Opens a ticket on a desk the user may reply in."]).WithCategory(S["Tickets"]).AsWrite()
             .RequirePolicy<TicketDeskPolicy>()
             .Selectable();
-        services.AddCoreAITool<AddTicketReplyTool>(AddTicketReplyTool.TheName).WithTitle(S["Add ticket reply"]).WithDescription(S["Sends a public reply or adds an internal note to a ticket."]).WithCategory(S["Tickets"]).AsWrite()
+        services.AddCoreAITool<AddTicketReplyTool>(AddTicketReplyTool.TheName).WithTitle(S["Add ticket reply"]).WithDescription(S["Sends a public reply or adds an internal note to a ticket."]).WithCategory(S["Tickets"]).AsExternal()
             .RequirePolicy<TicketPolicy>()
             .Selectable();
         services.AddCoreAITool<UpdateTicketTool>(UpdateTicketTool.TheName).WithTitle(S["Update ticket"]).WithDescription(S["Changes a ticket's status, priority, team or assignee."]).WithCategory(S["Tickets"]).AsWrite()

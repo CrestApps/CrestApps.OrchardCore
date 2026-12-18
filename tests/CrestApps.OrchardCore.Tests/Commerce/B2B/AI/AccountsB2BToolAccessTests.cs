@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Accounts.B2B;
 using CrestApps.OrchardCore.Accounts.B2B.AI;
 using CrestApps.OrchardCore.Accounts.B2B.AI.Access;
 using CrestApps.OrchardCore.Accounts.Services;
@@ -7,6 +9,7 @@ using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Security.Permissions;
 
@@ -157,6 +160,22 @@ public sealed class AccountsB2BToolAccessTests
     private static void AssertChecked(IServiceProvider services, params (string Permission, object Resource)[] expected)
         => Assert.Equal(expected, services.GetRequiredService<FakeAuthorizationService>().Checks.ToArray());
 
+    [Theory]
+    [InlineData("ManageB2BAccounts,ViewContent", true)]
+    [InlineData("ManageB2BAccounts", false)]
+    [InlineData("ViewContent", false)]
+    public async Task TheSummaryOfAnAccount_NeedsToManageB2BAccounts_AndToViewTheAccount(string held, bool expected)
+    {
+        // Arrange
+        using var services = CreateServices((permission, _) => held.Split(',').Contains(permission.Name));
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(GetB2BAccountSummaryTool.TheName, services, new() { ["contentItemId"] = AccountId });
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+    }
+
     private ServiceProvider CreateServices(Func<Permission, object, bool> authorize = null)
     {
         var contentManager = new Mock<IContentManager>();
@@ -172,6 +191,13 @@ public sealed class AccountsB2BToolAccessTests
 
         services.AddSingleton(contentManager.Object);
         services.AddSingleton(accountTypes.Object);
+
+        // The account type can buy as a business.
+        var part = new ContentPartDefinition(B2BAccountsConstants.ContentParts.B2BAccount, [], new JsonObject());
+        var account = new ContentTypeDefinition("Account", "Account", [new ContentTypePartDefinition(B2BAccountsConstants.ContentParts.B2BAccount, part, new JsonObject())], new JsonObject());
+        var definitions = new Mock<IContentDefinitionManager>();
+        definitions.Setup(manager => manager.GetTypeDefinitionAsync("Account")).ReturnsAsync(account);
+        services.AddSingleton(definitions.Object);
 
         return services.BuildServiceProvider();
     }

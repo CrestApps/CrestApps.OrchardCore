@@ -198,6 +198,35 @@ public sealed class AccountsToolAccessTests
         Assert.Equal(expected, await policy.CanOfferAsync(new ClaimsPrincipal(new ClaimsIdentity("test"))));
     }
 
+    [Theory]
+    [InlineData("Account", true)]
+    [InlineData("Partner", false)]
+    public async Task ListingAccounts_NeedsToViewTheAccountsOfEveryAccountType(string viewable, bool expected)
+    {
+        // Arrange
+        using var services = CreateServices((permission, resource) => permission.Name == "ListContent" ||
+            (permission.Name == "ViewContent" && (resource as ContentItem)?.ContentType == viewable));
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(ListAccountsTool.TheName, services);
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+    }
+
+    [Fact]
+    public async Task ListingAccounts_NeedsToListContent()
+    {
+        // Arrange
+        using var services = CreateServices((permission, _) => permission.Name == "ViewContent");
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(ListAccountsTool.TheName, services);
+
+        // Assert
+        Assert.False(decision.IsAllowed);
+    }
+
     private static Dictionary<string, object> Arguments(string contentItemId = AccountId)
         => new() { ["contentItemId"] = contentItemId };
 

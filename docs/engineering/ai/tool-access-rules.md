@@ -5,7 +5,7 @@
 | Tool | Module | Kind | Who may call it |
 | --- | --- | --- | --- |
 | `addAdherenceException` | Workforce.ContactCenter | Write | Policy `TeamAdherencePolicy` |
-| `addTicketReply` | Tickets | Write | Policy `TicketPolicy` |
+| `addTicketReply` | Tickets | External | Policy `TicketPolicy` |
 | `addTimelineNote` | Timeline | Write | Policy `TimelineRecordPolicy` |
 | `addTimesheetLine` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `addToAppointmentWaitlist` | Scheduling | Write | Permission `ManageAppointments` |
@@ -143,7 +143,7 @@
 | `deleteAIWebCrawler` | AI.WebCrawlers | Destructive | Permission `ManageWebCrawlers` |
 | `deleteAccountLocation` | Accounts | Destructive | Policy `EditAccountPolicy` |
 | `deleteActivityBatch` | Omnichannel.Managements | Destructive | Policy `DeleteOmnichannelRecordPolicy` |
-| `deleteAdherenceException` | Workforce.ContactCenter | Write | Policy `TeamAdherencePolicy` |
+| `deleteAdherenceException` | Workforce.ContactCenter | Destructive | Policy `TeamAdherencePolicy` |
 | `deleteAppointmentType` | Scheduling | Destructive | Permission `ManageScheduling` |
 | `deleteCalendar` | Calendars | Destructive | Permission `AccessCalendars` |
 | `deleteCalendarCategory` | Calendars | Destructive | Policy `ChangeCalendarCategoryPolicy` |
@@ -278,13 +278,13 @@
 | `getAccount` | Accounts | Read | Policy `ViewAccountPolicy` |
 | `getAdherenceDay` | Workforce.ContactCenter | Read | Policy `TeamAdherencePolicy` |
 | `getAgentFeedStatus` | AgenticCommerce | Read | Permission `ManageAgentFeeds` |
-| `getAgreementBalance` | Agreements | Read | Permission `ViewAgreements` |
+| `getAgreementBalance` | Agreements | Read | Policy `GetAgreementBalancePolicy` |
 | `getAppointment` | Scheduling | Read | Permission `ViewAppointments` |
 | `getAppointmentType` | Scheduling | Read | Permission `ManageScheduling` |
 | `getApprovalRequest` | Approvals | Read | Policy `ApprovalRequestPolicy` |
 | `getAsset` | Assets | Read | Permission `ViewAssets` |
 | `getAuditTrailEvent` | AI.Agent | Read | Policy `ViewAuditTrailEventPolicy` |
-| `getB2BAccountSummary` | Accounts.B2B | Read | Permission `ManageB2BAccounts` |
+| `getB2BAccountSummary` | Accounts.B2B | Read | Policy `ViewB2BAccountPolicy` |
 | `getBooking` | Bookings | Read | Permission `ManageBookings` |
 | `getCalendar` | Calendars | Read | Permission `AccessCalendars` |
 | `getCalendarEvent` | Calendars | Read | Policy `ViewCalendarEventPolicy` |
@@ -416,7 +416,7 @@
 | `listAITools` | AI.Agent | Read | Permission `ManageAIProfiles` |
 | `listAIVoices` | AI.Agent | Read | Permission `ManageAIDeployments` |
 | `listAIWebCrawlers` | AI.WebCrawlers | Read | Permission `ManageWebCrawlers` |
-| `listAccounts` | Accounts | Read | Permission `ListContent` |
+| `listAccounts` | Accounts | Read | Policy `ListAccountsPolicy` |
 | `listActivityBatches` | Omnichannel.Managements | Read | Permission `ManageActivityBatches` |
 | `listAdherenceExceptions` | Workforce.ContactCenter | Read | Policy `TeamAdherencePolicy` |
 | `listAdminMenus` | AI.Agent | Read | Permission `ManageAdminMenu` |
@@ -494,7 +494,7 @@
 | `listPredictabilityPay` | Workforce | Read | Policy `TeamLaborRulesPolicy` |
 | `listPriceLists` | Accounts.B2B | Read | Permission `ManageB2BAccounts` |
 | `listProductReviews` | Reviews | Read | Permission `ManageProductReviews` |
-| `listProducts` | Products | Read | Permission `ListContent` |
+| `listProducts` | Products | Read | Policy `ListProductsPolicy` |
 | `listPurchaseOrders` | Inventory | Read | Permission `ViewInventory` |
 | `listQueries` | AI.Agent | Read | Permission `ManageQueries` |
 | `listRateLimitPolicies` | AI.Agent | Read | Permission `ManageRateLimits` |
@@ -508,7 +508,7 @@
 | `listReports` | Reports | Read | Policy `OpenReportPolicy` |
 | `listRoles` | AI.Agent | Read | Permission `ViewRoles` |
 | `listSecrets` | AI.Agent | Read | Permission `ViewSecrets` |
-| `listServiceLevelRisks` | ServiceLevels | Read | Permission `ManageServiceLevelPolicies` |
+| `listServiceLevelRisks` | ServiceLevels | Read | Policy `ListServiceLevelRisksPolicy` |
 | `listServiceTerritories` | Geo | Read | Permission `ManageGeoTerritories` |
 | `listShapeAlternates` | AI.Agent | Read | Permission `ViewContentTypes` |
 | `listSharedLinks` | AI.Agent | Read | Permission `ManageSharedLinks` |
@@ -584,7 +584,7 @@
 | `prepareTimesheets` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `pressKeys` | Omnichannel.Voice.Core | Write | Anyone |
 | `previewActivityBatch` | Omnichannel.Managements | Read | Permission `ManageActivityBatches` |
-| `previewConnectedDataSet` | DataConnectors | Read | Permission `ManageConnectedDataSets` |
+| `previewConnectedDataSet` | DataConnectors | Read | Policy `PreviewConnectedDataSetPolicy` |
 | `previewCreditNote` | Invoicing | Write | Permission `ManageCreditNotes` |
 | `previewInvoiceAction` | Invoicing | Read | Policy `PreviewInvoiceActionPolicy` |
 | `previewRefund` | Orders | Read | Permission `ManageOrders` |
@@ -757,14 +757,14 @@
 | `search_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `sendEmail` | AI.Agent | External | Anyone |
 | `sendEstimate` | Invoicing | External | Permission `ManageEstimates` |
-| `sendInvoiceReminder` | Invoicing | Write | Permission `ManageInvoices` |
+| `sendInvoiceReminder` | Invoicing | External | Permission `ManageInvoices` |
 | `sendInvoiceStatement` | Invoicing | External | Permission `ManageInvoices` |
 | `sendMarketingCampaign` | Marketing | External | Permission `ManageMarketing` |
 | `sendMarketingCampaignTest` | Marketing | External | Permission `ManageMarketing` |
 | `sendMessageToContactCenterAgent` | ContactCenter | Write | Policy `SupervisedAgentPolicy` |
-| `sendMessagingBroadcast` | Omnichannel.Messaging | External | Permission `SendGroupMessages` |
+| `sendMessagingBroadcast` | Omnichannel.Messaging | External | Policy `SendMessagingBroadcastPolicy` |
 | `sendMessagingMessage` | Omnichannel.Messaging | External | Policy `MessagingConversationPolicy` |
-| `sendNoteToLiveAIVoiceCall` | ContactCenter | External | Permission `ContactCenterInterveneInCalls` |
+| `sendNoteToLiveAIVoiceCall` | ContactCenter | External | Policy `SendNoteToLiveAIVoiceCallPolicy` |
 | `sendNotification` | AI.Agent | External | Anyone |
 | `sendOrderInvoice` | Orders | External | Permission `ManageOrders` |
 | `sendOrderToFulfillmentPartners` | Fulfillment | External | Permission `FulfillOrders` |

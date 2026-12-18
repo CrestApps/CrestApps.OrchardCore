@@ -137,7 +137,7 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
             .WithTitle(S["Delete adherence exception"])
             .WithDescription(S["Deletes an adherence exception, so the time counts against the agent again."])
             .WithCategory(S["Workforce"])
-            .AsWrite()
+            .AsDestructive()
             .RequirePolicy<TeamAdherencePolicy>()
             .Selectable();
 

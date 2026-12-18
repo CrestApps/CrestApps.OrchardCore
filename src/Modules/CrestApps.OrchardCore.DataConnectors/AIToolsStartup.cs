@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.DataConnectors.AI;
+using CrestApps.OrchardCore.DataConnectors.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -107,7 +108,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Returns the first rows of a connected data set with its field names. Use it to check that a data set reads what was intended; a disabled data set cannot be read."])
             .WithCategory(S["Data connectors"])
             .AsRead()
-            .RequirePermission(DataConnectorPermissions.ManageConnectedDataSets)
+            .RequirePolicy<PreviewConnectedDataSetPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteConnectedDataSetTool>(DeleteConnectedDataSetTool.TheName)

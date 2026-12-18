@@ -67,7 +67,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Lists products (content items whose type has the 'Product' part) with content item ID, type, SKU, price and currency, sale price and dates, variant count, published state and, when 'Inventory' is on, units available. Filters by text, exact SKU of a product or variant, content type, on sale, and published or draft, with paging; use it to find a product before editing it, its price or its stock."])
             .WithCategory(S["Products"])
             .AsRead()
-            .RequirePermission(CommonPermissions.ListContent)
+            .RequirePolicy<ListProductsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveProductVariantsTool>(SaveProductVariantsTool.TheName)

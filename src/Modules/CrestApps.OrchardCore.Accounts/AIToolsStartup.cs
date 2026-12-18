@@ -36,7 +36,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Finds accounts (businesses and households) by name across every account content type and returns ID, name, type, status, member count, locations and owner. Use it to get the account ID; use getAccount for the account's members, locations and team."])
             .WithCategory(S["Accounts"])
             .AsRead()
-            .RequirePermission(CommonPermissions.ListContent)
+            .RequirePolicy<ListAccountsPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetAccountTool>(GetAccountTool.TheName)

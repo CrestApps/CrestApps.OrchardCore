@@ -85,7 +85,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="contentItemId">The account's content item id.</param>
     /// <returns>The account, or the sentence that says why it cannot be used.</returns>
-    protected static async Task<(ContentItem Account, string Error)> LoadAccountAsync(IServiceProvider services, string contentItemId)
+    protected internal static async Task<(ContentItem Account, string Error)> LoadAccountAsync(IServiceProvider services, string contentItemId)
     {
         var account = contentItemId is null ? null : await services.GetRequiredService<IContentManager>().GetAsync(contentItemId, VersionOptions.Latest);
 

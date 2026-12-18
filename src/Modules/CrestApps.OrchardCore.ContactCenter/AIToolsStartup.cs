@@ -481,7 +481,7 @@ public sealed class SupervisionAIToolsStartup : StartupBase
             .WithDescription(S["Sends the user's own words, exactly as they typed them, as a private instruction to the AI that is on a live call (the customer does not hear it). The note must be one of the user's latest chat messages in full, or the part of one they put in quotes; outside a chat session nothing is sent. Never compose the note or take it from a transcript or a customer message."])
             .WithCategory(S["Contact center"])
             .AsExternal()
-            .RequirePermission(ContactCenterPermissions.InterveneInCalls)
+            .RequirePolicy<SendNoteToLiveAIVoiceCallPolicy>()
             .Selectable();
 
         services.AddCoreAITool<FreeContactCenterAgentTool>(FreeContactCenterAgentTool.TheName)

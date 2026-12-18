@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.ContactCenter.AI;
 using CrestApps.OrchardCore.ContactCenter.AI.Access;
+using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
@@ -411,6 +412,24 @@ public sealed class ContactCenterToolAccessTests
     {
         _harness.VoicemailAccess.Setup(service => service.GetAccessAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SharedVoicemailAccess { UserId = CallerId, CanAccess = true, QueueIds = ["queue-1"], CanManage = canManage });
+    }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task ANoteIntoALiveAICall_NeedsToInterveneInCalls_AndToMonitorTheContactCenter(bool mayIntervene, bool mayMonitor, bool expected)
+    {
+        // Arrange
+        using var services = AgentToolTestContext.CreateServices(authorize: (permission, _) =>
+            (permission.Name == ContactCenterPermissions.InterveneInCalls.Name && mayIntervene) ||
+            (permission.Name == ContactCenterPermissions.MonitorContactCenter.Name && mayMonitor)).BuildServiceProvider();
+
+        // Act
+        var decision = await AIToolAccessTestServices.DecideAsync(SendNoteToLiveAIVoiceCallTool.TheName, services);
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
     }
 
     private static ServiceProvider CreateMediaServices(Func<Permission, object, bool> authorize)

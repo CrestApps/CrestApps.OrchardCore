@@ -3,6 +3,7 @@ using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
+using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -101,9 +102,12 @@ internal sealed class TeamOverviewPolicy : ManagedTeamsPolicy
 
         foreach (var team in await context.Services.GetRequiredService<ITeamManager>().GetAllAsync(cancellationToken))
         {
-            if ((await workers.ListByTeamAsync(team.ItemId, date, cancellationToken)).Any(worker => WorkforceNames.Normalize(worker.DisplayName) == workerName))
+            if ((await workers.ListByTeamAsync(team.ItemId, date, cancellationToken)).FirstOrDefault(worker => WorkforceNames.Normalize(worker.DisplayName) == workerName) is { } absent)
             {
-                return scope.Covers(team.ItemId);
+                // The tool offers the members of the team of the worker's shift, which can be another team.
+                var (_, shift) = await FindCoverTool.FindShiftAsync(context.Services, absent, date, cancellationToken);
+
+                return scope.Covers(team.ItemId) && (shift is null || scope.Covers(shift.TeamId));
             }
         }
 

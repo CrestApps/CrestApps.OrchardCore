@@ -132,7 +132,7 @@ public abstract class DataConnectorAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         var node = ReadNode(arguments, name);
         var text = node is JsonValue value && value.TryGetValue<string>(out var raw) ? raw : node?.ToJsonString();

@@ -51,7 +51,7 @@ public sealed class InvoicingAIToolsStartup : StartupBase
         services.AddCoreAITool<DraftInvoiceTool>(DraftInvoiceTool.ToolName).WithTitle(S["Draft an invoice"]).WithDescription(S["Drafts an invoice for a customer from lines; staff check and issue it."]).WithCategory(S["Invoicing"]).AsWrite()
             .RequirePermission(InvoicingPermissions.ManageInvoices)
             .Selectable();
-        services.AddCoreAITool<SendInvoiceReminderTool>(SendInvoiceReminderTool.ToolName).WithTitle(S["Send an invoice reminder"]).WithDescription(S["E-mails an open invoice again to its customer with its pay link."]).WithCategory(S["Invoicing"]).AsWrite()
+        services.AddCoreAITool<SendInvoiceReminderTool>(SendInvoiceReminderTool.ToolName).WithTitle(S["Send an invoice reminder"]).WithDescription(S["E-mails an open invoice again to its customer with its pay link."]).WithCategory(S["Invoicing"]).AsExternal()
             .RequirePermission(InvoicingPermissions.ManageInvoices)
             .Selectable();
 

@@ -36,7 +36,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Returns an account's business-buying setup and standing: enabled, terms, credit limit and available credit, amount owed, open term invoices, monthly budget and spend, price list, buyers with their order limits, and whether punchout is on."])
             .WithCategory(S["Accounts"])
             .AsRead()
-            .RequirePermission(B2BAccountsPermissions.ManageB2BAccounts)
+            .RequirePolicy<ViewB2BAccountPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveB2BAccountSettingsTool>(SaveB2BAccountSettingsTool.TheName)
