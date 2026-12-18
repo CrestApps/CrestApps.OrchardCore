@@ -1516,6 +1516,24 @@ Both tools check no permission. Roles must exist and not be excluded by the part
 
 The tool checks no permission, so it also returns the structured data of a restricted item. Nodes that other shapes on the page add while it renders, such as a list's items, are not included.
 
+### SEO Expert tools
+
+**Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
+
+These tools read the page audits and write drafts. The SEO agent and the **SEO Expert** profile template carry them. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
+
+| Tool | Description |
+| --- | --- |
+| `getSiteSeoOverview` | The average SEO, AEO, GEO, AIO and LLMO score of the audited pages, pages by grade and the most common issues with their check ids. |
+| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. |
+| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes. `refresh` audits it again first. |
+| `getPageMarkdown` | The published page as crawlers read it: title, description, canonical, headings, JSON-LD and the main content as Markdown. |
+| `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. Never publishes. |
+| `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. Never publishes. |
+| `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end. Never publishes. |
+
+The tools check no permission. Attach them only to profiles that editors use; the write tools never publish or change the published page.
+
 ### Child tenant tools
 
 **Available when:** `CrestApps.OrchardCore.TenantHierarchy.Parent` with `CrestApps.OrchardCore.AI.Agent` on, in a parent tenant
