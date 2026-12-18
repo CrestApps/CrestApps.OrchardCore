@@ -7,6 +7,10 @@ description: "The waivers and consent forms building block: versioned documents 
 
 **Waivers** keeps the waivers and consent forms people sign, such as a liability waiver, a media consent or a code of conduct. A document's text is kept in versions; a new version can ask everyone to sign again, and a re-sign interval asks for a new signature every few days or months, or each season. A signed-in person signs for themself, or a parent or guardian signs for someone in their care, by typing their name or drawing their signature. Other modules ask the compliance service whether a person has signed what they need, to gate a registration or a check-in.
 
+The video shows the document, its versions and the signing pages from the admin and from the person's side.
+
+<YouTube video="waivers" title="Video overview of waivers and consent forms: adding one, signing it, a new version, who signed, and withdrawing" />
+
 Agreements (contracts with accounts and their hours) and Consent (who may be contacted on which channel) are other concepts: a signed waiver is a record of its own, kept here.
 
 It is three projects:

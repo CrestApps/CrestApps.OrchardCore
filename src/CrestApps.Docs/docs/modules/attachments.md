@@ -7,6 +7,10 @@ user_manual: user-manual/administration/attachments
 
 **Attachments** keeps the files attached to records. Any module can let people attach files to its records; the timeline uses it for the files of a note or comment.
 
+The video shows the files on a work order's notes, from attaching them to who may open them.
+
+<YouTube video="attachments" title="Video overview of attachments: files on a note, opening them, the files the site accepts, and who may open them" />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | Attachments | `CrestApps.OrchardCore.Attachments` | nothing |
