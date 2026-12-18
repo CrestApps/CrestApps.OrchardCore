@@ -19,8 +19,8 @@ namespace CrestApps.OrchardCore.Inventory.Procurement;
 
 /// <summary>
 /// Turns the hardware section of an accepted estimate into a purchase requisition (plan M10, M16): each chosen item
-/// line counted in stock (found by its product, else its SKU) becomes a requisition line, at the line's unit cost, from
-/// the item's preferred supplier. The requisition is submitted, names the estimate as its demand and the estimate's
+/// line counted in stock (found by its product, else its SKU) becomes a requisition line from the item's preferred
+/// supplier (else the supplier with the lowest valid price), at the supplier's valid price, else the line's unit cost. The requisition is submitted, names the estimate as its demand and the estimate's
 /// account as the customer. Invoicing runs it once per estimate and section.
 /// </summary>
 internal sealed class RequisitionEstimateConversionTarget : IEstimateConversionTarget
@@ -28,18 +28,21 @@ internal sealed class RequisitionEstimateConversionTarget : IEstimateConversionT
     private readonly PurchaseRequisitionManager _requisitions;
     private readonly IStockItemStore _items;
     private readonly ISupplierDirectory _suppliers;
+    private readonly ISupplierPriceService _prices;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     public RequisitionEstimateConversionTarget(
         PurchaseRequisitionManager requisitions,
         IStockItemStore items,
         IHttpContextAccessor httpContextAccessor,
-        ISupplierDirectory suppliers = null)
+        ISupplierDirectory suppliers = null,
+        ISupplierPriceService prices = null)
     {
         _requisitions = requisitions;
         _items = items;
         _httpContextAccessor = httpContextAccessor;
         _suppliers = suppliers;
+        _prices = prices;
     }
 
     public string Name => InventoryConstants.RecordKinds.PurchaseRequisition;
@@ -76,7 +79,7 @@ internal sealed class RequisitionEstimateConversionTarget : IEstimateConversionT
 
             var supplier = string.IsNullOrEmpty(item.PreferredSupplierAccountId) || _suppliers is null ? null : await _suppliers.FindAsync(item.PreferredSupplierAccountId, cancellationToken);
 
-            requisition.Lines.Add(new PurchaseRequisitionLine
+            var requisitionLine = new PurchaseRequisitionLine
             {
                 StockItemId = item.ItemId,
                 Title = item.Title ?? line.Name,
@@ -86,7 +89,16 @@ internal sealed class RequisitionEstimateConversionTarget : IEstimateConversionT
                 SupplierAccountId = supplier?.AccountId,
                 Supplier = supplier?.Name,
                 SourceLineId = line.Id,
-            });
+            };
+
+            // The supplier's valid price replaces the quote's estimated cost; without a usual supplier, the supplier
+            // with the lowest valid price is picked.
+            if (_prices is not null)
+            {
+                await _prices.PriceRequisitionLineAsync(requisition, requisitionLine, item, cancellationToken);
+            }
+
+            requisition.Lines.Add(requisitionLine);
         }
 
         // Nothing on the section is counted in stock: there is nothing to buy.

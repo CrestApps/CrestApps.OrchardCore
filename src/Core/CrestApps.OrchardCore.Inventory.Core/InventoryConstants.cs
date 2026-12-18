@@ -120,6 +120,11 @@ public static class InventoryConstants
     /// </summary>
     public const string PurchaseRequisitionsRecipeStep = "PurchaseRequisitions";
 
+    /// <summary>
+    /// The name of the recipe and deployment step of supplier price lists.
+    /// </summary>
+    public const string SupplierPricesRecipeStep = "SupplierPrices";
+
 
     /// <summary>
     /// The workflow events of procurement.

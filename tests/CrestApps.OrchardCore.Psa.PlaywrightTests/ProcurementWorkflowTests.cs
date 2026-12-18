@@ -93,6 +93,104 @@ public sealed class ProcurementWorkflowTests
     }
 
     [Fact]
+    public async Task SupplierPriceList_PricesThePurchaseOrder()
+    {
+        _site.SkipWhenUnavailable();
+
+        if (_site.Host is null)
+        {
+            Assert.Skip("The supplier and its price list are seeded through the hosted site.");
+        }
+
+        // Arrange: a supplier account with a price list for a switch (95 each, 90 from five), and a submitted
+        // requisition for six switches that names no supplier.
+        var suffix = Guid.NewGuid().ToString("n")[..6];
+        var sku = "SW-" + suffix;
+        var (supplierId, requisitionId) = await _site.Host.InTenantAsync(_site.Tenant, async services =>
+        {
+            var item = new StockItem { ItemId = UniqueId.GenerateId(), ContentItemId = "product-" + sku, Title = "Switch " + sku, Sku = sku };
+            await services.GetRequiredService<IStockItemStore>().CreateAsync(item, TestContext.Current.CancellationToken);
+
+            var contentManager = services.GetRequiredService<global::OrchardCore.ContentManagement.IContentManager>();
+            var account = await contentManager.NewAsync(CrestApps.OrchardCore.Accounts.AccountsConstants.ContentTypes.Account);
+            account.DisplayText = "Supplier " + suffix;
+            global::OrchardCore.ContentManagement.ContentExtensions.Alter<SupplierPart>(account, nameof(SupplierPart), part =>
+            {
+                part.IsSupplier = true;
+                part.Currency = "USD";
+            });
+            await contentManager.CreateAsync(account, global::OrchardCore.ContentManagement.VersionOptions.Published);
+
+            var lists = services.GetRequiredService<SupplierPriceListManager>();
+            var list = await lists.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            list.SupplierAccountId = account.ContentItemId;
+            list.Currency = "USD";
+            list.Prices =
+            [
+                new SupplierPrice { ProductId = item.ContentItemId, MinQuantity = 1, UnitCost = 95m },
+                new SupplierPrice { ProductId = item.ContentItemId, MinQuantity = 5, UnitCost = 90m },
+            ];
+            Assert.True((await lists.ValidateAsync(list, TestContext.Current.CancellationToken)).Succeeded);
+            await lists.CreateAsync(list, TestContext.Current.CancellationToken);
+
+            var requisitions = services.GetRequiredService<PurchaseRequisitionManager>();
+            var requisition = await requisitions.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            requisition.Title = "Switches " + suffix;
+            requisition.Status = PurchaseRequisitionStatus.Submitted;
+            requisition.Currency = "USD";
+            requisition.Lines = [new PurchaseRequisitionLine { StockItemId = item.ItemId, Quantity = 6, UnitCost = 100m }];
+            await requisitions.CreateAsync(requisition, TestContext.Current.CancellationToken);
+
+            return (account.ContentItemId, requisition.ItemId);
+        });
+
+        // The supplier is removed afterwards: other tests in the site type a supplier's name, which the requisition
+        // page only offers while no supplier account exists.
+        try
+        {
+            await using var staff = await _site.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _site.SiteUrl.ToString() });
+            var page = await staff.NewPageAsync();
+            await SignInAsync(page);
+
+            // Act: the supplier's editor shows its price list; the requisition becomes a purchase order.
+            var editor = await page.GotoAsync($"Admin/Contents/ContentItems/{supplierId}/Edit");
+            Assert.True(editor?.Ok, $"The supplier's editor answered {editor?.Status}.");
+            var listedCosts = new[]
+            {
+                await page.Locator("input[name='SupplierPart.Prices[0].UnitCost']").InputValueAsync(),
+                await page.Locator("input[name='SupplierPart.Prices[1].UnitCost']").InputValueAsync(),
+            };
+
+            await page.GotoAsync($"Admin/requisitions/{requisitionId}");
+            await page.Locator("button:has-text('Create purchase orders')").ClickAsync();
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await page.Locator("a[href*='/purchase-orders/']").First.ClickAsync();
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            var cost = await page.Locator("input[name='Lines[0].UnitCost']").InputValueAsync();
+            var supplierOfLine = await _site.Host.InTenantAsync(_site.Tenant, async services =>
+                (await services.GetRequiredService<PurchaseRequisitionManager>().FindByIdAsync(requisitionId, TestContext.Current.CancellationToken)).Lines[0].SupplierAccountId);
+
+            // Assert: the supplier was picked for the line, at the price from five units.
+            Assert.Equal(["95", "90"], listedCosts);
+            Assert.Equal(supplierId, supplierOfLine);
+            Assert.Equal("90", cost);
+        }
+        finally
+        {
+            await _site.Host.InTenantAsync(_site.Tenant, async services =>
+            {
+                var contentManager = services.GetRequiredService<global::OrchardCore.ContentManagement.IContentManager>();
+                var account = await contentManager.GetAsync(supplierId, global::OrchardCore.ContentManagement.VersionOptions.Latest);
+
+                if (account is not null)
+                {
+                    await contentManager.RemoveAsync(account);
+                }
+            });
+        }
+    }
+
+    [Fact]
     public async Task ProcurementPages_RenderInBothListLayouts()
     {
         _site.SkipWhenUnavailable();

@@ -334,6 +334,54 @@ A supplier is an account. With the **Accounts** feature on, Purchase Orders adds
 
 `PurchaseOrder.SupplierAccountId` (indexed, `PurchaseOrderMigrations` step 3) names the supplier's account. The purchase order editor offers **Supplier account** when the directory is registered; choosing one copies the account's name into `Supplier`, its order e-mail into `SupplierEmail` when that is empty, and, on a new purchase order without a date, expects the stock after its lead time. An account that isn't a supplier is refused. Without Accounts, `Supplier` stays a name typed by hand. `IPurchaseOrderStore.ListBySupplierAccountAsync` lists a supplier's newest purchase orders. The **Suppliers** data set (`Suppliers`, needs `ViewInventory`) lists the suppliers, and the **Purchase orders** data set gains `SupplierAccountId`, which joins it. Account workflow events, recipes and deployments cover the supplier part, since it is part of the account content item.
 
+### Supplier price lists
+
+With the **Accounts** feature on, each supplier has a price list: what it charges the business, in its currency. A `SupplierPriceList` (`Inventory.Core`, `Inventory` collection, concurrency-checked, one per supplier) has the `SupplierAccountId`, the `Currency` (the supplier part's `Currency`, else the currency new purchase orders start with) and `Prices` (`SupplierPrice`):
+
+- `ProductId` and `VariantId` (none for every variant of the product; a variant's own price wins), with the `Sku` and `Title` copied for display.
+- `MinQuantity` (one or more): a quantity break. The price with the highest starting quantity not above the quantity bought applies.
+- `UnitCost`, in the list's currency.
+- `ValidFrom` and `ValidTo`: pure dates, both included, either left empty for no start or end.
+- `LeadTimeDays`: days to deliver at this price, else the supplier's `SupplierPart.LeadTimeDays`.
+
+`SupplierPriceListIndex` (one row per list) finds a supplier's list and `SupplierPriceIndex` (one row per product a list prices) finds the lists that price a product (`SupplierPriceListMigrations`). The account editor's **Supplier** tab gains a **Price list** card for those with `ManageInventory`: one row per price, added and removed with the repeater, the item picked from the stock items. The account's page shows the prices to those with `ViewInventory`. Deleting the account deletes its list.
+
+`SupplierPricing.Find(list, productId, variantId, quantity, currency, day)` returns the price that applies, or none: a list in another currency gives none, since costs are never converted. `ISupplierPriceService` (Inventory.Core, registered with the supplier directory) reads it for published suppliers on the day in the site's time zone:
+
+- `QuoteAsync(supplier, item, quantity, currency)` gives a `SupplierQuote` with the price, if any, and the lead time (the price's, else the supplier's).
+- `FindCheapestAsync(item, quantity, currency)` gives the supplier with the lowest valid price; on a tie the one that delivers soonest, then by name.
+- `PriceOrderAsync(order, before)` prices a draft purchase order's lines from its supplier account, a quantity break counting every unit of the item on the order. With a snapshot of the lines from before a change (`SupplierPricing.Snapshot`), a new line without a cost takes its price, and a line whose quantity changed while its cost was still the price for the old quantity takes the price for the new one; a cost the buyer typed is kept. Without one, every line takes its price.
+- `PriceRequisitionLineAsync(requisition, line, item)` gives a requisition line its supplier's price. A line without a supplier first takes the supplier with the lowest valid price.
+
+Where prices apply:
+
+- **Purchase orders**: an item added on the page or by the `savePurchaseOrder` AI tool starts at the supplier's price, and changing its quantity follows the quantity breaks. A new purchase order started with the low-stock items prices them and, without a date given, expects the stock after the longest lead time.
+- **Requisitions**: an item added starts at its supplier's price for its quantity and the requisition's currency; an item without a usual supplier is given the supplier with the lowest valid price. A requisition made from an estimate's hardware section does the same, the price replacing the estimate's cost.
+- **Purchase orders from requisitions**: `CreatePurchaseOrdersAsync` gives a line without a supplier the supplier with the lowest valid price, prices each order line (a line no price applies to keeps the requisition's estimate) and expects the stock after the longest lead time of its lines.
+
+The buyer can change every cost afterwards. The `SupplierPriceListHandler` rules hold for the editor and the recipe step alike: a supplier, a three-letter currency, at most 2,000 prices, each for a product (or a SKU counted in stock, which gives the product and variant) at a cost of zero or more from one unit or more, a last day not before the first, a lead time from 0 to 365 days, and no two prices for the same product or variant from the same quantity for the same first and last days.
+
+The `SupplierPrices` recipe step (`PriceLists` list) creates or replaces lists, matched by `ItemId`, else by `SupplierAccountId`, so importing a supplier's list again replaces its prices; a price can name its product by `Sku` alone. Import the supplier accounts and stock items first. The **Supplier price lists** deployment step (`SupplierPricesDeploymentStep`, *Inventory*) exports every list.
+
+```json
+{
+  "name": "SupplierPrices",
+  "PriceLists": [
+    {
+      "SupplierAccountId": "4k9v2c8q7w3m5n6b1x0z2y3a4d",
+      "Currency": "USD",
+      "Prices": [
+        { "Sku": "FW-100", "UnitCost": 600 },
+        { "Sku": "FW-100", "MinQuantity": 10, "UnitCost": 560, "LeadTimeDays": 7 },
+        { "Sku": "SW-24", "UnitCost": 210, "ValidFrom": "2027-01-01", "ValidTo": "2027-12-31" }
+      ]
+    }
+  ]
+}
+```
+
+Price lists are not imported from CSV files: the module's CSV import counts stock, and Content Transfer and Data Pipelines import content items, which price lists are not. Convert a supplier's file into the recipe step above instead.
+
 ### Purchase approval
 
 When **Approvals** is on, Purchase Orders registers the `PurchaseOrder` approval type (conditions: amount) and an `IPurchaseOrderHandler`. **Mark as ordered** runs every `IPurchaseOrderHandler.OrderingAsync`; the approval handler resolves the policy for the order's total and currency (`IApprovalPolicyResolver`), and when one serves it the order becomes `PendingApproval` (*Waiting for approval*) and the request is made after the save, in a deferred task. Approving it orders it (`OrderedUtc` set); rejecting or withdrawing it sends it back to a draft. Without a policy, or without Approvals, the order is ordered at once.
@@ -351,13 +399,13 @@ The **Purchase Requisitions** feature (`CrestApps.OrchardCore.Inventory.Requisit
 `IPurchaseRequisitionService` (Inventory.Core) holds the commands, each under a lock per requisition (`LockAllAsync` in id order for several), re-reading inside it and leaving the commit to the caller:
 
 - `SubmitAsync` sends a draft with lines to purchasing (the page's **Submit to purchasing** saves the lines as posted first, so unsaved quantities are submitted); `CancelAsync` cancels one that isn't delivered (purchase orders made for it are kept).
-- `CreatePurchaseOrdersAsync(ids, actor)` groups the units still to order of submitted requisitions by supplier (account, else name), currency and location into new draft purchase orders, each line keeping `RequisitionId` and `RequisitionLineId`. A line already on a purchase order is skipped, so running it twice orders nothing twice; a line without a supplier is left with an error.
+- `CreatePurchaseOrdersAsync(ids, actor)` groups the units still to order of submitted requisitions by supplier (account, else name), currency and location into new draft purchase orders, each line keeping `RequisitionId` and `RequisitionLineId`. A line already on a purchase order is skipped, so running it twice orders nothing twice; with [supplier price lists](#supplier-price-lists), a line without a supplier is bought from the cheapest supplier, the lines cost the supplier's prices and the order expects its stock after the longest lead time; a line still without a supplier is left with an error.
 - `ReleaseAsync(order)` takes the lines on a canceled or deleted purchase order off it, so they are ordered again; the requisition goes back to **Submitted**.
 - `ReceivedAsync(order, lines)` records units received for requisition lines. `PurchaseOrderReceiver` calls it through `IPurchaseOrderReceiptHandler`, which can also refuse a receipt before anything is received.
 
 Access follows `IPurchaseRequisitionAccessService` and `PurchaseRequisitionScopeFilter`: **Manage purchase requisitions** (`ManageRequisitions`) sees and changes every requisition; **Request purchases** (`RequestPurchases`) sees one's own and changes one's own drafts. The list, the record source (`PurchaseRequisition` kind), the data sets and the pages use it. Picking stock items needs `ManageInventory` or `RequestPurchases`.
 
-With **Invoicing Estimates** on, `RequisitionEstimateConversionTarget` (name `PurchaseRequisition`) turns a section of an accepted estimate into a submitted requisition: each chosen item line found in stock (by SKU, else by product) becomes a line at the line's unit cost, from the item's preferred supplier; the estimate is the demand and its bill-to account the customer. A section with nothing counted in stock converts to nothing.
+With **Invoicing Estimates** on, `RequisitionEstimateConversionTarget` (name `PurchaseRequisition`) turns a section of an accepted estimate into a submitted requisition: each chosen item line found in stock (by SKU, else by product) becomes a line from the item's preferred supplier (else the supplier with the lowest valid price), at the supplier's price, else the line's unit cost; the estimate is the demand and its bill-to account the customer. A section with nothing counted in stock converts to nothing.
 
 Workflow events: **Purchase Requisition Created**, **Updated**, **Deleted** and **Status Changed** (input `RequisitionId`, `Number`, `Title`, `Status`, `PreviousStatus`, `Demand`, `AccountId`, `Currency`, `Total`, `PurchaseOrderIds`). Tasks: **Submit Purchase Requisition**, **Create Purchase Orders From Requisitions** (no ids: every submitted one) and **Deliver Purchase Requisition**. The `PurchaseRequisitions` recipe step (`Requisitions` list) and deployment step import and export them; the **Purchase requisitions** data set (`RequestPurchases`, scoped, no costs) and **Purchase requisition lines** data set (`ManageRequisitions`, with costs) read them.
 

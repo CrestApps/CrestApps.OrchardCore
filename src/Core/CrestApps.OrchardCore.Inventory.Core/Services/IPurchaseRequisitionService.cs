@@ -33,7 +33,10 @@ public interface IPurchaseRequisitionService
     /// <summary>
     /// Turns the units still to order of submitted requisitions into draft purchase orders: one per supplier, currency
     /// and location, each line keeping the requisition line it is for. A line already on a purchase order is skipped,
-    /// so running it again orders nothing twice. Lines without a supplier are left, with an error.
+    /// so running it again orders nothing twice. With supplier price lists (<see cref="ISupplierPriceService"/>), a line
+    /// without a supplier is bought from the supplier with the lowest valid price, each order line costs the supplier's
+    /// valid price (else the requisition's estimate) and the order expects its stock after the longest lead time. Lines
+    /// still without a supplier are left, with an error.
     /// </summary>
     /// <param name="requisitionIds">The requisitions.</param>
     /// <param name="actor">Who orders them.</param>

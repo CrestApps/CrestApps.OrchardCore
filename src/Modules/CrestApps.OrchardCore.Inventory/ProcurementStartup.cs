@@ -47,11 +47,55 @@ public sealed class SuppliersStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddContentPart<SupplierPart>()
-            .UseDisplayDriver<SupplierPartDisplayDriver>();
+            .UseDisplayDriver<SupplierPartDisplayDriver>()
+            .UseDisplayDriver<SupplierPriceListDisplayDriver>()
+            .AddHandler<SupplierPriceListContentHandler>();
         services.AddIndexProvider<SupplierIndexProvider>();
         services.AddDataMigration<SupplierMigrations>();
         services.AddScoped<ISupplierDirectory, SupplierDirectory>();
+
+        // Supplier price lists (plan M16 (6)), edited on the Supplier tab and read when purchase lines are added.
+        services.AddSupplierPriceListsCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<SupplierPriceList>, SupplierPriceListHandler>());
+        services.AddIndexProvider<SupplierPriceListIndexProvider>();
+        services.AddDataMigration<SupplierPriceListMigrations>();
         services.AddPageSection(AccountPageTabs.PageName, SupplierPartDisplayDriver.Tab, LocalizationSource.Create<SuppliersStartup>("Supplier"), "fa-solid fa-truck-field", AccountPageTabs.GetPosition(SupplierPartDisplayDriver.Tab));
+    }
+}
+
+/// <summary>
+/// Imports supplier price lists with a recipe step.
+/// </summary>
+[Feature(InventoryConstants.Features.PurchaseOrders)]
+[RequireFeatures(AccountsConstants.Feature, OrchardCoreFeatureIds.RecipesCore)]
+public sealed class SupplierPricesRecipesStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddRecipeExecutionStep<SupplierPricesRecipeStep>();
+}
+
+/// <summary>
+/// Exports supplier price lists with a deployment step.
+/// </summary>
+[Feature(InventoryConstants.Features.PurchaseOrders)]
+[RequireFeatures(AccountsConstants.Feature, OrchardCoreFeatureIds.Deployment)]
+public sealed class SupplierPricesDeploymentStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDeployment<SupplierPricesDeploymentSource, SupplierPricesDeploymentStep, SupplierPricesDeploymentStepDisplayDriver>();
+}
+
+/// <summary>
+/// Describes the supplier price lists recipe and deployment steps to CrestApps Recipes.
+/// </summary>
+[Feature(InventoryConstants.Features.PurchaseOrders)]
+[RequireFeatures(AccountsConstants.Feature, CrestAppsRecipesConstants.Feature.Area)]
+public sealed class SupplierPricesRecipeSchemasStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IRecipeStep, SupplierPricesRecipeStepSchema>();
+        services.AddDeploymentStepSchema<SupplierPricesDeploymentStepSchema>();
     }
 }
 

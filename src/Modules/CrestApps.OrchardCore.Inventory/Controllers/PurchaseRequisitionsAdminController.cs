@@ -60,6 +60,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
     private readonly ISupplierDirectory _suppliers;
     private readonly IPurchaseRequisitionDelivery _delivery;
     private readonly IRecordDirectory _recordDirectory;
+    private readonly ISupplierPriceService _prices;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -85,7 +86,8 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         IHtmlLocalizer<PurchaseRequisitionsAdminController> htmlLocalizer,
         ISupplierDirectory suppliers = null,
         IPurchaseRequisitionDelivery delivery = null,
-        IRecordDirectory recordDirectory = null)
+        IRecordDirectory recordDirectory = null,
+        ISupplierPriceService prices = null)
     {
         _requisitions = requisitions;
         _store = store;
@@ -106,6 +108,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         _suppliers = suppliers;
         _delivery = delivery;
         _recordDirectory = recordDirectory;
+        _prices = prices;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -639,6 +642,13 @@ public sealed class PurchaseRequisitionsAdminController : Controller
             var line = new PurchaseRequisitionLine { LineId = UniqueId.GenerateId(), StockItemId = item.ItemId, Title = item.Title, Sku = item.Sku, Quantity = 1 };
 
             await ApplySupplierAsync(line, item.PreferredSupplierAccountId, null);
+
+            // The line starts at its supplier's price; without a usual supplier, the one with the lowest valid price.
+            if (_prices is not null)
+            {
+                await _prices.PriceRequisitionLineAsync(requisition, line, item, HttpContext.RequestAborted);
+            }
+
             requisition.Lines.Add(line);
         }
     }

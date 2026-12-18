@@ -52,6 +52,7 @@ public sealed class PurchaseOrdersAdminController : Controller
     private readonly PagerOptions _pagerOptions;
     private readonly ISupplierDirectory _suppliers;
     private readonly PurchaseOrderOrdering _ordering;
+    private readonly ISupplierPriceService _prices;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -75,7 +76,8 @@ public sealed class PurchaseOrdersAdminController : Controller
         IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<PurchaseOrdersAdminController> stringLocalizer,
         IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer,
-        ISupplierDirectory suppliers = null)
+        ISupplierDirectory suppliers = null,
+        ISupplierPriceService prices = null)
     {
         _orders = orders;
         _items = items;
@@ -96,6 +98,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         // Registered when the Accounts feature is on: a supplier can then be an account with a supplier part.
         _suppliers = suppliers;
+        _prices = prices;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -211,6 +214,8 @@ public sealed class PurchaseOrdersAdminController : Controller
             Author = User.Identity?.Name,
         };
 
+        var dateGiven = model.ExpectedDate is not null;
+
         await ApplyDetailsAsync(order, model);
 
         if (!ModelState.IsValid)
@@ -226,6 +231,17 @@ public sealed class PurchaseOrdersAdminController : Controller
         if (model.StartWithLowStock)
         {
             order.Lines = await PurchaseOrderRules.LowStockLinesAsync(_items, order.LocationId, HttpContext.RequestAborted);
+
+            // The lines start at the supplier's prices, and the stock is expected after the longest lead time.
+            if (_prices is not null)
+            {
+                var pricing = await _prices.PriceOrderAsync(order, cancellationToken: HttpContext.RequestAborted);
+
+                if (!dateGiven && pricing.LeadTimeDays is { } days)
+                {
+                    order.ExpectedUtc = DateTime.SpecifyKind(_clock.UtcNow.Date.AddDays(days).AddHours(12), DateTimeKind.Utc);
+                }
+            }
         }
 
         await _orders.CreateAsync(order, HttpContext.RequestAborted);
@@ -561,6 +577,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
     private async Task ApplyLinesAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
     {
+        var before = SupplierPricing.Snapshot(order);
         var problems = await PurchaseOrderRules.ApplyLinesAsync(
             order,
             (model.Lines ?? []).Where(posted => posted is not null).Select(posted => new PurchaseOrderLineChange(posted.LineId, posted.Ordered, posted.UnitCost, posted.Remove)),
@@ -573,6 +590,13 @@ public sealed class PurchaseOrdersAdminController : Controller
             ModelState.AddModelError(nameof(model.Lines), problem.Kind == PurchaseOrderLineProblemKind.Quantity
                 ? S["Enter how many of {0} to order, or remove it.", problem.Line.Title]
                 : S["A cost can't be negative."]);
+        }
+
+        // An item added starts at the supplier's price, and a quantity change follows the price list while the cost is
+        // still the list's; a cost the buyer typed is kept.
+        if (_prices is not null && problems.Count == 0)
+        {
+            await _prices.PriceOrderAsync(order, before, HttpContext.RequestAborted);
         }
     }
 
