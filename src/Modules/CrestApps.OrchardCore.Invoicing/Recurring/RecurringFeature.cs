@@ -79,7 +79,7 @@ public sealed class RecurringStartup : StartupBase
 /// Makes the invoices of the recurring plans' runs that are due, a day in the site's time zone.
 /// </summary>
 [BackgroundTask(
-    Title = "Recurring Invoices",
+    Title = "Recurring invoices",
     Schedule = "*/30 * * * *",
     Description = "Makes the invoices of recurring plans whose next run is due.",
     LockTimeout = 5_000,

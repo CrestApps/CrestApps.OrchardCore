@@ -53,7 +53,7 @@ A new ticket of the account on a desk and of a type the agreement covers works u
 
 <YouTube video="agreements" title="Video of the Agreement Usage and Agreement Burn-down reports" start={246} end={289} />
 
-Under **Reports** → **Billing & Usage**, with **View agreements with accounts and their hours**:
+Under **Reports** → **Billing and usage**, with **View agreements with accounts and their hours**:
 
 | Report | Shows |
 | --- | --- |

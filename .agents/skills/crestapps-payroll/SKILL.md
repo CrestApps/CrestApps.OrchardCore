@@ -68,7 +68,7 @@ Never write a journal file or keep a ledger in Payroll: `PayrollJournal.EntriesF
 
 ## Reading payroll data
 
-The `Payroll` data source has the data sets Pay inputs, Employees, Pay runs, Pay statements, Earnings, Deductions, Taxes, Employer contributions, Payments of net pay and Year-to-date balances, each limited to the employers a user may see. Reports (Workforce & Payroll): Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution, Year-to-date Earnings. Never read statements to rebuild these.
+The `Payroll` data source has the data sets Pay inputs, Employees, Pay runs, Pay statements, Earnings, Deductions, Taxes, Employer contributions, Payments of net pay and Year-to-date balances, each limited to the employers a user may see. Reports (Workforce and payroll): Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution, Year-to-date Earnings. Never read statements to rebuild these.
 
 ## Automation, notices and history
 

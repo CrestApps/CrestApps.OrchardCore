@@ -10,7 +10,7 @@ Time Tracker records what people do through their working day, such as Work, Bre
 
 | | |
 | --- | --- |
-| **Menu** | **Time tracker** → **My time**, Time Entries, Stages, Categories; **Reports** → **Workforce & Payroll** → **Hours by category** |
+| **Menu** | **Time tracker** → **My time**, Time Entries, Stages, Categories; **Reports** → **Workforce and payroll** → **Hours by category** |
 | **Permission** | Track one's own time for My Time; View anyone's time and the time report; Edit anyone's time; Manage time stages and categories |
 | **Feature** | Time Tracker; Audit Trail to record every change |
 
@@ -68,7 +68,7 @@ With Workforce Time Off on, every day of approved time off is kept here once the
 
 <YouTube video="time-tracker" title="Video of the hours by category report" start={308} end={345} />
 
-**Reports** → **Workforce & Payroll** → **Hours by category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
+**Reports** → **Workforce and payroll** → **Hours by category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
 
 ## Moving the setup
 

@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.AI.Services;
 /// the profile's retention.
 /// </summary>
 [BackgroundTask(
-    Title = "AI Conversation Privacy",
+    Title = "AI conversation privacy",
     Schedule = "*/10 * * * *",
     Description = "Redacts or strips ended AI conversations as their profile's storage mode says, and deletes conversations past its retention.",
     LockTimeout = 5_000,

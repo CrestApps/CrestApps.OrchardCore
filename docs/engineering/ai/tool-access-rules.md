@@ -782,7 +782,7 @@
 | `setAIDeploymentPricing` | AI.Agent | Write | Permission `ManageAIDeployments` |
 | `setAIProfileCapabilities` | AI.Agent | Security | Policy `SetAIProfileCapabilitiesPolicy` |
 | `setAccountMembers` | Accounts | Security | Policy `EditAccountMembersPolicy` |
-| `setAccountTeam` | Accounts | Write | Policy `EditAccountPolicy` |
+| `setAccountTeam` | Accounts | Security | Policy `EditAccountTeamPolicy` |
 | `setAppointmentStatus` | Scheduling | Write | Permission `ManageAppointments` |
 | `setCertificateStatus` | Skills | Write | Policy `ChangeSkillSubjectPolicy` |
 | `setChildTenantFeatures` | TenantHierarchy | Security | Permission `ManageChildFeatures` |

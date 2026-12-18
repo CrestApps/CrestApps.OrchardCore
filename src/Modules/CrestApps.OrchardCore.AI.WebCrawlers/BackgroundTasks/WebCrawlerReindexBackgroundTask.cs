@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers.BackgroundTasks;
 /// configured re-index interval, indexing only the pages that were added, changed, or removed.
 /// </summary>
 [BackgroundTask(
-    Title = "Web Crawler Re-index",
+    Title = "Web crawler re-index",
     Schedule = "0 * * * *",
     Description = "Hourly evaluation of web crawlers; re-crawls and re-indexes each crawler that is due.",
     LockTimeout = 5_000,

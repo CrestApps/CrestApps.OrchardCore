@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.AI.Services;
 /// <c>AI Conversation Evaluated</c> event for each score.
 /// </summary>
 [BackgroundTask(
-    Title = "AI QA Cohorts",
+    Title = "AI QA cohorts",
     Schedule = "*/10 * * * *",
     Description = "Scores a sample of closed AI conversations for each QA cohort.",
     LockTimeout = 3_000,

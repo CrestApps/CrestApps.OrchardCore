@@ -83,7 +83,7 @@ public sealed class CollectionsStartup : StartupBase
 /// Charges the late fees due on overdue invoices, on the site's date.
 /// </summary>
 [BackgroundTask(
-    Title = "Invoice Late Fees",
+    Title = "Invoice late fees",
     Schedule = "15 * * * *",
     Description = "Charges the late fees due on overdue invoices as debit notes, under the late-fee policies.",
     LockTimeout = 5_000,

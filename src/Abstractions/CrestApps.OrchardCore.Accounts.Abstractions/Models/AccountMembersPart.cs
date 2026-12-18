@@ -14,7 +14,6 @@ public sealed class AccountMembersPart : ContentPart
     /// </summary>
     public List<AccountMember> Members { get; set; } = [];
 
-
     /// <summary>
     /// Returns the member a user is, or <see langword="null"/>.
     /// </summary>

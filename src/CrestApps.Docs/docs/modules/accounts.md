@@ -22,7 +22,7 @@ module extends instead of keeping an organization record of its own:
   and its locations as shipping addresses;
 - Field Service links assets, work orders and service agreements to an account.
 
-The module has three features. **Accounts** is the account type and everything below. **Account members** and
+The module has three features. **Accounts** is the account type and everything below. **Account Members** and
 **Account Locations** add the data more than one module needs: [the users who sign in for an
 account](#account-members) and [the places it has](#account-locations). A module that needs them depends on the
 feature; nothing about them is commerce-specific.
@@ -179,7 +179,7 @@ The **Account agent** gives an account's owner, members and locations, and adds 
 
 <YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
 
-The **Account members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
+The **Account Members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
 it to the `Account` type at position 4; another account type can be given the part by hand.
 
 | `AccountMember` | |
@@ -217,17 +217,38 @@ it to the `Account` type at position 4; another account type can be given the pa
   registered `IAccountContactFinder`s. The CRM registers one that matches a contact's primary email among the contacts
   in the account. A member with no match, or more than one, has no contact.
 - **Admins' site role.** `AccountMembersOptions.AdministratorRoleName` (configuration `CrestApps:Accounts:Members`,
-  empty by default; the PSA module names its **Portal Administrator** role) is a site role every admin of a published
-  account is put in, so Orchard Core's own settings reach the people who manage an account, such as **Require two-factor
-  authentication for specific roles**. Whatever saves an account's members (the Account Membership card, an accepted
-  invitation, the members page, the `Accounts` recipe step, an import, the `setAccountMembers` tool) runs the members
-  part handler, which notes the account's members before the save and, after it, has `AccountAdministratorRoles` set
-  the role of each of them and of each member now. The role is granted through `IRoleGrantService` with the account as
-  its source (`Account`, the account's content item id), so a user leaves it when no account makes them an admin any
-  more, and keeps it if they held it before any account granted it. Saving a user also sets it, so an admin whose role
-  was taken off on the user editor gets it back, and an admin made before the role was configured gets it the next time
-  their user is saved. The role must exist (it is not created); give it no permissions, since what an admin may do comes
-  with the account.
+  empty by default, so nobody is put in a role; the PSA module names its **Portal Administrator** role) names a site
+  role every admin of a published account is put in, so Orchard Core's own settings reach the people who manage an
+  account, such as **Require two-factor authentication for specific roles**. Whatever saves an account's members (the Account membership card, an accepted invitation, the
+  members page, the `Accounts` recipe step, an import, the `setAccountMembers` tool) runs the members part handler,
+  which notes the account's members before the save and, after it, has `AccountAdministratorRoles` set the role of
+  each of them and of each member now. The role is granted through `IRoleGrantService` with the account as its source
+  (`Account`, the account's content item id), so a user leaves it when no account makes them an admin any more, and
+  keeps it if they held it before any account granted it. Saving a user also sets it, so an admin whose role was taken
+  off on the user editor gets it back, and an admin made before the role was configured gets it the next time their
+  user is saved. The role must exist (it is not created) and grant no permissions, since what an admin may do comes
+  with the account and an account admin can make others admins: a missing role, the Administrator role, or a role with
+  permissions is logged as a warning, nobody is put in it, and the grants it already has are taken back. Grants of a
+  role the setting no longer names are taken back, so changing the setting moves the admins whose account or user is
+  saved next, and clearing it takes each one out of the old role the next time their user is saved. Two-factor sign-in
+  for account admins comes only from Orchard Core's role setting: the account has no setting of its own.
+
+  For example, in `appsettings.json` (or a tenant's own settings), with a role named **Account administrator** made under
+  **Access control > Roles**:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Accounts": {
+        "Members": {
+          "AdministratorRoleName": "Account administrator"
+        }
+      }
+    }
+  }
+}
+```
 
 A module keeps its own settings for a member by user id, in a part of its own. Accounts B2B keeps each buyer's order
 limit that way:
@@ -258,7 +279,7 @@ that sent it when no base URL is set) and the expiry in the site's time zone.
 **Account members** in the storefront account menu (`/account/members`) lists the members of the signed-in user's
 account; an account admin also sees the pending invitations, invites someone with a role, takes an invitation back,
 changes a member's role (`POST account/members/{userId}/role`) and removes a member (`POST
-account/members/{userId}/remove`). Both changes go through the service of the Account Membership card, so the account's
+account/members/{userId}/remove`). Both changes go through the service of the Account membership card, so the account's
 published version and its draft change together and the admins' site role follows; neither may leave the account
 without an admin. With Orchard Core's Rate Limits on, sending invitations is held to 30 an hour per user (rate-limit
 group `account-invitations`, `AccountsConstants.InvitationsRateLimitGroup`).
@@ -419,10 +440,11 @@ An account's members and locations are parts of the account, so they travel with
 <YouTube video="accounts-b2b-administration" title="Video of the permissions of the Account type on a role" start={136} end={186} />
 
 Accounts use Orchard Core's content permissions. The `Account` type is securable, so a role can be given rights to
-accounts alone. Choosing an account's members also needs `ManageAccountMembers`. Changing the weights of account health needs `ManageAccountSettings`.
+accounts alone. Choosing an account's members also needs `ManageAccountMembers`, and choosing its owner and team
+needs `ManageAccountTeams`. Changing the weights of account health needs `ManageAccountSettings`.
 
 ## Account Team
 
 The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`). Other modules notify the account manager or the team through `IAccountTeamResolver`, which turns the owner or the team into the user ids of those staff members. `IAccountScopeService` (in `Accounts.Abstractions`) gives the other way round: the published accounts a user looks after, as owner or team member, read from `AccountTeamIndex` (one row per account and staff member). Agreements and Invoicing use it for "my accounts" (`ViewAccountAgreements`, `ViewAccountInvoices`).
 
-Because being on the team opens an account's records to those permissions, the team editor shows and saves only for a user with **Choose the owner and team of accounts** (`ManageAccountTeams`, security critical, given to the Administrator role); editing the account (`EditContent`) is not enough, and the posted team of anyone else is ignored. The `setAccountTeam` AI tool checks no permission, as no AI tool does: anyone who may use the AI profile or agent that includes it may set a team, so add it only to a profile the people who choose account teams use. The `Accounts` recipe step and imports set the team as before.
+Other modules may open an account's records to the staff on its team, so the team editor shows and saves only for a user with **Choose the owner and team of accounts** (`ManageAccountTeams`, security critical, given to the Administrator role); editing the account (`EditContent`) is not enough, and the team posted by anyone else is ignored. Other ways of saving an account keep the rule: when a signed-in user without the permission saves an account through Orchard Core's content API or an import, `AccountTeamPartHandler` keeps the owner and team as they were stored (a new account gets none). Saves without a signed-in user, such as a setup recipe or a background task, set the team as given. The `setAccountTeam` AI tool asks for approval and runs only for a user with `ManageAccountTeams` who may also edit the account, as `setAccountMembers` runs only for one with `ManageAccountMembers` who may edit it.

@@ -1,7 +1,5 @@
-using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using OrchardCore.Users.Handlers;
 using OrchardCore.Users.Models;
 
@@ -40,10 +38,11 @@ internal sealed class UserAccountMembershipEventHandler : UserEventHandlerBase
             .ApplyPendingAsync(user, user.UserId, user.UserName, user.Email);
 
         // An account admin keeps the account admins' role even when the user editor took it away, and one made an admin
-        // before the role was configured gets it the next time their user is saved.
-        if (!string.IsNullOrWhiteSpace(_serviceProvider.GetService<IOptions<AccountMembersOptions>>()?.Value.AdministratorRoleName))
+        // before the role was configured gets it the next time their user is saved. A user still in a role an earlier
+        // setting named, or one that was cleared since, is taken out of it.
+        if (_serviceProvider.GetService<AccountAdministratorRoles>() is { } roles)
         {
-            await _serviceProvider.GetRequiredService<AccountAdministratorRoles>().SyncAsync(user.UserId);
+            await roles.SyncAsync(user.UserId);
         }
     }
 }

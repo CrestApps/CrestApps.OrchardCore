@@ -17,9 +17,8 @@ public static class AccountsPermissions
         LocalizationSource.Create("Manage the users who sign in for accounts", typeof(AccountsPermissions)));
 
     /// <summary>
-    /// Chooses the staff who look after an account: its owner and its account team. Being on the team opens the account's
-    /// records to the "my accounts" permissions (its agreements and invoices), so changing it is security critical and
-    /// editing the account does not include it.
+    /// Chooses the staff who look after an account: its owner and its account team. Other modules may open an account's
+    /// records to the staff on its team, so changing it is security critical and editing the account does not include it.
     /// </summary>
     public static readonly Permission ManageAccountTeams = new(
         "ManageAccountTeams",

@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.Accounts.Models;
 
 /// <summary>
 /// How the Account Members feature ties an account's admins to the site's roles. A tenant sets it in its configuration
-/// (<c>CrestApps:Accounts:Members</c>); a module that sets up a portal, such as PSA, names its own role.
+/// (<c>CrestApps:Accounts:Members</c>), and a module that sets up a portal may name its own role.
 /// </summary>
 public sealed class AccountMembersOptions
 {

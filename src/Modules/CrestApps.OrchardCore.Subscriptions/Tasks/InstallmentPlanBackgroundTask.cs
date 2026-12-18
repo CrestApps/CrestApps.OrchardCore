@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Tasks;
 /// are paid in full.
 /// </summary>
 [BackgroundTask(
-    Title = "Installment Plans",
+    Title = "Installment plans",
     Schedule = "*/15 * * * *",
     Description = "Collects the payments of installment plans as they fall due.",
     LockTimeout = 10_000,
