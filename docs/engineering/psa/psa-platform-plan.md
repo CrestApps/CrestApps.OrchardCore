@@ -23,14 +23,15 @@ Earlier revisions used an "assumption" label. This one has none: each former ass
 - The repository was read, not built or run. "Implemented" below means the code, tests and docs exist; production readiness was not load-tested.
 - Line counts are C# lines including blank lines and comments, used only as a rough size signal.
 
-**Built, changed and deferred (after the review of the first implementation).** Most of the plan is built. These parts are not, and are deferred to later pull requests; the module specifications below still describe them as the target:
+**Built and changed (after the review of the first implementation).** The plan is built. The review found five items not built; they were built in the same pull request, and two parts changed from the plan:
 
 | Plan item | State |
 | --- | --- |
-| M23 (5) AI insight cards (anomalies in ticket volume, at-risk agreements) | Not built, deferred. Psa.Analytics has the KPIs, the snapshots and the reports, not the cards. |
-| M11 API `api/projects/v1` and the `project.*` webhooks | Not built, deferred. Projects has recipes, deployments, workflow events and data sets, no REST API and no webhooks yet. |
-| M16 (6) supplier price lists | Not built, deferred. A supplier has a lead time (`SupplierPart.LeadTimeDays`); purchase order lines take their cost by hand. |
-| M10 Orders as a conversion target for quotes | Not built, deferred. The conversion targets are agreement additions (Agreements Billing), a project from a template (Project Templates) and requisitions (Inventory Requisitions). |
+| M23 (5) AI insight cards (anomalies in ticket volume, at-risk agreements) | Built. Detection is deterministic and nightly (ticket volume against a rolling baseline per site, desk and account; agreements at risk from burn rate, an end with no renewal, margin and service level misses). Cards show on **Reports > PSA insights** and a dashboard widget, filtered for each viewer. The AI explanation is drafted through AI Suggestions when someone asks, not nightly, so the cards work without an AI model. |
+| M11 API `api/projects/v1` and the `project.*` webhooks | Built. The **Projects API** feature follows the Tickets API (projects, tasks, a time summary; scope through the project access service; money only with **View project budgets, costs and actuals**). Eight `project.*` events go through the Webhooks block, raised from a project observer, without money fields. |
+| M16 (6) supplier price lists | Built in Inventory: one price list per supplier in its currency, with quantity breaks, valid days and lead times. Purchase order and requisition lines take the valid price, and a requisition line without a supplier gets the cheapest one. Recipe and deployment steps; no CSV import, since no existing importer fits records that are not content items. |
+| M10 Orders as a conversion target for quotes | Built. An accepted estimate's product section becomes a draft order through Orders' own service (stock holds, webhooks and workflows run), linked back to the estimate. Recurring sections and free-text lines are refused with the reason. |
+| M16 (4) serial numbers with stock | Built in the same pull request: serial numbers move with stock transfers, shipments and work order parts, and come back with returns. A delivered device becomes the customer's asset, and an RMM tool that later syncs the same serial number updates that asset instead of adding a second one. |
 | D-20 and WP04-T07 two-factor sign-in | Changed: two-factor sign-in comes only from Orchard Core's role setting (`RoleLoginSettings`), and account admins are put in the Portal Administrator role, which the PSA recipe lists there. There is no per-account flag and no CrestApps two-factor handler. |
 | M03 (2) signed-in decisions | Built as planned, and now used: the approval types that move money (pay runs, purchase orders, expense reports, estimates, change orders, time) ask the approver to sign in before deciding from the e-mailed link. |
 

@@ -15,7 +15,7 @@ Accounts (`CrestApps.OrchardCore.Accounts`, features Accounts, Accounts.Team, Ac
 | Invitation link `account/invitations/{token}` | Anonymous visitor, then the invited user | `src/Modules/CrestApps.OrchardCore.Accounts/Controllers/AccountInvitationsController.cs`, `src/Core/CrestApps.OrchardCore.Accounts.Core/Services/DefaultAccountInvitationService.cs` |
 | Account search endpoints | Signed-in staff | `src/Modules/CrestApps.OrchardCore.Accounts/Endpoints/AccountSearchEndpoints.cs` |
 | Party search endpoint | Signed-in users, per party kind | `src/Modules/CrestApps.OrchardCore.Resources/Endpoints/PartySearchEndpoints.cs` |
-| Account AI tools (list, get, set members, set team, locations) | Whoever may use the AI profile or agent that includes them (the tools check no permission) | `src/Modules/CrestApps.OrchardCore.Accounts/AI/*Tool.cs`, `AccountsAIToolBase.cs` |
+| Account AI tools (list, get, set members, set team, locations) | Signed-in staff the tool's declared rule allows: `listAccounts` `ListAccountsPolicy`, `getAccount` `ViewAccountPolicy`, the locations tools and `setAccountTeam` `EditAccountPolicy`, `setAccountMembers` `EditAccountMembersPolicy` (see [`tool-access-rules.md`](../../ai/tool-access-rules.md)) | `src/Modules/CrestApps.OrchardCore.Accounts/AI/*Tool.cs`, `AccountsAIToolBase.cs`, `AI/Access/` |
 | Account roll-up (health, children) | Staff | `src/Modules/CrestApps.OrchardCore.Accounts/Services/AccountRollUpService.cs` |
 | Recipes and deployment steps | Tenant administrator | Accounts recipe and deployment steps |
 
@@ -24,7 +24,7 @@ Accounts (`CrestApps.OrchardCore.Accounts`, features Accounts, Accounts.Team, Ac
 1. Internet to tenant (anonymous invitation link).
 2. Portal user to account data (a member acts for one account only).
 3. Staff to accounts (permission per content type; roll-ups filtered by permission).
-4. AI model to account tools (the model proposes, the tool acts without checking the caller's permissions).
+4. AI model to account tools (the model proposes; CrestApps.Core checks the tool's declared rule against the caller before the tool acts).
 
 ## Data stores
 
@@ -40,9 +40,9 @@ Account content items with `AccountMemberIndex` (member user ids, published and 
 | Party search: each kind needs its own search permission | `PartySearchEndpoints.cs` |
 | Roll-up hides children the viewer may not see | `AccountRollUpService.cs` |
 | Account admins' site role: every admin of a published account is in the role `AccountMembersOptions.AdministratorRoleName` names (Portal Administrator in the PSA), granted per account and taken back when no account makes them an admin, so Orchard Core's two-factor role setting reaches them | `src/Modules/CrestApps.OrchardCore.Accounts/Services/AccountAdministratorRoles.cs`, `Handlers/AccountMembersPartHandler.cs`, `Handlers/UserAccountMembershipEventHandler.cs` |
-| Account team (the "my accounts" scope) changed on the editor only with `ManageAccountTeams` (security critical), not by anyone who may edit the account. The `setAccountTeam` AI tool checks no permission ([#1590](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1590)): add it only to a profile or agent the people who may choose account teams use | `src/Modules/CrestApps.OrchardCore.Accounts/Drivers/AccountTeamPartDisplayDriver.cs` |
+| Account team (the "my accounts" scope) changed on the editor only with `ManageAccountTeams` (security critical), not by anyone who may edit the account. The `setAccountTeam` AI tool is weaker: its rule is `EditAccountPolicy` (edit, and publish when the account has a published version), without `ManageAccountTeams` (see ACC-E2) | `src/Modules/CrestApps.OrchardCore.Accounts/Drivers/AccountTeamPartDisplayDriver.cs` |
 | Members page: admins change roles and remove members through the membership service; the account always keeps an admin; invitations rate limited (`account-invitations`, 30 an hour per user) | `src/Modules/CrestApps.OrchardCore.Accounts/Controllers/AccountInvitationsController.cs` |
-| AI tools check no permission ([#1590](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1590)): who may use them is decided by the AI profile or agent; they run the editors' rules and never publish a pending draft | `AccountsAIToolBase.cs` |
+| AI tools declare who may call them ([#1591](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1591)) with the permissions of the admin page on the account the call names (view; edit, and publish when the account has a published version; `ManageAccountMembers` for members), the same answer for a missing account and a forbidden one; listing needs view rights on every account type. The tools run the editors' rules and never publish a pending draft | `src/Modules/CrestApps.OrchardCore.Accounts/AI/Access/`, `AccountsAIToolBase.cs` |
 
 ## Threats
 
@@ -61,7 +61,7 @@ Account content items with `AccountMemberIndex` (member user ids, published and 
 | ACC-I4 | Information disclosure | The invitation token leaks through the Referer header | `Referrer-Policy: no-referrer` on the invitation page | **Open risk**: no test asserts the header |
 | ACC-D1 | Denial of service | Invitation acceptance is hammered | Signed token checked before any write; Orchard Core global rate-limit policy | **Open risk**: no endpoint-specific limit |
 | ACC-E1 | Elevation of privilege | A plain member pays or manages billing for the account | Billing access is for account administrators only | `CrestApps.OrchardCore.Tests.Parties.PartyMembershipServiceTests.BillingAccess_OfAnAccount_IsForItsAdminsOnly_WhilePlainMembershipCoversEveryMember`, `CrestApps.OrchardCore.Tests.Parties.PartyMembershipServiceTests.BillingAccess_FromASourceThatDoesNotGrantIt_IsNobodys` |
-| ACC-E2 | Elevation of privilege | An AI tool runs for a caller without the permission | Accepted by design ([#1590](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1590)): the account tools, `setAccountTeam` included, check no permission; who may change accounts through AI is decided by who may use the AI profile or agent that includes them | `CrestApps.OrchardCore.Tests.Modules.Accounts.AI.AccountToolTests.ListAccounts_FindsAccountsByName_InEveryAccountType_ForACallerHoldingNoPermission` |
+| ACC-E2 | Elevation of privilege | An AI tool runs for a caller without the permission | Each account tool declares its rule ([#1591](https://github.com/CrestApps/CrestApps.OrchardCore/pull/1591)), checked before the tool runs: the admin page's permissions on the account the call names, with the same answer for a missing account and a forbidden one, and view rights on every account type to list. Mitigated, except that `setAccountTeam` asks only `EditAccountPolicy`, not `ManageAccountTeams` as the editor does, so whoever may edit an account can change its team (the "my accounts" scope) through AI | `CrestApps.OrchardCore.Tests.AI.Access.AIToolAccessRuleListTests.EveryTool_SaysWhoMayCallIt`, `CrestApps.OrchardCore.Tests.Modules.Accounts.AI.AccountsToolAccessTests.TheRule_RefusesACallerWithoutOneOfThePermissions`, `CrestApps.OrchardCore.Tests.Modules.Accounts.AI.AccountsToolAccessTests.TheRule_AnswersTheSame_ForAnAccountThatDoesNotExist_AnItemThatIsNoAccount_AndOneTheCallerMayNotUse`, `CrestApps.OrchardCore.Tests.Modules.Accounts.AI.AccountsToolAccessTests.ListingAccounts_NeedsToViewTheAccountsOfEveryAccountType`; **Open risk** for `setAccountTeam` |
 | ACC-E3 | Elevation of privilege | A staff user without MFA uses a permission that needs it | Orchard Core's role setting, set by the `Psa` recipe, sends members of the roles that see finance, security or every account's data without two-factor sign-in to enrolment | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.RequiredRoleMemberWithout2fa_RedirectedToEnrolment` |
 
 ## Gaps and follow-ups
@@ -69,4 +69,5 @@ Account content items with `AccountMemberIndex` (member user ids, published and 
 - **ACC-R2 (G6):** an Audit Trail event for member and team changes of an account.
 - **ACC-I4:** a controller test that the invitation page sends `Referrer-Policy: no-referrer`.
 - **ACC-D1:** a rate-limit group on the invitation endpoints, like the ticket portal's.
+- **ACC-E2:** the `setAccountTeam` AI tool needs `ManageAccountTeams` too, as the account team editor does, with a test in `AccountsToolAccessTests`.
 - Account access reviews now come from the Access Review data source (memberships of accounts, with the member's role): `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.Memberships_ComeFromEverySource_OnlyForTheUsersAsked`.
