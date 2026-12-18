@@ -1535,7 +1535,9 @@ These tools read the page audits and write drafts. The SEO agent and the **SEO E
 | `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. Never publishes. |
 | `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end. Never publishes. |
 
-The tools check no permission. Attach them only to profiles that editors use; the write tools never publish or change the published page.
+The tools declare who may call them ([Who may call a tool](#who-may-call-a-tool)): the reading tools need **View the SEO scores and reports of pages**, and the write tools the right to edit the item they name. The write tools never publish or change the published page.
+
+<YouTube video="seo-expert" title="Video of the SEO Expert's tools on the profile's Capabilities tab" start={129} end={204} />
 
 ### Child tenant tools
 

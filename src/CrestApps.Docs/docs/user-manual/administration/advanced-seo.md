@@ -89,7 +89,7 @@ When AI is on, the AI assistant can do this for you, if its profile has the **Se
 - *"Set up the Event content type for schema.org events; editors should enter the event status."*
 - *"Our site is published by the organization Contoso, with the logo /media/logo.png and our LinkedIn page."*
 
-It chooses the type, maps the properties to the content type's fields, and tells you what it set up and which required properties are still missing. The tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so add them only to a profile that your site administrators use. To check its work, open the content type's **Schema.org** part: the type and the property cards are filled in.
+It chooses the type, maps the properties to the content type's fields, and tells you what it set up and which required properties are still missing. The structured data tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so add them only to a profile that your site administrators use. To check its work, open the content type's **Schema.org** part: the type and the property cards are filled in.
 
 The video ticks the tools on a profile, asks for an **Article** and opens the result.
 
@@ -105,7 +105,7 @@ When the content item has Orchard Core's **SEO** part, its **Meta Description** 
 
 ## Who can change it
 
-**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page. The **Schema.org** part's settings belong to the content type, so changing them on the page needs **Edit content types**, like any other change to a content type. The assistant's tools don't check these permissions.
+**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page. The **Schema.org** part's settings belong to the content type, so changing them on the page needs **Edit content types**, like any other change to a content type. The assistant's structured data tools don't check these permissions.
 
 <YouTube video="advanced-seo-assistant-and-administration" title="Video of giving a role the permission to manage the advanced SEO settings" start={230} end={255} />
 
@@ -147,13 +147,35 @@ In the settings, the **Audits** tab sets when pages are checked, which content t
 
 ## Improve pages with the SEO Expert
 
-With AI on, the **SEO Expert** profile template (**Artificial Intelligence** → **Profiles** → **Add**) creates a chat assistant that knows your scores. It needs the **Orchard Core AI Agent** feature. Ask it, for example:
+The SEO Expert is an AI assistant that knows your scores. The video creates it, asks it which pages to fix, and publishes the draft it saves.
 
-- *"Which ten pages would gain most?"*
-- *"Why does the pricing page score low for answer engines?"*
+<YouTube video="seo-expert" title="Video of creating the SEO Expert, asking it which pages to fix and publishing the draft it saves" />
+
+Create it from a profile template: **Artificial intelligence** → **Profiles** → **Add profile**, type SEO in the filter of the **New AI profile** window, and click **Start** on the **SEO Expert** card. Give the profile a technical name (it cannot be changed later) and click **Create profile**. The instructions are written for you. The template needs the **Orchard Core AI Agent**, **AI Chat** and **Advanced SEO** features, and the pages must be audited first: see [Score your pages](#score-your-pages).
+
+<YouTube video="seo-expert" title="Video of the New AI profile window, the SEO Expert card and the profile's tools" start={84} end={204} />
+
+On the profile's **Capabilities** tab, the **Search engine optimization** group has the tools it uses: four read the overview, the pages, a page's report and a page as Markdown, and three save drafts (**Update SEO metadata**, **Update search optimization** and **Propose content edit**). The **SEO agent** carries the same tools, so you can tick it on an assistant you already have instead.
+
+To use it, open the profile's **Actions** menu and click **New chat**. Ask it, for example:
+
+- *"Which pages score worst, and why?"*
+- *"Review Garden notes for me. What should I fix first?"*
 - *"Write a better title and meta description for the garden tools guide."*
 
-It reads the page and its report, explains the score in plain words and suggests the text. When you agree, it saves the change as a **draft** and gives you the editor link: nothing changes on the site until you review and publish the draft. It never invents statistics, quotes or sources, and never changes a page's address.
+It reads the page and its report, explains the score in plain words and suggests the text. Its answers come from the AI model you chose, so they differ each time.
+
+<YouTube video="seo-expert" title="Video of asking the SEO Expert which pages score worst and reviewing one page" start={204} end={258} />
+
+When you agree, it saves the change as a **draft** and tells you where to open it in the editor: nothing changes on the site until you review and publish the draft. If it cannot place a passage in the body, ask again, or add the text yourself in the editor. It never invents statistics, quotes or sources, and never changes a page's address. After you publish, ask it to check the page again to see the new scores.
+
+<YouTube video="seo-expert" title="Video of the SEO Expert saving a draft, reviewing it in the editor, publishing it and checking the scores again" start={258} end={346} />
+
+### Who can use it
+
+A role needs **Query AI profile** for the profile (or **Query any AI profile**) to chat with it. Each tool also checks the person chatting: the reading tools need **View the SEO scores and reports of pages**, and the draft tools save only to a page the person may edit, with **Edit content for others** or **Edit own content**. **Ask AI to review pages and suggest SEO improvements** gives no access on its own.
+
+<YouTube video="seo-expert" title="Video of the permissions that decide who may use the SEO Expert" start={346} end={398} />
 
 ## Offer the site to AI agents
 
