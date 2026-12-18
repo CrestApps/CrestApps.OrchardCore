@@ -223,6 +223,9 @@ public sealed class SeoStartup : StartupBase
             .AddScoped<RobotsTxtReader>()
             .AddTransient<IRobotsProvider, AICrawlerRobotsProvider>()
             .AddSiteDisplayDriver<AICrawlerSettingsDisplayDriver>();
+
+        // The AI crawler cards are on Orchard Core's Robots page, so the Advanced SEO permission opens that page too.
+        services.AddSiteSettingsPermission(SeoConstants.RobotsSettingsGroupId, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings);
     }
 }
 
