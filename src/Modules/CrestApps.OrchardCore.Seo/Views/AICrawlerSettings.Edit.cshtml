@@ -58,11 +58,9 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="DisallowedPaths">
-    <label asp-for="DisallowedPaths" class="ocat-label">@T["Paths allowed crawlers may not read"]</label>
-    <div class="ocat-end">
-        <textarea asp-for="DisallowedPaths" class="form-control" rows="3" placeholder="/members"></textarea>
-        <span class="hint">@T["One path per line. An allowed crawler gets a group of its own and then follows only that group, so the admin path and these paths are written in it."]</span>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <span class="hint">@T["An allowed crawler gets a group of its own and then follows only that group, so the admin path and the Allow and Disallow rules of the User-agent: * group, such as those in Additional rules above, are copied into it."]</span>
     </div>
 </div>
 

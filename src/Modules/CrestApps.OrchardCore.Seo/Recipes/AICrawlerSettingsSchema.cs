@@ -38,10 +38,6 @@ internal sealed class AICrawlerSettingsSchema : SiteSettingsSchemaBase
                             (nameof(AICrawler.DocumentationUrl), new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The URL of the owner's page about the crawler.")))
                         .Required(nameof(AICrawler.UserAgent), nameof(AICrawler.Purpose)))
                     .Description("Crawlers added to the ones the site knows. A user agent the site already knows is ignored.")),
-                (nameof(AICrawlerSettings.DisallowedPaths), new JsonSchemaBuilder()
-                    .Type(SchemaValueType.Array)
-                    .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
-                    .Description("The paths the allowed AI crawlers may still not read, such as /members.")),
                 (nameof(AICrawlerSettings.WriteContentSignals), new JsonSchemaBuilder()
                     .Type(SchemaValueType.Boolean)
                     .Default(false)
