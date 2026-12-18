@@ -36,7 +36,8 @@ public sealed class ListAppointmentTypesTool : SchedulingAIToolBase
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var types = (await arguments.Services.GetRequiredService<AppointmentTypeStore>().ListAsync()).Where(type => type.Enabled);
+        var managesAppointments = await ManagesAppointmentsAsync(arguments.Services);
+        var types = (await arguments.Services.GetRequiredService<AppointmentTypeStore>().ListAsync()).Where(type => IsBookable(type, managesAppointments));
 
         return JsonSerializer.Serialize(types.Select(type => new { id = type.ItemId, name = type.Name, description = type.Description, minutes = type.DurationMinutes, location = type.Location }), JsonOptions);
     }
