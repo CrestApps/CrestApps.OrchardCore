@@ -26,15 +26,23 @@ internal sealed class SeoAuditContentHandler : ContentHandlerBase
     /// <inheritdoc/>
     public override async Task PublishedAsync(PublishContentContext context)
     {
-        var settings = await _serviceProvider.GetRequiredService<ISiteService>().GetSettingsAsync<SeoAuditSettings>();
+        var audits = _serviceProvider.GetRequiredService<SeoAuditService>();
 
-        if (!settings.AuditOnPublish ||
-            (context.ContentItem.TryGet<SearchOptimizationPart>(out var optimization) && optimization.ExcludeFromAudits))
+        // A page marked "Do not audit this page" loses the audit it already has when it is published, instead of
+        // keeping the old scores until the background task next picks it.
+        if (context.ContentItem.TryGet<SearchOptimizationPart>(out var optimization) && optimization.ExcludeFromAudits)
         {
+            await audits.RemoveAsync(context.ContentItem.ContentItemId);
+
             return;
         }
 
-        var audits = _serviceProvider.GetRequiredService<SeoAuditService>();
+        var settings = await _serviceProvider.GetRequiredService<ISiteService>().GetSettingsAsync<SeoAuditSettings>();
+
+        if (!settings.AuditOnPublish)
+        {
+            return;
+        }
 
         if (await audits.IsAuditedTypeAsync(context.ContentItem.ContentType))
         {
