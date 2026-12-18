@@ -19,10 +19,9 @@ namespace CrestApps.OrchardCore.Orders.AI;
 
 /// <summary>
 /// An order AI tool. It passes the person using the AI, or <see langword="null"/> when nobody is signed in, and refuses
-/// any argument its schema does not declare. The tools check no permissions: whoever may chat with the AI profile may
-/// use the tools the profile includes. A change is committed at once, as the order's page does at the end
-/// of its request, so a checkout or a payment changing the same order at the same moment is reported instead of
-/// answered as saved.
+/// any argument its schema does not declare. Their registrations say who may call them. A change is committed at once,
+/// as the order's page does at the end of its request, so a checkout or a payment changing the same order at the same
+/// moment is reported instead of answered as saved.
 /// </summary>
 internal abstract class OrdersAIToolBase : AIFunction
 {

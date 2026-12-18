@@ -15,8 +15,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Subscriptions.AI;
 
 /// <summary>
-/// A subscriptions AI tool. It does not check permissions: whoever may chat with the AI profile may run it. It acts as
-/// the person using the AI when one is signed in, and refuses any argument its schema does not declare.
+/// A subscriptions AI tool. Its registration says who may call it. It acts as the person using the AI when one is
+/// signed in, and refuses any argument its schema does not declare.
 /// </summary>
 internal abstract class SubscriptionsAIToolBase : AIFunction
 {

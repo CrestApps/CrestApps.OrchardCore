@@ -8,8 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Surveys.AI.Tools;
 
 /// <summary>
-/// The base of the Surveys AI tools. They check no permission: whoever may use the AI profile that includes a tool may
-/// run it, signed in or not.
+/// The base of the Surveys AI tools. Their registrations say who may call them.
 /// </summary>
 public abstract class SurveysAIToolBase : AIFunction
 {
@@ -56,7 +55,7 @@ public abstract class SurveysAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The name.</param>
     /// <returns>The text, or <see langword="null"/>.</returns>
-    protected static string Read(AIFunctionArguments arguments, string name)
+    protected internal static string Read(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

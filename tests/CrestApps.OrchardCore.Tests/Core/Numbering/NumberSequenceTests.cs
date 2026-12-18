@@ -105,8 +105,14 @@ public sealed class NumberSequenceTests : IAsyncLifetime
     [Fact]
     public async Task NextAsync_FromConcurrentUnitsOfWork_NeverIssuesANumberTwice()
     {
+        // Arrange
+        // Twenty issuers queue for one lock and each does SQLite work while it holds it. The sequence waits only ten
+        // seconds for the lock, so on a loaded CI runner the last issuers could time out. This test is about no number
+        // being issued twice, not about how long the queue takes, so the issuers wait as long as they need to.
+        var patientLocks = new PatientLock(_locks);
+
         // Act
-        var numbers = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(() => NextAsync("Concurrent"))));
+        var numbers = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(() => NextAsync("Concurrent", locks: patientLocks))));
 
         // Assert
         Assert.Equal(20, numbers.Distinct().Count());
@@ -188,17 +194,41 @@ public sealed class NumberSequenceTests : IAsyncLifetime
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task<long> NextAsync(string series, NumberSequenceOptions options = null)
+    private async Task<long> NextAsync(string series, NumberSequenceOptions options = null, IDistributedLock locks = null)
     {
         // Each number is issued by its own unit of work, as each order is: the session is saved, then the scope that
         // owns the sequence ends and lets the next issuer in.
         await using var session = _store.CreateSession();
-        await using var sequence = new DocumentNumberSequence(session, _locks);
+        await using var sequence = new DocumentNumberSequence(session, locks ?? _locks);
 
         var number = await sequence.NextAsync(series, options, TestContext.Current.CancellationToken);
 
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return number;
+    }
+
+    /// <summary>
+    /// Hands every request to the inner lock but waits for it as long as it takes, whatever timeout the caller asked for.
+    /// </summary>
+    private sealed class PatientLock : IDistributedLock
+    {
+        private static readonly TimeSpan _wait = TimeSpan.FromMinutes(5);
+
+        private readonly IDistributedLock _inner;
+
+        public PatientLock(IDistributedLock inner)
+        {
+            _inner = inner;
+        }
+
+        public Task<ILocker> AcquireLockAsync(string key, TimeSpan? expiration = null)
+            => _inner.AcquireLockAsync(key, expiration);
+
+        public Task<(ILocker locker, bool locked)> TryAcquireLockAsync(string key, TimeSpan timeout, TimeSpan? expiration = null)
+            => _inner.TryAcquireLockAsync(key, _wait, expiration);
+
+        public Task<bool> IsLockAcquiredAsync(string key)
+            => _inner.IsLockAcquiredAsync(key);
     }
 }

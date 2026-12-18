@@ -15,8 +15,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Fulfillment.AI;
 
 /// <summary>
-/// A Fulfillment Partners AI tool. It checks no permission: whoever may use the AI profile that includes the tool may run
-/// it. It refuses any argument its schema does not declare. The caller is the user the chat publishes through
+/// A Fulfillment Partners AI tool. Its registration says who may call it. It refuses any argument its schema does not
+/// declare. The caller is the user the chat publishes through
 /// <see cref="IUserAccessor"/>, or <see langword="null"/> when nobody is signed in.
 /// </summary>
 internal abstract class FulfillmentAIToolBase : AIFunction

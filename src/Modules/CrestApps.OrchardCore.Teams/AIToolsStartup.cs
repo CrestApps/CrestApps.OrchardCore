@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Teams.AI;
 using CrestApps.OrchardCore.Teams.Models;
@@ -36,6 +37,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List team members"])
             .WithDescription(S["Lists who is in a team on a day (today by default), with the members of its sub-teams unless told otherwise: each person's name, user ID and staff member ID, role, the team or sub-team they are in and the dates of the membership. Use it for \"who is on the Phoenix crew\"."])
             .WithCategory(S["Teams"])
+            .AsRead()
+            .RequirePermission(TeamsPermissions.ManageTeams)
             .Selectable();
 
         // The team editor is built by display drivers (Teams' own fields, and Workforce's settings when it is on), so the

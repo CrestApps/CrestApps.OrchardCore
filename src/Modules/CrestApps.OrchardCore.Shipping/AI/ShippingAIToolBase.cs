@@ -18,8 +18,8 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Shipping.AI;
 
 /// <summary>
-/// A Shipping AI tool. It does not check permissions: whoever may chat with the AI profile may run it. It refuses any
-/// argument its schema does not declare. A change is committed at once, as the page does at the end of its request.
+/// A Shipping AI tool. Its registration says who may call it. It refuses any argument its schema does not declare. A
+/// change is committed at once, as the page does at the end of its request.
 /// </summary>
 internal abstract class ShippingAIToolBase : AIFunction
 {

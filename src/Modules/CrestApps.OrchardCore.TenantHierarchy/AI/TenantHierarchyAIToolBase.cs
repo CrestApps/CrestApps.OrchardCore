@@ -16,10 +16,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.TenantHierarchy.AI;
 
 /// <summary>
-/// A tenant hierarchy AI tool. It checks no permission and runs for whoever may use the AI profile, agent or MCP server
-/// that includes it, anonymous visitors included. It refuses a tenant that is not the one the matching admin page runs in
-/// (a parent tenant, or the Default tenant), and any argument its schema does not declare, so a connection string, a
-/// host or a database can never be passed in.
+/// A tenant hierarchy AI tool. Its registration says who may call it. It refuses a tenant that is not the one the
+/// matching admin page runs in (a parent tenant, or the Default tenant), and any argument its schema does not declare,
+/// so a connection string, a host or a database can never be passed in.
 /// </summary>
 internal abstract class TenantHierarchyAIToolBase : AIFunction
 {
@@ -132,7 +131,7 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -309,7 +308,7 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
     /// <param name="entryId">The registry entry identifier.</param>
     /// <param name="includeChangedByPlatform">Whether an entry the platform changed is returned.</param>
     /// <returns>The child tenant, or <see langword="null"/>.</returns>
-    protected static async Task<ChildTenantInfo> FindChildAsync(IServiceProvider services, string entryId, bool includeChangedByPlatform = false)
+    protected internal static async Task<ChildTenantInfo> FindChildAsync(IServiceProvider services, string entryId, bool includeChangedByPlatform = false)
     {
         if (string.IsNullOrEmpty(entryId))
         {

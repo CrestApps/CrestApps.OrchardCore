@@ -22,9 +22,9 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Customers.AI;
 
 /// <summary>
-/// A customer AI tool. It passes the person using the AI, or <see langword="null"/> when nobody is signed in, and refuses
-/// any argument its schema does not declare. The tools check no permissions: whoever may chat with the AI profile may
-/// use the tools the profile includes. Results are built from an explicit list of fields; a customer record is never serialized.
+/// A customer AI tool. It passes the person using the AI, or <see langword="null"/> when nobody is signed in, and
+/// refuses any argument its schema does not declare. Their registrations say who may call them. Results are built from
+/// an explicit list of fields; a customer record is never serialized.
 /// </summary>
 internal abstract class CustomersAIToolBase : AIFunction
 {

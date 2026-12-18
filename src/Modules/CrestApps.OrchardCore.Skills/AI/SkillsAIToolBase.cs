@@ -17,9 +17,9 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
-/// A Skills AI tool. It checks no permission: whoever may use the AI profile that includes the tool may run it. It
-/// refuses any argument its schema does not declare. A person who holds skills is a subject: a user, or another kind such as a staff member, described by
-/// the <see cref="ISkillSubjectProvider"/> of the module that owns it.
+/// A Skills AI tool. Its registration says who may call it. It refuses any argument its schema does not declare. A
+/// person who holds skills is a subject: a user, or another kind such as a staff member, described by the <see
+/// cref="ISkillSubjectProvider"/> of the module that owns it.
 /// </summary>
 internal abstract class SkillsAIToolBase : AIFunction
 {
@@ -272,7 +272,7 @@ internal abstract class SkillsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

@@ -8,8 +8,8 @@ using Microsoft.Extensions.AI;
 namespace CrestApps.OrchardCore.Geo.AI;
 
 /// <summary>
-/// A Geo AI tool. It checks no permission: whoever may use the AI profile that includes it may run it. It refuses an
-/// argument its schema does not declare, so a map provider key can never be passed in.
+/// A Geo AI tool. Its registration says who may call it. It refuses an argument its schema does not declare, so a map
+/// provider key can never be passed in.
 /// </summary>
 internal abstract partial class GeoAIToolBase : AIFunction
 {
@@ -94,7 +94,7 @@ internal abstract partial class GeoAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing or null.</returns>
-    protected static JsonElement? ReadJson(AIFunctionArguments arguments, string name)
+    protected internal static JsonElement? ReadJson(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -112,7 +112,7 @@ internal abstract partial class GeoAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

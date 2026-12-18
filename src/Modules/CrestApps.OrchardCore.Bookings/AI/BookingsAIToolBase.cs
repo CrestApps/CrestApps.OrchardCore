@@ -20,7 +20,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Bookings.AI;
 
 /// <summary>
-/// A bookings AI tool. Whoever may use the AI profile that includes it may run it, signed in or not; it
+/// A bookings AI tool. Its registration says who may call it; it
 /// refuses any argument its schema does not declare.
 /// </summary>
 internal abstract class BookingsAIToolBase : AIFunction

@@ -18,9 +18,8 @@ namespace CrestApps.OrchardCore.Transactions.AI;
 
 /// <summary>
 /// A Transactions AI tool. It passes the person using the AI, or <see langword="null"/> when nobody is signed in, and
-/// refuses any argument its schema does not declare. The tools check no permissions: whoever may chat with the AI
-/// profile may use the tools the profile includes. Money tools carry an idempotency key, kept a day per site, tool and
-/// caller.
+/// refuses any argument its schema does not declare. Their registrations say who may call them. Money tools carry an
+/// idempotency key, kept a day per site, tool and caller.
 /// </summary>
 internal abstract class TransactionsAIToolBase : AIFunction
 {

@@ -11,8 +11,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Telephony.AI;
 
 /// <summary>
-/// A Telephony AI tool. It checks no permission itself: whoever may use the AI profile that includes the tool may run it.
-/// It hands the signed-in caller, when there is one, to the tool, which acts on that person's own phone.
+/// A Telephony AI tool. Its registration says who may call it. It hands the signed-in caller, when there is one, to the
+/// tool, which acts on that person's own phone.
 /// </summary>
 internal abstract class TelephonyToolBase : AIFunction
 {

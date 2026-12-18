@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Telephony.AI;
 using CrestApps.OrchardCore.Telephony.Core.Models;
@@ -76,6 +77,7 @@ public sealed class SoftPhoneAIToolsStartup : StartupBase
             .WithDescription(S["Asks the calling user's own soft phone to dial a number. Nothing happens when their soft phone is not open; outbound screening (do-not-call, short codes) still applies in the phone."])
             .WithCategory(S["Telephony"])
             .AsExternal()
+            .RequirePermission(TelephonyPermissions.UseSoftPhone)
             .Selectable();
     }
 }

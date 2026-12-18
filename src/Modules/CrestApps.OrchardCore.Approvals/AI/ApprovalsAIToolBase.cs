@@ -10,9 +10,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Approvals.AI;
 
 /// <summary>
-/// An approvals AI tool. It does not check permissions: whoever may chat with the AI profile may run it. It acts as the
-/// person using the AI when one is signed in, read through <see cref="IUserAccessor"/>, and refuses any argument its
-/// schema does not declare. Who may decide each request is the approval policy's own rule (<c>IApprovalService</c>).
+/// An approvals AI tool. Its registration says who may call it. It acts as the person using the AI when one is signed
+/// in, read through <see cref="IUserAccessor"/>, and refuses any argument its schema does not declare. Who may decide
+/// each request is the approval policy's own rule (<c>IApprovalService</c>).
 /// </summary>
 internal abstract class ApprovalsAIToolBase : AIFunction
 {
@@ -106,7 +106,7 @@ internal abstract class ApprovalsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

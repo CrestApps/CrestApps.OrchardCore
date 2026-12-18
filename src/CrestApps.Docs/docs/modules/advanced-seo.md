@@ -22,9 +22,13 @@ It builds on Orchard Core's SEO module and does not replace it. Orchard Core kee
 
 How to set it up is described in the User Manual under [Advanced SEO](../user-manual/administration/advanced-seo.md).
 
-<YouTube video="advanced-seo" title="Video of Advanced SEO: the site, the publisher, a content type with the Schema.org part, and an item's details" />
+The overview video explains SEO, AEO, GEO, AIO and LLMO and tours the feature.
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, the SEO part, the permission and a deployment plan" />
+<YouTube video="seo-ai-visibility" title="Video of SEO and AI visibility: why it matters and what the five terms mean" start={16} end={103} />
+
+<YouTube video="advanced-seo" title="Video of Advanced SEO: the site, its breadcrumbs and its publisher, a content type with the Schema.org part, and an item's details" />
+
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, the SEO part, the permissions and the deployment plan steps" />
 
 ## One feature, with the rest switching on by itself
 
@@ -214,19 +218,19 @@ When AI is enabled, the module adds these selectable tools, in the **Search engi
 
 | Tool | What it does | Who may call it |
 | --- | --- | --- |
-| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | Anyone who may use the profile (reads only) |
-| `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Anyone who may use the profile (admin page: edit content types) |
-| `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Anyone who may use the profile (admin page: manage the advanced SEO settings) |
-| `getContentItemStructuredData` | Returns the JSON-LD a published item's page publishes. | Anyone who may use the profile (admin page: view content) |
-| `getSiteSeoOverview` | The average score of each lens, pages by grade and the most common issues with their check ids. | View SEO reports |
-| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. | View SEO reports |
-| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes; `refresh` audits it again first. | View SEO reports |
-| `getPageMarkdown` | The published page as crawlers read it: head tags, headings, JSON-LD and Markdown. | View SEO reports |
+| `getSchemaOrgOptions` | Without a content type: the content types with their schema.org type, and the types the vocabulary knows. With one: its settings, the values its items can give, a type's properties with their levels, and the suggested mappings. | View content types |
+| `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Edit content types |
+| `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Manage the advanced SEO settings |
+| `getContentItemStructuredData` | Returns the JSON-LD a published item's page publishes. | Who may view the content item it names |
+| `getSiteSeoOverview` | The average score of each lens, pages by grade and the most common issues with their check ids. | View the SEO scores and reports of pages |
+| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. | View the SEO scores and reports of pages |
+| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes; `refresh` audits it again first. | View the SEO scores and reports of pages |
+| `getPageMarkdown` | The published page as crawlers read it: head tags, headings, JSON-LD and Markdown. | View the SEO scores and reports of pages |
 | `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. | Who may edit the content item it names |
 | `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. | Who may edit the content item it names |
 | `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end; with only the id, returns the body's source. | Who may edit the content item it names |
 
-The SEO Expert's tools declare who may call them where they are registered ([Who may call a tool](../ai/tools.md#who-may-call-a-tool)): the reading tools need **View SEO reports**, and the draft tools the right to edit the content item they name, so a caller never changes a page they could not edit in the admin. `getPageSeoReport` can audit the page again with **View SEO reports**, since an audit only reads the published page. The structured data tools do not declare a rule yet, so whoever may use a profile that offers them can run them: tick them only on profiles that trusted people can reach.
+The tools declare who may call them where they are registered ([Who may call a tool](../ai/tools.md#who-may-call-a-tool)): the structured data tools need the permission of the matching admin page, the reading tools need **View the SEO scores and reports of pages**, and the draft tools the right to edit the content item they name, so a caller never changes a page they could not edit in the admin. `getPageSeoReport` can audit the page again with **View the SEO scores and reports of pages**, since an audit only reads the published page.
 
 ## Site settings
 
@@ -263,24 +267,28 @@ Changing the settings needs the **Manage the advanced SEO settings** permission 
 
 ## llms.txt and Markdown pages
 
+<YouTube video="seo-llms-txt-and-markdown" title="Video of llms.txt, llms-full.txt and Markdown pages" />
+
 The settings' **llms.txt** tab offers the site to AI agents as the [llms.txt proposal](https://llmstxt.org) describes. Everything is off until you turn it on.
 
 | Address | What it serves |
 | --- | --- |
 | `/llms.txt` | A Markdown index: the site's title and summary, the key links you type, and the newest pages of the content types you choose, each linked to its Markdown version. |
 | `/llms-full.txt` | The same index with the Markdown of each listed page under its link, capped by a number of pages and a size. |
-| `/{path}.md` | The Markdown version of a page, with YAML front matter (title, URL, description, language, type, dates). The home page is `/index.md`. A request whose `Accept` header prefers `text/markdown` gets it at the page's own URL. |
+| `/{path}.md` | The Markdown version of a page, with YAML front matter (title, URL, description, language, type, dates). The home page is `/index.md`. A request whose `Accept` header prefers `text/markdown` gets it at the page's own URL; that response is `Cache-Control: private`, and the HTML page sends `Vary: Accept`, so shared caches never mix the two. |
 
 How it works, and how it differs from Orchard Core's `robots.txt`:
 
 - **A physical file wins.** As with `robots.txt`, a `llms.txt` in the tenant's static files is served as it is.
 - **Sections come from providers.** `ILlmsTxtSectionProvider` writes sections into a structured `LlmsTxtDocument`, not plain text, so a module adds its own section without touching the others. The built-in provider writes the settings' sections.
 - **One rule decides what is offered.** `ISeoContentVisibility` offers a published item only when anonymous visitors may view it, its page may be indexed (no `noindex` in the SEO part) and it is not excluded from the sitemaps or by the **Search Optimization** part. llms.txt, the Markdown pages, the audit and IndexNow all use it.
-- **Cached.** Both files are cached for the minutes you choose and rebuilt when content is published, unpublished or removed, or the settings change. Responses carry an `ETag`, `Last-Modified` and `X-Robots-Tag: noindex`.
+- **Cached.** Both files are cached for the minutes you choose and rebuilt when content is published, unpublished or removed, or the settings change. Pages are always rendered as an anonymous visitor sees them, whoever asks first, and the cache is kept apart per site address. Responses carry an `ETag`, `Last-Modified` and `X-Robots-Tag: noindex`.
 
 A page's Markdown comes from the first `IContentMarkdownProvider` that gives one, for example the Markdown body of a `MarkdownBodyPart` that holds no Liquid or shortcodes. Otherwise the page's `Detail` display is rendered and converted from HTML with CrestApps.Core's `IHtmlToMarkdownConverter`. **Point pages to their Markdown version** adds `<link rel="alternate" type="text/markdown">` and a `Link` header to each page, so an agent that opens the page finds the Markdown.
 
 ## AI crawlers
+
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of the AI crawlers tab: the four kinds, a preset, one crawler, an added crawler and robots.txt" start={109} end={296} />
 
 The **AI crawlers** tab adds rules for the crawlers of AI companies to Orchard Core's `robots.txt`, through an `IRobotsProvider`. Crawlers are grouped by purpose: search (such as `OAI-SearchBot`), fetches a user asked for (such as `ChatGPT-User`), training (such as `GPTBot`) and AI use tokens (such as `Google-Extended`). Each group gets **No rule**, **Allow** or **Disallow**, a crawler can have its own override, and allowed crawlers also get the paths you disallow, because a crawler with a group of its own ignores the `*` group. Nothing is written until you pick a policy. Modules add crawlers to `AICrawlerOptions.Crawlers`; administrators add others in the tab, saved in `AICrawlerSettings.CustomCrawlers` (a user agent the module list already has is ignored).
 
@@ -288,7 +296,17 @@ The **AI crawlers** tab adds rules for the crawlers of AI companies to Orchard C
 
 With Autoroute on, a page whose path has parents, such as `/guides/garden/tools`, gets a `BreadcrumbList` node built from the published items at `/guides` and `/guides/garden`. Turn it off with **Describe breadcrumbs** in the structured data settings.
 
+The audit's **The page has breadcrumbs** check passes when the page has this trail.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of the breadcrumbs check and the Describe breadcrumbs setting" start={235} end={261} />
+
 ## Page audits and scores
+
+<YouTube video="seo-page-scores" title="Video overview of page scores: the overview, the list of pages, a page's report, the editor panel and raising a score" />
+
+The video covers the Search Optimization part, how the checks change, the **Audits** settings, the background task and the permissions.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of Search Optimization and SEO audits: the part, the checks, breadcrumbs, the Audits settings, the background task and the permissions" />
 
 The audit opens each published page as a crawler does, runs about forty checks, and scores the page from 0 to 100 on five lenses:
 
@@ -311,7 +329,7 @@ Each check names its source: Lighthouse, Google Search Central, Schema.org, the 
 | Generative engines | Cited sources, statistics, quotations, sections that stand on their own, a visible date |
 | AI access | AI crawlers allowed, a Markdown version, listed in llms.txt |
 
-When audits run: a few minutes after a page is published, and in the background for pages never audited and audits older than **Audit again after (days)**. The `SEO page audits` background task runs every five minutes and audits at most **Pages per run** pages. There is no setting to turn the background audits off: disable the task in the background tasks admin instead, and choose **Content types** on the **Audits** tab so only the pages that matter are audited. Each audit is a `SeoPageAudit` document with indexes for the lens scores and the failed checks. It keeps a 90-day history of scores, one point a day.
+When audits run: a few minutes after a page is published, and in the background for pages never audited and audits older than **Audit again after (days)**. The `SEO page audits` background task runs every five minutes and audits at most **Pages per run** pages. There is no setting to turn the background audits off: disable the task in the background tasks admin instead, and choose **Content types** on the **Audits** tab so only the pages that matter are audited. A page that is unpublished, removed or marked **Exclude from audits** drops its audit, so the reports stop counting it. The audit follows redirects only while they stay on the site's own host. Each audit is a `SeoPageAudit` document with indexes for the lens scores and the failed checks. It keeps a 90-day history of scores, one point a day.
 
 The pages are under **Content** › **SEO**:
 
@@ -319,26 +337,32 @@ The pages are under **Content** › **SEO**:
 - **Pages**: every audited page with its grade and lens scores, filtered by content type, grade or issue, in the admin's list or grid layout.
 - **Report**: a page's lens scores, every check with its message, recommendation, evidence and source, and its history, with **Audit now**.
 
-The content editor's **SEO** tab shows the page's latest scores with a link to the report. The **Search Optimization** part (`SearchOptimizationPart`), attached to a content type, adds the focus keyphrase, related keyphrases, target questions, a cornerstone flag, and options to leave the item out of AI files or of audits.
+The content editor's **SEO** tab shows the page's latest scores with a link to the report. The **Search Optimization** part (`SearchOptimizationPart`), attached to a content type, adds the focus keyphrase, related keyphrases, target questions, a cornerstone flag, and options to leave the item out of AI files or of audits. Only the focus keyphrase, the target questions and the cornerstone flag are read by the checks; related keyphrases are kept with the page. The audit of an item with **Do not audit this page** is removed when the background task next picks the item, and **Audit now** (`SeoAdminController.AuditNow`) audits it anyway.
 
 The **Audits** tab of the settings (`SeoAuditSettings`) sets when audits run, which content types and checks are used, and the thresholds of the content checks.
 
 | Permission | Allows |
 | --- | --- |
-| **View SEO reports** (`ViewSeoReports`) | The SEO pages and the score panel in the editor. |
-| **Run SEO audits** (`RunSeoAudits`) | **Audit now** and **Audit all pages**. |
+| **View the SEO scores and reports of pages** (`ViewSeoReports`) | The SEO pages and the score panel in the editor. The **Editor** role has it by default. |
+| **Audit pages for SEO on demand** (`RunSeoAudits`) | **Audit now** and **Audit all pages**. The **Editor** role has it by default. |
+
+**Manage the advanced SEO settings** (`ManageAdvancedSeoSettings`) includes both. `UseSeoAI` (**Ask AI to review pages and suggest SEO improvements**) is also granted to **Editor**.
 
 To add a check, implement `ISeoCheck` and register it with `services.AddSeoCheck<TCheck>()`. A check reads the page through `SeoAuditContext` (the fetched `SeoPage` with its headings, blocks, links, images, JSON-LD and Markdown, the text statistics, the keyphrase and the thresholds) and returns a `SeoCheckResult`.
 
 ## The SEO Expert
 
-When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, and the **SEO Expert** profile template (**Artificial Intelligence** › **Profiles** › **Add** › **SEO Expert**). The SEO agent (`seo-agent`) carries them too. The SEO Expert explains a page's scores, ranks fixes by impact and suggests the text: titles, descriptions, direct answers, subheadings, internal links. Its instructions forbid inventing statistics, quotes or sources and changing URLs.
+When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, and the **SEO Expert** profile template (**Artificial intelligence** › **Profiles** › **Add profile** › **SEO Expert**). The SEO agent (`seo-agent`) carries them too. The SEO Expert explains a page's scores, ranks fixes by impact and suggests the text: titles, descriptions, direct answers, subheadings, internal links. Its instructions forbid inventing statistics, quotes or sources and changing URLs.
+
+<YouTube video="seo-expert" title="Video of the SEO Expert: creating it, its tools, asking it, publishing a draft and who may use it" />
 
 Its tools that write save **drafts** only: an editor reviews and publishes them. The published page never changes through them.
 
 ## IndexNow
 
-The **IndexNow** tab sends the address of each page that is published, unpublished or removed to [IndexNow](https://www.indexnow.org), which Bing, Yandex, Naver, Seznam and other engines share. Google does not take part. The addresses of one request go in one batch, after the request's work is saved, through a resilient HTTP client. The key is public by design: the site serves it at `/{key}.txt` while IndexNow is on. Nothing is sent while the site's base URL is not a public address.
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of the IndexNow tab: the key, the key file, where pages are sent and when" start={296} end={393} />
+
+The **IndexNow** tab sends the address of each public page that is published, unpublished or removed to [IndexNow](https://www.indexnow.org), which Bing, Yandex, Naver, Seznam and other engines share. Google does not take part. The addresses of one request go in one batch, after the request's work is saved, through a resilient HTTP client. The key is public by design: the site serves it at `/{key}.txt` while IndexNow is on. Nothing is sent while the site's base URL is not a public address. A send that fails (a network error or a refused key) is logged at warning level and not retried; the site keeps no list of sends.
 
 ## Products
 

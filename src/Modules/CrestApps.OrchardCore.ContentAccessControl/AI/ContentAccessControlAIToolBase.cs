@@ -7,8 +7,8 @@ using Microsoft.Extensions.AI;
 namespace CrestApps.OrchardCore.ContentAccessControl.AI;
 
 /// <summary>
-/// A content access control AI tool. It checks no permission: whoever may use the AI profile that includes it may run it.
-/// It refuses any argument its schema does not declare.
+/// A content access control AI tool. Its registration says who may call it. It refuses any argument its schema does not
+/// declare.
 /// </summary>
 internal abstract class ContentAccessControlAIToolBase : AIFunction
 {
@@ -74,7 +74,7 @@ internal abstract class ContentAccessControlAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {
@@ -99,7 +99,7 @@ internal abstract class ContentAccessControlAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    protected internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => bool.TryParse(ReadString(arguments, name), out var value) ? value : null;
 
     /// <summary>

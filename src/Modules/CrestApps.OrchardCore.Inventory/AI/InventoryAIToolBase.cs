@@ -18,11 +18,10 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
-/// An inventory AI tool. It checks no permission: whoever may use the AI profile that includes the tool may run it. It
-/// refuses any argument its schema does not declare. A stock change is recorded as a movement with the signed-in caller
-/// as its actor (or none when nobody is signed in) and the reason given,
-/// and is committed at once, as the Inventory page does, so a checkout changing the same stock at the same moment is
-/// never overwritten.
+/// An inventory AI tool. Its registration says who may call it. It refuses any argument its schema does not declare. A
+/// stock change is recorded as a movement with the signed-in caller as its actor (or none when nobody is signed in) and
+/// the reason given, and is committed at once, as the Inventory page does, so a checkout changing the same stock at the
+/// same moment is never overwritten.
 /// </summary>
 internal abstract class InventoryAIToolBase : AIFunction
 {

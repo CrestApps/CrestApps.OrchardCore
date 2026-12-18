@@ -59,7 +59,7 @@ A full page (an MVC view or Razor page) gets the WebMCP scripts when all of thes
 
 Everyone else gets nothing, unless [storefront tools](#storefront-tools) are on.
 
-The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools** or the selection), and the user has **Access AI tool** for it. The server checks the same rules again on every call.
+The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools** or the selection), and the user may [pick it](../tools.md#who-may-pick-a-tool). The server checks the same rules again on every call.
 
 ### Endpoints
 
@@ -201,7 +201,7 @@ WebMCP lets each page expose its own tools, not only the tools every page gets. 
 | `GET /api/ai/webmcp/content-items/{contentItemId}/tools` | Lists the item's tools the user may call. |
 | `POST /api/ai/webmcp/content-items/{contentItemId}/tools/{name}/invoke` | Calls one of them, with the antiforgery token. |
 
-On every list and call, the server checks: the user is signed in and has **Use WebMCP tools in the browser**; the published content item has the part with that tool selected; the user may **view** the content item; and the user has **Access AI tool** for the tool. Anything else answers `404`, except `401` when not signed in and `403` without the WebMCP permission.
+On every list and call, the server checks: the user is signed in and has **Use WebMCP tools in the browser**; the published content item has the part with that tool selected; the user may **view** the content item; and the user may [pick the tool](../tools.md#who-may-pick-a-tool). Anything else answers `404`, except `401` when not signed in and `403` without the WebMCP permission.
 
 The item's tools are added even when front-end pages are off on the settings card, because the editor chose them for that page. The site tools and page tools still follow the settings. The scripts are added through the resource manager, so they reach the page whatever zones the theme's template renders. The AI chat sees the item's tools among the page's tools, so on that page a profile with **Allow page tools** can run them; each run goes through the item's endpoint with the same checks.
 
@@ -355,7 +355,7 @@ Set the profile options in the **AIProfile** step, under the profile's `Settings
 
 - Nothing is given by default. You select the tools, and front-end pages and storefront tools are off.
 - Anonymous visitors only ever reach tools marked safe for anyone that you also selected, and only while storefront tools are on.
-- The server checks the user, `UseWebMcpTools`, the selection and **Access AI tool** on every list and every call. The script's list only decides what is registered in the browser.
+- The server checks the user, `UseWebMcpTools`, the selection and whether the user may pick the tool on every list and every call, and the tool's [own rule](../tools.md#who-may-call-a-tool) on every call. The script's list only decides what is registered in the browser.
 - Calls need the antiforgery token, so another site cannot make the user's browser call a tool.
 - A browser agent acts as the signed-in user. Give agents only the tools you would let the user run, and prefer read-only tools.
 - Page tools never submit forms and never leave the site, so the user reviews and saves what an agent changes.

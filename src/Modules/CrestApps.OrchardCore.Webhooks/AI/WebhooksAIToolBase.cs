@@ -11,8 +11,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Webhooks.AI;
 
 /// <summary>
-/// A webhooks AI tool. It checks no permission: whoever may use the AI profile that includes it may run it. It never
-/// takes a signing secret: a secret is created and shown on the webhook's admin page only.
+/// A webhooks AI tool. Its registration says who may call it. It never takes a signing secret: a secret is created and
+/// shown on the webhook's admin page only.
 /// </summary>
 public abstract class WebhooksAIToolBase : AIFunction
 {

@@ -1,15 +1,14 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Security.Permissions;
 
-namespace CrestApps.OrchardCore.AI.Agent.Access;
+namespace CrestApps.OrchardCore.AI.Access;
 
 /// <summary>
 /// The base of a policy for a tool whose admin page asks for more than one permission. The caller needs all of them.
 /// </summary>
-internal abstract class AllPermissionsPolicy : AIToolPermissionPolicy
+public abstract class AllPermissionsPolicy : AIToolPermissionPolicy
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="AllPermissionsPolicy"/> class.

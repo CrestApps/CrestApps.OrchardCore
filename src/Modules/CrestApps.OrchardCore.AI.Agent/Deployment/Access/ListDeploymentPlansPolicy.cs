@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.AI.Agent.Access;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Deployment;
 using OrchardCore.Security.Permissions;

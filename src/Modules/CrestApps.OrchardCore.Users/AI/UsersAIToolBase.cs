@@ -63,7 +63,7 @@ internal abstract class UsersAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="userIdOrName">The user id, user name or email.</param>
     /// <returns>The user, or <see langword="null"/>.</returns>
-    protected static async Task<User> FindUserAsync(IServiceProvider services, string userIdOrName)
+    protected internal static async Task<User> FindUserAsync(IServiceProvider services, string userIdOrName)
     {
         if (string.IsNullOrEmpty(userIdOrName))
         {
@@ -114,7 +114,7 @@ internal abstract class UsersAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

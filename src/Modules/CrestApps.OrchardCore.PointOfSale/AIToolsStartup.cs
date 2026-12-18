@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.PointOfSale.AI;
 using CrestApps.OrchardCore.PointOfSale.Models;
@@ -40,6 +41,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List register shifts"])
             .WithDescription(S["Lists register shifts, optionally for one register, with who opened and closed them, when, and the opening float; or returns one shift in full with its cash movements, sales count and totals by cash, card and other, refunds, tax, totals by department, expected against counted cash, and the card and cash tips the cashier declared (and whether payroll took them). Use it to check a till's takings or a cash difference."])
             .WithCategory(S["Point of sale"])
+            .AsRead()
+            .RequirePermission(PosPermissions.ManageRegisters)
             .Selectable();
 
         services.AddAIRecordKind<Register>("posRegister", kind => kind

@@ -12,11 +12,10 @@ namespace CrestApps.OrchardCore.PointOfSale.AI;
 
 /// <summary>
 /// Lists register shifts as Commerce › Point of sale › Shifts does (<see cref="IRegisterShiftStore.PageAsync"/>,
-/// optionally for one register), or returns one shift as its page shows it: the cash movements, the takings
-/// (<see cref="PosShiftService.SummarizeAsync"/> while it is open, the summary kept at closing otherwise) and the
-/// expected against the counted cash, and the tips the cashier declared at the close, with whether payroll took them (so
-/// they can no longer change). It checks no permission and runs for an anonymous caller too: whoever may chat with the AI
-/// profile may use it. It changes nothing.
+/// optionally for one register), or returns one shift as its page shows it: the cash movements, the takings (<see
+/// cref="PosShiftService.SummarizeAsync"/> while it is open, the summary kept at closing otherwise) and the expected
+/// against the counted cash, and the tips the cashier declared at the close, with whether payroll took them (so they
+/// can no longer change). Its registration says who may call it. It changes nothing.
 /// </summary>
 internal sealed class ListRegisterShiftsTool : AIFunction
 {

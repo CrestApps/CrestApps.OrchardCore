@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.TimeZones.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -31,6 +32,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List time zone maps"])
             .WithDescription(S["Lists the friendly time zone names shown in time zone pickers and the time zone each maps to, with an optional name filter."])
             .WithCategory(S["Time zones"])
+            .AsRead()
+            .RequirePermission(TimeZonesConstants.Permissions.ManageTimeZoneMaps)
             .Selectable();
     }
 }

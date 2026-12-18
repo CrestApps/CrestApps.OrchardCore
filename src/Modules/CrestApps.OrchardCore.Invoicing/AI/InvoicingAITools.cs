@@ -2,8 +2,10 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Invoicing.AI.Access;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -24,8 +26,8 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 
 /// <summary>
 /// Registers the invoicing AI tools, which administrators can pick on AI profiles: find invoices, summarize what
-/// customers owe, draft an invoice and send a reminder; and read, issue, approve, void, write off and record payments on
-/// an invoice. Whoever may chat with the AI profile may use the tools the profile includes; the tools check no permissions.
+/// customers owe, draft an invoice and send a reminder; and read, issue, approve, void, write off and record payments
+/// on an invoice.
 /// </summary>
 [RequireFeatures(AIFeatureIds.Agent)]
 public sealed class InvoicingAIToolsStartup : StartupBase
@@ -40,10 +42,18 @@ public sealed class InvoicingAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddCoreAITool<FindInvoicesTool>(FindInvoicesTool.ToolName).WithTitle(S["Find invoices"]).WithDescription(S["Finds invoices by status, customer or number, with what each still owes."]).WithCategory(S["Invoicing"]).Selectable();
-        services.AddCoreAITool<SummarizeReceivablesTool>(SummarizeReceivablesTool.ToolName).WithTitle(S["Summarize receivables"]).WithDescription(S["Sums what customers owe on open invoices, by currency and how late it is, with the customers who owe most."]).WithCategory(S["Invoicing"]).Selectable();
-        services.AddCoreAITool<DraftInvoiceTool>(DraftInvoiceTool.ToolName).WithTitle(S["Draft an invoice"]).WithDescription(S["Drafts an invoice for a customer from lines; staff check and issue it."]).WithCategory(S["Invoicing"]).Selectable();
-        services.AddCoreAITool<SendInvoiceReminderTool>(SendInvoiceReminderTool.ToolName).WithTitle(S["Send an invoice reminder"]).WithDescription(S["E-mails an open invoice again to its customer with its pay link."]).WithCategory(S["Invoicing"]).Selectable();
+        services.AddCoreAITool<FindInvoicesTool>(FindInvoicesTool.ToolName).WithTitle(S["Find invoices"]).WithDescription(S["Finds invoices by status, customer or number, with what each still owes."]).WithCategory(S["Invoicing"]).AsRead()
+            .RequirePermission(InvoicingPermissions.ViewInvoices)
+            .Selectable();
+        services.AddCoreAITool<SummarizeReceivablesTool>(SummarizeReceivablesTool.ToolName).WithTitle(S["Summarize receivables"]).WithDescription(S["Sums what customers owe on open invoices, by currency and how late it is, with the customers who owe most."]).WithCategory(S["Invoicing"]).AsRead()
+            .RequirePermission(InvoicingPermissions.ViewInvoices)
+            .Selectable();
+        services.AddCoreAITool<DraftInvoiceTool>(DraftInvoiceTool.ToolName).WithTitle(S["Draft an invoice"]).WithDescription(S["Drafts an invoice for a customer from lines; staff check and issue it."]).WithCategory(S["Invoicing"]).AsWrite()
+            .RequirePermission(InvoicingPermissions.ManageInvoices)
+            .Selectable();
+        services.AddCoreAITool<SendInvoiceReminderTool>(SendInvoiceReminderTool.ToolName).WithTitle(S["Send an invoice reminder"]).WithDescription(S["E-mails an open invoice again to its customer with its pay link."]).WithCategory(S["Invoicing"]).AsExternal()
+            .RequirePermission(InvoicingPermissions.ManageInvoices)
+            .Selectable();
 
         // The invoice's life cycle: read one invoice, issue, approve, and void, write off or record a payment after a
         // preview whose token the action requires (the owner's review, F23).
@@ -53,6 +63,8 @@ public sealed class InvoicingAIToolsStartup : StartupBase
             .WithTitle(S["Get an invoice"])
             .WithDescription(S["Gets one invoice in full: lines, totals, what is paid, credited and due, history, late-fee debit notes, credit notes and what you may do with it now."])
             .WithCategory(S["Invoicing"])
+            .AsRead()
+            .RequirePermission(InvoicingPermissions.ViewInvoices)
             .Selectable();
 
         services.AddCoreAITool<IssueInvoiceTool>(IssueInvoiceTool.TheName)
@@ -60,6 +72,7 @@ public sealed class InvoicingAIToolsStartup : StartupBase
             .WithDescription(S["Issues a draft invoice: numbers it and posts what it totals to the ledger as owed, optionally e-mailing it to the customer, or submits it for approval when its total needs approval."])
             .WithCategory(S["Invoicing"])
             .AsDestructive()
+            .RequirePolicy<IssueInvoicePolicy>()
             .Selectable();
 
         services.AddCoreAITool<DecideInvoiceApprovalTool>(DecideInvoiceApprovalTool.TheName)
@@ -67,12 +80,15 @@ public sealed class InvoicingAIToolsStartup : StartupBase
             .WithDescription(S["For invoices waiting for approval only (findInvoices with status pendingApproval): approves one, which issues it, or rejects it with a reason, which makes it a draft again. Other approval requests use decideApprovalRequest."])
             .WithCategory(S["Invoicing"])
             .AsDestructive()
+            .RequirePermission(InvoicingPermissions.ApproveInvoices)
             .Selectable();
 
         services.AddCoreAITool<PreviewInvoiceActionTool>(PreviewInvoiceActionTool.TheName)
             .WithTitle(S["Preview an invoice void, write-off or payment"])
             .WithDescription(S["Shows what voiding, writing off or recording a payment on an invoice would do, without changing anything, and returns the previewToken the action requires."])
             .WithCategory(S["Invoicing"])
+            .AsRead()
+            .RequirePolicy<PreviewInvoiceActionPolicy>()
             .Selectable();
 
         services.AddCoreAITool<VoidInvoiceTool>(VoidInvoiceTool.TheName)
@@ -80,6 +96,7 @@ public sealed class InvoicingAIToolsStartup : StartupBase
             .WithDescription(S["Voids an open invoice nothing was paid or credited on, or waives a late fee by voiding its debit note. Needs the previewToken from previewInvoiceAction."])
             .WithCategory(S["Invoicing"])
             .AsDestructive()
+            .RequirePermission(InvoicingPermissions.VoidInvoices)
             .Selectable();
 
         services.AddCoreAITool<WriteOffInvoiceTool>(WriteOffInvoiceTool.TheName)
@@ -87,6 +104,7 @@ public sealed class InvoicingAIToolsStartup : StartupBase
             .WithDescription(S["Writes off everything still owed on an open invoice as uncollectible, with a reason. Needs the previewToken from previewInvoiceAction."])
             .WithCategory(S["Invoicing"])
             .AsDestructive()
+            .RequirePermission(InvoicingPermissions.VoidInvoices)
             .Selectable();
 
         services.AddCoreAITool<RecordInvoicePaymentTool>(RecordInvoicePaymentTool.TheName)
@@ -94,6 +112,7 @@ public sealed class InvoicingAIToolsStartup : StartupBase
             .WithDescription(S["Records money received outside the site against an open invoice, up to what is still owed, and when it was received. Needs the previewToken from previewInvoiceAction and a new idempotency key."])
             .WithCategory(S["Invoicing"])
             .AsExternal()
+            .RequirePermission(InvoicingPermissions.RecordInvoicePayments)
             .Selectable();
     }
 }

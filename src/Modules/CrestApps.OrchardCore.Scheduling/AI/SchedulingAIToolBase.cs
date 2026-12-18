@@ -11,8 +11,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
 /// <summary>
-/// A scheduling AI tool. It does not check permissions: whoever may use the AI profile that includes the tool may run it, and
-/// it can book appointments of any enabled appointment type. Moving or cancelling an appointment still needs its manage code, or the customer's email or phone on it, which ties the change to that customer.
+/// A scheduling AI tool. Its registration says who may call it. Moving or cancelling an appointment still needs its
+/// manage code, or the customer's email or phone on it, which ties the change to that customer.
 /// </summary>
 public abstract class SchedulingAIToolBase : AIFunction
 {

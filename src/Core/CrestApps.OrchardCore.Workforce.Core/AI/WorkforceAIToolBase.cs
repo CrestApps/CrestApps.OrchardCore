@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// The base of the Workforce AI tools. They do not check permissions: whoever may use the AI profile that includes a
-/// tool may run it. A tool that works on the signed-in user's own data says so when nobody is signed in.
+/// The base of the Workforce AI tools. Their registrations say who may call them. A tool that works on the signed-in
+/// user's own data says so when nobody is signed in.
 /// </summary>
 public abstract class WorkforceAIToolBase : AIFunction
 {

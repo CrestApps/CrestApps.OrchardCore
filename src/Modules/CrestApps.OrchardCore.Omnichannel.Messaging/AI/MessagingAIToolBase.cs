@@ -14,9 +14,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.AI;
 
 /// <summary>
-/// A messaging workspace AI tool. It checks no permission itself: whoever may use the AI profile that includes the tool
-/// may run it, signed in or not. It hands the signed-in caller, when there is one, to the tool, which uses it for the
-/// caller's own agent profile (claiming, favorites, availability) and to name who acted.
+/// A messaging workspace AI tool. Its registration says who may call it. It hands the signed-in caller, when there is
+/// one, to the tool, which uses it for the caller's own agent profile (claiming, favorites, availability) and to name
+/// who acted.
 /// </summary>
 internal abstract class MessagingAIToolBase : AIFunction
 {
