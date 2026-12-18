@@ -119,6 +119,38 @@ public sealed class ProjectService : IProjectService
     }
 
     /// <inheritdoc/>
+    public async Task<ProjectResult<Project>> UpdateAsync(string projectId, Func<Project, Task> change, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        var (result, _) = await ChangeAsync(projectId, async project =>
+        {
+            var status = project.Status;
+
+            await change(project);
+
+            // The status moves only through its life cycle.
+            project.Status = status;
+
+            var validation = await _manager.ValidateAsync(project, cancellationToken);
+
+            if (!validation.Succeeded)
+            {
+                // The refused copy leaves the session, so nothing later in the request reads or saves it.
+                _session.Detach(project, ProjectsConstants.CollectionName);
+
+                return (ProjectResult<Project>.Failure([.. validation.Errors.Select(error => error.ErrorMessage)]), false);
+            }
+
+            await _manager.UpdateAsync(project, null, cancellationToken);
+
+            return (ProjectResult<Project>.Success(project), true);
+        }, cancellationToken);
+
+        return result;
+    }
+
+    /// <inheritdoc/>
     public async Task<ProjectResult<Project>> ChangeStatusAsync(string projectId, ProjectStatus status, string actor, CancellationToken cancellationToken = default)
     {
         if (status == ProjectStatus.Closed)

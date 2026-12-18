@@ -34,6 +34,17 @@ public interface IProjectService
     Task<ProjectResult<Project>> CreateAsync(Project project, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Changes a project's own values (name, dates, team, health...) under its lock, on a copy read fresh from the
+    /// database, and saves it only when its rules pass. The status keeps its value: it changes through
+    /// <see cref="ChangeStatusAsync"/> and <see cref="CloseAsync"/>.
+    /// </summary>
+    /// <param name="projectId">The project.</param>
+    /// <param name="change">The change, made on the fresh copy.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The project, or why it was refused.</returns>
+    Task<ProjectResult<Project>> UpdateAsync(string projectId, Func<Project, Task> change, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Moves a project to a status its life cycle allows. Closing goes through <see cref="CloseAsync"/>.
     /// </summary>
     /// <param name="projectId">The project.</param>

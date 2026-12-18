@@ -89,6 +89,10 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         // WP14: the projects of the client portal.
         CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Portal,
 
+        // M11: the projects API and the project.* webhooks.
+        CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Api,
+        CrestApps.OrchardCore.Webhooks.WebhooksConstants.Feature.Webhooks,
+
         // WP12: procurement without the store: suppliers, requisitions, purchase orders, serial numbers and assets.
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Inventory,
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.PurchaseOrders,
