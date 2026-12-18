@@ -194,7 +194,7 @@ Create it from a profile template: **Artificial intelligence** → **Profiles** 
 
 <YouTube video="seo-expert" title="Video of the New AI profile window, the SEO Expert card and the profile's tools" start={84} end={204} />
 
-On the profile's **Capabilities** tab, the **Search engine optimization** group has the tools it uses: some read the overview, the pages, a page's report and a page as Markdown, **Audit SEO page** scans a page now, four save drafts (**Update SEO metadata**, **Update search optimization**, **Propose content edit** and **Set content item Schema.org values**), and the rest change the **Audits**, **llms.txt**, **AI crawlers** and **IndexNow** tabs. The **SEO page agent** carries the page tools, so you can tick it on an assistant you already have instead.
+On the profile's **Capabilities** tab, the **Search engine optimization** group has the tools it uses: some read the overview, the pages, a page's report and a page as Markdown, **Audit SEO page** scans a page now, four save drafts (**Update SEO metadata**, **Update search optimization**, **Propose content edit** and **Set content item Schema.org values**), and the rest change the **Audits**, **llms.txt** and **IndexNow** tabs and the AI crawler rules. The **SEO page agent** carries the page tools, so you can tick it on an assistant you already have instead.
 
 To use it, open the profile's **Actions** menu and click **New chat**. Ask it, for example:
 

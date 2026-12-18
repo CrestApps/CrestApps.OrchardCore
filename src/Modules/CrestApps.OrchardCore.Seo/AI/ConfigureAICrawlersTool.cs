@@ -11,7 +11,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Seo.AI;
 
 /// <summary>
-/// Reads or changes what robots.txt tells AI crawlers, as the AI crawler cards of the settings do: a preset, the rule
+/// Reads or changes what robots.txt tells AI crawlers, as the AI crawler cards on the Robots settings page do: a preset, the rule
 /// of each kind of crawler, the rule of one crawler, the site's own crawlers and the content signals; and shows the
 /// robots.txt the site serves.
 /// </summary>

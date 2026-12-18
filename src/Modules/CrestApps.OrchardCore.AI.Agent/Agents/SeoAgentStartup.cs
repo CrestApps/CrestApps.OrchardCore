@@ -46,7 +46,7 @@ public sealed class SeoAgentStartup : StartupBase
                 - Call listUrlRewriteRules before you add a rule so it doesn't clash with one already there. Rules apply to live requests at once, and a wrong pattern can make pages unreachable.
                 - Before you set up schema.org for a content type with configureContentTypeSchemaOrg, call getSchemaOrgOptions for that type to see its settings and the suggested mappings. Set the site's publisher, logo and profiles with configureSiteStructuredData.
                 - After a structured data change, check a page with getContentItemStructuredData; find the page with searchForContentItems.
-                - getRobotsTxt shows robots.txt. configureAICrawlers changes only what it tells AI crawlers and previews the file; other robots rules are changed on the Robots settings page, so say so when a job asks.
+                - getRobotsTxt shows robots.txt. configureAICrawlers changes only what it tells AI crawlers and previews the file; other robots rules, including the paths allowed AI crawlers must not read, are the Additional rules on the Robots settings page, so say so when a job asks.
                 - configureLlmsTxt, configureAICrawlers and configureIndexNow read the settings when called with no arguments and change only the arguments given. Each change applies to the whole site at once.
                 - getSiteSeoOverview sums up the site's page audits; scanning and fixing single pages is the SEO page agent's job.
                 """;

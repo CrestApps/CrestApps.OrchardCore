@@ -1541,7 +1541,7 @@ A tool that works on one page takes `contentItemId`, or `url`: the page's public
 | `setContentItemSchemaOrg` | Edit the item | Reads or sets the item's own schema.org values (the properties the content type leaves to the editor), or turns its structured data off, in a draft. Never publishes. |
 | `configureSeoAudits` | **Manage the advanced SEO settings** | Reads or changes the **Audits** tab: when audits run, the content types, the checks and their thresholds. |
 | `configureLlmsTxt` | **Manage the advanced SEO settings** | Reads or changes the **llms.txt** tab, and previews `llms.txt` or `llms-full.txt`. |
-| `configureAICrawlers` | **Manage the advanced SEO settings** | Reads or changes the **AI crawlers** tab with a preset, a rule per purpose or per crawler, or custom crawlers, and previews the robots.txt the site serves. Needs Orchard Core's SEO feature. |
+| `configureAICrawlers` | **Manage the advanced SEO settings** | Reads or changes the AI crawler rules on the **Robots** settings page with a preset, a rule per purpose or per crawler, or custom crawlers, and previews the robots.txt the site serves. Needs Orchard Core's SEO feature. |
 | `configureIndexNow` | **Manage the advanced SEO settings** | Reads or changes the **IndexNow** tab: turns it on (making a key), picks the endpoint, or makes a new key. |
 | `submitToIndexNow` | **Manage the advanced SEO settings** | Sends up to 100 of the site's own pages to IndexNow so search engines crawl them again. Asks for approval. |
 
