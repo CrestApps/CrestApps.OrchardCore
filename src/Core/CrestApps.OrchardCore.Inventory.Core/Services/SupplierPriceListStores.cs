@@ -194,7 +194,7 @@ internal sealed class SupplierPriceListHandler : CatalogEntryHandlerBase<Supplie
         if (price.ProductId is null)
         {
             context.Result.Fail(new ValidationResult(price.Sku is null
-                ? S["Choose the product of each price."]
+                ? S["Choose the item of each price."]
                 : S["No product counted in stock has the SKU {0}.", price.Sku], [nameof(SupplierPriceList.Prices)]));
 
             return;

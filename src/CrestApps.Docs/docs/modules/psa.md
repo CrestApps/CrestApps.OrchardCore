@@ -64,16 +64,16 @@ The recipe turns on Orchard Core's **Admin Dashboard** and gives each staff role
 | Widget | Report | Size | Shown to |
 | --- | --- | --- | --- |
 | PSA KPIs | [PSA KPIs](./psa-analytics.md), this month, figures | 6 x 3 | Service Manager, Project Manager, Resource Manager, Account Manager, Executive |
-| SLA Attainment | Ticket service level attainment, last 30 days, figures | 3 x 1 | Service Manager, Executive |
-| Payments Collected | Payments collected, this month, figures | 3 x 1 | Finance, Executive |
+| SLA attainment | Ticket service level attainment, last 30 days, figures | 3 x 2 | Service Manager, Executive |
+| Payments collected | Payments collected, this month, figures | 3 x 2 | Finance, Executive |
 | Financial KPIs | PSA financial KPIs, this month, figures | 4 x 2 | Finance, Executive |
-| Ticket Backlog Trend | Ticket volume and backlog, last 30 days, chart | 2 x 2 | Service Manager, Executive |
-| Response Times | Ticket response times, last 30 days, figures | 3 x 2 | Service Manager |
-| Workload by Agent | Agent and team performance, top 5 | 3 x 2 | Service Manager |
-| Account Health | Ticket account health, top 5 | 3 x 2 | Account Manager |
-| Entitlement Usage | Agreement usage, this month | 3 x 2 | Account Manager |
-| Receivables Aging | Receivables aging, all time | 3 x 2 | Finance, Executive |
-| Hours by Category | Hours by category, last 30 days | 3 x 2 | Project Manager, Resource Manager |
+| Ticket backlog trend | Ticket volume and backlog, last 30 days, chart | 2 x 2 | Service Manager, Executive |
+| Response times | Ticket response times, last 30 days, figures | 3 x 2 | Service Manager |
+| Workload by agent | Agent and team performance, top 5 | 3 x 2 | Service Manager |
+| Account health | Ticket account health, top 5 | 3 x 2 | Account Manager |
+| Entitlement usage | Agreement usage, this month | 3 x 2 | Account Manager |
+| Receivables aging | Receivables aging, all time | 3 x 2 | Finance, Executive |
+| Hours by category | Hours by category, last 30 days | 3 x 2 | Project Manager, Resource Manager |
 
 The widgets are listed in their order on the dashboard; the size is columns by rows of Orchard Core's dashboard grid. On a screen 1400 pixels wide or more the grid has six columns, and the widgets fill it with no gaps, the PSA KPIs across the top. Each widget is large enough to show what it holds without scrolling.
 

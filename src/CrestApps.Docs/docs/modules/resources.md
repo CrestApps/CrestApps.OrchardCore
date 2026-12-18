@@ -144,7 +144,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 | `data-repeater-title-source` | Optional select in a row | The text of its chosen option names the row. |
 | `data-repeater-title` | Optional element in a row | Shows that name, or its `data-repeater-title-empty` text while nothing is chosen. |
 
-Render the saved rows and the template from one partial, so a new row never misses a field a saved row has. Write `hidden` on the table and the empty text to match the saved rows, so the page draws right before the script runs.
+Render the saved rows and the template from one partial, so a new row never misses a field a saved row has. Write `hidden` on the table and the empty text to match the saved rows, so the page draws right before the script runs. Give the table's `table-responsive` frame `position-relative`: a `visually-hidden` header is positioned, and without it a table wider than its frame makes the whole page scroll sideways.
 
 ```cshtml
 @model RatesViewModel   @* public List<RateRow> Rates { get; set; } = []; *@
@@ -154,7 +154,7 @@ Render the saved rows and the template from one partial, so a new row never miss
 }
 
 <div data-repeater>
-    <div class="table-responsive" data-repeater-table hidden="@(Model.Rates.Count == 0)">
+    <div class="table-responsive position-relative" data-repeater-table hidden="@(Model.Rates.Count == 0)">
         <table class="table table-sm align-middle">
             <thead>
                 <tr>

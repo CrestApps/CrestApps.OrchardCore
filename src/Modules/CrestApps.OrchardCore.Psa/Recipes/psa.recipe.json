@@ -699,16 +699,16 @@
         {
           "ContentItemId": "psadashboardwidget00000001",
           "ContentType": "ReportWidget",
-          "DisplayText": "SLA Attainment",
+          "DisplayText": "SLA attainment",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "SLA Attainment"
+            "Title": "SLA attainment"
           },
           "DashboardPart": {
             "Position": 20,
             "Width": 3,
-            "Height": 1
+            "Height": 2
           },
           "ReportWidgetPart": {
             "ReportName": "tickets-service-level-attainment",
@@ -724,11 +724,11 @@
         {
           "ContentItemId": "psadashboardwidget00000002",
           "ContentType": "ReportWidget",
-          "DisplayText": "Ticket Backlog Trend",
+          "DisplayText": "Ticket backlog trend",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Ticket Backlog Trend"
+            "Title": "Ticket backlog trend"
           },
           "DashboardPart": {
             "Position": 50,
@@ -749,11 +749,11 @@
         {
           "ContentItemId": "psadashboardwidget00000003",
           "ContentType": "ReportWidget",
-          "DisplayText": "Response Times",
+          "DisplayText": "Response times",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Response Times"
+            "Title": "Response times"
           },
           "DashboardPart": {
             "Position": 60,
@@ -773,11 +773,11 @@
         {
           "ContentItemId": "psadashboardwidget00000004",
           "ContentType": "ReportWidget",
-          "DisplayText": "Workload by Agent",
+          "DisplayText": "Workload by agent",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Workload by Agent"
+            "Title": "Workload by agent"
           },
           "DashboardPart": {
             "Position": 70,
@@ -798,11 +798,11 @@
         {
           "ContentItemId": "psadashboardwidget00000005",
           "ContentType": "ReportWidget",
-          "DisplayText": "Account Health",
+          "DisplayText": "Account health",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Account Health"
+            "Title": "Account health"
           },
           "DashboardPart": {
             "Position": 80,
@@ -823,11 +823,11 @@
         {
           "ContentItemId": "psadashboardwidget00000006",
           "ContentType": "ReportWidget",
-          "DisplayText": "Entitlement Usage",
+          "DisplayText": "Entitlement usage",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Entitlement Usage"
+            "Title": "Entitlement usage"
           },
           "DashboardPart": {
             "Position": 90,
@@ -848,11 +848,11 @@
         {
           "ContentItemId": "psadashboardwidget00000007",
           "ContentType": "ReportWidget",
-          "DisplayText": "Receivables Aging",
+          "DisplayText": "Receivables aging",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Receivables Aging"
+            "Title": "Receivables aging"
           },
           "DashboardPart": {
             "Position": 100,
@@ -874,16 +874,16 @@
         {
           "ContentItemId": "psadashboardwidget00000008",
           "ContentType": "ReportWidget",
-          "DisplayText": "Payments Collected",
+          "DisplayText": "Payments collected",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Payments Collected"
+            "Title": "Payments collected"
           },
           "DashboardPart": {
             "Position": 30,
             "Width": 3,
-            "Height": 1
+            "Height": 2
           },
           "ReportWidgetPart": {
             "ReportName": "invoicing-payments-collected",
@@ -899,11 +899,11 @@
         {
           "ContentItemId": "psadashboardwidget00000009",
           "ContentType": "ReportWidget",
-          "DisplayText": "Hours by Category",
+          "DisplayText": "Hours by category",
           "Latest": true,
           "Published": true,
           "TitlePart": {
-            "Title": "Hours by Category"
+            "Title": "Hours by category"
           },
           "DashboardPart": {
             "Position": 110,

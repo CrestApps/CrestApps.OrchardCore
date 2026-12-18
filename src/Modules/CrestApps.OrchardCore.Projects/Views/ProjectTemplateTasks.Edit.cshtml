@@ -9,7 +9,7 @@
 
 <div data-repeater>
     <p class="hint">@T["Tasks name the work role they need, never a person: people are chosen on each project. A duration of 0 makes a milestone. Dependencies are set below; a new task can depend on another once both are saved."]</p>
-    <div class="table-responsive" data-repeater-table @(Model.Tasks.Count == 0 ? "hidden" : null)>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Tasks.Count == 0 ? "hidden" : null)>
         <table class="table table-sm align-middle">
             <thead>
                 <tr>
@@ -42,7 +42,7 @@
 <h3 class="h6 mt-4">@T["Dependencies"]</h3>
 <div data-repeater>
     <p class="hint">@T["A task can depend on several others. Each row is one task and one task it waits for; a lag waits that many working hours."]</p>
-    <div class="table-responsive" data-repeater-table @(Model.Dependencies.Count == 0 ? "hidden" : null)>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Dependencies.Count == 0 ? "hidden" : null)>
         <table class="table table-sm align-middle">
             <thead>
                 <tr>

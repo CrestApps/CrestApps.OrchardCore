@@ -7,7 +7,7 @@
 
 <div data-repeater>
     <p class="hint">@T["Phases group the tasks; their dates and effort roll up from the tasks under them. A project has at most 50 phases, nested at most 5 deep."]</p>
-    <div class="table-responsive" data-repeater-table @(Model.Phases.Count == 0 ? "hidden" : null)>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Phases.Count == 0 ? "hidden" : null)>
         <table class="table table-sm align-middle">
             <thead>
                 <tr>

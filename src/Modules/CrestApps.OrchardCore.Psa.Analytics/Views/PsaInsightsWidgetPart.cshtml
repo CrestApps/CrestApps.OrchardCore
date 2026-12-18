@@ -9,7 +9,7 @@
     <div class="p-3">
         @if (Model.Insights.Count == 0)
         {
-            <p class="text-muted mb-2">@T["No open insight. Spikes in ticket volume and agreements at risk show here when the nightly check finds them."]</p>
+            <p class="text-muted mb-2">@T["No open insights. Spikes in ticket volume and agreements at risk show here when the nightly check finds them."]</p>
         }
         else
         {
@@ -44,6 +44,6 @@
                 }
             </ul>
         }
-        <a asp-area="@PsaAnalyticsConstants.Feature" asp-controller="PsaInsights" asp-action="Index" class="small">@T.Plural(Model.Open, "See the open insight", "See all {0} open insights")</a>
+        <a asp-area="@PsaAnalyticsConstants.Feature" asp-controller="PsaInsights" asp-action="Index" class="small">@(Model.Open == 0 ? T["Open the insights page"] : T.Plural(Model.Open, "See the open insight", "See all {0} open insights"))</a>
     </div>
 }
