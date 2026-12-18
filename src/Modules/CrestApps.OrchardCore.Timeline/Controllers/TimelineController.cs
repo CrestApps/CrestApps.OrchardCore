@@ -26,6 +26,12 @@ namespace CrestApps.OrchardCore.Timeline.Controllers;
 [Admin]
 public sealed class TimelineController : Controller
 {
+    /// <summary>
+    /// The largest request that carries a note with its files: the attachments' default limits (10 files of 20 MB) and the form.
+    /// Without it, the server's own limit (about 28 MB) stops a note with a few large files with an error page.
+    /// </summary>
+    internal const long MaxRequestBytes = 210L * 1024 * 1024;
+
     private readonly ITimelineService _timelineService;
     private readonly ITimelineAccessService _accessService;
     private readonly IAuthorizationService _authorizationService;
@@ -73,6 +79,8 @@ public sealed class TimelineController : Controller
     /// <param name="files">The files to attach, when the Attachments feature is enabled.</param>
     /// <returns>A redirect to the page.</returns>
     [HttpPost]
+    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     [Admin("timeline/add", "TimelineAdd")]
     public async Task<IActionResult> Add(string subject, string body, string kind, string returnUrl, List<IFormFile> files)
     {
