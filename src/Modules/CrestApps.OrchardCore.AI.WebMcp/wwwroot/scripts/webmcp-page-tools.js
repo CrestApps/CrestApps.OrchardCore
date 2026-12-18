@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.WebMcp.Resources/Assets/js/webmcp-page-tools.js
+	// src/Resources/CrestApps.AI.WebMcp.Resources/Assets/js/webmcp-page-tools.js
 	(function() {
 		"use strict";
 		var MAX_HEADINGS = 20;
@@ -39,6 +39,8 @@
 			record: "tr, li, article, .card",
 			actionMenu: "[role=\"menu\"], .dropdown-menu",
 			fields: "input, select, textarea",
+			codeEditor: ".CodeMirror, .monaco-editor",
+			editor: ".cm-editor, .CodeMirror, .monaco-editor, .trumbowyg-box, .tox-tinymce, .mce-tinymce, .ck-editor, .cke, .ql-container, .ProseMirror, .note-editor, .jodit-container, .fr-box, .toastui-editor-defaultUI, [data-lexical-editor], trix-editor",
 			excluded: "[data-webmcp-ignore], [class*=\"ai-chat-widget\"]",
 			highlighted: "[" + HIGHLIGHT_ATTRIBUTE + "]",
 			hint: ".form-text, .hint",
@@ -65,6 +67,13 @@
 			"image"
 		];
 		var SKIPPED_NAMES = ["__RequestVerificationToken"];
+		var ALWAYS_EDITABLE_TYPES = [
+			"checkbox",
+			"radio",
+			"select",
+			"range",
+			"color"
+		];
 		var UNSEEN_TYPES = [
 			"hidden",
 			"submit",
@@ -303,9 +312,12 @@
 			if (tag === "select" || tag === "textarea") return tag;
 			return (field.type || "text").toLowerCase();
 		}
+		function isEditorInput(field) {
+			return fieldType(field) === "textarea" && typeof field.closest === "function" && !!field.closest(selectors.codeEditor);
+		}
 		function countFields(element) {
 			return Array.prototype.filter.call(element.querySelectorAll(selectors.fields), function(field) {
-				return UNSEEN_TYPES.indexOf(fieldType(field)) < 0;
+				return UNSEEN_TYPES.indexOf(fieldType(field)) < 0 && !isEditorInput(field);
 			}).length;
 		}
 		/**
@@ -353,8 +365,64 @@
 			var label = labelElement(field);
 			return !!field.required || field.getAttribute("aria-required") === "true" || !!label && /\*(\s|$)/.test(cleanText(label.textContent));
 		}
+		function isReadOnly(field) {
+			return ALWAYS_EDITABLE_TYPES.indexOf(fieldType(field)) < 0 && (!!field.readOnly || field.getAttribute("aria-readonly") === "true");
+		}
+		function requireEditable(field) {
+			if (isReadOnly(field)) throw refusal("readOnly", "The field \"" + (fieldLabel(field) || fieldKey(field)) + "\" is read-only, so nothing was set: the page does not let the user type in it either. Tell the user, or outline it with page_highlight_field when the page has another way to change it, such as a date to pick.");
+		}
 		function isListed(field) {
-			return !field.disabled && SKIPPED_TYPES.indexOf(fieldType(field)) < 0 && SKIPPED_NAMES.indexOf(field.name) < 0 && !(typeof field.closest === "function" && field.closest(selectors.excluded));
+			return !field.disabled && SKIPPED_TYPES.indexOf(fieldType(field)) < 0 && SKIPPED_NAMES.indexOf(field.name) < 0 && !isEditorInput(field) && !(typeof field.closest === "function" && field.closest(selectors.excluded));
+		}
+		/**
+		* The editor a page shows in place of a text box, such as a Markdown or rich text editor. The user sees the editor, and it
+		* puts its own text into the box when the form is submitted, so a value the tools put only into the box is lost.
+		*
+		* @returns {{ element: Element, read?: () => string, write?: (value: string) => void } | null} What the user sees, and how to
+		*   read and write its text; without write, the tools cannot fill it in. Null for a text box without an editor.
+		*/
+		function fieldEditor(field) {
+			var doc = field.ownerDocument;
+			var view = doc && doc.defaultView;
+			if (!view || fieldType(field) !== "textarea" || typeof field.closest !== "function") return null;
+			var rich = view.jQuery && view.jQuery.fn && view.jQuery.fn.trumbowyg ? view.jQuery(field) : null;
+			if (rich && rich.data("trumbowyg")) return {
+				element: field.closest(".trumbowyg-box") || field,
+				read: function() {
+					return field.value;
+				},
+				write: function(value) {
+					rich.trumbowyg("html", value);
+				}
+			};
+			var mirror = Array.prototype.find.call(field.parentElement ? field.parentElement.querySelectorAll(".CodeMirror") : [], function(element) {
+				return element.CodeMirror && element.CodeMirror.getTextArea && element.CodeMirror.getTextArea() === field;
+			});
+			if (mirror) return {
+				element: mirror.closest(".EasyMDEContainer") || mirror,
+				read: function() {
+					return mirror.CodeMirror.getValue();
+				},
+				write: function(value) {
+					mirror.CodeMirror.setValue(value);
+					mirror.CodeMirror.save();
+				}
+			};
+			var wrapper = ownWrapper(field, selectors.editor);
+			var unknown = wrapper && isHidden(field, wrapper) ? Array.prototype.find.call(wrapper.querySelectorAll(selectors.editor), function(element) {
+				return !isHidden(element, wrapper);
+			}) : null;
+			return unknown ? { element: unknown } : null;
+		}
+		function shownField(field, editor) {
+			return editor ? editor.element : field;
+		}
+		function fieldValue(field, editor) {
+			return editor && editor.read ? editor.read() : field.value;
+		}
+		function writeValue(field, editor, value) {
+			if (editor) editor.write(value);
+			else field.value = value;
 		}
 		function listFields(doc) {
 			return Array.prototype.filter.call(doc.querySelectorAll(selectors.fields), isListed);
@@ -498,18 +566,20 @@
 		}
 		function describeField(field, keys) {
 			var type = fieldType(field);
+			var editor = fieldEditor(field);
+			var value = fieldValue(field, editor);
 			var description = {
 				key: keys ? keys.get(field) : fieldKey(field),
 				name: field.name,
 				id: field.id,
 				label: fieldLabel(field),
 				type,
-				value: type === "checkbox" || type === "radio" ? !!field.checked : String(field.value == null ? "" : field.value).substring(0, MAX_VALUE_LENGTH),
+				value: type === "checkbox" || type === "radio" ? !!field.checked : String(value == null ? "" : value).substring(0, MAX_VALUE_LENGTH),
 				required: isRequired(field)
 			};
 			Object.keys(FIELD_LIMITS).forEach(function(limit) {
-				var value = field.getAttribute(FIELD_LIMITS[limit]);
-				if (value) description[limit] = value;
+				var limitValue = field.getAttribute(FIELD_LIMITS[limit]);
+				if (limitValue) description[limit] = limitValue;
 			});
 			var hint = cleanText(fieldHint(field) + " " + fieldTooltip(field)).substring(0, MAX_HINT_LENGTH);
 			if (hint) description.hint = hint;
@@ -517,7 +587,8 @@
 			if (error) description.error = error;
 			var tab = elementTab(field);
 			if (tab) description.tab = tab;
-			if (isHidden(field)) description.hidden = true;
+			if (isHidden(shownField(field, editor))) description.hidden = true;
+			if (isReadOnly(field)) description.readOnly = true;
 			if (isOutsideForm(field)) description.outsideForm = true;
 			if (type === "select" && field.multiple) description.multiple = true;
 			if (type === "select") {
@@ -616,7 +687,7 @@
 				if (cleanText(node.textContent).toLowerCase().indexOf(text) >= 0) return distance;
 				distance++;
 			}
-			return Infinity;
+			return 1e400;
 		}
 		function lowest(elements, score) {
 			var scores = elements.map(score);
@@ -661,7 +732,7 @@
 				});
 			});
 			if (nearText) found = lowest(found.filter(function(element) {
-				return distanceTo(element, nearText) < Infinity;
+				return distanceTo(element, nearText) < 1e400;
 			}), function(element) {
 				return distanceTo(element, nearText);
 			});
@@ -712,17 +783,22 @@
 					return group[checked.indexOf(true)] || field;
 				};
 			}
-			var value = field.value;
+			var editor = fieldEditor(field);
+			var value = fieldValue(field, editor);
 			return function() {
-				field.value = value;
+				writeValue(field, editor, value);
 				return field;
 			};
 		}
 		/**
-		* Tells the page a field changed, without letting it submit a form in answer, and says whether it tried to. Some pages
+		* Changes a field and tells the page, without letting it submit a form in answer, and says whether it tried to. Some pages
 		* submit a form as soon as a field changes, such as a filter. What a page saves in another way cannot be seen here.
+		*
+		* @param {any} field The field.
+		* @param {() => any} apply Changes the field, and answers the one the page must hear from. An editor tells the page itself
+		*   as soon as its text changes.
 		*/
-		function raiseWithoutSubmit(field) {
+		function changeWithoutSubmit(field, apply) {
 			var view = field.ownerDocument && field.ownerDocument.defaultView;
 			var forms = view && view.HTMLFormElement && view.HTMLFormElement.prototype;
 			var submit = forms && forms.submit;
@@ -739,8 +815,9 @@
 				};
 			}
 			try {
-				raise(field, "input");
-				raise(field, "change");
+				var changed = apply();
+				raise(changed, "input");
+				raise(changed, "change");
 			} finally {
 				if (forms) {
 					view.removeEventListener("submit", stop, true);
@@ -758,28 +835,48 @@
 				return String(candidate.value).toLowerCase() === wanted || cleanText(candidate.text).toLowerCase() === wanted;
 			});
 		}
+		function refusal(problem, message) {
+			return Object.assign(new Error(message), { problem });
+		}
+		function requireFillable(field, editor) {
+			if (editor && !editor.write) throw refusal("cannotFill", "The field \"" + (fieldLabel(field) || fieldKey(field)) + "\" has an editor of its own, which cannot be filled in for the user. Outline it with page_highlight_field, and give the user the text to put in it.");
+		}
+		function isSameText(text, other) {
+			return String(text).replace(/\r\n?/g, "\n") === String(other).replace(/\r\n?/g, "\n");
+		}
 		/**
 		* Puts a value into a field as the user would, outlines it, and answers what it holds now and held before. Takes the
-		* value back and throws when the page would submit the form because of it, unless the user allowed the change.
+		* value back and throws when the page would submit the form because of it, unless the user allowed the change. Throws
+		* too when the field is read-only or its editor does not take the text, so nothing is reported that the page would not
+		* save.
 		*/
 		function setField(field, value, isAllowed) {
+			requireEditable(field);
 			var type = fieldType(field);
+			var name = fieldLabel(field) || fieldKey(field);
+			var editor = fieldEditor(field);
+			requireFillable(field, editor);
+			var before = fieldValue(field, editor);
 			var previousValue = describeField(field).value;
 			var putBack = rememberField(field);
-			if (type === "checkbox" || type === "radio") field.checked = isTrue(value);
-			else if (type === "select") {
-				var option = findOption(field, value);
-				if (!option) throw new Error("The list \"" + fieldLabel(field) + "\" has no choice \"" + cleanText(value) + "\".");
-				field.value = option.value;
-			} else field.value = value == null ? "" : String(value);
-			if (isAllowed) {
-				raise(field, "input");
-				raise(field, "change");
-			} else if (raiseWithoutSubmit(field)) {
-				raiseWithoutSubmit(putBack());
-				throw new Error("The page submits this form as soon as \"" + (fieldLabel(field) || fieldKey(field)) + "\" changes, so the value was put back. Use page_set_live_field, which asks the user first.");
+			var option = type === "select" ? findOption(field, value) : null;
+			var text = value == null ? "" : String(value);
+			if (type === "select" && !option) throw new Error("The list \"" + fieldLabel(field) + "\" has no choice \"" + cleanText(value) + "\".");
+			function apply() {
+				if (type === "checkbox" || type === "radio") field.checked = isTrue(value);
+				else if (option) field.value = option.value;
+				else writeValue(field, editor, text);
+				return field;
 			}
-			outline(field);
+			if (isAllowed) {
+				raise(apply(), "input");
+				raise(field, "change");
+			} else if (changeWithoutSubmit(field, apply)) {
+				changeWithoutSubmit(field, putBack);
+				throw new Error("The page submits this form as soon as \"" + name + "\" changes, so the value was put back. Use page_set_live_field, which asks the user first.");
+			}
+			if (editor && !isSameText(text, before) && isSameText(fieldValue(field, editor), before)) throw new Error("The editor of \"" + name + "\" did not take the text. Outline it with page_highlight_field, and give the user the text to put in it.");
+			outline(shownField(field, editor));
 			return {
 				field: describeField(field),
 				previousValue
@@ -810,7 +907,7 @@
 				found = lowest(found, function(button) {
 					return distanceTo(button, nearText);
 				});
-				if (distanceTo(found[0], nearText) === Infinity) throw new Error("The page does not show \"" + cleanText(near) + "\", so it is not clear which \"" + cleanText(text) + "\" is meant.");
+				if (distanceTo(found[0], nearText) === 1e400) throw new Error("The page does not show \"" + cleanText(near) + "\", so it is not clear which \"" + cleanText(text) + "\" is meant.");
 			}
 			if (found.some(function(button) {
 				return submission(button) !== submission(found[0]) || button.form !== found[0].form;
@@ -853,9 +950,10 @@
 					}).join(", ")
 				};
 			}
+			var text = fieldValue(field, fieldEditor(field));
 			return {
-				value: field.value,
-				shown: field.value
+				value: text,
+				shown: text
 			};
 		}
 		var originals = /* @__PURE__ */ new WeakMap();
@@ -894,7 +992,7 @@
 		}
 		function changedFields(form, except) {
 			var fields = Array.prototype.filter.call(form.elements, function(field) {
-				return FIELD_TAGS.indexOf(field.tagName) >= 0 && UNSEEN_TYPES.indexOf(fieldType(field)) < 0 && !field.disabled;
+				return FIELD_TAGS.indexOf(field.tagName) >= 0 && UNSEEN_TYPES.indexOf(fieldType(field)) < 0 && !field.disabled && !isEditorInput(field);
 			});
 			return fields.filter(function(field) {
 				return field !== except && originals.has(field) && originals.get(field).value !== fieldState(field).value;
@@ -929,6 +1027,8 @@
 				};
 			}
 			var field = requireField(doc, input.field);
+			requireEditable(field);
+			requireFillable(field, fieldEditor(field));
 			var form = field.form || null;
 			var before = fieldState(field);
 			var option = fieldType(field) === "select" ? findOption(field, input.value) : null;
@@ -967,16 +1067,21 @@
 		* @param {any} loc Its location.
 		* @param {string} toolName The tool the call is for.
 		* @param {any} input The input of the call.
-		* @returns {{ problem: 'otherPage' | 'notFound' | null, changes: { label: string, before: string | boolean, after: string | boolean }[], inForm: boolean, submitsTo: string }}
-		*   Why the call would change nothing: it is for another page, or no single button or field fits it. Else each field with
+		* @returns {{ problem: 'otherPage' | 'notFound' | 'readOnly' | 'cannotFill' | null, changes: { label: string, before: string | boolean, after: string | boolean }[], inForm: boolean, submitsTo: string }}
+		*   Why the call would change nothing: it is for another page, no single button or field fits it, the field is
+		*   read-only, or it has an editor the tools cannot fill in. Else each field with
 		*   its label and what it held and would hold, whether they are in a form, and where that form goes, when it says so.
 		*/
 		function describeChanges(doc, loc, toolName, input) {
 			var plan = null;
+			/** @type {'otherPage' | 'notFound' | 'readOnly' | 'cannotFill'} */
+			var problem = "notFound";
 			rememberOriginals(doc);
 			try {
 				plan = planChanges(doc, loc, toolName, input);
-			} catch (error) {}
+			} catch (error) {
+				problem = error.problem || problem;
+			}
 			if (!shownCalls.has(doc)) shownCalls.set(doc, /* @__PURE__ */ new Map());
 			shownCalls.get(doc).set(callKey(toolName, input), plan && planState(doc, plan));
 			return plan ? {
@@ -985,7 +1090,7 @@
 				inForm: !!plan.form,
 				submitsTo: plan.submitsTo
 			} : {
-				problem: isCurrentPage(loc, input.page) ? "notFound" : "otherPage",
+				problem: isCurrentPage(loc, input.page) ? problem : "otherPage",
 				changes: [],
 				inForm: false,
 				submitsTo: ""
@@ -1183,7 +1288,7 @@
 				{
 					name: "page_list_form_fields",
 					title: "List form fields",
-					description: "Lists the fields on the page: key (what the other tools call the field), name, label, type, current value, whether it is required, the help text the page shows for it (hint), the limits it sets (min, max, step, minLength, maxLength, pattern), why the page refuses its value (error), the tab it is on (tab), whether the page hides it now (hidden), whether it is in no form (outsideForm) and, for lists, the choices and whether several can be chosen (multiple). A long list shows its first 50 choices and the chosen ones, and optionCount says how many it has; page_set_form_field accepts any of them by value or text. When the page has more than 200 fields, truncated is true and fieldCount says how many it has; the others are still found by name, id or label. Hint, limits, error, tab, hidden and outsideForm are present only when they apply; use them to say what a field expects. A hidden field is one the user does not see, usually because another choice on the form does not need it: do not fill it in unless you make that choice first. If the user asks for a value outside a field's limits, ask the user before you set it. Password and file fields are not listed.",
+					description: "Lists the fields on the page: key (what the other tools call the field), name, label, type, current value, whether it is required, the help text the page shows for it (hint), the limits it sets (min, max, step, minLength, maxLength, pattern), why the page refuses its value (error), the tab it is on (tab), whether the page hides it now (hidden), whether it shows a value nobody can type over (readOnly), whether it is in no form (outsideForm) and, for lists, the choices and whether several can be chosen (multiple). A long list shows its first 50 choices and the chosen ones, and optionCount says how many it has; page_set_form_field accepts any of them by value or text. When the page has more than 200 fields, truncated is true and fieldCount says how many it has; the others are still found by name, id or label. Hint, limits, error, tab, hidden, readOnly and outsideForm are present only when they apply; use them to say what a field expects. A readOnly field cannot be set: tell the user so when they ask to change it. A hidden field is one the user does not see, usually because another choice on the form does not need it: do not fill it in unless you make that choice first. If the user asks for a value outside a field's limits, ask the user before you set it. Password and file fields are not listed.",
 					inputSchema: {
 						type: "object",
 						properties: {}
@@ -1320,7 +1425,7 @@
 					},
 					execute: function(input) {
 						var field = requireField(doc, input && input.field);
-						var visible = show(field);
+						var visible = show(shownField(field, fieldEditor(field)));
 						return {
 							field: describeField(field),
 							visible
@@ -1449,6 +1554,5 @@
 			});
 		}
 	})();
-	//#endregion
 })();
 //# sourceMappingURL=webmcp-page-tools.js.map

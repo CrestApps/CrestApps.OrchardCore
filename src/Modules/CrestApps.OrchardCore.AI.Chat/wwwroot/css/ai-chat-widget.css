@@ -173,6 +173,64 @@ body:not(:has([data-webmcp-highlight])) .ai-chat-agui-actions:has([data-agui-cle
     opacity: 0;
     pointer-events: none;
 }
+/* The line above the messages of a chat that loads its history in pages. It offers the older messages, and while some
+   are loading it is a badge that stays at the top of the chat, wherever the user has scrolled to. */
+.ai-chat-history {
+    min-height: 2.25rem;
+    padding: 0.25rem 0;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+.ai-chat-history-loading {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 3;
+    pointer-events: none;
+}
+
+/* The badge has the color of the widget's header, which the widget's accent color sets. */
+.ai-chat-history-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.875rem;
+    border-radius: 999px;
+    background: var(--ai-widget-primary, var(--bs-secondary, #6c757d));
+    color: var(--bs-white, #fff);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    /* Messages that arrive at once do not make it flash. */
+    animation: ai-chat-history-appear 0.15s ease-out 0.15s both;
+}
+
+.ai-chat-history-badge::before {
+    content: '';
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: ai-chat-history-spin 0.75s linear infinite;
+}
+
+@keyframes ai-chat-history-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes ai-chat-history-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-chat-history-badge::before {
+        animation-duration: 3s;
+    }
+}
+
 /* A code block in an answer: its language, a copy button and the code. */
 .ai-chat-messages .ai-code-block {
     border: 1px solid var(--bs-border-color, #dee2e6);

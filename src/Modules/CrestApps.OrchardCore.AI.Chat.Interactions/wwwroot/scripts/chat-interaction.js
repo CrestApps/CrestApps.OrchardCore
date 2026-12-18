@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/chat-interaction.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/chat-interaction.js
 	window.chatInteractionManager = function() {
 		const isPageMarkup = (element) => !window.CoreAIChatSurface.isInsideRenderedMessage(element);
 		const queryPageElements = (selector) => window.CoreAIChatSurface.queryPageElements(selector);
@@ -2367,6 +2367,5 @@
 			console.error("Failed to download image:", err);
 		});
 	});
-	//#endregion
 })();
 //# sourceMappingURL=chat-interaction.js.map

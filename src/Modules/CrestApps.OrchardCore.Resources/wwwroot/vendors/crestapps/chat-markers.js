@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/chat-markers.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/chat-markers.js
 	window.CoreAIChatMarkers = window.CoreAIChatMarkers || (function() {
 		"use strict";
 		const defaultImageAltText = "Figure";
@@ -470,6 +470,5 @@
 			queryPageElement
 		};
 	})();
-	//#endregion
 })();
 //# sourceMappingURL=chat-markers.js.map

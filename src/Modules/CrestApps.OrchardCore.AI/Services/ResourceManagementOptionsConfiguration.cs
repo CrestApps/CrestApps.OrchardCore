@@ -18,8 +18,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "ai-chat.min.js",
                 AIChatUiCdn.DistUrl + "ai-chat.js")
             .SetCdnIntegrity(
-                "sha384-DPlRPduWfu0uKqElJb2ON6LEMrDnEgwNTq3ZUi3uWWA2qzxLJVIPvgn70jXHkZMw",
-                "sha384-FmstPRamnnSRgJvqHFRAnwNSm5NZzbnwUiGvuL2jsULxACCdQorK/T8U8duj0Dwr")
+                "sha384-5dqbw9dA22X6tp3S7JtgtpeeBgbpPPAJmE47psRH/QuAs5Du7g9mQ15PcevFxxCD",
+                "sha384-a6CPwBWymR14YpfEfZjRTvEx52X96wI64dN70z8GZi0VHkGlnM7g+8nOZ0AD5uFY")
             .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
             .SetVersion("2.0.0");
 
@@ -30,8 +30,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "ai-chat-widget.min.js",
                 AIChatUiCdn.DistUrl + "ai-chat-widget.js")
             .SetCdnIntegrity(
-                "sha384-So9SJijDXCVcez0rZ4scpgkb0r4afkMvl/BLE/BSWy+jy0TdnQcbA7Zx7/i5a5hz",
-                "sha384-4SFZGP4wXI2X6dCbRYraLN0/wD6eju0SHjLTd6t6aBnDibPyZM9lbaPgN+1WzH3V")
+                "sha384-Ijp6bGffcPiO9XIPMCA5UFSiX2SfKNy0jY+2qkzxTwksZtPwa0ohcEH+OQ/1rOB5",
+                "sha384-Usm6lLOfc22LeQbKA2RFtKtFYEaG2hd2QiBFyG5lL3cvLVsQBUf6JjiLkErf0li9")
             // No dependency on AIChatApp: the widget script needs the chat app only once the page has loaded, so it can
             // load in the head and restore the widget's saved state before the first paint while the chat app and
             // its libraries stay at the foot. Pages that show a widget register AIChatApp themselves.
@@ -44,8 +44,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "ai-chat.min.css",
                 AIChatUiCdn.DistUrl + "ai-chat.css")
             .SetCdnIntegrity(
-                "sha384-vGYRI9LUwv/P6cGSbBrlm3j4o+kXUan8qU3O5Kzy6kroUeA5OHMx1Tmqeqrj2R5z",
-                "sha384-WCuVr68TByVGE/9DdO2EZXx2tVHNNpEl4qFWyvHp+fKCJ1ZGwFHNn8PfAoqjqSzW")
+                "sha384-8FMKNJ8DRLoLdS6rvWWvtnIKBIkTA9B3BDTZ7ZZnNbetYhmvTcDa9azbBdF7Sm4U",
+                "sha384-VtagbNjT0EwOn17k3AkcJIim+TTueiqUwTwAO5d1gk7pP0HMJAfT44iGDwwRRuFu")
             .SetDependencies("chat-image-carousel")
             .SetVersion("2.0.0");
 
@@ -56,8 +56,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "chat-widget.min.css",
                 AIChatUiCdn.DistUrl + "chat-widget.css")
             .SetCdnIntegrity(
-                "sha384-mOYFtv2GDRQl1X+mbCDi2g3BDPt9LqKsJ/sA0ttmX3dK/8z967QlDllL17BlaOY4",
-                "sha384-LTRA6gDcKb4IgHFMnPCVfxec4UO/LYMdK1vvzCOZlQaB4plQhYKVRQqsOhexMxCy")
+                "sha384-uqAA2iuOXnW6nVvO+Jr4okDINLxD5KXZNuZs0ft/SbOwzP9NJTlXPPnHVPxSZpdr",
+                "sha384-hhOmB8dyGHsNIHxnJwngxG8ZEgmNj1FLnOrX4N4IckTVHQm0dRY1Q3LdlgfQV1f8")
             .SetVersion("2.0.0");
 
         _manifest

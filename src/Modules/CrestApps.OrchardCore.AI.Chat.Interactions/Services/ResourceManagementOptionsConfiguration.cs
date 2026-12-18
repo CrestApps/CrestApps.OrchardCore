@@ -18,8 +18,8 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 AIChatUiCdn.DistUrl + "chat-interaction.min.js",
                 AIChatUiCdn.DistUrl + "chat-interaction.js")
             .SetCdnIntegrity(
-                "sha384-9g6GEnNoiDDMIaxnnfyd+8bhUhM2m/OFZmjjcm2YjgIdNQnF9gC45ADbcfkbTn7J",
-                "sha384-04ePUkGYun81cAOorZh85QTLbGW3TDv58/mKh72aIbYcWc+nZGZRGHmNLN0BT9J3")
+                "sha384-1Jtb3O1NgsSSwY6T47VdtPNYO2+zC9F/iUH0sPq8On6KKgvT9G0XR87V4HrJixGL",
+                "sha384-sMnC7GMTYdkixMH8TFWAWhaH27IylpG9Fnsa9U78E8E+NVGtF3DZ9K6yDLGkeIHy")
             .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
             .SetVersion("2.0.0");
 

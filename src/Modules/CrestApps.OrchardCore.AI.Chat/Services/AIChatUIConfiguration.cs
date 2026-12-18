@@ -73,6 +73,8 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiThinkingLabel", S["Thinking"]);
         Set(chatConfig, "aguiInputLabel", S["Input"]);
         Set(chatConfig, "aguiResultLabel", S["Result"]);
+        Set(chatConfig, "aguiLoadingDetailsLabel", S["Loading details…"]);
+        Set(chatConfig, "aguiDetailsFailedLabel", S["The details could not be loaded. Close and open this to try again."]);
         Set(chatConfig, "aguiApprovalPrompt", S["Allow this action?"]);
         Set(chatConfig, "aguiAllowLabel", S["Allow"]);
         Set(chatConfig, "aguiDenyLabel", S["Deny"]);
@@ -80,6 +82,8 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiNoChangesLabel", S["No field of this form was changed."]);
         Set(chatConfig, "aguiNotOnPageLabel", S["This is not on the page you have open, so nothing would change."]);
         Set(chatConfig, "aguiNoMatchLabel", S["The page has no field or button that clearly fits this, so nothing would change."]);
+        Set(chatConfig, "aguiReadOnlyLabel", S["This field is read-only, so nothing would change."]);
+        Set(chatConfig, "aguiCannotFillLabel", S["This field has an editor the chat cannot fill in, so nothing would change."]);
         Set(chatConfig, "aguiMaySubmitLabel", S["The page may submit the whole form as soon as this field changes, with everything listed here."]);
         Set(chatConfig, "aguiChangedAgainLabel", S["The page changed after this was shown. Please check it again."]);
         Set(chatConfig, "aguiOnLabel", S["On"]);
@@ -94,6 +98,13 @@ public sealed class AIChatUIConfiguration
         Set(chatConfig, "aguiKeepGoingLabel", S["Keep going"]);
         Set(chatConfig, "aguiCurrentPageLabel", S["Current page"]);
         Set(chatConfig, "aguiSelectedTextLabel", S["Text the user selected on the page"]);
+
+        // After a reply the user left the page during, the hub sends only the newest messages. The chat then offers
+        // the earlier ones.
+        Set(chatConfig, "earlierMessagesLabel", S["Load earlier messages"]);
+        Set(chatConfig, "loadingMessagesLabel", S["Loading messages…"]);
+        Set(chatConfig, "loadingEarlierMessagesLabel", S["Loading earlier messages…"]);
+        Set(chatConfig, "messagesFailedLabel", S["The messages could not be loaded. Try again"]);
 
         // The chat script puts the value in place of {0}, so these texts reach it with the placeholder.
         Set(chatConfig, "aguiAgentApprovalPrompt", S["Allow {0} to do this?"]);

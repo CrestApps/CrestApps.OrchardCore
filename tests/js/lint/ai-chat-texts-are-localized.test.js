@@ -14,14 +14,15 @@ const pageTools = read('src/Modules/CrestApps.OrchardCore.AI.WebMcp/wwwroot/scri
 
 const toMap = (matches) => Object.fromEntries([...matches].map((match) => [match[1], match[2]]));
 
-const defaultTexts = toMap(chatScript.matchAll(/^\s*(agui\w+(?:Label|Prompt)): "([^"]*)",?$/gm));
-const localizedTexts = toMap(configuration.matchAll(/Set\(chatConfig, "(agui\w+)", S\["([^"]*)"\]\);/g));
+const defaultTexts = toMap(chatScript.matchAll(/^\s*((?:agui\w+|\w*[mM]essages\w*)(?:Label|Prompt)): "([^"]*)",?$/gm));
+const localizedTexts = toMap(configuration.matchAll(/Set\(chatConfig, "(\w+)", S\["([^"]*)"\]\);/g));
 const localizedToolNames = toMap(configuration.matchAll(/\["(page_\w+)"\] = S\["([^"]*)"\]\.Value/g));
 const pageToolNames = [...pageTools.matchAll(/^\s*name: "(page_\w+)",?$/gm)].map((match) => match[1]);
 
 describe('the texts of the AI chat', () => {
     it('finds the texts and the tools in the scripts', () => {
         expect(Object.keys(defaultTexts)).toContain('aguiAllowLabel');
+        expect(Object.keys(defaultTexts)).toContain('earlierMessagesLabel');
         expect(pageToolNames).toContain('page_navigate');
     });
 
