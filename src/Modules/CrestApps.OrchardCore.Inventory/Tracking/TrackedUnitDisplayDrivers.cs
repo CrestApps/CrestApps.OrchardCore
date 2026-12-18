@@ -111,6 +111,7 @@ internal sealed class TrackedUnitEditDisplayDriver : DisplayDriver<TrackedUnitEd
         model.CanManage = source.CanManage;
         model.AccountSearchEndpoint = source.AccountSearchEndpoint;
         model.AccountNames = source.AccountNames;
+        model.LocationNames = source.LocationNames;
         model.AssetUrl = source.AssetUrl;
     }
 }

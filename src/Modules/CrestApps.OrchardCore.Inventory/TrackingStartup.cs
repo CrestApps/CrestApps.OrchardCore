@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Inventory.Drivers;
+using CrestApps.OrchardCore.Inventory.Endpoints;
 using CrestApps.OrchardCore.Inventory.Migrations;
 using CrestApps.OrchardCore.Inventory.Navigation;
 using CrestApps.OrchardCore.Inventory.Reports.DataSources;
@@ -13,6 +14,8 @@ using CrestApps.OrchardCore.Inventory.Tracking;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentManagement;
@@ -57,12 +60,16 @@ public sealed class TrackingStartup : StartupBase
         services.AddDisplayDriver<TrackedUnit, TrackedUnitDisplayDriver>();
         services.AddDisplayDriver<TrackedUnitEditViewModel, TrackedUnitEditDisplayDriver>();
         services.AddNavigationProvider<TrackedUnitsAdminMenu>();
+        services.AddOptions<SerialNumberSearchOptions>();
     }
+
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+        => routes.AddSerialNumberSearchEndpoint();
 }
 
 /// <summary>
-/// Makes serialized units delivered to a customer into assets, linked to the requisition they were bought through,
-/// when Assets is on.
+/// Makes serialized units delivered to a customer into assets, linked to the requisition, order or work order they were
+/// delivered for, when Assets is on.
 /// </summary>
 [Feature(InventoryConstants.Features.Tracking)]
 [RequireFeatures(AssetsConstants.Features.Assets)]
@@ -73,6 +80,7 @@ public sealed class TrackingAssetsStartup : StartupBase
         services.AddStockIssueObserver<AssetDeliveryObserver>();
         services.AddRecordLinks();
         services.AddRecordLinkKind(InventoryConstants.LinkKinds.ProcuredBy, InventoryConstants.LinkKinds.Procured, LocalizationSource.Create<TrackingAssetsStartup>("Procured by"), LocalizationSource.Create<TrackingAssetsStartup>("Procured"));
+        services.AddRecordLinkKind(InventoryConstants.LinkKinds.DeliveredBy, InventoryConstants.LinkKinds.Delivered, LocalizationSource.Create<TrackingAssetsStartup>("Delivered by"), LocalizationSource.Create<TrackingAssetsStartup>("Delivered"));
     }
 }
 

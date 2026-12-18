@@ -90,6 +90,12 @@ public class TrackedUnitEditViewModel
     public IReadOnlyDictionary<string, string> AccountNames { get; set; } = new Dictionary<string, string>();
 
     /// <summary>
+    /// Gets or sets the names of the stock locations, by id, for the unit's moves.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyDictionary<string, string> LocationNames { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
     /// Gets or sets the address of the asset the unit became, or <see langword="null"/>.
     /// </summary>
     [BindNever]

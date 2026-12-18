@@ -92,6 +92,11 @@ public sealed class TrackedUnit : CatalogItem
     public List<TrackedUnitIssue> Issues { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets each move of the units between locations and each return of them to stock, oldest first.
+    /// </summary>
+    public List<TrackedUnitMove> Moves { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when it was last changed.
     /// </summary>
     public DateTime? ModifiedUtc { get; set; }
@@ -115,9 +120,30 @@ public sealed class TrackedUnitIssue
     public RecordRef IssuedFor { get; set; }
 
     /// <summary>
+    /// Gets or sets the line of that record, such as the order line sold, or <see langword="null"/>.
+    /// </summary>
+    public string LineId { get; set; }
+
+    /// <summary>
     /// Gets or sets the customer account they went to, or <see langword="null"/>.
     /// </summary>
     public string AccountId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user id of the customer they went to when there's no account, such as the buyer of an order,
+    /// or <see langword="null"/>.
+    /// </summary>
+    public string UserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the location they left.
+    /// </summary>
+    public string LocationId { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many of them came back to stock since.
+    /// </summary>
+    public int Returned { get; set; }
 
     /// <summary>
     /// Gets or sets how many units.
@@ -138,6 +164,68 @@ public sealed class TrackedUnitIssue
     /// Gets or sets why.
     /// </summary>
     public string Reason { get; set; }
+}
+
+/// <summary>
+/// Units of a tracked unit moved: to another location, or back to stock after they were issued.
+/// </summary>
+public sealed class TrackedUnitMove
+{
+    /// <summary>
+    /// Gets or sets whether they moved between locations or came back.
+    /// </summary>
+    public TrackedUnitMoveKind Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the location they left, or <see langword="null"/> when they came back from a customer.
+    /// </summary>
+    public string FromLocationId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the location they went to.
+    /// </summary>
+    public string ToLocationId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record they came back from, such as the order returned, or <see langword="null"/>.
+    /// </summary>
+    public RecordRef ReturnedFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many units.
+    /// </summary>
+    public int Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets when.
+    /// </summary>
+    public DateTime Utc { get; set; }
+
+    /// <summary>
+    /// Gets or sets who moved them.
+    /// </summary>
+    public string ActorName { get; set; }
+
+    /// <summary>
+    /// Gets or sets why.
+    /// </summary>
+    public string Reason { get; set; }
+}
+
+/// <summary>
+/// How tracked units moved.
+/// </summary>
+public enum TrackedUnitMoveKind
+{
+    /// <summary>
+    /// Moved from one location to another.
+    /// </summary>
+    Transferred = 0,
+
+    /// <summary>
+    /// Came back to stock after they were issued, such as returned by the customer.
+    /// </summary>
+    Returned = 1,
 }
 
 /// <summary>

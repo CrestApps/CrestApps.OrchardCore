@@ -5,11 +5,13 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using YesSql;
+using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Inventory.Core.Services;
 
@@ -101,6 +103,65 @@ public sealed class TrackedUnitStore : DocumentCatalog<TrackedUnit, TrackedUnitI
             .OrderBy(index => index.ReceivedUtc)
             .Take(500)
             .ListAsync(cancellationToken)];
+
+    /// <summary>
+    /// Lists a stock item's serialized units in stock, the oldest received first, so they are picked first in, first
+    /// out, and searched by the start of their serial number.
+    /// </summary>
+    /// <param name="stockItemId">The stock item.</param>
+    /// <param name="locationIds">The locations to look at, or <see langword="null"/> or empty for every location.</param>
+    /// <param name="search">The start of a serial number to find, or <see langword="null"/>.</param>
+    /// <param name="take">How many to return at most.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The units.</returns>
+    public async Task<IReadOnlyList<TrackedUnit>> ListSerialsInStockAsync(string stockItemId, IReadOnlyCollection<string> locationIds, string search, int take, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(stockItemId) || take <= 0)
+        {
+            return [];
+        }
+
+        var units = Session.Query<TrackedUnit, TrackedUnitIndex>(index => index.StockItemId == stockItemId && index.Kind == StockTracking.Serial && index.Status == TrackedUnitStatus.InStock, collection: CollectionName);
+
+        if (locationIds is { Count: > 0 })
+        {
+            var locations = locationIds.Select(LocationOf).Distinct(StringComparer.Ordinal).ToArray();
+
+            units = units.Where(index => index.LocationId.IsIn(locations));
+        }
+
+        if (TrackedUnitIndexProvider.Normalize(search) is { } prefix)
+        {
+            units = units.Where(index => index.NormalizedNumber.StartsWith(prefix));
+        }
+
+        return [.. await units.OrderBy(index => index.ReceivedUtc).ThenBy(index => index.Id).Take(take).ListAsync(cancellationToken)];
+    }
+
+    /// <summary>
+    /// Lists the serial numbers and lots last issued for a record, such as an order, that haven't all come back.
+    /// </summary>
+    /// <param name="issuedFor">The record.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The units, oldest received first.</returns>
+    public async Task<IReadOnlyList<TrackedUnit>> ListIssuedForAsync(RecordRef issuedFor, CancellationToken cancellationToken = default)
+    {
+        if (issuedFor.IsEmpty)
+        {
+            return [];
+        }
+
+        var kind = issuedFor.Kind;
+        var id = issuedFor.Id;
+
+        return [.. await Session.Query<TrackedUnit, TrackedUnitIndex>(index => index.IssuedForKind == kind && index.IssuedForId == id, collection: CollectionName)
+            .OrderBy(index => index.ReceivedUtc)
+            .Take(1000)
+            .ListAsync(cancellationToken)];
+    }
+
+    private static string LocationOf(string locationId)
+        => string.IsNullOrEmpty(locationId) ? InventoryConstants.DefaultLocationId : locationId;
 
     /// <summary>
     /// Returns a page of tracked units, newest received first.
@@ -197,6 +258,7 @@ internal sealed class TrackedUnitHandler : CatalogEntryHandlerBase<TrackedUnit>
         unit.Number = StringTruncation.TruncateOrNull(unit.Number?.Trim(), SerialNumberText.MaxLength);
         unit.LocationId = string.IsNullOrWhiteSpace(unit.LocationId) ? InventoryConstants.DefaultLocationId : unit.LocationId.Trim();
         unit.Issues ??= [];
+        unit.Moves ??= [];
 
         if (unit.Kind == StockTracking.None)
         {

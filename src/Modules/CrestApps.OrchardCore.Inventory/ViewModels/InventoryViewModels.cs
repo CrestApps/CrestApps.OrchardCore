@@ -122,6 +122,12 @@ public class StockItemViewModel
     public TransferStockViewModel Transfer { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets the search of the item's serial numbers in stock, for the Transfer form of a serialized item when
+    /// serial numbers are tracked, or <see langword="null"/>.
+    /// </summary>
+    public string SerialSearchUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets the locations, with any no longer listed that still hold units of the item.
     /// </summary>
     public IReadOnlyList<InventoryLocation> Locations { get; set; } = [];
@@ -165,6 +171,11 @@ public class TransferStockViewModel
     public string ToLocationId { get; set; }
 
     public int? Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers of the units moved, for a serialized item.
+    /// </summary>
+    public List<string> SerialNumbers { get; set; } = [];
 
     public string Reason { get; set; }
 }

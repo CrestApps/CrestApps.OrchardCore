@@ -87,7 +87,7 @@ Search the list by number or summary, and filter it by status, type and priority
 On a work order's page:
 
 - **Move** it to another status, with a sub-status and a note. Canceling needs a note saying why.
-- **Record what was used** on each line: how many, and for a counted part, which location it was taken from, such as the van. The parts come off that location's stock. On a phone, the technician chooses the location in the **Parts used** card of the visit on the Field page.
+- **Record what was used** on each line: how many, and for a counted part, which location it was taken from, such as the van. The parts come off that location's stock. On a phone, the technician chooses the location in the **Parts used** card of the visit on the Field page. For a serialized part, with serial numbers tracked, pick its **Serial numbers**, one per unit, or leave them empty to use the units received first. The line shows the serial numbers used, the units become the customer's assets and are added to the work order's assets. Parts used aren't put back in stock when a work order is canceled.
 
 <YouTube video="field-service-fleet-and-van-stock" title="Video of choosing the stock location a part comes from, on a visit" start={218} end={279} />
 

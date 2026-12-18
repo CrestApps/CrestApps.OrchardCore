@@ -43,6 +43,16 @@ public sealed class TrackedUnitIndex : CatalogItemIndex
     /// Gets or sets when they were received.
     /// </summary>
     public DateTime ReceivedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kind of record they were last issued for, such as an order, or <see langword="null"/>.
+    /// </summary>
+    public string IssuedForKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record they were last issued for, or <see langword="null"/>.
+    /// </summary>
+    public string IssuedForId { get; set; }
 }
 
 /// <summary>
@@ -78,5 +88,10 @@ public sealed class TrackedUnitIndexProvider : IndexProvider<TrackedUnit>
                 LocationId = unit.LocationId,
                 PurchaseOrderId = unit.PurchaseOrderId,
                 ReceivedUtc = unit.ReceivedUtc,
+                IssuedForKind = LastIssue(unit)?.IssuedFor.Kind,
+                IssuedForId = LastIssue(unit)?.IssuedFor.Id,
             });
+
+    private static TrackedUnitIssue LastIssue(TrackedUnit unit)
+        => unit.Issues is { Count: > 0 } issues && !issues[^1].IssuedFor.IsEmpty ? issues[^1] : null;
 }

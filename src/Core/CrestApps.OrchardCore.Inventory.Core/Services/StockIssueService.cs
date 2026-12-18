@@ -32,6 +32,12 @@ public sealed class StockIssue
     public IReadOnlyList<string> SerialNumbers { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether a serialized item given no serial numbers takes the units received first at the location,
+    /// for an issue nobody picks the units of, such as an order picked up at the counter.
+    /// </summary>
+    public bool PickOldestFirst { get; set; }
+
+    /// <summary>
     /// Gets or sets the lot the units come from, or <see langword="null"/> to take the oldest lots first.
     /// </summary>
     public string LotNumber { get; set; }
@@ -42,9 +48,26 @@ public sealed class StockIssue
     public RecordRef IssuedFor { get; set; }
 
     /// <summary>
+    /// Gets or sets the line of <see cref="IssuedFor"/>, such as the order line sold, or <see langword="null"/>.
+    /// </summary>
+    public string LineId { get; set; }
+
+    /// <summary>
     /// Gets or sets the customer account the units go to, or <see langword="null"/>.
     /// </summary>
     public string AccountId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user id of the customer the units go to when there's no account, such as the buyer of an order,
+    /// or <see langword="null"/>.
+    /// </summary>
+    public string UserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the units already left the count on hand, such as units sold when their order was paid:
+    /// only their serial numbers or lots are issued, and the count isn't taken again.
+    /// </summary>
+    public bool StockAlreadyTaken { get; set; }
 
     /// <summary>
     /// Gets or sets whether the units held for <see cref="IssuedFor"/> are used first: they are let go, then issued.
@@ -127,6 +150,27 @@ public interface IStockUnitTracker
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
     Task SaveAsync(IReadOnlyList<TrackedUnit> units, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks the serial numbers of a move between locations.
+    /// </summary>
+    /// <param name="item">The stock item.</param>
+    /// <param name="transfer">The move.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Why it would be refused, or nothing.</returns>
+    Task<IReadOnlyList<string>> ValidateTransferAsync(StockItem item, StockTransfer transfer, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([]);
+
+    /// <summary>
+    /// Moves the serial numbers of a move between locations, recording the move on each.
+    /// </summary>
+    /// <param name="item">The stock item.</param>
+    /// <param name="transfer">The move.</param>
+    /// <param name="actor">Who moves them.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task TransferAsync(StockItem item, StockTransfer transfer, StockActor actor, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }
 
 /// <summary>
@@ -190,27 +234,32 @@ public sealed class StockIssueService : IStockIssueService
             return new StockIssueResult(item, [], errors);
         }
 
-        if (issue.FromHold && !issue.IssuedFor.IsEmpty)
+        if (!issue.StockAlreadyTaken)
         {
-            await _inventory.ReleaseForDemandAsync(issue.IssuedFor, item.ItemId, issue.Quantity, S["Issued."], cancellationToken);
-        }
+            if (issue.FromHold && !issue.IssuedFor.IsEmpty)
+            {
+                await _inventory.ReleaseForDemandAsync(issue.IssuedFor, item.ItemId, issue.Quantity, S["Issued."], cancellationToken);
+            }
 
-        var reference = issue.IssuedFor.IsEmpty ? (Kind: (string)null, Id: (string)null) : (issue.IssuedFor.Kind, issue.IssuedFor.Id);
-        var consumed = await _inventory.ConsumeAsync(item.ItemId, issue.LocationId, issue.Quantity, reference.Kind, reference.Id, issue.Reason, actor, cancellationToken);
+            var reference = issue.IssuedFor.IsEmpty ? (Kind: (string)null, Id: (string)null) : (issue.IssuedFor.Kind, issue.IssuedFor.Id);
+            var consumed = await _inventory.ConsumeAsync(item.ItemId, issue.LocationId, issue.Quantity, reference.Kind, reference.Id, issue.Reason, actor, cancellationToken);
 
-        if (!consumed.Succeeded)
-        {
-            return new StockIssueResult(item, [], [S["Only some of {0} are available at the location.", item.Title].Value]);
+            if (!consumed.Succeeded)
+            {
+                return new StockIssueResult(item, [], [S["Only some of {0} are available at the location.", item.Title].Value]);
+            }
+
+            item = consumed.Item;
         }
 
         var units = new List<TrackedUnit>();
 
         foreach (var tracker in _trackers)
         {
-            units.AddRange(await tracker.IssueAsync(consumed.Item, issue, actor, cancellationToken));
+            units.AddRange(await tracker.IssueAsync(item, issue, actor, cancellationToken));
         }
 
-        var context = new StockIssueContext(issue, consumed.Item, units, actor);
+        var context = new StockIssueContext(issue, item, units, actor);
 
         foreach (var observer in _observers)
         {
@@ -222,7 +271,7 @@ public sealed class StockIssueService : IStockIssueService
             await tracker.SaveAsync(units, cancellationToken);
         }
 
-        return new StockIssueResult(consumed.Item, units, []);
+        return new StockIssueResult(item, units, []);
     }
 
     private async Task<(StockItem Item, IReadOnlyList<string> Errors)> CheckAsync(StockIssue issue, CancellationToken cancellationToken)
@@ -240,6 +289,18 @@ public sealed class StockIssueService : IStockIssueService
         }
 
         var errors = new List<string>();
+
+        // Units sold already left the count; only their serial numbers or lots are checked.
+        if (issue.StockAlreadyTaken)
+        {
+            foreach (var tracker in _trackers)
+            {
+                errors.AddRange(await tracker.ValidateIssueAsync(item, issue, cancellationToken));
+            }
+
+            return (item, errors);
+        }
+
         var available = item.FindLevel(issue.LocationId)?.Available ?? 0;
 
         // Units held for the record being served are its own.

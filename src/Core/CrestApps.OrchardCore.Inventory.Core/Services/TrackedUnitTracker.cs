@@ -1,5 +1,7 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
+using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -42,6 +44,12 @@ public sealed class TrackedUnitTracker : IStockUnitTracker, IPurchaseOrderReceip
         switch (item.Tracking)
         {
             case StockTracking.Serial:
+                // Nobody picked the units: the ones received first at the location go.
+                if (issue.PickOldestFirst && (issue.SerialNumbers ?? []).Count == 0 && issue.Quantity > 0)
+                {
+                    issue.SerialNumbers = [.. (await _store.ListSerialsInStockAsync(item.ItemId, [location], null, issue.Quantity, cancellationToken)).Select(unit => unit.Number)];
+                }
+
                 var serials = issue.SerialNumbers ?? [];
 
                 if (serials.Count != issue.Quantity)
@@ -56,20 +64,7 @@ public sealed class TrackedUnitTracker : IStockUnitTracker, IPurchaseOrderReceip
 
                 foreach (var serial in serials)
                 {
-                    var unit = await _store.FindSerialAsync(item.ItemId, serial, cancellationToken);
-
-                    if (unit is null)
-                    {
-                        errors.Add(S["The serial number {0} of {1} wasn't received.", serial, item.Title].Value);
-                    }
-                    else if (unit.Status == TrackedUnitStatus.Issued)
-                    {
-                        errors.Add(S["The serial number {0} of {1} was already issued.", serial, item.Title].Value);
-                    }
-                    else if (LocationOf(unit.LocationId) != location)
-                    {
-                        errors.Add(S["The serial number {0} of {1} is at another location.", serial, item.Title].Value);
-                    }
+                    errors.AddRange(Check(await _store.FindSerialAsync(item.ItemId, serial, cancellationToken), item, serial, location));
                 }
 
                 break;
@@ -104,7 +99,10 @@ public sealed class TrackedUnitTracker : IStockUnitTracker, IPurchaseOrderReceip
             unit.Issues.Add(new TrackedUnitIssue
             {
                 IssuedFor = issue.IssuedFor,
+                LineId = issue.LineId,
                 AccountId = issue.AccountId,
+                UserId = issue.UserId,
+                LocationId = LocationOf(unit.LocationId),
                 Quantity = quantity,
                 Utc = now,
                 ActorName = actor?.Name,
@@ -158,6 +156,148 @@ public sealed class TrackedUnitTracker : IStockUnitTracker, IPurchaseOrderReceip
         {
             await _manager.UpdateAsync(unit, cancellationToken: cancellationToken);
         }
+    }
+
+    public async Task<IReadOnlyList<string>> ValidateTransferAsync(StockItem item, StockTransfer transfer, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(transfer);
+
+        if (item.Tracking != StockTracking.Serial)
+        {
+            return [];
+        }
+
+        var errors = new List<string>();
+        var serials = transfer.SerialNumbers ?? [];
+        var from = LocationOf(transfer.FromLocationId);
+
+        if (serials.Count != transfer.Quantity)
+        {
+            errors.Add(S["Choose the serial numbers of the {0} units of {1} to move.", transfer.Quantity, item.Title].Value);
+        }
+
+        if (serials.Distinct(StringComparer.OrdinalIgnoreCase).Count() != serials.Count)
+        {
+            errors.Add(S["A serial number of {0} is entered twice.", item.Title].Value);
+        }
+
+        foreach (var serial in serials)
+        {
+            errors.AddRange(Check(await _store.FindSerialAsync(item.ItemId, serial, cancellationToken), item, serial, from));
+        }
+
+        return errors;
+    }
+
+    public async Task TransferAsync(StockItem item, StockTransfer transfer, StockActor actor, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(transfer);
+
+        if (item.Tracking != StockTracking.Serial)
+        {
+            return;
+        }
+
+        var from = LocationOf(transfer.FromLocationId);
+        var to = LocationOf(transfer.ToLocationId);
+        var now = _clock.UtcNow;
+
+        foreach (var serial in transfer.SerialNumbers ?? [])
+        {
+            if (await _store.FindSerialAsync(item.ItemId, serial, cancellationToken) is not { Status: TrackedUnitStatus.InStock } unit || LocationOf(unit.LocationId) != from)
+            {
+                continue;
+            }
+
+            unit.LocationId = to;
+            unit.Moves ??= [];
+            unit.Moves.Add(new TrackedUnitMove
+            {
+                Kind = TrackedUnitMoveKind.Transferred,
+                FromLocationId = from,
+                ToLocationId = to,
+                Quantity = 1,
+                Utc = now,
+                ActorName = actor?.Name,
+                Reason = string.IsNullOrWhiteSpace(transfer.Reason) ? null : transfer.Reason.Trim(),
+            });
+
+            await _manager.UpdateAsync(unit, cancellationToken: cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Puts serialized units issued for a record back in stock, such as the units of an order returned or canceled: the
+    /// serial numbers given, or else the units issued last, up to a count. Each comes back to the location given, or to
+    /// the one it left, with the return recorded. Lots aren't returned this way.
+    /// </summary>
+    /// <param name="issuedFor">The record the units were issued for.</param>
+    /// <param name="stockItemId">The stock item, or <see langword="null"/> for every item.</param>
+    /// <param name="lineId">The line of the record, or <see langword="null"/> for every line.</param>
+    /// <param name="serialNumbers">The serial numbers that came back, or <see langword="null"/> or empty to choose them.</param>
+    /// <param name="quantity">How many came back when no serial number is given, or <see langword="null"/> for all.</param>
+    /// <param name="locationId">The location they come back to, or <see langword="null"/> for the one each left.</param>
+    /// <param name="reason">Why.</param>
+    /// <param name="actor">Who.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The units put back.</returns>
+    public async Task<IReadOnlyList<TrackedUnit>> ReturnAsync(
+        RecordRef issuedFor,
+        string stockItemId,
+        string lineId,
+        IReadOnlyCollection<string> serialNumbers,
+        int? quantity,
+        string locationId,
+        string reason,
+        StockActor actor,
+        CancellationToken cancellationToken = default)
+    {
+        if (issuedFor.IsEmpty || quantity is <= 0)
+        {
+            return [];
+        }
+
+        var wanted = serialNumbers is { Count: > 0 } ? new HashSet<string>(serialNumbers.Select(TrackedUnitIndexProvider.Normalize).Where(number => number is not null), StringComparer.Ordinal) : null;
+
+        // The units issued last come back first.
+        var candidates = (await _store.ListIssuedForAsync(issuedFor, cancellationToken))
+            .Where(unit => unit.Kind == StockTracking.Serial && unit.Status == TrackedUnitStatus.Issued && unit.Issues is { Count: > 0 })
+            .Where(unit => string.IsNullOrEmpty(stockItemId) || unit.StockItemId == stockItemId)
+            .Where(unit => string.IsNullOrEmpty(lineId) || unit.Issues[^1].LineId == lineId)
+            .Where(unit => wanted is null || wanted.Contains(TrackedUnitIndexProvider.Normalize(unit.Number)))
+            .OrderByDescending(unit => unit.Issues[^1].Utc)
+            .Take(wanted is null ? quantity ?? int.MaxValue : int.MaxValue)
+            .ToArray();
+
+        var now = _clock.UtcNow;
+
+        foreach (var unit in candidates)
+        {
+            var issue = unit.Issues[^1];
+            var to = LocationOf(locationId ?? issue.LocationId ?? unit.LocationId);
+
+            issue.Returned = Math.Min(issue.Quantity, issue.Returned + 1);
+            unit.Issued = Math.Max(0, unit.Issued - 1);
+            unit.Status = TrackedUnitStatus.InStock;
+            unit.LocationId = to;
+            unit.Moves ??= [];
+            unit.Moves.Add(new TrackedUnitMove
+            {
+                Kind = TrackedUnitMoveKind.Returned,
+                ToLocationId = to,
+                ReturnedFrom = issuedFor,
+                Quantity = 1,
+                Utc = now,
+                ActorName = actor?.Name,
+                Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+            });
+
+            await _manager.UpdateAsync(unit, cancellationToken: cancellationToken);
+        }
+
+        return candidates;
     }
 
     public async Task ReceivingAsync(PurchaseOrderReceiptContext context, CancellationToken cancellationToken = default)
@@ -269,6 +409,23 @@ public sealed class TrackedUnitTracker : IStockUnitTracker, IPurchaseOrderReceip
         unit.ReceivedUtc = now;
 
         await _manager.CreateAsync(unit, cancellationToken);
+    }
+
+    // A serial number leaves a location only when it is in stock there: never twice, never from where it isn't.
+    private IEnumerable<string> Check(TrackedUnit unit, StockItem item, string serial, string location)
+    {
+        if (unit is null)
+        {
+            yield return S["The serial number {0} of {1} wasn't received.", serial, item.Title].Value;
+        }
+        else if (unit.Status == TrackedUnitStatus.Issued)
+        {
+            yield return S["The serial number {0} of {1} was already issued.", serial, item.Title].Value;
+        }
+        else if (LocationOf(unit.LocationId) != location)
+        {
+            yield return S["The serial number {0} of {1} is at another location.", serial, item.Title].Value;
+        }
     }
 
     private static string LocationOf(string locationId)

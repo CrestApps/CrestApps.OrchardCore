@@ -341,6 +341,7 @@ public sealed class WorkOrdersController : Controller
             CanComplete = WorkOrderStatusRules.CanMove(workOrder.Status, WorkOrderStatus.Completed),
             CanManage = canManage,
             TracksParts = _service.TracksParts,
+            SerialSearchUrls = canManage && WorkOrderStatusRules.IsOpen(workOrder.Status) ? await _service.GetSerialNumberSearchUrlsAsync(workOrder, HttpContext.RequestAborted) : new Dictionary<string, string>(),
             BillableAmount = type is null ? 0 : WorkOrderService.BillableAmount(workOrder, type),
             Assets = [.. assets.Where(asset => workOrder.AssetIds.Contains(asset.Value))],
             LocationOptions = _service.TracksParts ? await _lookups.LocationsAsync(HttpContext.RequestAborted) : [],
@@ -369,11 +370,12 @@ public sealed class WorkOrdersController : Controller
     /// <param name="lineId">The line.</param>
     /// <param name="quantity">How many.</param>
     /// <param name="locationId">Where the parts came from.</param>
+    /// <param name="serialNumbers">The serial numbers of a serialized part, or none to use the units received first.</param>
     /// <returns>Its page.</returns>
     [HttpPost]
     [Admin("work-orders/view/{id}/use", "WorkOrdersUse")]
-    public Task<IActionResult> Use(string id, string lineId, decimal quantity, string locationId)
-        => ActAsync(id, () => _service.UsePartAsync(id, lineId, quantity, locationId, User.Identity?.Name, HttpContext.RequestAborted), H["Recorded."]);
+    public Task<IActionResult> Use(string id, string lineId, decimal quantity, string locationId, string[] serialNumbers)
+        => ActAsync(id, () => _service.UsePartAsync(id, lineId, quantity, locationId, serialNumbers, User.Identity?.Name, HttpContext.RequestAborted), H["Recorded."]);
 
     /// <summary>
     /// Saves the answers of a checklist.
