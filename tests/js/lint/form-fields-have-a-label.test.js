@@ -22,6 +22,7 @@ const reviewedExceptions = new Map([
     ['CrestApps.OrchardCore.Products/Views/ProductListingPart.Edit.cshtml', { fields: 2, reason: 'invisible check boxes that only keep rows aligned' }],
     ['CrestApps.OrchardCore.Resources/Views/FileDropInput.cshtml', { fields: 1, reason: 'the view that shows the file picker labels its InputId' }],
     ['CrestApps.OrchardCore.Resources/Views/EmailHtmlEditor.cshtml', { fields: 1, reason: 'the view that shows the editor labels its InputId' }],
+    ['CrestApps.OrchardCore.Seo/Views/AICrawlerSettingsCrawlers.Edit.cshtml', { fields: 4, reason: 'written as C# strings, with an aria-label each' }],
 ]);
 
 const reviewedPickers = new Map([
