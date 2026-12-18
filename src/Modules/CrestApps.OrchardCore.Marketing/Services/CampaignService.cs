@@ -344,14 +344,15 @@ public sealed class CampaignService
         // Checked again as the campaign starts, not only when it was sent or scheduled: the sending address may have moved
         // since to a transport that can't add the one-click unsubscribe headers mailbox providers require of bulk mail.
         // The campaign goes back to a draft, where its editor says why.
-        if (await BulkSendProblemAsync(campaign.SenderAddress, cancellationToken) is { } problem)
+        if (await BulkSendProblemAsync(campaign.SenderAddress, cancellationToken) is not null)
         {
             campaign.Status = CampaignStatus.Draft;
             campaign.StartedUtc = null;
             campaign.ModifiedUtc = now;
             await _campaigns.UpdateAsync(campaign, cancellationToken);
 
-            _logger.LogWarning("Campaign {CampaignId} went back to a draft instead of sending: {Problem}", campaign.ItemId.SanitizeLogValue(), problem.SanitizeLogValue());
+            // The problem's text is left out of the log: it names the sender address. The campaign's editor shows it.
+            _logger.LogWarning("Campaign {CampaignId} went back to a draft instead of sending: its sender address can't send bulk email.", campaign.ItemId.SanitizeLogValue());
 
             return false;
         }
