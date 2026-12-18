@@ -1,0 +1,40 @@
+@model SeoAuditSettingsViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<p class="hint">@T["The audit opens each published page as a crawler does and scores it for search engines and AI answers. See the results under Content › SEO. The 'SEO page audits' background task audits pages never audited and audits older than the interval below; disable that task to stop the audits."]</p>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="AuditOnPublish" />
+            <label class="form-check-label" asp-for="AuditOnPublish">@T["Audit pages after they are published"]</label>
+            <span class="hint dashed">@T["A page is audited in the background a few minutes after it is published."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="ReauditDays">
+    <label asp-for="ReauditDays" class="ocat-label">@T["Audit again after (days)"]</label>
+    <div class="ocat-end">
+        <input asp-for="ReauditDays" type="number" min="1" max="365" class="form-control" />
+        <span class="hint">@T["Audits older than this are run again, so changes to the theme or the settings show."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="PagesPerRun">
+    <label asp-for="PagesPerRun" class="ocat-label">@T["Pages per run"]</label>
+    <div class="ocat-end">
+        <input asp-for="PagesPerRun" type="number" min="1" max="200" class="form-control" />
+        <span class="hint">@T["The background task runs every five minutes and audits at most this many pages each time."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="ContentTypes">
+    <label asp-for="ContentTypes" class="ocat-label">@T["Content types"]</label>
+    <div class="ocat-end">
+        <select asp-for="ContentTypes" asp-items="Model.AvailableContentTypes" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Every content type with pages"]"></select>
+        <span class="hint">@T["Only the pages of these content types are audited. Leave empty to audit every content type whose items have pages of their own."]</span>
+    </div>
+</div>

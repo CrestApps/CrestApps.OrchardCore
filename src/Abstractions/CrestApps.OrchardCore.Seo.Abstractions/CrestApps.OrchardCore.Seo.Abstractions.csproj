@@ -8,7 +8,8 @@
 
       Public contracts for schema.org structured data: the JSON-LD graph, the providers other modules implement to
       describe their content items with schema.org types, and the manager that builds the JSON-LD for a page or for
-      an agent's answer.
+      an agent's answer; the llms.txt sections and page Markdown offered to AI agents, the rule of which content is
+      offered to them, and the checks and scores of the page audit.
     </Description>
     <PackageTags>$(PackageTags) OrchardCoreCMS SEO SchemaOrg JsonLd StructuredData Abstractions</PackageTags>
   </PropertyGroup>

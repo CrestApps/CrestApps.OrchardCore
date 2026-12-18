@@ -1,0 +1,49 @@
+@model SeoAuditSettingsViewModel
+
+<div class="ocat-wrapper">
+    <label class="ocat-label">@T["Checks that run"]</label>
+    <div class="ocat-end">
+        <div class="row row-cols-1 row-cols-lg-2">
+            @foreach (var check in Model.AvailableChecks)
+            {
+                var id = "EnabledChecks-" + check.Value.Replace('.', '-');
+                <div class="col">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.EnabledChecks)" value="@check.Value" id="@id" checked="@check.Selected" />
+                        <label class="form-check-label" for="@id">@check.Text</label>
+                    </div>
+                </div>
+            }
+        </div>
+        <span class="hint">@T["A check turned off does not count in the scores. Saved audits keep which checks they ran, so the history shows a change of rules."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MinimumWords">
+    <label asp-for="MinimumWords" class="ocat-label">@T["Fewest words of a page"]</label>
+    <div class="ocat-end">
+        <input asp-for="MinimumWords" type="number" min="0" max="10000" class="form-control" />
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MinimumCornerstoneWords">
+    <label asp-for="MinimumCornerstoneWords" class="ocat-label">@T["Fewest words of a cornerstone page"]</label>
+    <div class="ocat-end">
+        <input asp-for="MinimumCornerstoneWords" type="number" min="0" max="20000" class="form-control" />
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MaximumSectionWords">
+    <label asp-for="MaximumSectionWords" class="ocat-label">@T["Most words without a subheading"]</label>
+    <div class="ocat-end">
+        <input asp-for="MaximumSectionWords" type="number" min="50" max="5000" class="form-control" />
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MinimumReadingEase">
+    <label asp-for="MinimumReadingEase" class="ocat-label">@T["Lowest reading ease"]</label>
+    <div class="ocat-end">
+        <input asp-for="MinimumReadingEase" type="number" min="0" max="100" class="form-control" />
+        <span class="hint">@T["The Flesch Reading Ease of English text, from 0 (hard) to 100 (easy). 60 reads as plain English."]</span>
+    </div>
+</div>
