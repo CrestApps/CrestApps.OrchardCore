@@ -26,9 +26,9 @@ The overview video explains SEO, AEO, GEO, AIO and LLMO and tours the feature.
 
 <YouTube video="seo-ai-visibility" title="Video of SEO and AI visibility: why it matters and what the five terms mean" start={16} end={103} />
 
-<YouTube video="advanced-seo" title="Video of Advanced SEO: the site, the publisher, a content type with the Schema.org part, and an item's details" />
+<YouTube video="advanced-seo" title="Video of Advanced SEO: the site, its breadcrumbs and its publisher, a content type with the Schema.org part, and an item's details" />
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, the SEO part, the permission and a deployment plan" />
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, the SEO part, the permissions and the deployment plan steps" />
 
 ## One feature, with the rest switching on by itself
 
