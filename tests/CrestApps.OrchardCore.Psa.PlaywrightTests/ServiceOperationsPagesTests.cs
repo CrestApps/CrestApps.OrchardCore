@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
 /// The pages WP04 adds open for an administrator: the lists and editors of ticket templates, recurring tickets and
-/// escalation chains, New From Template, and the client portal.
+/// escalation chains, New From Template, and the client portal; and the PSA insight cards page and their settings.
 /// </summary>
 public sealed class ServiceOperationsPagesTests
 {
@@ -25,6 +25,8 @@ public sealed class ServiceOperationsPagesTests
     [InlineData("Admin/tickets/escalations/create", "Add escalation chain")]
     [InlineData("Admin/tickets/new-from-template", "New from template")]
     [InlineData("Admin/Reports/view/tickets-service-level-attainment", "Ticket service level attainment")]
+    [InlineData("Admin/psa/insights", "PSA insights")]
+    [InlineData("Admin/Settings/psa-analytics", "Insight cards")]
     [InlineData("portal", "Client portal")]
     public async Task Page_OpensForAnAdministrator(string path, string heading)
     {

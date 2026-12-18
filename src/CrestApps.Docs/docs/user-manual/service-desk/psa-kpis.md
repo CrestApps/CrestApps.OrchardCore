@@ -10,7 +10,7 @@ The **PSA KPIs** bring together figures that no single list shows: how much of t
 
 | | |
 | --- | --- |
-| **Menu** | **Reports** → **Executive** → **PSA KPIs** and **PSA financial KPIs**, and the tiles on the admin dashboard |
+| **Menu** | **Reports** → **Executive** → **PSA KPIs** and **PSA financial KPIs**, **Reports** → **PSA insights**, and the tiles on the admin dashboard |
 | **Permission** | View PSA KPIs; View PSA financial KPIs for the money |
 | **Feature** | PSA Analytics |
 
@@ -52,3 +52,19 @@ A figure that says **No data** had nothing to measure, such as no tickets solved
 ## Trends
 
 Every night the site keeps a snapshot of the month's KPIs so far. The trend charts and the **PSA analytics** data source in the Report Builder use these snapshots, so you can chart utilization or DSO over months. The snapshots start the night after PSA Analytics is turned on.
+
+## Insight cards
+
+Every night the site looks for two kinds of trouble and puts a card for each on **Reports** → **PSA insights** and on the **Insights** tile of the admin dashboard:
+
+- **Ticket volume spike**: many more tickets than usual in the last week, on the whole site, a desk or an account.
+- **Agreement at risk**: an active agreement with one or more reasons, each on its own line: hours used faster than the month goes by, an end date coming with no renewal, a loss or a thin margin, tickets that missed their service level targets, or a spike in its account's tickets.
+
+The cards are found by fixed rules, not by AI, so the same records always give the same cards. Select a card's title to open its agreement, account or desk's tickets.
+
+1. Go to **Reports** → **PSA insights**. The open cards come first, most severe at the top.
+2. Read the reasons. You only see the cards and reasons over the records you may see; the money reasons need the financial permission.
+3. When you've dealt with a card, select **Mark handled**. If it needs nothing, select **Dismiss**. Either way it stays out of the open list until its signal changes, such as an agreement that now ends in a week; then it opens again. Pick **Handled** or **Dismissed** in the state filter to see them, and **Open again** to bring one back.
+4. If AI is set up, select **Explain with AI** for a draft of what the reasons mean and a next step. Check it in AI Suggestions and accept it to put it on the card for everyone who sees all its reasons.
+
+Your administrator sets how big a spike must be, how soon an end date counts and the other thresholds under **Settings** → **PSA analytics**.

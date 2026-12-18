@@ -80,7 +80,7 @@ internal sealed class PsaKpiSnapshotService
     /// <returns>The snapshot, or <see langword="null"/> when the site has no super user to compute it as.</returns>
     public async Task<PsaKpiSnapshot> TakeAsync(DateOnly date, CancellationToken cancellationToken = default)
     {
-        if (await GetSuperUserAsync() is not { } user)
+        if (await GetSuperUserAsync(_serviceProvider) is not { } user)
         {
             return null;
         }
@@ -144,13 +144,16 @@ internal sealed class PsaKpiSnapshotService
     private static DateTime DayStartUtc(DateOnly date, TimeZoneInfo timeZone)
         => CalendarTime.ToUtc(date.ToDateTime(TimeOnly.MinValue), timeZone);
 
-    private async Task<ClaimsPrincipal> GetSuperUserAsync()
+    /// <summary>
+    /// Gets the site's super user, whom the nightly work is computed as, or <see langword="null"/> when there is none.
+    /// </summary>
+    internal static async Task<ClaimsPrincipal> GetSuperUserAsync(IServiceProvider serviceProvider)
     {
-        var site = await _serviceProvider.GetRequiredService<ISiteService>().GetSiteSettingsAsync();
+        var site = await serviceProvider.GetRequiredService<ISiteService>().GetSiteSettingsAsync();
 
         if (string.IsNullOrEmpty(site.SuperUser) ||
-            _serviceProvider.GetService<UserManager<IUser>>() is not { } users ||
-            _serviceProvider.GetService<IUserClaimsPrincipalFactory<IUser>>() is not { } principals ||
+            serviceProvider.GetService<UserManager<IUser>>() is not { } users ||
+            serviceProvider.GetService<IUserClaimsPrincipalFactory<IUser>>() is not { } principals ||
             await users.FindByIdAsync(site.SuperUser) is not { } user)
         {
             return null;

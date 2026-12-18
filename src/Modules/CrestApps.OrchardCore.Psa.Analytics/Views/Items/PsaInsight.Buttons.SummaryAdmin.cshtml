@@ -1,0 +1,35 @@
+@model ShapeViewModel<PsaInsight>
+@inject PsaInsightExplainer Explainer
+
+@{
+    var insight = Model.Value;
+    var returnUrl = Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString;
+}
+
+@* Each button posts its own form: the list's filter form holds no field of a card. *@
+@if (insight.Status == PsaInsightStatus.Open)
+{
+    <form asp-area="@PsaAnalyticsConstants.Feature" asp-controller="PsaInsights" asp-action="Handle" asp-route-id="@insight.ItemId" method="post" class="d-inline no-multisubmit">
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="btn btn-sm btn-primary">@T["Mark handled"]</button>
+    </form>
+    <form asp-area="@PsaAnalyticsConstants.Feature" asp-controller="PsaInsights" asp-action="Dismiss" asp-route-id="@insight.ItemId" method="post" class="d-inline no-multisubmit">
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="btn btn-sm btn-secondary">@T["Dismiss"]</button>
+    </form>
+}
+else if (insight.Status is PsaInsightStatus.Dismissed or PsaInsightStatus.Handled)
+{
+    <form asp-area="@PsaAnalyticsConstants.Feature" asp-controller="PsaInsights" asp-action="Reopen" asp-route-id="@insight.ItemId" method="post" class="d-inline no-multisubmit">
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="btn btn-sm btn-secondary">@T["Open again"]</button>
+    </form>
+}
+@if (insight.Status != PsaInsightStatus.Cleared && await Explainer.IsAvailableAsync())
+{
+    <form asp-area="CrestApps.OrchardCore.AI.Suggestions" asp-controller="AISuggestions" asp-action="Suggest" method="post" class="d-inline no-multisubmit">
+        <input type="hidden" name="kind" value="@PsaInsightExplanationKind.KindName" />
+        <input type="hidden" name="id" value="@insight.ItemId" />
+        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> @T["Explain with AI"]</button>
+    </form>
+}

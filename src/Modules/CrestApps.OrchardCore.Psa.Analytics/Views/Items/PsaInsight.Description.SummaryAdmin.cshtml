@@ -1,0 +1,26 @@
+@model ShapeViewModel<PsaInsight>
+@inject PsaInsightText Text
+
+@{
+    var insight = Model.Value;
+}
+
+<div class="admin-list-secondary">
+    <ul class="mb-1 ps-3">
+        @foreach (var reason in insight.Reasons)
+        {
+            <li>@Text.Reason(reason)</li>
+        }
+    </ul>
+    @if (!string.IsNullOrEmpty(insight.Explanation))
+    {
+        <div class="border-start ps-2 mb-1">
+            <div>@insight.Explanation</div>
+            @if (!string.IsNullOrEmpty(insight.NextStep))
+            {
+                <div><span class="text-muted">@T["Next step:"]</span> @insight.NextStep</div>
+            }
+            <span class="hint">@T["Drafted by AI and accepted by a person."]</span>
+        </div>
+    }
+</div>

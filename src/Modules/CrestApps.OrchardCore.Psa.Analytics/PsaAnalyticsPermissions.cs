@@ -25,6 +25,13 @@ public static class PsaAnalyticsPermissions
         "ViewPsaAnalytics",
         LocalizationSource.Create("View PSA KPIs", typeof(PsaAnalyticsPermissions)),
         [ViewPsaFinancials]);
+
+    /// <summary>
+    /// Sets the thresholds of the insight cards under Settings &gt; PSA analytics.
+    /// </summary>
+    public static readonly Permission ManagePsaAnalyticsSettings = new(
+        "ManagePsaAnalyticsSettings",
+        LocalizationSource.Create("Manage PSA analytics settings", typeof(PsaAnalyticsPermissions)));
 }
 
 internal sealed class PsaAnalyticsPermissionProvider : IPermissionProvider
@@ -33,6 +40,7 @@ internal sealed class PsaAnalyticsPermissionProvider : IPermissionProvider
     [
         PsaAnalyticsPermissions.ViewPsaAnalytics,
         PsaAnalyticsPermissions.ViewPsaFinancials,
+        PsaAnalyticsPermissions.ManagePsaAnalyticsSettings,
     ];
 
     public Task<IEnumerable<Permission>> GetPermissionsAsync()

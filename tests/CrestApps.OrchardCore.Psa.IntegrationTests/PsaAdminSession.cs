@@ -35,12 +35,22 @@ internal sealed partial class PsaAdminSession : IDisposable
     /// <param name="host">The host.</param>
     /// <param name="tenant">The tenant.</param>
     /// <returns>The session.</returns>
-    public static async Task<PsaAdminSession> SignInAsync(PsaTestHost host, PsaTenant tenant)
+    public static Task<PsaAdminSession> SignInAsync(PsaTestHost host, PsaTenant tenant)
+        => SignInAsync(host, tenant, PsaTestHost.AdminUserName);
+
+    /// <summary>
+    /// Signs in as a user of the tenant with a cookie made as the site makes it.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="userName">The user's name.</param>
+    /// <returns>The session.</returns>
+    public static async Task<PsaAdminSession> SignInAsync(PsaTestHost host, PsaTenant tenant, string userName)
     {
         var settings = host.GetSettings(tenant.Name);
         var cookies = await host.InTenantAsync(tenant, async services =>
         {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(PsaTestHost.AdminUserName);
+            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
             var principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
             var options = services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(IdentityConstants.ApplicationScheme);
             var now = DateTimeOffset.UtcNow;

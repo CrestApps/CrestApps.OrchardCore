@@ -1,0 +1,254 @@
+using System.Net;
+using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Psa.Analytics;
+using CrestApps.OrchardCore.Psa.Analytics.BackgroundTasks;
+using CrestApps.OrchardCore.Psa.Analytics.Insights;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
+using OrchardCore.Security;
+using OrchardCore.Users;
+using OrchardCore.Users.Models;
+using YesSql;
+
+namespace CrestApps.OrchardCore.Psa.IntegrationTests;
+
+/// <summary>
+/// The insight cards on a tenant set up from the Psa recipe: the nightly detection finds an active agreement that ends
+/// soon with no renewal and keeps its card; a dismissed card stays dismissed until its signal changes; the Insights
+/// page and the dashboard widget show the cards with no AI model set up, each to the people who may see it, financial
+/// reasons only to those who may see the PSA's money.
+/// </summary>
+[Collection(PsaCollection.Name)]
+public sealed class PsaInsightsTests
+{
+    private const string AgreementName = "Insight ending soon";
+
+    private readonly PsaTestHost _host;
+
+    public PsaInsightsTests(PsaTestHost host)
+    {
+        _host = host;
+    }
+
+    [Fact]
+    public async Task NightlyDetection_KeepsTheCard_AndADismissalLastsUntilTheSignalChanges()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync();
+        var (today, agreementId) = await SeedAsync(tenant);
+
+        // Act: the night's detection, as the background task runs it.
+        await _host.InTenantAsync(tenant, services => new PsaInsightBackgroundTask().DoWorkAsync(services, TestContext.Current.CancellationToken));
+        await RunAsync(tenant, today);
+        var found = await CardAsync(tenant, agreementId);
+
+        // Assert
+        Assert.NotNull(found);
+        Assert.Equal(PsaInsightKind.AtRiskAgreement, found.Kind);
+        Assert.Equal(PsaInsightStatus.Open, found.Status);
+        Assert.Equal(PsaInsightSeverity.Medium, found.Severity);
+        Assert.Contains(AgreementName, found.SubjectName, StringComparison.Ordinal);
+        var ending = Assert.Single(found.Reasons, reason => reason.Code == PsaInsightReasons.EndingWithoutRenewal);
+        Assert.Equal(20, ending.Days);
+        Assert.Equal(today.AddDays(20), ending.Date);
+
+        // Act: dismissed, then found again the next night with the same signal.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var insights = services.GetRequiredService<PsaInsightService>();
+
+            Assert.True(await insights.SetStatusAsync(await insights.FindAsync(found.ItemId), PsaInsightStatus.Dismissed, "someone"));
+        });
+        await RunAsync(tenant, today.AddDays(1));
+
+        // Assert: still dismissed, with the latest figures.
+        var dismissed = await CardAsync(tenant, agreementId);
+        Assert.Equal(found.ItemId, dismissed.ItemId);
+        Assert.Equal(PsaInsightStatus.Dismissed, dismissed.Status);
+        Assert.Equal(19, dismissed.Reasons.Single().Days);
+
+        // Act: a week before its end the agreement is high, a new signal.
+        await RunAsync(tenant, today.AddDays(13));
+
+        // Assert: the card is open again.
+        var reopened = await CardAsync(tenant, agreementId);
+        Assert.Equal(found.ItemId, reopened.ItemId);
+        Assert.Equal(PsaInsightStatus.Open, reopened.Status);
+        Assert.Equal(PsaInsightSeverity.High, reopened.Severity);
+
+        // Act: past its end there is nothing left to say.
+        await RunAsync(tenant, today.AddDays(30));
+
+        // Assert
+        Assert.Equal(PsaInsightStatus.Cleared, (await CardAsync(tenant, agreementId)).Status);
+    }
+
+    [Fact]
+    public async Task InsightsPage_ShowsTheCardsWithNoAIModel_EachToThePeopleWhoMaySeeIt()
+    {
+        // Arrange: the card has a reason about money and an accepted explanation.
+        var tenant = await _host.CreateTenantAsync();
+        var (today, agreementId) = await SeedAsync(tenant);
+
+        await RunAsync(tenant, today);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            var insight = await services.GetRequiredService<PsaInsightService>().FindAsync((await CardAsync(services, agreementId)).ItemId);
+
+            insight.Reasons.Add(new PsaInsightReason { Code = PsaInsightReasons.NegativeMargin, Severity = PsaInsightSeverity.High, Financial = true, Amount = -250m, Currency = "USD", Days = 90 });
+            insight.Severity = PsaInsightSeverity.High;
+            insight.Explanation = "The agreement ends soon and loses money.";
+            insight.NextStep = "Talk to the account about the renewal price.";
+            await session.SaveAsync(insight, collection: PsaAnalyticsConstants.CollectionName);
+            await session.SaveChangesAsync();
+        });
+
+        await UserAsync(tenant, "insight-viewer", new Role
+        {
+            RoleName = "Insight viewer",
+            RoleClaims = [RoleClaim.Create("AccessAdminPanel"), RoleClaim.Create(PsaAnalyticsPermissions.ViewPsaAnalytics.Name), RoleClaim.Create(AgreementsPermissions.ViewAgreements.Name)],
+        });
+        await UserAsync(tenant, "insight-planner", new Role
+        {
+            RoleName = "Insight planner",
+            RoleClaims = [RoleClaim.Create("AccessAdminPanel"), RoleClaim.Create(PsaAnalyticsPermissions.ViewPsaAnalytics.Name)],
+        });
+        await UserAsync(tenant, "insight-nobody", null);
+
+        // Act
+        using var admin = await PsaAdminSession.SignInAsync(_host, tenant);
+        using var viewer = await PsaAdminSession.SignInAsync(_host, tenant, "insight-viewer");
+        using var planner = await PsaAdminSession.SignInAsync(_host, tenant, "insight-planner");
+        using var nobody = await PsaAdminSession.SignInAsync(_host, tenant, "insight-nobody");
+        var adminPage = await admin.GetAsync("Admin/psa/insights");
+        var viewerPage = await viewer.GetAsync("Admin/psa/insights");
+        var plannerPage = await planner.GetAsync("Admin/psa/insights");
+        var nobodyPage = await nobody.GetAsync("Admin/psa/insights");
+        var dashboard = await admin.GetAsync("Admin");
+
+        // Assert: the administrator sees every reason and the explanation, with no AI model set up and so no AI button.
+        Assert.Equal(HttpStatusCode.OK, adminPage.Status);
+        Assert.Contains(AgreementName, adminPage.Html, StringComparison.Ordinal);
+        Assert.Contains("and has no renewal.", adminPage.Html, StringComparison.Ordinal);
+        Assert.Contains("It lost", adminPage.Html, StringComparison.Ordinal);
+        Assert.Contains("loses money", adminPage.Html, StringComparison.Ordinal);
+        Assert.Contains($"agreements/edit/{agreementId}", adminPage.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Explain with AI", adminPage.Html, StringComparison.Ordinal);
+
+        // The widget on the dashboard shows the card too.
+        Assert.Equal(HttpStatusCode.OK, dashboard.Status);
+        Assert.Contains(AgreementName, dashboard.Html, StringComparison.Ordinal);
+
+        // A person who sees agreements but not the PSA's money sees the card without the loss, and without the
+        // explanation drafted from it.
+        Assert.Equal(HttpStatusCode.OK, viewerPage.Status);
+        Assert.Contains(AgreementName, viewerPage.Html, StringComparison.Ordinal);
+        Assert.Contains("and has no renewal.", viewerPage.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("It lost", viewerPage.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("loses money", viewerPage.Html, StringComparison.Ordinal);
+
+        // A person who sees the KPIs but no agreement doesn't see the agreement's card; one who sees no KPI, no page.
+        Assert.Equal(HttpStatusCode.OK, plannerPage.Status);
+        Assert.DoesNotContain(AgreementName, plannerPage.Html, StringComparison.Ordinal);
+        Assert.NotEqual(HttpStatusCode.OK, nobodyPage.Status);
+
+        // Act: the viewer marks the card handled.
+        var cardId = (await CardAsync(tenant, agreementId)).ItemId;
+        var (action, fields) = PsaAdminSession.ReadForm(viewerPage.Html, $"/psa/insights/{cardId}/handle");
+        var handled = await viewer.PostAsync(action, fields);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Redirect, handled.Status);
+        Assert.Equal(PsaInsightStatus.Handled, (await CardAsync(tenant, agreementId)).Status);
+        Assert.DoesNotContain(AgreementName, (await admin.GetAsync("Admin/psa/insights")).Html, StringComparison.Ordinal);
+        Assert.Contains(AgreementName, (await admin.GetAsync("Admin/psa/insights?Options.Status=Handled")).Html, StringComparison.Ordinal);
+
+        // Act: the planner may not open again a card it may not see, even with a valid form token of its own.
+        var (_, plannerFields) = PsaAdminSession.ReadForm(plannerPage.Html, "/psa/insights");
+        await planner.PostAsync(action.Replace("/handle", "/reopen", StringComparison.Ordinal), plannerFields);
+
+        // Assert
+        Assert.Equal(PsaInsightStatus.Handled, (await CardAsync(tenant, agreementId)).Status);
+    }
+
+    // Runs the detection on a day and returns how many cards are open.
+    private Task<int> RunAsync(PsaTenant tenant, DateOnly asOf)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var open = await services.GetRequiredService<PsaInsightService>().RunAsync(asOf, TestContext.Current.CancellationToken);
+
+            Assert.NotNull(open);
+
+            return open.Value;
+        });
+
+    private Task<PsaInsight> CardAsync(PsaTenant tenant, string agreementId)
+        => _host.InTenantAsync(tenant, services => CardAsync(services, agreementId));
+
+    private static async Task<PsaInsight> CardAsync(IServiceProvider services, string agreementId)
+        => (await services.GetRequiredService<PsaInsightService>().ListAsync(null, PsaInsightKind.AtRiskAgreement, TestContext.Current.CancellationToken))
+            .Concat(await services.GetRequiredService<PsaInsightService>().ListAsync(PsaInsightStatus.Cleared, PsaInsightKind.AtRiskAgreement, TestContext.Current.CancellationToken))
+            .SingleOrDefault(insight => insight.SubjectId == agreementId);
+
+    // An account with an active agreement whose last day is 20 days from today, and no renewal.
+    private async Task<(DateOnly Today, string AgreementId)> SeedAsync(PsaTenant tenant)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var today = await _host.InTenantAsync(tenant, services => Task.FromResult(DateOnly.FromDateTime(services.GetRequiredService<IClock>().UtcNow)));
+        var agreementId = await _host.InTenantAsync(tenant, async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var account = await contentManager.NewAsync(AccountsConstants.ContentTypes.Account);
+            account.DisplayText = "Insight account";
+            await contentManager.CreateAsync(account, VersionOptions.Published);
+
+            var manager = services.GetRequiredService<IAgreementManager>();
+            var agreement = await manager.NewAsync(cancellationToken: cancellationToken);
+            agreement.Name = AgreementName;
+            agreement.AccountId = account.ContentItemId;
+            agreement.Kind = AgreementKinds.RecurringService;
+            agreement.Currency = "USD";
+            agreement.TimeZoneId = "UTC";
+            agreement.StartDate = today.AddDays(-60);
+            agreement.EndDate = today.AddDays(20);
+            agreement.Additions = [new AgreementAddition { Id = "a", Description = "Seats", Quantity = 5, UnitPrice = 100m }];
+            await manager.CreateAsync(agreement, cancellationToken);
+
+            return agreement.ItemId;
+        });
+
+        var activated = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreementId, AgreementAction.Activate, cancellationToken));
+
+        Assert.True(activated.Succeeded, string.Join(" ", activated.Errors));
+
+        return (today, agreementId);
+    }
+
+    private async Task UserAsync(PsaTenant tenant, string userName, Role role)
+    {
+        // A new role is stored in its own scope first, so the user's scope finds it.
+        if (role?.RoleClaims.Count > 0)
+        {
+            await _host.InTenantAsync(tenant, async services => Assert.True((await services.GetRequiredService<RoleManager<IRole>>().CreateAsync(role)).Succeeded));
+        }
+
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var created = await users.CreateAsync(new User { UserName = userName, Email = $"{userName}@example.com", EmailConfirmed = true }, PsaTestHost.AdminPassword);
+
+            Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
+
+            if (role is not null)
+            {
+                Assert.True((await users.AddToRoleAsync(await users.FindByNameAsync(userName), role.RoleName)).Succeeded);
+            }
+        });
+    }
+}

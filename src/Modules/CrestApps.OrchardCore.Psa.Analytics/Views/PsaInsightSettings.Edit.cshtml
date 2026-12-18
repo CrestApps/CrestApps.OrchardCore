@@ -1,0 +1,111 @@
+@model PsaInsightSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Enabled" type="checkbox" class="form-check-input" />
+            <label asp-for="Enabled" class="form-check-label">@T["Find insights every night"]</label>
+            <span class="hint dashed">@T["Every night the site looks for spikes in ticket volume and agreements at risk, and shows them as cards on 'Reports' > 'PSA insights' and the dashboard widget."]</span>
+        </div>
+    </div>
+</div>
+
+<h3 class="h6 mt-3">@T["Ticket volume"]</h3>
+<div class="ocat-limited-wrapper">
+    <label asp-for="VolumeWindowDays" class="ocat-label">@T["Latest days"]</label>
+    <div class="ocat-limited">
+        <input asp-for="VolumeWindowDays" type="number" min="1" max="31" class="form-control" />
+        <span asp-validation-for="VolumeWindowDays" class="text-danger"></span>
+        <span class="hint">@T["The tickets created in these days are compared with the usual volume."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="VolumeBaselineWindows" class="ocat-label">@T["Earlier windows"]</label>
+    <div class="ocat-limited">
+        <input asp-for="VolumeBaselineWindows" type="number" min="2" max="26" class="form-control" />
+        <span asp-validation-for="VolumeBaselineWindows" class="text-danger"></span>
+        <span class="hint">@T["The usual volume is the average of this many windows of the same days before them."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="VolumeMinimumTickets" class="ocat-label">@T["Fewest tickets"]</label>
+    <div class="ocat-limited">
+        <input asp-for="VolumeMinimumTickets" type="number" min="1" class="form-control" />
+        <span asp-validation-for="VolumeMinimumTickets" class="text-danger"></span>
+        <span class="hint">@T["A spike has at least this many tickets in the latest days."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="VolumeStandardDeviations" class="ocat-label">@T["Standard deviations"]</label>
+    <div class="ocat-limited">
+        <input asp-for="VolumeStandardDeviations" type="number" min="0" max="10" step="0.1" class="form-control" />
+        <span asp-validation-for="VolumeStandardDeviations" class="text-danger"></span>
+        <span class="hint">@T["A spike is more than this many standard deviations over the usual volume."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="VolumeMinimumIncreasePercent" class="ocat-label">@T["Least increase (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="VolumeMinimumIncreasePercent" type="number" min="0" max="1000" class="form-control" />
+        <span asp-validation-for="VolumeMinimumIncreasePercent" class="text-danger"></span>
+        <span class="hint">@T["A spike is also at least this much over the usual volume."]</span>
+    </div>
+</div>
+
+<h3 class="h6 mt-3">@T["At-risk agreements"]</h3>
+<div class="ocat-limited-wrapper">
+    <label asp-for="EndingWithinDays" class="ocat-label">@T["Ending within (days)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EndingWithinDays" type="number" min="0" max="365" class="form-control" />
+        <span asp-validation-for="EndingWithinDays" class="text-danger"></span>
+        <span class="hint">@T["An active agreement whose last day is this close and that has no renewal is at risk. 0 turns this off."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="BurnMinimumUsedPercent" class="ocat-label">@T["Entitlement used (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="BurnMinimumUsedPercent" type="number" min="0" max="100" class="form-control" />
+        <span asp-validation-for="BurnMinimumUsedPercent" class="text-danger"></span>
+        <span class="hint">@T["An entitlement is burning too fast when at least this share is used..."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="BurnLeadPoints" class="ocat-label">@T["Ahead of the period by (points)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="BurnLeadPoints" type="number" min="1" max="100" class="form-control" />
+        <span asp-validation-for="BurnLeadPoints" class="text-danger"></span>
+        <span class="hint">@T["...and the share used is this many points ahead of the share of its period gone, such as 75% used with 40% of the month gone."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="MarginDays" class="ocat-label">@T["Margin over (days)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MarginDays" type="number" min="7" max="366" class="form-control" />
+        <span asp-validation-for="MarginDays" class="text-danger"></span>
+        <span class="hint">@T["The agreement's revenue and costs of these latest days make its margin. A loss is always at risk."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="MinimumMarginPercent" class="ocat-label">@T["Least margin (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MinimumMarginPercent" type="number" min="-100" max="100" class="form-control" />
+        <span asp-validation-for="MinimumMarginPercent" class="text-danger"></span>
+        <span class="hint">@T["A margin under this is at risk. Only people who may see the PSA financial KPIs see this reason."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="SlaBreachDays" class="ocat-label">@T["Service level breaches over (days)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SlaBreachDays" type="number" min="1" max="366" class="form-control" />
+        <span asp-validation-for="SlaBreachDays" class="text-danger"></span>
+        <span class="hint">@T["The account's tickets created in these latest days are checked for a service level target they missed."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="SlaBreachMinimum" class="ocat-label">@T["Fewest breached tickets"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SlaBreachMinimum" type="number" min="0" max="1000" class="form-control" />
+        <span asp-validation-for="SlaBreachMinimum" class="text-danger"></span>
+        <span class="hint">@T["An agreement is at risk when at least this many of its account's tickets missed a target. 0 turns this off."]</span>
+    </div>
+</div>

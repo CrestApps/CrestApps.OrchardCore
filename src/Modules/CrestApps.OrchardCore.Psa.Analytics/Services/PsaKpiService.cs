@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Services;
 /// Computes the PSA KPIs of a period for a person, over the records they may see, in the site's time zone and, with
 /// Exchange Rates on, in its reporting currency.
 /// </summary>
-internal sealed class PsaKpiService
+public sealed class PsaKpiService
 {
     private readonly PsaKpiDataLoader _loader;
     private readonly ILocalClock _localClock;
