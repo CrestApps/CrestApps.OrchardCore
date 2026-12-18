@@ -1,0 +1,184 @@
+@model SeoPageReportViewModel
+
+@{
+    var audit = Model.Audit;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<zone Name="Title">
+    <breadcrumb name="SeoPageReport" title="@T["SEO report: {0}", audit.DisplayText]">
+        <breadcrumb-item id="SeoOverview" action="Overview" controller="SeoAdmin" area="CrestApps.OrchardCore.Seo" permission="@AdvancedSeoPermissionsProvider.ViewSeoReports.Name">@T["SEO"]</breadcrumb-item>
+        <breadcrumb-item id="SeoPages" action="Pages" controller="SeoAdmin" area="CrestApps.OrchardCore.Seo" permission="@AdvancedSeoPermissionsProvider.ViewSeoReports.Name">@T["Pages"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2 align-items-center">
+            <div class="col text-truncate">
+                @if (!string.IsNullOrEmpty(audit.Url))
+                {
+                    <a href="@audit.Url" target="_blank" rel="noopener noreferrer">@audit.Url</a>
+                }
+                @if (audit.AuditedUtc is { } audited)
+                {
+                    <span class="text-body-secondary ms-2">@T["Audited {0}", await DisplayAsync(await New.DateTime(Utc: audited, Format: "g"))]</span>
+                }
+            </div>
+            @if (!string.IsNullOrEmpty(Model.MarkdownUrl))
+            {
+                <div class="col-auto">
+                    <a href="@Model.MarkdownUrl" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" title="@T["What AI agents read: the page as Markdown"]">@T["View as Markdown"]</a>
+                </div>
+            }
+            <div class="col-auto">
+                <a asp-action="Edit" asp-controller="Admin" asp-route-area="OrchardCore.Contents" asp-route-contentItemId="@audit.ContentItemId" asp-route-returnUrl="@returnUrl" class="btn btn-secondary">@T["Edit content"]</a>
+            </div>
+            @if (Model.CanRunAudits)
+            {
+                <div class="col-auto">
+                    <form asp-action="AuditNow" asp-route-contentItemId="@audit.ContentItemId" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-primary">@T["Audit now"]</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(audit.Error))
+{
+    <div class="alert alert-warning" role="alert">@SeoAuditErrors.Describe(T, audit.Error)</div>
+}
+else if (audit.AuditedUtc is null)
+{
+    <div class="alert alert-info" role="status">@T["The page will be audited in the next few minutes."]</div>
+}
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-3">
+    @foreach (var lens in Model.Lenses)
+    {
+        <div class="col">
+            <div class="card h-100" title="@lens.Description">
+                <div class="card-body text-center">
+                    <div class="small text-body-secondary">@lens.Name</div>
+                    <div class="display-6 @SeoGradeCss.Text(lens.Score)">@(lens.Score?.ToString() ?? "–")</div>
+                    @if (lens.Grade is not null)
+                    {
+                        <span class="badge @SeoGradeCss.Badge(lens.Grade)">@T["Grade {0}", lens.Grade]</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (audit.Checks.Count > 0)
+{
+    <p class="small text-body-secondary">
+        @T["{0} words", audit.Words]
+        @if (audit.ReadingEase is { } ease)
+        {
+            <text>&middot; @T["reading ease {0}", ease]</text>
+        }
+        &middot; @T["answered in {0} ms", audit.ResponseMilliseconds]
+    </p>
+
+    @foreach (var category in audit.Checks.GroupBy(check => check.Category))
+    {
+        <div class="card mb-3">
+            <div class="card-header">@SeoCategoryNames.Get(T, category.Key)</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var check in category.OrderBy(check => check.Status == SeoCheckStatus.NotApplicable).ThenByDescending(check => check.Status).ThenByDescending(check => check.Severity))
+                {
+                    var (icon, color) = check.Status switch
+                    {
+                        SeoCheckStatus.Passed => ("fa-circle-check", "text-success"),
+                        SeoCheckStatus.Warning => ("fa-circle-exclamation", "text-warning"),
+                        SeoCheckStatus.Failed => ("fa-circle-xmark", "text-danger"),
+                        _ => ("fa-circle-minus", "text-body-secondary"),
+                    };
+
+                    <li class="list-group-item">
+                        <div class="d-flex align-items-start">
+                            <i class="fa-solid @icon @color me-2 mt-1" aria-hidden="true"></i>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-wrap align-items-center gap-1">
+                                    <strong>@check.Title</strong>
+                                    <span class="badge ta-badge fw-normal" title="@T["Severity"]">@check.Severity</span>
+                                    @foreach (var lens in SeoScoring.Lenses.Where(lens => (check.Lenses & lens) != 0))
+                                    {
+                                        <span class="badge ta-badge fw-normal">@lens.ToString().ToUpperInvariant()</span>
+                                    }
+                                </div>
+                                @if (check.Status == SeoCheckStatus.NotApplicable)
+                                {
+                                    <div class="small text-body-secondary">@T["Does not apply to this page."]</div>
+                                }
+                                else
+                                {
+                                    <div>@check.Message</div>
+                                    @if (check.Status != SeoCheckStatus.Passed && !string.IsNullOrEmpty(check.Recommendation))
+                                    {
+                                        <div class="hint">@check.Recommendation</div>
+                                    }
+                                    @if (check.Evidence.Count > 0 && check.Status != SeoCheckStatus.Passed)
+                                    {
+                                        <ul class="small text-body-secondary mb-0">
+                                            @foreach (var evidence in check.Evidence)
+                                            {
+                                                <li>@evidence</li>
+                                            }
+                                        </ul>
+                                    }
+                                }
+                                <div class="small text-body-secondary">
+                                    @if (!string.IsNullOrEmpty(check.SourceUrl))
+                                    {
+                                        <a href="@check.SourceUrl" target="_blank" rel="noopener noreferrer">@check.Source</a>
+                                    }
+                                    else
+                                    {
+                                        @check.Source
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+}
+
+@if (audit.History.Count > 1)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["History"]</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Date"]</th>
+                        @foreach (var lens in SeoScoring.Lenses)
+                        {
+                            <th scope="col" class="text-end">@lens.ToString().ToUpperInvariant()</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var point in Enumerable.Reverse(audit.History).Take(30))
+                    {
+                        <tr>
+                            <td>@await DisplayAsync(await New.DateTime(Utc: point.AuditedUtc, Format: "d"))</td>
+                            @foreach (var lens in SeoScoring.Lenses)
+                            {
+                                <td class="text-end">@(point.Scores.TryGetValue(lens.ToString(), out var score) && score is not null ? score.ToString() : "–")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Controls;
@@ -10,10 +9,10 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Surveys.AI.Services;
 
 /// <summary>
-/// Reads the results of a survey for AI tools, through each question type's analyzer, for people who may read its
-/// responses. Anonymous surveys with fewer responses than their minimum group size (never below the site's floor) show
-/// no results. Written answers are left out unless asked for; when they are given, they are cleaned of links and
-/// markdown and labeled as untrusted respondent text, because a respondent could write a prompt injection.
+/// Reads the results of a survey for AI tools, through each question type's analyzer. Its registration says who may
+/// call it. Anonymous surveys with fewer responses than their minimum group size (never below the site's floor) show no
+/// results. Written answers are left out unless asked for; when they are given, they are cleaned of links and markdown
+/// and labeled as untrusted respondent text, because a respondent could write a prompt injection.
 /// </summary>
 public sealed class SurveyResultsReader
 {
@@ -21,7 +20,6 @@ public sealed class SurveyResultsReader
 
     private readonly ISurveyManager _surveys;
     private readonly ISurveyVersionCache _versions;
-    private readonly ISurveyAuthorizationService _authorization;
     private readonly ISurveyAnswerAggregates _aggregates;
     private readonly ISurveyControlRegistry _registry;
     private readonly ISiteService _siteService;
@@ -31,21 +29,18 @@ public sealed class SurveyResultsReader
     /// </summary>
     /// <param name="surveys">The survey manager.</param>
     /// <param name="versions">The version cache.</param>
-    /// <param name="authorization">The survey authorization service.</param>
     /// <param name="aggregates">The answer aggregates.</param>
     /// <param name="registry">The question type registry.</param>
     /// <param name="siteService">The site service, for the site's minimum group size floor.</param>
     public SurveyResultsReader(
         ISurveyManager surveys,
         ISurveyVersionCache versions,
-        ISurveyAuthorizationService authorization,
         ISurveyAnswerAggregates aggregates,
         ISurveyControlRegistry registry,
         ISiteService siteService)
     {
         _surveys = surveys;
         _versions = versions;
-        _authorization = authorization;
         _aggregates = aggregates;
         _registry = registry;
         _siteService = siteService;
@@ -71,26 +66,24 @@ public sealed class SurveyResultsReader
     /// <summary>
     /// Reads the results of a survey's published version, without written answers.
     /// </summary>
-    /// <param name="user">The user.</param>
     /// <param name="survey">The survey.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The results, or a sentence that says why there are none.</returns>
-    public Task<object> ReadAsync(ClaimsPrincipal user, Survey survey, CancellationToken cancellationToken)
-        => ReadAsync(user, survey, includeSamples: false, cancellationToken);
+    public Task<object> ReadAsync(Survey survey, CancellationToken cancellationToken)
+        => ReadAsync(survey, includeSamples: false, cancellationToken);
 
     /// <summary>
     /// Reads the results of a survey's published version.
     /// </summary>
-    /// <param name="user">The user.</param>
     /// <param name="survey">The survey.</param>
     /// <param name="includeSamples">Whether a few written answers per question are given, as untrusted respondent text.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The results, or a sentence that says why there are none.</returns>
-    public async Task<object> ReadAsync(ClaimsPrincipal user, Survey survey, bool includeSamples, CancellationToken cancellationToken)
+    public async Task<object> ReadAsync(Survey survey, bool includeSamples, CancellationToken cancellationToken)
     {
-        if (survey is null || !await _authorization.AuthorizeAsync(user, survey, SurveyOperation.ViewResponses, cancellationToken))
+        if (survey is null)
         {
-            return "The survey was not found, or the user isn't allowed to read its results.";
+            return "The survey was not found.";
         }
 
         var version = await _versions.GetPublishedAsync(survey, cancellationToken);

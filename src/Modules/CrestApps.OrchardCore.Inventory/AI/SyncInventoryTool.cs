@@ -3,14 +3,12 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Starts counting the products whose type gained the Inventory part, and refreshes every stock item's title, SKU and
-/// threshold, as the Sync button of Commerce › Inventory does (<see cref="InventorySyncService.SyncAllAsync"/>). It needs
-/// <see cref="InventoryPermissions.ManageInventory"/>.
+/// threshold, as the Sync button of Commerce › Inventory does (<see cref="InventorySyncService.SyncAllAsync"/>).
 /// </summary>
 internal sealed class SyncInventoryTool : InventoryAIToolBase
 {
@@ -37,9 +35,6 @@ internal sealed class SyncInventoryTool : InventoryAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

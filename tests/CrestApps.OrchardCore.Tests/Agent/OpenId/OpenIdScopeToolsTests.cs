@@ -5,7 +5,8 @@ using CrestApps.OrchardCore.Tests.Agent.Security;
 namespace CrestApps.OrchardCore.Tests.Agent.OpenId;
 
 /// <summary>
-/// The OpenID scope tool lists the scopes through the scope manager, as the Scopes admin page does.
+/// The OpenID scope tool lists the scopes through the scope manager, as the Scopes admin page does, for any caller who
+/// can use the tool, signed in or not.
 /// </summary>
 public sealed class OpenIdScopeToolsTests
 {
@@ -50,6 +51,25 @@ public sealed class OpenIdScopeToolsTests
         var item = Assert.Single(result.GetProperty("items").EnumerateArray());
 
         Assert.Equal("orders.read", item.GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task ListOpenIdScopes_WhenNobodyIsSignedIn_ListsTheScopes()
+    {
+        // Arrange
+        var harness = new SecurityToolHarness
+        {
+            SignedIn = false,
+            Authorize = (_, _) => false,
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListOpenIdScopesTool(), services));
+
+        // Assert
+        Assert.Equal(2, result.GetProperty("total").GetInt32());
     }
 
     private static List<string> Strings(JsonElement element, string property)

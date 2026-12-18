@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -12,8 +11,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
 /// Downloads a file from a public http or https address into a media folder. It is the chat form of the upload
-/// button of the Media Library: the same permissions, extension rule, size limit and file creation pipeline, and
-/// <see cref="RemoteMediaDownloader"/> keeps the download off the site's own network.
+/// button of the Media Library: the same extension rule (restricted extensions included), size limit and file
+/// creation pipeline, and <see cref="RemoteMediaDownloader"/> keeps the download off the site's own network.
 /// </summary>
 public sealed class ImportMediaFromUrlTool : AIFunction
 {
@@ -74,11 +73,6 @@ public sealed class ImportMediaFromUrlTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await MediaToolSupport.CanManageMediaAsync(services))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("url", out var url))
         {
             return "The url argument is required.";
@@ -98,11 +92,6 @@ public sealed class ImportMediaFromUrlTool : AIFunction
         if (!MediaToolSupport.TryNormalizeFolderPath(mediaFileStore, givenFolder, out var folder))
         {
             return $"Nothing was imported: {MediaToolSupport.DescribeInvalidPath(givenFolder)}";
-        }
-
-        if (!await MediaToolSupport.CanManagePathAsync(services, folder))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         // A file is stored in a folder that exists, as an upload in the Media Library is.
@@ -133,7 +122,7 @@ public sealed class ImportMediaFromUrlTool : AIFunction
         var mediaOptions = services.GetRequiredService<IOptions<MediaOptions>>().Value;
         var extension = Path.GetExtension(fileName);
 
-        if (!MediaToolSupport.IsExtensionAllowed(mediaOptions, extension, await MediaToolSupport.CanUploadRestrictedMediaAsync(services)))
+        if (!MediaToolSupport.IsExtensionAllowed(mediaOptions, extension))
         {
             return $"Nothing was imported: {MediaToolSupport.DescribeRefusedExtension(mediaOptions, extension)}";
         }

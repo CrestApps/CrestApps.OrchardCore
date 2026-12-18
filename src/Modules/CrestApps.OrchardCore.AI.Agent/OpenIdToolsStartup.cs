@@ -1,8 +1,10 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.OpenId;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.OpenId;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -31,18 +33,24 @@ public sealed class OpenIdToolsStartup : StartupBase
             .WithTitle(S["List OpenID applications"])
             .WithDescription(S["Lists the OpenID Connect client applications registered on this site with ID, client ID, display name and type; optional search by display name and paging."])
             .WithCategory(S["OpenID Connect"])
+            .AsRead()
+            .RequirePermission(OpenIdPermissions.ManageApplications)
             .Selectable();
 
         services.AddCoreAITool<GetOpenIdApplicationTool>(GetOpenIdApplicationTool.TheName)
             .WithTitle(S["Get OpenID application"])
             .WithDescription(S["Gets one OpenID application by ID or client ID: type, consent type, redirect URIs, allowed flows and endpoints, PKCE and PAR requirements, roles and scopes. It never returns the client secret."])
             .WithCategory(S["OpenID Connect"])
+            .AsRead()
+            .RequirePermission(OpenIdPermissions.ManageApplications)
             .Selectable();
 
         services.AddCoreAITool<ListOpenIdScopesTool>(ListOpenIdScopesTool.TheName)
             .WithTitle(S["List OpenID scopes"])
             .WithDescription(S["Lists the OpenID scopes with name, display name, description and resources."])
             .WithCategory(S["OpenID Connect"])
+            .AsRead()
+            .RequirePermission(OpenIdPermissions.ManageScopes)
             .Selectable();
     }
 }

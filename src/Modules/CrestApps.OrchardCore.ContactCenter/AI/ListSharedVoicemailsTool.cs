@@ -10,13 +10,12 @@ using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
-/// Lists the messages left in the shared voicemail boxes of the queues the caller may see, as the Shared voicemail page
-/// lists them. <see cref="ISharedVoicemailService"/> authorizes the read against the caller's queue entitlements.
+/// Lists the messages left in the shared voicemail boxes of every queue, as the Shared voicemail page lists them, through
+/// <see cref="SharedVoicemailToolService"/>. It checks no permission.
 /// </summary>
 internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
 {
@@ -32,7 +31,7 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
       "properties": {
         "queue": {
           "type": "string",
-          "description": "Only voicemails of this queue, by id or name. Every queue the caller may see when not given."
+          "description": "Only voicemails of this queue, by id or name. Every queue when not given."
         },
         "status": {
           "type": "string",
@@ -60,23 +59,16 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists shared queue voicemails by queue and status with caller, time, duration and who claimed them, and what the caller may do with each. Only the queues the caller is entitled to are included. Caller numbers are shown by their last four digits.";
+    public override string Description => "Lists shared queue voicemails by queue and status with caller, time, duration and who claimed them, and what the caller may do with each. Caller numbers are shown by their last four digits.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => ContactCenterPermissions.AccessSharedVoicemail;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var access = await services.GetRequiredService<ISharedVoicemailAuthorizationService>().GetAccessAsync(user, cancellationToken);
-
-        if (!access.CanAccess)
-        {
-            return NotAllowedMessage;
-        }
+        // Every queue's box, with every action, as for someone who manages shared voicemail.
+        var access = SharedVoicemailToolService.GetAccess(user);
 
         var reader = new ContactCenterToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
@@ -103,7 +95,7 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
             if (matches.Count != 1)
             {
                 return matches.Count == 0
-                    ? $"No queue you may see voicemail of has the id or name '{queueText}'."
+                    ? $"No queue has the id or name '{queueText}'."
                     : $"More than one queue is named '{queueText}'. Give its id.";
             }
 
@@ -118,7 +110,7 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
         };
         SharedVoicemailController.ApplyStatus(query, status ?? SharedVoicemailStatusFilter.Open);
 
-        var result = await services.GetRequiredService<ISharedVoicemailService>().ListAsync(user, query, cancellationToken);
+        var result = await SharedVoicemailToolService.Create(services).ListAsync(user, query, cancellationToken);
         var interactions = services.GetRequiredService<IInteractionManager>();
         var localClock = services.GetRequiredService<ILocalClock>();
         var items = new List<object>();
@@ -176,12 +168,11 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
         {
             SharedVoicemailReasons.ClaimedByAnotherUser => $"{result.Voicemail?.ClaimedByUserName ?? "someone else"} is already handling this voicemail.",
             SharedVoicemailReasons.AlreadyResolved => "this voicemail was already marked as done. Release it back to the queue to work it again.",
-            SharedVoicemailReasons.ManagePermissionRequired => "you are not allowed to delete shared voicemail or take over another person's voicemail.",
             SharedVoicemailReasons.NoCallerNumber => "the caller left no number to call back.",
             SharedVoicemailReasons.CallbacksUnavailable => "calling back is not available. The call is placed from your own soft phone, so a telephony provider must be configured and your soft phone must be signed in.",
             SharedVoicemailReasons.CallbackAlreadyStarted => "you are already calling this caller back. If your soft phone did not start the call, wait a moment and try again.",
             SharedVoicemailReasons.LegalHold => "the voicemail's recording is under legal hold and cannot be deleted.",
             _ when result.Status == SharedVoicemailActionStatus.NotFound => "the voicemail could not be found. Use listSharedVoicemails to find it.",
-            _ => "you are not allowed to do that with this voicemail.",
+            _ => "this voicemail can't be changed that way right now.",
         };
 }

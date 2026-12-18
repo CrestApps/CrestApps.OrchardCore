@@ -10,6 +10,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
@@ -82,6 +83,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IAIVoiceCallCommands _voiceCallCommands;
     private readonly IAIConversationTurnNotifier _turnNotifier;
+    private readonly IUserAccessor _userAccessor;
     private readonly IContentManager _contentManager;
     private readonly AIGuardrailService _guardrails;
     private readonly IClock _clock;
@@ -119,6 +121,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         IOmnichannelConversationContextFactory conversationContextFactory,
         IAIVoiceCallCommands voiceCallCommands,
         IAIConversationTurnNotifier turnNotifier,
+        IUserAccessor userAccessor,
         AIGuardrailService guardrails,
         IContentManager contentManager,
         IClock clock,
@@ -154,6 +157,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         _conversationContextFactory = conversationContextFactory;
         _voiceCallCommands = voiceCallCommands;
         _turnNotifier = turnNotifier;
+        _userAccessor = userAccessor;
         _guardrails = guardrails;
         _contentManager = contentManager;
         _clock = clock;

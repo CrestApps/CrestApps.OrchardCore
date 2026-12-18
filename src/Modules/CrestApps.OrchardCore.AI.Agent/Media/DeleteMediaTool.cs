@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.FileStorage;
@@ -9,9 +8,9 @@ using OrchardCore.Media;
 namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
-/// Permanently deletes media files through the media store, with the checks of the Media Library. Every path is
-/// checked before the first file is deleted, so a refused call deletes nothing. Folders are not deleted yet: the
-/// Media Library deletes a folder through its own controller, which this tool cannot call.
+/// Permanently deletes media files through the media store, with the checks of the Media Library. Every path is checked
+/// before the first file is deleted, so a refused call deletes nothing. Its registration says who may call it. Folders
+/// are not deleted yet: the Media Library deletes a folder through its own controller, which this tool cannot call.
 /// </summary>
 internal sealed class DeleteMediaTool : AIFunction
 {
@@ -70,11 +69,6 @@ internal sealed class DeleteMediaTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await MediaToolSupport.CanManageMediaAsync(services))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirst<string[]>("paths", out var givenPaths) || givenPaths is not { Length: > 0 })
         {
             return "Nothing was deleted: paths must be a list of media file paths.";
@@ -98,15 +92,6 @@ internal sealed class DeleteMediaTool : AIFunction
             if (!paths.Contains(path, StringComparer.Ordinal))
             {
                 paths.Add(path);
-            }
-        }
-
-        // As in the Media Library, the folder permission is checked on every path before anything is deleted.
-        foreach (var path in paths)
-        {
-            if (!await MediaToolSupport.CanManagePathAsync(services, path))
-            {
-                return AIToolCallerAuthorization.NotAllowedMessage;
             }
         }
 

@@ -10,14 +10,12 @@ using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.DataSources;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
 /// <summary>
 /// Creates or updates a connected data set with the data set editor's checks. As the editor does, a data set saved
-/// without fields gets them from its source first, and a new imported data set has its first import requested when the
-/// caller may refresh data sets. The connector's own settings of a data set (an HTTP request, a query) are set on its
+/// without fields gets them from its source first, and a new imported data set has its first import requested. The connector's own settings of a data set (an HTTP request, a query) are set on its
 /// page.
 /// </summary>
 public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
@@ -116,13 +114,10 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates a data set on a connection, or updates one by id: resource, live or imported, fields, default date field and refresh schedule. Fields are read from the source when none are given, and a new imported data set starts its first import when the user may refresh data sets. The connector's own settings (HTTP request, query) are set on the data set's page.";
+    public override string Description => "Creates a data set on a connection, or updates one by id: resource, live or imported, fields, default date field and refresh schedule. Fields are read from the source when none are given, and a new imported data set starts its first import. The connector's own settings (HTTP request, query) are set on the data set's page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => DataConnectorPermissions.ManageConnectedDataSets;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -165,7 +160,7 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
                 ConnectionId = connection.ItemId,
                 AccessMode = newDescriptor.Supports(DataConnectorCapabilities.Live) ? DataSetAccessMode.Live : DataSetAccessMode.Imported,
                 CreatedUtc = clock.UtcNow,
-                Author = user.Identity?.Name,
+                Author = user?.Identity?.Name,
             };
         }
         else
@@ -239,7 +234,7 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
 
         var importRequested = false;
 
-        if (importNow && await IsAuthorizedAsync(services, user, DataConnectorPermissions.RefreshConnectedDataSets))
+        if (importNow)
         {
             await services.GetRequiredService<DataConnectorCommands>().RequestRefreshAsync(dataSet, cancellationToken);
             importRequested = true;
@@ -265,9 +260,7 @@ public sealed class SaveConnectedDataSetTool : DataConnectorAIToolBase
             importRequested,
             message = importRequested
                 ? "The data set was saved, and its first import was requested: the refresh task starts it within about a minute. Call getConnectedDataSet with includeRuns later to see its result."
-                : importNow
-                    ? "The data set was saved. Its first import was not started, because the user may not refresh data sets."
-                    : "The data set was saved.",
+                : "The data set was saved.",
             editPath = GetAdminPath(services, "ConnectedDataSets", "Edit", dataSet.ItemId),
         });
     }

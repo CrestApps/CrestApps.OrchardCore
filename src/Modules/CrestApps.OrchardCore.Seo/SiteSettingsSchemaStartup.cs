@@ -7,7 +7,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Seo;
 
 /// <summary>
-/// Registers the JSON schema of the structured data site settings, so CrestApps Recipes describes them in the
+/// Registers the JSON schemas of the Advanced SEO site settings and parts, so CrestApps Recipes describes them in the
 /// <c>Settings</c> step.
 /// </summary>
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
@@ -17,6 +17,11 @@ public sealed class SiteSettingsSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, StructuredDataSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, LlmsTxtSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, AICrawlerSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, SeoAuditSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, IndexNowSettingsSchema>();
         services.AddScoped<IContentSchemaDefinition, SchemaOrgPartSchemaDefinition>();
+        services.AddScoped<IContentSchemaDefinition, SearchOptimizationPartSchemaDefinition>();
     }
 }

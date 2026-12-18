@@ -10,7 +10,6 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.DataConnectors.AI;
 
@@ -152,9 +151,6 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission RequiredPermission => DataConnectorPermissions.ManageDataConnections;
-
-    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var store = services.GetRequiredService<IDataConnectionStore>();
@@ -194,7 +190,7 @@ public sealed class SaveDataConnectionTool : DataConnectorAIToolBase
                 ItemId = IdGenerator.GenerateId(),
                 Connector = descriptor.Name,
                 CreatedUtc = clock.UtcNow,
-                Author = user.Identity?.Name,
+                Author = user?.Identity?.Name,
             };
         }
         else

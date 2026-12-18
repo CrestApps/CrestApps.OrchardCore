@@ -1,33 +1,19 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
 
 /// <summary>
-/// An agentic commerce admin AI tool. It acts as the person using the AI: through <see cref="AIModuleTools"/> it refuses a
-/// caller who is not signed in or who lacks the tool's <see cref="Permission"/>, the permission of the admin page it
-/// mirrors, before it reads an argument, and it refuses any argument its schema does not declare. Unlike the storefront
-/// tools of this module, these tools are never safe for anonymous visitors.
+/// An agentic commerce admin AI tool. It refuses any argument its schema does not declare. Its registration says who
+/// may call it.
 /// </summary>
 internal abstract class AgenticCommerceAdminToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in or lacks the permission.
-    /// </summary>
-    public const string NotAllowedMessage = "You are not allowed to use this function.";
-
     private HashSet<string> _argumentNames;
-
-    /// <summary>
-    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks.
-    /// </summary>
-    protected abstract Permission Permission { get; }
 
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
@@ -41,14 +27,6 @@ internal abstract class AgenticCommerceAdminToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var services = arguments.Services;
-        var caller = AIModuleTools.GetCaller(services);
-
-        if (caller is null || !await AIModuleTools.IsAuthorizedAsync(services, Permission))
-        {
-            return NotAllowedMessage;
-        }
-
         _argumentNames ??= GetArgumentNames(JsonSchema);
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
@@ -56,21 +34,20 @@ internal abstract class AgenticCommerceAdminToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        return await InvokeAsync(arguments, arguments.Services, cancellationToken);
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool once its arguments are known to be ones it declares.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="caller">The caller.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool's result.</returns>
-    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken);
+    protected abstract Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Writes a UTC time in the caller's or the site's time zone.
+    /// Writes a UTC time in the user's or the site's time zone.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="utc">The UTC time, or <see langword="null"/>.</param>

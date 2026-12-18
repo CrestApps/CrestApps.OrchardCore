@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.Services;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Accounts.AI;
@@ -73,23 +71,13 @@ internal sealed class SetAccountMembersTool : AccountsAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, AccountsPermissions.ManageAccountMembers))
-        {
-            return NotAllowedMessage;
-        }
-
         var (account, error) = await LoadAccountAsync(services, ReadString(arguments, "contentItemId"), AccountsConstants.ContentParts.Members);
 
         if (account is null)
         {
             return error;
-        }
-
-        if (!await IsAuthorizedAsync(services, caller, CommonPermissions.EditContent, account))
-        {
-            return NotAllowedMessage;
         }
 
         if (ReadJson(arguments, "members") is not { ValueKind: JsonValueKind.Array } membersJson)
@@ -141,7 +129,7 @@ internal sealed class SetAccountMembersTool : AccountsAIToolBase
         }
 
         var previous = (part.Members ?? []).Select(member => member.UserId).ToHashSet(StringComparer.Ordinal);
-        var (item, published, saveError) = await SaveAccountAsync(services, caller, account, ReadBool(arguments, "saveAsDraft") == true, version =>
+        var (item, published, saveError) = await SaveAccountAsync(services, account, ReadBool(arguments, "saveAsDraft") == true, version =>
             version.Alter<AccountMembersPart>(stored => stored.Members = resolution.Members));
 
         if (item is null)

@@ -129,7 +129,7 @@ Select **Next visits and work orders** on the **Visits** panel to see the next v
 
 <YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of asking the Work Orders Agent in the admin chat" start={141} end={213} />
 
-With **Orchard Core AI Agent** and the AI Chat Admin Widget on, an administrator can ask the chat button at the corner of any admin page instead of using the screens. The assistant only knows the work orders when its AI profile has the **Work orders agent** ticked on the **Capabilities** tab, and each person needs the permission **Access AI agent - Work Orders Agent** and the permission of the page they would otherwise use.
+With **Orchard Core AI Agent** and the AI Chat Admin Widget on, an administrator can ask the chat button at the corner of any admin page instead of using the screens. The assistant only knows the work orders when its AI profile has the **Work orders agent** ticked on the **Capabilities** tab, and each person needs the permission **Access AI agent - Work Orders Agent**. The agent's tools also need the person's own permissions: **View work orders** to ask about work orders, and **Manage work orders** to change them.
 
 Ask it which work orders are open, to create one (give the type, the contact, the address and the problem), to put one on hold with a sub-status and a note, or to record a reading of a meter. Ask it to complete a work order and it shows an **Allow this action?** card first: click **Allow** to go on. To set up types, checklists, sub-statuses and service agreements the same way, tick the **Field service setup agent** as well.
 

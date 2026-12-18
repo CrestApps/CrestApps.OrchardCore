@@ -31,3 +31,13 @@
         </div>
     </div>
 </div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input type="checkbox" class="form-check-input" asp-for="IncludeBreadcrumbs" />
+            <label class="form-check-label" asp-for="IncludeBreadcrumbs">@T["Describe breadcrumbs"]</label>
+            <span class="hint dashed">@T["Each page tells search engines where it sits in the site, from its URL: the home page, then each page whose URL the page's URL starts with, such as /blog for /blog/my-post. Search engines may show the trail instead of the URL."]</span>
+        </div>
+    </div>
+</div>

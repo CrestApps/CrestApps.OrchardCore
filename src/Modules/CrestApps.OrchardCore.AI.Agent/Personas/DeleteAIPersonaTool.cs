@@ -3,7 +3,6 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -62,11 +61,6 @@ public sealed class DeleteAIPersonaTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIPersonas))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadStrings(arguments, "personaIds", out var personaIds) || personaIds is not { Count: > 0 })
         {

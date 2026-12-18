@@ -158,4 +158,4 @@ Only the latest answer is shown, and nothing is saved as a chat. Use it to test 
 | The assistant is not in the menu | Its profile does not have **Show on admin menu** turned on, or you lack permission to use it. Ask your administrator. |
 | "You are not authorized to interact with the given profile." | You need the permission for this assistant. Ask your administrator. |
 | "You've reached the limit for starting new chats. Please wait a few minutes and try again." | You started too many chats in a short time. Wait a few minutes. |
-| The answer is vague, or the assistant says it cannot do something it should | The assistant may use tools you are not allowed to use. Ask your administrator to check your role's AI tool permissions (see [Tools and agents](tools-and-agents.md#who-can-use-tools)). |
+| The answer is vague, or the assistant says it cannot do something it should | The tool it needs may not be ticked on the profile. Ask your administrator to check the profile's **Capabilities**; in a chat interaction, your role also needs the tool's permission (see [Tools and agents](tools-and-agents.md#who-can-use-tools)). |

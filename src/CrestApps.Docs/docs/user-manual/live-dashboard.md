@@ -176,7 +176,7 @@ The **Live AI calls** panel lists every phone call an AI voice agent is on right
 
 A call leaves the list when it ends or a person takes it over.
 
-With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List live AI voice calls**, **Get live AI voice call transcript** and **Send note to live AI voice call**, which are in the **Contact Center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. The tools follow the same two permissions as the buttons: listing a call and reading its transcript need the permission to monitor, and sending a note needs the permission to take over.
+With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List live AI voice calls**, **Get live AI voice call transcript** and **Send note to live AI voice call**, which are in the **Contact Center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. The tools see every live AI call, whoever supervises its campaign. The supervisor needs **Monitor the contact center in real time** to list the calls and read a transcript, and **Take over, end, transfer and record live contact center calls, and set agents' state** to send a note.
 
 <YouTube video="contact-center-live-ai-calls" title="Video of an AI profile with the live AI call tools answering which calls the AI is on" start={197} end={253} />
 

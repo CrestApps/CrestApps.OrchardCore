@@ -149,6 +149,8 @@ internal sealed class ParentToolHarness : IAsyncDisposable
         services.AddSingleton<ChildTenantEntryStore>();
         services.AddSingleton<AccessGrantStore>();
         services.AddSingleton<DelegatedAccessSessionStore>();
+        services.AddSingleton<DelegatedAccessCodeStore>();
+        services.AddSingleton<DelegatedAccessIssuer>();
         services.AddSingleton<HierarchyAuditLog>();
         services.AddSingleton<HierarchyLabelsProvider>();
         services.AddSingleton<ChildTenantManager>();

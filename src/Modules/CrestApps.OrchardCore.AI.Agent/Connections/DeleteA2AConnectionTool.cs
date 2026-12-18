@@ -3,7 +3,6 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -60,11 +59,6 @@ public sealed class DeleteA2AConnectionTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIModulePermissions.ManageA2AConnections))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!AgentToolArguments.TryReadStrings(arguments, "connectionIds", out var connectionIds) || connectionIds is not { Count: > 0 })
         {

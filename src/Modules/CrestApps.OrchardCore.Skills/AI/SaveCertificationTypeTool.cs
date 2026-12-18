@@ -4,15 +4,13 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
 /// Creates or changes a certification type through the certification manager, whose catalog handler holds the editor's
 /// rules (a unique name, a validity of at least one month, reminders of one day or more). A new type gets the default
-/// reminder 30 days before expiry unless reminder days are given. Only the fields given change. It needs
-/// <see cref="SkillsPermissions.ManageSkills"/>.
+/// reminder 30 days before expiry unless reminder days are given. Only the fields given change.
 /// </summary>
 internal sealed class SaveCertificationTypeTool : SkillsAIToolBase
 {
@@ -75,9 +73,6 @@ internal sealed class SaveCertificationTypeTool : SkillsAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission RequiredPermission => SkillsPermissions.ManageSkills;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

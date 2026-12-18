@@ -2,8 +2,6 @@ using System.Globalization;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.Omnichannel.Messaging.AI;
-using CrestApps.OrchardCore.Tests.Agent;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -13,7 +11,7 @@ namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.AITools;
 
 /// <summary>
 /// The messaging workspace tools are registered by the workspace feature with a title, a description and a category,
-/// ask for approval where the catalog says so, and refuse a caller who is not signed in or lacks the permission.
+/// and ask for approval where the catalog says so.
 /// </summary>
 public sealed class MessagingToolRegistrationTests
 {
@@ -38,21 +36,6 @@ public sealed class MessagingToolRegistrationTests
             foreach (var (name, requiresApproval) in _tools)
             {
                 data.Add(name, requiresApproval);
-            }
-
-            return data;
-        }
-    }
-
-    public static TheoryData<string> ToolNames
-    {
-        get
-        {
-            var data = new TheoryData<string>();
-
-            foreach (var (name, _) in _tools)
-            {
-                data.Add(name);
             }
 
             return data;
@@ -97,77 +80,6 @@ public sealed class MessagingToolRegistrationTests
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(MessagingConstants.Feature.Workspace, feature.FeatureName);
     }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
-    {
-        // Arrange
-        var harness = new MessagingToolHarness();
-        harness.AddConversation();
-        var services = harness.Build(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
-
-        // Assert
-        Assert.Equal(MessagingAIToolBase.NotAllowedMessage, result);
-        AssertNothingChanged(harness);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutItsPermission(string toolName)
-    {
-        // Arrange
-        var harness = new MessagingToolHarness();
-        harness.AddConversation();
-        var services = harness.Build(authorize: (_, _) => false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, Arguments());
-
-        // Assert
-        Assert.Equal(MessagingAIToolBase.NotAllowedMessage, result);
-        AssertNothingChanged(harness);
-    }
-
-    private static void AssertNothingChanged(MessagingToolHarness harness)
-    {
-        Assert.Empty(harness.ConversationService.Invocations);
-        Assert.Empty(harness.Availability.Invocations);
-        Assert.Empty(harness.Templates.Created);
-        Assert.Empty(harness.Templates.Deleted);
-        Assert.Empty(harness.Broadcasts.Created);
-    }
-
-    private static Dictionary<string, object> Arguments()
-        => new()
-        {
-            ["conversationId"] = "conversation-1",
-            ["body"] = "Hello",
-            ["action"] = "close",
-            ["targetType"] = "queue",
-            ["targetId"] = "billing",
-            ["available"] = true,
-            ["id"] = "template-1",
-            ["name"] = "Something",
-            ["fromAddressId"] = "line-1",
-            ["contactIds"] = new[] { "contact-1" },
-        };
-
-    private static AIFunction CreateTool(string toolName)
-        => toolName switch
-        {
-            ListMessagingConversationsTool.TheName => new ListMessagingConversationsTool(),
-            GetMessagingConversationTool.TheName => new GetMessagingConversationTool(),
-            SendMessagingMessageTool.TheName => new SendMessagingMessageTool(),
-            UpdateMessagingConversationTool.TheName => new UpdateMessagingConversationTool(),
-            TransferMessagingConversationTool.TheName => new TransferMessagingConversationTool(),
-            SetMessagingAvailabilityTool.TheName => new SetMessagingAvailabilityTool(),
-            ListMessagingBroadcastsTool.TheName => new ListMessagingBroadcastsTool(),
-            _ => new SendMessagingBroadcastTool(),
-        };
 
     private static IReadOnlyDictionary<string, AIToolDefinitionEntry> GetTools()
     {

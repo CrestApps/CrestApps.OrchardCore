@@ -1,63 +1,63 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Agent.Quality;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Models;
-using Microsoft.Extensions.AI;
 
 namespace CrestApps.OrchardCore.Tests.Agent.AIQuality;
 
 /// <summary>
-/// The test run and test-from-conversation tools refuse callers without the AI quality permission, apply the checks of
-/// the test case editor and do what their admin pages do. Alert rules, QA cohorts and test cases themselves are record
+/// The test run and test-from-conversation tools run for whoever reaches them, signed in or not, without checking a
+/// permission, apply the checks of the test case editor and do what their admin pages do. Alert rules, QA cohorts and test cases themselves are record
 /// kinds of the generic record tools (see <c>AIQualityRecordKindsTests</c>).
 /// </summary>
 public sealed class AIQualityToolsTests
 {
-    public static TheoryData<string> Tools => new()
-    {
-        ListAITestRunsTool.TheName,
-        CreateAITestCaseFromConversationTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesWithoutAnyCheck(string toolName)
+    [Fact]
+    public async Task ListAITestRuns_WhenNobodyIsSignedIn_ListsTheRuns()
     {
         // Arrange
         var harness = CreateHarness();
         harness.SignedIn = false;
+        harness.Runs.Add(new AITestRun
+        {
+            ItemId = "run-1",
+            TestCaseId = "test-1",
+            QueuedUtc = AIQualityToolHarness.Now,
+            Status = AITestRunStatus.Passed,
+            Score = 90,
+        });
 
         using var services = harness.Build();
-        var (tool, arguments) = Create(toolName);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+        var result = await AgentToolTestContext.InvokeAsync(new ListAITestRunsTool(), services, new() { ["testCaseId"] = "test-1" });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.Equal("run-1", Assert.Single(json.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
         Assert.Empty(harness.Checks);
-        Assert.Equal(0, harness.Writes);
     }
 
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task InvokeAsync_WhenTheCallerLacksTheQualityPermission_Refuses(string toolName)
+    [Fact]
+    public async Task CreateAITestCaseFromConversation_ForACallerWhoHoldsNoPermission_CreatesTheTestCase()
     {
         // Arrange
         var harness = CreateHarness();
         harness.Authorize = (_, _) => false;
+        harness.AddConversation("session-1", "support", "My order never arrived.");
 
         using var services = harness.Build();
-        var (tool, arguments) = Create(toolName);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
+        var result = await AgentToolTestContext.InvokeAsync(new CreateAITestCaseFromConversationTool(), services, new() { ["conversationId"] = "session-1" });
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal("ManageAIQuality", harness.Checks[0]);
-        Assert.Equal(0, harness.Writes);
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("created").GetBoolean());
+        Assert.Equal(2, harness.TestCases.Count);
+        Assert.Empty(harness.Checks);
     }
 
     [Fact]
@@ -184,12 +184,4 @@ public sealed class AIQualityToolsTests
 
         return harness;
     }
-
-    private static (AIFunction Tool, Dictionary<string, object> Arguments) Create(string toolName)
-        => toolName switch
-        {
-            ListAITestRunsTool.TheName => (new ListAITestRunsTool(), new() { ["testCaseId"] = "test-1" }),
-            CreateAITestCaseFromConversationTool.TheName => (new CreateAITestCaseFromConversationTool(), new() { ["conversationId"] = "session-1" }),
-            _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, null),
-        };
 }

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Staff.Models;
@@ -14,8 +13,7 @@ namespace CrestApps.OrchardCore.Staff.AI;
 /// and the staff manager saves it, so its handlers record the history and tell every <see cref="IStaffLifecycleObserver"/>
 /// (shifts, visits, the Contact Center, phone extensions, the Staff role) to offboard the person, as when the staff editor
 /// sets the status, or the Staff upkeep background task does after a last working day. A last working day still to come
-/// is only recorded; that task terminates the person once it has passed. Like the staff editor, it needs the person to be
-/// among the people the caller manages. It asks for approval: the offboarding cannot be undone. So it acts only on a
+/// is only recorded; that task terminates the person once it has passed. It asks for approval: the offboarding cannot be undone. So it acts only on a
 /// person named without doubt: by staff member id, or by an e-mail address or employee number that exactly matches one
 /// person. A name, or anything that matches several people, only lists who matches, with their ids, and changes nothing.
 /// </summary>
@@ -67,17 +65,9 @@ internal sealed class TerminateStaffMemberTool : StaffManagementAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-        => ManagesAnybodyAsync(services, caller, cancellationToken);
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var scopeService = services.GetRequiredService<IStaffScopeService>();
-
-        // Only the people the caller manages are found, as on the staff editor; the answer is the same whether someone
-        // outside the scope exists or not.
-        var (staff, error) = await FindStaffToTerminateAsync(arguments, services, person => scopeService.CanManageAsync(caller, person, cancellationToken), cancellationToken);
+        var (staff, error) = await FindStaffToTerminateAsync(arguments, services, cancellationToken);
 
         if (staff is null)
         {
@@ -147,30 +137,30 @@ internal sealed class TerminateStaffMemberTool : StaffManagementAIToolBase
     }
 
     // Termination cannot be undone, so the person must be named without doubt: by id, or by an exact e-mail address or
-    // employee number that matches one person the caller may manage. A name, or a value that matches nobody or several
+    // employee number that matches one person. A name, or a value that matches nobody or several
     // people, changes nothing; a name lists who matches, with their ids, for the caller to choose from.
-    private static async Task<(StaffMember Staff, string Error)> FindStaffToTerminateAsync(AIFunctionArguments arguments, IServiceProvider services, Func<StaffMember, Task<bool>> canManage, CancellationToken cancellationToken)
+    internal static async Task<(StaffMember Staff, string Error)> FindStaffToTerminateAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IStaffMemberManager>();
 
         if (ReadString(arguments, "staffMemberId") is { } id)
         {
-            return await manager.FindByIdAsync(id, cancellationToken) is { } byId && await canManage(byId)
+            return await manager.FindByIdAsync(id, cancellationToken) is { } byId
                 ? (byId, null)
-                : (null, $"No staff member you may see has the id '{id}'. Use getStaffMember with a name to find them.");
+                : (null, $"No staff member has the id '{id}'. Use getStaffMember with a name to find them.");
         }
 
         if (ReadString(arguments, "employeeNumber") is { } number)
         {
             // Employee numbers are unique, and the store matches the whole number.
-            return await manager.FindByEmployeeNumberAsync(number, cancellationToken) is { } byNumber && await canManage(byNumber)
+            return await manager.FindByEmployeeNumberAsync(number, cancellationToken) is { } byNumber
                 ? (byNumber, null)
-                : (null, $"No staff member you may see has the employee number '{number}'.");
+                : (null, $"No staff member has the employee number '{number}'.");
         }
 
         if (ReadString(arguments, "email") is { } email)
         {
-            var (complete, visible) = await FindVisibleAsync(manager, email, canManage, cancellationToken);
+            var (complete, visible) = await FindAllAsync(manager, email, cancellationToken);
 
             // Only a search read to its end can tell that exactly one person has the address.
             if (!complete)
@@ -185,38 +175,29 @@ internal sealed class TerminateStaffMemberTool : StaffManagementAIToolBase
             return exact.Count switch
             {
                 1 => (exact[0], null),
-                0 => (null, $"No staff member you may see has the e-mail address '{email}'. Give the staffMemberId instead."),
+                0 => (null, $"No staff member has the e-mail address '{email}'. Give the staffMemberId instead."),
                 _ => (null, $"Several staff members have the e-mail address '{email}': {DescribeCandidates(exact)}. Give the staffMemberId of the one you mean."),
             };
         }
 
         if (ReadString(arguments, "name") is { } name)
         {
-            var (_, matches) = await FindVisibleAsync(manager, name, canManage, cancellationToken);
+            var (_, matches) = await FindAllAsync(manager, name, cancellationToken);
 
             return matches.Count == 0
-                ? (null, $"No staff member you may see matches '{name}'.")
+                ? (null, $"No staff member matches '{name}'.")
                 : (null, $"A name is not enough to end someone's employment. People who match '{name}': {DescribeCandidates(matches)}. Call again with the staffMemberId of the one you mean.");
         }
 
         return (null, "Give the staffMemberId, or the exact e-mail address or employee number, of the staff member.");
     }
 
-    // The people the search finds whom the caller may manage, and whether the search was read to its end.
-    private static async Task<(bool Complete, List<StaffMember> Visible)> FindVisibleAsync(IStaffMemberManager manager, string search, Func<StaffMember, Task<bool>> canManage, CancellationToken cancellationToken)
+    // The people the search finds, and whether the search was read to its end.
+    private static async Task<(bool Complete, List<StaffMember> Found)> FindAllAsync(IStaffMemberManager manager, string search, CancellationToken cancellationToken)
     {
         var (count, found) = await manager.SearchAsync(new StaffQuery { Search = search }, 0, MaxPageSize, cancellationToken);
-        var visible = new List<StaffMember>();
 
-        foreach (var staff in found)
-        {
-            if (await canManage(staff))
-            {
-                visible.Add(staff);
-            }
-        }
-
-        return (count <= found.Count, visible);
+        return (count <= found.Count, found.ToList());
     }
 
     private static string DescribeCandidates(IEnumerable<StaffMember> candidates)

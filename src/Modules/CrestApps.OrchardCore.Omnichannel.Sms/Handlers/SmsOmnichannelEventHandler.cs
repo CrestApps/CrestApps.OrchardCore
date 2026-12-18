@@ -15,6 +15,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Resilience;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
@@ -96,6 +97,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
     private readonly IToolRegistry _toolRegistry;
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IAIConversationTurnNotifier _turnNotifier;
+    private readonly IUserAccessor _userAccessor;
     private readonly AIGuardrailService _guardrails;
     private readonly IEnumerable<IMessagingAIConversationStarter> _aiConversationStarters;
     private readonly DocumentJsonSerializerOptions _jsonSerializerOptions;
@@ -127,6 +129,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
     /// <param name="toolRegistry">The tool registry, which supplies the profile's tools for each reply.</param>
     /// <param name="conversationContextFactory">Describes the thread as a conversation for the system message, tools and workflows.</param>
     /// <param name="turnNotifier">Tells the conversation turn handlers about each saved turn.</param>
+    /// <param name="userAccessor">Holds who the tools are called for.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SmsOmnichannelEventHandler(
@@ -155,6 +158,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         IToolRegistry toolRegistry,
         IOmnichannelConversationContextFactory conversationContextFactory,
         IAIConversationTurnNotifier turnNotifier,
+        IUserAccessor userAccessor,
         AIGuardrailService guardrails,
         ILogger<SmsOmnichannelEventHandler> logger,
         IStringLocalizer<SmsOmnichannelEventHandler> stringLocalizer)
@@ -183,6 +187,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         _guardrails = guardrails;
         _conversationContextFactory = conversationContextFactory;
         _turnNotifier = turnNotifier;
+        _userAccessor = userAccessor;
 
         _jsonSerializerOptions = jsonSerializerOptions.Value;
         _addressRedactor = redactorProvider.GetRedactor(LogDataClassifications.AddressSet);
@@ -512,6 +517,10 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             // message is rendered with its values) and while the profile's tools run.
                             var conversationContext = await _conversationContextFactory.CreateAsync(activity, chatSession, profile, generationToken);
                             using var conversationScope = AIConversationScope.Begin(conversationContext);
+
+                            // The tools run for the customer who texts, whatever started this reply.
+                            _userAccessor.SetVisitor();
+
                             using var invocationScope = AIInvocationScope.Begin();
                             invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);
                             invocationScope.Context.ChatSession = chatSession;

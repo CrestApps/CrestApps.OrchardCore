@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -72,11 +71,6 @@ public sealed class ListAITestRunsTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ManageAIQuality))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         arguments.TryGetFirstString("batchId", out var batchId);
         arguments.TryGetFirstString("testCaseId", out var testCaseId);

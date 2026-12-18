@@ -3,7 +3,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Dispatch.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
 
@@ -33,8 +32,6 @@ internal sealed class CreateVisitsTool : DispatchAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => DispatchPermissions.ManageDispatch;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var number = DispatchAdminTools.Read(arguments, "workOrderNumber");
@@ -46,7 +43,7 @@ internal sealed class CreateVisitsTool : DispatchAdminToolBase
         }
 
         var dispatch = services.GetRequiredService<IDispatchService>();
-        var actor = user.Identity?.Name;
+        var actor = user?.Identity?.Name;
 
         if (allMissing)
         {

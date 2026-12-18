@@ -57,11 +57,6 @@ internal sealed class ChangeChildTenantStateTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageChildTenants))
-        {
-            return NotAllowedMessage;
-        }
-
         var action = ReadString(arguments, "action");
         var entryIds = (ReadStringList(arguments, "entryIds") ?? []).Distinct(StringComparer.Ordinal).ToList();
 

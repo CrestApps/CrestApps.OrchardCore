@@ -55,11 +55,6 @@ internal sealed class PauseOrResumeRecurringPlanTool : InvoiceAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageRecurringInvoices))
-        {
-            return NotAllowedMessage;
-        }
-
         var planId = Read(arguments, "planId");
 
         if (planId is null || await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(planId, cancellationToken) is null)

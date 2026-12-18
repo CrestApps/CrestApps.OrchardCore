@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.AgenticCommerce.Feeds;
 using CrestApps.OrchardCore.AI.Core;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Documents;
-using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
@@ -46,10 +44,7 @@ internal sealed class GetAgentFeedStatusTool : AgenticCommerceAdminToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => AgentFeedPermissions.ManageAgentFeeds;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<AgentFeedSettings>();
         var sftp = settings.Sftp ?? new AgentFeedSftpSettings();

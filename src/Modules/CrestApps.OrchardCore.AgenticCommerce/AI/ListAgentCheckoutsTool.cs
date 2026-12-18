@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
@@ -6,16 +5,15 @@ using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
 
 /// <summary>
 /// Lists the checkouts AI agent platforms opened in the store, newest first, or explains one: which platform it came
 /// from, its status, the order it became, and why it stopped (the payment message the agent was given). It reads the
-/// agent checkout records the UCP and ACP endpoints keep (<see cref="IAgentCheckoutStore"/>), with the permission of the
-/// AI agents admin page. It never returns the buyer, the addresses, the platform's protocol data, the authentication
-/// challenge, the intent trace or the escalation link itself.
+/// agent checkout records the UCP and ACP endpoints keep (<see cref="IAgentCheckoutStore"/>). It never returns the buyer,
+/// the addresses, the platform's protocol data, the authentication challenge, the intent trace or the escalation link
+/// itself.
 /// </summary>
 internal sealed class ListAgentCheckoutsTool : AgenticCommerceAdminToolBase
 {
@@ -80,10 +78,7 @@ internal sealed class ListAgentCheckoutsTool : AgenticCommerceAdminToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
-    protected override Permission Permission => AgenticCommercePermissions.ManageAgentPlatforms;
-
-    /// <inheritdoc/>
-    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         if (!TryReadPaging(arguments, out var page, out var pageSize))
         {

@@ -3,14 +3,13 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Surveys.AI.Tools;
 
 /// <summary>
-/// Lists the surveys the user manages or may read the results of.
+/// Lists the site's surveys, polls and quizzes. Its registration says who may call it.
 /// </summary>
 public sealed class ListSurveysTool : SurveysAIToolBase
 {
@@ -31,7 +30,7 @@ public sealed class ListSurveysTool : SurveysAIToolBase
     public override string Name => SurveysAIConstants.Tools.ListSurveys;
 
     /// <inheritdoc />
-    public override string Description => "Lists the surveys, polls and quizzes the user manages or may read the results of: their technical name, title, kind, status, published version and number of responses (none for an anonymous survey with fewer responses than its minimum group size).";
+    public override string Description => "Lists the surveys, polls and quizzes of the site: their technical name, title, kind, status, published version and number of responses (none for an anonymous survey with fewer responses than its minimum group size).";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -40,20 +39,12 @@ public sealed class ListSurveysTool : SurveysAIToolBase
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var list = services.GetRequiredService<SurveyListService>();
-        var authorization = services.GetRequiredService<ISurveyAuthorizationService>();
         var responses = services.GetRequiredService<ISurveyResponseQueries>();
         var groups = services.GetRequiredService<SurveyAnonymousGroups>();
-        var authorizationService = services.GetRequiredService<IAuthorizationService>();
-
-        // A user who may only manage or read their own surveys reads their own, as the surveys list does, so their older
-        // surveys aren't lost behind the most recent surveys of everyone else.
-        var seesAll = await authorizationService.AuthorizeAsync(user, SurveysPermissions.ManageSurveys)
-            || await authorizationService.AuthorizeAsync(user, SurveysPermissions.ViewSurveyResponses);
         var (_, surveys) = await list.ListAsync(new SurveyListQuery
         {
             Search = Read(arguments, "search"),
             Status = Read(arguments, "status"),
-            OwnerId = seesAll ? null : SurveyUserIds.Of(user),
         }, 0, 200, cancellationToken);
         var rows = new List<object>();
 
@@ -62,12 +53,6 @@ public sealed class ListSurveysTool : SurveysAIToolBase
             if (rows.Count >= MaxResults)
             {
                 break;
-            }
-
-            if (!await authorization.AuthorizeAsync(user, survey, SurveyOperation.Manage, cancellationToken) &&
-                !await authorization.AuthorizeAsync(user, survey, SurveyOperation.ViewResponses, cancellationToken))
-            {
-                continue;
             }
 
             // An anonymous survey's count follows the responses list's small-group rule: none until enough people
@@ -88,6 +73,6 @@ public sealed class ListSurveysTool : SurveysAIToolBase
             });
         }
 
-        return rows.Count == 0 ? "The user has no survey they manage or may read the results of." : Json(rows);
+        return rows.Count == 0 ? "There is no survey." : Json(rows);
     }
 }

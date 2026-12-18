@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.Telephony.AITools;
 /// <summary>
 /// The telephony extensions are the <c>telephonyExtension</c> record kind of the generic record tools, read through the
 /// extension catalog and validated by the catalog's rules, with the permission the Extensions page checks; the dial tool
-/// only asks the caller's own soft phone to dial, and refuses a caller who is not signed in or lacks its permission
+/// checks no permission, only asks the caller's own soft phone to dial, and says so when nobody is signed in to the chat
 /// before anything is sent.
 /// </summary>
 public sealed class TelephonyAIToolTests
@@ -32,21 +32,29 @@ public sealed class TelephonyAIToolTests
     private readonly Mock<UserManager<IUser>> _users = new(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
 
     [Fact]
-    public async Task DialFromSoftPhone_RefusesACallerWhoIsNotSignedIn()
+    public async Task DialFromSoftPhone_SaysNobodyIsSignedIn_WhenTheChatHasNoSignedInUser()
     {
+        // Act
         var result = await AgentToolTestContext.InvokeAsync(new DialFromSoftPhoneTool(), Build(signedIn: false), Arguments());
 
-        Assert.Equal(TelephonyToolBase.NotAllowedMessage, result);
+        // Assert
+        Assert.Equal(DialFromSoftPhoneTool.NoSignedInUserMessage, result);
         AssertNothingReached();
     }
 
     [Fact]
-    public async Task DialFromSoftPhone_RefusesACallerWithoutItsPermission()
+    public async Task DialFromSoftPhone_DialsForASignedInCallerWithoutAnyPermission()
     {
-        var result = await AgentToolTestContext.InvokeAsync(new DialFromSoftPhoneTool(), Build(authorize: (_, _) => false), Arguments());
+        // Arrange
+        var services = Build(authorize: (_, _) => false);
 
-        Assert.Equal(TelephonyToolBase.NotAllowedMessage, result);
-        AssertNothingReached();
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new DialFromSoftPhoneTool(), services, Arguments());
+
+        // Assert
+        Assert.Equal("204", AgentToolTestContext.ReadJson(result).GetProperty("requested").GetString());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
+        _softPhones.Verify(notifier => notifier.DialRequestedAsync(AgentToolTestContext.UserId, It.Is<TelephonyDialRequest>(request => request.Number == "204")), Times.Once);
     }
 
     [Fact]

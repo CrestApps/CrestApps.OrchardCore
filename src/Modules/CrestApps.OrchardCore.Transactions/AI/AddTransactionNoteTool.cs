@@ -67,7 +67,7 @@ internal sealed class AddTransactionNoteTool : TransactionAIToolBase
             return error;
         }
 
-        var actorId = caller.FindFirstValue(ClaimTypes.NameIdentifier);
+        var actorId = caller?.FindFirstValue(ClaimTypes.NameIdentifier);
         string actorName = null;
 
         if (!string.IsNullOrEmpty(actorId) &&
@@ -78,7 +78,7 @@ internal sealed class AddTransactionNoteTool : TransactionAIToolBase
             actorName = await displayNames.GetAsync(user, cancellationToken);
         }
 
-        TransactionAdminActions.AddNote(transaction, note, services.GetRequiredService<IClock>().UtcNow, actorId, actorName ?? caller.Identity?.Name);
+        TransactionAdminActions.AddNote(transaction, note, services.GetRequiredService<IClock>().UtcNow, actorId, actorName ?? caller?.Identity?.Name);
 
         if (await SaveAsync(services, transaction, cancellationToken) is { } saveError)
         {
@@ -89,7 +89,7 @@ internal sealed class AddTransactionNoteTool : TransactionAIToolBase
         {
             id = transaction.ItemId,
             note,
-            by = actorName ?? caller.Identity?.Name,
+            by = actorName ?? caller?.Identity?.Name,
             message = "The note was added.",
         });
     }

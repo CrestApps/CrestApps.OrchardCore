@@ -1,0 +1,34 @@
+@model SeoAuditSummaryViewModel
+
+@{
+    var audit = Model.Audit;
+    var grade = SeoScoring.Grade(audit?.Overall);
+}
+
+<div class="border rounded mb-3">
+    <div class="p-3 d-flex flex-wrap align-items-center gap-2">
+        <strong class="me-2">@T["SEO score"]</strong>
+        @if (grade is not null)
+        {
+            <span class="badge @SeoGradeCss.Badge(grade)">@grade &middot; @audit.Overall</span>
+            @foreach (var lens in SeoScoring.Lenses.Skip(1))
+            {
+                var score = audit.GetScore(lens);
+                if (score is not null)
+                {
+                    <span class="badge ta-badge fw-normal">@lens.ToString().ToUpperInvariant() @score</span>
+                }
+            }
+            <span class="text-body-secondary small">@T.Plural(audit.Checks.Count(check => check.Status == SeoCheckStatus.Failed), "1 failed check", "{0} failed checks")</span>
+            <a asp-action="Report" asp-controller="SeoAdmin" asp-route-area="CrestApps.OrchardCore.Seo" asp-route-contentItemId="@Model.ContentItemId" class="ms-auto">@T["Open the report"]</a>
+        }
+        else if (audit is not null && (audit.NeedsAudit || audit.AuditedUtc is null))
+        {
+            <span class="text-body-secondary">@T["The published page will be audited in the next few minutes."]</span>
+        }
+        else
+        {
+            <span class="text-body-secondary">@T["The published page has not been audited yet. Pages are audited a few minutes after they are published."]</span>
+        }
+    </div>
+</div>

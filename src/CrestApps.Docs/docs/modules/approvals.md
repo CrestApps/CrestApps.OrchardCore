@@ -216,7 +216,7 @@ The module that owns a type registers an `ISourceAccess` for it (see [Banking: w
 
 ## AI tools
 
-With the AI feature on, `listApprovalRequests`, `getApprovalRequest` and `decideApprovalRequest` let an AI profile list the requests waiting for the user, read one, and approve or reject it with the rules above; deciding asks the user for approval first. Approval policies are the read-only `approvalPolicy` record kind. See [Approval tools](../ai/tools.md#approval-tools).
+With the AI feature on, `listApprovalRequests`, `getApprovalRequest` and `decideApprovalRequest` let an AI profile list the requests waiting for the user, read one, and approve or reject it with the rules above; deciding asks the user for approval first. The tools need **Access admin panel** and reach the requests the user may open on their page. Listing all requests also needs **View approval requests**, and someone whose source access leaves out a type names a type they may see. Deciding records the decision as the signed-in user's own, and the approval policy's rules still decide whether that user may decide the request. Approval policies are the read-only `approvalPolicy` record kind. See [Approval tools](../ai/tools.md#approval-tools).
 
 ## Reference
 

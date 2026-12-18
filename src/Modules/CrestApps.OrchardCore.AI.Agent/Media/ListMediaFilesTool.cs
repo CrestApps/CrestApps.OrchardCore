@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.FileStorage;
@@ -10,8 +9,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
-/// Lists the sub-folders and the files of a media folder, as the Media Library does: through the media store, and
-/// only the folders the caller may manage.
+/// Lists the sub-folders and the files of a media folder through the media store, as the Media Library does.
 /// </summary>
 public sealed class ListMediaFilesTool : AIFunction
 {
@@ -89,11 +87,6 @@ public sealed class ListMediaFilesTool : AIFunction
 
         var services = arguments.Services;
 
-        if (!await MediaToolSupport.CanManageMediaAsync(services))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var mediaFileStore = services.GetRequiredService<IMediaFileStore>();
 
         arguments.TryGetFirstString("path", out var givenPath);
@@ -101,11 +94,6 @@ public sealed class ListMediaFilesTool : AIFunction
         if (!MediaToolSupport.TryNormalizeFolderPath(mediaFileStore, givenPath, out var path))
         {
             return $"Nothing was listed: {MediaToolSupport.DescribeInvalidPath(givenPath)}";
-        }
-
-        if (!await MediaToolSupport.CanManagePathAsync(services, path))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         // The root folder always exists.
@@ -145,12 +133,6 @@ public sealed class ListMediaFilesTool : AIFunction
             {
                 if (entry.IsDirectory)
                 {
-                    // As in the Media Library, a folder the caller may not manage is neither listed nor entered.
-                    if (!await MediaToolSupport.CanManagePathAsync(services, entry.Path))
-                    {
-                        continue;
-                    }
-
                     if (current == path)
                     {
                         folders.Add(new

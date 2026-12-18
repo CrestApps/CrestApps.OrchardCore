@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
@@ -18,8 +17,7 @@ namespace CrestApps.OrchardCore.Customers.AI;
 /// (<see cref="CustomerAddressBook"/>): the address is checked against its country's rules and names who receives it, a
 /// book holds up to 20 addresses, and an address can become the default billing or shipping address. A new address
 /// starts with the customer's name, company and phone, as the editor fills them in, and the customer's first address
-/// becomes their default, as the editor ticks it. An anonymized or merged customer's book cannot change. It needs
-/// <see cref="CustomerPermissions.ManageCustomers"/>.
+/// becomes their default, as the editor ticks it. An anonymized or merged customer's book cannot change.
 /// </summary>
 internal sealed class SaveCustomerAddressTool : CustomersAIToolBase
 {
@@ -72,9 +70,6 @@ internal sealed class SaveCustomerAddressTool : CustomersAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => CustomerPermissions.ManageCustomers;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

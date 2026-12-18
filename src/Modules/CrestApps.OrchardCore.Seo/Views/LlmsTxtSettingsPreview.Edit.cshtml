@@ -1,0 +1,17 @@
+@model LlmsTxtSettingsViewModel
+
+@if (Model.FileOverrides)
+{
+    <div class="alert alert-warning" role="alert">@T["A physical llms.txt file is in the site's static files. The site serves it as it is, so these settings have no effect on /llms.txt until you remove it."]</div>
+}
+
+@if (!Model.Enabled)
+{
+    <p class="hint">@T["The site does not serve /llms.txt yet. This is what it would serve with the saved settings."]</p>
+}
+else
+{
+    <p class="hint">@T["What the site serves with the saved settings."] <a href="~/llms.txt" target="_blank" rel="noopener noreferrer">@T["Open llms.txt"]</a></p>
+}
+
+<pre class="border rounded p-2 bg-body-tertiary mb-0" style="max-height: 24rem; overflow: auto; white-space: pre-wrap;"><code>@Model.Preview</code></pre>

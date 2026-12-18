@@ -2,7 +2,6 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -14,28 +13,12 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>sendEstimate</c> does what the estimate's Send button does: with the site's e-mail set up it numbers the draft and
-/// e-mails it to the customer; without it, it only numbers it so staff share its link. It refuses a caller without the
-/// permission and never returns the signed share link.
+/// e-mails it to the customer; without it, it only numbers it so staff share its link. It never returns the signed share
+/// link.
 /// </summary>
 public sealed class SendEstimateToolTests
 {
     private readonly InvoicingCreditToolContext _context = new();
-
-    [Fact]
-    public async Task Send_IsRefused_WithoutThePermission()
-    {
-        // Arrange
-        await using var harness = await CreateHarnessAsync();
-        var estimate = await InvoicingCreditToolContext.CreateEstimateAsync(harness);
-
-        // Act
-        var answer = await _context.InvokeAsync(harness, new SendEstimateTool(), new() { ["estimate"] = estimate.ItemId }, InvoicingCreditToolContext.AllBut(InvoicingPermissions.ManageEstimates));
-
-        // Assert
-        Assert.Contains("not allowed", answer, StringComparison.Ordinal);
-        Assert.Equal(EstimateStatus.Draft, (await FindAsync(harness, estimate.ItemId)).Status);
-        Assert.Empty(harness.Emails);
-    }
 
     [Fact]
     public async Task Send_NumbersTheDraft_AndEmailsItToTheCustomer()

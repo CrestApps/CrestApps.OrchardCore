@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
@@ -24,11 +23,11 @@ internal sealed class CreateShiftTradeTool : WorkforceAdminToolBase
       "type": "object",
       "properties": {
         "workerId": { "type": "string", "description": "The ID of the worker who gives the shift away. Give this or workerName." },
-        "workerName": { "type": "string", "description": "The name of the worker who gives the shift away, among the workers the user manages." },
+        "workerName": { "type": "string", "description": "The name of the worker who gives the shift away." },
         "shiftId": { "type": "string", "description": "The ID of the worker's published shift to offer. Leave out to get the worker's shifts of the next 60 days with their IDs." },
         "kind": { "type": "string", "enum": ["GiveAway", "Swap"], "description": "GiveAway offers the shift; Swap exchanges it for one of the colleague's shifts. GiveAway when left out." },
         "targetWorkerId": { "type": "string", "description": "Optional for a giveaway (leave out to offer it to anyone on the team), required for a swap: the colleague's ID. Or give targetWorkerName." },
-        "targetWorkerName": { "type": "string", "description": "The colleague's name, among the workers the user manages." },
+        "targetWorkerName": { "type": "string", "description": "The colleague's name." },
         "targetShiftId": { "type": "string", "description": "For a swap, the ID of the colleague's shift. Leave out to get the colleague's shifts with their IDs." },
         "note": { "type": "string", "description": "Optional. A note to the colleague." }
       },
@@ -43,8 +42,6 @@ internal sealed class CreateShiftTradeTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveShiftTrades;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var kind = ShiftTradeKind.GiveAway;
@@ -54,19 +51,11 @@ internal sealed class CreateShiftTradeTool : WorkforceAdminToolBase
             return "The kind must be GiveAway or Swap.";
         }
 
-        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+        var (worker, error) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
         if (error is not null)
         {
             return error;
-        }
-
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        // As the page: the worker must be on a team the user manages.
-        if (!worker.TeamMemberships.Any(membership => scope.Covers(membership.TeamId)))
-        {
-            return $"{worker.DisplayName} isn't on a team the user manages.";
         }
 
         var shiftId = WorkforceAdminTools.Read(arguments, "shiftId");
@@ -86,7 +75,7 @@ internal sealed class CreateShiftTradeTool : WorkforceAdminToolBase
 
         if (WorkforceAdminTools.Has(arguments, "targetWorkerId") || WorkforceAdminTools.Has(arguments, "targetWorkerName"))
         {
-            (target, error) = await WorkforceAdminTools.FindWorkerAsync(services, user, OpenShiftToolSupport.TargetArguments(arguments), cancellationToken);
+            (target, error) = await WorkforceAdminTools.FindWorkerAsync(services, OpenShiftToolSupport.TargetArguments(arguments), cancellationToken);
 
             if (error is not null)
             {
@@ -120,7 +109,7 @@ internal sealed class CreateShiftTradeTool : WorkforceAdminToolBase
             TargetWorkerId = target?.ItemId,
             TargetShiftEventId = targetShiftId,
             Note = WorkforceAdminTools.Read(arguments, "note"),
-        }, user.Identity?.Name, cancellationToken);
+        }, user?.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)
         {

@@ -5,14 +5,12 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Marks a draft purchase order with at least one line as ordered, as the Mark ordered button of Commerce › Purchase
-/// orders does. It records the status only: nothing is sent to the supplier. It needs
-/// <see cref="InventoryPermissions.ManageInventory"/>.
+/// orders does. It records the status only: nothing is sent to the supplier.
 /// </summary>
 internal sealed class MarkPurchaseOrderOrderedTool : PurchaseOrderAIToolBase
 {
@@ -44,9 +42,6 @@ internal sealed class MarkPurchaseOrderOrderedTool : PurchaseOrderAIToolBase
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => InventoryPermissions.ManageInventory;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)

@@ -27,8 +27,8 @@ namespace CrestApps.OrchardCore.Tests.Teams.AI;
 
 /// <summary>
 /// Teams are the <c>team</c> kind of the generic record tools: listed in tree order, written through the team editor's
-/// drivers and the team manager's rules, and kept when the manager reports blockers. <c>listTeamMembers</c> checks
-/// <c>ManageTeams</c> first, asks the membership service for the day in the user's time zone and names people from the
+/// drivers and the team manager's rules, and kept when the manager reports blockers. <c>listTeamMembers</c> runs for
+/// whoever can use the AI profile without checking permissions, asks the membership service for the day in the user's time zone and names people from the
 /// staff directory.
 /// </summary>
 public sealed class TeamToolTests
@@ -221,22 +221,28 @@ public sealed class TeamToolTests
     }
 
     [Fact]
-    public async Task ListTeamMembers_RefusesACallerWhoIsNotSignedIn_OrLacksManageTeams()
+    public async Task ListTeamMembers_RunsForACallerWhoIsNotSignedIn_OrHoldsNoPermissions()
     {
         // Arrange
         var membership = new Mock<ITeamMembershipService>();
+
+        membership.Setup(service => service.GetMembersAsync("org", It.IsAny<bool>(), It.IsAny<DateOnly?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<TeamMember>
+            {
+                new() { TeamId = "west", UserId = "u-maya", StaffMemberId = "s-maya", Role = "Manager", Source = "Staff" },
+            });
+
         using var anonymous = BuildMemberServices(membership, signedIn: false);
-        using var lacking = BuildMemberServices(membership, authorize: (asked, _) => asked.Name != TeamsPermissions.ManageTeams.Name);
+        using var lacking = BuildMemberServices(membership, authorize: (_, _) => false);
 
         // Act
-        var refusedAnonymous = await AgentToolTestContext.InvokeAsync(new ListTeamMembersTool(), anonymous, new() { ["teamId"] = "org" });
-        var refusedLacking = await AgentToolTestContext.InvokeAsync(new ListTeamMembersTool(), lacking, new() { ["teamId"] = "org" });
+        var anonymousJson = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListTeamMembersTool(), anonymous, new() { ["teamId"] = "org" }));
+        var lackingJson = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ListTeamMembersTool(), lacking, new() { ["teamId"] = "org" }));
 
         // Assert
-        Assert.Equal(TeamsAIToolBase.NotAllowedMessage, refusedAnonymous);
-        Assert.Equal(TeamsAIToolBase.NotAllowedMessage, refusedLacking);
-        Assert.Equal(TeamsPermissions.ManageTeams.Name, Assert.Single(lacking.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        membership.VerifyNoOtherCalls();
+        Assert.Equal(1, anonymousJson.GetProperty("total").GetInt32());
+        Assert.Equal(1, lackingJson.GetProperty("total").GetInt32());
+        Assert.Empty(lacking.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

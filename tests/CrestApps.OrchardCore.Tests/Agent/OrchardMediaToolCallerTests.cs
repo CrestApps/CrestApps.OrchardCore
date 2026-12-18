@@ -1,7 +1,6 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Agent.Media;
 using CrestApps.OrchardCore.AI.Agent.Shortcodes;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Tests.Agent.Media;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,11 +11,9 @@ using OrchardCore.Shortcodes.Services;
 namespace CrestApps.OrchardCore.Tests.Agent;
 
 /// <summary>
-/// Every tool for the media library and the shortcode catalog acts for the person in the chat: it
-/// refuses a caller who is not signed in and a caller who does not hold the permission the matching admin action asks
-/// for, and it changes nothing when it refuses. The media file tools also check the folder permission with the path as
-/// the resource, as the Media Library does. Each JSON schema takes no argument it does not declare and describes each
-/// argument.
+/// The tools for the media library check no permission: anyone who may use the profile that includes them, a visitor
+/// who is not signed in included, may run them. Each JSON schema takes no argument it does not declare and describes
+/// each argument.
 /// </summary>
 public sealed class OrchardMediaToolCallerTests
 {
@@ -31,34 +28,12 @@ public sealed class OrchardMediaToolCallerTests
     ];
 
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task InvokeAsync_WhenNobodyIsSignedIn_RefusesAndChangesNothing(string toolName)
+    [InlineData(ListMediaFilesTool.TheName)]
+    [InlineData(GetMediaFileTool.TheName)]
+    public async Task InvokeAsync_WhenNobodyIsSignedInAndNoPermissionIsGranted_ReadsTheMediaLibrary(string toolName)
     {
         // Arrange
         var doubles = new Doubles(signedIn: false);
-
-        using var services = doubles.BuildServices();
-
-        var (tool, arguments) = CreateTool(toolName);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        doubles.VerifyNothingChangedOrFetched();
-    }
-
-    [Theory]
-    [InlineData(ListMediaFilesTool.TheName, "ManageMediaContent")]
-    [InlineData(GetMediaFileTool.TheName, "ManageMediaContent")]
-    [InlineData(ImportMediaFromUrlTool.TheName, "ManageMediaContent")]
-    [InlineData(MoveMediaFilesTool.TheName, "ManageMediaContent")]
-    [InlineData(DeleteMediaTool.TheName, "ManageMediaContent")]
-    public async Task InvokeAsync_WhenTheCallerLacksThePermissionOfTheAdminAction_RefusesAndChangesNothing(string toolName, string permission)
-    {
-        // Arrange
-        var doubles = new Doubles(signedIn: true);
 
         doubles.Harness.Authorize = (_, _) => false;
 
@@ -70,42 +45,8 @@ public sealed class OrchardMediaToolCallerTests
         var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
 
         // Assert
-        var check = Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks);
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(permission, check.Permission);
-        Assert.Null(check.Resource);
-        doubles.VerifyNothingChangedOrFetched();
-    }
-
-    [Theory]
-    [InlineData(ListMediaFilesTool.TheName, "brand")]
-    [InlineData(GetMediaFileTool.TheName, "brand/logo.png")]
-    [InlineData(ImportMediaFromUrlTool.TheName, "brand")]
-    [InlineData(MoveMediaFilesTool.TheName, "brand/logo.png")]
-    [InlineData(DeleteMediaTool.TheName, "brand/logo.png")]
-    public async Task InvokeAsync_WhenTheCallerMayNotManageTheFolder_RefusesAndChangesNothing(string toolName, string resource)
-    {
-        // Arrange
-        var doubles = new Doubles(signedIn: true);
-
-        // The caller may use the media library, but not this folder.
-        doubles.Harness.Refuse(MediaPermissions.ManageMediaFolder);
-
-        using var services = doubles.BuildServices();
-
-        var (tool, arguments) = CreateTool(toolName);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(tool, services, arguments);
-
-        // Assert
-        var checks = services.GetRequiredService<FakeAuthorizationService>().Checks;
-
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.Equal(("ManageMediaContent", (object)null), checks[0]);
-        Assert.Equal(("ManageMediaFolder", (object)resource), checks[1]);
-        Assert.Equal(2, checks.Count);
+        Assert.Contains("brand/logo.png", result, StringComparison.Ordinal);
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
         doubles.VerifyNothingChangedOrFetched();
     }
 

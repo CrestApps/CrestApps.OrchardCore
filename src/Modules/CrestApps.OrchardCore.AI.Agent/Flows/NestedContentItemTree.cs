@@ -8,7 +8,6 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Flows.Models;
 using OrchardCore.Json;
-using OrchardCore.Security.Permissions;
 using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AI.Agent.Flows;
@@ -250,22 +249,6 @@ internal static class NestedContentItemTree
         return definition.StereotypeEquals(WidgetStereotype, StringComparison.OrdinalIgnoreCase)
             ? null
             : $"The part '{container.PartName}' takes widgets only, and the content type '{definition.Name}' does not have the Widget stereotype.";
-    }
-
-    /// <summary>
-    /// Whether the caller may change a nested content item. As in the content editor, only a securable content type is
-    /// checked on its own; any other nested item follows the permission on the parent.
-    /// </summary>
-    /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="definition">The content type of the nested content item.</param>
-    /// <param name="permission">The permission the change needs.</param>
-    /// <param name="nestedContentItem">The nested content item.</param>
-    /// <returns><see langword="true"/> when the caller may change the nested content item.</returns>
-    public static async Task<bool> IsNestedItemAuthorizedAsync(IServiceProvider services, ContentTypeDefinition definition, Permission permission, ContentItem nestedContentItem)
-    {
-        return definition is null
-            || !definition.IsSecurable()
-            || await AgentToolAuthorization.IsAuthorizedAsync(services, permission, nestedContentItem);
     }
 
     /// <summary>

@@ -1,10 +1,12 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Security.Claims;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Chat.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Realtime;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -16,6 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
 using YesSql;
+using HttpContextAccessor = Microsoft.AspNetCore.Http.HttpContextAccessor;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Omnichannel.Voice;
 
@@ -1118,6 +1121,30 @@ public sealed partial class RealtimeVoiceConversationRunnerTests
         Assert.True(harness.Media.Stopped);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheCallsTools_RunForTheVisitorOnTheLine_WhoeverStartedTheCall(bool startedByStaff)
+    {
+        // Arrange
+        // A call a staff member starts must not give the caller what that staff member may do, and one a background task
+        // starts must not run as nobody.
+        var harness = new RealtimeHarness();
+        harness.Caller.User = startedByStaff
+            ? new ClaimsPrincipal(new ClaimsIdentity("test"))
+            : null;
+
+        ClaimsPrincipal caller = null;
+        harness.Orchestrator.OnStart = () => caller = harness.Caller.User;
+
+        // Act
+        await harness.RunAsync();
+
+        // Assert
+        Assert.NotNull(caller);
+        Assert.False(caller.Identity.IsAuthenticated);
+    }
+
     [Fact]
     public async Task TheSessionIsAskedFor_WithTheProfilesRealtimeDeploymentAndTheActivitysVoice()
     {
@@ -1435,9 +1462,15 @@ public sealed partial class RealtimeVoiceConversationRunnerTests
                 DocumentSession.Object,
                 new CrestApps.OrchardCore.Omnichannel.Core.Services.OmnichannelConversationContextFactory(Mock.Of<global::OrchardCore.ContentManagement.IContentManager>(), Mock.Of<CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelCampaign>>(), Mock.Of<CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointStore>()),
                 Commands, Mock.Of<CrestApps.OrchardCore.AI.Core.Conversations.IAIConversationTurnNotifier>(),
+                Caller,
                 clock.Object,
                 NullLogger<RealtimeVoiceConversationRunner>.Instance, profileManager: ProfileManager.Object);
         }
+
+        /// <summary>
+        /// Who the call's tools are called for.
+        /// </summary>
+        public UserAccessor Caller { get; } = new(new HttpContextAccessor());
 
         public Mock<ISession> DocumentSession { get; }
 
@@ -1676,10 +1709,16 @@ public sealed partial class RealtimeVoiceConversationRunnerTests
         /// </summary>
         public AIInvocationContext InvocationScopeAtStart { get; private set; }
 
+        /// <summary>
+        /// Runs each time a session is asked for.
+        /// </summary>
+        public Action OnStart { get; set; }
+
         public Task<IRealtimeConversation> StartAsync(RealtimeOrchestrationRequest request, CancellationToken cancellationToken = default)
         {
             InvocationScopeAtStart = AIInvocationScope.Current;
             Starts++;
+            OnStart?.Invoke();
 
             if (Fail || (FailAfterFirst && Starts > 1))
             {

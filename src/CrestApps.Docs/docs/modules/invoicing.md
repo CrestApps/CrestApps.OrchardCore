@@ -257,7 +257,7 @@ A refused command answers `409` with the code `invalid-state` and the reasons; a
 
 The four tools belong to the **Invoicing agent**: tick it on the profile, and give the role **Access AI agent - Invoicing Agent**.
 
-With the AI feature on, `InvoicingAIToolsStartup` registers four tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab (they are not safe for anonymous visitors). Each acts as the signed-in user and answers *not allowed* without a signed-in user holding the permission:
+With the AI feature on, `InvoicingAIToolsStartup` registers four tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab. The person using the AI needs the permission in the **Permission** column, the one of the matching admin page:
 
 | Tool | Permission | What it does |
 | --- | --- | --- |

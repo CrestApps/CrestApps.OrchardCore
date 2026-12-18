@@ -43,7 +43,7 @@ WebMCP is experimental. Chrome and Edge are trialling it natively. In the other 
 | Transport | Streamable HTTP at `/mcp` | `document.modelContext` in the page, and two same-origin endpoints |
 | Authentication | API key, OpenID Connect or none | The signed-in user's cookie, plus the antiforgery token on calls |
 | Tool selection | **MCP server** settings card | **Exposed tools** card (WebMCP) |
-| Per-user tool permission | No | Yes: every tool also needs **Access AI tool** for that user |
+| Who may use a tool | The caller of each call must meet the tool's [own rule](../tools.md#who-may-call-a-tool) | The same, and only the tools the user may [pick](../tools.md#who-may-pick-a-tool) are listed |
 
 Both features read the same tool catalog: tools registered with `AddCoreAITool<T>()` that are selectable (neither system tools nor hidden) and the configured tool instances. WebMCP adds no tools of its own to that catalog.
 
@@ -59,7 +59,7 @@ A full page (an MVC view or Razor page) gets the WebMCP scripts when all of thes
 
 Everyone else gets nothing, unless [storefront tools](#storefront-tools) are on.
 
-The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools** or the selection), and the user has **Access AI tool** for it. The server checks the same rules again on every call.
+The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools** or the selection), and the user may [pick it](../tools.md#who-may-pick-a-tool). The server checks the same rules again on every call.
 
 ### Endpoints
 
@@ -166,7 +166,7 @@ Who gets them: visitors who are not signed in, and signed-in users who don't get
 | `GET /api/ai/webmcp/storefront/tools` | Lists the storefront tools. | `404` while the setting is off |
 | `POST /api/ai/webmcp/storefront/tools/{name}/invoke` | Calls one, with the antiforgery token. | `404` while the setting is off or when the tool isn't a storefront tool, `400` as for the site tools |
 
-The server checks the setting, the mark and the selection on every list and every call, so a direct call can't reach any other tool. Tools run as the caller: a guest, or the signed-in user. There is no per-tool permission check, because a marked tool is one anyone may run.
+The server checks the setting, the mark and the selection on every list and every call, so a direct call can't reach any other tool. Tools run as the caller: a guest, or the signed-in user. No permission is checked, because the tool declares that anyone may run it.
 
 When Orchard Core's **Rate limits** feature is on, each visitor (by IP address) may call the storefront endpoints 60 times a minute (`WebMcpConstants.StorefrontRequestsPerMinute`, rate-limit group `webmcp-storefront`). Turn it on for public sites.
 
@@ -174,24 +174,26 @@ Pages with storefront tools carry an antiforgery token, so browsers and proxies 
 
 ### Marking a tool safe for anyone
 
-Mark a tool when you register it, with `MarkAIToolAnonymousSafe` from `CrestApps.OrchardCore.AI.Core.Extensions`:
+Declare it where the tool is registered, with `AnonymousSafe()`:
 
 ```csharp
 services.AddCoreAITool<SearchStoreProductsTool>(SearchStoreProductsTool.ToolName)
     .WithTitle(S["Search store products"])
+    .AsRead()
+    .AnonymousSafe()
     .Selectable();
-
-services.MarkAIToolAnonymousSafe(SearchStoreProductsTool.ToolName);
 ```
 
-The marks are kept in `AnonymousAIToolOptions` (`CrestApps.OrchardCore.AI.Core.Models`). Mark a tool only when anyone may run it: it reads public data or acts on the caller's own data (such as their own cart), never shows another person's data, and never pays, deletes or changes the site. The [store's commerce tools](../../modules/agentic-commerce.md#ai-tools) are marked.
+Do this only when anyone may run the tool: it reads public data or acts on the caller's own data (such as their own cart), never shows another person's data, and never pays, deletes or changes the site. A tool that asks for an approval is not given to visitors, because a visitor's approval protects nobody. A tool that needs a permission is for the people who hold it: do not grant a manage permission to the **Anonymous** role to offer its tools to visitors (see [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients)). The [store's commerce tools](../../modules/agentic-commerce.md#ai-tools) are declared this way. See [Who may call a tool](../tools.md#who-may-call-a-tool) for the other rules.
+
+`MarkAIToolAnonymousSafe(toolName)` sets the same rule and is obsolete.
 
 ## Content item tools
 
 WebMCP lets each page expose its own tools, not only the tools every page gets. The **WebMCP tools** content part (`WebMcpPart`) does that for content items. It is available when Orchard Core's **Contents** feature is enabled.
 
 1. Attach **WebMCP tools** to a content type (**Content Definition** → **Content Types** → **Edit** → **Add Parts**).
-2. When creating or editing a content item of that type, pick the tools its page exposes. The list shows only the selectable tools and tool instances the editor may use (**Access AI tool**); tools another editor picked that the current editor may not use stay selected.
+2. When creating or editing a content item of that type, pick the tools its page exposes. The list shows only the selectable tools and tool instances the editor may [pick](../tools.md#who-may-pick-a-tool); tools another editor picked that the current editor may not use stay selected.
 3. On the content item's page (its **Detail** display), signed-in users with **Use WebMCP tools in the browser** get those tools, registered with `document.modelContext.registerTool()` like the site tools. Each call goes to the item's own endpoints:
 
 | Method and route | What it does |
@@ -199,7 +201,7 @@ WebMCP lets each page expose its own tools, not only the tools every page gets. 
 | `GET /api/ai/webmcp/content-items/{contentItemId}/tools` | Lists the item's tools the user may call. |
 | `POST /api/ai/webmcp/content-items/{contentItemId}/tools/{name}/invoke` | Calls one of them, with the antiforgery token. |
 
-On every list and call, the server checks: the user is signed in and has **Use WebMCP tools in the browser**; the published content item has the part with that tool selected; the user may **view** the content item; and the user has **Access AI tool** for the tool. Anything else answers `404`, except `401` when not signed in and `403` without the WebMCP permission.
+On every list and call, the server checks: the user is signed in and has **Use WebMCP tools in the browser**; the published content item has the part with that tool selected; the user may **view** the content item; and the user may [pick the tool](../tools.md#who-may-pick-a-tool). Anything else answers `404`, except `401` when not signed in and `403` without the WebMCP permission.
 
 The item's tools are added even when front-end pages are off on the settings card, because the editor chose them for that page. The site tools and page tools still follow the settings. The scripts are added through the resource manager, so they reach the page whatever zones the theme's template renders. The AI chat sees the item's tools among the page's tools, so on that page a profile with **Allow page tools** can run them; each run goes through the item's endpoint with the same checks.
 
@@ -343,7 +345,7 @@ Attach the **WebMCP tools** part to a content type with the **ContentDefinition*
 }
 ```
 
-The step adds the part to the type. The tools a recipe sets are not limited to what an editor may use: the server still checks **Access AI tool** for the user on every call.
+The step adds the part to the type. The tools a recipe sets are not limited to what an editor may use: the server still checks what the user may [pick](../tools.md#who-may-pick-a-tool) on every call.
 
 Set the profile options in the **AIProfile** step, under the profile's `Settings`:
 
@@ -372,7 +374,7 @@ Set the profile options in the **AIProfile** step, under the profile's `Settings
 
 - Nothing is given by default. You select the tools, and front-end pages and storefront tools are off.
 - Anonymous visitors only ever reach tools marked safe for anyone that you also selected, and only while storefront tools are on.
-- The server checks the user, `UseWebMcpTools`, the selection and **Access AI tool** on every list and every call. The script's list only decides what is registered in the browser.
+- The server checks the user, `UseWebMcpTools`, the selection and whether the user may pick the tool on every list and every call, and the tool's [own rule](../tools.md#who-may-call-a-tool) on every call. The script's list only decides what is registered in the browser.
 - Calls need the antiforgery token, so another site cannot make the user's browser call a tool.
 - A browser agent acts as the signed-in user. Give agents only the tools you would let the user run, and prefer read-only tools.
 - Page tools never leave the site, and filling in a form does not save it. The AI chat submits a form only after the user allows it, unless the profile has **Allow consequential page tools**. Other agents decide that themselves; see [Saving a form](#saving-a-form).

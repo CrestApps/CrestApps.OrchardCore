@@ -203,7 +203,7 @@ They filter by the day they were made (or read), and by their id, type, worker, 
 
 <YouTube video="field-service-workflows-and-ai" title="Video of the field service tools in an AI profile" start={207} end={294} />
 
-With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on, these tools can be chosen for an AI profile, under **Field Service**. Every tool but the last runs as the signed-in user, with the same permission as the admin page.
+With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on, these tools can be chosen for an AI profile, under **Field Service**. The person using the AI needs the permission in the **Permission** column, the one of the matching admin page. A change is recorded under their name. Anyone may call `dispatchWhereIsMyTechnician`, customers on the phone included.
 
 | Tool | Name | Permission | Does |
 | --- | --- | --- | --- |
@@ -213,7 +213,7 @@ With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on
 | Find a technician | `dispatchFindTechnician` | View visits and the dispatch board | Who can do a visit on a day, best first, and who is ruled out and why. |
 | Optimize and explain a day | `dispatchOptimizeAndExplain` | Dispatch visits | The proposal for a day (each move, the travel before and after, the visits that fit nobody); called again with `apply` and the approved visit numbers, it applies only those. |
 | Reschedule a visit | `dispatchRescheduleVisit` | Dispatch visits | Moves a visit to another time or technician, with the board's checks. |
-| Where is my technician | `dispatchWhereIsMyTechnician` | None | For an AI agent or voice line that talks to customers: the caller's visits from today, found by their own phone number (the last ten digits of the work order's contact phone) or their tracking link's token, with only the status, the arrival window, the ETA when on the way and the technician's first name. |
+| Where is my technician | `dispatchWhereIsMyTechnician` | None, anyone may call it | For an AI agent or voice line that talks to customers: the caller's visits from today, found by their own phone number (the last ten digits of the work order's contact phone) or their tracking link's token, with only the status, the arrival window, the ETA when on the way and the technician's first name. |
 
 Times are given and read in the dispatch time zone.
 

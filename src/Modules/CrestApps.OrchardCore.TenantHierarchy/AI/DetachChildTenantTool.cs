@@ -47,11 +47,6 @@ internal sealed class DetachChildTenantTool : TenantHierarchyAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        if (!await IsAuthorizedAsync(services, user, TenantHierarchyPermissions.ManageTenantHierarchy))
-        {
-            return NotAllowedMessage;
-        }
-
         var childName = ReadString(arguments, "childTenantName");
         var platformService = services.GetRequiredService<TenantHierarchyPlatformService>();
 

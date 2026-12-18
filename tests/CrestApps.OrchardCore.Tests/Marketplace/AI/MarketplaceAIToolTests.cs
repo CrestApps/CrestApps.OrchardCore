@@ -15,8 +15,8 @@ using MarketplaceAIToolsStartup = CrestApps.OrchardCore.Marketplace.AIToolsStart
 namespace CrestApps.OrchardCore.Tests.Marketplace.AI;
 
 /// <summary>
-/// <c>getVendor</c> needs Manage the marketplace, totals what the vendor's page totals and never returns the payout
-/// account's id; vendors are a read-only kind of the record tools, listed through the vendors page's query.
+/// <c>getVendor</c> runs for whoever may use the AI profile, signed in or not, totals what the vendor's page totals and
+/// never returns the payout account's id; vendors are a read-only kind of the record tools, listed through the vendors page's query.
 /// </summary>
 public sealed class MarketplaceAIToolTests
 {
@@ -56,29 +56,29 @@ public sealed class MarketplaceAIToolTests
     }
 
     [Fact]
-    public async Task GetVendor_RefusesACallerWhoIsNotSignedIn()
+    public async Task GetVendor_RunsForACallerWhoIsNotSignedIn()
     {
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new GetVendorTool(), Build(signedIn: false), new() { ["vendorId"] = "vendor-1" });
+        var json = AgentToolTestContext.ReadJson(result);
 
         // Assert
-        Assert.Equal(MarketplaceAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_vendors.Invocations);
+        Assert.Single(json.GetProperty("totals").EnumerateArray());
     }
 
     [Fact]
-    public async Task GetVendor_RefusesACallerWithoutManageMarketplace()
+    public async Task GetVendor_RunsForACallerWithoutAnyPermission_AndChecksNone()
     {
         // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != MarketplacePermissions.ManageMarketplace.Name);
+        var services = Build(authorize: (_, _) => false);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new GetVendorTool(), services, new() { ["vendorId"] = "vendor-1" });
+        var json = AgentToolTestContext.ReadJson(result);
 
         // Assert
-        Assert.Equal(MarketplaceAIToolBase.NotAllowedMessage, result);
-        Assert.Equal(MarketplacePermissions.ManageMarketplace.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
-        Assert.Empty(_vendors.Invocations);
+        Assert.Single(json.GetProperty("totals").EnumerateArray());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

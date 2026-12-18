@@ -31,8 +31,8 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.WorkOrders;
 
 /// <summary>
-/// The work order and service agreement AI tools work only for a signed-in person with the admin page's permission, run
-/// the pages' services and editor rules, and leave a record unchanged when they refuse.
+/// The work order and service agreement AI tools do not check permissions (a caller who is not signed in may run them),
+/// run the pages' services and editor rules, and leave a record unchanged when they refuse.
 /// </summary>
 public sealed class WorkOrderAIToolTests
 {
@@ -43,61 +43,31 @@ public sealed class WorkOrderAIToolTests
     private static readonly string _viewAgreements = AgreementsPermissions.ViewAgreements.Name;
     private static readonly string _serviceLevels = ServiceLevelsPermissions.ManageServiceLevelPolicies.Name;
 
-    public static TheoryData<string> ToolNames
-    {
-        get
-        {
-            var data = new TheoryData<string>();
-
-            foreach (var name in WorkOrderAIToolRegistrationTests.NewTools.Select(tool => tool.Name))
-            {
-                data.Add(name);
-            }
-
-            return data;
-        }
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesSomeoneWhoIsNotSignedIn_OrLacksThePagesPermission_AndChangesNothing(string toolName)
+    [Fact]
+    public async Task ListWorkOrders_RunsForSomeoneWhoIsNotSignedIn()
     {
         // Arrange
         await using var setup = await SetupAsync();
         var workOrder = await CreateWorkOrderAsync(setup);
-        var permission = WorkOrderAIToolRegistrationTests.NewTools.Single(tool => tool.Name == toolName).Permission;
-        var arguments = new Dictionary<string, object>
-        {
-            ["number"] = workOrder.Number,
-            ["summary"] = "Changed",
-            ["status"] = "OnHold",
-            ["action"] = "Cancel",
-            ["reason"] = "Changed",
-            ["kind"] = "types",
-            ["id"] = setup.TypeId,
-            ["name"] = "Changed",
-        };
-
-        // Manage work order settings implies Manage work orders, which implies View work orders; agreements are the shared
-        // Agreements feature's and stand apart.
-        var below = permission == _agreements || permission == _viewAgreements
-            ? _settings
-            : permission == _settings ? _manage : permission == _manage ? _view : "AccessAdminPanel";
 
         // Act
-        var anonymous = await InvokeAsync(setup, new ClaimsPrincipal(new ClaimsIdentity()), toolName, arguments);
-        var anonymousWithPermission = await InvokeAsync(setup, new ClaimsPrincipal(new ClaimsIdentity([new Claim(global::OrchardCore.Security.Permissions.Permission.ClaimType, _settings), new Claim(global::OrchardCore.Security.Permissions.Permission.ClaimType, _agreements)])), toolName, arguments);
-        var lacking = await InvokeAsync(setup, CalendarTestHarness.User("john", below), toolName, arguments);
-        var stored = await FindAsync(setup, workOrder.ItemId);
-        var type = await setup.Harness.RunAsync(services => services.GetRequiredService<WorkOrderSettingManager<WorkOrderType>>().FindByIdAsync(setup.TypeId).AsTask(), commit: false);
+        var result = await InvokeAsync(setup, new ClaimsPrincipal(new ClaimsIdentity()), ListWorkOrdersTool.ToolName, new());
 
         // Assert
-        Assert.Equal(WorkOrderToolBase.SignInRequired, anonymous);
-        Assert.Equal(WorkOrderToolBase.SignInRequired, anonymousWithPermission);
-        Assert.Equal($"The user isn't allowed to do this: it needs the '{permission}' permission.", lacking);
-        Assert.Equal("No heat", stored.Summary);
-        Assert.Equal(WorkOrderStatus.New, stored.Status);
-        Assert.Equal("Boiler service", type.Name);
+        Assert.Equal(workOrder.Number, Parse(result).GetProperty("items")[0].GetProperty("number").GetString());
+    }
+
+    [Fact]
+    public async Task ServiceLevelSetting_IsReadBySomeoneWithNoPermission()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+
+        // Act
+        var schema = Parse(await InvokeAsync(setup, CalendarTestHarness.User("john", "AccessAdminPanel"), GetWorkOrderSettingTool.ToolName, new() { ["kind"] = "service-levels" }));
+
+        // Assert
+        Assert.True(schema.GetProperty("isNew").GetBoolean());
     }
 
     [Fact]

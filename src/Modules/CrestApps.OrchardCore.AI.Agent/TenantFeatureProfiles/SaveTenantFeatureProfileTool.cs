@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
@@ -94,11 +93,6 @@ public sealed class SaveTenantFeatureProfileTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ManageTenantFeatureProfiles))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
 
         if (!services.GetRequiredService<ShellSettings>().IsDefaultShell())
         {

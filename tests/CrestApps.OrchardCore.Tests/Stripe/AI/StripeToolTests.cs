@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Stripe.AI;
-using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Models;
 using CrestApps.OrchardCore.Stripe.Services;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -13,7 +12,7 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Tests.Stripe.AI;
 
 /// <summary>
-/// The Stripe tools refuse a caller who is not signed in or lacks Manage Stripe settings, never return a key or a
+/// The Stripe tools check no permission (whoever may chat with the AI profile may use them), never return a key or a
 /// secret, and disconnect only a named environment.
 /// </summary>
 public sealed class StripeToolTests
@@ -22,37 +21,15 @@ public sealed class StripeToolTests
 
     private readonly Mock<IStripeConnectService> _connect = new();
 
-    public static TheoryData<string> Tools => new()
-    {
-        GetStripeConnectionStatusTool.TheName,
-        DisconnectStripeTool.TheName,
-    };
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [Fact]
+    public async Task GetStripeConnectionStatus_RunsForAnAnonymousCallerHoldingNoPermission()
     {
         // Act
-        var result = await InvokeAsync(toolName, Build(signedIn: false), new() { ["environment"] = "test" });
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(GetStripeConnectionStatusTool.TheName, Build(signedIn: false, authorize: (_, _) => false), []));
 
         // Assert
-        Assert.Equal(StripeAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_connect.Invocations);
-    }
-
-    [Theory]
-    [MemberData(nameof(Tools))]
-    public async Task Tool_RefusesACallerWithoutManageStripeSettings(string toolName)
-    {
-        // Arrange
-        var services = Build(authorize: (asked, _) => asked.Name != StripePermissions.ManageStripeSettings.Name);
-
-        // Act
-        var result = await InvokeAsync(toolName, services, new() { ["environment"] = "test" });
-
-        // Assert
-        Assert.Equal(StripeAIToolBase.NotAllowedMessage, result);
-        Assert.Empty(_connect.Invocations);
+        Assert.Equal("test", json.GetProperty("mode").GetString());
+        Assert.True(json.GetProperty("test").GetProperty("hasSecretKey").GetBoolean());
     }
 
     [Fact]

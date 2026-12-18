@@ -53,7 +53,8 @@ internal sealed class AIConfigurationToolHarness
     public Func<Permission, object, bool> AuthorizeVisitor { get; set; } = (_, _) => false;
 
     /// <summary>
-    /// Gets the tools the caller may not use.
+    /// Gets the tools the tool access evaluator denies the caller. The tools do not ask it, so a test can show that a
+    /// denial changes nothing.
     /// </summary>
     public HashSet<string> DeniedTools { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -124,7 +125,6 @@ internal sealed class AIConfigurationToolHarness
         services.AddSingleton(CreateDeploymentManager());
         services.AddSingleton(CreateCompletionService());
 
-        services.Configure<AnonymousAIToolOptions>(options => options.MarkSafe(SafeToolName));
         services.Configure<AIOptions>(options =>
         {
             options.AddToolInstanceSource("http-api-request");
@@ -134,7 +134,7 @@ internal sealed class AIConfigurationToolHarness
             options.AddTemplateSource(AITemplateSources.SystemPrompt);
         });
 
-        services.AddCoreAITool<FakeTool>(SafeToolName).WithTitle("Safe").WithDescription("Safe").WithCategory("Test").Selectable();
+        services.AddCoreAITool<FakeTool>(SafeToolName).WithTitle("Safe").WithDescription("Safe").WithCategory("Test").AnonymousSafe().Selectable();
         services.AddCoreAITool<FakeTool>(PowerfulToolName).WithTitle("Powerful").WithDescription("Powerful").WithCategory("Test").Selectable();
 
         return services.BuildServiceProvider();

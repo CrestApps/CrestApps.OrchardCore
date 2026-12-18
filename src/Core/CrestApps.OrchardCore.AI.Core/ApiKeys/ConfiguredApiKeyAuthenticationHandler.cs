@@ -138,6 +138,7 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
             new Claim(ClaimTypes.NameIdentifier, CallerId),
             new Claim(ClaimTypes.Name, CallerName),
             new Claim(ClaimTypes.AuthenticationMethod, Scheme.Name),
+            new Claim(AIApiKeys.HostKeyClaimType, CallerId),
         };
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));

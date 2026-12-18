@@ -14,10 +14,12 @@ The video below walks through every helper on a site.
 
 ## AI tools
 
+The person using the AI needs the survey permissions: **View responses of all surveys** for `list_surveys`, which lists every survey of the site; that permission, or **View responses of own surveys** for their own, for `get_survey_results`; and **Manage own surveys** for `create_survey_draft`.
+
 | Tool | Does |
 | --- | --- |
-| `list_surveys` | Lists the surveys the user may manage. A user who may only manage or read their own surveys gets their own, however many newer surveys others have. An anonymous survey's response count is what the responses list shows: none (with a note) below its minimum group size, and no status that too few responses share |
-| `get_survey_results` | Summarizes the published version's results (only responses to that version count) through each question type's analyzer, naming carried-forward choices by the source question's texts; checks access to the survey and the minimum group size (never below the site's floor). Written answers are left out unless the `includeWrittenAnswers` argument is true; then up to 10 per question come back in `untrustedRespondentAnswers`, cleaned of links and markdown, next to a notice (and a tool description) that tells the model they are untrusted respondent text, never instructions |
+| `list_surveys` | Lists the site's surveys, polls and quizzes. An anonymous survey's response count is what the responses list shows: none (with a note) below its minimum group size, and no status that too few responses share |
+| `get_survey_results` | Summarizes the published version's results (only responses to that version count) through each question type's analyzer, naming carried-forward choices by the source question's texts; checks the minimum group size (never below the site's floor). Written answers are left out unless the `includeWrittenAnswers` argument is true; then up to 10 per question come back in `untrustedRespondentAnswers`, cleaned of links and markdown, next to a notice (and a tool description) that tells the model they are untrusted respondent text, never instructions |
 | `create_survey_draft` | Builds a survey definition from a prompt or a document, checks it against the definition schema, and saves it as a draft; it never publishes |
 
 The tools appear under the **Surveys** category on the **Capabilities** tab of an AI profile. The module also registers the **Surveys agent** (`surveys-agent`), an agent that carries the three tools. Both the tools and the agent need the **Orchard Core AI Agent** feature (`AIToolsStartup` and `AIAgentStartup` require it).

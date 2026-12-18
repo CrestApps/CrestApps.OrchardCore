@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Staff.Services;
@@ -26,9 +25,9 @@ internal static class OpenShiftToolSupport
     public const int TradeDays = 60;
 
     /// <summary>
-    /// Finds one team by its ID or name among the teams the user manages.
+    /// Finds one team by its ID or name.
     /// </summary>
-    public static async Task<(Team Team, string Error)> FindManagedTeamAsync(IServiceProvider services, ClaimsPrincipal user, string teamName, CancellationToken cancellationToken)
+    public static async Task<(Team Team, string Error)> FindManagedTeamAsync(IServiceProvider services, string teamName, CancellationToken cancellationToken)
     {
         if (teamName is null)
         {
@@ -44,15 +43,13 @@ internal static class OpenShiftToolSupport
             return (null, $"No team is called '{teamName}'.");
         }
 
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        return scope.Covers(team.ItemId) ? (team, null) : (null, $"The user doesn't manage {team.Name}.");
+        return (team, null);
     }
 
     /// <summary>
-    /// Finds an open shift of a team the user manages.
+    /// Finds an open shift.
     /// </summary>
-    public static async Task<(OpenShift Shift, string Error)> FindManagedShiftAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    public static async Task<(OpenShift Shift, string Error)> FindManagedShiftAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         if (id is null)
         {
@@ -66,15 +63,13 @@ internal static class OpenShiftToolSupport
             return (null, $"No open shift has the ID '{id}'.");
         }
 
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        return scope.Covers(shift.TeamId) ? (shift, null) : (null, "The user doesn't manage this open shift's team.");
+        return (shift, null);
     }
 
     /// <summary>
-    /// Finds a shift trade of a team the user manages.
+    /// Finds a shift trade.
     /// </summary>
-    public static async Task<(ShiftTrade Trade, string Error)> FindManagedTradeAsync(IServiceProvider services, ClaimsPrincipal user, string id, CancellationToken cancellationToken)
+    public static async Task<(ShiftTrade Trade, string Error)> FindManagedTradeAsync(IServiceProvider services, string id, CancellationToken cancellationToken)
     {
         if (id is null)
         {
@@ -88,9 +83,7 @@ internal static class OpenShiftToolSupport
             return (null, $"No shift trade has the ID '{id}'.");
         }
 
-        var scope = await services.GetRequiredService<IWorkforceScopeService>().GetManagedScopeAsync(user, cancellationToken);
-
-        return scope.Covers(trade.TeamId) ? (trade, null) : (null, "The user doesn't manage this trade's team.");
+        return (trade, null);
     }
 
     /// <summary>

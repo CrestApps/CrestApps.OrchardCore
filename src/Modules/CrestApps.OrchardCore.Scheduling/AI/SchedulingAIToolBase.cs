@@ -1,13 +1,9 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text.Json;
-using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -15,8 +11,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Scheduling.AI;
 
 /// <summary>
-/// A scheduling AI tool. It can book appointment types customers can book themselves, and any type for someone who may manage
-/// appointments. Moving or cancelling an appointment needs its manage code, the customer's email or phone on it, or that permission.
+/// A scheduling AI tool. Its registration says who may call it. Moving or cancelling an appointment still needs its
+/// manage code, or the customer's email or phone on it, which ties the change to that customer.
 /// </summary>
 public abstract class SchedulingAIToolBase : AIFunction
 {
@@ -47,33 +43,6 @@ public abstract class SchedulingAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Gets whether the person using the AI may manage appointments.
-    /// </summary>
-    /// <param name="services">The request's services.</param>
-    /// <returns><see langword="true"/> when they may.</returns>
-    protected static async Task<bool> CanManageAsync(IServiceProvider services)
-    {
-        var user = GetCaller(services);
-
-        return user?.Identity?.IsAuthenticated == true && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, SchedulingPermissions.ManageAppointments);
-    }
-
-    /// <summary>
-    /// Gets the person using the AI. The chat hubs publish them through <see cref="IUserAccessor"/> for the whole
-    /// invocation, where there is no request; the request's user is the fallback.
-    /// </summary>
-    /// <param name="services">The request's services.</param>
-    /// <returns>The person, or <see langword="null"/> when there is none.</returns>
-    private static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        var published = services.GetService<IUserAccessor>()?.User;
-
-        return published?.Identity?.IsAuthenticated == true
-            ? published
-            : services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-    }
-
-    /// <summary>
     /// Finds an appointment type the AI may use.
     /// </summary>
     /// <param name="services">The request's services.</param>
@@ -83,7 +52,7 @@ public abstract class SchedulingAIToolBase : AIFunction
     {
         var type = string.IsNullOrEmpty(id) ? null : await services.GetRequiredService<AppointmentTypeStore>().FindByIdAsync(id);
 
-        return type is { Enabled: true } && (type.AllowSelfService || await CanManageAsync(services)) ? type : null;
+        return type is { Enabled: true } ? type : null;
     }
 
     /// <summary>

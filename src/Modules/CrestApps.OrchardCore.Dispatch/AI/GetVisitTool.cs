@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Dispatch.AI;
@@ -36,8 +35,6 @@ internal sealed class GetVisitTool : DispatchAdminToolBase
     public override string Description => "Gets one visit: its work order, status and history, technicians, times, arrival window, ETA, travel, equipment, whether it is pinned or at risk, the customer notices sent and the statuses it can move to next.";
 
     public override JsonElement JsonSchema => _schema;
-
-    protected override Permission Permission => DispatchPermissions.ViewDispatch;
 
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {

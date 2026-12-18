@@ -15,8 +15,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Memory;
 
 /// <summary>
 /// Deletes everything the AI has remembered about one user, as the Clear AI memory action of a user's page does,
-/// deleting each memory through the memory manager so it leaves the memory index too. Clearing another user's memory
-/// needs the "for others" permission, checked on its own as well as through the memory permission handler.
+/// deleting each memory through the memory manager so it leaves the memory index too. Clearing your own memory needs a
+/// signed-in caller; another user's memory is named by user name or ID.
 /// </summary>
 public sealed class ClearAIUserMemoryTool : AIFunction
 {
@@ -47,7 +47,7 @@ public sealed class ClearAIUserMemoryTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Deletes everything the AI has remembered about one user, or about you when no user is given, and returns how many memories were removed. It cannot be undone. Another user's memory needs the permission to clear AI memory for others.";
+    public override string Description => "Deletes everything the AI has remembered about one user, or about you when no user is given, and returns how many memories were removed. It cannot be undone.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -65,12 +65,6 @@ public sealed class ClearAIUserMemoryTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ClearAIMemory))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var callerId = RunningChat.GetCallerId(services);
         var hasUserName = arguments.TryGetFirstString("userName", out var userName) && !string.IsNullOrWhiteSpace(userName);
         var hasUserId = arguments.TryGetFirstString("userId", out var userId) && !string.IsNullOrWhiteSpace(userId);
@@ -99,6 +93,11 @@ public sealed class ClearAIUserMemoryTool : AIFunction
         }
         else
         {
+            if (string.IsNullOrEmpty(callerId))
+            {
+                return "Nothing was cleared: without a userName or userId this clears the signed-in user's own AI memory, and nobody is signed in to this chat.";
+            }
+
             userId = callerId;
         }
 
@@ -109,17 +108,6 @@ public sealed class ClearAIUserMemoryTool : AIFunction
 
         var isOwnMemory = string.Equals(userId, callerId, StringComparison.Ordinal);
 
-        // The memory permission handler answers with the user as the resource; a role that grants the own-memory
-        // permission is not limited by the resource, so another user's memory is also checked for the "for others"
-        // permission on its own.
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ClearAIMemory, userId) ||
-            (!isOwnMemory && !await AgentToolAuthorization.IsAuthorizedAsync(services, AIPermissions.ClearAIMemoryForOthers)))
-        {
-            return isOwnMemory
-                ? AIToolCallerAuthorization.NotAllowedMessage
-                : "Nothing was cleared: clearing another user's AI memory needs the permission to clear AI memory for others.";
-        }
-
         var result = await AIUserMemoryCleaner.ClearAsync(
             services.GetRequiredService<IAIMemoryStore>(),
             services.GetRequiredService<ICatalogManager<AIMemoryEntry>>(),
@@ -128,7 +116,7 @@ public sealed class ClearAIUserMemoryTool : AIFunction
         return AgentToolResults.Json(new
         {
             userId,
-            userName = isOwnMemory ? AgentToolAuthorization.GetCaller(services)?.Identity?.Name : targetName,
+            userName = isOwnMemory ? AIModuleTools.GetCaller(services)?.Identity?.Name : targetName,
             yours = isOwnMemory,
             found = result.Found,
             removed = result.Removed,

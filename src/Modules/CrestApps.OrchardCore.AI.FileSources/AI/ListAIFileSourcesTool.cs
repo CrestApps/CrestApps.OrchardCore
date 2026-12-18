@@ -70,12 +70,6 @@ public sealed class ListAIFileSourcesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-
-        if (!await AIModuleTools.IsAuthorizedAsync(services, FileSourcePermissions.ManageFileSources))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         var manager = services.GetRequiredService<ISourceCatalogManager<FileSource>>();
         var id = AIModuleTools.ReadString(arguments, "id");
 

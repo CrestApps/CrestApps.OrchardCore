@@ -1,6 +1,8 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Agreements.AI;
+using CrestApps.OrchardCore.Agreements.AI.Access;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +37,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["Get agreement balance"])
             .WithDescription(S["Gets how the hours of an agreement with an account stand: hours covered, used, left and over in the current month or block, or the period of a given day, with the time entries counted. Given an account, lists its agreements with the balance of the active ones."])
             .WithCategory(S["Agreements"])
+            .AsRead()
+            .RequirePolicy<GetAgreementBalancePolicy>()
             .Selectable();
 
         // Read-only: with Work Orders the editor posts visit schedules (a list of objects the editor replay can't post),

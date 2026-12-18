@@ -11,7 +11,7 @@ Some web browsers come with an AI assistant, and some people add one as a browse
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Artificial Intelligence**, **Availability** and **Exposed tools** cards; **Artificial Intelligence** → **Profiles**, **Capabilities** tab, **WebMCP** card |
-| **Permission** | Use WebMCP tools in the browser; Manage the WebMCP settings (to change the settings); Access any AI tool, or Access AI tool - *tool name*, for each tool |
+| **Permission** | Use WebMCP tools in the browser; Manage the WebMCP settings (to change the settings); the permission each tool needs |
 | **Feature** | WebMCP (the site's chat can use page tools when AI Chat is also on) |
 
 <AskYourAdmin />
@@ -48,7 +48,7 @@ This part of the video turns on WebMCP and goes through the **Availability** car
 | **Expose all tools** | Every tool and tool instance in the lists is offered, and the selection is ignored. |
 | Tool and tool instance lists | The tools an assistant may use. The lists show only the tools you are allowed to use yourself. |
 
-Even when a tool is offered, each person can only use the tools their role allows (**Access any AI tool**, or **Access AI tool -** *tool name*). An assistant can never do more than the person using it.
+Even when a tool is offered, each person can only use the tools their role allows: a tool needs the same permission as the page it works for. An assistant can never do more than the person using it.
 
 ## Let shoppers' assistants use your store
 
@@ -133,7 +133,7 @@ This part of the video shows the two WebMCP permissions on a role, and the permi
 
 <YouTube video="ai-webmcp" title="Video of who can use WebMCP: the two WebMCP permissions and each tool's own permission" start={340} end={376} />
 
-Open **Access control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. Search for `AI tool` to find **Access any AI tool** and one **Access AI tool -** *tool name* permission for each tool.
+Open **Access control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. The role also needs the permission of each tool its users should use, such as **Manage orders** to list orders. A tool instance has its own permission, **Access AI tool -** *tool name*.
 
 ## Tips
 

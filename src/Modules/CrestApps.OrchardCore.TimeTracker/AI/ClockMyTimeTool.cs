@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using NodaTime;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.TimeTracker.AI;
 
@@ -37,17 +36,9 @@ internal sealed class ClockMyTimeTool : TimeTrackerToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => TimeTrackerPermissions.TrackOwnTime;
-
-    protected override string SignInMessage => SelfSignInRequired;
-
-    // A worker on the Workforce time clock punches with that clock's permissions, as in My Work, without Track one's own time.
-    protected override async Task<bool> IsAllowedAsync(IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
-        => await base.IsAllowedAsync(services, user, cancellationToken) || await IsKeptByPunchClockAsync(services, user, cancellationToken);
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(userId))
         {

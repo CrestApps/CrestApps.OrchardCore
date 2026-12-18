@@ -6,6 +6,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.DataSources.AI;
 using CrestApps.OrchardCore.DataConnectors.Models;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
 using Microsoft.Extensions.AI;
@@ -19,8 +20,9 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.Tests.AI.DataSources;
 
 /// <summary>
-/// The list, sync and search tools of the Data Sources module check the caller's permission, never return a stored key,
-/// password or connection string, and queue a synchronization rather than run one.
+/// The list, sync and search tools of the Data Sources module check no permission (they run for whoever may use the AI
+/// profile, signed in or not), never return a stored key, password or connection string, and queue a synchronization
+/// rather than run one.
 /// </summary>
 public sealed class DataSourceAIToolTests
 {
@@ -29,41 +31,44 @@ public sealed class DataSourceAIToolTests
     private readonly FakeSourceCatalogManager<AIDataSource> _dataSources = new();
     private readonly Mock<IAIDataSourceIndexingQueue> _queue = new();
 
-    public static TheoryData<string> ToolNames => new()
-    {
-        ListAIDataSourcesTool.TheName,
-        SyncAIDataSourceTool.TheName,
-        SearchAIDataSourceTool.TheName,
-    };
-
     [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
+    [InlineData(ListAIDataSourcesTool.TheName)]
+    [InlineData(SyncAIDataSourceTool.TheName)]
+    [InlineData(SearchAIDataSourceTool.TheName)]
+    public void TheRegistration_SaysWhichPermissionTheCallerNeeds(string toolName)
+    {
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(AIPermissions.ManageAIDataSources, toolName);
+    }
+
+    [Fact]
+    public async Task Sync_QueuesTheSynchronizationForACallerWhoIsNotSignedIn()
     {
         // Arrange
         var services = BuildServices(signedIn: false);
-
-        // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "azure", ["query"] = "refunds" });
-
-        // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolNames))]
-    public async Task Tool_RefusesACallerWithoutManageAIDataSources(string toolName)
-    {
-        // Arrange
-        var services = BuildServices(authorize: (permission, _) => permission.Name != AIPermissions.ManageAIDataSources.Name);
         AddDataSources();
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["id"] = "azure", ["query"] = "refunds" });
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(CreateTool(SyncAIDataSourceTool.TheName), services, new() { ["id"] = "azure" }));
 
         // Assert
-        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        _queue.VerifyNoOtherCalls();
+        Assert.True(json.GetProperty("queued").GetBoolean());
+        _queue.Verify(queue => queue.QueueSyncDataSourceAsync(It.Is<AIDataSource>(source => source.ItemId == "azure"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task List_RunsForACallerWithoutAnyPermission_AndChecksNone()
+    {
+        // Arrange
+        var services = BuildServices(authorize: (_, _) => false);
+        AddDataSources();
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(CreateTool(ListAIDataSourcesTool.TheName), services));
+
+        // Assert
+        Assert.Equal(4, json.GetProperty("items").GetArrayLength());
+        Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
     [Fact]

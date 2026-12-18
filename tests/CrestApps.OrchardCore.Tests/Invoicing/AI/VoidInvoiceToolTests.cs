@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Invoicing.AI;
-using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 
@@ -7,29 +6,28 @@ namespace CrestApps.OrchardCore.Tests.Invoicing.AI;
 
 /// <summary>
 /// <c>voidInvoice</c> voids only with the token <c>previewInvoiceAction</c> issued to the same caller for the same
-/// invoice and amount, used once and before it expires; without the permission, or without a valid token, nothing is
-/// voided.
+/// invoice and amount, used once and before it expires; without a valid token nothing is voided. It checks no
+/// permission, so an anonymous caller voids with the token of their own preview.
 /// </summary>
 public sealed class VoidInvoiceToolTests
 {
     private readonly InvoicingLifecycleToolContext _context = new();
 
     [Fact]
-    public async Task VoidInvoice_RefusesACallerWithoutVoidInvoices_AndOneWhoIsNotSignedIn()
+    public async Task VoidInvoice_VoidsForAnAnonymousCallerHoldingNoPermission_WithTheTokenOfTheirOwnPreview()
     {
         // Arrange
         await using var harness = await InvoicingTestHarness.CreateAsync();
         var invoice = await InvoicingLifecycleToolContext.IssueInvoiceAsync(harness);
-        var token = await PreviewAsync(harness, invoice);
+        var preview = InvoicingLifecycleToolContext.Parse(await _context.InvokeAsync(harness, new PreviewInvoiceActionTool(), PreviewInvoiceActionToolTests.Arguments(invoice, "void", 100m), allow: _ => false, signedIn: false));
+        var token = preview.GetProperty("previewToken").GetString();
 
         // Act
-        var refused = await _context.InvokeAsync(harness, new VoidInvoiceTool(), Arguments(invoice, token), allow: InvoicingLifecycleToolContext.AllBut(InvoicingPermissions.VoidInvoices));
-        var anonymous = await _context.InvokeAsync(harness, new VoidInvoiceTool(), Arguments(invoice, token), signedIn: false);
+        var answer = InvoicingLifecycleToolContext.Parse(await _context.InvokeAsync(harness, new VoidInvoiceTool(), Arguments(invoice, token), allow: _ => false, signedIn: false));
 
         // Assert
-        Assert.Contains("not allowed", refused, StringComparison.Ordinal);
-        Assert.Contains("not allowed", anonymous, StringComparison.Ordinal);
-        Assert.Equal(InvoiceStatus.Open, (await harness.FindInvoiceAsync(invoice.ItemId)).Status);
+        Assert.Equal("void", answer.GetProperty("status").GetString());
+        Assert.Equal(InvoiceStatus.Void, (await harness.FindInvoiceAsync(invoice.ItemId)).Status);
     }
 
     [Fact]

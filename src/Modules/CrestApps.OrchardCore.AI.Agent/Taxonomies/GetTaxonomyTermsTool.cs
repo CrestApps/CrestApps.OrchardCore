@@ -1,10 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Flows;
-using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.Taxonomies.Models;
 
 namespace CrestApps.OrchardCore.AI.Agent.Taxonomies;
@@ -61,11 +59,6 @@ public sealed class GetTaxonomyTermsTool : AIFunction
 
         var services = arguments.Services;
 
-        if (AgentToolAuthorization.GetCaller(services) is null)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
-        }
-
         if (!arguments.TryGetFirstString("taxonomy", out var taxonomyName))
         {
             return await ListTaxonomiesAsync(services);
@@ -76,11 +69,6 @@ public sealed class GetTaxonomyTermsTool : AIFunction
         if (error is not null)
         {
             return error;
-        }
-
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, taxonomy))
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         if (!taxonomy.TryGet<TaxonomyPart>(out var taxonomyPart))
@@ -136,17 +124,9 @@ public sealed class GetTaxonomyTermsTool : AIFunction
     private static async Task<string> ListTaxonomiesAsync(IServiceProvider services)
     {
         var taxonomies = new List<object>();
-        var found = false;
 
         foreach (var taxonomy in await ContentItemLookup.ListLatestAsync(services, TaxonomyContentType))
         {
-            found = true;
-
-            if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.ViewContent, taxonomy))
-            {
-                continue;
-            }
-
             taxonomies.Add(new
             {
                 taxonomyContentItemId = taxonomy.ContentItemId,
@@ -156,11 +136,6 @@ public sealed class GetTaxonomyTermsTool : AIFunction
                     : null,
                 published = taxonomy.Published,
             });
-        }
-
-        if (found && taxonomies.Count == 0)
-        {
-            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         return AgentToolResults.Json(new

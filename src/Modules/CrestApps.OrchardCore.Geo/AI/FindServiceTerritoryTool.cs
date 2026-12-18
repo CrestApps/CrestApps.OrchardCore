@@ -4,11 +4,9 @@ using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Geo.Core.Services;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Geo.AI;
 
@@ -16,7 +14,7 @@ namespace CrestApps.OrchardCore.Geo.AI;
 /// Finds the territory of a street address, a point or a postal code with the territory resolver, as the Territories
 /// page's finder does: the smallest shape the point is in, else the territory with the postal code. A street address is
 /// first geocoded with the provider the Maps and Geocoding settings choose, through <see cref="IGeoService"/>; that is a
-/// call the site pays its provider for, so it also needs <c>ManageGeoSettings</c>, the permission of those settings.
+/// call the site pays its provider for.
 /// Provider keys are never accepted or returned: a provider's error is relayed with anything that looks like a key hidden.
 /// </summary>
 internal sealed class FindServiceTerritoryTool : GeoAIToolBase
@@ -66,13 +64,10 @@ internal sealed class FindServiceTerritoryTool : GeoAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Finds which service territory covers a street address, a latitude/longitude or a postal code. A street address is geocoded first with the configured maps provider (a billable call that needs the Manage Geo settings permission), and the result returns the point it found.";
+    public override string Description => "Finds which service territory covers a street address, a latitude/longitude or a postal code. A street address is geocoded first with the configured maps provider (a billable call), and the result returns the point it found.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
-
-    /// <inheritdoc/>
-    protected override Permission Permission => GeoPermissions.ManageTerritories;
 
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
@@ -125,13 +120,6 @@ internal sealed class FindServiceTerritoryTool : GeoAIToolBase
 
         if (byAddress)
         {
-            var authorizationService = services.GetRequiredService<IAuthorizationService>();
-
-            if (!await authorizationService.AuthorizeAsync(GetCaller(services), GeoPermissions.ManageGeoSettings))
-            {
-                return "Nothing was searched: finding the territory of a street address geocodes it with the site's maps provider, which needs the Manage Geo settings permission. Give a latitude and longitude or a postal code instead.";
-            }
-
             GeocodeResponse response;
 
             try

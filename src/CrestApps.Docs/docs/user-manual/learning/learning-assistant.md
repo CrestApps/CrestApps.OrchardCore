@@ -38,7 +38,7 @@ What the tutor can use:
 
 ## AI tools for staff
 
-Any AI profile can also use two staff tools: **Overdue learners** and **Learners whose access ends soon**. They list the learner, the course, the date and the progress, never answers or grades, and only for the learners the person may see: everyone for people with View learner records, the learners of the courses they teach, or the people they manage.
+Any AI profile can also use two staff tools: **Overdue learners** and **Learners whose access ends soon**. They list the learner, the course, the date and the progress, never answers or grades, for the learners of every course. The person chatting needs **View learner records**.
 
 <YouTube video="learning-ai-tools-for-staff" title="Video of the AI tools for training staff" />
 

@@ -124,7 +124,7 @@ internal static class AIProfileToolSupport
     /// <param name="action">What was done, for example "Changed" or "Restored from version 3".</param>
     public static void SetVersionNote(IServiceProvider services, AIProfile profile, string action)
     {
-        var userName = AgentToolAuthorization.GetCaller(services)?.Identity?.Name;
+        var userName = AIModuleTools.GetCaller(services)?.Identity?.Name;
         var metadata = profile.GetOrCreate<AIProfileVersionMetadata>();
 
         metadata.PendingNote = string.IsNullOrEmpty(userName)

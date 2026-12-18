@@ -7,12 +7,11 @@ using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Workforce.AI;
 
 /// <summary>
-/// Lists attendance exceptions of the teams the user manages, as the Attendance page does.
+/// Lists attendance exceptions, as the Attendance page does.
 /// </summary>
 internal sealed class ListAttendanceExceptionsTool : WorkforceAdminToolBase
 {
@@ -22,7 +21,7 @@ internal sealed class ListAttendanceExceptionsTool : WorkforceAdminToolBase
     {
       "type": "object",
       "properties": {
-        "teamName": { "type": "string", "description": "Optional. A team the user manages, by name or ID; its sub-teams are included. Leave out for every team the user manages." },
+        "teamName": { "type": "string", "description": "Optional. A team, by name or ID; its sub-teams are included. Leave out for every team." },
         "workerId": { "type": "string", "description": "Optional. Only this worker's exceptions, by ID." },
         "workerName": { "type": "string", "description": "Optional. Only this worker's exceptions, by name." },
         "kind": { "type": "string", "enum": ["Late", "EarlyOut", "MissedPunch", "NoShow", "UnscheduledAbsence", "LongMeal", "OutsideGeofence"], "description": "Optional. Only this kind: late start, early finish, missed punch, no-show, unscheduled absence, long meal or away from the site." },
@@ -42,11 +41,9 @@ internal sealed class ListAttendanceExceptionsTool : WorkforceAdminToolBase
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override Permission Permission => WorkforcePermissions.ApproveTimesheets;
-
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, user, arguments, cancellationToken);
+        var (teamIds, teamError) = await WorkforceAdminTools.TeamFilterAsync(services, arguments, cancellationToken);
 
         if (teamError is not null)
         {
@@ -57,7 +54,7 @@ internal sealed class ListAttendanceExceptionsTool : WorkforceAdminToolBase
 
         if (WorkforceAdminTools.Has(arguments, "workerId") || WorkforceAdminTools.Has(arguments, "workerName"))
         {
-            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, user, arguments, cancellationToken);
+            var (worker, workerError) = await WorkforceAdminTools.FindWorkerAsync(services, arguments, cancellationToken);
 
             if (workerError is not null)
             {

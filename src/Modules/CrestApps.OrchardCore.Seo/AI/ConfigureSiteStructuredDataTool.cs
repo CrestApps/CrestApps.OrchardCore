@@ -1,9 +1,6 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Seo.Drivers;
 using CrestApps.OrchardCore.Seo.Models;
-using CrestApps.OrchardCore.Seo.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Entities;
@@ -56,6 +53,10 @@ public sealed class ConfigureSiteStructuredDataTool : AIFunction
         "includeSearchAction": {
           "type": "boolean",
           "description": "Whether the web site tells search engines how to search it."
+        },
+        "includeBreadcrumbs": {
+          "type": "boolean",
+          "description": "Whether each page tells search engines where it sits in the site, from its URL."
         }
       }
     }
@@ -82,14 +83,8 @@ public sealed class ConfigureSiteStructuredDataTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = arguments.Services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
-
-        if (user is null || !await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings))
-        {
-            return "You do not have permission to manage the advanced SEO settings.";
-        }
-
         var siteService = arguments.Services.GetRequiredService<ISiteService>();
+
         if (arguments.Count == 0)
         {
             return JsonSerializer.Serialize(await siteService.GetSettingsAsync<StructuredDataSettings>(), SchemaOrgPartSettingsDisplayDriver.EditorJsonOptions);
@@ -143,6 +138,7 @@ public sealed class ConfigureSiteStructuredDataTool : AIFunction
         settings.RenderOnPages = SchemaOrgToolArguments.GetBoolean(arguments, "renderOnPages") ?? settings.RenderOnPages;
         settings.IncludeWebSite = SchemaOrgToolArguments.GetBoolean(arguments, "includeWebSite") ?? settings.IncludeWebSite;
         settings.IncludeSearchAction = SchemaOrgToolArguments.GetBoolean(arguments, "includeSearchAction") ?? settings.IncludeSearchAction;
+        settings.IncludeBreadcrumbs = SchemaOrgToolArguments.GetBoolean(arguments, "includeBreadcrumbs") ?? settings.IncludeBreadcrumbs;
 
         site.Put(settings);
         await siteService.UpdateSiteSettingsAsync(site);
