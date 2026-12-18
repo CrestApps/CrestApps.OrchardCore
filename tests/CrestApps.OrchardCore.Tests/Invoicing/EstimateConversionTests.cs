@@ -56,6 +56,25 @@ public sealed class EstimateConversionTests
     }
 
     [Fact]
+    public async Task ATargetThatSaysWhyItMadeNothing_IsRecordedWithItsReason()
+    {
+        // Arrange: the target makes nothing and says why.
+        var target = new FakeTarget { FailFirst = true, Refusal = "Cable is out of stock." };
+        await using var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddScoped<IEstimateConversionTarget>(_ => target));
+        var estimate = await SendAsync(harness);
+
+        // Act
+        var accepted = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest { Name = "Pat Doe", Today = _today }, TestContext.Current.CancellationToken));
+        var stored = await harness.InScopeAsync(services => services.GetRequiredService<IEstimateStore>().FindByIdAsync(estimate.ItemId, TestContext.Current.CancellationToken).AsTask());
+
+        // Assert: the page and the history show the target's reason, not the general message.
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+        var conversion = Assert.Single(stored.Conversions);
+        Assert.Equal((EstimateConversionStatus.Failed, "Cable is out of stock."), (conversion.Status, conversion.Error));
+        Assert.Contains(stored.History, entry => entry.Message?.Contains("Cable is out of stock.", StringComparison.Ordinal) == true);
+    }
+
+    [Fact]
     public async Task ASentEstimate_IsNotConverted()
     {
         // Arrange
@@ -94,6 +113,8 @@ public sealed class EstimateConversionTests
 
         public List<string> LinesSeen { get; } = [];
 
+        public string Refusal { get; init; }
+
         public string Name => TargetName;
 
         public bool CanConvert(Estimate estimate, EstimateSection section)
@@ -107,5 +128,8 @@ public sealed class EstimateConversionTests
 
             return Task.FromResult(FailFirst && Calls == 1 ? null : $"Fake:{Calls}");
         }
+
+        public string ExplainRefusal(Estimate estimate, EstimateSection section)
+            => Refusal;
     }
 }

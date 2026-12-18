@@ -117,6 +117,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Dispatch.DispatchConstants.Features.Dispatch,
         // Dispatch books technicians inside their published shifts.
         CrestApps.OrchardCore.Workforce.WorkforceConstants.Features.ShiftPlanning,
+
+        // M10: a quote's product section becomes an order (brings the store's carts and checkout along).
+        global::CrestApps.OrchardCore.Orders.Core.OrderConstants.Features.Orders,
     ];
 
     private IPlaywright _playwright;
