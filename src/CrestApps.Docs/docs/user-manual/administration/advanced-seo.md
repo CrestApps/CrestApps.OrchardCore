@@ -8,6 +8,11 @@ technical_manual:
 
 Structured data describes the site and each page in a standard vocabulary, [schema.org](https://schema.org), that search engines and AI agents read. A product page can say its price and whether it is in stock. An event can say when and where it takes place. Search engines use this for rich results, such as prices, dates and star ratings in search results, and AI agents use it to answer questions about your content.
 
+
+People find a site in more ways than a list of search results, and five short names describe them. **SEO** (search engine optimization) is helping search engines find, understand and rank your pages. **AEO** (answer engine optimization) is being the direct answer: the box above the results, or what a voice assistant reads out. **GEO** (generative engine optimization) is being cited when an AI writes an answer, as in ChatGPT search or Perplexity. **AIO** is appearing in the AI summaries that search engines show above their results, such as Google's AI Overviews. **LLMO** (large language model optimization) is making sure AI models understand your site and describe it correctly, from facts they can read and trust. Advanced SEO scores every page for all five, and offers the site to AI agents.
+
+<YouTube video="seo-ai-visibility" title="Video of SEO and AI visibility: what the five terms mean, turning on Advanced SEO and a tour of what it does" />
+
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**; **Content** → **SEO**; **Design** → **Content Definition** → **Content Types** (each content type) |
@@ -189,7 +194,7 @@ Only published pages that anonymous visitors may view and that search engines ma
 
 ## Choose which AI crawlers may read the site
 
-The **AI crawlers** tab adds rules to the site's `robots.txt` for the crawlers of AI companies, grouped by what they do: AI search, pages a person asked an assistant to read, training, and AI use. Choose **Allow**, **Disallow** or **No rule** for each group, and change one crawler on its own if you need to. Nothing is added until you choose. Blocking training crawlers does not stop AI search: they are separate crawlers.
+The **AI crawlers** tab adds rules to the site's `robots.txt` for the crawlers of AI companies, grouped by what they do: AI search, pages a person asked an assistant to read, training, and AI use. Choose **Allow**, **Disallow** or **No rule** for each group, and change one crawler on its own if you need to. Nothing is added until you choose. The tab shows only while Orchard Core's own **SEO** feature is on, because that feature serves `robots.txt`. Blocking training crawlers does not stop AI search: they are separate crawlers.
 
 A crawler that is not in the list can be added with **Add crawler**: type its user agent (the name it gives in `robots.txt`, such as `ExampleBot`), its company and what it does. It then follows the rule of its kind, or one you choose for it.
 
