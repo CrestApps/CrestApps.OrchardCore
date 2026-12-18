@@ -63,7 +63,8 @@ internal sealed class IndexNowSettingsDisplayDriver : SiteDisplayDriver<IndexNow
 
             var baseUrl = await _urlResolver.GetBaseUrlAsync();
 
-            if (!string.IsNullOrEmpty(baseUrl) && IndexNowSettings.IsValidKey(settings.Key))
+            // The key file is served only while IndexNow is on (IndexNowKeyMiddleware): while it is off the link would give a not-found page.
+            if (settings.Enabled && !string.IsNullOrEmpty(baseUrl) && IndexNowSettings.IsValidKey(settings.Key))
             {
                 model.KeyFileUrl = $"{baseUrl.TrimEnd('/')}/{settings.Key}.txt";
             }
