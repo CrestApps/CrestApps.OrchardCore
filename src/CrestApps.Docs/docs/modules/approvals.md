@@ -238,7 +238,7 @@ Admin: **Approvals → Delegations** (`ApprovalDelegationsController`, `<admin-l
 
 ## AI tools
 
-With the AI feature on, `listApprovalRequests`, `getApprovalRequest` and `decideApprovalRequest` let an AI profile list the requests waiting for the user, read one, and approve or reject it with the rules above; deciding asks the user for approval first. The tools check no permission and do not limit the requests to those the user may open: whoever can chat with a profile that has them can list (with the `all` view) and read every request. The views of the requests waiting for the user and of the user's own requests, and deciding, need someone signed in and answer that nobody is signed in when the chat is anonymous. Deciding records the decision as the signed-in user's own, and the approval policy's rules still decide whether that user may decide the request. Approval policies are the read-only `approvalPolicy` record kind. See [Approval tools](../ai/tools.md#approval-tools).
+With the AI feature on, `listApprovalRequests`, `getApprovalRequest` and `decideApprovalRequest` let an AI profile list the requests waiting for the user, read one, and approve or reject it with the rules above; deciding asks the user for approval first. The tools need **Access admin panel** and reach the requests the user may open on their page. Listing all requests also needs **View approval requests**, and someone whose source access leaves out a type names a type they may see. Deciding records the decision as the signed-in user's own, and the approval policy's rules still decide whether that user may decide the request. Approval policies are the read-only `approvalPolicy` record kind. See [Approval tools](../ai/tools.md#approval-tools).
 
 ## Reference
 

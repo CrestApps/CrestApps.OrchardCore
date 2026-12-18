@@ -13,9 +13,9 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Checkout.AI;
 
 /// <summary>
-/// A checkout AI tool. It refuses any argument its schema does not declare. The tools check no permissions: whoever may
-/// chat with the AI profile may use the tools the profile includes, signed in or not. A change is committed at once, as the page does at the end of its request, so a checkout that used the
-/// same coupon at the same moment is reported instead of overwritten.
+/// A checkout AI tool. It refuses any argument its schema does not declare. Their registrations say who may call them.
+/// A change is committed at once, as the page does at the end of its request, so a checkout that used the same coupon
+/// at the same moment is reported instead of overwritten.
 /// </summary>
 internal abstract class CheckoutAIToolBase : AIFunction
 {

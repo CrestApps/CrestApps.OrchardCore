@@ -15,7 +15,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Marketplace.AI;
 
 /// <summary>
-/// A marketplace AI tool. Whoever may use the AI profile that includes it may run it; it refuses any argument its
+/// A marketplace AI tool. Its registration says who may call it; it refuses any argument its
 /// schema does not declare.
 /// </summary>
 internal abstract class MarketplaceAIToolBase : AIFunction

@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.Users;
+using CrestApps.OrchardCore.AI.Agent.Users.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -33,12 +34,15 @@ public sealed class UserRolesToolsStartup : StartupBase
             .WithDescription(S["Adds roles to a user or removes roles from a user. It refuses to change the calling user's own roles, to remove the administrator role from the only enabled administrator, and to touch a role the caller may not assign."])
             .WithCategory(S["Users management"])
             .AsSecurity()
+            .RequirePolicy<SetUserRolesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ExplainUserAccessTool>(ExplainUserAccessTool.TheName)
             .WithTitle(S["Explain user access"])
             .WithDescription(S["Explains why a user can or cannot do something, for questions like \"why can't Jane edit this page?\": it asks the site's own authorization for the user and a permission, optionally on a content item, and returns the answer, the user's roles that hold the permission, the roles of the site that would grant it, and whether the account is disabled or locked out. Use listPermissions for permission names."])
             .WithCategory(S["Users management"])
+            .AsRead()
+            .RequirePolicy<ExplainUserAccessPolicy>()
             .Selectable();
     }
 }

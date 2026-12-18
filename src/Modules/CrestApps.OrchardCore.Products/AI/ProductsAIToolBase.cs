@@ -15,10 +15,9 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Products.AI;
 
 /// <summary>
-/// A product, currency or product feed AI tool. Any argument the schema does not declare is refused. The tools check no
-/// permissions: whoever may chat with the AI profile may use the tools the profile includes, signed in or not. Results
-/// are built from an explicit list of fields; a content item, a currency or the feed settings are never serialized, and
-/// the feed's access key is never returned.
+/// A product, currency or product feed AI tool. Any argument the schema does not declare is refused. Their
+/// registrations say who may call them. Results are built from an explicit list of fields; a content item, a currency
+/// or the feed settings are never serialized, and the feed's access key is never returned.
 /// </summary>
 internal abstract class ProductsAIToolBase : AIFunction
 {
@@ -367,7 +366,7 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    internal static string ReadString(AIFunctionArguments arguments, string name)
         => ReadJson(arguments, name) is { } element ? ToText(element) : null;
 
     /// <summary>
@@ -393,7 +392,7 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The value, or <see langword="null"/> when it is missing.</returns>
-    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+    internal static bool? ReadBool(AIFunctionArguments arguments, string name)
         => bool.TryParse(ReadString(arguments, name), out var value) ? value : null;
 
     /// <summary>

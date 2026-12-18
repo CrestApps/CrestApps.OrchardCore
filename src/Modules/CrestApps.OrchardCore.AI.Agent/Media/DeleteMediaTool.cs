@@ -8,10 +8,9 @@ using OrchardCore.Media;
 namespace CrestApps.OrchardCore.AI.Agent.Media;
 
 /// <summary>
-/// Permanently deletes media files through the media store, with the checks of the Media Library. Every path is
-/// checked before the first file is deleted, so a refused call deletes nothing. The tool does not check permissions:
-/// whoever may use the profile that includes it may delete any media file. Folders are not deleted yet: the
-/// Media Library deletes a folder through its own controller, which this tool cannot call.
+/// Permanently deletes media files through the media store, with the checks of the Media Library. Every path is checked
+/// before the first file is deleted, so a refused call deletes nothing. Its registration says who may call it. Folders
+/// are not deleted yet: the Media Library deletes a folder through its own controller, which this tool cannot call.
 /// </summary>
 internal sealed class DeleteMediaTool : AIFunction
 {

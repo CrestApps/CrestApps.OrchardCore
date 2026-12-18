@@ -11,8 +11,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Timeline.AI;
 
 /// <summary>
-/// A Timeline AI tool. It checks no permissions: whoever may chat with the AI profile that includes it may run it,
-/// anonymous visitors included. The record kinds it offers are those with an <see cref="ITimelineAccessProvider"/>.
+/// A Timeline AI tool. Its registration says who may call it. The record kinds it offers are those with an <see
+/// cref="ITimelineAccessProvider"/>.
 /// </summary>
 internal abstract class TimelineAIToolBase : AIFunction
 {
@@ -69,7 +69,7 @@ internal abstract class TimelineAIToolBase : AIFunction
     /// <param name="user">The signed-in caller, or <see langword="null"/> when nobody is signed in.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The record, or what to tell the model instead.</returns>
-    protected static async Task<RecordLookup> FindRecordAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    internal static async Task<RecordLookup> FindRecordAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var kinds = services.GetServices<ITimelineAccessProvider>()
             .Select(provider => provider.SubjectKind)

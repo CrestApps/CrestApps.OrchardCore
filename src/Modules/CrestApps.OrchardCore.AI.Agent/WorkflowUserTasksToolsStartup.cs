@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Agent.Contents.Access;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +33,7 @@ public sealed class WorkflowUserTasksToolsStartup : StartupBase
             .WithDescription(S["Chooses a user task action, such as 'Approve' or 'Reject', for a content item that a workflow is waiting on, which resumes that workflow on the matching outcome. Called without an action, or with an unknown one, it returns the actions the current user may choose for that item."])
             .WithCategory(S["Workflow management"])
             .AsDestructive()
+            .RequirePolicy<EditContentItemPolicy>()
             .Selectable();
     }
 }

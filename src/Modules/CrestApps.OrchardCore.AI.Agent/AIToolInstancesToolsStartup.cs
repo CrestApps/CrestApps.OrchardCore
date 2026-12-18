@@ -1,5 +1,7 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.ToolInstances;
+using CrestApps.OrchardCore.AI.Agent.ToolInstances.Access;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +34,8 @@ public sealed class AIToolInstancesToolsStartup : StartupBase
             .WithTitle(S["List AI tool instances"])
             .WithDescription(S["Lists tool instances with source, name, description, function name, owner, non-secret settings and which profiles use them. With includeSources it also lists the available sources and the settings each one takes. Stored credentials are reported only as present or absent."])
             .WithCategory(S["AI tool instances"])
+            .AsRead()
+            .RequirePermission(AIPermissions.ManageAIToolInstances)
             .Selectable();
 
         services.AddCoreAITool<SaveAIToolInstanceTool>(SaveAIToolInstanceTool.TheName)
@@ -39,6 +43,7 @@ public sealed class AIToolInstancesToolsStartup : StartupBase
             .WithDescription(S["Creates a tool instance from a source or updates one by ID. An instance can call an outside address with stored credentials, so check the address with the user. The name cannot change after creation. An instance attached to the running assistant cannot be changed."])
             .WithCategory(S["AI tool instances"])
             .AsExternal()
+            .RequirePolicy<ManageAIToolInstancePolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteAIToolInstanceTool>(DeleteAIToolInstanceTool.TheName)
@@ -46,6 +51,7 @@ public sealed class AIToolInstancesToolsStartup : StartupBase
             .WithDescription(S["Deletes tool instances by ID. Instances owned by someone else are skipped unless the user may manage those."])
             .WithCategory(S["AI tool instances"])
             .AsDestructive()
+            .RequirePolicy<ManageAIToolInstancePolicy>()
             .Selectable();
     }
 }

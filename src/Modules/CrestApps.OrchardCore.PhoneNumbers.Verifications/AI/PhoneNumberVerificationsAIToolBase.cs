@@ -10,8 +10,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.AI;
 
 /// <summary>
-/// A phone number verification AI tool. It does not check permissions: whoever may chat with the AI profile may run it.
-/// It refuses an argument its schema does not declare, so a provider key can never be passed in.
+/// A phone number verification AI tool. Its registration says who may call it. It refuses an argument its schema does
+/// not declare, so a provider key can never be passed in.
 /// </summary>
 internal abstract partial class PhoneNumberVerificationsAIToolBase : AIFunction
 {

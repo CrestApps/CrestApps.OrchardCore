@@ -1,8 +1,10 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.RateLimits;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits.Core;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -30,6 +32,8 @@ public sealed class RateLimitsToolsStartup : StartupBase
             .WithTitle(S["List rate-limit policies"])
             .WithDescription(S["Lists the site's rate-limit policies with scope, path or group, status and limiters, plus the built-in route and group limits that modules register. Optional search text and status filter."])
             .WithCategory(S["Rate limits"])
+            .AsRead()
+            .RequirePermission(RateLimitsPermissions.ManageRateLimits)
             .Selectable();
 
         services.AddCoreAITool<SetRateLimitPolicyEnabledTool>(SetRateLimitPolicyEnabledTool.TheName)
@@ -37,6 +41,7 @@ public sealed class RateLimitsToolsStartup : StartupBase
             .WithDescription(S["Enables or disables one or more rate-limit policies, and the tenant reloads. Enabling a global policy with a low limit can lock everyone out, this chat included; disabling removes that protection and needs a confirmation for a policy that protects sign-in."])
             .WithCategory(S["Rate limits"])
             .AsSecurity()
+            .RequirePermission(RateLimitsPermissions.ManageRateLimits)
             .Selectable();
     }
 }

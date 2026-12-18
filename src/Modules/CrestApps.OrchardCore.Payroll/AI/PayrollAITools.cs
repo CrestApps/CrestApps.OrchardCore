@@ -12,8 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Payroll.AI;
 
 /// <summary>
-/// A Payroll AI tool. It checks no permissions: whoever may chat with the AI profile may use the tools the profile
-/// includes, signed in or not. A tool never returns a tax id or a bank account number.
+/// A Payroll AI tool. Its registration says who may call it. A tool never returns a tax id or a bank account number.
 /// </summary>
 public abstract class PayrollAIToolBase : AIFunction
 {
@@ -48,7 +47,7 @@ public abstract class PayrollAIToolBase : AIFunction
     /// <summary>
     /// Reads a text argument.
     /// </summary>
-    protected static string Read(AIFunctionArguments arguments, string name)
+    protected internal static string Read(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

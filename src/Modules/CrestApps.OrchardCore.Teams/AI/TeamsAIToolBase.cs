@@ -11,8 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Teams.AI;
 
 /// <summary>
-/// A team AI tool. It does not check permissions (who may use it is decided by the AI profile it is added to), and it
-/// refuses any argument its schema does not declare.
+/// A team AI tool. It refuses any argument its schema does not declare. Its registration says who may call it.
 /// </summary>
 internal abstract class TeamsAIToolBase : AIFunction
 {

@@ -139,7 +139,7 @@ internal sealed class TerminateStaffMemberTool : StaffManagementAIToolBase
     // Termination cannot be undone, so the person must be named without doubt: by id, or by an exact e-mail address or
     // employee number that matches one person. A name, or a value that matches nobody or several
     // people, changes nothing; a name lists who matches, with their ids, for the caller to choose from.
-    private static async Task<(StaffMember Staff, string Error)> FindStaffToTerminateAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
+    internal static async Task<(StaffMember Staff, string Error)> FindStaffToTerminateAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IStaffMemberManager>();
 

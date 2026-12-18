@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Learning.AI.Tools;
 
 /// <summary>
-/// A Learning AI tool. Whoever may use the AI profile that includes it may run it; a tool that works on the signed-in
+/// A Learning AI tool. Its registration says who may call it; a tool that works on the signed-in
 /// learner's own learning says so when nobody is signed in.
 /// </summary>
 public abstract class LearningAIToolBase : AIFunction

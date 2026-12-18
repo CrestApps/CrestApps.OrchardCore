@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Reviews.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -31,12 +32,16 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List product reviews"])
             .WithDescription(S["Lists product reviews by status (default: waiting for approval) and optionally by product, with paging: rating, title, text, author, verified purchase, photos. With a product ID it also returns the product's average rating and count."])
             .WithCategory(S["Product reviews"])
+            .AsRead()
+            .RequirePermission(ReviewsPermissions.ManageReviews)
             .Selectable();
 
         services.AddCoreAITool<ModerateProductReviewTool>(ModerateProductReviewTool.TheName)
             .WithTitle(S["Moderate product review"])
             .WithDescription(S["Approves a review so it shows on the product page and counts toward its rating, or rejects it so it is hidden (action: approve or reject). A rejected review can be approved later."])
             .WithCategory(S["Product reviews"])
+            .AsWrite()
+            .RequirePermission(ReviewsPermissions.ManageReviews)
             .Selectable();
 
         services.AddCoreAITool<DeleteProductReviewTool>(DeleteProductReviewTool.TheName)
@@ -44,6 +49,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Permanently deletes one product review. Prefer rejecting; use delete for spam or personal data that must be removed."])
             .WithCategory(S["Product reviews"])
             .AsDestructive()
+            .RequirePermission(ReviewsPermissions.ManageReviews)
             .Selectable();
     }
 }

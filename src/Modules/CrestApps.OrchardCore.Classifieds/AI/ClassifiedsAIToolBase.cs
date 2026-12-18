@@ -15,7 +15,7 @@ using YesSqlSession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Classifieds.AI;
 
 /// <summary>
-/// A classifieds AI tool. Whoever may use the AI profile that includes it may run it, signed in or not; it
+/// A classifieds AI tool. Its registration says who may call it; it
 /// refuses any argument its schema does not declare.
 /// </summary>
 internal abstract class ClassifiedsAIToolBase : AIFunction

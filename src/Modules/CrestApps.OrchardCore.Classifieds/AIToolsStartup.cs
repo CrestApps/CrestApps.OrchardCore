@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Classifieds.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +33,8 @@ public sealed class AIToolsStartup : StartupBase
             .WithTitle(S["List classifieds"])
             .WithDescription(S["Lists posted listings by status (default: waiting for approval) with search and paging: title, type, poster, place, expiry, featured-until. Use it to see what needs moderation."])
             .WithCategory(S["Classifieds"])
+            .AsRead()
+            .RequirePermission(ClassifiedsPermissions.ModerateClassifieds)
             .Selectable();
 
         services.AddCoreAITool<ModerateClassifiedTool>(ModerateClassifiedTool.TheName)
@@ -39,6 +42,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Approves a posted listing (publishes it and starts its term from now) or rejects it with an optional reason (takes it down and emails the poster the reason). The poster of a rejected listing can edit it and post it again."])
             .WithCategory(S["Classifieds"])
             .AsExternal()
+            .RequirePermission(ClassifiedsPermissions.ModerateClassifieds)
             .Selectable();
     }
 }

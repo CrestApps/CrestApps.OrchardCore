@@ -20,6 +20,11 @@ public sealed partial class AIAgentRosterTests
 {
     private static readonly Lazy<Roster> _roster = new(BuildRoster);
 
+    /// <summary>
+    /// Gets every AI tool the features of the solution register.
+    /// </summary>
+    internal static AIToolDefinitionOptions RegisteredTools => _roster.Value.Tools;
+
     [Fact]
     public void TheFeatures_AddEveryAgentOfTheRoster()
     {

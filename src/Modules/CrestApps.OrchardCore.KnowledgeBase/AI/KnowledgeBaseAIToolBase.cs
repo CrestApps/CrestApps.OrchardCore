@@ -11,10 +11,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.KnowledgeBase.AI;
 
 /// <summary>
-/// A Knowledge Base AI tool. Whoever may use the AI profile that includes it may run it, signed in or not; it checks no
-/// permission and refuses any argument its schema does not declare. Searches read the published articles through the
-/// help center's own search, with the roles of the person using the AI (read through <see cref="IUserAccessor"/>), or a
-/// visitor's when nobody is signed in.
+/// A Knowledge Base AI tool. Searches read the published articles through the help center's own search, with the roles
+/// of the person using the AI (read through <see cref="IUserAccessor"/>), or a visitor's when nobody is signed in.
 /// </summary>
 internal abstract class KnowledgeBaseAIToolBase : AIFunction
 {

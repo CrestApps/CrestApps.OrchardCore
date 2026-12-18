@@ -19,9 +19,8 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Tickets.AI;
 
 /// <summary>
-/// The base of the ticket AI tools. They do not check permissions (who may use them is decided by the AI profile they are
-/// added to): they work on every ticket and desk, record the signed-in user, when there is one, as the author or actor,
-/// and answer in JSON.
+/// The base of the ticket AI tools. They work on every ticket and desk, record the signed-in user, when there is one,
+/// as the author or actor, and answer in JSON. Their registrations say who may call them.
 /// </summary>
 public abstract class TicketAITool : AIFunction
 {

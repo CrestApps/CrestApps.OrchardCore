@@ -17,7 +17,7 @@ The **Customer service agent** lists and makes tickets and tells how long a tick
 
 <YouTube video="service-desk-ai-assistant" title="Video of the ticket tools for chat" start={235} end={287} />
 
-With AI on, these tools can be picked on AI profiles (category **Tickets**). They check no permission: whoever can chat with a profile that has them can run them, on every ticket and desk. When someone is signed in, they are recorded as the author or actor. Tick them only on profiles that the service desk staff use.
+With AI on, these tools can be picked on AI profiles (category **Tickets**). They need the ticket permissions of the person using the AI, for every desk or for the desk of the ticket: one to view the ticket, and **Reply to tickets**, **Add internal notes to tickets**, **Edit tickets** or **Assign tickets** for a change. Opening a ticket needs **Reply to tickets** on its desk. Searching needs **View all tickets**, for every desk or the desk named; anyone else who may view tickets can search the ones assigned to them. The person is recorded as the author or actor.
 
 | Tool | Does |
 | --- | --- |

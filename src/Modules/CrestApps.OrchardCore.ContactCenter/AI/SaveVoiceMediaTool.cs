@@ -205,24 +205,25 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
         clip.Description = description;
     }
 
-    // The file the audio is read from: a media library file the caller may manage, of an audio type the library takes.
-    private static async Task<(MediaAudio File, string Error)> FindAudioAsync(IServiceProvider services, string mediaPath)
+    /// <summary>
+    /// Finds the media library file a path names. A path copied from a file's public address may start with the media
+    /// library's address prefix.
+    /// </summary>
+    /// <param name="store">The media library.</param>
+    /// <param name="mediaPath">The path.</param>
+    /// <returns>
+    /// The path in the form of the store and the file, the file <see langword="null"/> when there is none. Both are
+    /// <see langword="null"/> when the path is not a media path.
+    /// </returns>
+    internal static async Task<(string Path, IFileStoreEntry File)> FindMediaFileAsync(IMediaFileStore store, string mediaPath)
     {
-        var store = services.GetService<IMediaFileStore>();
-
-        if (store is null)
-        {
-            return (null, "the media library is not available on this site, so there is no audio file to read.");
-        }
-
         if (!TryNormalizePath(store, mediaPath, out var path))
         {
-            return (null, $"'{mediaPath}' is not a media path. Give the path from the root of the media library, for example audio/holiday.wav, without a drive or a '..' segment, and not URL-encoded.");
+            return (null, null);
         }
 
         var file = await store.GetFileInfoAsync(path);
 
-        // A path copied from a file's public address starts with the media library's address prefix.
         if ((file is null || file.IsDirectory) && path.StartsWith(PublicPrefix, StringComparison.OrdinalIgnoreCase))
         {
             var withoutPrefix = path[PublicPrefix.Length..];
@@ -235,7 +236,27 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
             }
         }
 
-        if (file is null || file.IsDirectory)
+        return (path, file is null || file.IsDirectory ? null : file);
+    }
+
+    // The file the audio is read from: a media library file the caller may manage, of an audio type the library takes.
+    private static async Task<(MediaAudio File, string Error)> FindAudioAsync(IServiceProvider services, string mediaPath)
+    {
+        var store = services.GetService<IMediaFileStore>();
+
+        if (store is null)
+        {
+            return (null, "the media library is not available on this site, so there is no audio file to read.");
+        }
+
+        var (path, file) = await FindMediaFileAsync(store, mediaPath);
+
+        if (path is null)
+        {
+            return (null, $"'{mediaPath}' is not a media path. Give the path from the root of the media library, for example audio/holiday.wav, without a drive or a '..' segment, and not URL-encoded.");
+        }
+
+        if (file is null)
         {
             return (null, $"there is no media file at '{path}'.");
         }

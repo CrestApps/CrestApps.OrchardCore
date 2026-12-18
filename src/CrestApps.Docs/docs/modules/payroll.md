@@ -447,12 +447,12 @@ With **Employees review their coming pay before the run is submitted** (`Payroll
 
 The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on Payroll and AI Services) is off by default: once on, pay goes to the site's AI provider whenever a profile uses a tool. The tools are registered only with the AI Agent feature on (`AIFeatureIds.Agent`), and are chosen on the **Capabilities** tab of an AI profile. It registers two tools with `AddCoreAITool`, in the **Payroll** category of an AI profile's tools:
 
-| Tool | Name | Mirrors (admin permission, not checked by the tool) | Answers |
+| Tool | Name | Mirrors, with its permission | Answers |
 | --- | --- | --- | --- |
 | Explain my pay statement | `payrollMyPayStatement` | My Pay, `ViewOwnPay` | The person's own final statement (the latest, or `number`): each line with its code, type, hours, rate and amount, gross and net, how net pay was paid (deposit or check, never the account), the balances, and the change of each kind of line since their statement before it (`PayStatementComparison`). |
-| What changed since the last pay run | `payrollPayRunChanges` | The pay run page, `ViewPayRuns` for its employer | A run (`run`, its number) against the latest paid run before it of the same employer and pay schedule: the change in totals, who joined or left, and whose net pay changed most (25 at most) with the lines that made the difference, for any employer. |
+| What changed since the last pay run | `payrollPayRunChanges` | The pay run page, `ViewPayRuns` for its employer | A run (`run`, its number) against the latest paid run before it of the same employer and pay schedule: the change in totals, who joined or left, and whose net pay changed most (25 at most) with the lines that made the difference. |
 
-Neither tool returns a tax id or a bank account number. Neither checks a permission: whoever can chat with a profile that has them can run them. `payrollMyPayStatement` explains the signed-in person's own statement and answers that nobody is signed in when the chat is anonymous; `payrollPayRunChanges` works for anyone, so tick it only on profiles that payroll staff use.
+Neither tool returns a tax id or a bank account number. `payrollMyPayStatement` needs **View own pay** and explains the signed-in person's own statement. `payrollPayRunChanges` needs **View pay runs**, for every employer or for the employer of the run.
 
 ## Payroll journal
 

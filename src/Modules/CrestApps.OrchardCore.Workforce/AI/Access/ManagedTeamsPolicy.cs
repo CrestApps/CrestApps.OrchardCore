@@ -1,0 +1,170 @@
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.Workforce.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.AI;
+
+namespace CrestApps.OrchardCore.Workforce.AI.Access;
+
+/// <summary>
+/// The base of the policies of the workforce administration tools. A caller needs the permission of the matching admin page,
+/// and everything the call names must belong to the teams they manage, as on those pages. Whoever manages the whole workforce
+/// may name anything, or nothing.
+/// </summary>
+/// <remarks>
+/// The tools ignore arguments they don't declare, so a policy looks only at the arguments its tool reads, by tool name.
+/// </remarks>
+internal abstract class ManagedTeamsPolicy : AIToolPermissionPolicy
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ManagedTeamsPolicy"/> class.
+    /// </summary>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="scopeService">The service that knows which teams a user manages.</param>
+    protected ManagedTeamsPolicy(
+        IAuthorizationService authorizationService,
+        IWorkforceScopeService scopeService)
+        : base(authorizationService)
+    {
+        ScopeService = scopeService;
+    }
+
+    /// <summary>
+    /// Gets the service that knows which teams a user manages.
+    /// </summary>
+    protected IWorkforceScopeService ScopeService { get; }
+
+    /// <inheritdoc/>
+    public sealed override async ValueTask<AIToolAccessDecision> AuthorizeAsync(AIToolAccessContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!await HasPermissionAsync(context))
+        {
+            return AIToolAccessDecision.Refuse();
+        }
+
+        var scope = await ScopeService.GetManagedScopeAsync(context.User, cancellationToken);
+
+        return scope.All || await IsInScopeAsync(context, scope, cancellationToken)
+            ? AIToolAccessDecision.Allow()
+            : AIToolAccessDecision.Refuse(GetRefusal(context));
+    }
+
+    /// <summary>
+    /// Determines whether the caller holds the permission the tool needs, whichever team the call is about. The default asks
+    /// for <see cref="AIToolPermissionPolicy.Permission"/>.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <returns><see langword="true"/> when they hold it.</returns>
+    protected virtual Task<bool> HasPermissionAsync(AIToolAccessContext context)
+    {
+        return AuthorizationService.AuthorizeAsync(context.User, Permission);
+    }
+
+    /// <summary>
+    /// Determines whether everything the call names belongs to the teams the caller manages. The answer is also no when the
+    /// call names nothing, or something that does not exist.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="scope">The teams the caller manages.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    protected abstract ValueTask<bool> IsInScopeAsync(AIToolAccessContext context, WorkforceScope scope, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gets what the model is told when the call names nothing, something that does not exist, or something of another team.
+    /// It never tells which of them it is.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <returns>The sentence.</returns>
+    protected abstract string GetRefusal(AIToolAccessContext context);
+
+    /// <summary>
+    /// Determines whether the call names a team the caller manages, for a tool that works on a team and its sub-teams.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="scope">The teams the caller manages.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    protected static async Task<bool> NamesOwnTeamAsync(AIToolAccessContext context, WorkforceScope scope, CancellationToken cancellationToken)
+    {
+        var (teamIds, _) = await WorkforceAdminTools.TeamFilterAsync(context.Services, context.Arguments, cancellationToken);
+
+        return teamIds is not null && teamIds.All(scope.Covers);
+    }
+
+    /// <summary>
+    /// Determines whether the call names a team the caller manages, for a list that can be filtered by team and by worker. A
+    /// worker alone is not enough: they can have records of a team they were in before. When the call names both, both must
+    /// be theirs.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="scope">The teams the caller manages.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    protected async Task<bool> NamesOwnTeamAndWorkerAsync(AIToolAccessContext context, WorkforceScope scope, CancellationToken cancellationToken)
+    {
+        return WorkforceAdminTools.Read(context.Arguments, "teamName") is not null &&
+            await NamesOwnTeamAsync(context, scope, cancellationToken) &&
+            (!NamesWorker(context.Arguments) || await NamesOwnWorkerAsync(context, context.Arguments, cancellationToken));
+    }
+
+    /// <summary>
+    /// Determines whether the arguments name a worker.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns><see langword="true"/> when they do.</returns>
+    protected static bool NamesWorker(AIFunctionArguments arguments)
+    {
+        return WorkforceAdminTools.Has(arguments, "workerId") || WorkforceAdminTools.Has(arguments, "workerName");
+    }
+
+    /// <summary>
+    /// Determines whether the worker the arguments name is one the caller manages.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="arguments">The arguments that name the worker, as <c>workerId</c> or <c>workerName</c>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when they are.</returns>
+    protected async Task<bool> NamesOwnWorkerAsync(AIToolAccessContext context, AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        var (worker, _) = await WorkforceAdminTools.FindWorkerAsync(context.Services, arguments, cancellationToken);
+
+        return worker is not null && await ScopeService.ManagesWorkerAsync(context.User, worker, cancellationToken);
+    }
+
+    /// <summary>
+    /// Determines whether every record the call names by ID belongs to a team the caller manages. One that does not refuses the
+    /// whole call, so nothing is decided halfway.
+    /// </summary>
+    /// <param name="context">The call.</param>
+    /// <param name="argumentName">The name of the argument that lists the IDs.</param>
+    /// <param name="scope">The teams the caller manages.</param>
+    /// <param name="getTeamIdAsync">Gets the team of a record, or <see langword="null"/> when there is no such record.</param>
+    /// <returns><see langword="true"/> when they all do.</returns>
+    protected static async Task<bool> NamesOwnRecordsAsync(
+        AIToolAccessContext context,
+        string argumentName,
+        WorkforceScope scope,
+        Func<string, Task<string>> getTeamIdAsync)
+    {
+        var ids = WorkforceAdminTools.ReadList(context.Arguments, argumentName);
+
+        // The tool changes nothing when the call gives no ID, or more than it takes in one call: it only says so.
+        if (ids.Count is 0 or > WorkforceAdminTools.MaxBulk)
+        {
+            return true;
+        }
+
+        foreach (var id in ids)
+        {
+            if (!scope.Covers(await getTeamIdAsync(id)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

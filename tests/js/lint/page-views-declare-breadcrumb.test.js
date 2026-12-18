@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // Every screen a module controller renders carries an Orchard Core breadcrumb trail in its Title zone, so the admin
@@ -64,5 +64,15 @@ describe('the page views module controllers render', () => {
             .map(({ path }) => path);
 
         expect(duplicated).toEqual([]);
+    });
+
+    it('can render their trail: the module imports the breadcrumb tag helper', () => {
+        // Without the import Razor writes <breadcrumb> as an unknown element, so the page shows no heading at all.
+        const notImported = [...new Set(views
+            .filter(({ text }) => /<breadcrumb\s/.test(text))
+            .map(({ path }) => join(dirname(dirname(path)), '_ViewImports.cshtml')))]
+            .filter(path => !existsSync(path) || !/@addTagHelper\s+\*,\s*OrchardCore\.Navigation\.Core/.test(readFileSync(path, 'utf8')));
+
+        expect(notImported).toEqual([]);
     });
 });

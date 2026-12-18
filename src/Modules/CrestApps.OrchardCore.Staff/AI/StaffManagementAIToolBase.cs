@@ -13,8 +13,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Staff.AI;
 
 /// <summary>
-/// A staff management AI tool. It refuses any argument its schema does not declare. The tools check no permissions and
-/// no staff scope: whoever may chat with the AI profile may use the tools the profile includes, signed in or not.
+/// A staff management AI tool. It refuses any argument its schema does not declare. The tools apply no staff scope
+/// themselves. Their registrations say who may call them.
 /// </summary>
 internal abstract class StaffManagementAIToolBase : AIFunction
 {
@@ -77,7 +77,7 @@ internal abstract class StaffManagementAIToolBase : AIFunction
     /// <param name="services">The services.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The staff member, or the sentence that explains why none was found.</returns>
-    protected static async Task<(StaffMember Staff, string Error)> FindStaffAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
+    protected internal static async Task<(StaffMember Staff, string Error)> FindStaffAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IStaffMemberManager>();
 
@@ -204,7 +204,7 @@ internal abstract class StaffManagementAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns><see langword="true"/> when the argument was given.</returns>
-    protected static bool Has(AIFunctionArguments arguments, string name)
+    protected internal static bool Has(AIFunctionArguments arguments, string name)
         => arguments is not null && arguments.ContainsKey(name);
 
     /// <summary>
@@ -213,7 +213,7 @@ internal abstract class StaffManagementAIToolBase : AIFunction
     /// <param name="arguments">The arguments.</param>
     /// <param name="name">The argument's name.</param>
     /// <returns>The trimmed text, or <see langword="null"/> when it is missing or blank.</returns>
-    protected static string ReadString(AIFunctionArguments arguments, string name)
+    protected internal static string ReadString(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

@@ -44,6 +44,11 @@ public class StructuredDataSettingsViewModel
     public bool IncludeSearchAction { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether pages carry breadcrumbs written from their URL.
+    /// </summary>
+    public bool IncludeBreadcrumbs { get; set; }
+
+    /// <summary>
     /// Gets or sets the publisher types to choose from.
     /// </summary>
     [BindNever]

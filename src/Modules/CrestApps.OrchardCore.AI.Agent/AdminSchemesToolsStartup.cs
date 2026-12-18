@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.AdminSchemes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -32,6 +33,8 @@ public sealed class AdminSchemesToolsStartup : StartupBase
             .WithTitle(S["List admin color schemes"])
             .WithDescription(S["Lists the admin color schemes with their four colors (primary, deep, ink, accent), which one is the default everyone sees, and which ones the admin theme added."])
             .WithCategory(S["Design"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ApplyTheme)
             .Selectable();
 
         // Adding a scheme only adds an option, and the tool refuses to change the default scheme, so it doesn't ask.
@@ -40,6 +43,7 @@ public sealed class AdminSchemesToolsStartup : StartupBase
             .WithDescription(S["Adds an admin color scheme, or changes one that isn't the default, from four #rrggbb colors (primary, deep, ink, accent), with optional fonts, text size, corners and spacing. A new scheme is only an option people can pick from the theme menu; it doesn't change what everyone sees."])
             .WithCategory(S["Design"])
             .AsWrite()
+            .RequirePermission(OrchardCorePermissions.ApplyTheme)
             .Selectable();
 
         // Everyone who hasn't picked their own scheme sees the new default at once, so it asks first.
@@ -49,6 +53,7 @@ public sealed class AdminSchemesToolsStartup : StartupBase
             .WithCategory(S["Design"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(OrchardCorePermissions.ApplyTheme)
             .Selectable();
     }
 }

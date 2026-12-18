@@ -209,33 +209,20 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
 
         _manifest
             .DefineScript("leaflet-markercluster")
-            .SetUrl(
-                "~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/leaflet.markercluster.js",
-                "~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/leaflet.markercluster-src.js")
-            .SetCdn(
-                "https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js",
-                "https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster-src.js")
-            .SetCdnIntegrity(
-                "sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr",
-                "sha384-xLgzMQOvDhPE6lQoFpJJOFU2aMYsKD5eSSt9q3aR1RREx3Y+XsnqtSDZd+PhAcob")
+            .SetUrl("~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/leaflet.markercluster-global.js")
+            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@2.0.0/dist/leaflet.markercluster-global.js")
+            .SetCdnIntegrity("sha384-8bSWi+BY0Ba1dHvZVweWcFgU3Q2L6cOqMlEbsJs6Sr3v2UYb7LJkgyM1SwOXCB00")
             .SetDependencies("leaflet")
-            .SetVersion("1.5.3");
+            .SetVersion("2.0.0");
 
-        _manifest
-            .DefineStyle("leaflet-markercluster")
-            .SetUrl("~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/MarkerCluster.css")
-            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css")
-            .SetCdnIntegrity("sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV")
-            .SetDependencies("leaflet")
-            .SetVersion("1.5.3");
-
+        // Leaflet.markercluster 2.0 folded MarkerCluster.css into the script, so only the default cluster icon styles remain.
         _manifest
             .DefineStyle("leaflet-markercluster-default")
             .SetUrl("~/CrestApps.OrchardCore.Resources/vendors/leaflet-markercluster/MarkerCluster.Default.css")
-            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css")
-            .SetCdnIntegrity("sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+")
-            .SetDependencies("leaflet-markercluster")
-            .SetVersion("1.5.3");
+            .SetCdn("https://cdn.jsdelivr.net/npm/leaflet.markercluster@2.0.0/dist/MarkerCluster.Default.css")
+            .SetCdnIntegrity("sha384-u100buNPLO8vkOwweENXaeYfG5j35gJ0Z44SlyRaFlxvmGzJthz7LUxQuZmEmKXy")
+            .SetDependencies("leaflet")
+            .SetVersion("2.0.0");
 
         _manifest
             .DefineScript("leaflet-geoman")

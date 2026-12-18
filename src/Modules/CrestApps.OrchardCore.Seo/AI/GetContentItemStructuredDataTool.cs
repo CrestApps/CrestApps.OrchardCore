@@ -10,9 +10,9 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Seo.AI;
 
 /// <summary>
-/// Returns the JSON-LD a content item's page publishes, built by the structured data engine the page uses. It does not
-/// check permissions; who may use it is decided by the AI profile it is added to. Nodes that other shapes add while the
-/// page renders, such as a list's items, are not included.
+/// Returns the JSON-LD a content item's page publishes, built by the structured data engine the page uses. Its
+/// registration says who may call it. Nodes that other shapes add while the page renders, such as a list's items, are
+/// not included.
 /// </summary>
 internal sealed class GetContentItemStructuredDataTool : AIFunction
 {
@@ -109,7 +109,7 @@ internal sealed class GetContentItemStructuredDataTool : AIFunction
         }, _jsonOptions);
     }
 
-    private static string ReadText(object value)
+    internal static string ReadText(object value)
         => value switch
         {
             JsonElement { ValueKind: JsonValueKind.String } element => element.GetString()?.Trim(),
