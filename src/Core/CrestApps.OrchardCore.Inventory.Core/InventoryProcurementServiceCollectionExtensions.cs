@@ -39,4 +39,22 @@ public static class InventoryProcurementServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers supplier price lists: their store, manager and the price service. The feature that carries the
+    /// <c>SupplierPrices</c> recipe step registers their rules (<c>SupplierPriceListHandler</c>), shared by the
+    /// supplier's editor and the recipe step. Needs an <see cref="ISupplierDirectory"/>, which the Purchase Orders
+    /// feature registers when the Accounts feature is on.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddSupplierPriceListsCore(this IServiceCollection services)
+    {
+        services.TryAddScoped<SupplierPriceListStore>();
+        services.TryAddScoped<SupplierPriceListManager>();
+        services.TryAddScoped<ICatalogManager<SupplierPriceList>>(serviceProvider => serviceProvider.GetRequiredService<SupplierPriceListManager>());
+        services.TryAddScoped<ISupplierPriceService, SupplierPriceService>();
+
+        return services;
+    }
 }

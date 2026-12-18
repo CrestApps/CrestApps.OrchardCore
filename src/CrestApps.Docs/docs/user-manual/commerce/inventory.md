@@ -107,6 +107,26 @@ The supplier isn't emailed: send them the order yourself.
 
 When your site has **Accounts**, a supplier can be an account. Open the account, go to its **Supplier** tab, tick **This account is a supplier**, and fill in its **Supplier code**, **Order e-mail**, **Our account number**, **Lead time (days)** and **Currency**. On a purchase order, pick it under **Supplier account**: its name and order e-mail fill in when you save, and a new order expects its stock after the lead time. The account's page then shows the **Supplier** tab with its newest purchase orders.
 
+### Supplier price lists
+
+A supplier account can have a price list: what it charges you, in its **Currency**. Open the account's editor, go to its **Supplier** tab and, under **Price list**, click **Add price** for each price:
+
+- **Item**: the product or variant, found by SKU or name.
+- **From quantity**: the quantity the price starts at. Add a row per quantity break, such as 600 each from 1 and 560 each from 10.
+- **Unit cost**: what one unit costs.
+- **First day** and **Last day**: when the price is valid. Leave them empty for a price with no start or end.
+- **Lead time (days)**: how long the supplier takes at this price. Leave it empty for the supplier's usual **Lead time (days)**.
+
+Click **Remove** on a row to take a price off, then save the account. The account's page shows the prices on its **Supplier** tab.
+
+The prices fill in costs for you; you can still change any cost.
+
+- On a purchase order from the supplier, an item you add starts at the supplier's price for its quantity, and changing the quantity moves it to the right quantity break, until you type a cost of your own. A new order started with the items low on stock starts them at the supplier's prices, and expects the stock after the longest lead time.
+- On a requisition, an item you add starts at its usual supplier's price. An item without a usual supplier gets the supplier with the lowest valid price.
+- **Create purchase orders** prices each line at its supplier's price for all the units of the item on the order, gives a line without a supplier the supplier with the lowest valid price, and expects the stock after the longest lead time. A line without a price keeps the requisition's cost.
+
+A price applies only on the days it is valid, and only to orders and requisitions in the supplier's currency.
+
 ### Approval of large purchase orders
 
 With **Approvals** on, add a policy for the **Purchase order** approval type under **Approvals** → **Policies**, with the amount from which an approval is needed. **Mark as ordered** on a purchase order of that total or more shows **Waiting for approval** and asks the approvers; once approved it is ordered, and if rejected it goes back to a draft.
@@ -119,9 +139,9 @@ With the **Purchase Requisitions** feature on, **Commerce** → **Requisitions**
 2. Under **Add items**, click **Find items to buy**, pick them and click **Save**. Set the **Quantity** and **Unit cost** of each.
 3. Click **Submit to purchasing**.
 
-Purchasing picks the **Supplier** of each line, then clicks **Create purchase orders** on a requisition, or **Order Submitted** on the list for all of them. Each supplier gets one draft purchase order with the lines for it; the requisition shows the purchase order of each line. As the purchase orders are received, the requisition's **In** column fills up, and it shows **Ready to deliver** once everything is in.
+Purchasing picks the **Supplier** of each line (a line left without one gets the supplier with the lowest price on the [supplier price lists](#supplier-price-lists)), then clicks **Create purchase orders** on a requisition, or **Order Submitted** on the list for all of them. Each supplier gets one draft purchase order with the lines for it; the requisition shows the purchase order of each line. As the purchase orders are received, the requisition's **In** column fills up, and it shows **Ready to deliver** once everything is in.
 
-An accepted quote can make the requisition for you: on the quote, convert its hardware section to **Purchase requisition**. Each item of the section that is counted in stock becomes a line, from the product's usual supplier.
+An accepted quote can make the requisition for you: on the quote, convert its hardware section to **Purchase requisition**. Each item of the section that is counted in stock becomes a line, from the product's usual supplier (else the supplier with the lowest price), at the supplier's price when it has one, else the quote's cost.
 
 You see the requisitions you asked for; people who manage requisitions see them all. A draft can be deleted; after that, **Cancel requisition** stops it.
 
@@ -246,6 +266,8 @@ Under **Settings** → **Commerce** → **Inventory**:
 A recipe can set counts with a **Stock** step, finding each item by its ids or its SKU; see the [Inventory technical manual](../../modules/inventory.md) for its format.
 
 To copy counts to another site, add the **Stock** step to a deployment plan (**Commerce** category). It exports every item with its ids and SKU. The products themselves need a content step, before the **Stock** step.
+
+Supplier price lists have the **SupplierPrices** recipe step and the **Supplier price lists** deployment step (**Inventory** category). Importing a supplier's list replaces its prices; a price can name its item by SKU. Put the supplier accounts and the stock before it. A supplier's price file (CSV) isn't imported directly: turn it into the recipe step.
 
 ## Try a sample
 

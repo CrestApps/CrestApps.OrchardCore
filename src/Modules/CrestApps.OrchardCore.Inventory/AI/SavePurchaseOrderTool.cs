@@ -240,7 +240,15 @@ internal sealed class SavePurchaseOrderTool : PurchaseOrderAIToolBase
             }
         }
 
+        var before = isNew ? new Dictionary<string, (int Ordered, decimal UnitCost)>() : SupplierPricing.Snapshot(order);
+
         await ApplyLinesAsync(order, lines, items, cancellationToken);
+
+        // An item added without a cost starts at the supplier's price, as on the page.
+        if (services.GetService<ISupplierPriceService>() is { } prices)
+        {
+            await prices.PriceOrderAsync(order, before, cancellationToken);
+        }
 
         // An ordered order is ordered on its supplier, currency and costs: changing them asks again, and goes back for
         // approval when a policy wants one, as the page does.

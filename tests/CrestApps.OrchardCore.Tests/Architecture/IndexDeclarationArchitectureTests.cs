@@ -57,6 +57,7 @@ public sealed partial class IndexDeclarationArchitectureTests
         "StaffCapabilityIndex",
         "StaffTeamMembershipIndex",
         "SoftwareLicenseAssetIndex",
+        "SupplierPriceIndex",
         "SurveyAnswerIndex",
         "SurveyTagIndex",
         "TelephonyUserConnectionIndex",

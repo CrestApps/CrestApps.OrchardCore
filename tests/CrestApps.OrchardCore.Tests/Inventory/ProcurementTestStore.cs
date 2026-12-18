@@ -48,6 +48,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
                 new PurchaseOrderIndexProvider(),
                 new PurchaseRequisitionIndexProvider(),
                 new TrackedUnitIndexProvider(),
+                new SupplierPriceListIndexProvider(),
                 .. more,
             ],
             InventoryConstants.CollectionName);
@@ -60,6 +61,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
         await new PurchaseOrderMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await new PurchaseRequisitionMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await new TrackedUnitMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
+        await new SupplierPriceListMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
         return store;
@@ -83,7 +85,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
     /// <summary>
     /// Gets the services of one unit of work.
     /// </summary>
-    public Services Open(ISession session, IEnumerable<IPurchaseRequisitionObserver> observers = null, IEnumerable<IStockIssueObserver> issueObservers = null)
+    public Services Open(ISession session, IEnumerable<IPurchaseRequisitionObserver> observers = null, IEnumerable<IStockIssueObserver> issueObservers = null, ISupplierPriceService prices = null)
     {
         var items = new StockItemStore(session);
         var numberSeries = new Mock<INumberSeries>();
@@ -101,7 +103,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
             NullLogger<CatalogManager<PurchaseRequisition>>.Instance);
         var orders = new PurchaseOrderStore(session);
         var inventory = new DefaultInventoryService(session, items, new StockMovementStore(session), Clock());
-        var service = new PurchaseRequisitionService(requisitions, orders, inventory, items, new InMemoryNumberSequence(), Locks, Clock(), observers ?? [], new PassThroughStringLocalizer<PurchaseRequisitionService>());
+        var service = new PurchaseRequisitionService(requisitions, orders, inventory, items, new InMemoryNumberSequence(), Locks, Clock(), observers ?? [], new PassThroughStringLocalizer<PurchaseRequisitionService>(), prices);
 
         var unitStore = new TrackedUnitStore(session);
         var units = new TrackedUnitManager(unitStore, [new TrackedUnitHandler(unitStore, Clock(), new PassThroughStringLocalizer<TrackedUnitHandler>())], NullLogger<CatalogManager<TrackedUnit>>.Instance);

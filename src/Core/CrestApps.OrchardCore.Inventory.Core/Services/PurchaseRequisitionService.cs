@@ -25,6 +25,7 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
     private readonly IDistributedLock _distributedLock;
     private readonly IClock _clock;
     private readonly IPurchaseRequisitionObserver[] _observers;
+    private readonly ISupplierPriceService _prices;
 
     internal readonly IStringLocalizer S;
 
@@ -37,7 +38,8 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
         IDistributedLock distributedLock,
         IClock clock,
         IEnumerable<IPurchaseRequisitionObserver> observers,
-        IStringLocalizer<PurchaseRequisitionService> stringLocalizer)
+        IStringLocalizer<PurchaseRequisitionService> stringLocalizer,
+        ISupplierPriceService prices = null)
     {
         _requisitions = requisitions;
         _orders = orders;
@@ -47,6 +49,9 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
         _distributedLock = distributedLock;
         _clock = clock;
         _observers = observers?.ToArray() ?? [];
+
+        // Registered when the Accounts feature is on: suppliers are then accounts with price lists.
+        _prices = prices;
         S = stringLocalizer;
     }
 
@@ -138,6 +143,15 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
 
             foreach (var line in requisition.Lines.Where(line => line.ToOrder > 0))
             {
+                // A line without a supplier is bought from the supplier with the lowest valid price, if any prices it.
+                if (string.IsNullOrWhiteSpace(line.SupplierAccountId) && string.IsNullOrWhiteSpace(line.Supplier) && _prices is not null &&
+                    await _items.FindByIdAsync(line.StockItemId, cancellationToken) is { } item &&
+                    await _prices.FindCheapestAsync(item, line.ToOrder, requisition.Currency, cancellationToken: cancellationToken) is { } cheapest)
+                {
+                    line.SupplierAccountId = cheapest.Supplier.AccountId;
+                    line.Supplier = cheapest.Supplier.Name;
+                }
+
                 if (string.IsNullOrWhiteSpace(line.SupplierAccountId) && string.IsNullOrWhiteSpace(line.Supplier))
                 {
                     errors.Add(S["Pick a supplier for {0} on requisition {1}.", line.Title, requisition.Number].Value);
@@ -196,6 +210,18 @@ public sealed class PurchaseRequisitionService : IPurchaseRequisitionService
                 line.PurchaseOrderId = order.ItemId;
                 line.PurchaseOrderNumber = order.Number;
                 line.PurchaseOrderLineId = orderLine.LineId;
+            }
+
+            // The supplier's price list prices the lines, a quantity break counting every unit of an item on the order;
+            // a line it doesn't price keeps the requisition's estimate. The stock is expected after the longest lead time.
+            if (_prices is not null)
+            {
+                var pricing = await _prices.PriceOrderAsync(order, cancellationToken: cancellationToken);
+
+                if (pricing.LeadTimeDays is { } days)
+                {
+                    order.ExpectedUtc = DateTime.SpecifyKind(now.Date.AddDays(days).AddHours(12), DateTimeKind.Utc);
+                }
             }
 
             await _orders.CreateAsync(order, cancellationToken);

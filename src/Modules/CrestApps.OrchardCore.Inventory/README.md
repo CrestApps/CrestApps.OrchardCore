@@ -35,6 +35,7 @@ The order integration (holds and sales of stock for orders, the expired-holds sw
 - `IStockLevelObserver` (CrestApps.OrchardCore.Inventory.Core): Hears about every change to a stock item's available units while the change is being made, before it is committed.
 - `IPurchaseOrderStore` (CrestApps.OrchardCore.Inventory.Core)
 - `ISupplierDirectory`, `IPurchaseOrderHandler`, `IPurchaseOrderReceiptHandler`, `IPurchaseRequisitionService`, `IPurchaseRequisitionAccessService`, `IPurchaseRequisitionDelivery`, `IStockIssueService`, `IStockUnitTracker`, `IStockIssueObserver`, `IStockReservationObserver` (CrestApps.OrchardCore.Inventory.Core): suppliers, purchase approval (`IPurchaseOrderHandler.OrderingAsync` before an order is ordered, again when an ordered order's terms change, and `ClosedAsync` after one is canceled or a draft deleted), requisitions, holds for a demand, issue of stock and serial and lot tracking.
+- `ISupplierPriceService`, `SupplierPricing` (CrestApps.OrchardCore.Inventory.Core): supplier price lists (`SupplierPriceList`), registered with the supplier directory when Accounts is on: the valid price of a supplier for a stock item, quantity and currency, the cheapest supplier, and the prices of a purchase order's or requisition's lines. The `SupplierPrices` recipe step and **Supplier price lists** deployment step import and export the lists.
 - and 2 more contracts in the same projects.
 
 ## Documentation
