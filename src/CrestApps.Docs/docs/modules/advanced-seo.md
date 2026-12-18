@@ -218,15 +218,15 @@ When AI is enabled, the module adds these selectable tools, in the **Search engi
 | `configureContentTypeSchemaOrg` | Adds the Schema.org part if needed, sets the type and merges (or replaces) the mappings, then adds the suggested ones unless `addSuggested` is false. Validates property names, sources and Liquid, and returns the required properties still missing. | Anyone who may use the profile (admin page: edit content types) |
 | `configureSiteStructuredData` | Reads or changes the publisher, logo, profiles and whether pages describe the web site and its search. | Anyone who may use the profile (admin page: manage the advanced SEO settings) |
 | `getContentItemStructuredData` | Returns the JSON-LD a published item's page publishes. | Anyone who may use the profile (admin page: view content) |
-| `getSiteSeoOverview` | The average score of each lens, pages by grade and the most common issues with their check ids. | View SEO reports |
-| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. | View SEO reports |
-| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes; `refresh` audits it again first. | View SEO reports |
-| `getPageMarkdown` | The published page as crawlers read it: head tags, headings, JSON-LD and Markdown. | View SEO reports |
+| `getSiteSeoOverview` | The average score of each lens, pages by grade and the most common issues with their check ids. | View the SEO scores and reports of pages |
+| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. | View the SEO scores and reports of pages |
+| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes; `refresh` audits it again first. | View the SEO scores and reports of pages |
+| `getPageMarkdown` | The published page as crawlers read it: head tags, headings, JSON-LD and Markdown. | View the SEO scores and reports of pages |
 | `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. | Who may edit the content item it names |
 | `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. | Who may edit the content item it names |
 | `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end; with only the id, returns the body's source. | Who may edit the content item it names |
 
-The SEO Expert's tools declare who may call them where they are registered ([Who may call a tool](../ai/tools.md#who-may-call-a-tool)): the reading tools need **View SEO reports**, and the draft tools the right to edit the content item they name, so a caller never changes a page they could not edit in the admin. `getPageSeoReport` can audit the page again with **View SEO reports**, since an audit only reads the published page. The structured data tools do not declare a rule yet, so whoever may use a profile that offers them can run them: tick them only on profiles that trusted people can reach.
+The SEO Expert's tools declare who may call them where they are registered ([Who may call a tool](../ai/tools.md#who-may-call-a-tool)): the reading tools need **View the SEO scores and reports of pages**, and the draft tools the right to edit the content item they name, so a caller never changes a page they could not edit in the admin. `getPageSeoReport` can audit the page again with **View the SEO scores and reports of pages**, since an audit only reads the published page. The structured data tools do not declare a rule yet, so whoever may use a profile that offers them can run them: tick them only on profiles that trusted people can reach.
 
 ## Site settings
 
@@ -336,7 +336,9 @@ To add a check, implement `ISeoCheck` and register it with `services.AddSeoCheck
 
 ## The SEO Expert
 
-When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, and the **SEO Expert** profile template (**Artificial Intelligence** › **Profiles** › **Add** › **SEO Expert**). The SEO agent (`seo-agent`) carries them too. The SEO Expert explains a page's scores, ranks fixes by impact and suggests the text: titles, descriptions, direct answers, subheadings, internal links. Its instructions forbid inventing statistics, quotes or sources and changing URLs.
+When the AI Agent feature is on, the module adds the SEO Expert's tools, in the **Search engine optimization** category, and the **SEO Expert** profile template (**Artificial intelligence** › **Profiles** › **Add profile** › **SEO Expert**). The SEO agent (`seo-agent`) carries them too. The SEO Expert explains a page's scores, ranks fixes by impact and suggests the text: titles, descriptions, direct answers, subheadings, internal links. Its instructions forbid inventing statistics, quotes or sources and changing URLs.
+
+<YouTube video="seo-expert" title="Video of the SEO Expert: creating it, its tools, asking it, publishing a draft and who may use it" />
 
 Its tools that write save **drafts** only: an editor reviews and publishes them. The published page never changes through them.
 
