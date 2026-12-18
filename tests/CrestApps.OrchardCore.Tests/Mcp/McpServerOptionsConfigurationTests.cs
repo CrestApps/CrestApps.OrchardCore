@@ -77,6 +77,21 @@ public sealed class McpServerOptionsConfigurationTests
     }
 
     [Fact]
+    public void Configure_DoesNotCopyTheStoredKey_ButKeepsAKeyFromTheShellConfiguration()
+    {
+        // The site keeps only the hash of its key, which the authentication handler reads; the options carry only a
+        // key from the shell configuration, compared as given.
+        var stored = Configure(new McpServerSettings { ApiKey = "stored-key" }, []);
+        var configured = Configure(new McpServerSettings { ApiKey = "stored-key" }, new Dictionary<string, string>
+        {
+            ["CrestApps:AI:McpServer:ApiKey"] = "configured-key",
+        });
+
+        Assert.Null(stored.ApiKey);
+        Assert.Equal("configured-key", configured.ApiKey);
+    }
+
+    [Fact]
     public void Configure_ShellConfigurationOverridesStoredSettings()
     {
         var settings = new McpServerSettings

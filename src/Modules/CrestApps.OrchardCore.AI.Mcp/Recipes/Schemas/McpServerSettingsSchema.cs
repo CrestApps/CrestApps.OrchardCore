@@ -25,7 +25,10 @@ public sealed class McpServerSettingsSchema : SiteSettingsSchemaBase
                     .Description("OpenId signs clients in with the site's OpenID server; ApiKey requires the API key below.")),
                 (nameof(McpServerSettings.ApiKey), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String | SchemaValueType.Null)
-                    .Description("The API key clients send when AuthenticationType is ApiKey. It is stored and compared as given (not encrypted), so a recipe should not carry a production key.")),
+                    .Description("The API key clients send when AuthenticationType is ApiKey. The site keeps only its SHA-256 hash: the import replaces the key with ApiKeyHash. A recipe should still not carry a production key.")),
+                (nameof(McpServerSettings.ApiKeyHash), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.String | SchemaValueType.Null)
+                    .Description("The SHA-256 hash, in lowercase hexadecimal, of the API key. Set instead of ApiKey to keep the key itself out of the recipe.")),
                 (nameof(McpServerSettings.RequireAccessPermission), new JsonSchemaBuilder()
                     .Type(SchemaValueType.Boolean)
                     .Default(true)

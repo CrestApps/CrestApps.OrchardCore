@@ -101,36 +101,70 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
         return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(presented), Encoding.UTF8.GetBytes(configured));
     }
 
+    /// <summary>
+    /// Compares a presented key with the stored SHA-256 hash of the configured key (see <see cref="AIApiKeys.Hash"/>), in
+    /// constant time, so a site keeps only the hash of its key.
+    /// </summary>
+    /// <param name="presented">The key the caller sent.</param>
+    /// <param name="storedHash">The stored hash, in hexadecimal.</param>
+    /// <returns><see langword="true"/> when the presented key has the stored hash; otherwise <see langword="false"/>.</returns>
+    public static bool HashMatches(string presented, string storedHash)
+    {
+        if (presented is null || string.IsNullOrEmpty(storedHash))
+        {
+            return false;
+        }
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(AIApiKeys.Hash(presented)),
+            Encoding.UTF8.GetBytes(storedHash.ToLowerInvariant()));
+    }
+
+    /// <summary>
+    /// Gets whether a key is configured. By default, whether <see cref="ConfiguredApiKey"/> is set; a handler that keeps
+    /// only the hash of its key overrides it.
+    /// </summary>
+    /// <returns><see langword="true"/> when a key is configured; otherwise <see langword="false"/>.</returns>
+    protected virtual ValueTask<bool> HasConfiguredApiKeyAsync()
+        => ValueTask.FromResult(!string.IsNullOrEmpty(ConfiguredApiKey));
+
+    /// <summary>
+    /// Compares the presented key with the configured one in constant time. By default, with <see cref="ConfiguredApiKey"/>;
+    /// a handler that keeps only the hash of its key overrides it, for example with <see cref="HashMatches"/>.
+    /// </summary>
+    /// <param name="presented">The key the caller sent.</param>
+    /// <returns><see langword="true"/> when the key matches; otherwise <see langword="false"/>.</returns>
+    protected virtual ValueTask<bool> MatchesConfiguredApiKeyAsync(string presented)
+        => ValueTask.FromResult(KeysMatch(presented, ConfiguredApiKey));
+
     /// <inheritdoc/>
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!IsApiKeyAuthenticationEnabled)
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
-        var configuredApiKey = ConfiguredApiKey;
-
-        if (string.IsNullOrEmpty(configuredApiKey))
+        if (!await HasConfiguredApiKeyAsync())
         {
-            return Task.FromResult(AuthenticateResult.Fail("API key is not configured on the server."));
+            return AuthenticateResult.Fail("API key is not configured on the server.");
         }
 
         if (!Request.Headers.TryGetValue("Authorization", out var authorizationHeader))
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
         var apiKey = ReadApiKey(authorizationHeader.ToString());
 
         if (apiKey is null)
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
-        if (!KeysMatch(apiKey, configuredApiKey))
+        if (!await MatchesConfiguredApiKeyAsync(apiKey))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Invalid API key."));
+            return AuthenticateResult.Fail("Invalid API key.");
         }
 
         var claims = new[]
@@ -143,6 +177,6 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
 
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));
+        return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
     }
 }

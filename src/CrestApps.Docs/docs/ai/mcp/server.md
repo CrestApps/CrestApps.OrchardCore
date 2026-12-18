@@ -110,7 +110,7 @@ For deployment scenarios, the same options can be set in `appsettings.json`, whi
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `AuthenticationType` | `string` | `OpenId` | Authentication type: `OpenId`, `ApiKey`, or `None` |
-| `ApiKey` | `string` | `null` | API key for `ApiKey` authentication |
+| `ApiKey` | `string` | `null` | API key for `ApiKey` authentication. A key set here is compared as given and wins over the key set on the settings page. |
 | `RequireAccessPermission` | `bool` | `true` | Whether to require the `AccessMcpServer` permission in `OpenId` mode |
 | `ExposeAllTools` | `bool` | `false` | When `true`, every non-hidden tool and tool instance is exposed and the `Tools` allow-list is ignored |
 | `Tools` | `string[]` | `[]` | The allow-list of tool and tool instance names exposed when `ExposeAllTools` is `false`. Matching is case-insensitive |
@@ -140,6 +140,10 @@ Uses Orchard Core OpenID authentication through the `Api` scheme.
 #### ApiKey
 
 Uses a configured API key. Clients can send the key as `Bearer your-api-key`, `ApiKey your-api-key`, or the raw key value.
+
+A key entered on the **MCP server** settings card is not stored: the site keeps only its SHA-256 hash and compares the hash of each key a client sends, in constant time. Copy the key before you save, because it can't be shown again; the card then only says that a key is set, and entering a new key replaces it. A key stored in plain text by an earlier version is replaced with its hash when the site is upgraded, so clients keep working with the same key. A recipe may still give `ApiKey` in plain text in the `McpServerSettings` of a `Settings` step; the import keeps only its hash. A recipe can also give `ApiKeyHash`, the lowercase hexadecimal SHA-256 hash of the key, to keep the key itself out of the file.
+
+A key in the shell configuration, as below, is compared as given:
 
 ```json
 {

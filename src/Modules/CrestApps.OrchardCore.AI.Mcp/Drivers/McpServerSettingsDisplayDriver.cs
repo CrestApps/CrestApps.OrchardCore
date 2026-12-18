@@ -94,7 +94,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                 model.AuthenticationType = settings.AuthenticationType;
                 model.RequireAccessPermission = settings.RequireAccessPermission;
                 model.ExposeAllTools = settings.ExposeAllTools;
-                model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
+                model.HasApiKey = McpServerApiKeys.GetHash(settings) is not null;
                 model.AuthenticationTypes =
                 [
                     new SelectListItem(S["OpenID Connect"], nameof(McpServerAuthenticationType.OpenId)),
@@ -171,7 +171,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         await context.Updater.TryUpdateModelAsync(toolsModel, Prefix);
         await context.Updater.TryUpdateModelAsync(instancesModel, Prefix);
 
-        if (model.AuthenticationType == McpServerAuthenticationType.ApiKey && string.IsNullOrWhiteSpace(model.ApiKey) && string.IsNullOrEmpty(settings.ApiKey))
+        if (model.AuthenticationType == McpServerAuthenticationType.ApiKey && string.IsNullOrWhiteSpace(model.ApiKey) && McpServerApiKeys.GetHash(settings) is null)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required when the API key authentication type is selected."]);
         }
@@ -197,12 +197,18 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             settings.Tools,
             accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)));
 
-        var apiKey = string.IsNullOrWhiteSpace(model.ApiKey)
-            ? settings.ApiKey
-            : model.ApiKey.Trim();
+        // The site keeps only the hash of the key: a new key replaces it, and a key an older version kept in plain text
+        // is replaced with its hash.
+        if (string.IsNullOrWhiteSpace(model.ApiKey))
+        {
+            McpServerApiKeys.Protect(settings);
+        }
+        else
+        {
+            McpServerApiKeys.SetKey(settings, model.ApiKey);
+        }
 
         settings.AuthenticationType = model.AuthenticationType;
-        settings.ApiKey = apiKey;
         settings.RequireAccessPermission = model.RequireAccessPermission;
         settings.Tools = [.. tools];
 

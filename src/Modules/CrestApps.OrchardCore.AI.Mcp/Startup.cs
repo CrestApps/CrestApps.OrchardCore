@@ -30,6 +30,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
+using OrchardCore.Recipes.Events;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
 
@@ -143,7 +144,8 @@ public sealed class McpServerStartup : StartupBase
     {
         services.AddCoreAIMcpServer()
            .AddCoreAIMcpServerStoresYesSql()
-           .AddDataMigration<McpConnectionServerMigrations>();
+           .AddDataMigration<McpConnectionServerMigrations>()
+           .AddDataMigration<McpServerApiKeyMigrations>();
 
         services.AddOrchardCoreAgentSkillServices(_ => { });
 
@@ -158,6 +160,9 @@ public sealed class McpServerStartup : StartupBase
         services.AddSiteDisplayDriver<McpServerSettingsDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, McpServerPermissionsProvider.ManageMcpServerSettings);
+
+        // A recipe may carry the API key in plain text; the site keeps only its hash.
+        services.AddTransient<IRecipeEventHandler, McpServerApiKeyRecipeEvents>();
 
         // Register the authorization handler for MCP server.
         services.AddScoped<IAuthorizationHandler, McpServerAuthorizationHandler>();
