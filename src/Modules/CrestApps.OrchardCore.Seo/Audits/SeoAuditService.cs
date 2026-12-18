@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.ContentLocalization.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Records;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using YesSql;
@@ -22,6 +23,11 @@ internal sealed class SeoAuditService
     /// The most score points kept in an audit's history.
     /// </summary>
     internal const int HistoryLength = 90;
+
+    /// <summary>
+    /// The most published items of one content type that <see cref="QueueAsync"/> reads to queue the pages never audited.
+    /// </summary>
+    internal const int MaxQueuedNewPages = 10_000;
 
     private readonly IEnumerable<ISeoCheck> _checks;
     private readonly SeoPageReader _reader;
@@ -146,6 +152,87 @@ internal sealed class SeoAuditService
         audit.NeedsAudit = true;
 
         await _session.SaveAsync(audit);
+    }
+
+    /// <summary>
+    /// Asks for pages to be audited again; the background task works through them over the next minutes. Pages never
+    /// audited are audited too: the background task finds them for every type, and for one type they are queued here.
+    /// </summary>
+    /// <param name="contentType">The content type whose pages to audit, or <see langword="null"/> for every page.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The number of pages queued.</returns>
+    public async Task<int> QueueAsync(string contentType = null, CancellationToken cancellationToken = default)
+    {
+        var queued = 0;
+
+        // The marked audits leave the query, so each batch is the first page of what is left.
+        while (true)
+        {
+            var query = string.IsNullOrEmpty(contentType)
+                ? _session.Query<SeoPageAudit, SeoPageAuditIndex>(index => !index.NeedsAudit)
+                : _session.Query<SeoPageAudit, SeoPageAuditIndex>(index => !index.NeedsAudit && index.ContentType == contentType);
+            var batch = (await query
+                .OrderBy(index => index.Id)
+                .Take(100)
+                .ListAsync(cancellationToken))
+                .ToList();
+
+            if (batch.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var audit in batch)
+            {
+                audit.NeedsAudit = true;
+                await _session.SaveAsync(audit, cancellationToken: cancellationToken);
+                queued++;
+            }
+
+            await _session.SaveChangesAsync(cancellationToken);
+        }
+
+        if (string.IsNullOrEmpty(contentType))
+        {
+            return queued;
+        }
+
+        // The background task finds pages never audited newest first, across every type; queue those of this type now so
+        // the request covers all of them. An item excluded from audits loses its queued audit when the task reaches it.
+        var audited = (await _session.QueryIndex<SeoPageAuditIndex>(index => index.ContentType == contentType).ListAsync(cancellationToken))
+            .Select(index => index.ContentItemId)
+            .ToHashSet(StringComparer.Ordinal);
+
+        for (var skip = 0; skip < MaxQueuedNewPages; skip += 200)
+        {
+            var items = (await _session.QueryIndex<ContentItemIndex>(index => index.Published && index.ContentType == contentType)
+                .OrderBy(index => index.Id)
+                .Skip(skip)
+                .Take(200)
+                .ListAsync(cancellationToken))
+                .ToList();
+
+            if (items.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var item in items.Where(item => audited.Add(item.ContentItemId)))
+            {
+                await _session.SaveAsync(new SeoPageAudit
+                {
+                    ContentItemId = item.ContentItemId,
+                    ContentType = item.ContentType,
+                    DisplayText = item.DisplayText,
+                    NeedsAudit = true,
+                }, cancellationToken: cancellationToken);
+                queued++;
+            }
+
+            await _session.SaveChangesAsync(cancellationToken);
+        }
+
+        return queued;
     }
 
     /// <summary>
