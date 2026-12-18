@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -114,14 +115,23 @@ public sealed class SendEmailTool : AIFunction
             HtmlBody = body,
         };
 
-        if (arguments.TryGetFirstString("cc", out var cc))
+        // A caller who may write only to the customer of this conversation gets that address from the access rule, and
+        // sends no copies.
+        if (arguments.GetAuthorizedRecord<AIConversationRecipient>() is { } recipient)
         {
-            message.Cc = cc;
+            message.To = recipient.Address;
         }
-
-        if (arguments.TryGetFirstString("bcc", out var bcc))
+        else
         {
-            message.Bcc = bcc;
+            if (arguments.TryGetFirstString("cc", out var cc))
+            {
+                message.Cc = cc;
+            }
+
+            if (arguments.TryGetFirstString("bcc", out var bcc))
+            {
+                message.Bcc = bcc;
+            }
         }
 
         var result = await emailService.SendAsync(message, cancellationToken: cancellationToken);

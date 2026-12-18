@@ -26,6 +26,7 @@ using OrchardCore.Contents;
 using OrchardCore.Deployment;
 using OrchardCore.Modules;
 using OrchardCore.Roles;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using OrchardCore.Workflows;
 
@@ -586,8 +587,10 @@ public sealed class NotificationsStartup : StartupBase
             .WithDescription(S["Sends a notification message to a user."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .AnonymousSafe()
+            .RequirePermission(CommunicationToolPermissions.SendNotifications)
             .Selectable();
+
+        services.AddPermissionProvider<SendNotificationToolPermissionProvider>();
     }
 }
 
@@ -615,8 +618,10 @@ public sealed class EmailStartup : StartupBase
             .WithDescription(S["Sends an email using the configured email provider."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .AnonymousSafe()
+            .RequirePolicy<SendEmailToolPolicy>()
             .Selectable();
+
+        services.AddPermissionProvider<SendEmailToolPermissionProvider>();
     }
 }
 
@@ -644,8 +649,10 @@ public sealed class SmsStartup : StartupBase
             .WithDescription(S["Sends a SMS message to a user."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .AnonymousSafe()
+            .RequirePolicy<SendSmsToolPolicy>()
             .Selectable();
+
+        services.AddPermissionProvider<SendSmsToolPermissionProvider>();
     }
 }
 

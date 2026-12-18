@@ -414,7 +414,15 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
 | `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
 
-Anyone may call these three tools, a visitor included, because a public chat or a text conversation may send a message. Each one asks for approval, and the person in the chat is the one who approves it. `sendEmail` and `sendSmsMessage` send to any address or number the call gives, and `sendNotification` to any user of the site, so a visitor who reaches a profile with one of them can make the site send a message from its own address or number. Tick them only on a profile whose users may do that. Ticking one on a profile, a template or a chat interaction needs its own **Access AI tool** permission, or **Access any AI tool**. A way to limit who they send to is planned.
+Who may send, and to whom:
+
+| Function | With the permission | Without it |
+| --- | --- | --- |
+| `sendEmail` | **Send e-mail to any address with AI tools**: any address, with copies. | A signed-in caller writes only to the customer of the e-mail conversation the call runs in, without copies. |
+| `sendSmsMessage` | **Send SMS to any phone number with AI tools**: any number. | A signed-in caller texts only the customer of the phone call or text conversation the call runs in. |
+| `sendNotification` | **Send notifications to users with AI tools**: any user of the site. | Not run. |
+
+The customer's address comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. A visitor who is not signed in, such as a customer who calls or texts the site, sends nothing with these tools: any tool whose rule is a policy refuses a caller who is not signed in. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking one on a profile, a template or a chat interaction needs its permission, or **Access any AI tool**.
 
 ### User and role tools
 
