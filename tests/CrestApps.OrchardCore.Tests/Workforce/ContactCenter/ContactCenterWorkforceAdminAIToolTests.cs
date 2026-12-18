@@ -48,7 +48,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         (GetAdherenceDayTool.ToolName, typeof(AdherenceAdminAIToolsStartup), false),
         (ListAdherenceExceptionsTool.ToolName, typeof(AdherenceAdminAIToolsStartup), false),
         (AddAdherenceExceptionTool.ToolName, typeof(AdherenceAdminAIToolsStartup), false),
-        (DeleteAdherenceExceptionTool.ToolName, typeof(AdherenceAdminAIToolsStartup), false),
+        (DeleteAdherenceExceptionTool.ToolName, typeof(AdherenceAdminAIToolsStartup), true),
         (GetIntradayStatusTool.ToolName, typeof(IntradayAIToolsStartup), false),
         (ReforecastIntradayTool.ToolName, typeof(IntradayAIToolsStartup), false),
         (PostIntradayOfferTool.ToolName, typeof(IntradayAIToolsStartup), true),
@@ -321,7 +321,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
     }
 
     [Fact]
-    public void Startups_RequireTheAIFeature_RegisterOnlyTheNewTools_AndOneApproval()
+    public void Startups_RequireTheAIFeature_RegisterOnlyTheNewTools_AndTheirApprovals()
     {
         var startups = NewTools.Select(tool => tool.Startup).Distinct().ToArray();
         var registered = startups.SelectMany(startup => GetTools(startup).Keys).ToArray();
@@ -335,7 +335,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         }
 
         Assert.Equal(NewTools.Select(tool => tool.Name).Order(StringComparer.Ordinal), registered.Order(StringComparer.Ordinal));
-        Assert.Single(NewTools, tool => tool.RequiresApproval);
+        Assert.Equal([DeleteAdherenceExceptionTool.ToolName, PostIntradayOfferTool.ToolName], NewTools.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
         Assert.DoesNotContain("createForecast", registered);
         Assert.DoesNotContain("deleteForecast", registered);
         Assert.DoesNotContain(ForecastSummaryTool.ToolName, registered);

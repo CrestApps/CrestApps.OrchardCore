@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Models;
@@ -464,6 +466,7 @@ public sealed class WorkforceToolAccessTests
     [Theory]
     [InlineData("Ana", "2026-11-09", true)]
     [InlineData("Ben", "2026-11-09", false)]
+    [InlineData("Amy", "2026-11-09", false)]
     [InlineData("Nobody", "2026-11-09", false)]
     [InlineData("Ana", null, false)]
     public async Task FindingCover_WorksForTheWorkersOfTheCallersTeams(string workerName, string date, bool expected)
@@ -556,6 +559,19 @@ public sealed class WorkforceToolAccessTests
         staffManager.Setup(manager => manager.ListByTeamAsync(It.IsAny<string>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
             .Returns((string teamId, DateOnly _, CancellationToken _) =>
                 Task.FromResult<IReadOnlyList<StaffMember>>(workers.Where(worker => worker.TeamMemberships.Any(membership => membership.TeamId == teamId)).ToList()));
+
+        // Amy is on the caller's team, but her shift that day is with a team the caller doesn't manage: the tool would
+        // offer that team's members.
+        var shifts = new Mock<IShiftService>();
+        shifts.Setup(service => service.ListWorkerShiftsAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Returns((string workerId, DateTime fromUtc, DateTime _, CancellationToken _) =>
+            {
+                var shift = new CalendarEvent { EventType = WorkforceConstants.EventTypes.Shift, Source = WorkforceConstants.Source, Start = fromUtc.AddDays(1).AddHours(9) };
+                shift.Put(new ShiftData { WorkerId = workerId, TeamId = workerId == "amy" ? "billing" : "sales" });
+
+                return Task.FromResult<IReadOnlyList<CalendarEvent>>([shift]);
+            });
+        services.AddSingleton(shifts.Object);
 
         var scopeService = new Mock<IWorkforceScopeService>();
         scopeService.Setup(service => service.GetManagedScopeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(scope);
