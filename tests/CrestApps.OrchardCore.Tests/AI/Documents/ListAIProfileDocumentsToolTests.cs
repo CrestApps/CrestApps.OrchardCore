@@ -2,7 +2,9 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Documents.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Documents.AI;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +19,14 @@ namespace CrestApps.OrchardCore.Tests.AI.Documents;
 public sealed class ListAIProfileDocumentsToolTests
 {
     private readonly InMemoryProfileManager _profiles = new();
+
+    [Theory]
+    [InlineData(ListAIProfileDocumentsTool.TheName)]
+    public void TheRegistration_SaysWhichPermissionTheCallerNeeds(string toolName)
+    {
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(AIPermissions.ManageAIProfiles, toolName);
+    }
 
     [Fact]
     public async Task List_ReturnsTheDocumentsToACallerWhoIsNotSignedIn()

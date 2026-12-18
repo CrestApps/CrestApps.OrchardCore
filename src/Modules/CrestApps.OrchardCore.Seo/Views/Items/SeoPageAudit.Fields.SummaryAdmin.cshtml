@@ -1,0 +1,3 @@
+@model ShapeViewModel<SeoPageAudit>
+
+<a asp-action="Report" asp-controller="SeoAdmin" asp-route-area="CrestApps.OrchardCore.Seo" asp-route-contentItemId="@Model.Value.ContentItemId">@(string.IsNullOrWhiteSpace(Model.Value.DisplayText) ? Model.Value.Url : Model.Value.DisplayText)</a>

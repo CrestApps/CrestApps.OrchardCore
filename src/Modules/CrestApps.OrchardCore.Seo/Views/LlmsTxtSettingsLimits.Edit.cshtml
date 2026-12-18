@@ -1,0 +1,33 @@
+@model LlmsTxtSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="ItemsPerType">
+    <label asp-for="ItemsPerType" class="ocat-label">@T["Links per section"]</label>
+    <div class="ocat-end">
+        <input asp-for="ItemsPerType" type="number" min="1" max="500" class="form-control" />
+        <span class="hint">@T["How many pages each content type's section of llms.txt links to, most recently changed first. llms.txt is one file an agent reads whole, so this caps its size; it is not a page size."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="FullMaxItems">
+    <label asp-for="FullMaxItems" class="ocat-label">@T["Pages in llms-full.txt"]</label>
+    <div class="ocat-end">
+        <input asp-for="FullMaxItems" type="number" min="1" max="5000" class="form-control" />
+        <span class="hint">@T["The most pages written in full."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="FullMaxKilobytes">
+    <label asp-for="FullMaxKilobytes" class="ocat-label">@T["Size of llms-full.txt (KB)"]</label>
+    <div class="ocat-end">
+        <input asp-for="FullMaxKilobytes" type="number" min="16" max="20480" class="form-control" />
+        <span class="hint">@T["The file stops when it reaches this size."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="CacheMinutes">
+    <label asp-for="CacheMinutes" class="ocat-label">@T["Cache time (minutes)"]</label>
+    <div class="ocat-end">
+        <input asp-for="CacheMinutes" type="number" min="1" max="1440" class="form-control" />
+        <span class="hint">@T["How long the files are kept before they are built again. Publishing, unpublishing or removing a content item, and saving these settings, builds them again at once."]</span>
+    </div>
+</div>

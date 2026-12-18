@@ -7,8 +7,10 @@ using CrestApps.Core.AI.Ingestion;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.FileSources;
 using CrestApps.OrchardCore.AI.FileSources.AI;
 using CrestApps.OrchardCore.AI.FileSources.Services;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIKnowledge;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,17 @@ public sealed class FileSourceAIToolTests
     public FileSourceAIToolTests()
     {
         _dataSources.Add(new AIDataSource { ItemId = "file-ds", DisplayText = "Manuals", Source = AIDataSourceSourceTypes.File });
+    }
+
+    [Theory]
+    [InlineData(ListAIFileSourcesTool.TheName)]
+    [InlineData(SaveAIFileSourceTool.TheName)]
+    [InlineData(DeleteAIFileSourceTool.TheName)]
+    [InlineData(RunAIFileSourceTool.TheName)]
+    public void TheRegistration_SaysWhichPermissionTheCallerNeeds(string toolName)
+    {
+        // Act & Assert
+        AIToolAccessTestServices.AssertNeeds(FileSourcePermissions.ManageFileSources, toolName);
     }
 
     [Fact]

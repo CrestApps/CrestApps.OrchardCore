@@ -8,7 +8,6 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
-using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Seo.Services;
 
@@ -20,7 +19,6 @@ internal sealed class StructuredDataManager : IStructuredDataManager
     private readonly IEnumerable<IStructuredDataProvider> _providers;
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly ContentItemUrlResolver _urlResolver;
-    private readonly ISiteService _siteService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly StructuredDataOptions _options;
     private readonly ILogger _logger;
@@ -33,7 +31,6 @@ internal sealed class StructuredDataManager : IStructuredDataManager
     /// <param name="providers">The structured data providers.</param>
     /// <param name="contentDefinitionManager">The content definition manager.</param>
     /// <param name="urlResolver">The resolver of content item URLs.</param>
-    /// <param name="siteService">The site service.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="options">The structured data options.</param>
     /// <param name="logger">The logger.</param>
@@ -41,7 +38,6 @@ internal sealed class StructuredDataManager : IStructuredDataManager
         IEnumerable<IStructuredDataProvider> providers,
         IContentDefinitionManager contentDefinitionManager,
         ContentItemUrlResolver urlResolver,
-        ISiteService siteService,
         IHttpContextAccessor httpContextAccessor,
         IOptions<StructuredDataOptions> options,
         ILogger<StructuredDataManager> logger)
@@ -49,7 +45,6 @@ internal sealed class StructuredDataManager : IStructuredDataManager
         _providers = providers;
         _contentDefinitionManager = contentDefinitionManager;
         _urlResolver = urlResolver;
-        _siteService = siteService;
         _httpContextAccessor = httpContextAccessor;
         _options = options.Value;
         _logger = logger;
@@ -235,22 +230,6 @@ internal sealed class StructuredDataManager : IStructuredDataManager
         return definition?.Parts.Any(part => _options.SelfDescribingParts.Contains(part.PartDefinition.Name)) == true;
     }
 
-    private async Task<string> GetBaseUrlAsync()
-    {
-        var site = await _siteService.GetSiteSettingsAsync();
-
-        if (!string.IsNullOrWhiteSpace(site.BaseUrl))
-        {
-            return site.BaseUrl.TrimEnd('/');
-        }
-
-        var request = _httpContextAccessor.HttpContext?.Request;
-
-        if (request is null)
-        {
-            return string.Empty;
-        }
-
-        return $"{request.Scheme}://{request.Host}{request.PathBase}";
-    }
+    private Task<string> GetBaseUrlAsync()
+        => _urlResolver.GetBaseUrlAsync();
 }

@@ -109,6 +109,8 @@ With the **Model Context Protocol (MCP) Server** feature on, apps outside the si
 4. Under **Tools** (and **Tool instances**, when that feature is on), tick what to share, or use **Select all tools**. Nothing is shared until you pick it.
 5. Click **Save**. The site reloads its settings.
 
+Some tools need a permission, such as **Manage file sources**. An app that signs in with **OpenID Connect** has the roles of the user or the application it signs in as, and can use the tools those roles allow. An app that uses the **API key** or **None** has no roles, so it cannot use those tools, even when you tick them. Do not give the permission to the **Anonymous** or the **Authenticated** role for this: that opens the admin pages behind it to everyone who has the role. A way to let an app with an API key use such tools is planned.
+
 **Expose all tools** shares every tool and tool instance and ignores your selection. Use it only when you trust every app that connects. You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).
 
 ## Share prompts

@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
+using CrestApps.OrchardCore.AI.Agent.Autoroute.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -34,6 +35,7 @@ public sealed class AutorouteToolsStartup : StartupBase
             .WithCategory(S["Content management"])
             .AsWrite()
             .RequireApproval()
+            .RequirePolicy<SetHomepagePolicy>()
             .Selectable();
     }
 }

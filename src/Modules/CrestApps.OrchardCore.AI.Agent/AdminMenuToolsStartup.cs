@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.AdminMenus;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -31,6 +32,8 @@ public sealed class AdminMenuToolsStartup : StartupBase
             .WithTitle(S["List admin menus"])
             .WithDescription(S["Lists the custom admin menus, optionally with their full node tree and the node types available on this site. Call it before changing a menu so existing nodes are kept."])
             .WithCategory(S["Admin"])
+            .AsRead()
+            .RequirePermission(OrchardCorePermissions.ManageAdminMenu)
             .Selectable();
 
         // The save replaces the whole node tree, and an empty tree wipes an existing menu, so it asks first (review of
@@ -41,6 +44,7 @@ public sealed class AdminMenuToolsStartup : StartupBase
             .WithCategory(S["Admin"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(OrchardCorePermissions.ManageAdminMenu)
             .Selectable();
     }
 }

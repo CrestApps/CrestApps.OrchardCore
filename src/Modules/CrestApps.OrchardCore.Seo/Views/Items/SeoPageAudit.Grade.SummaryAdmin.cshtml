@@ -1,0 +1,19 @@
+@model ShapeViewModel<SeoPageAudit>
+
+@{
+    var score = Model.Value.Overall;
+    var grade = SeoScoring.Grade(score);
+}
+
+@if (grade is not null)
+{
+    <span class="badge @SeoGradeCss.Badge(grade)" title="@T["SEO score: {0} of 100", score]">@grade &middot; @score</span>
+}
+else if (Model.Value.NeedsAudit || Model.Value.AuditedUtc is null)
+{
+    <span class="badge ta-badge fw-normal" title="@T["The page will be audited in the next few minutes."]"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> @T["Waiting"]</span>
+}
+else
+{
+    <span class="badge text-bg-secondary fw-normal" title="@T["The page could not be audited."]">@T["Not audited"]</span>
+}

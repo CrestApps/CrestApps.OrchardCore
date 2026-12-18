@@ -19,7 +19,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 | | |
 | --- | --- |
 | **Menu** | **Artificial intelligence** → **Tool instances**; **Artificial intelligence** → **Model context protocol** → **MCP hosts**; **Artificial intelligence** → **Agent to agent hosts** |
-| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
+| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, the permission a tool needs, or Access AI tool - *tool name*, to pick a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
 | **Feature** | Orchard Core AI Agent (every built-in tool and agent, with the feature of its area), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
 
 <AskYourAdmin />
@@ -228,7 +228,7 @@ Being allowed to chat with an assistant does not give a person its agents. Each 
 
 <YouTube video="ai-agents-ai-setup" title="Video of who may use the AI agents" start={381} end={415} />
 
-You set permissions per agent, not per tool. The tools inside an agent don't check the person's own permissions: whoever may use the agent can use every tool it has, so the agent permission is the only thing to set up.
+You set permissions per agent, not per tool. Whoever may use the agent can use every tool it has, except a tool that needs a permission the person does not have. Give such a permission only to the roles that do that work, never to **Anonymous**.
 
 **Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 

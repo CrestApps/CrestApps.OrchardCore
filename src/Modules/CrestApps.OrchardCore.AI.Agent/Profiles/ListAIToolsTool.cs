@@ -4,7 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -88,7 +88,6 @@ public sealed class ListAIToolsTool : AIFunction
             return $"Nothing was listed: '{kind}' is not a kind. Use tool, toolInstance or agent.";
         }
 
-        var anonymousTools = services.GetService<IOptions<AnonymousAIToolOptions>>()?.Value;
         var items = new List<object>();
 
         if (string.IsNullOrWhiteSpace(kind) || kind == "tool")
@@ -117,7 +116,7 @@ public sealed class ListAIToolsTool : AIFunction
                     description = entry.Description,
                     category = entry.Category,
                     requiresApproval = entry.RequiresApproval,
-                    safeForVisitors = anonymousTools?.IsSafe(name) == true,
+                    safeForVisitors = definitions.IsSafeForVisitors(name),
                 });
             }
         }

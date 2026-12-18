@@ -53,6 +53,15 @@ internal static class NestedContentItemTree
         => JsonSerializer.SerializeToNode(contentItem, GetSerializerOptions(services)).AsObject();
 
     /// <summary>
+    /// Reads a content item from its JSON.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="node">The JSON of the content item.</param>
+    /// <returns>The content item.</returns>
+    public static ContentItem ToContentItem(IServiceProvider services, JsonObject node)
+        => node.Deserialize<ContentItem>(GetSerializerOptions(services));
+
+    /// <summary>
     /// Gets a string property of a JSON object.
     /// </summary>
     /// <param name="node">The JSON object.</param>

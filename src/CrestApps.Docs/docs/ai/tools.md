@@ -27,7 +27,9 @@ Within Orchard Core, tools become useful through the modules that register or ex
 
 ## Who can run a tool
 
-A tool does not check permissions itself. Whoever can chat with an AI profile or agent, anonymous visitors included, and whoever can call an MCP server, MCP clients included (they usually call without a user), may run every tool that profile, agent or server includes. A tool runs as if every permission check passed: a list is not filtered item by item by the caller's permissions, and a tool that changes something does not ask for the permission its admin page asks for. A tool that checked the caller's permissions would fail for anonymous chats and MCP calls, so none does.
+A tool does not check permissions in its own code. A tool can [declare who may call it](#who-may-call-a-tool) where it is registered, and that rule is checked right before every call. [The list of rules](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) shows which tools do. The rest of this section is about the tools that declare no rule.
+
+Whoever can chat with an AI profile or agent, anonymous visitors included, and whoever can call an MCP server, MCP clients included (they usually call without a user), may run every tool without a rule that the profile, agent or server includes. Such a tool runs as if every permission check passed: a list is not filtered item by item by the caller's permissions, and a tool that changes something does not ask for the permission its admin page asks for.
 
 Access is decided at the profile level instead:
 
@@ -42,7 +44,7 @@ Some rules remain:
 - **Guards that are not permissions** stay: secret arguments are refused, an assistant cannot change itself, and a profile that visitors can reach gains only tools marked safe for anonymous callers (see [AI profile tools](#ai-profile-tools)).
 - **Shared services keep their own access rules.** Some services the tools call are also used by pages and apply their own rules, for example the calendar access service, the role filter of the Knowledge Base search, the per-item filter of NLWeb, the read access of connected data sets, Contact Center supervision and shared voicemail, the read access of report data sources, the admin menu filtering behind `findAdminPage` and `listSiteSettingsGroups`, and the site settings display drivers.
 
-The permissions this page names next to a tool are the permissions of the matching admin page. They guard that page, not the tool.
+The permissions this page names next to a tool are the permissions of the matching admin page. They guard that page. They guard the tool only when the tool declares them.
 
 ## Orchard-specific AI function catalog
 
@@ -132,7 +134,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
-`createOrUpdateContentItem` publishes the item unless `isDraft` is set. It checks no permission, and it also works when nobody is signed in.
+`createOrUpdateContentItem` publishes the item unless `isDraft` is set. Its caller needs **Edit content** on the item, or on a new item of that type, and **Publish content** too unless `isDraft` is set. Having them for one content type, or for your own content, is enough for those items.
 
 `createOrUpdateContentItem` must be called for the parent content item only. When the payload contains nested or contained content items such as `BagPart`, `FlowPart`, widgets, or blocks, include those child items inside the parent JSON instead of invoking the tool once per child item. During creation, the tool now initializes each nested content item with Orchard Core's `NewAsync()` flow before merging the authored payload, so nested handlers run for child items too. The tool also rejects payloads when the submitted JSON does not match the expected Orchard Core content-item shape. By default it uses dropped-value detection after `ContentItem` mapping to catch misplaced or unmapped values. If `CrestApps.OrchardCore.Recipes` is enabled, the tool validates the payload against the content type's recipe-backed JSON schema as authored, uses the registered contained-part schema metadata to find nested child payloads recursively, and returns the same schema contract in its corrective guidance so the model can retry with the correct structure.
 
@@ -156,7 +158,7 @@ When `createOrUpdateContentItem` is available alongside recipe-backed content sc
 
 `compareContentItemVersions` serializes both versions the way the audit trail's diff does and lists every value that was added, removed or changed, by its path (`TitlePart.Title`, `BagPart.ContentItems[0].HtmlBodyPart.Html`), at most 100 changes and 500 characters a value, with `truncated` when there are more. The version ID, flags and dates are reported once per version instead of as changes. Both versions must belong to the item. The values are the item's own text, returned as data.
 
-These tools, and the content type, localization, nested item and scheduling tools below, check no permission: they list, read and change any content item and content definition, also when nobody is signed in. Comparing versions reads the drafts and earlier versions the item's editor sees. Dates are returned in the user's or the site's time zone, with the zone named.
+These tools, and the localization, nested item and scheduling tools below, need the permission the same action of the **Content items** page needs, on the item the call names: for example **Delete content** to delete it or discard its draft, and **Publish content** to schedule it. Having it for one content type, or for your own content, is enough for those items. `listContentItems` needs **List content** for at least one content type. The content type tools need **View content types** or **Edit content types**. A change inside an item, such as a nested widget, needs the permission on that item; the permissions of the nested item's own content type are not checked. Comparing versions reads the drafts and earlier versions the item's editor sees. Dates are returned in the user's or the site's time zone, with the zone named.
 
 ### Content definition tools
 
@@ -310,7 +312,7 @@ Use it to read back the effect of a change to the robots settings.
 | `moveMediaFiles` | Moves, renames or copies up to 50 media files: `action` (`move`, the default, or `copy`) and each file's current path and new path. |
 | `deleteMedia` | Permanently deletes up to 50 media files by path. Folders are not deleted: delete them in the Media Library. Asks for approval. |
 
-The file tools check no permission: they work on every folder of the media library, the attached media folder and the folders of other users included, and `listMediaFiles` lists every folder.
+The file tools need what the Media Library needs for every file and folder a call names: **Manage media**, and for the attached media folder, your own folder or the folders of other users the permission for that folder. With Secure Media on, the permission to view the folder is needed too. Storing a file with an extension the site restricts needs **Upload restricted media**. Listing the whole library at once (`recursive` without a `path`) needs the permission for every folder.
 
 A path is given from the root of the media library, for example `brand/logo.png`, as the media library stores it and not URL-encoded. A path with a drive or a `..` segment is refused, and so is a path that names another folder or file when it is URL-decoded. The tools move, copy and import only into a folder that exists, and none of them creates or deletes a folder: do that in the Media Library. A new file must have an extension the site allows or one of its restricted extensions (`.css`, `.js` and `.svg` by default). No tool replaces a file unless `overwrite` is set, and `moveMediaFiles` never replaces one. `moveMediaFiles` and `deleteMedia` check every file before they change the first one. Content that references a moved or deleted file is not updated, because media fields and HTML or Markdown bodies store the path as text.
 
@@ -334,7 +336,7 @@ A path is given from the root of the media library, for example `brand/logo.png`
 | --- | --- |
 | `listShortcodes` | Lists every shortcode available on the site (built-in and template-based) with its hint, usage, default value and categories, with an optional search on the name, hint or category. |
 
-The list is the catalog the shortcode picker of the HTML and Markdown editors shows. Like that picker, the tool checks no permission. It does not return the Liquid content of a shortcode template.
+The list is the catalog the shortcode picker of the HTML and Markdown editors shows. Like that picker, the tool asks for no permission, only for a signed-in user. It does not return the Liquid content of a shortcode template.
 
 ### Search index tools
 
@@ -365,7 +367,7 @@ The six tools call the index profile manager and the index manager of the provid
 | --- | --- |
 | `searchIndex` | Runs a plain-text search against an index profile, or the default index of the site search settings when none is named, and returns the matching content items with highlights, a page at a time. |
 
-It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. It checks no permission, so every index can be searched. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
+It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. Its caller needs **Query search index**, for every index or for that one. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
 
 ### Query tools
 
@@ -376,7 +378,7 @@ It searches the way the search page of the site does: the search service of the 
 | `listQueries` | Lists the saved queries with their name, source, template, index, result schema and whether they return content items, with a name filter and paging, and the query sources enabled on the site. |
 | `runQuery` | Executes a saved query by name with optional parameters and returns its rows or content items. |
 
-`listQueries` and `runQuery` check no permission, so every saved query can be listed and run, without the **Execute Api** permission the query API asks for.
+`listQueries` needs **Manage queries**. `runQuery` needs the permission the query API asks for: **Execute Api** for every query, or for that one.
 
 Queries are created, changed and deleted on the **Search > Queries** page.
 
@@ -412,6 +414,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
 | `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
 
+Anyone may call these three tools, a visitor included, because a public chat or a text conversation may send a message. Each one asks for approval, and the person in the chat is the one who approves it. `sendEmail` and `sendSmsMessage` send to any address or number the call gives, and `sendNotification` to any user of the site, so a visitor who reaches a profile with one of them can make the site send a message from its own address or number. Tick them only on a profile whose users may do that. Ticking one on a profile, a template or a chat interaction needs its own **Access AI tool** permission, or **Access any AI tool**. A way to limit who they send to is planned.
+
 ### User and role tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching user-management feature
@@ -436,10 +440,10 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `setUserAccountState` | Enables, disables or unlocks up to 20 user accounts, or marks their email as confirmed without sending an email (`action`: `enable`, `disable`, `unlock`, `confirmEmail`), and reports the outcome for each. Use `enable` to approve registrations that wait for moderation. Asks for approval. |
 | `deleteUser` | Permanently deletes a user account. Asks for approval. |
 
-These tools are added beside `getUserInfo` and `searchForUsers`. They check no permission, so they read and change every user, whatever role the user is in:
+These tools are added beside `getUserInfo` and `searchForUsers`. They need the permission the **Users** page asks for: to list, view, edit or delete users. Where Orchard Core offers it for the users of one role, that is enough for those users, except for `listUsers`, which needs it for all. Everyone may see their own account with `getUser`. A call that names several users is refused as a whole when one of them is out of reach:
 
 - `listUsers` builds the filter text of the page's search box and runs it through the page's parser and query service. Every user on the page is listed, and any role can be the filter.
-- `getUser` reads any account, with every custom user settings type.
+- `getUser` reads any account, with every custom user settings type. A caller who may not manage one of those types is refused for a user who has values in it.
 - `saveUser`, `setUserAccountState` and `deleteUser` act on any account.
 
 
@@ -462,7 +466,7 @@ The tools refuse what the admin page leaves to the person:
 | --- | --- |
 | `setUserRoles` | Adds roles to a user and removes roles from a user. Asks for approval. |
 
-It checks no permission: it gives and takes away any role, on any user. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
+Its caller needs to be allowed to edit that user and to assign each role the call adds or removes. It checks everything before it changes anything, so a refused call leaves the user as it was. It refuses:
 
 - the signed-in caller's own account, which the role editor allows;
 - a role that cannot be given to a user (Anonymous, Authenticated or a name that is not a role), with the list of roles that can;
@@ -488,7 +492,7 @@ It builds the user's own principal with the claims principal factory, as sign-in
 | --- | --- |
 | `resetUserSignInFactors` | Resets the second sign-in factors of a user who lost them: `twoFactor` switches off two-factor authentication, and `authenticatorApp` also forgets their authenticator app key so the codes of a lost device stop working. Asks for approval. |
 
-It checks no permission and refuses the signed-in caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); no admin page does that for another user. It is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
+Its caller needs **Disable two-factor authentication for any user**, and to be allowed to edit that user when the call resets the authenticator app. It refuses the signed-in caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); no admin page does that for another user. It is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
 
 ### Role and permission tools
 
@@ -502,7 +506,7 @@ It checks no permission and refuses the signed-in caller's own account. `twoFact
 | `saveRole` | Creates a role, or changes the description and the permissions of a role (add, remove or replace; a new role can copy the permissions of another role). A permission name no enabled feature provides is refused with the closest names that exist. Asks for approval. |
 | `deleteRole` | Deletes a role that is not a system role and takes it from the users and OpenID applications that have it. Asks for approval. |
 
-These tools are added beside `getRoleInfo`. They check no permission (the admin pages ask for **View Roles**, and **Manage Roles**, which Orchard Core marks as security critical), so only tick `saveRole` and `deleteRole` on a profile that only administrators can reach. They use the role manager and the role service of the **Access Control > Roles** page.
+These tools are added beside `getRoleInfo`. They need the permission the admin pages ask for: **View Roles** to read, and **Manage Roles**, which Orchard Core marks as security critical, for `saveRole` and `deleteRole`. They use the role manager and the role service of the **Access Control > Roles** page.
 
 `getRole` asks the authorization service what a user who holds only the role may do, as the View page of a role does, so `effectivePermissions` holds the assigned permissions, the ones they imply and the ones every user gets from Anonymous and Authenticated. A list holds at most 200 names; `filter` narrows the lists. For the administrator role it says that the role holds every permission.
 
@@ -622,7 +626,7 @@ Secrets are never shown or accepted: a text field whose name holds a password, s
 | `saveRecord` | Creates a record of a kind, or changes one when an id is given, through the record's admin editor. Returns the saved record, or the errors and the field schema. With `dryRun` it only checks the values. |
 | `deleteRecord` | Deletes records of a kind by their ids (at most 50). A record that is still in use is kept and the reason is returned. Asks for approval. |
 
-The four tools work on every **record kind** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. The tools check no permission: the permission each kind registers guards its admin pages, not the tools, and the tools also work when nobody is signed in. An unknown kind returns every registered kind.
+The four tools work on every **record kind** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. The caller needs the permission the kind registers for its admin pages: the one to read for `listRecords` and `getRecord`, and the one to manage as well for `saveRecord` and `deleteRecord`. A call with an unknown kind returns every registered kind to a caller who may use at least one.
 
 `listRecords` and `getRecord` return only the fields the kind's owner allow-listed; the record and its `Properties` are never serialized. `saveRecord` replays the record's admin editor, as `updateSiteSettings` does for a settings page: it builds the editor through the record's display drivers, merges the given values over the fields the editor shows, posts them back through the same drivers (so their binding, trimming and other normalization run), then checks the record's own rules, the ones the admin page checks before it saves. The values are first posted to a copy of the record; only when the drivers and the rules accept them, and it is not a dry run, are they posted to the record itself, which is then saved, as the admin page saves it. Nothing is saved when a driver or a rule reports an error; the errors are returned with the JSON schema of the editor's fields, so the model can correct the call. A save, and a dry run, return the fields that changed (`changed`) and the requested fields that kept their value (`unchanged`): some editors set a field only when the record is created, or normalize the value. `values` is keyed by the editor's field names (for example `{ "Name": "Food", "Code": "FOOD" }`); an editor with several sections takes the values keyed by section. Call `saveRecord` with empty `values` to get the schema. A field that holds a secret (its name contains password, secret, token, API key, connection string or private key, or the kind names it) is never returned or accepted. A record changed or deleted earlier in the same chat message is read back as changed or deleted.
 
@@ -758,7 +762,7 @@ The record type must be a `CatalogItem`. Writes need the record's editor to be b
 | --- | --- |
 | `findAdminPage` | Searches the admin menu the caller can see and returns the matching pages with their menu path and link. |
 
-The tool checks no permission itself. It walks the admin menu the same way the quick navigation palette (Ctrl+K) does, and Orchard Core builds that menu for the caller and filters it by the caller's permissions, so it never returns a page the caller cannot open (with nobody signed in, the pages the Anonymous role can open).
+Its caller needs **Access admin panel**. It walks the admin menu the same way the quick navigation palette (Ctrl+K) does, and Orchard Core builds that menu for the caller and filters it by the caller's permissions, so it never returns a page the caller cannot open.
 
 ### Admin menu tools
 
@@ -792,7 +796,7 @@ Both tools work from the Default tenant only. `saveTenantFeatureProfile` runs th
 | `saveDeploymentPlan` | Creates a plan or replaces the steps of the plan with the same name. Asks for approval. |
 | `deleteDeploymentPlan` | Deletes a plan. Asks for approval. |
 
-`saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
+`listDeploymentPlans` needs **Manage deployment plans** and **Export**, as the list of plans does. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
 
 ### Background task tools
 
@@ -939,7 +943,6 @@ Until a site-wide guard for AI configuration exists, the tools that change profi
 - **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
 - **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
 
-
 ### AI profile template tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI`
@@ -1036,7 +1039,7 @@ The tools apply the checks of the key editor, except that a call that only disab
 | --- | --- |
 | `deleteAIConversation` | Deletes one of the user's own conversations and its transcript by session ID. It cannot be undone. Asks for approval. |
 
-Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` checks no permission; when nobody is signed in to the chat, it answers that nobody is signed in and deletes nothing. The conversation the assistant is answering in is never deleted.
+Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` needs the permissions that page asks for: to delete a conversation, and to chat with the profile of the conversation. The conversation the assistant is answering in is never deleted.
 
 ### MCP connection tools
 
@@ -1087,7 +1090,7 @@ The tools handle credentials and check the endpoint as the MCP connection tools 
 | --- | --- |
 | `clearAIUserMemory` | Deletes everything the AI has remembered about one user, by user name or ID, or about the user in the chat, and returns how many memories were removed. It cannot be undone. Asks for approval. |
 
-The tool checks no permission: it clears the memory of any user named by user name or ID. Without a user, it clears the signed-in user's own memory, and when nobody is signed in to the chat it answers that nobody is signed in and clears nothing. Each memory is deleted through the memory manager, so it leaves the memory index too.
+Without a user, the tool clears the signed-in user's own memory, which needs **Clear AI memory**. Clearing the memory of another user, named by user name or ID, needs **Clear AI memory for others**. Each memory is deleted through the memory manager, so it leaves the memory index too.
 
 ### AI data source tools
 
@@ -1515,6 +1518,24 @@ Both tools check no permission. Roles must exist and not be excluded by the part
 | `getContentItemStructuredData` | Returns the JSON-LD a published content item's page publishes, built by the same engine as the page, or says that its content type describes none or that pages publish none. |
 
 The tool checks no permission, so it also returns the structured data of a restricted item. Nodes that other shapes on the page add while it renders, such as a list's items, are not included.
+
+### SEO Expert tools
+
+**Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
+
+These tools read the page audits and write drafts. The SEO agent and the **SEO Expert** profile template carry them. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
+
+| Tool | Description |
+| --- | --- |
+| `getSiteSeoOverview` | The average SEO, AEO, GEO, AIO and LLMO score of the audited pages, pages by grade and the most common issues with their check ids. |
+| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. |
+| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes. `refresh` audits it again first. |
+| `getPageMarkdown` | The published page as crawlers read it: title, description, canonical, headings, JSON-LD and the main content as Markdown. |
+| `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. Never publishes. |
+| `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. Never publishes. |
+| `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end. Never publishes. |
+
+The tools check no permission. Attach them only to profiles that editors use; the write tools never publish or change the published page.
 
 ### Child tenant tools
 
@@ -2808,27 +2829,111 @@ They check no permission. These are reads; building, adjusting, activating and d
 
 ## Tool permissions
 
-Tool permissions decide who may **attach** a tool, and, for chat interactions, who may **use** it. They do not limit who may use the tools of an AI profile: for a profile, the profile itself is the authorization boundary. The tools themselves check no permission when they run (see [Who can run a tool](#who-can-run-a-tool)).
+Three things decide what a person can do with a tool:
+
+- **The tool's own rule** says who may call it. It is checked right before every call, in a chat, inside an agent, on a phone call, from an MCP client and from a browser agent.
+- **The profile or the interaction** decides which tools the model is offered.
+- **The permission to pick a tool** decides who can tick it on a profile, a template, a chat interaction, the MCP server or WebMCP.
+
+### Who may call a tool
+
+A tool declares one rule where it is registered:
+
+| Rule | Who may call the tool |
+| --- | --- |
+| `.RequirePermission(permission)` | The people who hold the Orchard Core permission, which is the permission of the admin action the tool does. See [Visitors and MCP clients](#visitors-and-mcp-clients) for callers who are not signed in as a person. |
+| `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
+| `.RequireSignedInUser()` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. |
+| `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
+
+```csharp
+using CrestApps.OrchardCore.AI.Access;
+
+services.AddCoreAITool<ListOrdersTool>(ListOrdersTool.TheName)
+    .WithTitle(S["List orders"])
+    .AsRead()
+    .RequirePermission(OrdersPermissions.ManageOrders)
+    .Selectable();
+```
+
+A policy that checks the permission on one record derives from `AIToolRecordPolicy<TRecord>`. It loads the record, checks the permission on it, and hands it to the tool, which reads it with `arguments.GetAuthorizedRecord<TRecord>()`:
+
+```csharp
+public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
+{
+    private readonly IInvoiceManager _invoices;
+
+    public EditInvoicePolicy(IAuthorizationService authorizationService, IInvoiceManager invoices)
+        : base(authorizationService)
+    {
+        _invoices = invoices;
+    }
+
+    public override Permission Permission => InvoicingPermissions.ManageInvoices;
+
+    protected override async ValueTask<Invoice> FindAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+        => context.Arguments.TryGetFirstString("number", out var number)
+            ? await _invoices.FindByNumberAsync(number, cancellationToken)
+            : null;
+
+    protected override string GetRefusal(AIToolAccessContext context)
+        => "The user has no invoice with that number. Use findInvoices to find it.";
+}
+```
+
+- The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
+- A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
+- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCaller.Get(services)` to act in their name or to find their own records.
+- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
+- The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do.
+- See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.
+
+#### Visitors and MCP clients
+
+A tool that needs a permission is for the people who hold it. A visitor holds only what every visitor of the site may do, such as asking questions with NLWeb (the `ask` tool).
+
+What an MCP client may call depends on how it signs in to the [MCP server](./mcp/server.md#authentication-and-authorization):
+
+| Authentication | What the client may call |
+| --- | --- |
+| OpenID Connect | The client has the roles of the user or the OpenID application it signs in as, so it can call the tools that those roles allow. |
+| The API key of the MCP server settings | The key has no roles. It holds only what every visitor and every signed-in user may do, so it cannot call a tool that needs a manage permission. |
+| None | The client is a visitor, so it cannot call a tool that needs a manage permission. |
+
+The MCP server does not accept the [API keys of the AI API](./conversations-api.md#api-keys), which can have roles.
+
+:::warning[Do not grant a manage permission to Anonymous]
+Granting a manage permission, such as **Manage file sources**, to the **Anonymous** or the **Authenticated** role is not the way to let a visitor or an MCP client use a tool. It opens the admin pages and the APIs behind that permission to everyone who has the role.
+:::
+
+A way to run such tools for a service identity, such as an MCP client with an API key or a workflow, is planned.
+
+#### Which tools declare a rule
+
+The tools are being moved to these rules module by module. [`docs/engineering/ai/tool-access-rules.md`](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) lists the rule of every tool. A tool that is listed as "not declared" runs for whoever may use the profile that offers it.
+
+### Who may pick a tool
 
 | Permission | Description |
 | --- | --- |
-| `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, and with it to use every tool the profile is configured with. |
-| `AccessAnyAITool` | Allows the identity to use every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. |
-| `AccessAITool_{toolName}` | Allows the identity to use one specific AI function. |
+| `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, which offers the model every tool the profile is configured with. |
+| `AccessAnyAITool` | Allows the identity to pick every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. It does not let anyone call a tool whose own rule refuses them. |
+| The permission the tool needs | Allows the identity to pick the tool as well as call it. A tool anyone may call can be picked by anyone. |
+| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists only for a tool that declares no rule yet, and for a tool instance. |
 
-The tool permissions are checked in two places:
+The permission to pick is checked in two places:
 
-- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user holds `AccessAnyAITool` or `AccessAITool_{toolName}` for.
-- **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they are not authorized for is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
+- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user may pick.
+- **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they may not pick is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
-AI profile chats run the profile exactly as it is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Anyone allowed to query the profile can use all of its tools, without holding any tool permission. That includes anonymous visitors when the `Anonymous` role has `QueryAIProfile_{profileName}`.
+AI profile chats offer the model the tools exactly as the profile is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Whether a call then runs depends on the tool's own rule. A tool without a rule runs for everyone who may query the profile, anonymous visitors included when the `Anonymous` role has `QueryAIProfile_{profileName}`.
 
 :::warning[Choose a profile's tools for its least-privileged user]
 Do not attach tools that change data or site configuration, such as tools that create or edit content, enable features, manage tenants, run recipes, change settings, or send email or SMS, to a profile that less-privileged or anonymous users can query. Remember that text the model reads, such as uploaded documents, crawled pages and content items, can steer it toward calling those tools.
 :::
 
 :::tip
-Custom roles and OpenID applications that query a profile need only the profile query permission to use its tools. To use the tools of a chat interaction, a user needs `AccessAnyAITool`, or the matching `AccessAITool_{toolName}` permission for every tool the interaction uses.
+Custom roles and OpenID applications that query a profile need the profile query permission, and the permission of each tool they should be able to use. To use the tools of a chat interaction, a user must be allowed to pick every tool the interaction uses.
 :::
 
 ### How the caller is resolved
@@ -2837,7 +2942,7 @@ The identity used for the chat interaction check comes from the framework's `IUs
 
 Two cases are treated differently:
 
-- **No caller at all**, such as a background task, a workflow, or a recipe. Permission checks are skipped and every configured tool stays available, because trusted server-side code is not a security boundary.
+- **No caller at all**, such as a background task, a workflow, or a recipe. The permission to pick a tool is not checked, so every configured tool stays available. A call runs only when the tool declares that anyone may call it, or declares no rule.
 - **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission alone decides what they can use.
 
 ## Invocation Context (AIInvocationScope)
