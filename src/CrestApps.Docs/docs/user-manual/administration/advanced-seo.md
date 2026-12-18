@@ -250,7 +250,7 @@ Only published pages that anonymous visitors may view and that search engines ma
 
 ## Choose which AI crawlers may read the site
 
-<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of setting the AI crawler policies, giving one crawler its own rule, adding a crawler and opening the site's robots.txt" start={109} end={296} />
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of the AI crawler rules on the Robots page: the policies, one crawler's own rule, an added crawler and the site's robots.txt" start={116} end={311} />
 
 This video sets the AI crawler policies, gives one crawler its own rule, adds a crawler, and opens the site's `robots.txt`.
 
@@ -263,7 +263,7 @@ Advanced SEO adds rules to the site's `robots.txt` for the crawlers of AI compan
 - **AI training**: crawlers that collect pages to train AI models. Blocking them does not remove the site from AI search: they are separate crawlers.
 - **AI use tokens**: tokens such as `Google-Extended` and `Applebot-Extended`. They are not crawlers: disallowing them keeps pages out of those companies' AI models while their search crawlers still index the site.
 
-Three more choices shape what is written:
+Two more choices shape what is written:
 
 - **Preset** sets the four policies when you save: **Allow AI search, block training**, **Allow all AI crawlers**, **Block all AI crawlers** or **Write no AI rules**. A preset also clears the policy of every single crawler. After the save the list reads **Keep the policies below** again, and the four lists show what the preset chose.
 - **Write content signals** adds a `Content-Signal` line (`ai-input` and `ai-train`) that states the same choices. It is a newer, non-standard line that some crawlers and networks read.
@@ -278,7 +278,7 @@ The **Preview** card shows the file as the site serves it now, and changes when 
 
 ## Tell search engines about changes
 
-<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of turning on IndexNow, opening its key file and what is sent" start={296} end={393} />
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of turning on IndexNow, opening its key file and what is sent" start={311} end={409} />
 
 This video turns on IndexNow, opens the key file, and explains what is sent and when.
 
