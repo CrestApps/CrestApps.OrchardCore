@@ -69,7 +69,7 @@ The account's editor has tabs too: the account's name first, then **Members**, *
 
 With **Account members** on, the account a person signs in for is set on that person's user page:
 
-1. Open **Access Control** → **Users** and edit the person, or select **Add user** to create them.
+1. Open **Access control** → **Users** and edit the person, or select **Add user** to create them.
 2. On the **Account membership** card, pick the **Account**: start typing its name to find it.
 3. Choose a **Role**: a **Member** acts for the account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders.
 4. Save the user.

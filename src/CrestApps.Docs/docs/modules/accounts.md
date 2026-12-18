@@ -190,7 +190,7 @@ it to the `Account` type at position 4; another account type can be given the pa
 | `ContactContentItemId` | The account's contact with the member's email, or none. |
 
 - **Editor.** Which account a user belongs to is the user's own property, so it is chosen on Orchard Core's user editor
-  (**Access Control > Users**, create or edit a user): the **Account membership** card
+  (**Access control > Users**, create or edit a user): the **Account membership** card
   (`UserAccountMembershipDisplayDriver`) has an **Account** picker, from the same account search as the other account
   pickers, and a **Role** (Member or Admin). Choosing another account moves the user, and choosing none takes them
   out. The change is made in the account's `AccountMembersPart`, its published version and its draft, once the user is
@@ -221,14 +221,17 @@ it to the `Account` type at position 4; another account type can be given the pa
   Orchard Core's own settings reach the people who manage an account, such as **Require two-factor authentication for
   specific roles**. Whatever saves an account's members (the Account membership card, an accepted invitation, the
   members page, the `Accounts` recipe step, an import, the `setAccountMembers` tool) runs the members part handler,
-  which notes the account's members before the save and, after it, has `AccountAdministratorRoles` set the role of each
-  of them and of each member now. The role is granted through `IRoleGrantService` with the account as its source
+  which notes the account's members before the save and, after it, has `AccountAdministratorRoles` set the role of
+  each of them and of each member now. The role is granted through `IRoleGrantService` with the account as its source
   (`Account`, the account's content item id), so a user leaves it when no account makes them an admin any more, and
   keeps it if they held it before any account granted it. Saving a user also sets it, so an admin whose role was taken
   off on the user editor gets it back, and an admin made before the role was configured gets it the next time their
-  user is saved. The role must exist (it is not created); give it no permissions, since what an admin may do comes with
-  the account. Two-factor sign-in for account admins comes only from Orchard Core's role setting: the account has no
-  setting of its own.
+  user is saved. The role must exist (it is not created) and grant no permissions, since what an admin may do comes
+  with the account and an account admin can make others admins: a missing role, the Administrator role, or a role with
+  permissions is logged as a warning, nobody is put in it, and the grants it already has are taken back. Grants of a
+  role the setting no longer names are taken back, so changing the setting moves the admins whose account or user is
+  saved next, and clearing it takes each one out of the old role the next time their user is saved. Two-factor sign-in
+  for account admins comes only from Orchard Core's role setting: the account has no setting of its own.
 
   For example, in `appsettings.json` (or a tenant's own settings), with a role named **Account administrator** made under
   **Access control > Roles**:
@@ -429,4 +432,4 @@ needs `ManageAccountTeams`.
 
 The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`).
 
-Other modules may open an account's records to the staff on its team, so the team editor shows and saves only for a user with **Choose the owner and team of accounts** (`ManageAccountTeams`, security critical, given to the Administrator role); editing the account (`EditContent`) is not enough, and the team posted by anyone else is ignored. The `setAccountTeam` AI tool checks no permission, like every AI tool: control who may change a team through the profiles and agents the tool is attached to. The `Accounts` recipe step and imports set the team as before.
+Other modules may open an account's records to the staff on its team, so the team editor shows and saves only for a user with **Choose the owner and team of accounts** (`ManageAccountTeams`, security critical, given to the Administrator role); editing the account (`EditContent`) is not enough, and the team posted by anyone else is ignored. Other ways of saving an account keep the rule: when a signed-in user without the permission saves an account through Orchard Core's content API or an import, `AccountTeamPartHandler` keeps the owner and team as they were stored (a new account gets none). Saves without a signed-in user, such as a setup recipe or a background task, set the team as given. The `setAccountTeam` AI tool is declared for the holders of `ManageAccountTeams`, and `setAccountMembers` for the holders of `ManageAccountMembers`, so a profile that offers them runs them only for those users.

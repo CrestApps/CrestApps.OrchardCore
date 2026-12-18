@@ -2,10 +2,13 @@ using CrestApps.OrchardCore.Accounts.Indexes;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using YesSql;
 
@@ -22,23 +25,23 @@ internal sealed class AccountAdministratorRoles
 {
     private readonly ISession _session;
     private readonly IRoleGrantService _roleGrantService;
-    private readonly RoleManager<IRole> _roleManager;
+    private readonly IServiceProvider _serviceProvider;
     private readonly UserManager<IUser> _userManager;
     private readonly IOptions<AccountMembersOptions> _options;
     private readonly ILogger _logger;
-    private bool? _roleExists;
+    private bool? _roleUsable;
 
     public AccountAdministratorRoles(
         ISession session,
         IRoleGrantService roleGrantService,
-        RoleManager<IRole> roleManager,
+        IServiceProvider serviceProvider,
         UserManager<IUser> userManager,
         IOptions<AccountMembersOptions> options,
         ILogger<AccountAdministratorRoles> logger)
     {
         _session = session;
         _roleGrantService = roleGrantService;
-        _roleManager = roleManager;
+        _serviceProvider = serviceProvider;
         _userManager = userManager;
         _options = options;
         _logger = logger;
@@ -53,12 +56,30 @@ internal sealed class AccountAdministratorRoles
     /// <summary>
     /// Puts a user in the role for each published account they are the admin of, and takes back the grant of each
     /// account that no longer makes them one; the user leaves the role when no grant is left and a grant put them in it.
+    /// Grants an account made of another role, one configured before, are taken back too, so changing or clearing the
+    /// setting takes the admins out of the role it named before; so are those of a role that may not be used any more
+    /// (see <see cref="IsRoleUsableAsync"/>).
     /// </summary>
     /// <param name="userId">The user id.</param>
     /// <returns>A task.</returns>
     public async Task SyncAsync(string userId)
     {
-        if (RoleName is not { } roleName || string.IsNullOrEmpty(userId))
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        var roleName = RoleName is { } configured && await IsRoleUsableAsync(configured) ? configured : null;
+        var accountGrants = (await _roleGrantService.ListAsync(userId))
+            .Where(grant => string.Equals(grant.Source, AccountsConstants.AdministratorRoleGrantSource, StringComparison.Ordinal))
+            .ToList();
+
+        foreach (var stale in accountGrants.Where(grant => roleName is null || !string.Equals(grant.RoleName, roleName, StringComparison.OrdinalIgnoreCase)))
+        {
+            await _roleGrantService.RevokeAsync(userId, stale.RoleName, AccountsConstants.AdministratorRoleGrantSource, stale.SourceId);
+        }
+
+        if (roleName is null)
         {
             return;
         }
@@ -74,9 +95,8 @@ internal sealed class AccountAdministratorRoles
             .Select(account => account.ContentItemId)
             .ToHashSet(StringComparer.Ordinal);
 
-        var granted = (await _roleGrantService.ListAsync(userId))
-            .Where(grant => string.Equals(grant.Source, AccountsConstants.AdministratorRoleGrantSource, StringComparison.Ordinal) &&
-                string.Equals(grant.RoleName, roleName, StringComparison.OrdinalIgnoreCase))
+        var granted = accountGrants
+            .Where(grant => string.Equals(grant.RoleName, roleName, StringComparison.OrdinalIgnoreCase))
             .Select(grant => grant.SourceId)
             .ToHashSet(StringComparer.Ordinal);
 
@@ -94,7 +114,7 @@ internal sealed class AccountAdministratorRoles
             missing.Add(adminOf.First());
         }
 
-        if (missing.Count == 0 || !await RoleExistsAsync(roleName))
+        if (missing.Count == 0)
         {
             return;
         }
@@ -105,16 +125,46 @@ internal sealed class AccountAdministratorRoles
         }
     }
 
-    // The role is named in the configuration, not made here: a missing one is logged and nobody is put in it.
-    private async Task<bool> RoleExistsAsync(string roleName)
+    // The role is named in the configuration, not made here: a missing one is logged and nobody is put in it. Account
+    // admins are customers who may make others admins, so a role that grants permissions, or the Administrator role, is
+    // refused too: what an admin may do comes with the account.
+    private async Task<bool> IsRoleUsableAsync(string roleName)
     {
-        _roleExists ??= await _roleManager.FindByNameAsync(_roleManager.NormalizeKey(roleName)) is not null;
-
-        if (_roleExists == false && _logger.IsEnabled(LogLevel.Warning))
+        if (_roleUsable is { } usable)
         {
-            _logger.LogWarning("Account admins are not put in the '{RoleName}' role because the role does not exist.", roleName);
+            return usable;
         }
 
-        return _roleExists.Value;
+        // Resolved here: the role manager comes with Orchard Core's Roles feature, which a site may have off, and the
+        // grants of a cleared setting are taken back without it.
+        var roleManager = _serviceProvider.GetService<RoleManager<IRole>>();
+        var role = roleManager is null ? null : await roleManager.FindByNameAsync(roleManager.NormalizeKey(roleName));
+        string problem = null;
+
+        if (roleManager is null)
+        {
+            problem = "Orchard Core's Roles feature is off";
+        }
+        else if (role is null)
+        {
+            problem = "the role does not exist";
+        }
+        else if (string.Equals(role.RoleName, OrchardCoreConstants.Roles.Administrator, StringComparison.OrdinalIgnoreCase))
+        {
+            problem = "it is the Administrator role";
+        }
+        else if (role is Role { RoleClaims: { } claims } && claims.Any(claim => claim?.ClaimType == Permission.ClaimType))
+        {
+            problem = "the role grants permissions; give it none, since what an account admin may do comes with the account";
+        }
+
+        _roleUsable = problem is null;
+
+        if (problem is not null && _logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("Account admins are not put in the '{RoleName}' role because {Problem}.", roleName, problem);
+        }
+
+        return _roleUsable.Value;
     }
 }

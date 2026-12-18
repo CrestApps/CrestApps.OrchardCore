@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.Accounts.Handlers;
 using CrestApps.OrchardCore.Accounts.Indexes;
 using CrestApps.OrchardCore.Accounts.Migrations;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -7,11 +8,14 @@ using CrestApps.OrchardCore.Tests.Commerce.B2B;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using YesSql;
@@ -129,11 +133,167 @@ public sealed class AccountAdministratorRolesTests
         });
     }
 
-    private AccountAdministratorRoles Create(ISession session, string roleName, bool roleExists = true, bool userInRole = true)
+    [Fact]
+    public async Task ChangingTheRoleSetting_TakesBackTheGrantOfTheOldRole()
+    {
+        await WithStoreAsync(async session =>
+        {
+            _grants.Grants.Add(("ada", "Old role", AccountsConstants.AdministratorRoleGrantSource, "acme"));
+            await SaveAsync(session, Account("acme", published: true, ("ada", AccountMemberRole.Admin)));
+
+            await Create(session, RoleName).SyncAsync("ada");
+
+            Assert.Equal(("ada", RoleName, AccountsConstants.AdministratorRoleGrantSource, "acme"), Assert.Single(_grants.Grants));
+        });
+    }
+
+    [Fact]
+    public async Task ClearingTheRoleSetting_TakesTheAdminsOutOfTheOldRole()
+    {
+        await WithStoreAsync(async session =>
+        {
+            _grants.Grants.Add(("ada", RoleName, AccountsConstants.AdministratorRoleGrantSource, "acme"));
+            _grants.Grants.Add(("ada", RoleName, "Membership", "gold"));
+            await SaveAsync(session, Account("acme", published: true, ("ada", AccountMemberRole.Admin)));
+
+            await Create(session, roleName: null).SyncAsync("ada");
+
+            Assert.Equal(("ada", RoleName, "Membership", "gold"), Assert.Single(_grants.Grants));
+        });
+    }
+
+    [Fact]
+    public async Task TheAdministratorRole_IsRefused()
+    {
+        await WithStoreAsync(async session =>
+        {
+            await SaveAsync(session, Account("acme", published: true, ("ada", AccountMemberRole.Admin)));
+
+            await Create(session, "Administrator").SyncAsync("ada");
+
+            Assert.Empty(_grants.Grants);
+        });
+    }
+
+    [Fact]
+    public async Task ARoleThatGrantsPermissions_IsRefused()
+    {
+        await WithStoreAsync(async session =>
+        {
+            await SaveAsync(session, Account("acme", published: true, ("ada", AccountMemberRole.Admin)));
+
+            await Create(session, RoleName, rolePermissions: ["ManageUsers"]).SyncAsync("ada");
+
+            Assert.Empty(_grants.Grants);
+        });
+    }
+
+    [Fact]
+    public async Task ARoleGivenPermissionsLater_IsTakenBack()
+    {
+        await WithStoreAsync(async session =>
+        {
+            _grants.Grants.Add(("ada", RoleName, AccountsConstants.AdministratorRoleGrantSource, "acme"));
+            await SaveAsync(session, Account("acme", published: true, ("ada", AccountMemberRole.Admin)));
+
+            await Create(session, RoleName, rolePermissions: ["ManageUsers"]).SyncAsync("ada");
+
+            Assert.Empty(_grants.Grants);
+        });
+    }
+
+    [Fact]
+    public async Task WithTheRolesFeatureOff_NobodyIsPutInARole()
+    {
+        await WithStoreAsync(async session =>
+        {
+            await SaveAsync(session, Account("acme", published: true, ("ada", AccountMemberRole.Admin)));
+
+            await Create(session, RoleName, rolesFeatureOn: false).SyncAsync("ada");
+
+            Assert.Empty(_grants.Grants);
+        });
+    }
+
+    [Fact]
+    public async Task RemovingAnAccount_TakesItsAdminsOutOfTheRole()
+    {
+        await WithStoreAsync(async session =>
+        {
+            var account = Account("acme", published: true, ("ada", AccountMemberRole.Admin));
+            await SaveAsync(session, account);
+            _grants.Grants.Add(("ada", RoleName, AccountsConstants.AdministratorRoleGrantSource, "acme"));
+            var handler = Handler(session, RoleName);
+            var part = account.GetOrCreate<AccountMembersPart>();
+
+            // Act: the account is removed, as the content manager does it.
+            await handler.RemovingAsync(new RemoveContentContext(account, true, RemoveContentReason.Deletion), part);
+            account.Published = false;
+            account.Latest = false;
+            await SaveAsync(session, account);
+            await handler.RemovedAsync(new RemoveContentContext(account, true, RemoveContentReason.Deletion), part);
+
+            Assert.Empty(_grants.Grants);
+        });
+    }
+
+    [Fact]
+    public async Task SavingAnAccount_PutsANewAdminInTheRole_AndTakesOutOneWhoLeft()
+    {
+        await WithStoreAsync(async session =>
+        {
+            var account = Account("acme", published: true, ("ada", AccountMemberRole.Admin));
+            await SaveAsync(session, account);
+            _grants.Grants.Add(("ada", RoleName, AccountsConstants.AdministratorRoleGrantSource, "acme"));
+            var handler = Handler(session, RoleName);
+
+            // Act: ada leaves and bob becomes the admin.
+            account.Alter<AccountMembersPart>(part => part.Members = [new AccountMember { UserId = "bob", UserName = "bob", Role = AccountMemberRole.Admin }]);
+            var part = account.GetOrCreate<AccountMembersPart>();
+            await handler.UpdatingAsync(new UpdateContentContext(account), part);
+            await SaveAsync(session, account);
+            await handler.UpdatedAsync(new UpdateContentContext(account), part);
+
+            Assert.Equal(("bob", RoleName, AccountsConstants.AdministratorRoleGrantSource, "acme"), Assert.Single(_grants.Grants));
+        });
+    }
+
+    private AccountMembersPartHandler Handler(ISession session, string roleName)
+    {
+        var roles = Create(session, roleName);
+        var services = new ServiceCollection()
+            .AddSingleton(session)
+            .AddSingleton(roles)
+            .AddSingleton(Options.Create(new AccountMembersOptions { AdministratorRoleName = roleName }))
+            .BuildServiceProvider();
+
+        return new AccountMembersPartHandler([], services);
+    }
+
+    private AccountAdministratorRoles Create(
+        ISession session,
+        string roleName,
+        bool roleExists = true,
+        bool userInRole = true,
+        string[] rolePermissions = null,
+        bool rolesFeatureOn = true)
     {
         var roleManager = new Mock<RoleManager<IRole>>(Mock.Of<IRoleStore<IRole>>(), null, null, null, null);
         roleManager.Setup(manager => manager.NormalizeKey(It.IsAny<string>())).Returns((string key) => key?.ToUpperInvariant());
-        roleManager.Setup(manager => manager.FindByNameAsync(It.IsAny<string>())).ReturnsAsync(roleExists ? new Role { RoleName = roleName } : null);
+        roleManager.Setup(manager => manager.FindByNameAsync(It.IsAny<string>())).ReturnsAsync(roleExists
+            ? new Role
+            {
+                RoleName = roleName,
+                RoleClaims = [.. (rolePermissions ?? []).Select(permission => new RoleClaim { ClaimType = Permission.ClaimType, ClaimValue = permission })],
+            }
+            : null);
+
+        var services = new ServiceCollection();
+
+        if (rolesFeatureOn)
+        {
+            services.AddSingleton(roleManager.Object);
+        }
 
         var userManager = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
         userManager.Setup(manager => manager.FindByIdAsync(It.IsAny<string>())).ReturnsAsync((string id) => new User { UserId = id, UserName = id });
@@ -142,7 +302,7 @@ public sealed class AccountAdministratorRolesTests
         return new AccountAdministratorRoles(
             session,
             _grants,
-            roleManager.Object,
+            services.BuildServiceProvider(),
             userManager.Object,
             Options.Create(new AccountMembersOptions { AdministratorRoleName = roleName }),
             NullLogger<AccountAdministratorRoles>.Instance);

@@ -781,8 +781,8 @@
 | `sendWebhookDelivery` | Webhooks | External | not declared |
 | `setAIDeploymentPricing` | AI.Agent | Write | Permission `ManageAIDeployments` |
 | `setAIProfileCapabilities` | AI.Agent | Security | Policy `SetAIProfileCapabilitiesPolicy` |
-| `setAccountMembers` | Accounts | Security | not declared |
-| `setAccountTeam` | Accounts | - | not declared |
+| `setAccountMembers` | Accounts | Security | Permission `ManageAccountMembers` |
+| `setAccountTeam` | Accounts | Security | Permission `ManageAccountTeams` |
 | `setAppointmentStatus` | Scheduling | Write | not declared |
 | `setCertificateStatus` | Skills | - | not declared |
 | `setChildTenantFeatures` | TenantHierarchy | Security | not declared |

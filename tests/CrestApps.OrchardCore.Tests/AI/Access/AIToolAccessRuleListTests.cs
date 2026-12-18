@@ -24,7 +24,7 @@ public sealed class AIToolAccessRuleListTests
     /// raise it: a new tool declares <c>RequirePermission</c>, <c>RequirePolicy</c>, <c>RequireSignedInUser</c> or
     /// <c>AnonymousSafe</c>.
     /// </summary>
-    private const int ToolsWithoutARule = 483;
+    private const int ToolsWithoutARule = 481;
 
     /// <summary>
     /// The tools a visitor may call by default, because the Anonymous role holds their permission on a new site. Each one was

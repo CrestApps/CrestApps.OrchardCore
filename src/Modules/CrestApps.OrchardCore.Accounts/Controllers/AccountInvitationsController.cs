@@ -194,9 +194,15 @@ public sealed class AccountInvitationsController : Controller
         var (account, isAdmin) = await FindAccountAsync();
         var member = FindMember(account, userId);
 
-        if (account is null || !isAdmin || member is null || !Enum.IsDefined(role))
+        if (account is null || !isAdmin || member is null)
         {
             return Forbid();
+        }
+
+        // A role that doesn't bind leaves the default (Member): refuse it rather than demote the member.
+        if (!ModelState.IsValid || !Enum.IsDefined(role))
+        {
+            return BadRequest();
         }
 
         if (member.Role == role)

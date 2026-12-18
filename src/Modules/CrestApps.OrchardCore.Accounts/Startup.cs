@@ -230,7 +230,8 @@ public sealed class TeamStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddContentPart<AccountTeamPart>()
-            .UseDisplayDriver<AccountTeamPartDisplayDriver>();
+            .UseDisplayDriver<AccountTeamPartDisplayDriver>()
+            .AddHandler<AccountTeamPartHandler>();
         services.AddPermissionProvider<AccountTeamPermissionProvider>();
 
         services.AddDataMigration<AccountTeamMigrations>();
