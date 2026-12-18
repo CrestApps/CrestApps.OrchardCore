@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 
 /// <summary>
 /// The rules of the availability gate an agent passes before routing considers them for a queue: Available, entitled
-/// to and signed in to the queue, a live session that carries the queue, and spare capacity.
+/// to and signed in to the queue, a live session that carries the queue, spare capacity, and a phone a call can ring.
 /// </summary>
 /// <remarks>
 /// <see cref="AgentAvailabilityService"/> decides availability with these rules, and the agent availability report
@@ -121,13 +121,16 @@ internal static class AgentRoutingEligibility
     /// <param name="queueId">The queue identifier.</param>
     /// <param name="activeInteractionCount">How many interactions the agent handles now.</param>
     /// <param name="liveAfterUtc">The oldest heartbeat that still counts as live.</param>
+    /// <param name="phoneOpen">Whether a phone of the agent's is open, as <see cref="IAgentPhoneStatusService"/> answers, or
+    /// <see langword="null"/> when no provider can tell.</param>
     /// <returns>The reasons that apply, or <see cref="AgentRoutingIneligibility.None"/> when the gate lets the agent through.</returns>
     public static AgentRoutingIneligibility Evaluate(
         AgentProfile agent,
         AgentSession session,
         string queueId,
         int activeInteractionCount,
-        DateTime liveAfterUtc)
+        DateTime liveAfterUtc,
+        bool? phoneOpen = null)
     {
         ArgumentNullException.ThrowIfNull(agent);
 
@@ -138,6 +141,20 @@ internal static class AgentRoutingEligibility
             result |= AgentRoutingIneligibility.AtCapacity;
         }
 
+        if (HasNoOpenPhone(phoneOpen))
+        {
+            result |= AgentRoutingIneligibility.NoPhoneOpen;
+        }
+
         return result;
     }
+
+    /// <summary>
+    /// Determines whether a voice provider said no phone of the agent's is open. Only a definite answer counts: when no
+    /// provider can tell, the agent is routed as they always were.
+    /// </summary>
+    /// <param name="phoneOpen">Whether a phone of the agent's is open, or <see langword="null"/> when no provider can tell.</param>
+    /// <returns><see langword="true"/> when a provider said none is open; otherwise <see langword="false"/>.</returns>
+    public static bool HasNoOpenPhone(bool? phoneOpen)
+        => phoneOpen == false;
 }

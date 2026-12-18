@@ -42,4 +42,10 @@ internal enum AgentRoutingIneligibility
     /// The agent already handles as many interactions as they may handle at once.
     /// </summary>
     AtCapacity = 32,
+
+    /// <summary>
+    /// The voice provider says no phone of the agent's is open, so a call given to them could not ring anywhere: the
+    /// caller who answered a dialer call would be hung up, and a queued caller would be offered to nobody.
+    /// </summary>
+    NoPhoneOpen = 64,
 }
