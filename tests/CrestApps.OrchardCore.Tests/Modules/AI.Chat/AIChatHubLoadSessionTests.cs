@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.Chat;
 /// <summary>
 /// Bug: reviewing an automated SMS or voice conversation ended with a "Session not found." bubble and nothing in the
 /// logs to say why: the hub's lookup is user-scoped and a system-owned session has no user. The page no longer asks
-/// the hub for such a session, and the hub's <see cref="AIChatHub.LoadSession(string)"/> now logs the cause while
+/// the hub for such a session, and the hub's <c>FindAccessibleSessionAsync</c> logs the cause while
 /// still answering the caller with the generic error, so it never reveals whether someone else's session exists.
 /// </summary>
 public sealed class AIChatHubLoadSessionTests
@@ -78,6 +78,42 @@ public sealed class AIChatHubLoadSessionTests
         Assert.Single(harness.Caller.Invocations, invocation => invocation.Method.Name == nameof(IAIChatHubClient.LoadSession));
         harness.Caller.Verify(client => client.ReceiveError(It.IsAny<string>()), Times.Never);
         Assert.Empty(harness.Logger.At(LogLevel.Warning));
+    }
+
+    // The admin widget loads its messages in pages, so it never calls LoadSession.
+    [Fact]
+    public async Task LoadRecentMessages_AnotherUsersSession_LoadsNothingAndLogsItBelongsToAnotherOwner()
+    {
+        // Arrange
+        var harness = new Harness(
+            ownSession: null,
+            storedSession: new AIChatSession { SessionId = "session-1", ProfileId = "profile-1", UserId = "user-2" });
+
+        // Act
+        var page = await harness.Hub.LoadRecentMessages("session-1", 6);
+
+        // Assert
+        Assert.Null(page);
+        harness.Caller.Verify(client => client.ReceiveError("Session not found."), Times.Once);
+        harness.Groups.Verify(
+            groups => groups.AddToGroupAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        Assert.Contains("belongs to another owner", Assert.Single(harness.Logger.At(LogLevel.Warning)));
+    }
+
+    [Fact]
+    public async Task LoadRecentMessages_AProfileThatNoLongerExists_LogsTheProfile()
+    {
+        // Arrange
+        var session = new AIChatSession { SessionId = "session-1", ProfileId = "profile-2", UserId = "user-1" };
+        var harness = new Harness(ownSession: session, storedSession: session);
+
+        // Act
+        var page = await harness.Hub.LoadRecentMessages("session-1", 6);
+
+        // Assert
+        Assert.Null(page);
+        Assert.Contains("references profile profile-2", Assert.Single(harness.Logger.At(LogLevel.Warning)));
     }
 
     private sealed class Harness

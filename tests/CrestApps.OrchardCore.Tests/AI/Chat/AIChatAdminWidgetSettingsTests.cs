@@ -31,7 +31,7 @@ public sealed class AIChatAdminWidgetSettingsTests
     }
 
     [Fact]
-    public void DisplayMode_IsFloating_WhenSettingsSavedBeforeItExisted()
+    public void NewSettings_HaveTheirDefault_WhenSettingsSavedBeforeTheyExisted()
     {
         var stored = new JsonObject
         {
@@ -44,5 +44,6 @@ public sealed class AIChatAdminWidgetSettingsTests
         var settings = stored.Deserialize<AIChatAdminWidgetSettings>(JOptions.Default);
 
         Assert.Equal(AIChatAdminWidgetDisplayMode.Floating, settings!.DisplayMode);
+        Assert.Equal(AIChatAdminWidgetSettings.DefaultMessageCount, settings.MessageCount);
     }
 }

@@ -21,6 +21,7 @@
     var profile = (AIProfile)Model.Profile;
     IEnumerable<AIChatSessionEntry> sessions = Model.Sessions;
     var maxSessions = (int)Model.MaxSessions;
+    var messageCount = (int)Model.MessageCount;
     var primaryColor = (string)Model.PrimaryColor;
     var sendPageContext = Model.SendPageContext is bool send ? send : true;
     var isOffcanvas = Model.DisplayMode is CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode displayMode
@@ -321,6 +322,8 @@
             sendButtonElementSelector = $"#{buttonHtmlId}",
             placeholderElementSelector = $"#{placeholderHtmlId}",
             autoCreateSession = false,
+            // The newest messages when the widget opens, and about as many older ones each time the user scrolls up.
+            messageCount,
             // AG-UI: the page title and address and the selected text go with each message, plus the entries the
             // page context providers added for this page (registered below).
             sendPageContext,

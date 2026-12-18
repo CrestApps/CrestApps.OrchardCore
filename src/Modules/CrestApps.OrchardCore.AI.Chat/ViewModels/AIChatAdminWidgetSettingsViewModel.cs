@@ -20,6 +20,11 @@ public class AIChatAdminWidgetSettingsViewModel
     public int MaxSessions { get; set; }
 
     /// <summary>
+    /// Gets or sets how many messages the widget loads at a time.
+    /// </summary>
+    public int MessageCount { get; set; }
+
+    /// <summary>
     /// Gets or sets the primary color.
     /// </summary>
     public string PrimaryColor { get; set; }

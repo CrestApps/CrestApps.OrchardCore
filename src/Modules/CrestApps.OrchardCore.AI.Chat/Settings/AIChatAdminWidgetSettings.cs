@@ -1,3 +1,5 @@
+using CrestApps.Core.AI.Chat.Models;
+
 namespace CrestApps.OrchardCore.AI.Chat.Settings;
 
 /// <summary>
@@ -9,6 +11,9 @@ public sealed class AIChatAdminWidgetSettings
     public const int DefaultMaxSessions = 10;
     public const int MinMaxSessions = 1;
     public const int MaxMaxSessions = 50;
+    public const int DefaultMessageCount = AIChatSessionMessagePage.DefaultMessageCount;
+    public const int MinMessageCount = 1;
+    public const int MaxMessageCount = AIChatSessionMessagePage.MaxMessageCount;
 
     /// <summary>
     /// Gets or sets the AI profile ID to use for the admin widget.
@@ -24,6 +29,12 @@ public sealed class AIChatAdminWidgetSettings
     /// Gets or sets the maximum number of previous sessions to display in the widget history.
     /// </summary>
     public int MaxSessions { get; set; } = DefaultMaxSessions;
+
+    /// <summary>
+    /// Gets or sets how many messages the widget loads at a time: the newest ones when it opens, and about as many older
+    /// ones each time the user scrolls up.
+    /// </summary>
+    public int MessageCount { get; set; } = DefaultMessageCount;
 
     /// <summary>
     /// Gets or sets the primary color used by the admin chat widget.

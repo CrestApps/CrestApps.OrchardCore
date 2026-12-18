@@ -156,6 +156,11 @@ public sealed class AIChatAdminWidgetFilter : IAsyncResultFilter
         shape.Properties["Profile"] = profile;
         shape.Properties["Sessions"] = sessionResult?.Sessions ?? [];
         shape.Properties["MaxSessions"] = settings.MaxSessions;
+
+        // A recipe can store any number. Without a valid one the chat would load the whole conversation.
+        shape.Properties["MessageCount"] = settings.MessageCount is >= AIChatAdminWidgetSettings.MinMessageCount and <= AIChatAdminWidgetSettings.MaxMessageCount
+            ? settings.MessageCount
+            : AIChatAdminWidgetSettings.DefaultMessageCount;
         shape.Properties["PrimaryColor"] = string.IsNullOrWhiteSpace(settings.PrimaryColor)
             ? AIChatAdminWidgetSettings.DefaultPrimaryColor
             : settings.PrimaryColor;

@@ -55,6 +55,7 @@ public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<A
         {
             model.ProfileId = settings.ProfileId;
             model.MaxSessions = settings.MaxSessions;
+            model.MessageCount = settings.MessageCount;
             model.PrimaryColor = settings.PrimaryColor;
             model.DisplayMode = settings.DisplayMode;
             model.SendPageContext = settings.SendPageContext;
@@ -85,6 +86,10 @@ public sealed class AIChatAdminWidgetSettingsDisplayDriver : SiteDisplayDriver<A
             model.MaxSessions,
             AIChatAdminWidgetSettings.MinMaxSessions,
             AIChatAdminWidgetSettings.MaxMaxSessions);
+        settings.MessageCount = Math.Clamp(
+            model.MessageCount,
+            AIChatAdminWidgetSettings.MinMessageCount,
+            AIChatAdminWidgetSettings.MaxMessageCount);
         settings.PrimaryColor = string.IsNullOrWhiteSpace(model.PrimaryColor)
             ? AIChatAdminWidgetSettings.DefaultPrimaryColor
             : model.PrimaryColor.Trim();

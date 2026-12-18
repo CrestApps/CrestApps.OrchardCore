@@ -38,6 +38,18 @@
 </div>
 
 <div class="ocat-wrapper" data-ai-chat-widget-options="true">
+    <label asp-for="MessageCount" class="ocat-label">@T["Messages loaded at a time"]</label>
+    <div class="ocat-end">
+        <input type="number" class="form-control" asp-for="MessageCount"
+               min="@AIChatAdminWidgetSettings.MinMessageCount"
+               max="@AIChatAdminWidgetSettings.MaxMessageCount"
+               step="1" />
+        <span asp-validation-for="MessageCount" class="text-danger"></span>
+        <span class="hint">@T["How many messages the widget loads when it opens, and about how many older ones each time you scroll up ({0}-{1}). A lower number opens faster on a slow connection.", AIChatAdminWidgetSettings.MinMessageCount, AIChatAdminWidgetSettings.MaxMessageCount]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-ai-chat-widget-options="true">
     <label asp-for="PrimaryColor" class="ocat-label">@T["Primary color"]</label>
     <div class="ocat-end">
         <div class="input-group">

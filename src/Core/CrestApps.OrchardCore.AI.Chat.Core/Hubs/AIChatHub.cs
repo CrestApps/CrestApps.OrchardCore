@@ -96,121 +96,46 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         => S["I'm unable to provide a response to that request. Please try a different question."].Value;
 
     /// <summary>
-    /// Loads one of the caller's sessions and sends its messages to the caller, logging why a session could not be
-    /// loaded.
+    /// Finds one of the caller's sessions, logging why it could not be loaded. Every hub method that loads a session, or a
+    /// part of one, goes through here.
     /// </summary>
+    /// <param name="services">The service provider.</param>
     /// <param name="sessionId">The session id.</param>
+    /// <returns>The session and its profile, or <see langword="null"/>.</returns>
     /// <remarks>
-    /// This follows <see cref="AIChatHubCore{TClient}.LoadSession(string)"/> step for step. The base answers every
-    /// miss with the same "Session not found." error, which is right for the caller -- it must not reveal whether
-    /// someone else's session exists -- but leaves nothing in the logs to tell the cases apart.
+    /// The base answers every miss with the same "Session not found." error, which is right for the caller -- it must not
+    /// reveal whether someone else's session exists -- but leaves nothing in the logs to tell the cases apart.
     /// <para>
     /// The lookup is user-scoped: <see cref="IAIChatSessionManager.FindAsync"/> only returns a session owned by the
     /// caller. A system-owned session (an automated SMS or voice conversation, which carries no user) therefore never
     /// loads here. The admin "Review AI conversation" page reviews those through their owning resource, renders the
-    /// transcript itself and does not call this method; the log below names that case when a client still does.
+    /// transcript itself and does not call the hub; the log below names that case when a client still does.
     /// </para>
     /// </remarks>
-    public override async Task LoadSession(string sessionId)
+    protected override async Task<(AIChatSession ChatSession, AIProfile Profile)?> FindAccessibleSessionAsync(IServiceProvider services, string sessionId)
     {
-        if (string.IsNullOrWhiteSpace(sessionId))
-        {
-            await base.LoadSession(sessionId);
+        var accessibleSession = await base.FindAccessibleSessionAsync(services, sessionId);
 
-            return;
+        if (accessibleSession is null && !string.IsNullOrWhiteSpace(sessionId))
+        {
+            await LogInaccessibleSessionAsync(services, sessionId);
         }
 
-        // Captured eagerly, as the base hub does: the caller context is not guaranteed once the invocation returns.
-        var user = Context?.User;
-        var connectionId = Context?.ConnectionId;
-        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        await ExecuteInScopeAsync(async services =>
-        {
-            var userAccessor = services.GetService<IUserAccessor>();
-
-            if (userAccessor is not null)
-            {
-                userAccessor.User = user;
-            }
-
-            var sessionManager = services.GetRequiredService<IAIChatSessionManager>();
-            var chatSession = await sessionManager.FindAsync(sessionId);
-
-            if (chatSession is null)
-            {
-                await LogUnloadableSessionAsync(sessionManager, sessionId, userId, connectionId);
-                await Clients.Caller.ReceiveError(GetSessionNotFoundMessage());
-
-                return;
-            }
-
-            var profileManager = services.GetRequiredService<IAIProfileManager>();
-            var profile = await profileManager.FindByIdAsync(chatSession.ProfileId);
-
-            if (profile is null)
-            {
-                Logger.LogWarning(
-                    "AI chat hub {HubMethod}: session {SessionId} references profile {ProfileId}, which no longer exists. User {UserId}, connection {ConnectionId}.",
-                    nameof(LoadSession),
-                    sessionId,
-                    chatSession.ProfileId,
-                    userId,
-                    connectionId);
-
-                await Clients.Caller.ReceiveError(GetProfileNotFoundMessage());
-
-                return;
-            }
-
-            if (!await AuthorizeProfileAsync(services, profile))
-            {
-                Logger.LogWarning(
-                    "AI chat hub {HubMethod}: user {UserId} is not authorized for profile {ProfileId} of session {SessionId}. Connection {ConnectionId}.",
-                    nameof(LoadSession),
-                    userId,
-                    profile.ItemId,
-                    sessionId,
-                    connectionId);
-
-                await Clients.Caller.ReceiveError(GetNotAuthorizedMessage());
-
-                return;
-            }
-
-            var promptStore = services.GetRequiredService<IAIChatSessionPromptStore>();
-            var prompts = await promptStore.GetPromptsAsync(chatSession.SessionId);
-            await Groups.AddToGroupAsync(Context.ConnectionId, GetSessionGroupName(chatSession.SessionId));
-            await Clients.Caller.LoadSession(CreateSessionPayload(chatSession, profile, prompts));
-
-            if (Logger.IsEnabled(LogLevel.Debug))
-            {
-                Logger.LogDebug(
-                    "AI chat hub {HubMethod}: loaded session {SessionId} of profile {ProfileId} with {MessageCount} messages for user {UserId} on connection {ConnectionId}.",
-                    nameof(LoadSession),
-                    sessionId,
-                    profile.ItemId,
-                    prompts.Count,
-                    userId,
-                    connectionId);
-            }
-        });
+        return accessibleSession;
     }
 
-    private async Task LogUnloadableSessionAsync(
-        IAIChatSessionManager sessionManager,
-        string sessionId,
-        string userId,
-        string connectionId)
+    private async Task LogInaccessibleSessionAsync(IServiceProvider services, string sessionId)
     {
+        var userId = Context?.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var connectionId = Context?.ConnectionId;
+
         // The unscoped lookup only classifies the miss for the log. The caller still gets the generic error.
-        var storedSession = await sessionManager.FindByIdAsync(sessionId);
+        var storedSession = await services.GetRequiredService<IAIChatSessionManager>().FindByIdAsync(sessionId);
 
         if (storedSession is null)
         {
             Logger.LogWarning(
-                "AI chat hub {HubMethod}: session {SessionId} does not exist. User {UserId}, connection {ConnectionId}.",
-                nameof(LoadSession),
+                "AI chat hub: session {SessionId} does not exist. User {UserId}, connection {ConnectionId}.",
                 sessionId,
                 userId,
                 connectionId);
@@ -221,8 +146,32 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         if (string.IsNullOrEmpty(storedSession.UserId) && string.IsNullOrEmpty(storedSession.ClientId))
         {
             Logger.LogWarning(
-                "AI chat hub {HubMethod}: session {SessionId} of profile {ProfileId} is system-owned (no user or visitor), so the user-scoped lookup cannot return it. System sessions are reviewed read-only through their owning resource and are not loaded over the hub. User {UserId}, connection {ConnectionId}.",
-                nameof(LoadSession),
+                "AI chat hub: session {SessionId} of profile {ProfileId} is system-owned (no user or visitor), so the user-scoped lookup cannot return it. System sessions are reviewed read-only through their owning resource and are not loaded over the hub. User {UserId}, connection {ConnectionId}.",
+                sessionId,
+                storedSession.ProfileId,
+                userId,
+                connectionId);
+
+            return;
+        }
+
+        if (!await AuthorizeSessionAsync(services, storedSession))
+        {
+            Logger.LogWarning(
+                "AI chat hub: session {SessionId} of profile {ProfileId} belongs to another owner (owner is a {OwnerKind}) and was not loaded for user {UserId}. Connection {ConnectionId}.",
+                sessionId,
+                storedSession.ProfileId,
+                string.IsNullOrEmpty(storedSession.UserId) ? "visitor" : "user",
+                userId,
+                connectionId);
+
+            return;
+        }
+
+        if (await services.GetRequiredService<IAIProfileManager>().FindByIdAsync(storedSession.ProfileId) is null)
+        {
+            Logger.LogWarning(
+                "AI chat hub: session {SessionId} references profile {ProfileId}, which no longer exists. User {UserId}, connection {ConnectionId}.",
                 sessionId,
                 storedSession.ProfileId,
                 userId,
@@ -232,12 +181,10 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         }
 
         Logger.LogWarning(
-            "AI chat hub {HubMethod}: session {SessionId} of profile {ProfileId} belongs to another owner (owner is a {OwnerKind}) and was not loaded for user {UserId}. Connection {ConnectionId}.",
-            nameof(LoadSession),
-            sessionId,
-            storedSession.ProfileId,
-            string.IsNullOrEmpty(storedSession.UserId) ? "visitor" : "user",
+            "AI chat hub: user {UserId} is not authorized for profile {ProfileId} of session {SessionId}. Connection {ConnectionId}.",
             userId,
+            storedSession.ProfileId,
+            sessionId,
             connectionId);
     }
 
