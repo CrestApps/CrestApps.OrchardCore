@@ -12,20 +12,20 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Seo;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Seo.Drivers;
 
 /// <summary>
-/// Settings › Search › Search Engine Optimization › Advanced SEO, AI crawlers: what <c>robots.txt</c> tells AI
-/// crawlers.
+/// Settings › Search › Search Engine Optimization › Robots, below Orchard Core's own rules: what <c>robots.txt</c>
+/// tells AI crawlers, and a preview of the file the site serves.
 /// </summary>
 internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawlerSettings>
 {
-    private static readonly LocalizationSource _tab = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("AI crawlers");
-    private static readonly LocalizationSource _policiesCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("Policies");
-    private static readonly LocalizationSource _crawlersCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("Crawlers");
-    private static readonly LocalizationSource _previewCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("Robots.txt");
+    private static readonly LocalizationSource _policiesCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("AI crawlers");
+    private static readonly LocalizationSource _crawlersCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("AI crawler list");
+    private static readonly LocalizationSource _previewCard = LocalizationSource.Create<AICrawlerSettingsDisplayDriver>("Preview");
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -58,17 +58,17 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
 
     /// <inheritdoc/>
     protected override string SettingsGroupId
-        => StructuredDataConstants.SettingsGroupId;
+        => SeoConstants.RobotsSettingsGroupId;
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, AICrawlerSettings settings, BuildEditorContext context)
         => Combine(
             Initialize<AICrawlerSettingsViewModel>("AICrawlerSettings_Edit", model => Populate(model, settings))
-                .Location(l => l.Zone("Content", "3").Tab(_tab, "3").Card(_policiesCard, "10"))
+                .Location(l => l.Zone("Content", "5").Card(_policiesCard, "20"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId),
             Initialize<AICrawlerSettingsViewModel>("AICrawlerSettingsCrawlers_Edit", model => Populate(model, settings))
-                .Location(l => l.Zone("Content", "3").Tab(_tab, "3").Card(_crawlersCard, "20"))
+                .Location(l => l.Zone("Content", "5").Card(_crawlersCard, "30"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId),
             Initialize<AICrawlerSettingsViewModel>("AICrawlerSettingsPreview_Edit", async model =>
@@ -77,8 +77,11 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
 
                 model.RobotsPreview = content;
                 model.RobotsFileOverrides = fromFile;
+                model.ConflictingUserAgents = fromFile
+                    ? []
+                    : await GetConflictingUserAgentsAsync(settings);
             })
-                .Location(l => l.Zone("Content", "3").Tab(_tab, "3").Card(_previewCard, "30"))
+                .Location(l => l.Zone("Content", "5").Card(_previewCard, "40"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId));
 
@@ -146,7 +149,6 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
                 .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, AICrawlerPolicy>(StringComparer.OrdinalIgnoreCase);
 
-        settings.DisallowedPaths = AICrawlerRobotsWriter.NormalizePaths((model.DisallowedPaths ?? string.Empty).Split('\n')).ToArray();
         settings.WriteContentSignals = model.WriteContentSignals;
 
         return Edit(site, settings, context);
@@ -187,7 +189,6 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
         model.TrainingPolicy = settings.TrainingPolicy;
         model.UseTokenPolicy = settings.UseTokenPolicy;
         model.Overrides = new Dictionary<string, AICrawlerPolicy>(settings.Overrides ?? [], StringComparer.OrdinalIgnoreCase);
-        model.DisallowedPaths = string.Join(Environment.NewLine, settings.DisallowedPaths ?? []);
         model.WriteContentSignals = settings.WriteContentSignals;
         model.Crawlers = _crawlerOptions.Crawlers
             .Where(crawler => AICrawlerRobotsWriter.IsValidUserAgent(crawler.UserAgent))
@@ -224,6 +225,22 @@ internal sealed class AICrawlerSettingsDisplayDriver : SiteDisplayDriver<AICrawl
                     Policy = settings.Overrides != null && settings.Overrides.TryGetValue(crawler.UserAgent ?? string.Empty, out var policy) ? policy : AICrawlerPolicy.NoRule,
                     EffectivePolicy = EffectivePolicy(settings, crawler),
                 });
+    }
+
+    /// <summary>
+    /// Gets the AI crawlers that get a group from these settings and a group of their own from another provider, such
+    /// as Orchard Core's Additional rules. A crawler merges the groups that name it, so its rules become hard to
+    /// predict.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> GetConflictingUserAgentsAsync(AICrawlerSettings settings)
+    {
+        var (allowed, disallowed) = AICrawlerRobotsWriter.GetGroups(settings, AICrawlerRobotsWriter.Combine(_crawlerOptions.Crawlers, settings.CustomCrawlers));
+        var others = RobotsTxtRules.Parse(await _robotsTxtReader.ReadWithoutAICrawlersAsync()).NamedUserAgents;
+
+        return allowed.Concat(disallowed)
+            .Where(others.Contains)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private string EffectivePolicy(AICrawlerSettings settings, AICrawler crawler)

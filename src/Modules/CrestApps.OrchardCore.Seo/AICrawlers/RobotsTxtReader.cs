@@ -46,11 +46,29 @@ internal sealed class RobotsTxtReader
             return (new string(buffer, 0, length), true);
         }
 
+        return (await BuildAsync(includeAICrawlers: true), false);
+    }
+
+    /// <summary>
+    /// Reads what the other <c>robots.txt</c> providers write, such as Orchard Core's Robots settings and the
+    /// sitemaps, without the AI crawler groups.
+    /// </summary>
+    /// <returns>The content.</returns>
+    public Task<string> ReadWithoutAICrawlersAsync()
+        => BuildAsync(includeAICrawlers: false);
+
+    private async Task<string> BuildAsync(bool includeAICrawlers)
+    {
         var content = new StringBuilder();
 
         // The order of Orchard Core's middleware: the provider registered last writes first.
         foreach (var provider in _robotsProviders.Reverse())
         {
+            if (!includeAICrawlers && provider is AICrawlerRobotsProvider)
+            {
+                continue;
+            }
+
             var item = (await provider.GetContentAsync())?.Trim();
 
             if (!string.IsNullOrEmpty(item))
@@ -59,6 +77,6 @@ internal sealed class RobotsTxtReader
             }
         }
 
-        return (content.ToString(), false);
+        return content.ToString();
     }
 }

@@ -35,24 +35,11 @@ internal sealed class AICrawlersAllowedCheck(IStringLocalizer<SeoCheckBase> S) :
             blocked.Add(S["assistants that open pages for people"]);
         }
 
-        var path = Uri.TryCreate(context.ExpectedUrl, UriKind.Absolute, out var uri) ? uri.AbsolutePath : null;
-        var disallowedPath = path is null
-            ? null
-            : settings.DisallowedPaths?.FirstOrDefault(prefix => !string.IsNullOrEmpty(prefix) && path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
-
         if (blocked.Count > 0)
         {
             return Done(SeoCheckResult.Fail(
                 S["robots.txt blocks {0}.", string.Join(", ", blocked)],
-                S["Blocked AI search engines cannot cite the site. If you want to be found in AI answers, allow search and user-fetch crawlers and block only training in the AI crawlers settings."]));
-        }
-
-        if (disallowedPath is not null)
-        {
-            return Done(SeoCheckResult.Warn(
-                S["The page is under '{0}', which AI crawlers are asked not to read.", disallowedPath],
-                S["Remove the path from the AI crawlers settings if this page should appear in AI answers."],
-                0.2));
+                S["Blocked AI search engines cannot cite the site. If you want to be found in AI answers, allow search and user-fetch crawlers and block only training in the AI crawlers card of the Robots settings."]));
         }
 
         return Done(SeoCheckResult.Pass(S["AI search crawlers and assistants may read the page."]));

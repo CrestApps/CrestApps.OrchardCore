@@ -11,44 +11,25 @@ internal static class AICrawlerRobotsWriter
     /// <summary>
     /// The comment written before the groups, so a reader of <c>robots.txt</c> knows where they come from.
     /// </summary>
-    public const string Header = "# AI crawlers (Advanced SEO settings)";
+    public const string Header = "# AI crawlers (Robots settings)";
 
     /// <summary>
     /// Writes the groups: one for the crawlers asked not to read the site, and one for the crawlers allowed to read it.
     /// </summary>
     /// <param name="settings">The AI crawler settings.</param>
     /// <param name="crawlers">The known AI crawlers.</param>
-    /// <param name="alwaysDisallowedPaths">
-    /// Paths no crawler may read, such as the admin. A crawler with a group of its own follows only that group, so they
-    /// are repeated in the group of the allowed crawlers.
+    /// <param name="inheritedRules">
+    /// The rules every robot follows, such as <c>Disallow: /Admin</c> and the rules of Orchard Core's <c>User-agent: *</c>
+    /// group. A crawler with a group of its own follows only that group, so they are repeated in the group of the
+    /// allowed crawlers.
     /// </param>
     /// <returns>The text to add to <c>robots.txt</c>, or an empty string when no policy is chosen.</returns>
-    public static string Write(AICrawlerSettings settings, IEnumerable<AICrawler> crawlers, IEnumerable<string> alwaysDisallowedPaths)
+    public static string Write(AICrawlerSettings settings, IEnumerable<AICrawler> crawlers, IEnumerable<string> inheritedRules)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(crawlers);
 
-        var allowed = new List<string>();
-        var disallowed = new List<string>();
-
-        foreach (var crawler in crawlers.DistinctBy(crawler => crawler.UserAgent, StringComparer.OrdinalIgnoreCase))
-        {
-            if (!IsValidUserAgent(crawler.UserAgent))
-            {
-                continue;
-            }
-
-            switch (GetPolicy(settings, crawler))
-            {
-                case AICrawlerPolicy.Allow:
-                    allowed.Add(crawler.UserAgent);
-                    break;
-
-                case AICrawlerPolicy.Disallow:
-                    disallowed.Add(crawler.UserAgent);
-                    break;
-            }
-        }
+        var (allowed, disallowed) = GetGroups(settings, crawlers);
 
         var signals = settings.WriteContentSignals
             ? GetContentSignals(settings)
@@ -83,9 +64,9 @@ internal static class AICrawlerRobotsWriter
 
             builder.Append("Allow: /").Append('\n');
 
-            foreach (var path in NormalizePaths((alwaysDisallowedPaths ?? []).Concat(settings.DisallowedPaths ?? [])))
+            foreach (var rule in NormalizeRules(inheritedRules ?? []))
             {
-                builder.Append("Disallow: ").Append(path).Append('\n');
+                builder.Append(rule).Append('\n');
             }
 
             builder.Append('\n');
@@ -98,6 +79,42 @@ internal static class AICrawlerRobotsWriter
         }
 
         return builder.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// Gets the user agents the settings write a group for.
+    /// </summary>
+    /// <param name="settings">The AI crawler settings.</param>
+    /// <param name="crawlers">The known AI crawlers.</param>
+    /// <returns>The user agents of the allowed group and of the disallowed group.</returns>
+    public static (List<string> Allowed, List<string> Disallowed) GetGroups(AICrawlerSettings settings, IEnumerable<AICrawler> crawlers)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(crawlers);
+
+        var allowed = new List<string>();
+        var disallowed = new List<string>();
+
+        foreach (var crawler in crawlers.DistinctBy(crawler => crawler.UserAgent, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!IsValidUserAgent(crawler.UserAgent))
+            {
+                continue;
+            }
+
+            switch (GetPolicy(settings, crawler))
+            {
+                case AICrawlerPolicy.Allow:
+                    allowed.Add(crawler.UserAgent);
+                    break;
+
+                case AICrawlerPolicy.Disallow:
+                    disallowed.Add(crawler.UserAgent);
+                    break;
+            }
+        }
+
+        return (allowed, disallowed);
     }
 
     /// <summary>
@@ -149,17 +166,46 @@ internal static class AICrawlerRobotsWriter
             userAgent.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.');
 
     /// <summary>
-    /// Keeps the paths that are safe to write in <c>robots.txt</c>, each starting with a slash, without duplicates.
+    /// Keeps the <c>Allow</c> and <c>Disallow</c> rules that are safe to write in <c>robots.txt</c>, without
+    /// duplicates. <c>Allow: /</c> is left out: the group of the allowed crawlers already starts with it.
     /// </summary>
-    /// <param name="paths">The paths.</param>
-    /// <returns>The paths to write.</returns>
-    public static IEnumerable<string> NormalizePaths(IEnumerable<string> paths)
-        => paths
-            .Where(path => !string.IsNullOrWhiteSpace(path))
-            .Select(path => path.Trim())
-            .Select(path => path.StartsWith('/') ? path : "/" + path)
-            .Where(path => !path.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) || character == '#'))
-            .Distinct(StringComparer.Ordinal);
+    /// <param name="rules">The rules, each a line such as <c>Disallow: /members</c>.</param>
+    /// <returns>The rules to write.</returns>
+    public static IEnumerable<string> NormalizeRules(IEnumerable<string> rules)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var rule in rules)
+        {
+            var separator = rule?.IndexOf(':') ?? -1;
+
+            if (separator <= 0)
+            {
+                continue;
+            }
+
+            var field = rule[..separator].Trim();
+            var value = rule[(separator + 1)..].Trim();
+            var directive = field.Equals("Allow", StringComparison.OrdinalIgnoreCase)
+                ? "Allow"
+                : field.Equals("Disallow", StringComparison.OrdinalIgnoreCase) ? "Disallow" : null;
+
+            if (directive is null ||
+                value.Length == 0 ||
+                (directive == "Allow" && value == "/") ||
+                value.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) || character == '#'))
+            {
+                continue;
+            }
+
+            var normalized = $"{directive}: {value}";
+
+            if (seen.Add(normalized))
+            {
+                yield return normalized;
+            }
+        }
+    }
 
     private static string GetContentSignals(AICrawlerSettings settings)
     {
