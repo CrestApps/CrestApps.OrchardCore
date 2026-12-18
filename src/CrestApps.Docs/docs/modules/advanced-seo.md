@@ -296,9 +296,17 @@ The **AI crawlers** tab adds rules for the crawlers of AI companies to Orchard C
 
 With Autoroute on, a page whose path has parents, such as `/guides/garden/tools`, gets a `BreadcrumbList` node built from the published items at `/guides` and `/guides/garden`. Turn it off with **Describe breadcrumbs** in the structured data settings.
 
+The audit's **The page has breadcrumbs** check passes when the page has this trail.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of the breadcrumbs check and the Describe breadcrumbs setting" start={235} end={261} />
+
 ## Page audits and scores
 
 <YouTube video="seo-page-scores" title="Video overview of page scores: the overview, the list of pages, a page's report, the editor panel and raising a score" />
+
+The video covers the Search Optimization part, how the checks change, the **Audits** settings, the background task and the permissions.
+
+<YouTube video="seo-search-optimization-and-audits" title="Video of Search Optimization and SEO audits: the part, the checks, breadcrumbs, the Audits settings, the background task and the permissions" />
 
 The audit opens each published page as a crawler does, runs about forty checks, and scores the page from 0 to 100 on five lenses:
 
@@ -329,14 +337,16 @@ The pages are under **Content** › **SEO**:
 - **Pages**: every audited page with its grade and lens scores, filtered by content type, grade or issue, in the admin's list or grid layout.
 - **Report**: a page's lens scores, every check with its message, recommendation, evidence and source, and its history, with **Audit now**.
 
-The content editor's **SEO** tab shows the page's latest scores with a link to the report. The **Search Optimization** part (`SearchOptimizationPart`), attached to a content type, adds the focus keyphrase, related keyphrases, target questions, a cornerstone flag, and options to leave the item out of AI files or of audits.
+The content editor's **SEO** tab shows the page's latest scores with a link to the report. The **Search Optimization** part (`SearchOptimizationPart`), attached to a content type, adds the focus keyphrase, related keyphrases, target questions, a cornerstone flag, and options to leave the item out of AI files or of audits. Only the focus keyphrase, the target questions and the cornerstone flag are read by the checks; related keyphrases are kept with the page. The audit of an item with **Do not audit this page** is removed when the background task next picks the item, and **Audit now** (`SeoAdminController.AuditNow`) audits it anyway.
 
 The **Audits** tab of the settings (`SeoAuditSettings`) sets when audits run, which content types and checks are used, and the thresholds of the content checks.
 
 | Permission | Allows |
 | --- | --- |
-| **View the SEO scores and reports of pages** (`ViewSeoReports`) | The SEO pages and the score panel in the editor. |
-| **Audit pages for SEO on demand** (`RunSeoAudits`) | **Audit now** and **Audit all pages**. |
+| **View the SEO scores and reports of pages** (`ViewSeoReports`) | The SEO pages and the score panel in the editor. The **Editor** role has it by default. |
+| **Audit pages for SEO on demand** (`RunSeoAudits`) | **Audit now** and **Audit all pages**. The **Editor** role has it by default. |
+
+**Manage the advanced SEO settings** (`ManageAdvancedSeoSettings`) includes both. `UseSeoAI` (**Ask AI to review pages and suggest SEO improvements**) is also granted to **Editor**.
 
 To add a check, implement `ISeoCheck` and register it with `services.AddSeoCheck<TCheck>()`. A check reads the page through `SeoAuditContext` (the fetched `SeoPage` with its headings, blocks, links, images, JSON-LD and Markdown, the text statistics, the keyphrase and the thresholds) and returns a `SeoCheckResult`.
 
