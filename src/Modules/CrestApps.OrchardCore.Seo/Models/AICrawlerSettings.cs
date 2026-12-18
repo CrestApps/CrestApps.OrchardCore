@@ -41,11 +41,6 @@ public sealed class AICrawlerSettings
     public List<AICrawler> CustomCrawlers { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the paths the allowed AI crawlers may still not read, such as <c>/members</c>.
-    /// </summary>
-    public string[] DisallowedPaths { get; set; } = [];
-
-    /// <summary>
     /// Gets or sets a value indicating whether <c>robots.txt</c> carries a <c>Content-Signal</c> line that states the
     /// same choices as signals (<c>search</c>, <c>ai-input</c> and <c>ai-train</c>).
     /// </summary>

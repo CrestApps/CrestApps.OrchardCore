@@ -313,9 +313,9 @@ A payment plan charges a card without the customer present, so the feature is bu
 - It loads the open plans with `IInstallmentPlanStore.GetOpenAsync`. Those are the `Draft`, `Active` and `PastDue` plans.
 - It calls `ProcessAsync` on each one: it activates plans whose first payment came in, makes invoiced payments due, records what was paid or canceled, and completes or marks plans past due. When a plan fails, it logs the error and continues with the next.
 
-Payments charged to the card are charged by the **Saved Card Charges** task of the Transactions feature, every hour at half past: within the hour after the due time (00:00 UTC on the due date), and a retry within the hour of its retry time.
+Payments charged to the card are charged by the **Saved card charges** task of the Transactions feature, every hour at half past: within the hour after the due time (00:00 UTC on the due date), and a retry within the hour of its retry time.
 
-Like every Orchard Core background task, its schedule can be changed, or the task disabled, for each tenant under **Configuration** → **Tasks**. Disabling it stops invoiced payments falling due and plans being brought up to date; disabling **Saved Card Charges** stops the card charges.
+Like every Orchard Core background task, its schedule can be changed, or the task disabled, for each tenant under **Configuration** → **Tasks**. Disabling it stops invoiced payments falling due and plans being brought up to date; disabling **Saved card charges** stops the card charges.
 
 ## Customer notices
 

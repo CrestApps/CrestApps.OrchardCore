@@ -26,6 +26,19 @@ public static class AccountsConstants
     public const string TeamFeature = "CrestApps.OrchardCore.Accounts.Team";
 
     /// <summary>
+    /// The source recorded when Account Members puts an account's admin in the role of
+    /// <see cref="Models.AccountMembersOptions.AdministratorRoleName"/>, for <c>IRoleGrantService</c>; the grant's id is
+    /// the account's content item id.
+    /// </summary>
+    public const string AdministratorRoleGrantSource = "Account";
+
+    /// <summary>
+    /// The rate-limit group of sending account invitations from the members page, held per signed-in user when Orchard
+    /// Core's Rate Limits feature is on: each invitation sends an e-mail.
+    /// </summary>
+    public const string InvitationsRateLimitGroup = "account-invitations";
+
+    /// <summary>
     /// The YesSql collection of account invitations.
     /// </summary>
     public const string InvitationsCollectionName = "AccountInvitations";

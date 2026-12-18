@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.AI.Services;
 /// Checks the AI alert rules that are due and notifies each change.
 /// </summary>
 [BackgroundTask(
-    Title = "AI Alert Rules",
+    Title = "AI alert rules",
     Schedule = "* * * * *",
     Description = "Checks the AI alert rules and notifies when one triggers or resolves.",
     LockTimeout = 3_000,

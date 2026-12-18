@@ -213,6 +213,7 @@ Every localized string (`S["..."]`, `T["..."]`, `H["..."]`, `LocalizationSource.
 * Leave placeholders (`{0}`), HTML and format strings as they are.
 * The casing is part of the localization key (`S["Add price list"]`), so change the literal and every test, Playwright selector and doc page that quotes it together. Docs quote labels exactly as they appear on screen, in bold: **Add price list**, not "Add Price List".
 * Feature and module names in a `Manifest.cs` (`Name = "..."`, `Category = "..."`) are names given to things and stay in Title Case; they are not localized strings.
+* Text that does not go through a localizer is UI text too, so it follows the same rules: a report category (`ReportsConstants.Categories`, shown as a second level item of the Reports menu), the `Title` of a `[BackgroundTask]`, and the title of an AI chat session that the code creates. Write "Billing and usage", never "Billing & Usage". `ReportCategoriesTests` checks the report categories.
 * `tests/js/lint/ui-text-uses-sentence-case.test.js` fails for a breadcrumb title, a breadcrumb item, a button label, a confirmation dialog title or button, a list column header or a card, tab or column name in a view or driver that has a capitalized common word after its first word. It skips sentences (text ending in `.`, `?` or `!`), anything with a comma, semicolon or colon (apart from `Name: {0}`), and labels longer than six words. Add a product or proper name to its `properNames` list when it is a real one.
 
 #### Showing Dates and Times (never UTC)

@@ -72,7 +72,7 @@ public sealed class VoiceOmnichannelProcessor : IOmnichannelProcessor
                 ProfileId = activity.AIProfileId,
                 CreatedUtc = _clock.UtcNow,
                 LastActivityUtc = _clock.UtcNow,
-                Title = "Automated AI Voice Call",
+                Title = "Automated AI voice call",
             };
 
             await _chatSessionManager.SaveAsync(session, cancellationToken);

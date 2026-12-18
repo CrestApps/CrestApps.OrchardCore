@@ -150,7 +150,7 @@ Only active on a tenant the platform made a parent (`ShellSettings.IsParentTenan
 - Risk: after `CreateAsync` and `RetryAsync` the controller calls `ChildTenantManager.ScheduleSetup`, which uses `HttpBackgroundJob.ExecuteAfterEndOfRequestAsync`; `SetupChildAsync` "needs an HTTP context" (broker doc comment). A tool runs inside a chat hub or streaming request, so verify the job fires there, or call `SetupAsync` directly. Setup is asynchronous: the tool should return "being set up" and the agent should poll with `listChildTenants`.
 - Entering a child tenant is an interactive browser sign-in (PKCE redirect in `DelegatedAccessController`/`DelegatedEntryController`); the AI cannot do it. `listChildTenants` can return the open link (`delegated-access/open/{entryId}`) for tenants the user may enter (`DelegatedAccessIssuer.GetEnterableChildrenAsync`, `EnterChildTenants`). Favorites and "sign out everywhere" are personal UI and get no tool.
 - Activity is the Audit Trail: use the Orchard group's audit trail tool with `category:` of `HierarchyAuditEventNames.Category`.
-- Background task "Tenant Hierarchy Maintenance" (`*/5 * * * *`) removes tenants whose grace period ended; no tool.
+- Background task "Tenant hierarchy maintenance" (`*/5 * * * *`) removes tenants whose grace period ended; no tool.
 
 **Test prompts:**
 

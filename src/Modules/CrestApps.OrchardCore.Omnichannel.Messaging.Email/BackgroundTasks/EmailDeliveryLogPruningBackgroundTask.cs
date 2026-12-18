@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks;
 /// batch until nothing is left to delete or its time is up, rather than a fixed number an hour that falls behind.
 /// </remarks>
 [BackgroundTask(
-    Title = "Email Delivery Log Pruning",
+    Title = "Email delivery log pruning",
     Schedule = "*/10 * * * *",
     Description = "Deletes email delivery log entries older than 30 days.",
     LockTimeout = 3_000,

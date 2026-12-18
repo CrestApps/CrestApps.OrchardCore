@@ -35,7 +35,7 @@ The admin screens are described in the [User Manual](../user-manual/data-connect
 | `ConnectedData` data source | Lists and reads the live data sets, through their connectors. |
 | `ImportedData` data source | Lists and reads the imported data sets, from the row store. |
 | `IDataSetRowStore` | Keeps the rows of imported data sets in the table `{prefix}DataConnectors_Rows` of the tenant's database, by version. |
-| `IDataSetRefreshService` | Refreshes imported data sets; the **Connected Data Set Refresh** background task calls it every minute. |
+| `IDataSetRefreshService` | Refreshes imported data sets; the **Connected data set refresh** background task calls it every minute. |
 
 Connections, data sets and refreshes are YesSql documents in the `DataConnectors` collection of the tenant's database, so each tenant has its own.
 

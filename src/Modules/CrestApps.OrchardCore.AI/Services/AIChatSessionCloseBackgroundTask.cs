@@ -24,7 +24,7 @@ namespace CrestApps.OrchardCore.AI.Services;
 /// and <see cref="AIChatSessionPostCloseProcessor"/> from the framework for post-close logic.
 /// </summary>
 [BackgroundTask(
-    Title = "AI Chat Session Close",
+    Title = "AI chat session close",
     Schedule = "*/10 * * * *",
     Description = "Periodically closes inactive AI chat sessions, retries pending post-close processing, and triggers workflow events.",
     LockTimeout = 5_000,

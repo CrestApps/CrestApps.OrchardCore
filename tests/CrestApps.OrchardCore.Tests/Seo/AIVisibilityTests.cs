@@ -95,7 +95,7 @@ public sealed class AIVisibilityTests
     public void AICrawlerRobotsWriter_WhenNoPolicyIsChosen_WritesNothing()
     {
         // Act
-        var text = AICrawlerRobotsWriter.Write(new AICrawlerSettings(), Crawlers(), ["/admin"]);
+        var text = AICrawlerRobotsWriter.Write(new AICrawlerSettings(), Crawlers(), ["Disallow: /admin"]);
 
         // Assert
         Assert.Equal(string.Empty, text);
@@ -112,7 +112,7 @@ public sealed class AIVisibilityTests
         };
 
         // Act
-        var text = AICrawlerRobotsWriter.Write(settings, Crawlers(), ["/admin"]);
+        var text = AICrawlerRobotsWriter.Write(settings, Crawlers(), ["Disallow: /admin"]);
         var lines = text.Split('\n').ToList();
 
         // Assert
@@ -329,10 +329,67 @@ public sealed class AIVisibilityTests
         };
 
         // Act
-        var text = AICrawlerRobotsWriter.Write(settings, AICrawlerRobotsWriter.Combine(Crawlers(), settings.CustomCrawlers), ["/admin"]);
+        var text = AICrawlerRobotsWriter.Write(settings, AICrawlerRobotsWriter.Combine(Crawlers(), settings.CustomCrawlers), ["Disallow: /admin"]);
 
         // Assert
         Assert.Contains("User-agent: ExampleBot", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RobotsTxtRules_ReadsTheRulesOfTheAllAgentsGroupOnly()
+    {
+        // Arrange
+        var robotsTxt = string.Join("\n",
+            "User-agent: *",
+            "Disallow: /Admin",
+            "Disallow: /members # private area",
+            "Allow: /members/join",
+            "Sitemap: https://example.com/sitemap.xml",
+            "",
+            "User-agent: Bingbot",
+            "User-agent: GPTBot",
+            "Disallow: /drafts",
+            "",
+            "User-agent: *",
+            "Disallow: /Admin",
+            "Disallow:");
+
+        // Act
+        var rules = RobotsTxtRules.Parse(robotsTxt);
+
+        // Assert
+        Assert.Equal(["Disallow: /Admin", "Disallow: /members", "Allow: /members/join"], rules.AllAgentRules);
+        Assert.Equal(2, rules.NamedUserAgents.Count);
+        Assert.Contains("gptbot", rules.NamedUserAgents);
+        Assert.Contains("Bingbot", rules.NamedUserAgents);
+    }
+
+    [Fact]
+    public void RobotsTxtRules_KeepsRulesWrittenBeforeAnyUserAgent()
+    {
+        // Act: Orchard Core writes the admin rule without a group when "allow all web robots" is off.
+        var rules = RobotsTxtRules.Parse("Disallow: /Admin\nDisallow: /private");
+
+        // Assert
+        Assert.Equal(["Disallow: /Admin", "Disallow: /private"], rules.AllAgentRules);
+        Assert.Empty(rules.NamedUserAgents);
+    }
+
+    [Fact]
+    public void AICrawlerRobotsWriter_CopiesTheInheritedRulesIntoTheAllowedGroup()
+    {
+        // Arrange
+        var settings = new AICrawlerSettings { SearchPolicy = AICrawlerPolicy.Allow };
+
+        // Act
+        var text = AICrawlerRobotsWriter.Write(settings, Crawlers(), ["Disallow: /Admin", "Disallow: /members", "Allow: /", "disallow: /members", "Allow: /members/join", "Disallow: /a b"]);
+        var lines = text.Split('\n').ToList();
+        var search = lines.IndexOf("User-agent: OAI-SearchBot");
+
+        // Assert: "Allow: /" is not repeated, duplicates and unsafe paths are dropped.
+        Assert.Equal(["Allow: /", "Disallow: /Admin", "Disallow: /members", "Allow: /members/join"], lines.Skip(search + 1).Take(4));
+        Assert.DoesNotContain("Disallow: /a b", text, StringComparison.Ordinal);
+        Assert.Single(lines, line => line == "Allow: /");
     }
 
     private static List<AICrawler> Crawlers()

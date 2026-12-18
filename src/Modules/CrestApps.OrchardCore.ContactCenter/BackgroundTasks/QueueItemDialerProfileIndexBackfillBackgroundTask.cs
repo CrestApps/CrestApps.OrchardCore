@@ -28,7 +28,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// </para>
 /// </remarks>
 [BackgroundTask(
-    Title = "Contact Center Queue Item Dialer Profile Backfill",
+    Title = "Contact center queue item dialer profile backfill",
     Schedule = "* * * * *",
     Description = "Indexes the dialer profile of queue items saved before the queue item index carried it.",
     LockTimeout = 5_000,

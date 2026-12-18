@@ -11,9 +11,9 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// live events do not leave queued voice work out of sync.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Provider Call Reconciliation",
+    Title = "Contact center provider call reconciliation",
     Schedule = "* * * * *",
-    Description = "Reconciles active Contact Center voice interactions against current provider call state.",
+    Description = "Reconciles active contact center voice interactions against current provider call state.",
     LockTimeout = 5_000,
     LockExpiration = 120_000)]
 public sealed class ProviderCallStateReconciliationBackgroundTask : IBackgroundTask

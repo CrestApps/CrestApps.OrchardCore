@@ -28,9 +28,11 @@ namespace CrestApps.OrchardCore.Accounts
     }
     public static class AccountsConstants
     {
+        public const string AdministratorRoleGrantSource = "Account";
         public const string EmailDomainsFeature = "CrestApps.OrchardCore.Accounts.EmailDomains";
         public const string Feature = "CrestApps.OrchardCore.Accounts";
         public const string InvitationsCollectionName = "AccountInvitations";
+        public const string InvitationsRateLimitGroup = "account-invitations";
         public const string LocationsFeature = "CrestApps.OrchardCore.Accounts.Locations";
         public const string MembersFeature = "CrestApps.OrchardCore.Accounts.Members";
         public const string TeamFeature = "CrestApps.OrchardCore.Accounts.Team";
@@ -125,6 +127,11 @@ namespace CrestApps.OrchardCore.Accounts.Models
     {
         Member = 0,
         Admin = 1,
+    }
+    public sealed class AccountMembersOptions
+    {
+        public AccountMembersOptions() { }
+        public string AdministratorRoleName { get; set; }
     }
     public sealed class AccountMembersPart : OrchardCore.ContentManagement.ContentPart
     {

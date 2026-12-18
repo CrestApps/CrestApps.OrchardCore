@@ -86,7 +86,6 @@ public sealed class SiteSettingsPortabilityTests
         {
             SearchPolicy = AICrawlerPolicy.Allow,
             TrainingPolicy = AICrawlerPolicy.Disallow,
-            DisallowedPaths = ["/private"],
             CustomCrawlers = [new global::CrestApps.OrchardCore.Seo.AICrawlers.AICrawler { UserAgent = "ExampleBot", Owner = "Example", Purpose = global::CrestApps.OrchardCore.Seo.AICrawlers.AICrawlerPurpose.Search }],
         };
         settings.Overrides["GPTBot"] = AICrawlerPolicy.Allow;
@@ -98,7 +97,6 @@ public sealed class SiteSettingsPortabilityTests
         Assert.Equal(AICrawlerPolicy.Allow, imported.SearchPolicy);
         Assert.Equal(AICrawlerPolicy.Disallow, imported.TrainingPolicy);
         Assert.Equal(AICrawlerPolicy.NoRule, imported.UserFetchPolicy);
-        Assert.Equal(["/private"], imported.DisallowedPaths);
         Assert.Equal(AICrawlerPolicy.Allow, imported.Overrides["GPTBot"]);
         var custom = Assert.Single(imported.CustomCrawlers);
         Assert.Equal("ExampleBot", custom.UserAgent);

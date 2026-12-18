@@ -123,8 +123,9 @@ public sealed class LocationsAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the account team AI tool whenever the Account Team and AI features are on. It needs <c>EditContent</c> on
-/// the account.
+/// Registers the account team AI tool whenever the Account Team and AI features are on. Who looks after an account is
+/// security critical, so the tool needs <see cref="AccountsPermissions.ManageAccountTeams"/>, as the team editor does,
+/// and what editing the account needs.
 /// </summary>
 [Feature(AccountsConstants.TeamFeature)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -148,8 +149,8 @@ public sealed class TeamAIToolsStartup : StartupBase
             .WithTitle(S["Set account team"])
             .WithDescription(S["Sets the staff member who owns an account and the other staff on its account team, by staff member ID. Find the IDs with the staff search tool first."])
             .WithCategory(S["Accounts"])
-            .AsWrite()
-            .RequirePolicy<EditAccountPolicy>()
+            .AsSecurity()
+            .RequirePolicy<EditAccountTeamPolicy>()
             .Selectable();
     }
 }

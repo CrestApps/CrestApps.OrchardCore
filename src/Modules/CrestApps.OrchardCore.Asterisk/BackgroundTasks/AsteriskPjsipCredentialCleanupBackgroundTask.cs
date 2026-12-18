@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Asterisk.BackgroundTasks;
 /// no-op for tenants that have not issued any browser credentials.
 /// </summary>
 [BackgroundTask(
-    Title = "Asterisk Browser SIP Credential Cleanup",
+    Title = "Asterisk browser SIP credential cleanup",
     Schedule = "*/5 * * * *",
     Description = "Reclaims expired browser SIP credentials from the Asterisk realtime store.",
     LockTimeout = 5_000,

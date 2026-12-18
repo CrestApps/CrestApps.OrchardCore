@@ -176,7 +176,7 @@ provider sends it again. The provider webhook inbox fixes both:
    A delivery whose provider and delivery id are already stored is a `Duplicate`, on every node.
 3. The endpoint answers the provider, then starts processing with `AfterResponseWork` (from
    `CrestApps.OrchardCore.Core`), so a slow handler never makes the provider send the callback again.
-4. The **Provider Webhook Inbox Dispatch** background task retries every delivery whose processing did not complete,
+4. The **Provider webhook inbox dispatch** background task retries every delivery whose processing did not complete,
    with exponential backoff, and dead-letters one after 10 failed attempts.
 
 Deliveries are items of the platform's leased work queue (`ILeasedWorkQueue<T>`), the same building block the Contact
@@ -188,7 +188,7 @@ still recognized. When Contact Center is enabled, its retention policy also purg
 deliveries, and its `WebhookInboxMessageRetentionDays` setting sets how long completed ones are kept.
 
 The feature ID is still `CrestApps.OrchardCore.ContactCenter.ProviderInbox`, the ID it was released with inside
-Contact Center, so tenants that already had it enabled keep it. The **Provider Webhook Inbox Dispatch** task keeps its
+Contact Center, so tenants that already had it enabled keep it. The **Provider webhook inbox dispatch** task keeps its
 type name too (`CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderWebhookInboxBackgroundTask`), because
 Orchard Core keys a task's saved schedule by it, so a schedule an admin saved keeps applying. A feature can hold the
 task back with an `IProviderWebhookInboxDispatchGate`: a pass runs only when every gate admits it. Contact Center

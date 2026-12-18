@@ -40,11 +40,6 @@ public class AICrawlerSettingsViewModel
     public Dictionary<string, AICrawlerPolicy> Overrides { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the paths the allowed AI crawlers may still not read, one per line.
-    /// </summary>
-    public string DisallowedPaths { get; set; }
-
-    /// <summary>
     /// Gets or sets a value indicating whether a <c>Content-Signal</c> line is written.
     /// </summary>
     public bool WriteContentSignals { get; set; }
@@ -72,6 +67,13 @@ public class AICrawlerSettingsViewModel
     /// </summary>
     [BindNever]
     public bool RobotsFileOverrides { get; set; }
+
+    /// <summary>
+    /// Gets or sets the AI crawlers that these settings write a group for and that another rule, such as Orchard
+    /// Core's Additional rules, also names.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<string> ConflictingUserAgents { get; set; } = [];
 }
 
 /// <summary>

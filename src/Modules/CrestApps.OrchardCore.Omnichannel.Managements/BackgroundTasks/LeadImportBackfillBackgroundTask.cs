@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks;
 /// nothing, and the cursor kept in <see cref="OmnichannelBackfillState"/> lets it resume after a restart.
 /// </remarks>
 [BackgroundTask(
-    Title = "Omnichannel Lead Import Backfill",
+    Title = "Omnichannel lead import backfill",
     Schedule = "* * * * *",
     Description = "Records past file imports on the leads they wrote, so activity loads can filter by imported file.",
     LockTimeout = 5_000,

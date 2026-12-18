@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// Promotes due callbacks into outbound activities so the dialer or an agent can handle them.
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Callback Dispatch",
+    Title = "Contact center callback dispatch",
     Schedule = "* * * * *",
     Description = "Promotes scheduled callbacks that have become due into outbound work.",
     LockTimeout = 5_000,

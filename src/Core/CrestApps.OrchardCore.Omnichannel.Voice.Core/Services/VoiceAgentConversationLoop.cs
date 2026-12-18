@@ -649,7 +649,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
             ProfileId = profile.ItemId,
             CreatedUtc = _clock.UtcNow,
             LastActivityUtc = _clock.UtcNow,
-            Title = "Automated AI Voice Call",
+            Title = "Automated AI voice call",
         };
 
         if (string.IsNullOrWhiteSpace(activity.AISessionId))

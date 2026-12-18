@@ -1607,7 +1607,7 @@ Maps are created, changed and deleted on the Time Zones page.
 | `listPhoneNumberVerifications` | Lists the phone numbers queued for or checked by verification, with status, provider, attempts, last error and next due date, and the count per status; filter by number, status and sort. |
 | `retryPhoneNumberVerifications` | Re-queues phone verifications for the given content item ids, or for all failed ones, for the enabled lookup provider. Asks for approval. |
 
-Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone Number Revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
+Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone number revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
 
 ### Geo and territory tools
 
@@ -1632,10 +1632,10 @@ The territory tools run the same checks as the territory editor. The parent must
 | --- | --- |
 | `listAccounts` | Finds accounts by name across every account content type and returns id, name, type, status, member count, locations and owner. |
 | `getAccount` | Returns one account by id: name, type, whether it is published or has unpublished changes, and when it was created and changed. When its type has them, it also returns its members with their role; its locations with their addresses, and which one is the billing location; its owner and account team with their names; and its e-mail domains (the domains whose people belong to the account). |
-| `setAccountMembers` | Replaces the users who sign in for an account and their role (Member or Admin), by user name or email. Asks for approval. |
+| `setAccountMembers` | Replaces the users who sign in for an account and their role (Member or Admin), by user name or email. Needs **Manage the users who sign in for accounts**. Asks for approval. |
 | `saveAccountLocation` | Adds a named location to an account or updates one by its location id, after checking the address against its country's rules. |
 | `deleteAccountLocation` | Removes a location from an account by its location id. Asks for approval. |
-| `setAccountTeam` | Sets the staff member who owns an account and the other staff on its account team, by staff member id. |
+| `setAccountTeam` | Sets the staff member who owns an account and the other staff on its account team, by staff member id. Needs **Choose the owner and team of accounts**. Asks for approval. |
 
 `listAccounts` searches every account type and needs **List content**, and **View content** for every account type. `getAccount` needs **Access admin panel** and **List content**, and **View content** on the account. The tools that change an account need **Edit content** on it, and **Publish content** too when it has a published version, unless `saveAsDraft` is set. `setAccountMembers` also needs **Manage the users who sign in for accounts**. `getAccount` reads the account's latest version: it returns an explicit list of fields, each section as the page's Overview tab shows it (a member by email, or by user name when there is none, with their role and contact; a location with its postal address; the owner and the team by staff id and name), never the content item itself, which `getContentItemById` returns raw. Saving an account with `createOrUpdateContentItem` skips the rules of the account editor's members, locations and team parts; these tools apply them: each member must be an existing user who belongs to no other account (nothing changes when one does not qualify), a location's address is checked against its country's rules and addressed to the account, and team members must be staff. A published account with no pending draft is published again with the change; an account with unpublished changes is changed only with `saveAsDraft`. Orders and work orders keep their own copy of a removed location's address.
 
