@@ -139,7 +139,7 @@ A page is checked a few minutes after you publish it, when **Audit pages after t
 
 <YouTube video="seo-page-scores" title="Video of the scores in the content editor and of raising a page's score" start={278} end={372} />
 
-To tell the audit what a page is about, add the **Search Optimization** part to the content type. It adds a focus keyphrase, the questions the page answers, whether it is a cornerstone page (one of your main pages on its topic, expected to be longer), and options to keep the item out of the AI files or the audits.
+To tell the audit what a page is about, add the **Search Optimization** part to the content type. It adds a focus keyphrase, the questions the page answers, whether it is a cornerstone page (one of your main pages on its topic, expected to be longer), and two options: **Do not offer this page to AI agents** (see [Offer the site to AI agents](#offer-the-site-to-ai-agents)) and **Do not audit this page**.
 
 In the settings, the **Audits** tab sets when pages are checked, which content types and checks are used, and limits such as the fewest words of a page. Pick only the content types you want scored: each audit opens the page like a visitor does. A background task named **SEO page audits** checks pages that were never checked and pages whose last check is older than the interval you set; disable it in the background tasks admin to stop the checks.
 
@@ -157,13 +157,35 @@ It reads the page and its report, explains the score in plain words and suggests
 
 ## Offer the site to AI agents
 
+This video turns on llms.txt, llms-full.txt and the Markdown versions of pages, and shows what agents read.
+
+<YouTube video="seo-llms-txt-and-markdown" title="Video of llms.txt, llms-full.txt and Markdown pages" />
+
 The **llms.txt** tab, off until you turn it on, publishes:
 
 - **/llms.txt**, an index of the site for AI assistants: its name, a summary, links you choose and the newest pages of the content types you pick.
 - **/llms-full.txt**, the same with the full text of each page.
 - **Markdown versions of pages**, at each page's address with `.md` added (the home page at `/index.md`), which AI agents read more easily than HTML.
 
-Only pages that anyone may view and that search engines may index are offered. The **Preview** card shows the file as it is served.
+Turn them on with four boxes:
+
+- **Serve /llms.txt** publishes the index.
+- **Serve /llms-full.txt** adds the file with the full text. It needs **Serve /llms.txt**.
+- **Serve Markdown versions of pages** serves each public page as Markdown, and to requests that accept `text/markdown`. Search engines are asked not to index these copies.
+- **Point pages to their Markdown version**, on by default, adds a link element and a `Link` header to each public page, so an agent that opens the page finds its Markdown version.
+
+Under the boxes, choose what the index says and lists:
+
+- **Title** is the heading of the file. Leave it empty to use the site name.
+- **Summary** says in a sentence or two what the site is and who it is for. Agents read it first.
+- **Details** is optional Markdown written after the summary. Headings in it start at level 3.
+- **Key links heading** names the section of key links (**Key pages** when empty), and **Key links** lists the pages an agent should read first, one per line, as `[Title](/path)` or `[Title](/path): notes`. A path that starts with a slash is on this site.
+- **Content types** adds a section for each type you pick, with its most recently changed public pages. Only content types whose items have pages of their own are listed.
+- **Optional content types** are listed last, in a section named **Optional**, which agents may skip when they need a shorter read.
+
+The **Limits** section caps the size: **Links per section** (how many pages each content type lists), **Pages in llms-full.txt**, **Size of llms-full.txt (KB)** (the file stops at whichever limit comes first) and **Cache time (minutes)**. The files are kept for the cache time, and publishing, unpublishing or removing a content item, or saving these settings, builds them again at once. A browser may keep a copy of a file for up to five minutes, so reload it to see a change.
+
+Only published pages that anonymous visitors may view and that search engines may index are offered. A page is also left out when it is excluded from the sitemaps, or when its **Search Optimization** part has **Do not offer this page to AI agents** ticked: its Markdown address then finds nothing, and the page is not sent to IndexNow. The **Preview** section shows `/llms.txt` as it is built from the saved settings (and, before the file is turned on, what it would serve), with a link to open it.
 
 ## Choose which AI crawlers may read the site
 
