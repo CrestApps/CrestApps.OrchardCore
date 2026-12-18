@@ -139,6 +139,11 @@ public class EstimateSectionConversionViewModel
 
     public EstimateConversionRecord Conversion { get; set; }
 
+    /// <summary>
+    /// Gets or sets the record the section was turned into, for its link, when its kind is one records link to.
+    /// </summary>
+    public CrestApps.OrchardCore.Records.RecordSummary Record { get; set; }
+
     public IReadOnlyList<string> Targets { get; set; } = [];
 }
 

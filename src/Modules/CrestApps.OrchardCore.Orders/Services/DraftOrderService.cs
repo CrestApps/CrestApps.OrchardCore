@@ -130,7 +130,7 @@ public sealed class DraftOrderService
             problems.Add(S["The buyer has started paying this order, so it can't be changed now."]);
         }
 
-        var pricing = await PriceAsync(input, existing?.CartId, existing?.Currency, existing, cancellationToken);
+        var pricing = await PriceAsync(input, existing?.CartId, existing?.Currency ?? input.Currency, existing, cancellationToken);
 
         if (pricing.Lines.Count == 0)
         {
@@ -406,6 +406,12 @@ public sealed class DraftOrderInput
     public DateTime? DueUtc { get; init; }
 
     public string AddsToOrderId { get; init; }
+
+    /// <summary>
+    /// Gets the currency a new draft is priced in, such as that of the accepted estimate it's made from, or none for
+    /// the store's. A saved draft keeps its own.
+    /// </summary>
+    public string Currency { get; init; }
 
     public IReadOnlyList<DraftOrderLineInput> Lines { get; init; } = [];
 }

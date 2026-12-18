@@ -160,6 +160,8 @@ The buyer sees the order on its link, or in their account, with *This order is w
 
 Sending the invoice needs your site's email to be set up; the draft's editor warns you when it isn't. Either way, the order's page shows the draft's **Pay link**: copy it and send it to the buyer yourself, such as in a chat.
 
+With **Invoicing Estimates** on, an accepted quote can make the draft for you: on the estimate's page, the **Sections** card turns a section of products into an order. See [Invoicing: quotes](invoicing#quotes-with-options-recurring-services-and-labor).
+
 ### Add items to a paid order
 
 <YouTube video="orders-quotes-disputes" title="Add items to a paid order" start={194} end={221} />

@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Rates.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -306,7 +307,7 @@ public sealed class EstimatesAdminController : Controller
             Margin = await margins.ComputeAsync(estimate, HttpContext.RequestAborted),
             IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal),
             SignatureMatches = estimate.Signature is { } signature && string.Equals(signature.DocumentSha256, EstimateDocumentHash.ComputeDocument(estimate), StringComparison.Ordinal),
-            Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? BuildSections(estimate) : [],
+            Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? await BuildSectionsAsync(estimate) : [],
             TargetNames = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>()
                 .Select(target => target.Name)
                 .Concat(estimate.Conversions.Select(conversion => conversion.Target))
@@ -660,18 +661,33 @@ public sealed class EstimatesAdminController : Controller
         return model;
     }
 
-    // The sections in the accepted offer, with what they were turned into or what can be made of them.
-    private List<EstimateSectionConversionViewModel> BuildSections(Estimate estimate)
+    // The sections in the accepted offer, with what they were turned into (and its link, when its kind is a record
+    // others can link to) or what can be made of them.
+    private async Task<List<EstimateSectionConversionViewModel>> BuildSectionsAsync(Estimate estimate)
     {
         var targets = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>().ToList();
+        var made = estimate.Conversions
+            .Where(conversion => conversion.Status == EstimateConversionStatus.Done)
+            .Select(conversion => RecordRef.TryParse(conversion.TargetRef, out var record) ? record : default)
+            .Where(record => !record.IsEmpty)
+            .ToList();
+        var records = made.Count > 0 && HttpContext.RequestServices.GetService<IRecordDirectory>() is { } directory
+            ? await directory.GetSummariesAsync(made, HttpContext.RequestAborted)
+            : new Dictionary<RecordRef, RecordSummary>();
 
         return [.. EstimateSections.Of(estimate)
             .Where(section => section.IsIncluded && section.IncludedLines.Any(line => line.HasAmount))
-            .Select(section => new EstimateSectionConversionViewModel
+            .Select(section =>
             {
-                Section = section,
-                Conversion = estimate.Conversions.FirstOrDefault(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal)),
-                Targets = [.. targets.Where(target => target.CanConvert(estimate, section)).Select(target => target.Name)],
+                var conversion = estimate.Conversions.FirstOrDefault(candidate => string.Equals(candidate.SectionId, section.Id, StringComparison.Ordinal));
+
+                return new EstimateSectionConversionViewModel
+                {
+                    Section = section,
+                    Conversion = conversion,
+                    Record = conversion is { Status: EstimateConversionStatus.Done } && RecordRef.TryParse(conversion.TargetRef, out var record) && records.TryGetValue(record, out var summary) ? summary : null,
+                    Targets = [.. targets.Where(target => target.CanConvert(estimate, section)).Select(target => target.Name)],
+                };
             })];
     }
 

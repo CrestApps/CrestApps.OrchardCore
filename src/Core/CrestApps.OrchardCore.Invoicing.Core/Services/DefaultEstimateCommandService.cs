@@ -802,9 +802,12 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             if (string.IsNullOrEmpty(made))
             {
                 record.Status = EstimateConversionStatus.Failed;
-                record.Error = canConvert
+                var general = canConvert
                     ? S["Making a {0} from the section failed. Check what it needs and try again.", target.Name].Value
                     : S["A {0} can't be made from this section.", target.Name].Value;
+
+                // The target's own words say what to change, such as the lines an order can't hold.
+                record.Error = target.ExplainRefusal(estimate, section) is { Length: > 0 } reason ? reason : general;
 
                 AddHistory(estimate, DocumentEventKinds.Note, S["Section {0}: {1}", title, record.Error].Value);
 

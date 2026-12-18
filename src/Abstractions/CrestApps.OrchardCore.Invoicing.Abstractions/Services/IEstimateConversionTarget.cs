@@ -34,6 +34,17 @@ public interface IEstimateConversionTarget
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The record made, as <c>Kind:Id</c>, or <see langword="null"/> when nothing was made.</returns>
     Task<string> ConvertAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says why the target makes nothing of a section, in words for the estimate's page and history: why
+    /// <see cref="CanConvert"/> refuses it, or why the last <see cref="ConvertAsync"/> made nothing. The default says
+    /// nothing, and Invoicing shows its general message.
+    /// </summary>
+    /// <param name="estimate">The estimate.</param>
+    /// <param name="section">The section.</param>
+    /// <returns>Why, or <see langword="null"/>.</returns>
+    string ExplainRefusal(Estimate estimate, EstimateSection section)
+        => null;
 }
 
 /// <summary>
