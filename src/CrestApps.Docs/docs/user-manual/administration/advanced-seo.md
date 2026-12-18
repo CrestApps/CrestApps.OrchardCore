@@ -15,7 +15,7 @@ People find a site in more ways than a list of search results, and five short na
 
 | | |
 | --- | --- |
-| **Menu** | **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**; **Content** → **SEO**; **Design** → **Content Definition** → **Content Types** (each content type) |
+| **Menu** | **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**; **Content** → **SEO**; **Design** → **Content definition** → **Content types** (each content type) |
 | **Permission** | Manage the advanced SEO settings (for the site settings); View the SEO scores and reports of pages and Audit pages for SEO on demand (for **Content** → **SEO**); Edit content types (to add and set up the Schema.org part) |
 | **Feature** | Advanced SEO |
 
@@ -25,7 +25,7 @@ Once the feature is on, every page describes the site and who publishes it. To d
 
 The first video covers the whole feature: the site, the publisher, a content type and an item's details. The second shows how an AI assistant sets it up, how it works with the **SEO** part, who may change it, and how to move the settings to another site.
 
-<YouTube video="advanced-seo" title="Video of Advanced SEO: describing the site and its publisher, a content type with the Schema.org part, and an item's details" />
+<YouTube video="advanced-seo" title="Video of Advanced SEO: describing the site, its breadcrumbs and its publisher, a content type with the Schema.org part, and an item's details" />
 
 <YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, asking the assistant, the SEO part, the permission and a deployment plan" />
 
@@ -33,10 +33,10 @@ The first video covers the whole feature: the site, the publisher, a content typ
 
 The video shows the settings page, field by field, and fills in a publisher.
 
-<YouTube video="advanced-seo" title="Video of the Advanced SEO settings page: the two cards, the publisher, its logo and its profiles" start={103} end={165} />
+<YouTube video="advanced-seo" title="Video of the Advanced SEO settings page: the Structured data tab, its Pages and Publisher cards, breadcrumbs, the publisher, its logo and its profiles" start={102} end={186} />
 
 1. Open **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**.
-2. Fill in the fields. The page has two cards: **Structured data**, with the three switches, and **Publisher**.
+2. Fill in the fields. The page has tabs: **Structured data**, **llms.txt**, **AI crawlers**, **Audits** and **IndexNow**. The first tab has two cards: **Pages**, with the four switches, and **Publisher**. The other tabs are described below.
 3. Click **Save**.
 
 | Field | What it does |
@@ -44,6 +44,7 @@ The video shows the settings page, field by field, and fills in a publisher.
 | **Add structured data to pages** | When on, every public page describes the site and the content item it shows. On at first. |
 | **Describe the web site** | When on, each page names the web site it belongs to and its publisher. On at first. |
 | **Describe the site search** | When on, search engines are told how to search the site, so they can show a search box for it. This needs the site's search to be on. On at first. |
+| **Describe breadcrumbs** | When on, each page tells search engines where it sits in the site, from its address: the home page, then each page whose address the page's address starts with, such as the blog for a blog post. Search engines may show that trail instead of the address. On at first. |
 | **Publisher** | Who publishes the site: an **Organization**, such as a company, or a **Person**. Choose **None** to leave it out. |
 | **Publisher name** | The name of the organization or person. Leave it empty to use the site name. |
 | **Logo URL** | The organization's logo, or the person's photo. A URL that starts with a slash is on this site. |
@@ -53,10 +54,10 @@ The video shows the settings page, field by field, and fills in a publisher.
 
 The video adds the **Schema.org** part to an **Event** content type and walks through its property cards.
 
-<YouTube video="advanced-seo" title="Video of describing a content type: the Schema.org part, its type, and a card for each property" start={165} end={287} />
+<YouTube video="advanced-seo" title="Video of describing a content type: the Schema.org part, its type, and a card for each property" start={186} end={309} />
 
-1. Open **Design** → **Content Definition** → **Content Types** and click **Edit** next to the content type, such as **Blog Post**.
-2. Click **Add Parts**, check **Schema.org** and click **Save**.
+1. Open **Design** → **Content definition** → **Content types** and click **Edit** next to the content type, such as **Blog Post**.
+2. Click **Add parts**, check **Schema.org** and click **Save**.
 3. Next to the **Schema.org** part, click **Edit**.
 4. In **Schema.org type**, choose what the items are, such as **BlogPosting**, **Event**, **Recipe** or **LocalBusiness**. The types are grouped, and each has a link to its description on schema.org and to Google's guide. To use any other schema.org type, choose **Another schema.org type…** and type its name.
 5. The **Properties** list fills in with the properties the type needs, each taking its value from the most likely place. Each property is a card, like the items of a bag: its header shows the property with its schema.org name, whether it is required or recommended, and where its value comes from (for example, *Headline headline ← Title*). Click a card to open it and change:
@@ -77,7 +78,7 @@ You don't need rows for the name, page address, description, dates and language:
 
 The video fills in an event's end date, status and location, and shows what the page publishes.
 
-<YouTube video="advanced-seo" title="Video of an item's Schema.org tab: the boxes editors fill in, and the preview of what the page publishes" start={287} end={340} />
+<YouTube video="advanced-seo" title="Video of an item's Schema.org tab: the boxes editors fill in, and the preview of what the page publishes" start={309} end={371} />
 
 When a property is set to **Editors enter it on each item**, the item's editor has a **Schema.org** tab with a box for it, such as **Start date** for an event or **Event status**. The tab also has:
 
@@ -88,37 +89,37 @@ When the content type leaves nothing to editors, the tab shows a note instead of
 
 ## Set it up with the AI assistant
 
-When AI is on, the AI assistant can do this for you, if its profile has the **Search engine optimization** tools. They need the **AI Services** and **Orchard Core AI Agent** features. On the profile's **Capabilities** tab, under **Tools**, the **Search engine optimization** group lists **Get Schema.org options**, **Configure content type Schema.org**, **Configure site structured data** and **Get content item structured data** (the group also has **Get Robots.txt**). The **SEO agent**, under **Agents**, carries all of them: ticking it clears the ticks of the tools it carries and hides them from the list. Ask, for example:
+When AI is on, the AI assistant can do this for you, if its profile has the **Search engine optimization** tools. They need the **AI Services** and **Orchard Core AI Agent** features. On the profile's **Capabilities** tab, under **Tools**, the **Search engine optimization** group lists four tools for structured data: **Get Schema.org options**, **Configure content type Schema.org**, **Configure site structured data** and **Get content item structured data**. The group also has **Get Robots.txt** and the tools of the [SEO Expert](#improve-pages-with-the-seo-expert); tick only the four for this job. The **SEO agent**, under **Agents**, carries all of them: ticking it clears the ticks of the tools it carries and hides them from the list. Ask, for example:
 
 - *"Describe blog posts as schema.org BlogPosting, with the image and tags."*
 - *"Set up the Event content type for schema.org events; editors should enter the event status."*
 - *"Our site is published by the organization Contoso, with the logo /media/logo.png and our LinkedIn page."*
 
-It chooses the type, maps the properties to the content type's fields, and tells you what it set up and which required properties are still missing. The structured data tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so add them only to a profile that your site administrators use. To check its work, open the content type's **Schema.org** part: the type and the property cards are filled in.
+It chooses the type, maps the properties to the content type's fields, and tells you what it set up and which required properties are still missing. The four structured data tools don't check the permissions of the person chatting: anyone who can chat with the profile can use them, so add them only to a profile that your site administrators use. To check its work, open the content type's **Schema.org** part: the type and the property cards are filled in.
 
 The video ticks the tools on a profile, asks for an **Article** and opens the result.
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of giving an assistant the Search Engine Optimization tools" start={86} end={152} />
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of giving an assistant the Search engine optimization tools" start={88} end={162} />
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of asking the assistant to set up a content type, and checking what it saved" start={152} end={199} />
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of asking the assistant to set up a content type, and checking what it saved" start={162} end={209} />
 
 ## The SEO part
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of the SEO tab: the meta description, the social image and the Google Schema box" start={199} end={230} />
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of the SEO tab: the score, the meta description, the social image and the Google schema box" start={209} end={246} />
 
-When the content item has Orchard Core's **SEO** part, its **Meta Description** and **Default social image** are used for the description and the image. JSON-LD that an editor types in the SEO part's **Google Schema** box (shown when the content type's SEO part settings turn it on) is merged into the page's structured data, so the page still has a single description of itself.
+When the content item has Orchard Core's **SEO** part, its **Meta description** and **Default social image** are used for the description and the image. JSON-LD that an editor types in the SEO part's **Google schema** box (shown when the content type's SEO part settings turn it on) is merged into the page's structured data, so the page still has a single description of itself.
 
 ## Who can change it
 
-**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page. The **Schema.org** part's settings belong to the content type, so changing them on the page needs **Edit content types**, like any other change to a content type. The assistant's structured data tools don't check these permissions.
+**Manage the advanced SEO settings** lets a role open the **Advanced SEO** settings page. The **Schema.org** part's settings belong to the content type, so changing them on the page needs **Edit content types**, like any other change to a content type. The four structured data tools of the assistant don't check these permissions; the SEO Expert's tools do check: they need **View the SEO scores and reports of pages**, and the right to edit an item before they save a draft of it.
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of giving a role the permission to manage the advanced SEO settings" start={230} end={255} />
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of giving a role the permission to manage the advanced SEO settings" start={246} end={273} />
 
 ## Move the settings to another site
 
-In a deployment plan, add the **Structured data settings** step: it carries whether structured data is added to pages, and the publisher with its logo and profiles. The **llms.txt settings**, **AI crawler settings**, **SEO audit settings** and **IndexNow settings** steps carry the other tabs. What you chose for each content type travels with the content type, so add the **Update Content Definitions** step too and pick the content types.
+In a deployment plan, add the **Structured data settings** step: it carries whether structured data is added to pages, and the publisher with its logo and profiles. The **llms.txt settings**, **AI crawler settings**, **SEO audit settings** and **IndexNow settings** steps carry the other tabs. What you chose for each content type travels with the content type, so add the **Update content definitions** step too and pick the content types.
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of a deployment plan with the Structured data settings and Update Content Definitions steps" start={255} end={283} />
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of a deployment plan with the Structured data settings and Update content definitions steps, and the other Advanced SEO steps" start={273} end={323} />
 
 ## Score your pages
 
@@ -232,6 +233,6 @@ Pages built by a developer, such as a hard-coded About or Contact page, can desc
 
 ## Check a page
 
-<YouTube video="advanced-seo-assistant-and-administration" title="Video of checking a page with a validator" start={283} end={314} />
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of checking a page: the page's SEO report and the outside validators" start={323} end={358} />
 
-Open a page of the site and use a validator such as Google's **Rich Results Test** or the **Schema Markup Validator** at validator.schema.org with the page's address. Both show what the page says about itself, and warn about missing details.
+Open the page's report under **Content** → **SEO** first: its structured data checks say whether the page describes itself, whether the structured data has the properties its type requires, and whether it matches the page. Then open a page of the site and use a validator such as Google's **Rich Results Test** or the **Schema Markup Validator** at validator.schema.org with the page's address. Both show what the page says about itself, and warn about missing details.
