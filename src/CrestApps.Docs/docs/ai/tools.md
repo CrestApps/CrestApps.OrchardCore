@@ -1763,7 +1763,7 @@ The access key is a secret: it is never shown, and the addresses are returned wi
 | `listStockItems` | Lists the products and variants the store counts, with units on hand, held and available, the low-stock threshold and backorders, filtered by text and by all, low, out of stock or backordered. |
 | `getStockItem` | Returns one stock item, by id, SKU or product and variant, with its level at each location, the units held for orders, the shoppers waiting for a back-in-stock email, and a page of its history. |
 | `adjustStock` | Receives units, corrects up or down, or sets a count at one location, with a reason. |
-| `transferStock` | Moves available units of a stock item between locations without changing the total. |
+| `transferStock` | Moves available units of a stock item between locations without changing the total. A serialized item, with serial numbers tracked, needs its `serialNumbers`, one per unit, in stock at the source; without them it answers with the serial numbers there to choose from. |
 | `importStockCounts` | Sets the units on hand of many items at once from rows of SKU (or product and variant) and count, all or nothing, at most 10,000 rows. |
 | `syncInventory` | Starts counting products whose type gained the Inventory part and refreshes every stock item's title, SKU and threshold. |
 | `listStockLocations` | Lists the stock locations in the order orders take units from them. |
@@ -2582,7 +2582,7 @@ These work without Dispatch, beside the three work order tools Dispatch register
 | `updateWorkOrder` | Changes a work order's summary, description, priority, customer, contact, service address, access notes, assets, time window, estimated length and lines with the editor's rules, and adds a note to its history; only the fields given change, and a note can be given alone. It does not change the status. |
 | `setWorkOrderStatus` | Moves an open work order to Ready, Scheduled, In progress or On hold, with an optional sub-status (by name or ID) and note, along the status rules. |
 | `closeWorkOrder` | Cancels an open work order (with a reason) or closes a completed one; both are final. With Dispatch on, cancelling cancels its open visits, which notifies the customer when customer notices are on. Asks for approval. |
-| `recordWorkOrderPartUsed` | Records what was used on a line, taken off a stock location when Inventory is on. |
+| `recordWorkOrderPartUsed` | Records what was used on a line, taken off a stock location when Inventory is on. A serialized part takes optional `serialNumbers`, one per unit; left out, the units received first at the location are used. |
 | `answerWorkOrderChecklist` | Saves answers to one of a work order's checklists; answers that do not fit their question are reported, the others saved. |
 | `completeWorkOrder` | Completes a work order in progress once its required answers, signature and photos are in, and bills it when the type is billable and a billing feature is on; otherwise returns what is missing. Asks for approval. |
 | `listWorkOrderSettings` | Lists the work order types, checklists, service levels or sub-statuses, with a name search. |

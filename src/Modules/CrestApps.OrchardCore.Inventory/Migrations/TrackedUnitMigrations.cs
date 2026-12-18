@@ -33,6 +33,30 @@ internal sealed class TrackedUnitMigrations : DataMigration
             table.CreateIndex("IDX_TrackedUnitIndex_Report", "ReceivedUtc", "Id");
         }, collection: InventoryConstants.CollectionName);
 
-        return 1;
+        await AddIssuedForAsync();
+
+        return 2;
+    }
+
+    // Finds the serial numbers issued for a record, such as an order, to put them back when it is returned. Serial
+    // numbers issued before this step have no value until they change; only those issued for requisitions existed.
+    public async Task<int> UpdateFrom1Async()
+    {
+        await AddIssuedForAsync();
+
+        return 2;
+    }
+
+    private async Task AddIssuedForAsync()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<TrackedUnitIndex>(table =>
+        {
+            table.AddColumn<string>("IssuedForKind", column => column.Nullable().WithLength(50));
+            table.AddColumn<string>("IssuedForId", column => column.Nullable().WithLength(26));
+        }, collection: InventoryConstants.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<TrackedUnitIndex>(table =>
+            table.CreateIndex("IDX_TrackedUnitIndex_IssuedFor", "IssuedForKind", "IssuedForId", "Status"),
+            collection: InventoryConstants.CollectionName);
     }
 }

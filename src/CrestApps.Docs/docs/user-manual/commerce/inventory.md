@@ -158,7 +158,11 @@ With the **Serial and Lot Tracking** feature on, open a product and, in its **Pu
 - When a purchase order arrives, enter the serial numbers of a serialized item (one per line) under **Arrived now**, or the lot and its use-by date. A receipt without them is refused, and a serial number can't be received twice.
 - **Commerce** → **Serial numbers** lists them; search by number and **Show** those in stock or issued. A serial number's page shows where it came from, where it is, and who it went to. **Issue** gives it to a customer.
 - A serial number can be issued once. Lots are used oldest first.
-- A serialized unit delivered to a customer becomes the customer's asset, linked to the requisition it was bought through.
+- **Move between locations** of a serialized item asks for the **Serial numbers** that move: pick them from those at the **From** location, one per unit. The serial number's page then shows the move under its history.
+- When an order ships, its serial numbers leave stock: on the order's **New shipment** form, pick the **Serial numbers** of each serialized item, or leave them empty to send the units received first. The serial numbers are checked again when the shipment is marked shipped. An order nobody ships, such as one paid at the counter, hands over the units received first when it is paid. A returned shipment, an order return, or an order canceled or refunded with its stock put back puts the serial numbers back in stock.
+- Parts used on a work order leave the van or location with their serial numbers: see [Work orders](../field-service/work-orders.md#work-a-work-order).
+- A serial number is never in two places: one that isn't in stock at the location can't be issued, moved or shipped.
+- A serialized unit delivered to a customer (on a requisition, an order or a work order) becomes the customer's asset, linked to what it was delivered for. When a monitoring tool already reported a device with that serial number, the unit takes that asset, and a device reported after it was delivered keeps the same asset: the customer never gets the device twice.
 
 ### From a quote to the customer's assets
 

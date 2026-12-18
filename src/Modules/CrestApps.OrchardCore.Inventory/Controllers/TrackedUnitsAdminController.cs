@@ -280,7 +280,10 @@ public sealed class TrackedUnitsAdminController : Controller
         model.ExpiresOn = unit.ExpiresOn?.ToDateTime(TimeOnly.MinValue);
         model.Unit = unit;
         model.CanManage = await _authorizationService.AuthorizeAsync(User, InventoryPermissions.ManageInventory);
-        model.LocationName = (await _locations.GetLocationsAsync()).FirstOrDefault(location => location.LocationId == unit.LocationId)?.Name ?? unit.LocationId;
+        var locations = await _locations.GetLocationsAsync();
+
+        model.LocationName = locations.FirstOrDefault(location => location.LocationId == unit.LocationId)?.Name ?? unit.LocationId;
+        model.LocationNames = locations.ToDictionary(location => location.LocationId, location => location.Name, StringComparer.Ordinal);
         model.AccountSearchEndpoint = Url.RouteUrl(AccountSearchRouteName);
         model.AssetUrl = string.IsNullOrEmpty(unit.AssetId) ? null : Url.Content($"~/Admin/assets/view/{unit.AssetId}");
 

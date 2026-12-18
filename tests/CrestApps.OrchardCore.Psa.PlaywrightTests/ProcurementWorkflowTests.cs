@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
+using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
@@ -90,6 +91,51 @@ public sealed class ProcurementWorkflowTests
         Assert.Contains("Delivered", requisitionText, StringComparison.Ordinal);
         Assert.Contains(serials[0], serialsText, StringComparison.Ordinal);
         Assert.Equal(serials, assets.Select(asset => asset.SerialNumber).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task SerializedPart_UsedOnAWorkOrder_LeavesWithItsSerialNumber_AndBecomesTheCustomersAsset()
+    {
+        _site.SkipWhenUnavailable();
+
+        if (_site.Host is null)
+        {
+            Assert.Skip("The stock and the work order are seeded through the hosted site.");
+        }
+
+        // Arrange: two serialized routers received at the default location, and an open work order of an account with
+        // a router line.
+        var suffix = Guid.NewGuid().ToString("n")[..6];
+        var serials = new[] { $"SN-{suffix}-1", $"SN-{suffix}-2" };
+        var (stockItemId, workOrderId, accountId) = await SeedWorkOrderAsync(suffix, serials);
+
+        await using var staff = await _site.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _site.SiteUrl.ToString() });
+        var page = await staff.NewPageAsync();
+        await SignInAsync(page);
+
+        // Act: the picker's search, then record one router used without choosing: the unit received first goes.
+        var search = await page.APIRequest.GetAsync($"Admin/api/crestapps/inventory/serial-numbers/search?stockItemId={stockItemId}&query=SN-{suffix}");
+        var searchText = await search.TextAsync();
+
+        var details = await page.GotoAsync($"Admin/work-orders/view/{workOrderId}");
+        Assert.True(details?.Ok, $"The work order page answered {details?.Status}.");
+        var picker = await page.Locator("select[id^='work-order-serials-']").CountAsync();
+        var form = page.Locator("form[action*='/use']").First;
+        await form.Locator("input[name='quantity']").FillAsync("1");
+        await form.Locator("select[name='locationId']").SelectOptionAsync(InventoryConstants.DefaultLocationId);
+        await form.Locator("button[type='submit']").ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        var pageText = await page.Locator("body").InnerTextAsync();
+
+        var assets = await _site.Host.InTenantAsync(_site.Tenant, services => services.GetRequiredService<AssetStore>().ListByOwnerAsync(AssetOwnerKind.Account, accountId, 10, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.True(search.Ok, $"The serial number search answered {search.Status}.");
+        Assert.Contains(serials[0], searchText, StringComparison.Ordinal);
+        Assert.Contains(serials[1], searchText, StringComparison.Ordinal);
+        Assert.True(picker > 0, "The work order page has no serial number picker for the router line.");
+        Assert.Contains(serials[0], pageText, StringComparison.Ordinal);
+        Assert.Equal([serials[0]], assets.Select(asset => asset.SerialNumber));
     }
 
     [Fact]
@@ -253,6 +299,83 @@ public sealed class ProcurementWorkflowTests
             settings["ListLayout"] = listLayout;
             settings["ActionsLayout"] = actionsLayout;
             await siteService.UpdateSiteSettingsAsync(site);
+        });
+
+    // A serialized router with an asset type, its serial numbers received at the default location, and an open work
+    // order of a new account with a line for one router.
+    private Task<(string StockItemId, string WorkOrderId, string AccountId)> SeedWorkOrderAsync(string suffix, string[] serials)
+        => _site.Host.InTenantAsync(_site.Tenant, async services =>
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var types = services.GetRequiredService<AssetTypeManager>();
+            var type = await types.NewAsync(cancellationToken: cancellationToken);
+
+            type.Name = "Router " + suffix;
+            type.Category = AssetCategory.CustomerUnit;
+            await types.CreateAsync(type, cancellationToken);
+
+            var item = new StockItem
+            {
+                ItemId = UniqueId.GenerateId(),
+                ContentItemId = "product-wo-" + suffix,
+                Title = "Router " + suffix,
+                Sku = "RTR-WO-" + suffix,
+                Tracking = StockTracking.Serial,
+                AssetTypeId = type.ItemId,
+            };
+
+            await services.GetRequiredService<IStockItemStore>().CreateAsync(item, cancellationToken);
+
+            var order = new PurchaseOrder
+            {
+                ItemId = UniqueId.GenerateId(),
+                Number = "PO-" + suffix,
+                Supplier = "Northwind Traders",
+                Currency = "USD",
+                Status = PurchaseOrderStatus.Ordered,
+                Lines = [new PurchaseOrderLine { LineId = UniqueId.GenerateId(), StockItemId = item.ItemId, Title = item.Title, Ordered = serials.Length, UnitCost = 180m }],
+            };
+
+            await services.GetRequiredService<IPurchaseOrderStore>().CreateAsync(order, cancellationToken);
+
+            var received = await services.GetRequiredService<PurchaseOrderReceiver>().ReceiveAsync(
+                order,
+                [new PurchaseOrderReceiptLine { LineId = order.Lines[0].LineId, Quantity = serials.Length, SerialNumbers = serials }],
+                new StockActor(null, "Receiving"),
+                cancellationToken);
+
+            Assert.False(received.Refused, string.Join(" ", received.Errors));
+
+            var contentManager = services.GetRequiredService<global::OrchardCore.ContentManagement.IContentManager>();
+            var account = await contentManager.NewAsync("Account");
+
+            account.DisplayText = "Branch " + suffix;
+            account.Alter<global::OrchardCore.Title.Models.TitlePart>("TitlePart", part => part.Title = account.DisplayText);
+            await contentManager.CreateAsync(account, global::OrchardCore.ContentManagement.VersionOptions.Published);
+
+            var workOrderTypes = services.GetRequiredService<CrestApps.Core.Services.ICatalogManager<CrestApps.OrchardCore.WorkOrders.Models.WorkOrderType>>();
+            var workOrderType = await workOrderTypes.NewAsync(cancellationToken: cancellationToken);
+
+            workOrderType.Name = "Install " + suffix;
+            workOrderType.BillingMode = CrestApps.OrchardCore.WorkOrders.Models.WorkOrderBillingMode.NotBillable;
+            await workOrderTypes.CreateAsync(workOrderType, cancellationToken);
+
+            var workOrders = services.GetRequiredService<CrestApps.OrchardCore.WorkOrders.Core.Services.WorkOrderService>();
+            var created = await workOrders.CreateAsync(new CrestApps.OrchardCore.WorkOrders.Models.WorkOrder
+            {
+                TypeId = workOrderType.ItemId,
+                AccountId = account.ContentItemId,
+                Summary = "Fit the branch router",
+                Lines = [new CrestApps.OrchardCore.WorkOrders.Models.WorkOrderLine { Id = "router-line", Kind = CrestApps.OrchardCore.WorkOrders.Models.WorkOrderLineKind.Product, StockItemId = item.ItemId, Description = item.Title, QuantityEstimated = 1m }],
+            }, "tester", cancellationToken);
+
+            Assert.True(created.Succeeded, string.Join(" ", created.Errors));
+
+            var started = await workOrders.ChangeStatusAsync(created.WorkOrder.ItemId, CrestApps.OrchardCore.WorkOrders.Models.WorkOrderStatus.InProgress, null, null, "tester", cancellationToken);
+
+            Assert.True(started.Succeeded, string.Join(" ", started.Errors));
+
+            return (item.ItemId, created.WorkOrder.ItemId, account.ContentItemId);
         });
 
     // A router with an asset type, and an accepted quote for two of them converted into a requisition.

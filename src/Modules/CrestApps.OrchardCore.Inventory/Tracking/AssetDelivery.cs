@@ -47,19 +47,10 @@ internal sealed class AssetDeliveryObserver : IStockIssueObserver
         ArgumentNullException.ThrowIfNull(context);
 
         var serials = context.Units.Where(unit => unit.Kind == StockTracking.Serial).ToArray();
+        var (ownerKind, ownerId) = OwnerOf(context.Issue);
 
-        if (serials.Length == 0 || string.IsNullOrEmpty(context.Issue.AccountId))
+        if (serials.Length == 0 || ownerId is null)
         {
-            return;
-        }
-
-        if (string.IsNullOrEmpty(context.Item.AssetTypeId))
-        {
-            if (_logger.IsEnabled(LogLevel.Information))
-            {
-                _logger.LogInformation("The serialized units of the stock item '{StockItemId}' were delivered without becoming assets: its product names no asset type.", context.Item.ItemId);
-            }
-
             return;
         }
 
@@ -67,17 +58,30 @@ internal sealed class AssetDeliveryObserver : IStockIssueObserver
 
         foreach (var unit in serials)
         {
-            var asset = await _assets.FindByExternalKeyAsync(InventoryConstants.AssetKeySource, unit.ItemId, cancellationToken);
+            // The unit's own asset; else the one asset that already has its serial number, such as one a monitoring
+            // agent reported or one entered by hand, which takes the unit's key so it never becomes a second asset.
+            var asset = await _assets.FindByExternalKeyAsync(InventoryConstants.AssetKeySource, unit.ItemId, cancellationToken)
+                ?? await AdoptBySerialNumberAsync(unit, cancellationToken);
 
             if (asset is null)
             {
+                if (string.IsNullOrEmpty(context.Item.AssetTypeId))
+                {
+                    if (_logger.IsEnabled(LogLevel.Information))
+                    {
+                        _logger.LogInformation("The serialized unit '{UnitId}' of the stock item '{StockItemId}' was delivered without becoming an asset: its product names no asset type.", unit.ItemId, context.Item.ItemId);
+                    }
+
+                    continue;
+                }
+
                 asset = await _manager.NewAsync(cancellationToken: cancellationToken);
                 asset.Name = context.Item.Title ?? unit.Title;
                 asset.AssetTypeId = context.Item.AssetTypeId;
                 asset.ProductId = context.Item.ContentItemId;
                 asset.SerialNumber = unit.Number;
-                asset.OwnerKind = AssetOwnerKind.Account;
-                asset.OwnerId = context.Issue.AccountId;
+                asset.OwnerKind = ownerKind;
+                asset.OwnerId = ownerId;
                 asset.Status = AssetStatus.Active;
                 asset.LifecycleState = AssetLifecycleState.Deployed;
                 asset.InstallDate = today;
@@ -97,23 +101,85 @@ internal sealed class AssetDeliveryObserver : IStockIssueObserver
 
                 await _manager.CreateAsync(asset, cancellationToken);
             }
+            else if (await UpdateOwnerAsync(asset, ownerKind, ownerId, today, cancellationToken) is { Count: > 0 } errors)
+            {
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("The asset '{AssetId}' of the serial number '{UnitId}' wasn't moved to its new customer: {Errors}", asset.ItemId, unit.ItemId, string.Join(" ", errors));
+                }
+            }
 
             unit.AssetId = asset.ItemId;
             await LinkAsync(asset, context, cancellationToken);
         }
     }
 
-    // The asset is linked to what it was bought through, once.
+    // An account when the units go to one, else the buyer who signs in.
+    private static (AssetOwnerKind Kind, string Id) OwnerOf(StockIssue issue)
+        => !string.IsNullOrEmpty(issue.AccountId)
+            ? (AssetOwnerKind.Account, issue.AccountId)
+            : !string.IsNullOrEmpty(issue.UserId) ? (AssetOwnerKind.Customer, issue.UserId) : (AssetOwnerKind.Account, null);
+
+    private async Task<Asset> AdoptBySerialNumberAsync(TrackedUnit unit, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(unit.Number))
+        {
+            return null;
+        }
+
+        var candidates = await _assets.ListBySerialNumberAsync(unit.Number, 2, cancellationToken);
+
+        // With several (a serial number typed twice), or one that is another unit's, the unit makes an asset of its own.
+        if (candidates.Count != 1 || candidates[0].ExternalKeys?.Any(key => string.Equals(key.Source, InventoryConstants.AssetKeySource, StringComparison.Ordinal)) == true)
+        {
+            return null;
+        }
+
+        var asset = candidates[0];
+
+        asset.ExternalKeys ??= [];
+        asset.ExternalKeys.Add(new AssetExternalKey { Source = InventoryConstants.AssetKeySource, Key = unit.ItemId });
+
+        return asset;
+    }
+
+    // A unit delivered again, such as after it came back, belongs to its new customer, unless the owner is kept by hand.
+    private async Task<IReadOnlyList<string>> UpdateOwnerAsync(Asset asset, AssetOwnerKind ownerKind, string ownerId, DateOnly today, CancellationToken cancellationToken)
+    {
+        if (!AssetFields.IsManual(asset, AssetFields.Owner) && (asset.OwnerKind != ownerKind || asset.OwnerId != ownerId))
+        {
+            asset.OwnerKind = ownerKind;
+            asset.OwnerId = ownerId;
+            asset.Status = AssetStatus.Active;
+            asset.LifecycleState = AssetLifecycleState.Deployed;
+            asset.InstallDate = today;
+        }
+
+        var validation = await _manager.ValidateAsync(asset, cancellationToken);
+
+        if (!validation.Succeeded)
+        {
+            return [.. validation.Errors.Select(error => error.ErrorMessage)];
+        }
+
+        await _manager.UpdateAsync(asset, cancellationToken: cancellationToken);
+
+        return [];
+    }
+    // The asset is linked to what it was bought through, or delivered for, once.
     private async Task LinkAsync(Asset asset, StockIssueContext context, CancellationToken cancellationToken)
     {
-        if (context.Issue.IssuedFor.Kind != InventoryConstants.RecordKinds.PurchaseRequisition)
+        if (context.Issue.IssuedFor.IsEmpty)
         {
             return;
         }
 
         var from = new RecordRef(AssetsConstants.RecordKind, asset.ItemId);
+        var kind = context.Issue.IssuedFor.Kind == InventoryConstants.RecordKinds.PurchaseRequisition
+            ? InventoryConstants.LinkKinds.ProcuredBy
+            : InventoryConstants.LinkKinds.DeliveredBy;
 
-        if (await _links.FindAsync(from, context.Issue.IssuedFor, InventoryConstants.LinkKinds.ProcuredBy, cancellationToken) is not null)
+        if (await _links.FindAsync(from, context.Issue.IssuedFor, kind, cancellationToken) is not null)
         {
             return;
         }
@@ -123,7 +189,7 @@ internal sealed class AssetDeliveryObserver : IStockIssueObserver
             ItemId = UniqueId.GenerateId(),
             From = from,
             To = context.Issue.IssuedFor,
-            Kind = InventoryConstants.LinkKinds.ProcuredBy,
+            Kind = kind,
             CreatedById = context.Actor?.Id,
             CreatedUtc = _clock.UtcNow,
         }, cancellationToken);

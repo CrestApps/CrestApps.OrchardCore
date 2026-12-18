@@ -22,6 +22,7 @@ using CrestApps.OrchardCore.Inventory.Recipes;
 using CrestApps.OrchardCore.Inventory.Reports;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Inventory.Services;
+using CrestApps.OrchardCore.Inventory.Tracking;
 using CrestApps.OrchardCore.Inventory.ViewModels;
 using CrestApps.OrchardCore.Inventory.Workflows;
 using CrestApps.OrchardCore.Orders.Core;
@@ -35,9 +36,12 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
+using CrestApps.OrchardCore.Shipping;
+using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -71,6 +75,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IStockItemStore, StockItemStore>();
         services.AddScoped<IStockMovementStore, StockMovementStore>();
         services.AddScoped<IInventoryService, DefaultInventoryService>();
+        services.AddStockTransfer();
 
         services.AddScoped<StockLocationStore>();
         services.AddScoped<ICatalog<StockLocation>>(serviceProvider => serviceProvider.GetRequiredService<StockLocationStore>());
@@ -130,6 +135,29 @@ public sealed class OrdersStartup : StartupBase
         services.AddScoped<IFulfillmentLocationProvider>(serviceProvider => serviceProvider.GetRequiredService<InventoryLocationService>());
         services.AddScoped<IOrderEventHandler, InventoryOrderEventHandler>();
         services.AddSingleton<IBackgroundTask, ExpiredStockHoldsBackgroundTask>();
+
+        // The serial numbers of orders, which do nothing unless Serial and Lot Tracking is on: an order nobody ships
+        // hands over its serialized units when it is paid, and an order returned, or canceled or refunded with its
+        // stock put back, puts their serial numbers back in stock.
+        services.TryAddScoped<SerialOrderSales>();
+        services.AddScoped<IOrderEventHandler, SerialOrderEventHandler>();
+    }
+}
+
+/// <summary>
+/// The serial numbers of shipments, when Serial and Lot Tracking is on: a picker on the shipment form, the units
+/// received first for a line left empty, the units issued to the order line and the buyer when the shipment leaves, and
+/// back in stock when it comes back.
+/// </summary>
+[RequireFeatures(OrderConstants.Features.Orders, ShippingConstants.Features.Shipping)]
+public sealed class OrderShippingStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.TryAddScoped<SerialShipmentHandler>();
+        services.AddScoped<IShipmentEventHandler>(serviceProvider => serviceProvider.GetRequiredService<SerialShipmentHandler>());
+        services.AddScoped<IShipmentSerialNumbers>(serviceProvider => serviceProvider.GetRequiredService<SerialShipmentHandler>());
+        services.Configure<SerialNumberSearchOptions>(options => options.Permissions.Add(ShippingPermissions.FulfillOrders));
     }
 }
 
