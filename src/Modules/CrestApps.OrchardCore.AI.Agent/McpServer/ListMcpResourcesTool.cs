@@ -158,6 +158,7 @@ public sealed class ListMcpResourcesTool : AIFunction
                     host = connection.Host,
                     port = connection.Port,
                     username = connection.Username,
+                    hostKeyFingerprint = connection.HostKeyFingerprint,
                     hasPassword = resource.GetStoredSecret(nameof(connection.Password), connection.Password).IsSet,
                     hasPrivateKey = !string.IsNullOrEmpty(connection.PrivateKey),
                     hasPassphrase = resource.GetStoredSecret(nameof(connection.Passphrase), connection.Passphrase).IsSet,
@@ -178,6 +179,8 @@ public sealed class ListMcpResourcesTool : AIFunction
         public int? Port { get; set; }
 
         public string Username { get; set; }
+
+        public string HostKeyFingerprint { get; set; }
 
         public string Password { get; set; }
 

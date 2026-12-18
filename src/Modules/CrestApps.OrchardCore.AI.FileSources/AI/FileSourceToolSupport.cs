@@ -95,6 +95,12 @@ internal static class FileSourceToolSupport
     public const string SftpProxySecretMember = "ProxyPassword";
 
     /// <summary>
+    /// The stored member of the SFTP connection settings that holds the fingerprint of the server's host key. A tool
+    /// shows it and never sets it: it decides which server is sent the stored credentials.
+    /// </summary>
+    public const string SftpHostKeyMember = "HostKeyFingerprint";
+
+    /// <summary>
     /// Gets the connectors enabled on this site.
     /// </summary>
     public static IReadOnlyList<IngestionConnectorDescriptor> GetConnectors(IServiceProvider services)
@@ -206,6 +212,14 @@ internal static class FileSourceToolSupport
         var settings = fileSource.TryGet<FileSourceMetadata>(out var metadata) ? metadata : null;
         var fileSystem = fileSource.TryGet<FileSystemFileSourceMetadata>(out var folder) ? folder : null;
         var remote = fileSource.TryGet<RemoteFileSourceMetadata>(out var remoteFolder) ? remoteFolder : null;
+        var sftpConnection = ReadConnection(fileSource, SftpConnectionKey);
+        var sftp = DescribeConnection(fileSource, sftpConnection, SftpFields, SftpSecretMembers, SftpProxySecretMember);
+
+        if (sftp is not null)
+        {
+            sftp["hostKeyFingerprint"] = GetText(sftpConnection, SftpHostKeyMember);
+        }
+
         var lastRun = fileSource.TryGet<FileSourceRunSummary>(out var summary) && summary.StartedUtc != default ? summary : null;
 
         return new
@@ -249,7 +263,7 @@ internal static class FileSourceToolSupport
                     maxItems = remote.MaxItems,
                 },
             ftp = DescribeConnection(fileSource, ReadConnection(fileSource, FtpConnectionKey), FtpFields, FtpSecretMembers, null),
-            sftp = DescribeConnection(fileSource, ReadConnection(fileSource, SftpConnectionKey), SftpFields, SftpSecretMembers, SftpProxySecretMember),
+            sftp,
             lastRun = lastRun is null
                 ? null
                 : new

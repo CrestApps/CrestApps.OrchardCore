@@ -87,7 +87,7 @@ public sealed class SaveAIFileSourceTool : AIFunction
         },
         "sftp": {
           "type": "object",
-          "description": "The connection of an existing SFTP file source, without its password, private key or passphrase. Only the given members change.",
+          "description": "The connection of an existing SFTP file source, without its password, private key, passphrase or host key fingerprint, which a person sets on its page. Only the given members change.",
           "properties": {
             "host": { "type": "string", "description": "The SFTP server's host name." },
             "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "The port." },

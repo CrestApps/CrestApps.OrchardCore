@@ -5459,6 +5459,10 @@
                       "type": "integer",
                       "description": "Optional SFTP server port. The usual default is 22."
                     },
+                    "HostKeyFingerprint": {
+                      "type": "string",
+                      "description": "Fingerprint of the server\u0027s host key, such as \u0027SHA256:...\u0027 as \u0027ssh-keygen -lf\u0027 prints it, or several separated by commas. The connection is refused without one, and when the server shows another key."
+                    },
                     "Username": {
                       "type": "string",
                       "description": "Username used to authenticate to the SFTP server."

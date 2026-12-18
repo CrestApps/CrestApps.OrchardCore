@@ -69,7 +69,7 @@ public sealed class FileTransferConnectionEditorTests
         // Arrange
         var resource = new McpResource { Source = SftpResourceConstants.Type };
         var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
-        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", Password = new SecretInputViewModel { Value = "  s3cret " } });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = " SHA256:abc ", Username = "deploy", Password = new SecretInputViewModel { Value = "  s3cret " } });
 
         // Act
         await driver.UpdateAsync(resource, context);
@@ -77,6 +77,7 @@ public sealed class FileTransferConnectionEditorTests
         // Assert
         Assert.True(context.Updater.ModelState.IsValid);
         var connection = resource.GetOrCreate<SftpConnectionMetadata>();
+        Assert.Equal("SHA256:abc", connection.HostKeyFingerprint);
         Assert.Equal("s3cret", _dataProtectionProvider.CreateProtector(SftpResourceConstants.DataProtectionPurpose).Unprotect(connection.Password));
     }
 
@@ -86,13 +87,29 @@ public sealed class FileTransferConnectionEditorTests
         // Arrange
         var resource = new McpResource { Source = SftpResourceConstants.Type };
         var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
-        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy" });
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", HostKeyFingerprint = " SHA256:abc ", Username = "deploy" });
 
         // Act
         await driver.UpdateAsync(resource, context);
 
         // Assert
         Assert.True(context.Updater.ModelState.ContainsKey(nameof(SftpConnectionFieldsViewModel.Password)));
+    }
+
+    // CrestApps.Core refuses an SFTP connection without one, so saving it would only postpone the error.
+    [Fact]
+    public async Task SftpResourceDriver_WithoutAHostKeyFingerprint_ShouldAskForOne()
+    {
+        // Arrange
+        var resource = new McpResource { Source = SftpResourceConstants.Type };
+        var driver = new SftpResourceDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<SftpResourceDisplayDriver>());
+        var context = CreateContext(new SftpConnectionFieldsViewModel { Host = "sftp.example.com", Username = "deploy", Password = new SecretInputViewModel { Value = "s3cret" } });
+
+        // Act
+        await driver.UpdateAsync(resource, context);
+
+        // Assert
+        Assert.Equal([nameof(SftpConnectionFieldsViewModel.HostKeyFingerprint)], context.Updater.ModelState.Where(entry => entry.Value.Errors.Count > 0).Select(entry => entry.Key));
     }
 
     // An SFTP login needs a password or a key, and a secret is a password too.
@@ -107,6 +124,7 @@ public sealed class FileTransferConnectionEditorTests
         var context = CreateContext(new SftpConnectionFieldsViewModel
         {
             Host = "sftp.example.com",
+            HostKeyFingerprint = "SHA256:abc",
             Username = "deploy",
             Password = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Sftp.Password" },
         });

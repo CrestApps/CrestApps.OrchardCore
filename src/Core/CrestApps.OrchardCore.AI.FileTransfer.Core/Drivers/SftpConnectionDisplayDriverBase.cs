@@ -14,9 +14,9 @@ namespace CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 
 /// <summary>
 /// The base of a driver that edits an SFTP connection stored as <see cref="SftpConnectionMetadata"/>, such as an SFTP
-/// file source or an SFTP MCP resource. Both editors validate the connection the same way: a host and a username are
-/// required, ports are valid ports, and a password or a private key is stored. Secrets are protected, never shown, and
-/// kept when left blank.
+/// file source or an SFTP MCP resource. Both editors validate the connection the same way: a host, its host key fingerprint
+/// and a username are required, ports are valid ports, and a password or a private key is stored. Secrets are protected,
+/// never shown, and kept when left blank.
 /// </summary>
 /// <typeparam name="TModel">The record type the driver edits.</typeparam>
 public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TModel>
@@ -55,6 +55,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
 
         model.Host = connection?.Host;
         model.Port = connection?.Port;
+        model.HostKeyFingerprint = connection?.HostKeyFingerprint;
         model.Username = connection?.Username;
 
         var password = record.GetStoredSecret(nameof(SftpConnectionMetadata.Password), connection?.Password);
@@ -104,6 +105,12 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Port), S["The port must be between 1 and 65535."]);
         }
 
+        // CrestApps.Core connects to no server it can't verify, so a connection without a fingerprint never works.
+        if (!SftpHostKeys.IsConfigured(model.HostKeyFingerprint))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.HostKeyFingerprint), S["A host key fingerprint is required."]);
+        }
+
         if (string.IsNullOrWhiteSpace(model.Username))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Username), S["A username is required."]);
@@ -126,6 +133,7 @@ public abstract class SftpConnectionDisplayDriverBase<TModel> : DisplayDriver<TM
         {
             Host = model.Host?.Trim(),
             Port = model.Port,
+            HostKeyFingerprint = FileTransferFields.Trimmed(model.HostKeyFingerprint),
             Username = FileTransferFields.Trimmed(model.Username),
             Password = password.ProtectedValue,
             // A key in PEM format keeps its line breaks, which the single-line editor of a secret would drop.
