@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Dispatch.AI;
 using CrestApps.OrchardCore.Dispatch.Models;
@@ -99,7 +100,7 @@ public sealed class FieldServiceAIToolTests
     }
 
     [Fact]
-    public async Task WhereIsMyTechnician_AnswersOnlyForTheCallersPhone()
+    public async Task WhereIsMyTechnician_AnswersOnlyForTheNumberOfTheCustomerOnTheLine()
     {
         await using var kit = await DispatchKit.CreateAsync();
         var ana = await kit.AddTechnicianAsync("Ana Field");
@@ -110,14 +111,45 @@ public sealed class FieldServiceAIToolTests
 
         Assert.True((await kit.AssignAsync(visit, DispatchKit.Monday(10), ana)).Succeeded);
 
-        var caller = await InvokeAsync<WhereIsMyTechnicianTool>(kit, new ClaimsPrincipal(), new() { ["phone"] = "5550100123" });
-        var stranger = await InvokeAsync<WhereIsMyTechnicianTool>(kit, new ClaimsPrincipal(), new() { ["phone"] = "5550199999" });
+        // The number comes from the conversation; one the caller says is ignored.
+        var caller = await InvokeOnTheLineAsync(kit, "+15550100123", new() { ["phone"] = "+15550199999" });
+        var stranger = await InvokeOnTheLineAsync(kit, "+15550199999", new() { ["phone"] = "+15550100123" });
+
+        // The same last ten digits in another country are another number.
+        var abroad = await InvokeOnTheLineAsync(kit, "+445550100123", []);
         var found = JsonElement.Parse(caller).GetProperty("visits")[0];
 
         Assert.Equal("Ana", found.GetProperty("technician").GetString());
         Assert.Equal("Scheduled", found.GetProperty("status").GetString());
         Assert.False(found.TryGetProperty("address", out _));
         Assert.StartsWith("No upcoming visit", stranger, StringComparison.Ordinal);
+        Assert.StartsWith("No upcoming visit", abroad, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhereIsMyTechnician_InAChat_TakesOnlyTheTrackingToken()
+    {
+        await using var kit = await DispatchKit.CreateAsync();
+        var ana = await kit.AddTechnicianAsync("Ana Field");
+
+        await kit.PublishShiftsAsync(ana);
+
+        var (_, visit) = await kit.AddJobAsync("No heat", DispatchKit.Depot, order => order.Contact = new WorkOrderContact { Name = "Pat", Phone = "+15550100123" });
+
+        Assert.True((await kit.AssignAsync(visit, DispatchKit.Monday(10), ana)).Succeeded);
+
+        var visitor = await InvokeAsync<WhereIsMyTechnicianTool>(kit, new ClaimsPrincipal(), new() { ["phone"] = "+15550100123" });
+        var dispatcher = await InvokeAsync<WhereIsMyTechnicianTool>(kit, CalendarTestHarness.User("dispatcher", DispatchPermissions.ViewDispatch.Name), new() { ["phone"] = "+15550100123" });
+
+        Assert.StartsWith("Ask the customer for the link", visitor, StringComparison.Ordinal);
+        Assert.Equal("Ana", JsonElement.Parse(dispatcher).GetProperty("visits")[0].GetProperty("technician").GetString());
+    }
+
+    private static async Task<string> InvokeOnTheLineAsync(DispatchKit kit, string customerAddress, Dictionary<string, object> arguments)
+    {
+        using var conversation = AIConversationScope.Begin(new AIConversationContext { Channel = AIConversationChannels.Phone, CustomerAddress = customerAddress });
+
+        return await InvokeAsync<WhereIsMyTechnicianTool>(kit, new ClaimsPrincipal(), arguments);
     }
 
     private static Task<string> InvokeAsync<TTool>(DispatchKit kit, ClaimsPrincipal user, Dictionary<string, object> arguments)
