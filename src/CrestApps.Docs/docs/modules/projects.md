@@ -11,6 +11,7 @@ user_manual:
 | **Projects** | `CrestApps.OrchardCore.Projects` | Projects, phases, tasks and milestones, project types, the scheduler, budgets, baselines, change orders, the **Projects** menu, the task board source, the Time Tracker charge resolver and cost source hooks, recipe and deployment steps, workflow events and tasks, and the Projects report data source. |
 | **Project templates** | `CrestApps.OrchardCore.Projects.Templates` | Project templates, projects made from them, and the Estimates conversion target that turns an accepted quote's labor section into a project. |
 | **Project Billing** | `CrestApps.OrchardCore.Projects.Billing` | Bills a fixed-price project's milestones through its agreement and keeps a project with billed milestones not invoiced from closing without a reason. Depends on Agreements Billing. |
+| **Projects API** | `CrestApps.OrchardCore.Projects.Api` | The JSON API `api/projects/v1`: projects, their tasks and the time on them, with the caller's project scope. |
 
 Projects is the building block for fixed-scope work. Its contracts are in `CrestApps.OrchardCore.Projects.Abstractions`, its stores, scheduler and commands in `CrestApps.OrchardCore.Projects.Core`.
 
@@ -83,6 +84,42 @@ Recipe and deployment steps: `ProjectTypes`, `ProjectTemplates`, `Projects` (wit
 Workflow events: Project Created, Updated, Deleted, Status Changed and Closed; Project Task Created, Updated, Deleted, Status Changed and Rescheduled; Milestone Achieved; Budget Threshold Reached; Baseline Captured; Change Order Changed and Approved; Project Type Changed; Project Template Changed. Tasks: Change Project Status, Recalculate Project Schedule, Add Project Task, Set Project Task Status, Achieve Milestone, Capture Baseline, Submit Change Order, Decide Change Order, Create Project From Template, Set Project Type Active, Set Project Template Active.
 
 The **Projects** report data source has the data sets **Projects**, **Project tasks**, **Change orders** and **Project budgets**; the budgets need `ViewProjectFinancials`, and every data set reads only the projects the reader may see.
+
+## API
+
+The **Projects API** feature maps `api/projects/v1` with Orchard Core's `Api` authentication scheme (a bearer token). Every call is narrowed to the projects the caller may see through `IProjectAccessService`, as the pages are: a project out of scope is answered `404`. Writes go through `IProjectService` and `IProjectTaskService`, so the project's lock, rules and life cycles apply and the observers (workflows, webhooks, audit trail) hear of them. `POST` endpoints take an `Idempotency-Key` header, so sending one again returns the first answer. Errors are problem details; a refused value or rule is a `400` validation problem with the reason. Enable OpenAPI to document the endpoints.
+
+| Endpoint | Does | Needs |
+| --- | --- | --- |
+| `GET projects` | Lists projects, newest first: `q` (number or name), `status`, `accountId`, `manager` (`me` or a user id), `skip`, `take` (at most 200) | `ViewOwnProjects` or `ViewAllProjects` |
+| `GET projects/{id}` | A project by its id or number, with its phases, team and schedule | View |
+| `POST projects` | Creates a project in Planning: `name`, `description`, `typeId`, `accountId`, `startDate` and `targetEndDate` (`yyyy-MM-dd`), `hoursScheduleId`, `managerUserId` (the caller when left out), `team`, `agreementId`, `currency`, `billingMethod`, and `templateId` to copy a template (Project templates) | `ManageProjects` |
+| `PATCH projects/{id}` | Changes the values above and `health`, `healthComment`; `status` moves it through its life cycle, and `Closed` takes the close checks unless `closeOverrideReason` is given. A value left out is kept; an empty text clears an optional value | Edit (the manager, or `ManageProjects`) |
+| `GET projects/{id}/time` | The time on the project's tasks from Time Tracker: estimate, remaining, logged and approved minutes per task and in all, running timers and the budget's hours | View |
+| `GET projects/{id}/tasks` | The project's tasks and milestones in their order | View |
+| `GET projects/{id}/tasks/{taskId}` | A task by its id or number | View |
+| `POST projects/{id}/tasks` | Adds a task: `title`, `description`, `phaseId`, `assigneeUserId`, `workRoleId`, `skillRequirements`, `milestone`, `durationMinutes` (480 when left out), `estimateMinutes`, `billingTrigger`, `pinnedStart` (ISO 8601), `dependencies` (`predecessorTaskId`, `type`, `lagMinutes`), `order`; the schedule is worked out again | Edit |
+| `PATCH projects/{id}/tasks/{taskId}` | Changes those values and `remainingMinutes`; `dependencies` replaces the task's links | Edit |
+| `POST projects/{id}/tasks/{taskId}/status` | Moves a task to `NotStarted`, `InProgress`, `Blocked`, `Completed` or `Cancelled`; completing a milestone achieves it | The assignee, or edit |
+
+Money is in the answers only for callers with `ViewProjectFinancials` on the project: a project's `budget` (lines, planned hours and amount, threshold) and the time summary's `approvedLaborCost` are `null` for everyone else. Budget lines change through change orders, never through the API.
+
+## Webhooks
+
+With Webhooks on, subscribers can choose these events under **Projects**. Each is raised from the project observers, so a change made on the pages, over the API, by a workflow or by an AI tool sends the same event. The payload is the project as the API gives it to a caller who may not see money (`budget` is `null`), with the record the event is about. Budgets, costs and change order amounts never leave the site in a webhook.
+
+| Event | When | `data` |
+| --- | --- | --- |
+| `project.created` | A project is created | `project` |
+| `project.status_changed` | A project moves to another status, closing included | `project`, `previousStatus` |
+| `project.task.status_changed` | A task moves to another status | `project`, `task`, `previousStatus` |
+| `project.task.rescheduled` | A recalculation moves the dates of a task that was already scheduled | `project`, `task` |
+| `project.milestone.achieved` | A milestone is achieved, once | `project`, `milestone` |
+| `project.budget.threshold_reached` | The project's actuals reach its threshold or 100% of the budget | `project`, `percent` |
+| `project.change_order.approved` | A change order is approved and applied to the budget | `project`, `changeOrder` (without its amount) |
+| `project.closed` | A project is closed | `project` |
+
+The events that happen once for a record (created, closed, a milestone achieved, a change order approved) keep one event id, so a receiver drops a repeat.
 
 ## Audit Trail
 

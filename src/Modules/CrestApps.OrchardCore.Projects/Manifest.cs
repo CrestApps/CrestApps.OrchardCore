@@ -60,6 +60,17 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
+    Id = ProjectsConstants.Features.Api,
+    Name = "Projects API",
+    Description = "Lets other systems list, read, create and change projects and their tasks, move tasks through their statuses and read the time on them over a JSON API, api/projects/v1, with the caller's project permissions and scope. Enable OpenAPI to document it.",
+    Category = "Projects",
+    Dependencies =
+    [
+        ProjectsConstants.Features.Projects,
+    ]
+)]
+
+[assembly: Feature(
     Id = ProjectsConstants.Features.Portal,
     Name = "Project Portal",
     Description = "The projects of a customer's accounts on the front end: status, dates and milestones, and the change orders the account's administrators approve or reject.",

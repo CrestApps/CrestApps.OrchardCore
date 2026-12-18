@@ -10,6 +10,7 @@ board, and milestone billing through the project's agreement.
 | Projects | `CrestApps.OrchardCore.Projects` |
 | Project Templates | `CrestApps.OrchardCore.Projects.Templates` |
 | Project Billing | `CrestApps.OrchardCore.Projects.Billing` |
+| Projects API | `CrestApps.OrchardCore.Projects.Api` |
 
 - **Menu:** a top-level **Projects** menu (All Projects, Project Types, Project Templates).
 - **Records:** `Project` (phases, team, budget lines and baselines inside the document), `ProjectTask` (each its own
@@ -21,6 +22,13 @@ board, and milestone billing through the project's agreement.
   that changed before the lock is released. Every change of a project under its lock goes through the shared
   `LockedChanges.ChangeLockedAsync` of `CrestApps.OrchardCore.YesSql.Core`.
 - **Extension points:** `IProjectCostSource`, `IProjectCloseCheck`, `IProjectObserver`.
+- **API:** `api/projects/v1` (Projects API feature): list, get, create and change projects; list, get, add and change
+  their tasks and move them through their statuses; and the time on a project's tasks. Scoped by
+  `IProjectAccessService`, writes through `IProjectService` and `IProjectTaskService`, money only with
+  `ViewProjectFinancials`.
+- **Webhooks:** with Webhooks on, `project.created`, `project.status_changed`, `project.task.status_changed`,
+  `project.task.rescheduled`, `project.milestone.achieved`, `project.budget.threshold_reached`,
+  `project.change_order.approved` and `project.closed`, raised from the project observers; payloads carry no money.
 - **Integrations:** Boards (task board), Time Tracker (time on tasks, charge resolver, cost of approved time, project
   manager approver rule), Agreements (charging and milestone billing), Rates (project scope), Approvals (change orders),
   Estimates (quote labor section to project), Timeline and Attachments, record links, recipes, deployments, workflows

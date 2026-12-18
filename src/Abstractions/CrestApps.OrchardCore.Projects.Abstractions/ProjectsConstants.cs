@@ -176,5 +176,11 @@ public static class ProjectsConstants
         /// The projects of a customer's accounts in the client portal: status, milestones and change orders to approve.
         /// </summary>
         public const string Portal = "CrestApps.OrchardCore.Projects.Portal";
+
+        /// <summary>
+        /// The projects JSON API, <c>api/projects/v1</c>: projects, tasks and the time on them, with the caller's
+        /// project scope.
+        /// </summary>
+        public const string Api = "CrestApps.OrchardCore.Projects.Api";
     }
 }
