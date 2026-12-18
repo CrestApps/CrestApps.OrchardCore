@@ -47,8 +47,8 @@ Rules: a page tool that submits a form or saves anything carries `consequentialH
 
 1. Define the resource in your module's `ResourceManagementOptionsConfiguration` with `SetDependencies(WebMcpConstants.ResourceNames.Polyfill)` (or `WebMcpConstants.ResourceNames.Script` when it reads `window.crestAppsWebMcp.config`).
 2. Add it to the page from an `IWebMcpClientConfigurationHandler` with `context.AddScript(...)`, registered in the feature's startup. Put settings in `context.Settings`; the script reads them from `window.crestAppsWebMcp.config`.
-3. The module's own scripts are copied from `@crestapps/webmcp` by `Assets.json`; when you bump that package, update the version and the SRI hashes in `Services/ResourceManagementOptionsConfiguration.cs`.
-4. The chat script comes from `@crestapps/ai-chat-ui`. When you bump it, update `AIChatUiCdn.Version` and the SRI hashes that go with it, and add every new text and page tool name to `AIChatUIConfiguration`; `tests/js/lint/ai-chat-texts-are-localized.test.js` fails while one is missing.
+3. The module's own scripts are copied from `@crestapps/webmcp` by `Assets.json`; when you bump that package, update `WebMcpCdn.Version` and the SRI hashes in `Services/ResourceManagementOptionsConfiguration.cs`. `CrestAppsPackageIntegrityTests` fails until both match the package.
+4. The chat script comes from `@crestapps/ai-chat-ui`. When you bump it, update `AIChatUiCdn.Version` and the SRI hashes that go with it (`CrestAppsPackageIntegrityTests` checks them), and add every new text and page tool name to `AIChatUIConfiguration`; `tests/js/lint/ai-chat-texts-are-localized.test.js` fails while one is missing.
 
 ## Server-side rules that must hold
 

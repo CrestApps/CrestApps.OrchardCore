@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore;
 public static class AIChatUiCdn
 {
     /// <summary>
-    /// The version of <c>@crestapps/ai-chat-ui</c> the resource manifests use.
+    /// The version of <c>@crestapps/ai-chat-ui</c> the resource manifests use. It must match the modules' package.json.
     /// </summary>
     public const string Version = "2.0.0-preview.296";
 
