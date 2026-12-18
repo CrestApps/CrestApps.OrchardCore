@@ -1,7 +1,10 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Deployment;
+using CrestApps.OrchardCore.AI.Agent.Deployment.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Deployment;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.AI.Agent;
@@ -30,6 +33,8 @@ public sealed class DeploymentToolsStartup : StartupBase
             .WithTitle(S["List deployment plans"])
             .WithDescription(S["Lists deployment plans, optionally filtered by name and with their ordered steps, plus the step types available on this site. Use it to find a plan before exporting or changing it."])
             .WithCategory(S["Deployment"])
+            .AsRead()
+            .RequirePolicy<ListDeploymentPlansPolicy>()
             .Selectable();
 
         // The save replaces the whole step list, and an empty list wipes an existing plan, so it asks first (review of
@@ -40,6 +45,7 @@ public sealed class DeploymentToolsStartup : StartupBase
             .WithCategory(S["Deployment"])
             .AsWrite()
             .RequireApproval()
+            .RequirePermission(DeploymentPermissions.ManageDeploymentPlan)
             .Selectable();
 
         services.AddCoreAITool<DeleteDeploymentPlanTool>(DeleteDeploymentPlanTool.TheName)
@@ -47,6 +53,7 @@ public sealed class DeploymentToolsStartup : StartupBase
             .WithDescription(S["Permanently deletes a deployment plan. It does not touch data already exported."])
             .WithCategory(S["Deployment"])
             .AsDestructive()
+            .RequirePermission(DeploymentPermissions.ManageDeploymentPlan)
             .Selectable();
     }
 }

@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.RecordTools;
+using CrestApps.OrchardCore.AI.Agent.RecordTools.Access;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -35,24 +36,31 @@ public sealed class RecordToolsStartup : StartupBase
             .WithTitle(S["List records"])
             .WithDescription(S["Lists the records of one kind (a setup catalog such as tax categories), a page at a time, optionally filtered by a text in their names. Returns each record's ID and main fields."])
             .WithCategory(S["Records"])
+            .AsRead()
+            .RequirePolicy<ReadAIRecordKindPolicy>()
             .Selectable();
 
         services.AddCoreAITool<GetRecordTool>(GetRecordTool.TheName)
             .WithTitle(S["Get record"])
             .WithDescription(S["Gets one record of a kind by its ID, with its main fields."])
             .WithCategory(S["Records"])
+            .AsRead()
+            .RequirePolicy<ReadAIRecordKindPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveRecordTool>(SaveRecordTool.TheName)
             .WithTitle(S["Save record"])
             .WithDescription(S["Creates a record of a kind, or changes one when an ID is given, through the same editor and rules as its admin page. Returns the saved record, or the errors and the field schema. With dryRun true it only checks the values."])
             .WithCategory(S["Records"])
+            .AsWrite()
+            .RequirePolicy<WriteAIRecordKindPolicy>()
             .Selectable();
 
         services.AddCoreAITool<DeleteRecordTool>(DeleteRecordTool.TheName)
             .WithTitle(S["Delete record"])
             .WithDescription(S["Deletes records of a kind by their ids. A record that is still in use is not deleted. This cannot be undone."])
             .WithCategory(S["Records"])
+            .RequirePolicy<WriteAIRecordKindPolicy>()
             .Selectable()
             .AsDestructive();
     }

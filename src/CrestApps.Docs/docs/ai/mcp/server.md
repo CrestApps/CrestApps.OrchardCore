@@ -77,6 +77,13 @@ The MCP server supports these authentication modes:
 
 When `OpenId` is used, you can also require the `AccessMcpServer` permission for an additional authorization check.
 
+The mode also decides which tools a client may call. Some tools [need a permission](../tools.md#who-may-call-a-tool), and a client holds one only through its roles:
+
+- With `OpenId`, the client has the roles of the user or the OpenID application it signs in as.
+- With `ApiKey` or `None`, the client has no roles, so it cannot call a tool that needs a manage permission, even when the server exposes the tool. The [API keys of the AI API](../conversations-api.md#api-keys) can have roles, but the MCP server does not accept them.
+
+Do not grant a manage permission to the **Anonymous** or the **Authenticated** role to change that: it opens the admin pages and the APIs behind the permission to everyone who has the role. A way to run such tools for a service identity is planned. See [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients).
+
 ## Configuration
 
 You can configure the MCP server from the admin **Settings** → **Artificial intelligence** page (on the **MCP server** card) without redeploying. The stored site settings are also the source of the [tool exposure](#tool-exposure) allow-list.
@@ -436,7 +443,7 @@ The video below shows a chat interaction calling a tool of this site through an 
 - Treat API keys as secrets and rotate them periodically.
 - Do not use `None` outside local development.
 - Keep `RequireAccessPermission` enabled in `OpenId` mode when you want an extra authorization layer.
-- Tools check no permission of the calling identity: an MCP client, usually anonymous, can run every tool the server exposes. Control access through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools you want every authorized client to run. Tenant boundaries still apply.
+- A tool that [declares who may call it](../tools.md#who-may-call-a-tool) runs only for a client that meets its rule. Every other tool checks no permission of the calling identity: an MCP client, usually anonymous, can run it when the server exposes it. Control access through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools you want every authorized client to run. Tenant boundaries still apply.
 
 ## Troubleshooting
 

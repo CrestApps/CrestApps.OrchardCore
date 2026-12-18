@@ -192,7 +192,7 @@ function mergeBarHtml(merge, strings, escapeHtml) {
         action = strings.mergeCalls || 'Merge Calls';
     } else if (merge.addsToConference) {
         summary = format(strings.addToConferenceSummary || 'Add {0} to the conference.', names);
-        action = strings.addToConference || 'Add to Conference';
+        action = strings.addToConference || 'Add to conference';
     } else {
         summary = format(strings.mergeSummary || 'Join {0} in one conference.', names);
         action = format(strings.mergeSelectedCalls || 'Merge {0} calls', merge.selectedCount);

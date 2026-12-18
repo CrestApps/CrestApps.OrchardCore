@@ -196,7 +196,7 @@ Rules that follow from the table:
 | HTML to Markdown | **CrestApps.Core** (`DataIngestion`) | `IHtmlToMarkdownConverter` | Convert HTML with your own parser or regexes |
 | Page audits and SEO scores | **Seo** (`Seo.Abstractions`) | `ISeoCheck`, `AddSeoCheck<TCheck>()`, `SeoScoring`, `TextStatistics` | Score pages or measure readability in another module |
 | AI crawler rules in robots.txt | **Seo** | `AICrawlerOptions.Crawlers` | Add another `IRobotsProvider` for AI user agents |
-| AI tools, prompts, profiles | **AI** | `AddCoreAITool`, `Templates/Prompts/*.md` with `ITemplateService` | Hard-code prompts in C# |
+| AI tools, prompts, profiles | **AI** | `AddCoreAITool` with the rule that says who may call it (`RequirePermission`, `RequirePolicy` with an `AIToolRecordPolicy<T>`, `RequireSignedInUser` or `AnonymousSafe`, in `CrestApps.OrchardCore.Abstractions/AI/Access`), `AIToolCaller` to read who is calling, `Templates/Prompts/*.md` with `ITemplateService` | Check permissions or sign-in inside a tool, write another helper that finds the caller, or hard-code prompts in C# |
 | Per-request trimming of AI data source results (permissions, enrollments) | **AI Data Sources** (`AI.Core`, `CrestApps.OrchardCore.AI.Core.DataSources`) | `IAIDataSourceResultFilter` with `AddAIDataSourceResultFilter<T>()`; every provider's `IDataSourceContentManager` is wrapped so all retrieval paths run the filters | Wrap or fork a provider's search, or post-filter chunks in one tool only |
 | Search indexes for AI | CrestApps.Core search packages | Core's Azure AI Search and Elasticsearch services | Fork Core's search services into a module |
 
