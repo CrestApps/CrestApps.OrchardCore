@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
+using CrestApps.Core.Support;
 using CrestApps.Core.DataIngestion;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
@@ -106,7 +107,7 @@ internal sealed partial class SeoPageReader
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
-            _logger.LogWarning(ex, "The SEO audit could not load the page '{Url}'.", url);
+            _logger.LogWarning(ex, "The SEO audit could not load the page '{Url}'.", url.SanitizeLogValue());
             page.StatusCode = 0;
         }
 
@@ -277,7 +278,7 @@ internal sealed partial class SeoPageReader
         }
         catch (Exception ex) when (!ex.IsFatal())
         {
-            _logger.LogWarning(ex, "The Markdown of the page '{Url}' could not be written.", pageUri);
+            _logger.LogWarning(ex, "The Markdown of the page '{Url}' could not be written.", pageUri.ToString().SanitizeLogValue());
         }
     }
 
