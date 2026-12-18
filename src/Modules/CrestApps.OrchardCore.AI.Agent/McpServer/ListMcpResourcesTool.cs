@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -157,9 +158,9 @@ public sealed class ListMcpResourcesTool : AIFunction
                     host = connection.Host,
                     port = connection.Port,
                     username = connection.Username,
-                    hasPassword = !string.IsNullOrEmpty(connection.Password),
+                    hasPassword = resource.GetStoredSecret(nameof(connection.Password), connection.Password).IsSet,
                     hasPrivateKey = !string.IsNullOrEmpty(connection.PrivateKey),
-                    hasPassphrase = !string.IsNullOrEmpty(connection.Passphrase),
+                    hasPassphrase = resource.GetStoredSecret(nameof(connection.Passphrase), connection.Passphrase).IsSet,
                 };
             }
         }

@@ -48,6 +48,7 @@ using CrestApps.OrchardCore.AI.Workflows.Services;
 using CrestApps.OrchardCore.AI.Workflows.Tools;
 using CrestApps.OrchardCore.AI.Filters;
 using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.Handlers;
 using CrestApps.OrchardCore.Core.Migrations;
 using CrestApps.OrchardCore.Webhooks.Core;
 using CrestApps.OrchardCore.Core.Services;
@@ -651,6 +652,7 @@ public sealed class ToolInstancesStartup : StartupBase
 
         services
             .AddDataMigration<AIToolInstanceIndexMigrations>()
+            .AddScoped<ICatalogEntryHandler<AIToolInstance>, ImportedCredentialHandler<AIToolInstance>>()
             .AddDisplayDriver<AIToolInstance, AIToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, AIToolInstanceParametersDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, HttpApiRequestToolInstanceDisplayDriver>()

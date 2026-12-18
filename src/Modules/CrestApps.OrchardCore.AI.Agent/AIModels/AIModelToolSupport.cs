@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
@@ -128,7 +129,9 @@ internal static class AIModelToolSupport
     {
         ArgumentNullException.ThrowIfNull(deployment);
 
-        return Read([ToJson(deployment.Properties)]);
+        var fields = Read([ToJson(deployment.Properties)]);
+
+        return fields with { HasApiKey = fields.HasApiKey || deployment.GetStoredApiKey().IsSet };
     }
 
     /// <summary>

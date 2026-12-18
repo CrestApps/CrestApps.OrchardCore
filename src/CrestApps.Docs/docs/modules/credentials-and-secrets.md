@@ -8,7 +8,9 @@ The fields that take an API key, a password or a connection string work with the
 
 When a setting references a secret, its protected value is removed and the secret's name is stored instead. If the Secrets feature is disabled later, the name is kept, the field says which secret it needs, and the credential reads as not entered until the feature is enabled again or a value is typed.
 
-Choosing a secret takes the **View secrets** permission, which **Manage secrets** includes. The picker offers every text secret of the site, so without it someone who may edit a connection's address could send any of them to another server. A person without the permission can still save the page with the secret it already uses, or type a value.
+Choosing a secret takes the **View secrets** permission, which **Manage secrets** includes. The picker offers every text secret of the site, so without it someone who may edit a connection's address could send any of them to another server. A person without the permission can still save the page with the secret it already uses, or type a value. The AI knowledge API (`api/ai/v1/data-sources` and `api/ai/v1/file-sources`) asks for the same permission when a call names a secret the record does not use yet.
+
+A secret that is deleted or can't be read is never replaced by the value the record stored before: a connection or a tool goes on without the credential, an AI deployment does not run, and the log says which secret is missing.
 
 ## Fields that can use a secret
 
@@ -27,6 +29,11 @@ Choosing a secret takes the **View secrets** permission, which **Manage secrets*
 | MCP server | API key | `McpServerSettings.ApiKeySecretName` |
 | OpenAI, Azure OpenAI and Azure AI Inference connections | API key | `SecretReferences` in the connection's properties |
 | AI data sources (Azure AI Search, Elasticsearch, PostgreSQL) | API keys, password, connection string | `SecretReferences` in the data source's properties |
+| AI deployments with their own connection (Azure Speech, ElevenLabs, Cartesia) | API key | `SecretReferences` in the deployment's properties |
+| MCP (SSE) and A2A connections | API key, password, OAuth 2.0 client secret, client certificate and its password | `SecretReferences` in the connection's properties |
+| FTP and SFTP file sources and MCP resources | Password, private key passphrase, proxy password | `SecretReferences` in the record's properties |
+| HTTP API tool instances | API key, bearer token, password, client secret | `SecretReferences` in the tool instance's properties |
+| Algolia documentation tool instances | Search-only API key | `SecretReferences` in the tool instance's properties |
 | Data connections (HTTP API, Elasticsearch, SQL Server) | API key, password, bearer token, client secret | `DataConnection.SecretNames` |
 | Tenant onboarding | Connection string for new sites | `SubscriptionOnboardingSettings.ConnectionStringSecretName` |
 | Inbound email | Mailgun signing key | `EmailInboundSettings.MailgunSigningKeySecretName` |
@@ -39,14 +46,33 @@ The Twilio SMS webhook and picture messages also read the auth token of Orchard 
 
 ## Fields that do not use a secret
 
-- **Private keys in PEM format** (SFTP): the picker and the editor of a text secret are single-line boxes, and a browser removes the line breaks a key needs.
+- **Private keys in PEM format** (SFTP, and OAuth 2.0 with a private key JWT): the picker and the editor of a text secret are single-line boxes, and a browser removes the line breaks a key needs.
 - **The SMTP and IMAP passwords of a business email address**: each is sealed to the server and user name it was typed for, so a person who may edit addresses can't send it to another server. The name of a secret could not be sealed that way.
-- **AI deployments with their own connection, MCP and A2A connections, FTP and SFTP sources, and AI tool instances**: CrestApps.Core reads their credentials itself and has no place for the name of a secret.
+- **The secret parameters of an AI tool instance**: CrestApps.Core reads their values itself.
 - **Values people choose or the site makes**, such as PINs, access codes, webhook keys and generated API keys.
 
 ## Recipes and deployment
 
-A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, and a step without a name keeps the one the site has. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings.
+A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, and a step without a name keeps the one the site has. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings. For a record that keeps `SecretReferences`, a step that brings a value for a credential and names no secret for it replaces the reference, and a step that leaves the credential out or empty keeps it.
+
+```json
+{
+  "name": "McpConnection",
+  "Connections": [
+    {
+      "DisplayText": "Orders",
+      "Source": "sse",
+      "Properties": {
+        "SseMcpConnectionMetadata": {
+          "Endpoint": "https://mcp.example.com/sse",
+          "AuthenticationType": "ApiKey"
+        },
+        "SecretReferences": { "Names": { "ApiKey": "McpConnection.ApiKey" } }
+      }
+    }
+  ]
+}
+```
 
 ## Offering the choice in your module
 
@@ -82,5 +108,6 @@ In the view, after `@addTagHelper *, OrchardCore.Secrets.Abstractions` in `_View
 - Apply a credential only while its field is on screen. A hidden field whose secret was deleted would otherwise stop the page from saving.
 - Always save through `ApplySecretAsync`, not Orchard Core's `UpdateAsync`: it checks the **View secrets** permission.
 - `ReadSecret` is for an `IConfigureOptions<T>`, which can't wait asynchronously. `ReadRequiredSecretAsync` throws when there is no credential.
-- For a record whose metadata type belongs to CrestApps.Core, keep the name with `SetSecretName` and read it with `GetStoredSecret`.
+- For a record whose metadata type belongs to CrestApps.Core, keep the name with `SetSecretName` and read it with `GetStoredSecret`. CrestApps.Core asks `SecretCredentialReader` for the credentials it reads itself, which looks the name up under the credential's own name, such as `ApiKey`. Register `ImportedCredentialHandler<T>` for the record, so a recipe can replace a secret with a value.
+- A tool or an API that changes an address must count a referenced secret as a stored credential, and `ReferencesOtherSecretsThan` tells whether posted data names a secret that takes the permission.
 - Describe the property to recipes with `SecretName("…")` of `SiteSettingsSchemaBase`.

@@ -110,6 +110,34 @@ public static class AIConnectionMetadataSchemaBuilders
                     .AdditionalProperties(RecipeStepSchemaBuilders.String())))
             .AdditionalProperties(true);
 
+    /// <summary>
+    /// Describes the <c>SecretReferences</c> entry of a record's properties: the Orchard Core secrets the record uses, by
+    /// the name of the credential each one holds.
+    /// </summary>
+    /// <param name="credentials">The credentials the record can keep in a secret, such as <c>ApiKey</c>.</param>
+    public static JsonSchemaBuilder BuildSecretReferencesSchema(params string[] credentials)
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Properties(
+                ("Names", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object)
+                    .Properties(credentials
+                        .Select(credential => (credential, RecipeStepSchemaBuilders.String().Description($"The name of the secret (OrchardCore.Secrets feature) that holds {credential}. It wins over the value in the metadata. Create the secret with the 'Secrets' recipe step.")))
+                        .ToArray())
+                    .AdditionalProperties(RecipeStepSchemaBuilders.String())))
+            .AdditionalProperties(true)
+            .Description("The secrets the record uses instead of credentials of its own, by the name of the credential. The names are exported; the values never are.");
+
+    /// <summary>
+    /// The credentials of an MCP (SSE) or A2A connection that can be kept in a secret.
+    /// </summary>
+    public static readonly string[] ConnectionCredentials = ["ApiKey", "BasicPassword", "OAuth2ClientSecret", "OAuth2ClientCertificate", "OAuth2ClientCertificatePassword"];
+
+    /// <summary>
+    /// The credentials of an FTP or SFTP connection that can be kept in a secret.
+    /// </summary>
+    public static readonly string[] FileTransferCredentials = ["Password", "Passphrase", "ProxyPassword"];
+
     private static JsonSchemaBuilder BuildAdditionalHeadersSchema(string description)
         => new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)

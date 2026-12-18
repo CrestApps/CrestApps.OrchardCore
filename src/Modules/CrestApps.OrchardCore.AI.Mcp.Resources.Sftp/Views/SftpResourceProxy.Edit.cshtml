@@ -44,15 +44,7 @@
 <div class="ocat-wrapper">
     <label asp-for="ProxyPassword" class="ocat-label">@T["Proxy password"]</label>
     <div class="ocat-end">
-        @if (Model.HasProxyPassword)
-        {
-            <input asp-for="ProxyPassword" type="password" class="form-control" placeholder="@T["Keep current password"]" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
-            <span class="hint">@T["Leave empty to keep the current proxy password."]</span>
-        }
-        else
-        {
-            <input asp-for="ProxyPassword" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
-        }
+        <secret-input asp-for="ProxyPassword" secret-name="SftpResource.ProxyPassword" />
         <span asp-validation-for="ProxyPassword" class="text-danger"></span>
     </div>
 </div>

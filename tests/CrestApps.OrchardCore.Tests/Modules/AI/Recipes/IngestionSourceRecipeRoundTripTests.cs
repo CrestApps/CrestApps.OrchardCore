@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.AI.FileSources.Recipes;
 using CrestApps.OrchardCore.AI.WebCrawlers.Deployments;
 using CrestApps.OrchardCore.AI.WebCrawlers.Recipes;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -51,6 +52,7 @@ public sealed class IngestionSourceRecipeRoundTripTests
             ["Password"] = "protected-password",
             ["ValidateAnyCertificate"] = true,
         };
+        fileSource.SetSecretName("ProxyPassword", "Ftp.ProxyPassword");
         source.Entries.Add(fileSource);
 
         var target = new InMemorySourceManager<FileSource>();
@@ -78,6 +80,9 @@ public sealed class IngestionSourceRecipeRoundTripTests
         Assert.Equal("ftp.example.test", metadata["Host"].GetValue<string>());
         Assert.True(metadata["ValidateAnyCertificate"].GetValue<bool>());
         Assert.False(metadata.ContainsKey("Password"));
+
+        // The name of a secret is no secret: without it the other site would not know which one to use.
+        Assert.Equal("Ftp.ProxyPassword", imported.GetStoredSecret("ProxyPassword", null).SecretName);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 
@@ -25,7 +26,7 @@ public class SftpConnectionFieldsViewModel
     /// <summary>
     /// Gets or sets the password.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has password.
@@ -47,7 +48,7 @@ public class SftpConnectionFieldsViewModel
     /// <summary>
     /// Gets or sets the passphrase.
     /// </summary>
-    public string Passphrase { get; set; }
+    public SecretInputViewModel Passphrase { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has passphrase.
@@ -78,7 +79,7 @@ public class SftpConnectionFieldsViewModel
     /// <summary>
     /// Gets or sets the proxy password.
     /// </summary>
-    public string ProxyPassword { get; set; }
+    public SecretInputViewModel ProxyPassword { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has proxy password.

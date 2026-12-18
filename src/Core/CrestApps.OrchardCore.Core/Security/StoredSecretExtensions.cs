@@ -6,9 +6,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using OrchardCore.Localization;
 using OrchardCore.Secrets;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Core.Security;
 
@@ -23,10 +21,6 @@ namespace CrestApps.OrchardCore.Core.Security;
 /// </remarks>
 public static class StoredSecretExtensions
 {
-    // The permissions of the Secrets module. Permissions are matched by name, and a library can't reference the module.
-    private static readonly Permission _manageSecrets = new("ManageSecrets");
-    private static readonly Permission _viewSecrets = new("ViewSecrets", LocalizationSource.Create("View secrets", typeof(StoredSecretExtensions)), [_manageSecrets]);
-
     /// <summary>
     /// Applies what a form posted for a credential and returns what to store. A new value is protected, a blank value
     /// keeps the stored one, a chosen secret replaces the stored value with its name, and <paramref name="remove"/>
@@ -196,6 +190,6 @@ public static class StoredSecretExtensions
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
 
         return httpContext?.User is not null &&
-            await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, _viewSecrets);
+            await httpContext.RequestServices.GetRequiredService<IAuthorizationService>().AuthorizeAsync(httpContext.User, SecretPermissions.ViewSecrets);
     }
 }

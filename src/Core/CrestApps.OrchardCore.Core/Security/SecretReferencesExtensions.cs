@@ -57,4 +57,20 @@ public static class SecretReferencesExtensions
 
         entity.Put(new SecretReferences { Names = names });
     }
+
+    /// <summary>
+    /// Returns whether a record references a secret that the stored record doesn't, which takes the permission to view
+    /// secrets. Data that comes from a person, such as the body of an API call, is checked with it.
+    /// </summary>
+    /// <param name="entity">The record as it would be saved.</param>
+    /// <param name="stored">The record as it is stored now; <see langword="null"/> for a new one.</param>
+    public static bool ReferencesOtherSecretsThan(this ExtensibleEntity entity, ExtensibleEntity stored)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+
+        return entity.TryGet<SecretReferences>(out var references) &&
+            references.Names is not null &&
+            references.Names.Any(reference => !string.IsNullOrWhiteSpace(reference.Value) &&
+                !string.Equals(reference.Value.Trim(), stored?.GetStoredSecret(reference.Key, protectedValue: null).SecretName, StringComparison.OrdinalIgnoreCase));
+    }
 }

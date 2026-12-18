@@ -1,4 +1,5 @@
 ﻿using CrestApps.Core.AI;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
@@ -72,15 +73,7 @@ public sealed class AIProviderConnectionsRecipeStep : IRecipeStep
                 ("AzureConnectionMetadata", AzureMetadata("Metadata for Azure OpenAI connections.")),
                 ("AzureOpenAIConnectionMetadata", AzureMetadata("Legacy metadata alias for Azure OpenAI connections, read when AzureConnectionMetadata is missing.")),
                 ("AzureAIInferenceConnectionMetadata", AzureMetadata("Metadata for Azure AI Inference connections.")),
-                ("SecretReferences", new JsonSchemaBuilder()
-                    .Type(SchemaValueType.Object)
-                    .Properties(
-                        ("Names", new JsonSchemaBuilder()
-                            .Type(SchemaValueType.Object)
-                            .Properties(("ApiKey", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name of the secret (OrchardCore.Secrets feature) that holds the API key. It wins over the key in the metadata. Create the secret with the 'Secrets' recipe step.")))
-                            .AdditionalProperties(true)))
-                    .AdditionalProperties(true)
-                    .Description("The secrets the connection uses instead of a key of its own.")))
+                ("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema("ApiKey")))
             .AdditionalProperties(true)
             .Description("Provider-specific connection metadata grouped by metadata object name. Merged into the stored properties.");
 
