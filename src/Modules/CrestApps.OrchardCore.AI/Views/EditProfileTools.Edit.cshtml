@@ -3,7 +3,7 @@
 
 @model EditProfileToolsViewModel
 
-@if (Model.Tools is null || Model.Tools.Count == 0)
+@if ((Model.Tools is null || Model.Tools.Count == 0) && (Model.KeptTools is null || Model.KeptTools.Length == 0))
 {
     return;
 }
@@ -34,7 +34,7 @@
         </div>
 
         <div class="tool-groups-container">
-            @foreach (var tools in Model.Tools)
+            @foreach (var tools in Model.Tools ?? new())
             {
                 var groupKey = tools.Key;
                 var groupId = groupKey.Replace(" ", "-");
@@ -80,6 +80,24 @@
         </div>
 
         <div class="tool-no-results text-muted small d-none">@T["No tools match your search."]</div>
+
+        @if (Model.KeptTools?.Length > 0)
+        {
+            <div class="tool-kept mt-3">
+                @for (var i = 0; i < Model.KeptTools.Length; i++)
+                {
+                    var kept = Model.KeptTools[i];
+                    var keptId = $"{Html.IdFor(m => m.KeptTools)}_{i}";
+
+                    @* Not posted: the tool stays chosen whatever the form says. *@
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="@keptId" checked disabled />
+                        <label class="form-check-label" for="@keptId">@kept.DisplayText</label>
+                        <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
+                    </div>
+                }
+            </div>
+        }
     </div>
 </div>
 

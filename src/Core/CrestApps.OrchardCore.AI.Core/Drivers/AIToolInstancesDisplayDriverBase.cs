@@ -80,16 +80,19 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
         }
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
+        var selectedNames = GetSelectedInstanceNames(model) ?? [];
 
-        if (accessibleInstances.Count == 0)
+        // The instances someone with more access chose are shown, and the user can't change them.
+        var keptNames = AIToolPickerSelection.GetKept(selectedNames, accessibleInstances.Select(instance => instance.Name));
+
+        if (accessibleInstances.Count == 0 && keptNames.Length == 0)
         {
             return null;
         }
 
         return Initialize<EditToolInstancesViewModel>(EditorShapeType, viewModel =>
         {
-            var selectedNames = GetSelectedInstanceNames(model) ?? [];
-
+            viewModel.KeptInstanceNames = keptNames;
             viewModel.Instances = accessibleInstances
                 .Select(instance => new ToolInstanceEntry
                 {
@@ -110,12 +113,6 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
         }
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
-
-        if (accessibleInstances.Count == 0)
-        {
-            return null;
-        }
-
         var viewModel = new EditToolInstancesViewModel();
 
         await context.Updater.TryUpdateModelAsync(viewModel, Prefix);
@@ -124,12 +121,11 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
             .Where(entry => entry.IsSelected)
             .Select(entry => entry.Name);
 
-        SetSelectedInstanceNames(model, selectedNames is null
-            ? []
-            : accessibleInstances
-                .Select(instance => instance.Name)
-                .Intersect(selectedNames, StringComparer.OrdinalIgnoreCase)
-                .ToArray());
+        // A user changes only the instances they may pick; the ones someone with more access chose stay.
+        SetSelectedInstanceNames(model, AIToolPickerSelection.Merge(
+            selectedNames,
+            GetSelectedInstanceNames(model),
+            accessibleInstances.Select(instance => instance.Name)));
 
         return await EditAsync(model, context);
     }

@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Http;
@@ -50,27 +51,18 @@ internal sealed class AIProfileTemplateToolsDisplayDriver : DisplayDriver<AIProf
             return null;
         }
 
-        var user = _httpContextAccessor.HttpContext.User;
-        var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>();
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
+        var selectedNames = template.GetOrCreate<ProfileTemplateMetadata>().ToolNames ?? [];
+        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions);
 
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
-        {
-            if (await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
-            {
-                accessibleTools[tool.Key] = tool.Value;
-            }
-        }
-
-        if (accessibleTools.Count == 0)
+        if (accessibleTools.Count == 0 && keptTools.Length == 0)
         {
             return null;
         }
 
         return Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
         {
-            var metadata = template.GetOrCreate<ProfileTemplateMetadata>();
-            var selectedNames = metadata.ToolNames ?? [];
-
+            model.KeptTools = keptTools;
             model.Tools = accessibleTools
             .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])
             .OrderBy(group => group.Key)
@@ -96,20 +88,12 @@ internal sealed class AIProfileTemplateToolsDisplayDriver : DisplayDriver<AIProf
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.GetSelectedToolNames();
-
         var metadata = template.GetOrCreate<ProfileTemplateMetadata>();
 
-        if (selectedToolKeys is null || !selectedToolKeys.Any())
-        {
-            metadata.ToolNames = [];
-        }
-        else
-        {
-            metadata.ToolNames = _toolDefinitions.GetSelectableTools().Keys
-                .Intersect(selectedToolKeys)
-                .ToArray();
-        }
+        // A user changes only the tools they may pick; the ones someone with more access chose stay.
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
+
+        metadata.ToolNames = AIToolPickerSelection.Merge(model.GetSelectedToolNames(), metadata.ToolNames, accessibleTools.Keys);
 
         template.Put(metadata);
 

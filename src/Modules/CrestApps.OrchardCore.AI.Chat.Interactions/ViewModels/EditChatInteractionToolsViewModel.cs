@@ -1,4 +1,5 @@
 ﻿using CrestApps.Core.AI.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
 
@@ -17,6 +18,13 @@ public class EditChatInteractionToolsViewModel
     /// tools, however many tools there are.
     /// </summary>
     public string[] SelectedToolNames { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tools someone with more access chose. They stay when the user saves, and the editor shows them
+    /// without letting the user change them.
+    /// </summary>
+    [BindNever]
+    public ToolEntry[] KeptTools { get; set; } = [];
 
     /// <summary>
     /// Gets the names of the ticked tools: the posted <see cref="SelectedToolNames"/>, or the ticked entries of

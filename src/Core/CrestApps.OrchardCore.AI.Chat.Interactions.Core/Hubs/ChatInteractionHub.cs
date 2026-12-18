@@ -4,6 +4,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat.Hubs;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.ResponseHandling;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Core;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Settings;
 using CrestApps.OrchardCore.AI.Core;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
@@ -200,7 +202,16 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
 
     protected override async Task ApplyCoreSettingsAsync(IServiceProvider services, ChatInteraction interaction, JsonElement settings)
     {
+        var savedToolNames = interaction.ToolNames?.ToArray() ?? [];
+
         await base.ApplyCoreSettingsAsync(services, interaction, settings);
+
+        // A user changes only the tools they may pick: a tampered payload adds nothing, and the tools someone with more
+        // access chose stay.
+        var pickableTools = await services.GetRequiredService<IAIToolAccessEvaluator>()
+            .GetPickableToolsAsync(Context.User, services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value);
+
+        interaction.ToolNames = [.. AIToolPickerSelection.Merge(interaction.ToolNames, savedToolNames, pickableTools.Keys)];
 
         // The chat interaction saves its editor through this hub (there is no form POST), so the
         // metadata-driven model parameters are collected as namespaced "setting-input" values and persisted

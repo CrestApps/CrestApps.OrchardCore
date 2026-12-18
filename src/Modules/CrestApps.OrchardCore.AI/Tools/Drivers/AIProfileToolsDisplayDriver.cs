@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Http;
@@ -53,28 +54,20 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
             return null;
         }
 
-        // Filter tools based on user permissions
-        var user = _httpContextAccessor.HttpContext.User;
-        var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>();
+        // The editor lists the tools the user may pick, and shows the ones someone with more access chose without letting
+        // the user change them.
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
+        var selectedNames = GetSelectedToolNames(profile);
+        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions);
 
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
-        {
-            // Check if user has access to this tool
-            if (await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
-            {
-                accessibleTools[tool.Key] = tool.Value;
-            }
-        }
-
-        if (accessibleTools.Count == 0)
+        if (accessibleTools.Count == 0 && keptTools.Length == 0)
         {
             return null;
         }
 
         return Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
         {
-            var selectedNames = GetSelectedToolNames(profile);
-
+            model.KeptTools = keptTools;
             model.Tools = accessibleTools
             .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])
             .OrderBy(group => group.Key)
@@ -99,20 +92,14 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.GetSelectedToolNames();
+        // A user changes only the tools they may pick: a tampered post adds nothing, and the tools someone with more
+        // access chose stay, also when the user sees none.
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
 
-        var metadata = new FunctionInvocationMetadata();
-
-        if (selectedToolKeys is null || !selectedToolKeys.Any())
+        var metadata = new FunctionInvocationMetadata
         {
-            metadata.Names = [];
-        }
-        else
-        {
-            metadata.Names = _toolDefinitions.GetSelectableTools().Keys
-                .Intersect(selectedToolKeys)
-                .ToArray();
-        }
+            Names = AIToolPickerSelection.Merge(model.GetSelectedToolNames(), GetSelectedToolNames(profile), accessibleTools.Keys),
+        };
 
         profile.Put(metadata);
 

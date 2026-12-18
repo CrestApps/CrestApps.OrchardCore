@@ -4,13 +4,16 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Services;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -112,7 +115,10 @@ internal static class AIProfilesApiEndpoints
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -135,6 +141,12 @@ internal static class AIProfilesApiEndpoints
         }
 
         var profile = await profileManager.NewAsync(body, httpContext.RequestAborted);
+
+        if (await CheckToolsAsync(null, profile, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value) is { } refusedTools)
+        {
+            return refusedTools;
+        }
+
         var validation = await profileManager.ValidateAsync(profile, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -152,7 +164,10 @@ internal static class AIProfilesApiEndpoints
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -179,6 +194,12 @@ internal static class AIProfilesApiEndpoints
         var copy = await profileManager.NewAsync(JsonSerializer.SerializeToNode(profile) is JsonObject current ? AISourceCatalogApi.Merge(current, body) : body, httpContext.RequestAborted);
         copy.ItemId = profile.ItemId;
         copy.Name = profile.Name;
+
+        if (await CheckToolsAsync(profile, copy, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value) is { } refusedTools)
+        {
+            return refusedTools;
+        }
+
         var validation = await profileManager.ValidateAsync(copy, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -254,6 +275,48 @@ internal static class AIProfilesApiEndpoints
             profile.Type.ToString(),
             profile.TryGet<AIProfileVersionMetadata>(out var version) ? version.Version : null,
             profile.CreatedUtc);
+
+    // The API applies the rule of the profile editor: a caller changes only the tools and tool instances they may pick.
+    // It refuses a change to any other one instead of dropping it without a word, and leaves the ones it does not change.
+    internal static async Task<ValidationProblem> CheckToolsAsync(
+        AIProfile current,
+        AIProfile changed,
+        HttpContext httpContext,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        AIToolDefinitionOptions toolDefinitions)
+    {
+        var pickableTools = (await toolAccessEvaluator.GetPickableToolsAsync(httpContext.User, toolDefinitions)).Keys;
+        var pickableInstances = (await toolInstanceAccessor.GetAccessibleInstancesAsync(httpContext.RequestAborted)).Select(instance => instance.Name);
+        var errors = new Dictionary<string, string[]>();
+
+        var tools = Unpickable(current?.GetOrCreate<FunctionInvocationMetadata>().Names, changed.GetOrCreate<FunctionInvocationMetadata>().Names, pickableTools);
+
+        if (tools.Length > 0)
+        {
+            errors["tools"] = [$"These tools can't be added or removed with your access: {string.Join(", ", tools)}."];
+        }
+
+        var instances = Unpickable(current?.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames, changed.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames, pickableInstances);
+
+        if (instances.Length > 0)
+        {
+            errors["toolInstances"] = [$"These tool instances can't be added or removed with your access: {string.Join(", ", instances)}."];
+        }
+
+        return errors.Count == 0 ? null : TypedResults.ValidationProblem(errors);
+    }
+
+    private static string[] Unpickable(IEnumerable<string> before, IEnumerable<string> after, IEnumerable<string> pickable)
+    {
+        var beforeNames = new HashSet<string>(before ?? [], StringComparer.OrdinalIgnoreCase);
+        var afterNames = new HashSet<string>(after ?? [], StringComparer.OrdinalIgnoreCase);
+        var pickableNames = new HashSet<string>(pickable ?? [], StringComparer.OrdinalIgnoreCase);
+
+        beforeNames.SymmetricExceptWith(afterNames);
+
+        return [.. beforeNames.Where(name => !pickableNames.Contains(name)).Order(StringComparer.OrdinalIgnoreCase)];
+    }
 
     private static ProblemHttpResult Forbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");

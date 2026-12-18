@@ -1,6 +1,7 @@
 ﻿using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -47,27 +48,19 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
             return null;
         }
 
-        // Filter tools based on user permissions
-        var user = _httpContextAccessor.HttpContext.User;
-        var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>();
+        // The editor lists the tools the user may pick, and shows the ones someone with more access chose without letting
+        // the user change them.
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
+        var keptTools = AIToolPickerSelection.GetKeptEntries(interaction.ToolNames, accessibleTools.Keys, _toolDefinitions);
 
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
-        {
-            // Check if user has access to this tool
-
-            if (await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
-            {
-                accessibleTools[tool.Key] = tool.Value;
-            }
-        }
-
-        if (accessibleTools.Count == 0)
+        if (accessibleTools.Count == 0 && keptTools.Length == 0)
         {
             return null;
         }
 
         return Initialize<EditChatInteractionToolsViewModel>("ChatInteractionTools_Edit", model =>
         {
+            model.KeptTools = keptTools;
             model.Tools = accessibleTools
             .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"].Value)
             .OrderBy(group => group.Key)
@@ -92,13 +85,10 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.GetSelectedToolNames();
+        // A user changes only the tools they may pick; the ones someone with more access chose stay.
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
 
-        interaction.ToolNames = selectedToolKeys is null || !selectedToolKeys.Any()
-        ? []
-        : _toolDefinitions.GetSelectableTools().Keys
-            .Intersect(selectedToolKeys)
-            .ToList();
+        interaction.ToolNames = [.. AIToolPickerSelection.Merge(model.GetSelectedToolNames(), interaction.ToolNames, accessibleTools.Keys)];
 
         return Edit(interaction, context);
     }

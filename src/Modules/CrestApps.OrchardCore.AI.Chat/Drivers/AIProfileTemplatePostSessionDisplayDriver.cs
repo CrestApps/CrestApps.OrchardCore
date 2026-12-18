@@ -174,20 +174,11 @@ public sealed class AIProfileTemplatePostSessionDisplayDriver : DisplayDriver<AI
             }
         }
 
-        var selectedToolKeys = model.GetSelectedPostSessionToolNames();
-
-        var toolNames = Array.Empty<string>();
-
-        if (selectedToolKeys is not null && selectedToolKeys.Any())
-        {
-            toolNames = _toolDefinitions.GetSelectableTools().Keys
-                .Intersect(selectedToolKeys)
-                .ToArray();
-        }
-
-        var toolInstanceNames = await GetSelectedInstanceNamesAsync(model);
-
         var postSessionSettings = template.GetOrCreate<AIProfilePostSessionSettings>();
+
+        // A user changes only the tools they may pick; the ones someone with more access chose stay.
+        var toolNames = AIToolPickerSelection.Merge(model.GetSelectedPostSessionToolNames(), postSessionSettings.ToolNames, (await GetAccessibleToolsAsync()).Keys);
+        var toolInstanceNames = await GetSelectedInstanceNamesAsync(model, postSessionSettings.ToolInstanceNames);
         postSessionSettings.EnablePostSessionProcessing = model.EnablePostSessionProcessing;
         postSessionSettings.ToolNames = toolNames;
         postSessionSettings.ToolInstanceNames = toolInstanceNames;
@@ -211,23 +202,16 @@ public sealed class AIProfileTemplatePostSessionDisplayDriver : DisplayDriver<AI
         return await EditAsync(template, context);
     }
 
-    private async Task<string[]> GetSelectedInstanceNamesAsync(AIProfilePostSessionViewModel model)
+    // A user changes only the instances they may pick; the ones someone with more access chose stay.
+    private async Task<string[]> GetSelectedInstanceNamesAsync(AIProfilePostSessionViewModel model, string[] saved)
     {
         var selectedNames = model.PostSessionToolInstances?
             .Where(entry => entry.IsSelected)
             .Select(entry => entry.Name);
 
-        if (selectedNames is null)
-        {
-            return [];
-        }
-
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
 
-        return accessibleInstances
-            .Select(instance => instance.Name)
-            .Intersect(selectedNames, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        return AIToolPickerSelection.Merge(selectedNames, saved, accessibleInstances.Select(instance => instance.Name));
     }
 
     private async Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync()

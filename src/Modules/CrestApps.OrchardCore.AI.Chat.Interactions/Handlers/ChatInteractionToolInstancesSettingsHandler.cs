@@ -28,7 +28,8 @@ internal sealed class ChatInteractionToolInstancesSettingsHandler : IChatInterac
     }
 
     /// <summary>
-    /// Stores the selected tool instance names, keeping only the instances the current user may assign.
+    /// Stores the selected tool instance names: the ticked instances the current user may assign, and the saved ones they
+    /// may not.
     /// A payload without a selection leaves the stored one untouched, so a client that does not send it
     /// cannot clear it.
     /// </summary>
@@ -52,12 +53,11 @@ internal sealed class ChatInteractionToolInstancesSettingsHandler : IChatInterac
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync(cancellationToken);
 
-        var instanceNames = accessibleInstances
-            .Select(instance => instance.Name)
-            .Where(selectedNames.Contains)
-            .ToArray();
-
-        interaction.Alter<AIToolInstanceMetadata>(metadata => metadata.ToolInstanceNames = instanceNames);
+        // The instances someone with more access chose stay.
+        interaction.Alter<AIToolInstanceMetadata>(metadata => metadata.ToolInstanceNames = AIToolPickerSelection.Merge(
+            selectedNames,
+            metadata.ToolInstanceNames,
+            accessibleInstances.Select(instance => instance.Name)));
     }
 
     /// <summary>
