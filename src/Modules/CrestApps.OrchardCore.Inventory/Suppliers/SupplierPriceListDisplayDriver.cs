@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -13,6 +14,7 @@ using OrchardCore;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -26,6 +28,8 @@ namespace CrestApps.OrchardCore.Inventory.Suppliers;
 /// </summary>
 internal sealed class SupplierPriceListDisplayDriver : ContentPartDisplayDriver<SupplierPart>
 {
+    private static readonly LocalizationSource _priceListSource = LocalizationSource.Create<SupplierPriceListDisplayDriver>("Price list");
+
     private readonly SupplierPriceListManager _lists;
     private readonly SupplierPriceListStore _store;
     private readonly IStockItemStore _items;
@@ -114,7 +118,9 @@ internal sealed class SupplierPriceListDisplayDriver : ContentPartDisplayDriver<
             }
         })
         .RenderWhen(() => CanAsync(InventoryPermissions.ManageInventory))
-        .Location(AccountPageTabs.EditorLocation(SupplierPartDisplayDriver.Tab, "2"));
+        .Location(l => l.Zone("Parts", "2")
+            .Tab(SupplierPartDisplayDriver.Tab, AccountPageTabs.GetPosition(SupplierPartDisplayDriver.Tab).ToString(CultureInfo.InvariantCulture))
+            .Card(_priceListSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(SupplierPart part, UpdatePartEditorContext context)
     {

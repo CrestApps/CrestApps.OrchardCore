@@ -14,6 +14,7 @@ const widgetViews = {
     'Modules/CrestApps.OrchardCore.Reports/Widgets/Migrations/ReportDesignWidgetMigrations.cs': 'CrestApps.OrchardCore.Reports/Views/ReportDesignWidgetPart.cshtml',
     'Modules/CrestApps.OrchardCore.Calendars/Migrations/CalendarWidgetMigrations.cs': 'CrestApps.OrchardCore.Calendars/Views/CalendarWidgetPart.cshtml',
     'Modules/CrestApps.OrchardCore.Orders/Dashboard/Migrations/SalesSummaryWidgetMigrations.cs': 'CrestApps.OrchardCore.Orders/Views/SalesSummaryPart.cshtml',
+    'Modules/CrestApps.OrchardCore.Psa.Analytics/Migrations/PsaInsightsWidgetMigrations.cs': 'CrestApps.OrchardCore.Psa.Analytics/Views/PsaInsightsWidgetPart.cshtml',
     'Modules/CrestApps.OrchardCore.Subscriptions/Migrations/SubscriptionSummaryWidgetMigrations.cs': 'CrestApps.OrchardCore.Subscriptions/Views/SubscriptionSummaryPart.cshtml',
 };
 
