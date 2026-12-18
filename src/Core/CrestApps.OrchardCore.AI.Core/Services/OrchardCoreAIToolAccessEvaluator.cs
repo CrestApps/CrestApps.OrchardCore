@@ -53,7 +53,11 @@ public sealed class OrchardCoreAIToolAccessEvaluator : IAIToolAccessEvaluator
 
         if (rule.IsAnonymousSafe)
         {
-            return true;
+            // A tool anyone may call that asks for approval sends or changes something, so picking it takes its own permission.
+            return !definition.RequiresApproval ||
+                (user is not null &&
+                (await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool) ||
+                await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAITool, toolName as object)));
         }
 
         if (user is null)

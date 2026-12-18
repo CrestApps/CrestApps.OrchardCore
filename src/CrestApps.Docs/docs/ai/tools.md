@@ -414,6 +414,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
 | `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
 
+Anyone may call these three tools, a visitor included, because a public chat or a text conversation may send a message. Each one asks for approval, and the person in the chat is the one who approves it. `sendEmail` and `sendSmsMessage` send to any address or number the call gives, and `sendNotification` to any user of the site, so a visitor who reaches a profile with one of them can make the site send a message from its own address or number. Tick them only on a profile whose users may do that. Ticking one on a profile, a template or a chat interaction needs its own **Access AI tool** permission, or **Access any AI tool**. A way to limit who they send to is planned.
+
 ### User and role tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching user-management feature
@@ -441,7 +443,7 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 These tools are added beside `getUserInfo` and `searchForUsers`. They need the permission the **Users** page asks for: to list, view, edit or delete users. Where Orchard Core offers it for the users of one role, that is enough for those users, except for `listUsers`, which needs it for all. Everyone may see their own account with `getUser`. A call that names several users is refused as a whole when one of them is out of reach:
 
 - `listUsers` builds the filter text of the page's search box and runs it through the page's parser and query service. Every user on the page is listed, and any role can be the filter.
-- `getUser` reads any account, with every custom user settings type.
+- `getUser` reads any account, with every custom user settings type. A caller who may not manage one of those types is refused for a user who has values in it.
 - `saveUser`, `setUserAccountState` and `deleteUser` act on any account.
 
 
@@ -794,7 +796,7 @@ Both tools work from the Default tenant only. `saveTenantFeatureProfile` runs th
 | `saveDeploymentPlan` | Creates a plan or replaces the steps of the plan with the same name. Asks for approval. |
 | `deleteDeploymentPlan` | Deletes a plan. Asks for approval. |
 
-`saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
+`listDeploymentPlans` needs **Manage deployment plans** and **Export**, as the list of plans does. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
 
 ### Background task tools
 
@@ -1037,7 +1039,7 @@ The tools apply the checks of the key editor, except that a call that only disab
 | --- | --- |
 | `deleteAIConversation` | Deletes one of the user's own conversations and its transcript by session ID. It cannot be undone. Asks for approval. |
 
-Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` needs the permission that page asks for to delete a conversation. The conversation the assistant is answering in is never deleted.
+Like a profile's chat **History** page, the tool deletes the user's own conversations through the chat session manager. `deleteAIConversation` needs the permissions that page asks for: to delete a conversation, and to chat with the profile of the conversation. The conversation the assistant is answering in is never deleted.
 
 ### MCP connection tools
 

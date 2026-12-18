@@ -11,6 +11,8 @@ using CrestApps.OrchardCore.AI.Agent.Taxonomies;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.ContentLocalization;
+using OrchardCore.ContentLocalization.Models;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
@@ -286,6 +288,25 @@ public sealed class ContentToolAccessTests
         Assert.Equal(expected, await ((AIToolPermissionPolicy)policy).CanOfferAsync(new ClaimsPrincipal(new ClaimsIdentity("test"))));
     }
 
+    [Fact]
+    public async Task ReadingTheTranslations_NeedsToSeeEachOfThem()
+    {
+        // Arrange
+        var french = new ContentItem { ContentItemId = "item-fr", ContentItemVersionId = "v-fr", ContentType = "Article", Latest = true };
+        _draft.Alter<LocalizationPart>(part => part.LocalizationSet = "set-1");
+        var localizations = new Mock<IContentLocalizationManager>();
+        localizations.Setup(manager => manager.GetItemsForSetAsync("set-1")).ReturnsAsync([_draft, french]);
+        using var services = CreateServices(authorize: (_, resource) => !ReferenceEquals(resource, french), configure: collection => collection.AddSingleton(localizations.Object));
+
+        // Act
+        var item = await AIToolAccessTestServices.DecideAsync(GetContentItemTool.TheName, services, Arguments(null));
+        var withTranslations = await AIToolAccessTestServices.DecideAsync(GetContentItemTool.TheName, services, new() { ["contentItemId"] = ItemId, ["include"] = new[] { "localizations" } });
+
+        // Assert
+        Assert.True(item.IsAllowed);
+        Assert.False(withTranslations.IsAllowed);
+    }
+
     private static Dictionary<string, object> Arguments(string argument)
     {
         var arguments = new Dictionary<string, object> { ["contentItemId"] = ItemId };
@@ -301,7 +322,7 @@ public sealed class ContentToolAccessTests
     private static List<(string Permission, object Resource)> Checks(IServiceProvider services)
         => services.GetRequiredService<FakeAuthorizationService>().Checks;
 
-    private ServiceProvider CreateServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider CreateServices(bool signedIn = true, Func<Permission, object, bool> authorize = null, Action<IServiceCollection> configure = null)
     {
         var article = new ContentTypeDefinition("Article", "Article");
         var definitions = new Mock<IContentDefinitionManager>();
@@ -319,6 +340,7 @@ public sealed class ContentToolAccessTests
 
         services.AddSingleton(_contentManager.Object);
         services.AddSingleton(definitions.Object);
+        configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

@@ -2,6 +2,7 @@ using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Analytics;
 using CrestApps.OrchardCore.AI.Agent.Communications;
+using CrestApps.OrchardCore.AI.Agent.ContentTypes.Access;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
 using CrestApps.OrchardCore.AI.Agent.Contents.Access;
@@ -15,6 +16,7 @@ using CrestApps.OrchardCore.AI.Agent.System;
 using CrestApps.OrchardCore.AI.Agent.Tenants;
 using CrestApps.OrchardCore.AI.Agent.Users;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
+using CrestApps.OrchardCore.AI.Agent.Workflows.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -494,7 +496,7 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
             .WithDescription(S["Creates a new content type definition or updates an existing one."])
             .WithCategory(S["Content definitions"])
             .AsSecurity()
-            .RequirePermission(DeploymentPermissions.Import)
+            .RequirePolicy<ImportContentTypeDefinitionsPolicy>()
             .Selectable();
     }
 }
@@ -776,7 +778,7 @@ public sealed class WorkflowsRecipesStartup : StartupBase
             .WithDescription(S["Create or update information a workflow."])
             .WithCategory(S["Workflow management"])
             .AsSecurity()
-            .RequirePermission(DeploymentPermissions.Import)
+            .RequirePolicy<ImportWorkflowPolicy>()
             .Selectable();
 
         services.AddCoreAITool<ListWorkflowActivitiesTool>(ListWorkflowActivitiesTool.TheName)

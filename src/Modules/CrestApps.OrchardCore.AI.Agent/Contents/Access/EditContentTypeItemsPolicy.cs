@@ -76,17 +76,16 @@ internal sealed class EditContentTypeItemsPolicy : AIToolPermissionPolicy
         return AIToolAccessDecision.Allow();
     }
 
-    private static List<string> GetNames(AIToolAccessContext context)
+    // The names the tool reads, the way it reads them.
+    private static string[] GetNames(AIToolAccessContext context)
     {
-        var names = AgentToolArguments.TryReadStrings(context.Arguments, "contentTypes", out var given) && given is not null
-            ? given
-            : [];
-
-        if (context.Arguments.TryGetFirstString("contentType", out var name))
+        if (context.ToolName == GetContentItemSchemaTool.TheName)
         {
-            names.Add(name);
+            return GetContentItemSchemaTool.GetRequestedContentTypes(context.Arguments);
         }
 
-        return names;
+        return context.Arguments.TryGetFirstString("contentType", out var name)
+            ? [name]
+            : [];
     }
 }

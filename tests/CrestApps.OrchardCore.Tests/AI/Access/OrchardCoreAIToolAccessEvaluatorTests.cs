@@ -35,6 +35,9 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
     [InlineData("none", "AccessAITool", true)]
     [InlineData("a_tool_instance", "AccessAITool", true)]
     [InlineData("a_tool_instance", "ManageTestOrders", false)]
+    [InlineData("safe_with_approval", null, false)]
+    [InlineData("safe_with_approval", "AccessAITool", true)]
+    [InlineData("safe_with_approval", "AccessAnyAITool", true)]
     public async Task AUser_MayPickATool_TheyMayCall(string toolName, string held, bool expected)
     {
         // Act
@@ -46,6 +49,7 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
 
     [Theory]
     [InlineData("safe", true)]
+    [InlineData("safe_with_approval", false)]
     [InlineData("permission", false)]
     [InlineData("policy", false)]
     public async Task Nobody_MayOnlyPickAToolAnyoneMayCall(string toolName, bool expected)
@@ -59,6 +63,7 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
         var services = AgentToolTestContext.CreateServices(authorize: (permission, _) => permission.Name == held);
 
         services.AddCoreAITool<TestTool>("safe").AnonymousSafe();
+        services.AddCoreAITool<TestTool>("safe_with_approval").AsExternal().AnonymousSafe();
         services.AddCoreAITool<TestTool>("permission").RequirePermission(_manageOrders);
         services.AddCoreAITool<TestTool>("policy").RequirePolicy<OrderPolicy>();
         services.AddCoreAITool<TestTool>("unnamed_policy").RequirePolicy<UnnamedPolicy>();

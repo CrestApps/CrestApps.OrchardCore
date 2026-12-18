@@ -1,8 +1,14 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Agent.AuditTrail;
+using CrestApps.OrchardCore.AI.Agent.ChatSessions;
+using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.AI.Agent.Deployment;
 using CrestApps.OrchardCore.AI.Agent.DataSources;
 using CrestApps.OrchardCore.AI.Agent.Media;
 using CrestApps.OrchardCore.AI.Agent.Memory;
@@ -22,6 +28,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.AuditTrail.Models;
 using OrchardCore.AuditTrail.Services;
+using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Builders;
+using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
 using OrchardCore.Queries;
@@ -217,8 +227,9 @@ public sealed class AgentToolAccessTests
     [InlineData(null, false)]
     public async Task ListingTheWholeMediaLibrary_NeedsEveryFolder(string path, bool expected)
     {
-        // Arrange: the caller manages the normal folders, not the ones of other users.
-        var harness = new MediaToolHarness { Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource is not null };
+        // Arrange: the caller manages the normal folders and their own, not the ones of other users.
+        var harness = new MediaToolHarness { Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString() != "_Users/other" };
+        harness.Store.AddFolder("open").AddFolder("_Users").AddFolder("_Users/other");
         using var services = harness.Build();
 
         // Act
@@ -232,6 +243,9 @@ public sealed class AgentToolAccessTests
     [InlineData("https://example.com/logo.png", null, true)]
     [InlineData("https://example.com/logo.svg", null, false)]
     [InlineData("https://example.com/logo.png", "logo.svg", false)]
+    [InlineData("https://example.com/logo.svg/", null, false)]
+    [InlineData("https://example.com/logo.png", "logo.svg ", false)]
+    [InlineData("https://example.com/logo.png", "logo.svg/", false)]
     public async Task StoringAFileWithARestrictedExtension_NeedsThePermissionForIt(string url, string fileName, bool expected)
     {
         // Arrange
@@ -401,6 +415,107 @@ public sealed class AgentToolAccessTests
 
         // Assert
         Assert.Equal(expected, decision.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("a.svg ")]
+    [InlineData("a.svg/")]
+    [InlineData(" a.SVG")]
+    public async Task MovingAFileToARestrictedExtension_NeedsThePermissionForIt_HoweverTheNameIsWritten(string newName)
+    {
+        // Arrange
+        var harness = new MediaToolHarness { Authorize = (permission, _) => permission.Name != "UploadRestrictedMedia" };
+        harness.MediaOptions.RestrictedFileExtensions = new HashSet<string>([".svg"], StringComparer.OrdinalIgnoreCase);
+        using var services = harness.Build();
+        var files = JsonNode.Parse($$"""[{ "path": "open/a.txt", "newPath": "open/{{newName}}" }]""");
+
+        // Act & Assert
+        Assert.False((await AIToolAccessTestServices.DecideAsync(MoveMediaFilesTool.TheName, services, new() { ["files"] = files })).IsAllowed);
+    }
+
+    [Fact]
+    public async Task ARecursiveMediaList_NeedsEveryFolderBelowWhereItStarts()
+    {
+        // Arrange
+        var harness = new MediaToolHarness { Authorize = (permission, resource) => permission.Name != "ManageMediaFolder" || resource?.ToString().StartsWith("open/private", StringComparison.Ordinal) != true };
+        harness.Store.AddFolder("open").AddFolder("open/public").AddFolder("open/private");
+        using var services = harness.Build();
+
+        // Act
+        var recursive = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open", ["recursive"] = true });
+        var oneFolder = await AIToolAccessTestServices.DecideAsync(ListMediaFilesTool.TheName, services, new() { ["path"] = "open" });
+
+        // Assert
+        Assert.False(recursive.IsAllowed);
+        Assert.True(oneFolder.IsAllowed);
+    }
+
+    [Theory]
+    [InlineData(ListDeploymentPlansTool.TheName, "ManageDeploymentPlan", "Export")]
+    [InlineData(CreateOrUpdateContentTypeDefinitionsTool.TheName, "Import", "EditContentTypes")]
+    [InlineData(CreateOrUpdateWorkflowTool.TheName, "Import", "ManageWorkflows")]
+    public async Task ATool_WhoseAdminPageAsksForTwoPermissions_NeedsBoth(string toolName, string first, string second)
+    {
+        // Arrange
+        using var both = CreateServices(permission => permission.Name == first || permission.Name == second);
+        using var firstOnly = CreateServices(permission => permission.Name == first);
+        using var secondOnly = CreateServices(permission => permission.Name == second);
+
+        // Act & Assert
+        Assert.True((await AIToolAccessTestServices.DecideAsync(toolName, both)).IsAllowed);
+        Assert.False((await AIToolAccessTestServices.DecideAsync(toolName, firstOnly)).IsAllowed);
+        Assert.False((await AIToolAccessTestServices.DecideAsync(toolName, secondOnly)).IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("session-1", true, true)]
+    [InlineData("session-1", false, false)]
+    [InlineData("missing", false, true)]
+    public async Task DeletingAConversation_NeedsToChatWithItsProfile(string sessionId, bool mayChat, bool expected)
+    {
+        // Arrange
+        var profile = new AIProfile { ItemId = "profile-1", Name = "support" };
+        var sessions = new Mock<IAIChatSessionManager>();
+        sessions.Setup(manager => manager.FindByIdAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(new AIChatSession { SessionId = "session-1", ProfileId = profile.ItemId });
+        var profiles = new Mock<global::CrestApps.Core.AI.Profiles.IAIProfileManager>();
+        profiles.Setup(manager => manager.FindByIdAsync(profile.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(profile);
+        using var services = AgentToolTestContext.CreateServices(authorize: (permission, resource) => permission.Name == "DeleteChatSession" || (mayChat && ReferenceEquals(resource, profile)))
+            .AddSingleton(sessions.Object)
+            .AddSingleton(profiles.Object)
+            .BuildServiceProvider();
+
+        // Act & Assert
+        Assert.Equal(expected, (await AIToolAccessTestServices.DecideAsync(DeleteAIConversationTool.TheName, services, new() { ["sessionId"] = sessionId })).IsAllowed);
+    }
+
+    [Theory]
+    [InlineData("Article", true)]
+    [InlineData("Invoice", false)]
+    [InlineData(" Invoice ", false)]
+    public async Task TheContentItemSchema_IsForTheContentTypesTheCallerMayEdit_HoweverTheTypesAreGiven(string contentType, bool expected)
+    {
+        // Arrange
+        var definitions = new Mock<IContentDefinitionManager>();
+        var article = new ContentTypeDefinitionBuilder().WithName("Article").Securable().Build();
+        var invoice = new ContentTypeDefinitionBuilder().WithName("Invoice").Securable().Build();
+        definitions.Setup(manager => manager.ListTypeDefinitionsAsync()).ReturnsAsync([article, invoice]);
+        definitions.Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>())).ReturnsAsync((string name) => new[] { article, invoice }.FirstOrDefault(definition => definition.Name == name?.Trim()));
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.NewAsync(It.IsAny<string>())).ReturnsAsync((string type) => new ContentItem { ContentType = type });
+        using var services = AgentToolTestContext.CreateServices(authorize: (permission, resource) => (resource as ContentItem)?.ContentType == "Article" || permission.Name.EndsWith("_Article", StringComparison.Ordinal))
+            .AddSingleton(definitions.Object)
+            .AddSingleton(contentManager.Object)
+            .BuildServiceProvider();
+
+        // Act
+        var asText = await AIToolAccessTestServices.DecideAsync(GetContentItemSchemaTool.TheName, services, new() { ["contentTypes"] = contentType });
+        var asList = await AIToolAccessTestServices.DecideAsync(GetContentItemSchemaTool.TheName, services, new() { ["contentTypes"] = JsonSerializer.SerializeToElement(new[] { contentType }) });
+        var asJsonText = await AIToolAccessTestServices.DecideAsync(GetContentItemSchemaTool.TheName, services, new() { ["contentTypes"] = JsonSerializer.SerializeToElement(contentType) });
+
+        // Assert
+        Assert.Equal(expected, asText.IsAllowed);
+        Assert.Equal(expected, asList.IsAllowed);
+        Assert.Equal(expected, asJsonText.IsAllowed);
     }
 
     private static Dictionary<string, object> MediaArguments(string argument, string value)

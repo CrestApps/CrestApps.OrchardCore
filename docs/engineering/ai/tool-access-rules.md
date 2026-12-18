@@ -36,7 +36,7 @@
 | `analyze_pdf_layout` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `analyze_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `answerWorkOrderChecklist` | WorkOrders | Write | Permission `ManageWorkOrders` |
-| `applyContentTypeDefinitionFromRecipe` | AI.Agent | Security | Permission `Import` |
+| `applyContentTypeDefinitionFromRecipe` | AI.Agent | Security | Policy `ImportContentTypeDefinitionsPolicy` |
 | `applySiteSettings` | AI.Agent | Security | Permission `Import` |
 | `applyTransactionCredit` | Transactions | External | Permission `ManageTransactions` |
 | `apply_presentation_branding` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -105,7 +105,7 @@
 | `createCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
 | `createInstallmentPlan` | Subscriptions | Write | Permission `ManageInstallmentPlans` |
 | `createOrUpdateContentItem` | AI.Agent | Write | Policy `SaveContentItemPolicy` |
-| `createOrUpdateWorkflow` | AI.Agent | Security | Permission `Import` |
+| `createOrUpdateWorkflow` | AI.Agent | Security | Policy `ImportWorkflowPolicy` |
 | `createShiftSchedule` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `createShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
 | `createShipment` | Shipping | Write | Permission `FulfillOrders` |
@@ -131,7 +131,7 @@
 | `declareShiftTips` | PointOfSale | External | Permission `ManageRegisters` |
 | `deleteA2AConnection` | AI.Agent | Destructive | Permission `ManageA2AConnections` |
 | `deleteAIApiKey` | AI.Agent | Security | Permission `ManageAIApiKeys` |
-| `deleteAIConversation` | AI.Agent | Destructive | Permission `DeleteChatSession` |
+| `deleteAIConversation` | AI.Agent | Destructive | Policy `DeleteAIConversationPolicy` |
 | `deleteAIDataSource` | AI.Agent | Destructive | Permission `ManageAIDataSources` |
 | `deleteAIDeployment` | AI.Agent | Destructive | Permission `ManageAIDeployments` |
 | `deleteAIFileSource` | AI.FileSources | Destructive | Permission `ManageFileSources` |
@@ -456,7 +456,7 @@
 | `listDataConnectionResources` | DataConnectors | Read | Permission `ManageConnectedDataSets` |
 | `listDataConnections` | DataConnectors | Read | Permission `ManageDataConnections` |
 | `listDataPipelineStepTypes` | AI.Agent | Read | Permission `ViewDataPipelines` |
-| `listDeploymentPlans` | AI.Agent | Read | Permission `ManageDeploymentPlan` |
+| `listDeploymentPlans` | AI.Agent | Read | Policy `ListDeploymentPlansPolicy` |
 | `listDynamicTranslations` | AI.Agent | Read | Permission `ViewDynamicTranslations` |
 | `listForecasts` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
 | `listFulfillmentRequests` | Fulfillment | Read | Permission `FulfillOrders` |
