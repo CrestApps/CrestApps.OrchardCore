@@ -27,6 +27,8 @@ internal sealed partial class SeoPageReader
     /// </summary>
     internal const int MaxBytes = 5 * 1024 * 1024;
 
+    private const int MaxRedirects = 5;
+
     private const string BlockSelector = "h1,h2,h3,h4,h5,h6,p,li,td,th,blockquote,dd,dt,pre";
 
     private static readonly string[] _keptHeaders = ["X-Robots-Tag", "Link", "Content-Type", "Cache-Control", "Last-Modified", "Vary"];
@@ -64,8 +66,7 @@ internal sealed partial class SeoPageReader
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
             !Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) ||
-            !string.Equals(uri.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase) ||
-            uri.Scheme is not ("http" or "https"))
+            !IsSameSite(uri, baseUri))
         {
             return page;
         }
@@ -75,10 +76,7 @@ internal sealed partial class SeoPageReader
 
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
-
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using var response = await SendAsync(client, uri, baseUri, cancellationToken);
 
             page.StatusCode = (int)response.StatusCode;
             page.FinalUrl = response.RequestMessage?.RequestUri?.ToString() ?? url;
@@ -378,6 +376,43 @@ internal sealed partial class SeoPageReader
 
         return encoding.GetString(memory.GetBuffer(), 0, (int)memory.Length);
     }
+
+    /// <summary>
+    /// Gets a page, following redirects only while they stay on the site's host: the client follows none itself, so
+    /// a redirect rule can never make the audit fetch another or an internal host. A redirect elsewhere is returned
+    /// as it is, and its status shows in the audit.
+    /// </summary>
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient client, Uri uri, Uri baseUri, CancellationToken cancellationToken)
+    {
+        var current = uri;
+
+        for (var hop = 0; ; hop++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, current);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+
+            var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            var status = (int)response.StatusCode;
+
+            if (status is < 300 or > 399 || response.Headers.Location is not { } location || hop >= MaxRedirects)
+            {
+                return response;
+            }
+
+            var next = location.IsAbsoluteUri ? location : new Uri(current, location);
+
+            if (!IsSameSite(next, baseUri))
+            {
+                return response;
+            }
+
+            response.Dispose();
+            current = next;
+        }
+    }
+
+    private static bool IsSameSite(Uri uri, Uri baseUri)
+        => string.Equals(uri.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase) && uri.Scheme is "http" or "https";
 
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
     private static partial Regex SpacesPattern();

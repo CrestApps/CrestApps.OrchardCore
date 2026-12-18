@@ -269,14 +269,14 @@ The settings' **llms.txt** tab offers the site to AI agents as the [llms.txt pro
 | --- | --- |
 | `/llms.txt` | A Markdown index: the site's title and summary, the key links you type, and the newest pages of the content types you choose, each linked to its Markdown version. |
 | `/llms-full.txt` | The same index with the Markdown of each listed page under its link, capped by a number of pages and a size. |
-| `/{path}.md` | The Markdown version of a page, with YAML front matter (title, URL, description, language, type, dates). The home page is `/index.md`. A request whose `Accept` header prefers `text/markdown` gets it at the page's own URL. |
+| `/{path}.md` | The Markdown version of a page, with YAML front matter (title, URL, description, language, type, dates). The home page is `/index.md`. A request whose `Accept` header prefers `text/markdown` gets it at the page's own URL; that response is `Cache-Control: private`, and the HTML page sends `Vary: Accept`, so shared caches never mix the two. |
 
 How it works, and how it differs from Orchard Core's `robots.txt`:
 
 - **A physical file wins.** As with `robots.txt`, a `llms.txt` in the tenant's static files is served as it is.
 - **Sections come from providers.** `ILlmsTxtSectionProvider` writes sections into a structured `LlmsTxtDocument`, not plain text, so a module adds its own section without touching the others. The built-in provider writes the settings' sections.
 - **One rule decides what is offered.** `ISeoContentVisibility` offers a published item only when anonymous visitors may view it, its page may be indexed (no `noindex` in the SEO part) and it is not excluded from the sitemaps or by the **Search Optimization** part. llms.txt, the Markdown pages, the audit and IndexNow all use it.
-- **Cached.** Both files are cached for the minutes you choose and rebuilt when content is published, unpublished or removed, or the settings change. Responses carry an `ETag`, `Last-Modified` and `X-Robots-Tag: noindex`.
+- **Cached.** Both files are cached for the minutes you choose and rebuilt when content is published, unpublished or removed, or the settings change. Pages are always rendered as an anonymous visitor sees them, whoever asks first, and the cache is kept apart per site address. Responses carry an `ETag`, `Last-Modified` and `X-Robots-Tag: noindex`.
 
 A page's Markdown comes from the first `IContentMarkdownProvider` that gives one, for example the Markdown body of a `MarkdownBodyPart` that holds no Liquid or shortcodes. Otherwise the page's `Detail` display is rendered and converted from HTML with CrestApps.Core's `IHtmlToMarkdownConverter`. **Point pages to their Markdown version** adds `<link rel="alternate" type="text/markdown">` and a `Link` header to each page, so an agent that opens the page finds the Markdown.
 
@@ -311,7 +311,7 @@ Each check names its source: Lighthouse, Google Search Central, Schema.org, the 
 | Generative engines | Cited sources, statistics, quotations, sections that stand on their own, a visible date |
 | AI access | AI crawlers allowed, a Markdown version, listed in llms.txt |
 
-When audits run: a few minutes after a page is published, and in the background for pages never audited and audits older than **Audit again after (days)**. The `SEO page audits` background task runs every five minutes and audits at most **Pages per run** pages. There is no setting to turn the background audits off: disable the task in the background tasks admin instead, and choose **Content types** on the **Audits** tab so only the pages that matter are audited. Each audit is a `SeoPageAudit` document with indexes for the lens scores and the failed checks. It keeps a 90-day history of scores, one point a day.
+When audits run: a few minutes after a page is published, and in the background for pages never audited and audits older than **Audit again after (days)**. The `SEO page audits` background task runs every five minutes and audits at most **Pages per run** pages. There is no setting to turn the background audits off: disable the task in the background tasks admin instead, and choose **Content types** on the **Audits** tab so only the pages that matter are audited. A page that is unpublished, removed or marked **Exclude from audits** drops its audit, so the reports stop counting it. The audit follows redirects only while they stay on the site's own host. Each audit is a `SeoPageAudit` document with indexes for the lens scores and the failed checks. It keeps a 90-day history of scores, one point a day.
 
 The pages are under **Content** › **SEO**:
 
@@ -338,7 +338,7 @@ Its tools that write save **drafts** only: an editor reviews and publishes them.
 
 ## IndexNow
 
-The **IndexNow** tab sends the address of each page that is published, unpublished or removed to [IndexNow](https://www.indexnow.org), which Bing, Yandex, Naver, Seznam and other engines share. Google does not take part. The addresses of one request go in one batch, after the request's work is saved, through a resilient HTTP client. The key is public by design: the site serves it at `/{key}.txt` while IndexNow is on. Nothing is sent while the site's base URL is not a public address.
+The **IndexNow** tab sends the address of each public page that is published, unpublished or removed to [IndexNow](https://www.indexnow.org), which Bing, Yandex, Naver, Seznam and other engines share. Google does not take part. The addresses of one request go in one batch, after the request's work is saved, through a resilient HTTP client. The key is public by design: the site serves it at `/{key}.txt` while IndexNow is on. Nothing is sent while the site's base URL is not a public address.
 
 ## Products
 

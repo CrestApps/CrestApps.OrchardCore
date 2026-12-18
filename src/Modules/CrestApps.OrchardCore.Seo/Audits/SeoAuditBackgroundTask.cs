@@ -71,7 +71,7 @@ internal sealed class SeoAuditBackgroundTask : IBackgroundTask
 
         if (ids.Count < limit)
         {
-            ids.AddRange(await FindDueAsync(session, audits, clock, settings, limit - ids.Count, ids, cancellationToken));
+            ids.AddRange(await FindDueAsync(session, contentManager, audits, clock, settings, limit - ids.Count, ids, cancellationToken));
         }
 
         foreach (var id in ids.Distinct(StringComparer.Ordinal))
@@ -105,6 +105,7 @@ internal sealed class SeoAuditBackgroundTask : IBackgroundTask
     /// </summary>
     private static async Task<IList<string>> FindDueAsync(
         ISession session,
+        IContentManager contentManager,
         SeoAuditService audits,
         IClock clock,
         SeoAuditSettings settings,
@@ -142,7 +143,21 @@ internal sealed class SeoAuditBackgroundTask : IBackgroundTask
                 break;
             }
 
-            due.AddRange(batch.Where(id => !audited.Contains(id) && !excluded.Contains(id)).Take(count - due.Count));
+            var candidates = batch.Where(id => !audited.Contains(id) && !excluded.Contains(id)).ToList();
+
+            if (candidates.Count == 0)
+            {
+                continue;
+            }
+
+            // An item excluded from audits never gets an audit, so it would stay "never audited" and take a slot of
+            // every run: leave it out here.
+            var auditable = (await contentManager.GetAsync(candidates, VersionOptions.Published))
+                .Where(item => !(item.TryGet<SearchOptimizationPart>(out var optimization) && optimization.ExcludeFromAudits))
+                .Select(item => item.ContentItemId)
+                .ToHashSet(StringComparer.Ordinal);
+
+            due.AddRange(candidates.Where(auditable.Contains).Take(count - due.Count));
         }
 
         if (due.Count < count)

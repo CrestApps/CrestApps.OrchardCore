@@ -428,6 +428,15 @@ internal sealed class SeoAuditService
         audit.Scores = [];
         audit.StatusCode = 0;
 
+        // What the last good audit read no longer describes the page: drop it, so its title and description stop
+        // counting in the duplicate checks of other pages.
+        audit.Url = null;
+        audit.Title = null;
+        audit.MetaDescription = null;
+        audit.Words = 0;
+        audit.ReadingEase = null;
+        audit.ResponseMilliseconds = 0;
+
         await _session.SaveAsync(audit);
 
         return audit;

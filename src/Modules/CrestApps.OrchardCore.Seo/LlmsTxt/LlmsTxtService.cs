@@ -83,8 +83,11 @@ internal sealed class LlmsTxtService
             return null;
         }
 
-        // The settings are part of the key, so a change made by a recipe or a deployment is seen at once too.
-        var key = $"{CacheSignal}:{_shellSettings.Name}:{variant}:{Hash(JsonSerializer.Serialize(settings))}";
+        // The settings are part of the key, so a change made by a recipe or a deployment is seen at once too. So is the
+        // site's address: without a base URL in the site settings, links come from the request's host, and one request
+        // must not decide the links every other visitor gets.
+        var baseUrl = await _urlResolver.GetBaseUrlAsync();
+        var key = $"{CacheSignal}:{_shellSettings.Name}:{variant}:{Hash(baseUrl)}:{Hash(JsonSerializer.Serialize(settings))}";
 
         if (_memoryCache.TryGetValue(key, out LlmsTxtFile cached))
         {
