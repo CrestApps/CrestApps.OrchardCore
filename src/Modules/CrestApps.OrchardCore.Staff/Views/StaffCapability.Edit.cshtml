@@ -11,7 +11,7 @@
         }
         else
         {
-            <input class="form-control-plaintext" value="@Model.Name" readonly />
+            <input id="@Html.IdFor(m => m.Name)" class="form-control-plaintext" value="@Model.Name" readonly />
             @if (Model.IsBuiltIn)
             {
                 <span class="hint">@T["Built in: a module relies on this technical name, so it can't be renamed or deleted. You can change how it is shown or turn it off."]</span>

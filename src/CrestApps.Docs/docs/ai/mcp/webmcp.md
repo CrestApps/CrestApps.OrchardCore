@@ -212,11 +212,30 @@ When **Add page tools** is on (the default), the pages that get the WebMCP scrip
 | Tool | Read-only | What it does |
 | --- | --- | --- |
 | `page_get_info` | Yes | The page's title, address, description, first 20 `h1` and `h2` headings, and whether it is an admin page. |
-| `page_read_content` | Yes | What the page shows in `main` (or `[role="main"]`, else the body): its text, one line per block and cut to 8,000 characters, and up to 10 tables as caption, headers and the first 50 rows, such as the records an admin list shows. Menus, forms, scripts, hidden parts, the chat and anything marked `data-webmcp-ignore` are left out. |
-| `page_list_links` | Yes | Up to 200 same-origin links in `nav`, `header`, `aside` and `[role="navigation"]`, with their text. An optional `filter` keeps the links whose text contains it. |
-| `page_navigate` | No | Opens a page of this site: a path that starts with `/`, or a full address on the site. It first asks the site with a `HEAD` request whether the page exists, and refuses a bare relative path (usually a guess), a page that answers 404 or 410, other origins and script addresses with a message that tells the agent to call `page_list_links`. It answers before it opens the page, so in the AI chat the agent continues on the page it opened; see [Runs that continue on the next page](../chat.md#runs-that-continue-on-the-next-page). |
-| `page_list_form_fields` | Yes | Up to 200 fields of the page's forms: name, id, label, type, value (cut to 2,000 characters), required and, for lists, the choices. Hidden, password, file, button and disabled fields and the antiforgery token are left out. |
-| `page_set_form_field` | No | Puts a value into one listed field, found by name, id or label, and raises `input` and `change`. For a list, the value is a choice's value or text. It never submits the form. |
+| `page_read_content` | Yes | What the page shows in `main` (or `[role="main"]`, else the body): its text, one line per block and cut to 8,000 characters, and up to 10 tables as caption, headers and the first 50 rows, such as the records an admin list shows. Form fields show what they hold next to their labels. Menus, scripts, hidden parts, the chat and anything marked `data-webmcp-ignore` are left out. |
+| `page_list_links` | Yes | Up to 200 same-origin links: first the menus, then the links in what the page shows, such as the one that edits a record, with the name of that `record`. An optional `filter` keeps the links whose text or record has all of its words. Links the page's script handles, such as the **Delete** links of an admin list (`data-url-af`), are left out. |
+| `page_navigate` | No | Opens a page of this site: a path that starts with `/`, or a full address on the site. It first asks the site with a `HEAD` request whether the page exists, and refuses a bare relative path (usually a guess), a page that answers 404 or 410, other origins and script addresses with a message that tells the agent to call `page_list_links`. It opens one page at a time, and answers before it opens the page, so in the AI chat the agent continues on the page it opened; see [Runs that continue on the next page](../chat.md#runs-that-continue-on-the-next-page). |
+| `page_list_form_fields` | Yes | Up to 200 fields, in a form or not: key, name, id, label, type, value (cut to 2,000 characters), required, for lists the choices, and what each field expects: its help text, its limits, why the page refuses its value, the tab it is on and whether it is read-only. Hidden, password, file, button and disabled fields and the antiforgery token are left out. |
+| `page_set_form_field` | No | Puts a value into one listed field, found by its key, name, id or label, raises `input` and `change`, and outlines the field. For a list, the value is a choice's value or text. It fills in the Markdown and rich text editors of Orchard Core (EasyMDE and Trumbowyg) too. It never submits the form. It refuses a read-only field, an editor it cannot fill in, such as Monaco, and a field in no form, or in a form the page submits as soon as a field changes; `page_set_live_field` sets those. |
+| `page_set_live_field` | No | Does the same for a field the page may apply at once. Marked `consequentialHint`. |
+| `page_submit_form` | No | Presses the button of a form, such as **Save** or **Publish**, found by its whole text. Marked `consequentialHint`. It submits nothing when the browser refuses a field, or when the user is on another page by then. |
+| `page_highlight_field` | Yes | Outlines one field in red and scrolls it into view. It changes nothing in the form. It answers whether the field is visible, and the tab it is on when it isn't. |
+| `page_highlight_element` | Yes | Outlines anything else the page shows, found by its text: a button, link, tab, card, or a row of a list. It clicks nothing. |
+| `page_clear_highlights` | Yes | Removes every outline the page tools drew. |
+
+The tools come from CrestApps.Core; its [WebMCP page](https://core.crestapps.com/docs/mcp/webmcp#page-tools) describes each one in full.
+
+### Saving a form
+
+`page_submit_form` and `page_set_live_field` change data, so the AI chat asks the user first (see [Tool approvals](../chat.md#tool-approvals)). Its card shows the button, each visible field of the form that changed with its old and its new value, and where the form goes. The chat reads these from the page, not from what the model says. When the page changes while the card waits, nothing is saved and the chat asks again. A value that only a script of the page changed, in a hidden field, is not on the card.
+
+The card belongs to the AI chat. Another WebMCP agent, such as a browser's own assistant, gets the same tools with the same `consequentialHint`, and decides itself whether it asks. Turn **Add page tools** off when that is not acceptable.
+
+:::warning[A page that saves a form by itself]
+
+`page_set_form_field` never saves, and it stops a form that submits itself while a field changes. It cannot see a page that saves another way, such as with a request from its script. On such a page, the value the agent fills in is saved **without asking the user**. Add `data-webmcp-ignore` to those fields, and the page tools leave them alone.
+
+:::
 
 ## The AI chat as a WebMCP agent
 
@@ -236,7 +255,7 @@ The AI profile editor has two options, stored as CrestApps.Core's `WebMcpProfile
 | Option | What it does |
 | --- | --- |
 | **Allow page tools** (`AllowPageTools`) | Offers the page's WebMCP tools to the model. Off by default. |
-| **Allow consequential page tools** (`AllowConsequentialPageTools`) | The tools the page marks with `consequentialHint`, such as placing an order, ask the user to **Allow** or **Deny** each call in the chat UI and the admin widget (see [Tool approvals](../chat.md#tool-approvals)). With this option on they run without asking. Needs **Allow page tools**. Off by default. |
+| **Allow consequential page tools** (`AllowConsequentialPageTools`) | The tools the page marks with `consequentialHint`, such as saving a form (`page_submit_form`) or placing an order, ask the user to **Allow** or **Deny** each call in the chat UI and the admin widget (see [Tool approvals](../chat.md#tool-approvals)). With this option on they run without asking, so the chat also saves forms by itself. Needs **Allow page tools**. Off by default. |
 
 ### Tool names and annotations
 
@@ -358,6 +377,6 @@ Set the profile options in the **AIProfile** step, under the profile's `Settings
 - The server checks the user, `UseWebMcpTools`, the selection and whether the user may pick the tool on every list and every call, and the tool's [own rule](../tools.md#who-may-call-a-tool) on every call. The script's list only decides what is registered in the browser.
 - Calls need the antiforgery token, so another site cannot make the user's browser call a tool.
 - A browser agent acts as the signed-in user. Give agents only the tools you would let the user run, and prefer read-only tools.
-- Page tools never submit forms and never leave the site, so the user reviews and saves what an agent changes.
+- Page tools never leave the site, and filling in a form does not save it. The AI chat submits a form only after the user allows it, unless the profile has **Allow consequential page tools**. Other agents decide that themselves; see [Saving a form](#saving-a-form).
 - A profile with **Allow page tools** lets the model run any tool the page exposes, including a third-party script's. Allow it only on profiles used on pages whose scripts you trust. Tools marked `consequentialHint` ask the user before each call unless the second option is on, and results marked `untrustedContentHint` reach the model as data.
 - Page tools only reach the completions of messages sent from the same chat connection.

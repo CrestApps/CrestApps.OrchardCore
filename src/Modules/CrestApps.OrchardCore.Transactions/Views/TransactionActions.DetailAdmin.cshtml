@@ -221,7 +221,7 @@
             </form>
             <form asp-action="Cancel" method="post">
                 <input type="hidden" name="itemId" value="@transaction.ItemId" />
-                <input type="text" class="form-control mb-2" name="note" placeholder="@T["Cancellation reason (optional)"]" disabled="@(!canCancel)" />
+                <input type="text" class="form-control mb-2" name="note" placeholder="@T["Cancellation reason (optional)"]" disabled="@(!canCancel)" aria-label="@T["Cancellation reason"]" />
                 <button type="submit" class="btn btn-outline-danger w-100" disabled="@(!canCancel)"
                         data-url-af="RemoveUrl" data-title="@T["Cancel transaction"]" data-message="@T["Are you sure you want to cancel this transaction? Nothing more will be collected for it."]" data-ok-text="@T["Cancel transaction"]" data-cancel-text="@T["Keep it"]">
                     @T["Cancel transaction"]
@@ -235,7 +235,7 @@
         <div class="card-body">
             <form asp-action="AddNote" method="post">
                 <input type="hidden" name="itemId" value="@transaction.ItemId" />
-                <textarea class="form-control mb-2" name="note" rows="2" placeholder="@T["Internal note"]"></textarea>
+                <textarea class="form-control mb-2" name="note" rows="2" placeholder="@T["Internal note"]" aria-label="@T["Internal note"]"></textarea>
                 <button type="submit" class="btn btn-secondary">@T["Add note"]</button>
             </form>
         </div>

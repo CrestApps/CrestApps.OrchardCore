@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/technical-name-generator.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/technical-name-generator.js
 	(function() {
 		function toTitleCaseNoSpaces(value) {
 			return (value || "").trim().split(/[^A-Za-z0-9]+/).filter(function(w) {
@@ -57,6 +57,5 @@
 		});
 		window.initAutoGenerateTechnicalName = initAutoGenerateTechnicalName;
 	})();
-	//#endregion
 })();
 //# sourceMappingURL=technical-name-generator.js.map

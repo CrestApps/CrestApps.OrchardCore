@@ -19,7 +19,7 @@
 }
 
 <div class="ocat-wrapper" asp-validation-class-for="Party">
-    <label class="ocat-label ocat-label-required">@T["Customer"]</label>
+    <label for="charge-party" class="ocat-label ocat-label-required">@T["Customer"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
         {

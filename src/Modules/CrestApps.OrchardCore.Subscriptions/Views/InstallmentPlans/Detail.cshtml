@@ -260,7 +260,7 @@ else if (plan.Status == InstallmentPlanStatus.Draft)
                     <p class="text-muted small">@T["Payments already received stay received and can be refunded from 'Payments'. Payments not yet received are canceled and will not be collected."]</p>
                     <form asp-action="Cancel" method="post">
                         <input type="hidden" name="itemId" value="@plan.ItemId" />
-                        <input type="text" class="form-control mb-2" name="reason" placeholder="@T["Reason (optional)"]" />
+                        <input type="text" class="form-control mb-2" name="reason" placeholder="@T["Reason (optional)"]" aria-label="@T["Reason"]" />
                         <button type="submit" class="btn btn-outline-danger w-100"
                                 data-url-af="RemoveUrl"
                                 data-title="@T["Cancel the plan"]"

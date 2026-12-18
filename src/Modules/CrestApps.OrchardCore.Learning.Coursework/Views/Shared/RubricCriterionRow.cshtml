@@ -10,12 +10,12 @@
         <input type="hidden" name="@(name).Id" value="@Model.Criterion.Id" />
         <div class="row g-2 align-items-start">
             <div class="col-12 col-md-5">
-                <label class="form-label">@T["Criterion"]</label>
-                <input type="text" name="@(name).Title" value="@Model.Criterion.Title" class="form-control" maxlength="255" />
+                <label for="@(name).Title" class="form-label">@T["Criterion"]</label>
+                <input id="@(name).Title" type="text" name="@(name).Title" value="@Model.Criterion.Title" class="form-control" maxlength="255" />
             </div>
             <div class="col-12 col-md-6">
-                <label class="form-label">@T["What the grader looks for"]</label>
-                <textarea name="@(name).Description" rows="2" class="form-control" maxlength="2000">@Model.Criterion.Description</textarea>
+                <label for="@(name).Description" class="form-label">@T["What the grader looks for"]</label>
+                <textarea id="@(name).Description" name="@(name).Description" rows="2" class="form-control" maxlength="2000">@Model.Criterion.Description</textarea>
             </div>
             <div class="col-12 col-md-1 text-md-end">
                 <button type="button" class="btn btn-sm btn-outline-danger mt-md-4" data-rubric-remove-criterion title="@T["Remove the criterion"]" aria-label="@T["Remove the criterion"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>

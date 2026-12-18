@@ -17,6 +17,7 @@
 
 <div id="customer-existing-fields" class="ocat-wrapper @(Model.NewCustomer ? "d-none" : string.Empty)" asp-validation-class-for="CustomerUserId">
     <div class="ocat-end-offset">
+        <label asp-for="CustomerUserId" class="visually-hidden">@T["Customer"]</label>
         @await Component.InvokeAsync("UserPicker", new
         {
             name = Html.NameFor(m => m.CustomerUserId).ToString(),

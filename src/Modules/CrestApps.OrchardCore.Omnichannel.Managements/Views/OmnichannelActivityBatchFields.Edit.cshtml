@@ -285,7 +285,7 @@
 @if (Model.RequiresUserAssignment)
 {
     <div class="ocat-wrapper">
-        <label asp-for="UserIds" class="ocat-label ocat-label-required">@T["User(s) to assign activities to"]</label>
+        <label for="@(Html.IdFor(m => m.UserIds))_Selector" class="ocat-label ocat-label-required">@T["User(s) to assign activities to"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("ItemSelector", new
             {

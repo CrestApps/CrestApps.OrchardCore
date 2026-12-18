@@ -10,8 +10,7 @@
     <div class="ocat-end">
         @if (Model.IsConfigurationLocked)
         {
-            <input type="text" class="form-control" value="@Model.ContentFieldName" readonly />
-            <input type="hidden" asp-for="ContentFieldName" />
+            <input asp-for="ContentFieldName" class="form-control" readonly />
         }
         else if (string.Equals(Model.SourceType, AIDataSourceSourceTypes.SearchIndexProfile, StringComparison.OrdinalIgnoreCase))
         {
@@ -40,8 +39,7 @@
     <div class="ocat-end">
         @if (Model.IsConfigurationLocked)
         {
-            <input type="text" class="form-control" value="@Model.TitleFieldName" readonly />
-            <input type="hidden" asp-for="TitleFieldName" />
+            <input asp-for="TitleFieldName" class="form-control" readonly />
         }
         else if (string.Equals(Model.SourceType, AIDataSourceSourceTypes.SearchIndexProfile, StringComparison.OrdinalIgnoreCase))
         {
@@ -70,8 +68,7 @@
     <div class="ocat-end">
         @if (Model.IsConfigurationLocked)
         {
-            <input type="text" class="form-control" value="@Model.KeyFieldName" readonly />
-            <input type="hidden" asp-for="KeyFieldName" />
+            <input asp-for="KeyFieldName" class="form-control" readonly />
         }
         else if (string.Equals(Model.SourceType, AIDataSourceSourceTypes.SearchIndexProfile, StringComparison.OrdinalIgnoreCase))
         {

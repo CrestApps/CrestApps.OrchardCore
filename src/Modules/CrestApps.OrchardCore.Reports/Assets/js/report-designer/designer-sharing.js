@@ -232,7 +232,7 @@
             ui.clear(table);
 
             if (newLink) {
-                var urlInput = h('input', { type: 'text', className: 'form-control', readonly: true, value: newLink.url });
+                var urlInput = h('input', { type: 'text', className: 'form-control', readonly: true, 'aria-label': app.t('Link'), value: newLink.url });
 
                 table.appendChild(h('div', { className: 'alert alert-success' },
                     h('div', { className: 'fw-semibold mb-1' }, newLink.notified && newLink.notified.length

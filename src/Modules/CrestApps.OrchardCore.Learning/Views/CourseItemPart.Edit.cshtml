@@ -142,7 +142,7 @@
             <div class="ocat-end-offset"><span class="hint">@T["Leave both empty to open the item to every learner of the course. Otherwise it opens only to the people chosen and to the members of the audience; course staff always open it."]</span></div>
         </div>
         <div class="ocat-wrapper">
-            <label class="ocat-label">@T["People"]</label>
+            <label asp-for="RestrictedUserIds" class="ocat-label">@T["People"]</label>
             <div class="ocat-end">
                 @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.RestrictedUserIds).ToString(), selectedValues = Model.RestrictedUserIds, valueType = "userId", multiple = true, buttonText = T["Choose people"].Value, searchPlaceholder = T["Search users"].Value })
             </div>

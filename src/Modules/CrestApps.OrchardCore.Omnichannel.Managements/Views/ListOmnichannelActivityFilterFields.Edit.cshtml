@@ -3,23 +3,23 @@
 @model ListOmnichannelActivityFilterViewModel
 
 <div class="col-lg-2">
-    <select asp-for="UrgencyLevel" asp-items="Model.UrgencyLevels" class="form-select"></select>
+    <select asp-for="UrgencyLevel" asp-items="Model.UrgencyLevels" class="form-select" aria-label="@T["Urgency level"]"></select>
 </div>
 
 <div class="col-lg-2">
-    <select asp-for="SubjectContentType" asp-items="Model.SubjectContentTypes" class="form-select"></select>
+    <select asp-for="SubjectContentType" asp-items="Model.SubjectContentTypes" class="form-select" aria-label="@T["Subject type"]"></select>
 </div>
 
 <div class="col-lg-2">
-    <select asp-for="Channel" asp-items="Model.Channels" class="form-select"></select>
+    <select asp-for="Channel" asp-items="Model.Channels" class="form-select" aria-label="@T["Channel"]"></select>
 </div>
 
 <div class="col-lg-2">
-    <select asp-for="TimeZoneId" asp-items="Model.TimeZones" class="form-select"></select>
+    <select asp-for="TimeZoneId" asp-items="Model.TimeZones" class="form-select" aria-label="@T["Time zone"]"></select>
 </div>
 
 <div class="col-lg-2">
-    <select asp-for="AttemptFilter" asp-items="Model.AttemptFilters" class="form-select"></select>
+    <select asp-for="AttemptFilter" asp-items="Model.AttemptFilters" class="form-select" aria-label="@T["Attempts"]"></select>
 </div>
 
 @await Component.InvokeAsync("DateRangePicker", new

@@ -30,7 +30,7 @@
                         {
                             <div class="input-group">
                                 <span class="input-group-text">@source.NumberLabel</span>
-                                <input type="number" min="0" name="Rules[@Model.Index].Number" value="@(source.Name == Model.Rule.Source ? Model.Rule.Number : null)" class="form-control" />
+                                <input type="number" min="0" name="Rules[@Model.Index].Number" value="@(source.Name == Model.Rule.Source ? Model.Rule.Number : null)" class="form-control" aria-label="@source.NumberLabel" />
                             </div>
                         }
                     </div>

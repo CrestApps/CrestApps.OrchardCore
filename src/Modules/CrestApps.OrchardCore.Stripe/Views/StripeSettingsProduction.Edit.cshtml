@@ -18,7 +18,7 @@
         <div class="ocat-end">
             @if (Model.LivePublishableKeyFromConfiguration)
             {
-                <input class="form-control" type="text" value="@Model.LivePublishableKey" readonly disabled />
+                <input class="form-control" type="text" value="@Model.LivePublishableKey" readonly disabled aria-label="@T["Production publishable key"]" />
                 <span class="hint">@T["Configured from the application settings."]</span>
             }
             else
@@ -35,7 +35,7 @@
         <div class="ocat-end">
             @if (Model.LivePrivateSecretFromConfiguration)
             {
-                <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled />
+                <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled aria-label="@T["Production secret key"]" />
                 <span class="hint">@T["Configured from the application settings. The key is never shown."]</span>
             }
             else
@@ -79,7 +79,7 @@
             <div class="ocat-end">
                 @if (Model.LiveWebhookSecretFromConfiguration)
                 {
-                    <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled />
+                    <input class="form-control" type="text" placeholder="@T["Configured from the application settings."]" readonly disabled aria-label="@T["Production webhook signing secret"]" />
                     <span class="hint">@T["Configured from the application settings. Connect does not create a webhook while it is set, so register the webhook in the Stripe dashboard with this signing secret."]</span>
                 }
                 else
