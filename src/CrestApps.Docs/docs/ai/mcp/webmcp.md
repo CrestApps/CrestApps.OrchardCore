@@ -148,7 +148,7 @@ OrchardCore__CrestApps__AI__WebMcp__EnableOnFrontEndPages=false
 OrchardCore__CrestApps__AI__WebMcp__Tools__0=listTimeZones
 ```
 
-Saving the WebMCP settings cards (**Availability** and **Exposed tools**) releases the tenant, so the new selection takes effect on the next request. While **Expose all tools** is checked, the card hides the tool lists, because they are ignored.
+Saving the WebMCP settings cards (**Availability** and **Exposed tools**) releases the tenant, so the new selection takes effect on the next request. While **Expose all tools** is checked, the card hides the tool lists, because they are ignored. Only a user with **Access any AI tool** (`AccessAnyAITool`) can change **Expose all tools**. A tool someone with more access selected stays selected and is shown greyed out.
 
 ## Storefront tools
 

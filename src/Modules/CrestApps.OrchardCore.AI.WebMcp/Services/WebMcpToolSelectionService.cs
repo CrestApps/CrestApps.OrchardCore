@@ -44,6 +44,11 @@ internal sealed class WebMcpToolSelectionService
     /// </summary>
     /// <param name="user">The user.</param>
     /// <returns>The tools.</returns>
+    /// <summary>
+    /// Gets the registered tools, for the titles of the tools the editor shows.
+    /// </summary>
+    public AIToolDefinitionOptions ToolDefinitions => _toolDefinitions;
+
     public async Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync(ClaimsPrincipal user)
     {
         var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>(StringComparer.OrdinalIgnoreCase);

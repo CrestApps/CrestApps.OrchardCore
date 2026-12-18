@@ -3,11 +3,23 @@
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <div class="form-check">
-            <input type="checkbox" class="form-check-input" asp-for="ExposeAllTools" data-webmcp-expose-all-tools="true" />
-            <label class="form-check-label" asp-for="ExposeAllTools">
+            @if (Model.CanExposeAllTools)
+            {
+                <input type="checkbox" class="form-check-input" asp-for="ExposeAllTools" data-webmcp-expose-all-tools="true" />
+            }
+            else
+            {
+                @* Not posted: only a user who may pick every tool can change it. *@
+                <input type="checkbox" class="form-check-input" id="@Html.IdFor(m => m.ExposeAllTools)" checked="@Model.ExposeAllTools" data-webmcp-expose-all-tools="true" disabled />
+            }
+            <label class="form-check-label" for="@Html.IdFor(m => m.ExposeAllTools)">
                 @T["Expose all tools"]
             </label>
             <span class="hint dashed">@T["When enabled, every selectable tool and tool instance is offered, and the selection below is ignored. Leave disabled to offer only the tools you select."]</span>
+            @if (!Model.CanExposeAllTools)
+            {
+                <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>
+            }
         </div>
     </div>
 </div>

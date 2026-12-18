@@ -79,6 +79,13 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
 
         var accessibleTools = await GetAccessibleToolsAsync();
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
+        var canExposeAllTools = await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.AccessAnyAITool);
+
+        // The tools and instances someone with more access chose are shown, and the user can't change them.
+        var keptTools = AIToolPickerSelection.GetKeptEntries(
+            settings.Tools,
+            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
+            _toolDefinitions);
 
         var results = new List<IDisplayResult>
         {
@@ -99,16 +106,18 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             Initialize<McpServerSettingsViewModel>("McpServerSettingsTools_Edit", model =>
             {
                 model.ExposeAllTools = settings.ExposeAllTools;
+                model.CanExposeAllTools = canExposeAllTools;
             }).Location(l => l.Zone("Content", "10.1").Card(_exposedToolsSource, "20"))
             .OnGroup(SettingsGroupId),
         };
 
-        if (accessibleTools.Count > 0)
+        if (accessibleTools.Count > 0 || keptTools.Length > 0)
         {
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
                 var selected = settings.Tools ?? [];
 
+                model.KeptTools = keptTools;
                 model.Tools = accessibleTools
                     .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])
                     .OrderBy(group => group.Key)
@@ -181,12 +190,12 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             .Where(entry => entry.IsSelected)
             .Select(entry => entry.Name) ?? [];
 
-        var tools = new List<string>();
-
-        tools.AddRange(accessibleTools.Keys.Intersect(selectedToolKeys, StringComparer.Ordinal));
-        tools.AddRange(accessibleInstances
-            .Select(instance => instance.Name)
-            .Intersect(selectedInstanceNames, StringComparer.OrdinalIgnoreCase));
+        // A user changes only the tools and instances they may pick: a tampered post adds nothing, and the ones someone
+        // with more access chose stay, also when the user sees none.
+        var tools = AIToolPickerSelection.Merge(
+            selectedToolKeys.Concat(selectedInstanceNames),
+            settings.Tools,
+            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)));
 
         var apiKey = string.IsNullOrWhiteSpace(model.ApiKey)
             ? settings.ApiKey
@@ -195,8 +204,14 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         settings.AuthenticationType = model.AuthenticationType;
         settings.ApiKey = apiKey;
         settings.RequireAccessPermission = model.RequireAccessPermission;
-        settings.ExposeAllTools = model.ExposeAllTools;
-        settings.Tools = tools;
+        settings.Tools = [.. tools];
+
+        // Exposing every tool hands MCP clients tools the user may not pick, so only a user who may pick every tool can
+        // change it; for anyone else the saved value stays.
+        if (await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.AccessAnyAITool))
+        {
+            settings.ExposeAllTools = model.ExposeAllTools;
+        }
 
         _optionsUpdateNotifier.RequestUpdate<McpServerOptions>();
 

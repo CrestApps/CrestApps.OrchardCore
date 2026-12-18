@@ -259,7 +259,7 @@ With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the
 
 1. Open **Settings** → **Artificial intelligence** and find the **Authentication** and **Exposed tools** cards.
 2. Choose the **Authentication type** your technical team asks for: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
-3. Tick the tools and tool instances to share under **Tools** and **Tool instances**. Nothing is shared until you pick it. **Expose all tools** shares every tool; use it only when you trust every app that connects.
+3. Tick the tools and tool instances to share under **Tools** and **Tool instances**. Nothing is shared until you pick it. **Expose all tools** shares every tool; use it only when you trust every app that connects. Only a user with **Access any AI tool** can change it.
 4. Click **Save**. The site reloads its settings.
 
 You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).

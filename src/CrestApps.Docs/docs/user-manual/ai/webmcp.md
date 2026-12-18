@@ -45,7 +45,7 @@ This part of the video turns on WebMCP and goes through the **Availability** car
 | **Offer tools on front-end pages** | The site's public pages also offer tools to signed-in users who have the permission. |
 | **Offer storefront tools to visitors** | The site's public pages offer visitors who are not signed in, and signed-in users without the permission, the ticked tools that are safe for anyone. Off at first. |
 | **Add page tools** | The pages that offer tools also offer the page tools. On at first. |
-| **Expose all tools** | Every tool and tool instance in the lists is offered, and the selection is ignored. |
+| **Expose all tools** | Every tool and tool instance in the lists is offered, and the selection is ignored. Only a user with **Access any AI tool** can change it. |
 | Tool and tool instance lists | The tools an assistant may use. The lists show only the tools you are allowed to use yourself. |
 
 Even when a tool is offered, each person can only use the tools their role allows: a tool needs the same permission as the page it works for. An assistant can never do more than the person using it.
