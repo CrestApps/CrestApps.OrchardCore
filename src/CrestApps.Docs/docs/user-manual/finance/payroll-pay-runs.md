@@ -134,7 +134,7 @@ The second shows pay runs on a schedule, events and tasks, the journal export, w
 
 <YouTube video="payroll-automation-and-deployment" title="Video of payroll automation and deployment" />
 
-- **Reports** → **Workforce & Payroll** has the Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings reports. Seeing a report needs **View pay runs**; exporting one, or attaching it to a subscription, needs **Export payroll data** as well. To email a report on a schedule, add a subscription under **Reports** → **Subscriptions**: its cards are **General** (a name and the report), **Schedule** and **Delivery** (who it is emailed to, and the file to attach). A subscription stops sending once the person who saved it may no longer view the report. The Payroll Cash Requirement and Payroll Summary widgets can go on the dashboard.
+- **Reports** → **Workforce and payroll** has the Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings reports. Seeing a report needs **View pay runs**; exporting one, or attaching it to a subscription, needs **Export payroll data** as well. To email a report on a schedule, add a subscription under **Reports** → **Subscriptions**: its cards are **General** (a name and the report), **Schedule** and **Delivery** (who it is emailed to, and the file to attach). A subscription stops sending once the person who saved it may no longer view the report. The Payroll Cash Requirement and Payroll Summary widgets can go on the dashboard.
 
   Here are the reports and the subscriptions:
 

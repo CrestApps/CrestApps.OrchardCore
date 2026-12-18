@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Telnyx.BackgroundTasks;
 /// configured.
 /// </summary>
 [BackgroundTask(
-    Title = "Soft Phone Health Canary",
+    Title = "Soft phone health canary",
     Schedule = "*/5 * * * *",
     Description = "Logs soft-phone credential-issuance and webhook health, and warns when the registration success rate drops.",
     LockTimeout = 3_000,

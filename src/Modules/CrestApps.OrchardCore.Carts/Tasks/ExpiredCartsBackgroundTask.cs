@@ -6,7 +6,7 @@ using OrchardCore.BackgroundTasks;
 namespace CrestApps.OrchardCore.Carts.Tasks;
 
 [BackgroundTask(
-    Title = "Expired Carts Cleanup",
+    Title = "Expired carts cleanup",
     Schedule = "15 * * * *",
     Description = "Deletes carts nobody has changed within their lifetime.",
     LockTimeout = 3_000,

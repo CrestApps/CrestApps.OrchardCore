@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Email.BackgroundTasks;
 /// Sends the campaign cadence's follow-up emails to automated email contacts who stopped answering, within business hours.
 /// </summary>
 [BackgroundTask(
-    Title = "Automated Email Follow-Ups",
+    Title = "Automated email follow-ups",
     Schedule = "*/5 * * * *",
     Description = "Sends follow-up emails to automated email contacts who have gone quiet, on the campaign's cadence and within business hours.",
     LockTimeout = 5_000,

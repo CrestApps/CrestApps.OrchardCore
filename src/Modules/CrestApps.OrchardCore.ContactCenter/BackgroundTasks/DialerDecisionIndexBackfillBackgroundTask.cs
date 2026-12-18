@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// remembers where it stopped, so it resumes after a restart and stops for good once it has reached the end.
 /// </remarks>
 [BackgroundTask(
-    Title = "Contact Center Dialer Decision Index Backfill",
+    Title = "Contact center dialer decision index backfill",
     Schedule = "* * * * *",
     Description = "Indexes the routing decisions and dial suppressions recorded before the dialer decision log existed.",
     LockTimeout = 5_000,

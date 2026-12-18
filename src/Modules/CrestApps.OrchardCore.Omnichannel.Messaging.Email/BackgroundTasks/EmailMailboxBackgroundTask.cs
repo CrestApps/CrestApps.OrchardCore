@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks;
 /// cannot post inbound mail to a webhook.
 /// </summary>
 [BackgroundTask(
-    Title = "Email Mailbox Reader",
+    Title = "Email mailbox reader",
     Schedule = "* * * * *",
     Description = "Receives new mail from the mailboxes of the email addresses that read their mailbox over IMAP.",
     LockTimeout = 5_000,

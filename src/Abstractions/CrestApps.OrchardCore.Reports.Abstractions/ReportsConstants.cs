@@ -110,22 +110,22 @@ public static class ReportsConstants
         /// <summary>
         /// The queue and routing report category.
         /// </summary>
-        public const string QueueRouting = "Queue & Routing";
+        public const string QueueRouting = "Queue and routing";
 
         /// <summary>
         /// The agent performance report category.
         /// </summary>
-        public const string AgentPerformance = "Agent Performance";
+        public const string AgentPerformance = "Agent performance";
 
         /// <summary>
         /// The workforce and payroll report category.
         /// </summary>
-        public const string WorkforcePayroll = "Workforce & Payroll";
+        public const string WorkforcePayroll = "Workforce and payroll";
 
         /// <summary>
         /// The billing and usage report category.
         /// </summary>
-        public const string BillingUsage = "Billing & Usage";
+        public const string BillingUsage = "Billing and usage";
 
         /// <summary>
         /// The commerce report category.
@@ -135,22 +135,22 @@ public static class ReportsConstants
         /// <summary>
         /// The CRM and campaign report category.
         /// </summary>
-        public const string CrmCampaigns = "CRM & Campaigns";
+        public const string CrmCampaigns = "CRM and campaigns";
 
         /// <summary>
         /// The AI report category: chat session analytics, extracted data and conversion goals.
         /// </summary>
-        public const string AIReports = "Artificial Intelligence Reports";
+        public const string AIReports = "Artificial intelligence reports";
 
         /// <summary>
         /// The compliance and audit report category.
         /// </summary>
-        public const string ComplianceAudit = "Compliance & Audit";
+        public const string ComplianceAudit = "Compliance and audit";
 
         /// <summary>
         /// The technical and IT report category.
         /// </summary>
-        public const string Technical = "Technical & IT";
+        public const string Technical = "Technical and IT";
 
         /// <summary>
         /// The general report category.
