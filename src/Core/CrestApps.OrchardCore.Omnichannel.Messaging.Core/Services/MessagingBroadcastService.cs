@@ -91,13 +91,14 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
 
         // Checked again as the broadcast starts, not only when it was queued: the sending address may have moved since to
         // a transport that can't add the one-click unsubscribe headers mailbox providers require of bulk mail.
-        if (await _bulkSendChecks.FindProblemAsync(broadcast.Channel, broadcast.ServiceAddress, cancellationToken) is { } problem)
+        if (await _bulkSendChecks.FindProblemAsync(broadcast.Channel, broadcast.ServiceAddress, cancellationToken) is not null)
         {
             broadcast.Status = MessagingBroadcastStatus.Failed;
             broadcast.CompletedUtc = _clock.UtcNow;
             await _broadcastStore.UpdateAsync(broadcast, cancellationToken);
 
-            _logger.LogWarning("Broadcast {BroadcastId} failed: {Problem}", broadcast.ItemId.SanitizeLogValue(), problem.SanitizeLogValue());
+            // The problem's text is left out of the log: it names the sending address.
+            _logger.LogWarning("Broadcast {BroadcastId} failed: its sending address on the {Channel} channel can't send bulk messages.", broadcast.ItemId.SanitizeLogValue(), broadcast.Channel.SanitizeLogValue());
             MessagingTelemetry.RecordBroadcast(broadcast.Channel, MessagingTelemetry.BroadcastResults.Rejected);
 
             return;

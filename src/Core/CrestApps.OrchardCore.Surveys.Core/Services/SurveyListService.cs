@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using CrestApps.OrchardCore.Surveys.Core.Results;
 using CrestApps.OrchardCore.Surveys.Models;
@@ -77,7 +78,7 @@ public sealed class SurveyListService
                     // One IN list holds at most SurveyIdChunks.Size ids, so the tag index alone pages the surveys: every
                     // indexed survey is listed, and those still waiting for the reindex step join the filter once it
                     // reaches them. This is said in the log rather than cutting the list silently.
-                    _logger.LogWarning("The tag filter '{Tag}' matches {Count} surveys, {Stale} of them waiting for the reindex step; those are left out of the filter until the reindex step reaches them.", tag, tagged.Length, staleTagged.Count);
+                    _logger.LogWarning("The tag filter '{Tag}' matches {Count} surveys, {Stale} of them waiting for the reindex step; those are left out of the filter until the reindex step reaches them.", tag.SanitizeLogValue(), tagged.Length, staleTagged.Count);
                     tagged = null;
                 }
             }
