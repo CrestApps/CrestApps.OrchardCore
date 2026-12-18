@@ -11,7 +11,7 @@ Structured data describes the site and each page in a standard vocabulary, [sche
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Search** → **Search engine optimization** → **Advanced SEO**; **Content** → **SEO**; **Design** → **Content Definition** → **Content Types** (each content type) |
-| **Permission** | Manage the advanced SEO settings (for the site settings); View SEO reports and Run SEO audits (for **Content** → **SEO**); Edit content types (to add and set up the Schema.org part) |
+| **Permission** | Manage the advanced SEO settings (for the site settings); View the SEO scores and reports of pages and Audit pages for SEO on demand (for **Content** → **SEO**); Edit content types (to add and set up the Schema.org part) |
 | **Feature** | Advanced SEO |
 
 <AskYourAdmin />
@@ -127,17 +127,23 @@ In a deployment plan, add the **Structured data settings** step: it carries whet
 
 The scores come from about forty checks based on published guidelines, such as Google's search documentation and Lighthouse. They show what to improve. They are not a search engine's ranking, which no tool can know.
 
-- **Overview** shows the average of each score, how many pages have each grade, and the problems found on the most pages. Click a problem to list its pages. **Audit all pages** checks every page again in the background.
-- **Pages** lists the pages with their grade and scores. Filter them by content type, grade or problem.
-- Open a page to see its **report**: every check, what it found, how to fix it and where the rule comes from, with the page's score history. **Audit now** checks it again. **View as Markdown** opens what AI agents read when Markdown pages are on.
+A grade is A from 90, B from 75, C from 60, D from 40 and F below. A failed critical check, such as a page that asks search engines not to index it, holds every score it counts toward at 40 at most.
 
-A page is checked a few minutes after you publish it. The **SEO** tab of the content editor shows its latest scores, with a link to the report.
+- **Overview** shows the average of each score, how many pages have each grade, and the problems found on the most pages. Click a grade to list its pages, or a problem to list the pages that have it. **Audit all pages** checks every page again in the background.
+- **Pages** lists the pages with their grade and scores, the lowest score first. Search by title, or filter by content type or grade. To list the pages with one problem, click it under **Top issues** on the overview; a banner names the problem, and **Show all pages** clears it.
+- Open a page to see its **report**: every check, what it found, how to fix it and where the rule comes from. Once the page has been audited on two different days, the report ends with its score history, one line a day. **Audit now** checks it again. **View as Markdown** opens what AI agents read when Markdown pages are on.
+
+<YouTube video="seo-page-scores" title="Video of the SEO overview, the list of pages and a page's report" start={113} end={278} />
+
+A page is checked a few minutes after you publish it, when **Audit pages after they are published** is on in the settings (it is by default) and the site's **Base URL** is set in **Settings** → **General**. The audit opens the page like a visitor, so without a base URL it cannot, and the report says so. **Audit now** works without it. The **SEO** tab of the content editor shows the page's latest scores, with a link to the report. To raise a score, follow the report's advice, publish the change and click **Audit now**: the report shows the new scores at once.
+
+<YouTube video="seo-page-scores" title="Video of the scores in the content editor and of raising a page's score" start={278} end={372} />
 
 To tell the audit what a page is about, add the **Search Optimization** part to the content type. It adds a focus keyphrase, the questions the page answers, whether it is a cornerstone page (one of your main pages on its topic, expected to be longer), and options to keep the item out of the AI files or the audits.
 
 In the settings, the **Audits** tab sets when pages are checked, which content types and checks are used, and limits such as the fewest words of a page. Pick only the content types you want scored: each audit opens the page like a visitor does. A background task named **SEO page audits** checks pages that were never checked and pages whose last check is older than the interval you set; disable it in the background tasks admin to stop the checks.
 
-**View SEO reports** lets a role see these pages; **Run SEO audits** lets it start audits.
+**View the SEO scores and reports of pages** lets a role see these pages and the score panel in the editor; **Audit pages for SEO on demand** lets it start audits with **Audit now** and **Audit all pages**.
 
 ## Improve pages with the SEO Expert
 

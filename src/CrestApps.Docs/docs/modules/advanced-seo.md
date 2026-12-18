@@ -290,6 +290,8 @@ With Autoroute on, a page whose path has parents, such as `/guides/garden/tools`
 
 ## Page audits and scores
 
+<YouTube video="seo-page-scores" title="Video overview of page scores: the overview, the list of pages, a page's report, the editor panel and raising a score" />
+
 The audit opens each published page as a crawler does, runs about forty checks, and scores the page from 0 to 100 on five lenses:
 
 | Lens | Goal |
@@ -325,8 +327,8 @@ The **Audits** tab of the settings (`SeoAuditSettings`) sets when audits run, wh
 
 | Permission | Allows |
 | --- | --- |
-| **View SEO reports** (`ViewSeoReports`) | The SEO pages and the score panel in the editor. |
-| **Run SEO audits** (`RunSeoAudits`) | **Audit now** and **Audit all pages**. |
+| **View the SEO scores and reports of pages** (`ViewSeoReports`) | The SEO pages and the score panel in the editor. |
+| **Audit pages for SEO on demand** (`RunSeoAudits`) | **Audit now** and **Audit all pages**. |
 
 To add a check, implement `ISeoCheck` and register it with `services.AddSeoCheck<TCheck>()`. A check reads the page through `SeoAuditContext` (the fetched `SeoPage` with its headings, blocks, links, images, JSON-LD and Markdown, the text statistics, the keyphrase and the thresholds) and returns a `SeoCheckResult`.
 
