@@ -288,6 +288,8 @@ A page's Markdown comes from the first `IContentMarkdownProvider` that gives one
 
 ## AI crawlers
 
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of the AI crawlers tab: the four kinds, a preset, one crawler, an added crawler and robots.txt" start={109} end={296} />
+
 The **AI crawlers** tab adds rules for the crawlers of AI companies to Orchard Core's `robots.txt`, through an `IRobotsProvider`. Crawlers are grouped by purpose: search (such as `OAI-SearchBot`), fetches a user asked for (such as `ChatGPT-User`), training (such as `GPTBot`) and AI use tokens (such as `Google-Extended`). Each group gets **No rule**, **Allow** or **Disallow**, a crawler can have its own override, and allowed crawlers also get the paths you disallow, because a crawler with a group of its own ignores the `*` group. Nothing is written until you pick a policy. Modules add crawlers to `AICrawlerOptions.Crawlers`; administrators add others in the tab, saved in `AICrawlerSettings.CustomCrawlers` (a user agent the module list already has is ignored).
 
 ## Breadcrumbs
@@ -348,7 +350,9 @@ Its tools that write save **drafts** only: an editor reviews and publishes them.
 
 ## IndexNow
 
-The **IndexNow** tab sends the address of each public page that is published, unpublished or removed to [IndexNow](https://www.indexnow.org), which Bing, Yandex, Naver, Seznam and other engines share. Google does not take part. The addresses of one request go in one batch, after the request's work is saved, through a resilient HTTP client. The key is public by design: the site serves it at `/{key}.txt` while IndexNow is on. Nothing is sent while the site's base URL is not a public address.
+<YouTube video="seo-ai-crawlers-and-indexnow" title="Video of the IndexNow tab: the key, the key file, where pages are sent and when" start={296} end={393} />
+
+The **IndexNow** tab sends the address of each public page that is published, unpublished or removed to [IndexNow](https://www.indexnow.org), which Bing, Yandex, Naver, Seznam and other engines share. Google does not take part. The addresses of one request go in one batch, after the request's work is saved, through a resilient HTTP client. The key is public by design: the site serves it at `/{key}.txt` while IndexNow is on. Nothing is sent while the site's base URL is not a public address. A send that fails (a network error or a refused key) is logged at warning level and not retried; the site keeps no list of sends.
 
 ## Products
 
