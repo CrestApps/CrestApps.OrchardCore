@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// Bleeps the personal details customers said in the recordings of AI conversations kept without personal details.
 /// </summary>
 [BackgroundTask(
-    Title = "Call Recording Bleeping",
+    Title = "Call recording bleeping",
     Schedule = "*/10 * * * *",
     Description = "Covers the personal details customers said in AI call recordings with a tone, from the redacted transcript.",
     LockTimeout = 10_000,

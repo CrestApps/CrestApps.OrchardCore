@@ -1607,7 +1607,7 @@ Maps are created, changed and deleted on the Time Zones page.
 | `listPhoneNumberVerifications` | Lists the phone numbers queued for or checked by verification, with status, provider, attempts, last error and next due date, and the count per status; filter by number, status and sort. |
 | `retryPhoneNumberVerifications` | Re-queues phone verifications for the given content item ids, or for all failed ones, for the enabled lookup provider. Asks for approval. |
 
-Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone Number Revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
+Retrying fails when no provider is enabled. The re-queued records are verified by the **Phone number revalidation** background task at its next run (every five minutes), with the configured delay between requests; each lookup is a billable provider call. Provider keys are never returned.
 
 ### Geo and territory tools
 

@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.BackgroundTasks;
 /// Tries the routing rules again, every minute, on conversations nobody owns whose contact is still waiting for a person.
 /// </summary>
 [BackgroundTask(
-    Title = "Messaging Routing Rules",
+    Title = "Messaging routing rules",
     Schedule = "* * * * *",
     Description = "Assigns waiting messaging conversations nobody owns to agents through the routing rules.",
     LockTimeout = 5_000,

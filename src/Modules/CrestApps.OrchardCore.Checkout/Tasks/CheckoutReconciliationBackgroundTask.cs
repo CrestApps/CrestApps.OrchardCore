@@ -24,7 +24,7 @@ namespace CrestApps.OrchardCore.Checkout.Tasks;
 /// start the same sweep.
 /// </remarks>
 [BackgroundTask(
-    Title = "Checkout Payment Reconciliation",
+    Title = "Checkout payment reconciliation",
     Schedule = "*/5 * * * *",
     Description = "Reconciles pending checkout payment attempts against their providers.",
     LockTimeout = 3_000,

@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.ExchangeRates.Services;
 /// Fetches the day's rates from the provider the settings name, on the site's date. Does nothing without a provider.
 /// </summary>
 [BackgroundTask(
-    Title = "Exchange Rate Update",
+    Title = "Exchange rate update",
     Schedule = "20 * * * *",
     Description = "Fetches the day's exchange rates from the provider chosen in the exchange rate settings.",
     LockTimeout = 5_000,

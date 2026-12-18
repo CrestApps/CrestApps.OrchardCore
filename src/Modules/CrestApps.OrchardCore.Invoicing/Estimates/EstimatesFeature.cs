@@ -93,7 +93,7 @@ public sealed class EstimatesStartup : StartupBase
 /// Expires, once a day, the sent estimates whose expiry date has passed, a day in the site's time zone.
 /// </summary>
 [BackgroundTask(
-    Title = "Estimate Expiry",
+    Title = "Estimate expiry",
     Schedule = "15 * * * *",
     Description = "Marks sent estimates expired once their expiry date has passed.",
     LockTimeout = 5_000,

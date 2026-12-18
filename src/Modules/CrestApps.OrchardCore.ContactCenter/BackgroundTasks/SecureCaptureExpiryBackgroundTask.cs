@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 /// </para>
 /// </summary>
 [BackgroundTask(
-    Title = "Contact Center Secure Capture Expiry",
+    Title = "Contact center secure capture expiry",
     Schedule = "* * * * *",
     Description = "Expires secure capture sessions whose customer window elapsed without a submission.",
     LockTimeout = 5_000,

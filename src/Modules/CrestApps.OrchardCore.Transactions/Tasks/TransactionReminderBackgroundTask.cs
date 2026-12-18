@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.Transactions.Tasks;
 /// the day it was due.
 /// </summary>
 [BackgroundTask(
-    Title = "Transaction Payment Reminders",
+    Title = "Transaction payment reminders",
     Schedule = "0 * * * *",
     Description = "Sends reminders for outstanding transactions on the configured cadence.",
     LockTimeout = 5_000,
