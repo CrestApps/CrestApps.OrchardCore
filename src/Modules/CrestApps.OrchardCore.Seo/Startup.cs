@@ -108,7 +108,9 @@ public sealed class Startup : StartupBase
         {
             client.Timeout = TimeSpan.FromSeconds(30);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("CrestApps-SEO-Audit/1.0");
-        });
+        })
+            // SeoPageReader follows a redirect itself, and only to the site's own host.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         AddChecks(services);
 
         // IndexNow: changed pages are sent to the search engines that share it.

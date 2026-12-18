@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Seo.Models;
-using CrestApps.OrchardCore.Seo.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
@@ -9,11 +8,12 @@ namespace CrestApps.OrchardCore.Seo.IndexNow;
 
 /// <summary>
 /// Tells IndexNow about pages that are published, unpublished or removed, when IndexNow is turned on. Only pages
-/// offered to search engines are sent when published; a page that is taken down is sent so engines drop it.
+/// offered to search engines are sent when published, and a public page that is taken down is sent so engines drop it.
 /// </summary>
 internal sealed class IndexNowContentHandler : ContentHandlerBase
 {
     private readonly IServiceProvider _serviceProvider;
+    private readonly Dictionary<string, string> _leaving = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IndexNowContentHandler"/> class.
@@ -27,32 +27,84 @@ internal sealed class IndexNowContentHandler : ContentHandlerBase
 
     /// <inheritdoc/>
     public override Task PublishedAsync(PublishContentContext context)
-        => AddAsync(context.ContentItem, requireVisible: true);
+        => AddIfPublicAsync(context.ContentItem);
+
+    /// <inheritdoc/>
+    public override Task UnpublishingAsync(PublishContentContext context)
+        => RememberIfPublicAsync(context.ContentItem);
 
     /// <inheritdoc/>
     public override Task UnpublishedAsync(PublishContentContext context)
-        => AddAsync(context.ContentItem, requireVisible: false);
+    {
+        SendRemembered(context.ContentItem.ContentItemId);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public override async Task RemovingAsync(RemoveContentContext context)
+    {
+        var published = await _serviceProvider.GetRequiredService<IContentManager>().GetAsync(context.ContentItem.ContentItemId, VersionOptions.Published);
+
+        if (published is not null)
+        {
+            await RememberIfPublicAsync(published);
+        }
+    }
 
     /// <inheritdoc/>
     public override Task RemovedAsync(RemoveContentContext context)
-        => context.NoActiveVersionLeft ? AddAsync(context.ContentItem, requireVisible: false) : Task.CompletedTask;
+    {
+        if (context.NoActiveVersionLeft)
+        {
+            SendRemembered(context.ContentItem.ContentItemId);
+        }
 
-    private async Task AddAsync(ContentItem contentItem, bool requireVisible)
+        return Task.CompletedTask;
+    }
+
+    private async Task AddIfPublicAsync(ContentItem contentItem)
+    {
+        var url = await GetPublicUrlAsync(contentItem);
+
+        if (url is not null)
+        {
+            _serviceProvider.GetRequiredService<IndexNowChangeTracker>().Add(url);
+        }
+    }
+
+    // A page that goes away is sent only when it was public before the change, with the address it had then: an
+    // unpublished or removed item has no page left to find the address of, and a page nobody could see must not be
+    // announced to search engines.
+    private async Task RememberIfPublicAsync(ContentItem contentItem)
+    {
+        var url = await GetPublicUrlAsync(contentItem);
+
+        if (url is not null)
+        {
+            _leaving[contentItem.ContentItemId] = url;
+        }
+    }
+
+    private void SendRemembered(string contentItemId)
+    {
+        if (_leaving.Remove(contentItemId, out var url))
+        {
+            _serviceProvider.GetRequiredService<IndexNowChangeTracker>().Add(url);
+        }
+    }
+
+    private async Task<string> GetPublicUrlAsync(ContentItem contentItem)
     {
         var settings = await _serviceProvider.GetRequiredService<ISiteService>().GetSettingsAsync<IndexNowSettings>();
 
         if (!settings.Enabled)
         {
-            return;
+            return null;
         }
 
-        if (requireVisible && !(await _serviceProvider.GetRequiredService<ISeoContentVisibility>().GetVisibilityAsync(contentItem)).IsVisible)
-        {
-            return;
-        }
+        var visibility = await _serviceProvider.GetRequiredService<ISeoContentVisibility>().GetVisibilityAsync(contentItem);
 
-        var url = await _serviceProvider.GetRequiredService<ContentItemUrlResolver>().GetUrlAsync(contentItem);
-
-        _serviceProvider.GetRequiredService<IndexNowChangeTracker>().Add(url);
+        return visibility.IsVisible ? visibility.Url : null;
     }
 }

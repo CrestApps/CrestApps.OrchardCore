@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Encodings.Web;
 using CrestApps.Core.DataIngestion;
 using CrestApps.OrchardCore.Seo.Services;
@@ -93,6 +94,11 @@ internal sealed class ContentMarkdownRenderer : IContentMarkdownRenderer
             httpContext.SetEndpoint(_renderingEndpoint);
         }
 
+        // The Markdown is what any visitor reads, and it is cached and shared: render it as an anonymous visitor, so
+        // what the display shows only to the signed-in user (edit links, items they may see) never ends up in it.
+        var user = httpContext.User;
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+
         try
         {
             var shape = await _contentItemDisplayManager.BuildDisplayAsync(contentItem, _updateModelAccessor.ModelUpdater, "Detail");
@@ -105,6 +111,8 @@ internal sealed class ContentMarkdownRenderer : IContentMarkdownRenderer
         }
         finally
         {
+            httpContext.User = user;
+
             if (endpoint is null)
             {
                 httpContext.SetEndpoint(null);

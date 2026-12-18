@@ -131,7 +131,9 @@ internal sealed class MarkdownPageMiddleware
 
         response.Headers.Vary = HeaderNames.Accept;
         response.Headers.ETag = etag;
-        response.Headers.CacheControl = "public, max-age=300";
+        // A .md URL holds only Markdown, so any cache may keep it. Markdown sent at the page's own URL, because the
+        // request accepted it, stays out of shared caches that might ignore Vary and hand it to browsers.
+        response.Headers.CacheControl = markdownPagePath is null ? "private, max-age=300" : "public, max-age=300";
         response.Headers.Link = $"<{result.Url}>; rel=\"canonical\"";
 
         // The Markdown copy must not compete with the page in search results.
