@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Seo.Audits;
 
 /// <summary>
 /// Marks a page for an audit when its item is published, so the background task audits it within minutes, and
-/// forgets the audit of a removed item. The audit itself never runs in the editor's request.
+/// forgets the audit of an item that is unpublished, removed or excluded from audits. The audit itself never runs in the editor's request.
 /// </summary>
 internal sealed class SeoAuditContentHandler : ContentHandlerBase
 {
@@ -26,10 +26,17 @@ internal sealed class SeoAuditContentHandler : ContentHandlerBase
     /// <inheritdoc/>
     public override async Task PublishedAsync(PublishContentContext context)
     {
+        // An item now kept out of the audits drops the audit it had, so the reports stop counting it.
+        if (context.ContentItem.TryGet<SearchOptimizationPart>(out var optimization) && optimization.ExcludeFromAudits)
+        {
+            await _serviceProvider.GetRequiredService<SeoAuditService>().RemoveAsync(context.ContentItem.ContentItemId);
+
+            return;
+        }
+
         var settings = await _serviceProvider.GetRequiredService<ISiteService>().GetSettingsAsync<SeoAuditSettings>();
 
-        if (!settings.AuditOnPublish ||
-            (context.ContentItem.TryGet<SearchOptimizationPart>(out var optimization) && optimization.ExcludeFromAudits))
+        if (!settings.AuditOnPublish)
         {
             return;
         }
@@ -41,6 +48,10 @@ internal sealed class SeoAuditContentHandler : ContentHandlerBase
             await audits.MarkAsync(context.ContentItem);
         }
     }
+
+    /// <inheritdoc/>
+    public override Task UnpublishedAsync(PublishContentContext context)
+        => _serviceProvider.GetRequiredService<SeoAuditService>().RemoveAsync(context.ContentItem.ContentItemId);
 
     /// <inheritdoc/>
     public override Task RemovedAsync(RemoveContentContext context)

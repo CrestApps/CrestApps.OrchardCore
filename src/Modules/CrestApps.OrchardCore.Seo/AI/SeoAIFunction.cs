@@ -7,6 +7,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
+using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Seo.AI;
 
@@ -201,7 +202,7 @@ internal abstract class SeoAIFunction : AIFunction
     /// </summary>
     /// <param name="services">The services of the request.</param>
     /// <param name="contentItem">The draft, loaded with <see cref="VersionOptions.DraftRequired"/>.</param>
-    /// <returns>The validation errors, empty when the draft was saved.</returns>
+    /// <returns>The validation errors, empty when the draft was saved. When there are errors, nothing is saved.</returns>
     protected static async Task<IReadOnlyList<string>> SaveDraftAsync(IServiceProvider services, ContentItem contentItem)
     {
         var contentManager = services.GetRequiredService<IContentManager>();
@@ -212,6 +213,10 @@ internal abstract class SeoAIFunction : AIFunction
 
         if (!result.Succeeded)
         {
+            // UpdateAsync, and the DraftRequired load before it, already put the version in the session: cancel it so
+            // the scope does not commit a draft the tool reports as not saved.
+            await services.GetRequiredService<YSession>().CancelAsync();
+
             return result.Errors.Select(error => error.ErrorMessage).ToList();
         }
 

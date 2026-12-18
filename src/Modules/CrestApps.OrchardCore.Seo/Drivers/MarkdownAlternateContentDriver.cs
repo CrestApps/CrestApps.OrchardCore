@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Seo.Markdown;
 using CrestApps.OrchardCore.Seo.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Net.Http.Headers;
 using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
@@ -69,7 +70,7 @@ internal sealed class MarkdownAlternateContentDriver : ContentDisplayDriver
 
         var settings = await _siteService.GetSettingsAsync<LlmsTxtSettings>();
 
-        if (!settings.MarkdownPagesEnabled || !settings.AdvertiseMarkdown)
+        if (!settings.MarkdownPagesEnabled)
         {
             return null;
         }
@@ -77,6 +78,17 @@ internal sealed class MarkdownAlternateContentDriver : ContentDisplayDriver
         var visibility = await _visibility.GetVisibilityAsync(contentItem);
 
         if (!visibility.IsVisible)
+        {
+            return null;
+        }
+
+        // The same URL answers with Markdown to a request that accepts it, so a cache must keep the two apart.
+        if (!httpContext.Response.HasStarted)
+        {
+            httpContext.Response.Headers.Append(HeaderNames.Vary, HeaderNames.Accept);
+        }
+
+        if (!settings.AdvertiseMarkdown)
         {
             return null;
         }

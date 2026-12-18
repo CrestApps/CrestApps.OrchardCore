@@ -24,17 +24,11 @@ public sealed class AdvancedSeoPermissionsProvider : IPermissionProvider
     /// </summary>
     public static readonly Permission RunSeoAudits = new("RunSeoAudits", LocalizationSource.Create<AdvancedSeoPermissionsProvider>("Audit pages for SEO on demand"), [ManageAdvancedSeoSettings]);
 
-    /// <summary>
-    /// Lets a user ask AI to review a page and suggest SEO improvements.
-    /// </summary>
-    public static readonly Permission UseSeoAI = new("UseSeoAI", LocalizationSource.Create<AdvancedSeoPermissionsProvider>("Ask AI to review pages and suggest SEO improvements"), [ManageAdvancedSeoSettings]);
-
     private readonly IEnumerable<Permission> _allPermissions =
     [
         ManageAdvancedSeoSettings,
         ViewSeoReports,
         RunSeoAudits,
-        UseSeoAI,
     ];
 
     /// <summary>
@@ -62,7 +56,6 @@ public sealed class AdvancedSeoPermissionsProvider : IPermissionProvider
             [
                 ViewSeoReports,
                 RunSeoAudits,
-                UseSeoAI,
             ],
         },
     ];
