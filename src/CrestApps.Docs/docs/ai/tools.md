@@ -1523,19 +1523,29 @@ Its caller needs **View content** on the item. Nodes that other shapes on the pa
 
 **Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools read the page audits and write drafts. The SEO agent and the **SEO Expert** profile template carry them. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
+These tools scan pages, fix their findings in drafts and change the Advanced SEO settings, so everything the module does can be done from a chat. The **SEO page agent** (`seo-page-agent`) and the **SEO Expert** profile template carry the page tools; the **SEO agent** (`seo-agent`) carries the site settings tools. See [Advanced SEO](../modules/advanced-seo#the-seo-expert).
 
-| Tool | Description |
-| --- | --- |
-| `getSiteSeoOverview` | The average SEO, AEO, GEO, AIO and LLMO score of the audited pages, pages by grade and the most common issues with their check ids. |
-| `findSeoPages` | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. |
-| `getPageSeoReport` | A page's scores and the checks it fails or meets in part, with evidence and fixes. `refresh` audits it again first. |
-| `getPageMarkdown` | The published page as crawlers read it: title, description, canonical, headings, JSON-LD and the main content as Markdown. |
-| `updateSeoMetadata` | Saves a page title and meta description to a draft of the item's SEO part. Never publishes. |
-| `updateSearchOptimization` | Saves the focus keyphrase, target questions and cornerstone flag to a draft. Never publishes. |
-| `proposeContentEdit` | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end. Never publishes. |
+A tool that works on one page takes `contentItemId`, or `url`: the page's public address or path, its Markdown address (`/path.md`), or the admin address of its editor or SEO report. The chat window on an admin page sends the ID of the content item being edited or viewed with each message, so "scan this page" finds the page.
 
-The tools declare who may call them ([Who may call a tool](#who-may-call-a-tool)): the reading tools need **View the SEO scores and reports of pages**, and the write tools the right to edit the item they name. The write tools never publish or change the published page.
+| Tool | Access rule | Description |
+| --- | --- | --- |
+| `getSiteSeoOverview` | **View the SEO scores and reports of pages** | The average SEO, AEO, GEO, AIO and LLMO score of the audited pages, pages by grade and the most common issues with their check ids. |
+| `findSeoPages` | **View the SEO scores and reports of pages** | Audited pages, lowest score first, filtered by lens score, grade, failed check, content type or title. |
+| `getPageSeoReport` | **View the SEO scores and reports of pages** | A page's last audit: its scores, the findings with evidence, and how each can be fixed. It does not audit the page. |
+| `auditSeoPage` | **Audit pages for SEO on demand** and **View the SEO scores and reports of pages** | Audits a published page now and returns its scores, its findings and a fix plan, like **Audit now**. Refuses a page marked **Do not audit this page** or of a type that is not audited. |
+| `queueSeoAudits` | **Audit pages for SEO on demand** | Queues every audited page, or the published pages of one content type, for the background audits, like **Audit all pages**. |
+| `getPageMarkdown` | **View the SEO scores and reports of pages** | The published page as crawlers read it: title, description, canonical, headings, JSON-LD and the main content as Markdown. |
+| `updateSeoMetadata` | Edit the item | Saves a page title and meta description to a draft of the item's SEO part. Never publishes. |
+| `updateSearchOptimization` | Edit the item | Saves the focus keyphrase, related keyphrases, target questions, the cornerstone flag and **Do not offer this page to AI agents** or **Do not audit this page** to a draft. Never publishes. |
+| `proposeContentEdit` | Edit the item | Replaces one exact passage of a Markdown or HTML body in a draft, or adds one at the end. Never publishes. |
+| `setContentItemSchemaOrg` | Edit the item | Reads or sets the item's own schema.org values (the properties the content type leaves to the editor), or turns its structured data off, in a draft. Never publishes. |
+| `configureSeoAudits` | **Manage the advanced SEO settings** | Reads or changes the **Audits** tab: when audits run, the content types, the checks and their thresholds. |
+| `configureLlmsTxt` | **Manage the advanced SEO settings** | Reads or changes the **llms.txt** tab, and previews `llms.txt` or `llms-full.txt`. |
+| `configureAICrawlers` | **Manage the advanced SEO settings** | Reads or changes the AI crawler rules on the **Robots** settings page with a preset, a rule per purpose or per crawler, or custom crawlers, and previews the robots.txt the site serves. Needs Orchard Core's SEO feature. |
+| `configureIndexNow` | **Manage the advanced SEO settings** | Reads or changes the **IndexNow** tab: turns it on (making a key), picks the endpoint, or makes a new key. |
+| `submitToIndexNow` | **Manage the advanced SEO settings** | Sends up to 100 of the site's own pages to IndexNow so search engines crawl them again. Asks for approval. |
+
+The tools declare who may call them ([Who may call a tool](#who-may-call-a-tool)); "Edit the item" means the right to edit the content item named, with **Edit content for others** or **Edit own content**. The write tools save drafts only and never publish or change the published page, and a draft that fails validation is not saved. The settings tools change only the arguments given and change nothing when one is wrong. Each finding of `auditSeoPage` and `getPageSeoReport` says who can fix it (`fix.by`): the assistant on its own, the assistant with facts from the user, a site setting, or a person, with the tools to use.
 
 <YouTube video="seo-expert" title="Video of the SEO Expert's tools on the profile's Capabilities tab" start={129} end={204} />
 

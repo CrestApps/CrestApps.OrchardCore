@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Seo.AI.Access;
 using CrestApps.OrchardCore.Seo.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Seo;
@@ -56,7 +57,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<GetPageSeoReportTool>(GetPageSeoReportTool.TheName)
             .WithTitle(S["Get page SEO report"])
-            .WithDescription(S["Returns the scores of a page and the checks it fails, with the fix each check recommends, and can audit the page again first."])
+            .WithDescription(S["Returns the latest audit of a page, by content item ID or address: its scores and the checks it fails, with how to fix each."])
             .WithCategory(S["Search engine optimization"])
             .AsRead()
             .RequirePermission(AdvancedSeoPermissionsProvider.ViewSeoReports)
@@ -92,6 +93,93 @@ public sealed class AIToolsStartup : StartupBase
             .WithCategory(S["Search engine optimization"])
             .AsWrite()
             .RequirePolicy<EditSeoContentItemPolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<AuditSeoPageTool>(AuditSeoPageTool.TheName)
+            .WithTitle(S["Audit SEO page"])
+            .WithDescription(S["Runs an SEO scan of a published page now, by content item ID or address, and returns its scores and findings with how to fix each."])
+            .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePolicy<AuditSeoPagePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<QueueSeoAuditsTool>(QueueSeoAuditsTool.TheName)
+            .WithTitle(S["Queue SEO audits"])
+            .WithDescription(S["Asks for every page, or the pages of one content type, to be audited again in the background."])
+            .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePermission(AdvancedSeoPermissionsProvider.RunSeoAudits)
+            .Selectable();
+
+        services.AddCoreAITool<ConfigureSeoAuditsTool>(ConfigureSeoAuditsTool.TheName)
+            .WithTitle(S["Configure SEO audits"])
+            .WithDescription(S["Reads or changes the SEO audit settings and turns checks on or off."])
+            .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePermission(AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings)
+            .Selectable();
+
+        services.AddCoreAITool<ConfigureLlmsTxtTool>(ConfigureLlmsTxtTool.TheName)
+            .WithTitle(S["Configure llms.txt"])
+            .WithDescription(S["Reads or changes the llms.txt and Markdown page settings, and previews llms.txt and llms-full.txt."])
+            .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePermission(AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings)
+            .Selectable();
+
+        services.AddCoreAITool<ConfigureIndexNowTool>(ConfigureIndexNowTool.TheName)
+            .WithTitle(S["Configure IndexNow"])
+            .WithDescription(S["Reads or changes the IndexNow settings: whether changed pages are sent to search engines, the endpoint and the key."])
+            .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePermission(AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings)
+            .Selectable();
+
+        services.AddCoreAITool<SubmitToIndexNowTool>(SubmitToIndexNowTool.TheName)
+            .WithTitle(S["Submit to IndexNow"])
+            .WithDescription(S["Sends pages of the site to IndexNow now, so search engines crawl them again soon."])
+            .WithCategory(S["Search engine optimization"])
+            .AsExternal()
+            .RequirePermission(AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings)
+            .Selectable();
+
+        services.AddCoreAITool<SetContentItemSchemaOrgTool>(SetContentItemSchemaOrgTool.TheName)
+            .WithTitle(S["Set content item Schema.org values"])
+            .WithDescription(S["Reads or changes a content item's own schema.org values in a draft. Never publishes."])
+            .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePolicy<EditSeoContentItemPolicy>()
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers the AI crawler tool when the AI agent feature and Orchard Core's SEO feature, which serves robots.txt, are
+/// both on.
+/// </summary>
+[RequireFeatures(AIFeatureIds.Agent, OrchardCoreFeatureIds.Seo)]
+public sealed class AICrawlerToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AICrawlerToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AICrawlerToolsStartup(IStringLocalizer<AICrawlerToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<ConfigureAICrawlersTool>(ConfigureAICrawlersTool.TheName)
+            .WithTitle(S["Configure AI crawlers"])
+            .WithDescription(S["Reads or changes what robots.txt tells AI crawlers, and shows the robots.txt the site serves."])
+            .WithCategory(S["Search engine optimization"])
+            .AsWrite()
+            .RequirePermission(AdvancedSeoPermissionsProvider.ManageAdvancedSeoSettings)
             .Selectable();
     }
 }
