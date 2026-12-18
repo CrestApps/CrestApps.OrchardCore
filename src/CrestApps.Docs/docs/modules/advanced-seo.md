@@ -263,6 +263,8 @@ Changing the settings needs the **Manage the advanced SEO settings** permission 
 
 ## llms.txt and Markdown pages
 
+<YouTube video="seo-llms-txt-and-markdown" title="Video of llms.txt, llms-full.txt and Markdown pages" />
+
 The settings' **llms.txt** tab offers the site to AI agents as the [llms.txt proposal](https://llmstxt.org) describes. Everything is off until you turn it on.
 
 | Address | What it serves |
