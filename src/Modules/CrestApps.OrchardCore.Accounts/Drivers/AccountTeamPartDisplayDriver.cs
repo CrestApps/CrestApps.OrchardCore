@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Accounts.ViewModels;
 using CrestApps.OrchardCore.Staff.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using OrchardCore;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
@@ -9,15 +11,24 @@ using OrchardCore.DisplayManagement.Views;
 namespace CrestApps.OrchardCore.Accounts.Drivers;
 
 /// <summary>
-/// Picks the staff who look after an account, and shows them on the account page.
+/// Picks the staff who look after an account, and shows them on the account page. Only a user with
+/// <see cref="AccountsPermissions.ManageAccountTeams"/> sees the pickers and changes the team: being on it opens the
+/// account's records to "my accounts", so editing the account is not enough.
 /// </summary>
 internal sealed class AccountTeamPartDisplayDriver : ContentPartDisplayDriver<AccountTeamPart>
 {
     private readonly IStaffDirectory _directory;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IAuthorizationService _authorizationService;
 
-    public AccountTeamPartDisplayDriver(IStaffDirectory directory)
+    public AccountTeamPartDisplayDriver(
+        IStaffDirectory directory,
+        IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService)
     {
         _directory = directory;
+        _httpContextAccessor = httpContextAccessor;
+        _authorizationService = authorizationService;
     }
 
     public override IDisplayResult Display(AccountTeamPart part, BuildPartDisplayContext context)
@@ -42,10 +53,16 @@ internal sealed class AccountTeamPartDisplayDriver : ContentPartDisplayDriver<Ac
         {
             model.OwnerStaffId = part.OwnerStaffId;
             model.TeamStaffIds = [.. part.TeamStaffIds];
-        });
+        }).RenderWhen(CanManageAsync);
 
     public override async Task<IDisplayResult> UpdateAsync(AccountTeamPart part, UpdatePartEditorContext context)
     {
+        // Without the permission the posted team is ignored and the saved one kept.
+        if (!await CanManageAsync())
+        {
+            return Edit(part, context);
+        }
+
         var model = new AccountTeamEditViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
@@ -58,4 +75,7 @@ internal sealed class AccountTeamPartDisplayDriver : ContentPartDisplayDriver<Ac
 
         return Edit(part, context);
     }
+
+    private Task<bool> CanManageAsync()
+        => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, AccountsPermissions.ManageAccountTeams);
 }

@@ -32,7 +32,7 @@ public sealed class AccountsToolAccessTests
         { GetAccountTool.TheName, "AccessAdminPanel,ListContent,ViewContent" },
         { SaveAccountLocationTool.TheName, "EditContent,PublishContent" },
         { DeleteAccountLocationTool.TheName, "EditContent,PublishContent" },
-        { SetAccountTeamTool.TheName, "EditContent,PublishContent" },
+        { SetAccountTeamTool.TheName, "ManageAccountTeams,EditContent,PublishContent" },
         { SetAccountMembersTool.TheName, "ManageAccountMembers,EditContent,PublishContent" },
     };
 
@@ -193,6 +193,20 @@ public sealed class AccountsToolAccessTests
         // Arrange
         using var services = CreateServices((permission, _) => held.Split(',').Contains(permission.Name));
         var policy = ActivatorUtilities.CreateInstance<EditAccountMembersPolicy>(services);
+
+        // Act & Assert
+        Assert.Equal(expected, await policy.CanOfferAsync(new ClaimsPrincipal(new ClaimsIdentity("test"))));
+    }
+
+    [Theory]
+    [InlineData("ManageAccountTeams,EditOwn_Account", true)]
+    [InlineData("ManageAccountTeams", false)]
+    [InlineData("EditOwn_Account", false)]
+    public async Task PickingTheToolThatSetsTheTeam_NeedsBothPermissions(string held, bool expected)
+    {
+        // Arrange
+        using var services = CreateServices((permission, _) => held.Split(',').Contains(permission.Name));
+        var policy = ActivatorUtilities.CreateInstance<EditAccountTeamPolicy>(services);
 
         // Act & Assert
         Assert.Equal(expected, await policy.CanOfferAsync(new ClaimsPrincipal(new ClaimsIdentity("test"))));

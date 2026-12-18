@@ -23,6 +23,8 @@ public class AccountMembersViewModel
 
     public bool IsAdmin { get; set; }
 
+    public string CurrentUserId { get; set; }
+
     public IReadOnlyList<AccountMember> Members { get; set; } = [];
 
     public IReadOnlyList<AccountInvitation> Invitations { get; set; } = [];

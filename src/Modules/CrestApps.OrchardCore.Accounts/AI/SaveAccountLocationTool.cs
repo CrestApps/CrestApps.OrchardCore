@@ -15,8 +15,7 @@ namespace CrestApps.OrchardCore.Accounts.AI;
 /// Adds a location to an account, or changes one by its location id, with the locations editor's rules
 /// (<see cref="AccountLocationRules"/>): the address is addressed to the account and checked by the shared address editor
 /// against its country's rules, a location keeps its id (and its billing setting unless one is given), a location with no
-/// name is named after its city, and an account has one billing location at most. It needs <c>EditContent</c> on the
-/// account.
+/// name is named after its city, and an account has one billing location at most.
 /// </summary>
 internal sealed class SaveAccountLocationTool : AccountsAIToolBase
 {

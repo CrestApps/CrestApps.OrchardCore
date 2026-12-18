@@ -114,7 +114,7 @@ public sealed class AIToolAccessRuleActivationTests
         { "ai-agent-tool-rules", _agentFeatures, 46, true },
         // Some of these features create their tables with a recipe that needs a request, which this host does not have, so
         // this tenant only shows that the policies can be created.
-        { "business-tool-rules", _businessFeatures, 97, false },
+        { "business-tool-rules", _businessFeatures, 98, false },
     };
 
     [Theory]
