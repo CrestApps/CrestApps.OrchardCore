@@ -5,8 +5,8 @@
     var grade = SeoScoring.Grade(audit?.Overall);
 }
 
-<div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-2">
+<div class="border rounded mb-3">
+    <div class="p-3 d-flex flex-wrap align-items-center gap-2">
         <strong class="me-2">@T["SEO score"]</strong>
         @if (grade is not null)
         {

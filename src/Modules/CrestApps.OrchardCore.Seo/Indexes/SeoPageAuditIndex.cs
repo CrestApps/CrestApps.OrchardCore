@@ -126,6 +126,8 @@ internal sealed class SeoPageAuditIndexProvider : IndexProvider<SeoPageAudit>
     {
         context
             .For<SeoPageAuditIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
             .Map(audit => new SeoPageAuditIndex
             {
                 ContentItemId = audit.ContentItemId,
@@ -147,6 +149,7 @@ internal sealed class SeoPageAuditIndexProvider : IndexProvider<SeoPageAudit>
 
         context
             .For<SeoPageAuditIssueIndex>()
+            .ExclusiveToDocumentType()
             .Map(audit => audit.Checks
                 .Where(check => check.Status is SeoCheckStatus.Failed or SeoCheckStatus.Warning)
                 .Select(check => new SeoPageAuditIssueIndex

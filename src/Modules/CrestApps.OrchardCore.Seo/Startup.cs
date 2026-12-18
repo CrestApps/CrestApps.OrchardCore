@@ -21,6 +21,7 @@ using CrestApps.OrchardCore.Seo.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.BackgroundTasks;
@@ -119,7 +120,7 @@ public sealed class Startup : StartupBase
             client.Timeout = TimeSpan.FromSeconds(60);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("CrestApps-SEO-IndexNow/1.0");
         })
-            .AddStandardResilienceHandler();
+            .AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
 
         services
             .AddPermissionProvider<AdvancedSeoPermissionsProvider>()

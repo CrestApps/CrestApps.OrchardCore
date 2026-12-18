@@ -371,6 +371,7 @@ internal sealed partial class SeoPageReader
             }
             catch (ArgumentException)
             {
+                // A charset the runtime does not know: read the page as UTF-8, as browsers fall back to.
             }
         }
 

@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.Seo.LlmsTxt;
 
 /// <summary>
 /// Adds to the site's <c>llms.txt</c> file. Modules implement it to list what they own, such as a product catalog or
-/// the site's ask endpoint. Register it in a startup marked <c>[RequireFeatures("CrestApps.OrchardCore.Seo")]</c>.
+/// the site's ask endpoint. Register it in a startup that requires the Advanced SEO feature (<see cref="StructuredDataConstants.Feature.Area"/>).
 /// </summary>
 /// <remarks>
 /// Providers run in ascending <see cref="Order"/>. A provider adds sections with
