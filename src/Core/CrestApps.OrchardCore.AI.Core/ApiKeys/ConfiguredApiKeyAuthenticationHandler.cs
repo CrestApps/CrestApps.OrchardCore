@@ -123,11 +123,6 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
     }
 
     /// <summary>
-    /// Gets whether a key is configured. By default, whether <see cref="ConfiguredApiKey"/> is set; a handler that keeps
-    /// only the hash of its key overrides it.
-    /// </summary>
-    /// <returns><see langword="true"/> when a key is configured; otherwise <see langword="false"/>.</returns>
-    /// <summary>
     /// Gets what the key's client is to CrestApps.Core's service identity provider.
     /// </summary>
     protected virtual AIServiceIdentityKind ServiceIdentityKind => AIServiceIdentityKind.Other;
@@ -139,6 +134,11 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
     protected virtual ValueTask<string> GetKeyRoleNameAsync()
         => ValueTask.FromResult<string>(null);
 
+    /// <summary>
+    /// Gets whether a key is configured. By default, whether <see cref="ConfiguredApiKey"/> is set; a handler that keeps
+    /// only the hash of its key overrides it.
+    /// </summary>
+    /// <returns><see langword="true"/> when a key is configured; otherwise <see langword="false"/>.</returns>
     protected virtual ValueTask<bool> HasConfiguredApiKeyAsync()
         => ValueTask.FromResult(!string.IsNullOrEmpty(ConfiguredApiKey));
 
@@ -151,7 +151,7 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
     protected virtual ValueTask<bool> MatchesConfiguredApiKeyAsync(string presented)
         => ValueTask.FromResult(KeysMatch(presented, ConfiguredApiKey));
 
-    /// <inheritdoc/>
+    // The identities the key's client gets beside its key identity: the role the settings map the key to, or a visitor.
     private async Task<IEnumerable<ClaimsIdentity>> GetServiceIdentitiesAsync()
     {
         var roleName = await GetKeyRoleNameAsync();
@@ -172,6 +172,7 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
         return [AIServiceIdentityPrincipals.CreateVisitorIdentity(CallerName)];
     }
 
+    /// <inheritdoc/>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!IsApiKeyAuthenticationEnabled)

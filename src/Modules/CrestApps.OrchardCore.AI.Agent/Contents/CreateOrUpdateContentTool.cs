@@ -1,7 +1,11 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
@@ -324,18 +328,28 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     }
 
     /// <summary>
-    /// Attempts to resolve a content owner from optional tool parameters when no user is authenticated.
-    /// This allows the AI model to specify who should own the content item when invoked from anonymous contexts.
+    /// Sets the owner of a new content item. When the tool's caller is the person of the request, Orchard Core's content
+    /// handlers make them the owner. Otherwise (a visitor, or work that runs as a service identity, such as a
+    /// post-session task a staff member's click started) the owner comes only from the optional tool parameters, and
+    /// never from the person of the request.
     /// </summary>
     private static async Task TrySetOwnerAsync(AIFunctionArguments arguments, ContentItem contentItem)
     {
         var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();
         var principal = httpContextAccessor.HttpContext?.User;
+        var callerIsTheRequestsPerson = IsTheRequestsPerson(AIToolCallerPrincipal.GetCaller(AIModuleTools.GetCaller(arguments.Services)), principal);
 
-        // If a user is already authenticated, the content handlers will set the owner automatically.
-        if (principal?.Identity?.IsAuthenticated == true)
+        if (callerIsTheRequestsPerson)
         {
             return;
+        }
+
+        if (principal?.Identity?.IsAuthenticated == true)
+        {
+            // Orchard Core made the person of the request the owner, and fills an empty owner with them on create: an
+            // empty value keeps them out.
+            contentItem.Owner = string.Empty;
+            contentItem.Author = string.Empty;
         }
 
         var userManager = arguments.Services.GetRequiredService<UserManager<Usr.IUser>>();
@@ -362,6 +376,25 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             contentItem.Owner = await userManager.GetUserIdAsync(user);
             contentItem.Author = user.UserName;
         }
+    }
+
+    /// <summary>
+    /// Determines whether the gated caller of the tool is the signed-in person of the request.
+    /// </summary>
+    /// <param name="caller">The caller of the tool.</param>
+    /// <param name="requestPrincipal">The principal of the request.</param>
+    /// <returns><see langword="true"/> when they are the same signed-in person.</returns>
+    internal static bool IsTheRequestsPerson(AIToolCaller caller, ClaimsPrincipal requestPrincipal)
+    {
+        if (caller?.Trust != AIToolCallerTrust.User || requestPrincipal?.Identity?.IsAuthenticated != true)
+        {
+            return false;
+        }
+
+        var callerId = caller.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        return !string.IsNullOrEmpty(callerId) &&
+            string.Equals(callerId, requestPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value, StringComparison.Ordinal);
     }
 
     private static async Task<string> CreateIncorrectStructureResponseAsync(

@@ -2959,9 +2959,14 @@ Some AI work has no person behind it: a post-session task, a workflow's AI task,
 
 The work then holds exactly the permissions of that role, as if a person in that role had signed in, but not the **Authenticated** role's. It is still a service, not a person, so a tool that needs a signed-in user refuses it. Create a role with only what the work needs, such as **Send notifications with AI tools** for a post-session task that notifies a team, and pick it.
 
-- Only a user who holds every permission of a role may pick it. The **Administrator** role, and any role that holds the site owner permission, are never offered. A role chosen by someone with more access stays, shown locked.
-- A recipe, a deployment or the AI profiles API that names such a role, or a role that no longer exists, is not used: a profile save clears it with a warning in the log, and the work runs as a visitor.
-- **Analyze again** and the simulator run as the profile's role, never as the staff member who clicks.
+- Only a signed-in user who holds every permission of a role may pick it, on every path that saves it: the admin editors, the AI profiles API, the Profile Builder and the AI tools that save profiles and workflows. Work that already runs as a role, and an API key or application, never picks one.
+- The **Administrator** role, and any role that holds the site owner permission or another security-critical permission (such as managing users or roles), are never offered.
+- A profile made from a template keeps the template's role only when the person creating it may pick it; otherwise it starts on **Visitor**. A workflow copied with the AI tools works the same way.
+- A role chosen by someone with more access stays, shown locked. A user who can't pick it may switch it to **Visitor** or to a role they may pick, but can't change the work that runs as it while it stays: the post-session tasks of the profile or template, the prompt of the workflow task, or the MCP server's key and authentication type. The save is refused and says why.
+- A recipe or a deployment that names a role nobody may use, or a role that no longer exists, is not used: a profile save clears it with a warning in the log, and the work runs as a visitor. Whoever can run a recipe is trusted to pick any other role.
+- Work that runs as a role is never offered a **Security** tool (one that creates tenants, turns on features or changes roles, users or recipes), whatever permissions the role holds.
+- **Analyze again** runs as the profile's role, never as the staff member who clicks. The conversation simulator runs as the role only for a user who may pick it, since that user types the customer's side; for anyone else it runs as a visitor.
+- Content that `createOrUpdateContentItem` creates for work that runs as a role or a visitor is not owned by the person of the request.
 - Every run with a role is written to the log with the kind of work, the profile or workflow and the role.
 
 
