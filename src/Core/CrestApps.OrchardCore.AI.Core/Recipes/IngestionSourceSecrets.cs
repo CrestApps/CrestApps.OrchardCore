@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Core.Recipes;
 
@@ -67,9 +68,13 @@ public static class IngestionSourceSecrets
                     json.Remove(name);
                 }
 
-                foreach (var (_, value) in json)
+                foreach (var (name, value) in json)
                 {
-                    Remove(value);
+                    // The names of Orchard Core secrets are kept under the names of the credentials, and are not secret.
+                    if (name != nameof(SecretReferences))
+                    {
+                        Remove(value);
+                    }
                 }
 
                 break;

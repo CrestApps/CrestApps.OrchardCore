@@ -4,10 +4,12 @@ using CrestApps.Core.Infrastructure;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Cartesia.Drivers;
 using CrestApps.OrchardCore.Cartesia.ViewModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.SpeechVendors;
 
@@ -20,7 +22,7 @@ public sealed class CartesiaDeploymentDisplayDriverTests
     {
         // Arrange
         var deployment = new AIDeployment { ClientName = "Cartesia" };
-        var context = CreateContext(new CartesiaDeploymentViewModel { ApiKey = "ca-secret", Endpoint = "https://api.cartesia.ai" });
+        var context = CreateContext(new CartesiaDeploymentViewModel { ApiKey = new SecretInputViewModel { Value = "ca-secret" }, Endpoint = "https://api.cartesia.ai" });
 
         // Act
         await CreateDriver().UpdateAsync(deployment, context);
@@ -52,7 +54,7 @@ public sealed class CartesiaDeploymentDisplayDriverTests
     {
         // Arrange
         var deployment = new AIDeployment { ClientName = "ElevenLabs" };
-        var context = CreateContext(new CartesiaDeploymentViewModel { ApiKey = "ca-secret" });
+        var context = CreateContext(new CartesiaDeploymentViewModel { ApiKey = new SecretInputViewModel { Value = "ca-secret" } });
 
         // Act
         var result = await CreateDriver().UpdateAsync(deployment, context);
@@ -64,7 +66,7 @@ public sealed class CartesiaDeploymentDisplayDriverTests
 
     private CartesiaDeploymentDisplayDriver CreateDriver()
     {
-        return new CartesiaDeploymentDisplayDriver(_dataProtectionProvider, new PassThroughLocalizer<CartesiaDeploymentDisplayDriver>());
+        return new CartesiaDeploymentDisplayDriver(SecretServices.Create(_dataProtectionProvider), new PassThroughLocalizer<CartesiaDeploymentDisplayDriver>());
     }
 
     private static UpdateEditorContext CreateContext(CartesiaDeploymentViewModel posted)

@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Addresses.Core.Autocomplete;
 using CrestApps.OrchardCore.Addresses.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
 
@@ -27,7 +27,7 @@ public sealed class GooglePlacesAddressAutocompleteProvider : IAddressAutocomple
 
     private readonly ISiteService _siteService;
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IDataProtector _protector;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
 
     private string _apiKey;
@@ -36,12 +36,12 @@ public sealed class GooglePlacesAddressAutocompleteProvider : IAddressAutocomple
     public GooglePlacesAddressAutocompleteProvider(
         ISiteService siteService,
         IHttpClientFactory httpClientFactory,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ILogger<GooglePlacesAddressAutocompleteProvider> logger)
     {
         _siteService = siteService;
         _httpClientFactory = httpClientFactory;
-        _protector = dataProtectionProvider.CreateProtector(GooglePlacesSettings.ProtectionPurpose);
+        _serviceProvider = serviceProvider;
         _logger = logger;
     }
 
@@ -175,19 +175,7 @@ public sealed class GooglePlacesAddressAutocompleteProvider : IAddressAutocomple
 
         var settings = await _siteService.GetSettingsAsync<GooglePlacesSettings>();
 
-        if (string.IsNullOrEmpty(settings.ApiKey))
-        {
-            return null;
-        }
-
-        try
-        {
-            _apiKey = _protector.Unprotect(settings.ApiKey);
-        }
-        catch (System.Security.Cryptography.CryptographicException exception)
-        {
-            _logger.LogWarning(exception, "The Google Places API key couldn't be read; enter it again in the settings.");
-        }
+        _apiKey = await _serviceProvider.ReadSecretAsync(GooglePlacesSettings.ProtectionPurpose, settings.StoredApiKey, _logger);
 
         return _apiKey;
     }

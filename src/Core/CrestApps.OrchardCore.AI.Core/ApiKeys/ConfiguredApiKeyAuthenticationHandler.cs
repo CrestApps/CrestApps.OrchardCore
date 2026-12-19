@@ -43,6 +43,13 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
     protected abstract string ConfiguredApiKey { get; }
 
     /// <summary>
+    /// Reads the API key a request is checked against: <see cref="ConfiguredApiKey"/>, unless the host keeps the key where
+    /// it has to be read for each request.
+    /// </summary>
+    protected virtual ValueTask<string> ReadConfiguredApiKeyAsync()
+        => ValueTask.FromResult(ConfiguredApiKey);
+
+    /// <summary>
     /// Gets the identifier given to a caller signed in with the key.
     /// </summary>
     protected abstract string CallerId { get; }
@@ -102,35 +109,35 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
     }
 
     /// <inheritdoc/>
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!IsApiKeyAuthenticationEnabled)
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
-        var configuredApiKey = ConfiguredApiKey;
+        var configuredApiKey = await ReadConfiguredApiKeyAsync();
 
         if (string.IsNullOrEmpty(configuredApiKey))
         {
-            return Task.FromResult(AuthenticateResult.Fail("API key is not configured on the server."));
+            return AuthenticateResult.Fail("API key is not configured on the server.");
         }
 
         if (!Request.Headers.TryGetValue("Authorization", out var authorizationHeader))
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
         var apiKey = ReadApiKey(authorizationHeader.ToString());
 
         if (apiKey is null)
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
         if (!KeysMatch(apiKey, configuredApiKey))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Invalid API key."));
+            return AuthenticateResult.Fail("Invalid API key.");
         }
 
         var claims = new[]
@@ -143,6 +150,6 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
 
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));
+        return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
     }
 }

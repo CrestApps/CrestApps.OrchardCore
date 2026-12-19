@@ -1,9 +1,11 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Stripe.Core;
 using CrestApps.OrchardCore.Stripe.Drivers;
 using CrestApps.OrchardCore.Stripe.Models;
 using CrestApps.OrchardCore.Stripe.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.SigningKeys;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -14,6 +16,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.Environment.Options;
+using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Stripe;
@@ -53,8 +56,8 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
         {
             IsLive = true,
             TestPublishableKey = "pk_test_posted",
-            TestPrivateSecret = "sk_test_posted",
-            TestWebhookSecret = "whsec_posted",
+            TestPrivateSecret = new SecretInputViewModel { Value = "sk_test_posted" },
+            TestWebhookSecret = new SecretInputViewModel { Value = "whsec_posted" },
         });
 
         var driver = CreateDriver(dataProtectionProvider, configuration, out _);
@@ -116,8 +119,8 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
 
         var context = CreateContext(new StripeSettingsViewModel
         {
-            LivePrivateSecret = "not-a-key",
-            LiveWebhookSecret = "not-a-secret",
+            LivePrivateSecret = new SecretInputViewModel { Value = "not-a-key" },
+            LiveWebhookSecret = new SecretInputViewModel { Value = "not-a-secret" },
         });
 
         var driver = CreateDriver(new EphemeralDataProtectionProvider(), configuration, out _);
@@ -142,7 +145,7 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
         {
             IsLive = true,
             LivePublishableKey = "pk_live_posted",
-            LivePrivateSecret = "sk_live_posted",
+            LivePrivateSecret = new SecretInputViewModel { Value = "sk_live_posted" },
         });
 
         var driver = CreateDriver(dataProtectionProvider, new StripeConfigurationOptions(), out var optionsUpdateNotifier);
@@ -157,17 +160,53 @@ public sealed class StripeSettingsDisplayDriverConfigurationTests
         optionsUpdateNotifier.Verify(notifier => notifier.RequestUpdate<StripeOptions>(It.IsAny<string>()), Times.Once);
     }
 
+    // The card of the other environment is hidden. Its select no longer holds a secret that was deleted, so it posts a
+    // blank name, and the page must still save.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UpdateAsync_DeletedSecretOfTheHiddenEnvironment_DoesNotStopTheSave(bool isLive)
+    {
+        // Arrange
+        var dataProtectionProvider = new EphemeralDataProtectionProvider();
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("Stripe.SecretKey", new TextSecret { Text = isLive ? "sk_live_secret" : "sk_test_secret" });
+
+        var settings = new StripeSettings { IsLive = isLive };
+        settings.SetPrivateSecret(!isLive, new StoredSecret(null, "Stripe.DeletedKey"));
+
+        var shown = new SecretInputViewModel { Source = SecretInputSource.Secret, SecretName = "Stripe.SecretKey" };
+        var hidden = new SecretInputViewModel { Source = SecretInputSource.Secret };
+        var context = CreateContext(new StripeSettingsViewModel
+        {
+            IsLive = isLive,
+            LivePrivateSecret = isLive ? shown : hidden,
+            TestPrivateSecret = isLive ? hidden : shown,
+        });
+
+        var driver = CreateDriver(dataProtectionProvider, new StripeConfigurationOptions(), out _, secrets);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(new StoredSecret(null, "Stripe.SecretKey"), settings.GetPrivateSecret(isLive));
+        Assert.Equal(new StoredSecret(null, "Stripe.DeletedKey"), settings.GetPrivateSecret(!isLive));
+    }
+
     private static StripeSettingsDisplayDriver CreateDriver(
         IDataProtectionProvider dataProtectionProvider,
         StripeConfigurationOptions configuration,
-        out Mock<IOptionsUpdateNotifier> optionsUpdateNotifier)
+        out Mock<IOptionsUpdateNotifier> optionsUpdateNotifier,
+        ISecretManager secretManager = null)
     {
         optionsUpdateNotifier = new Mock<IOptionsUpdateNotifier>();
 
         return new StripeSettingsDisplayDriver(
             CreateAuthorizationService(),
             CreateHttpContextAccessor(),
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider, secretManager),
             optionsUpdateNotifier.Object,
             Options.Create(configuration),
             CreateLocalizer());

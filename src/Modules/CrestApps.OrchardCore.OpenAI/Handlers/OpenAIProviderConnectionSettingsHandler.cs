@@ -7,6 +7,7 @@ using CrestApps.Core.AI.OpenAI.Models;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 
@@ -51,7 +52,7 @@ internal sealed class OpenAIProviderConnectionSettingsHandler : CatalogEntryHand
             context.Result.Fail(new ValidationResult(S["No or invalid endpoint value given the OpenAI connection."], [nameof(OpenAIConnectionMetadata.Endpoint)]));
         }
 
-        if (string.IsNullOrEmpty(metadata.ApiKey))
+        if (!context.Model.GetStoredSecret(nameof(metadata.ApiKey), metadata.ApiKey).IsSet)
         {
             context.Result.Fail(new ValidationResult(S["ApiKey is required for OpenAI connection."], [nameof(OpenAIConnectionMetadata.ApiKey)]));
         }
@@ -89,6 +90,9 @@ internal sealed class OpenAIProviderConnectionSettingsHandler : CatalogEntryHand
             var protector = _dataProtectionProvider.CreateProtector(AIConstants.ConnectionProtectorName);
 
             metadata.ApiKey = protector.Protect(apiKey);
+
+            // A key the recipe brings is the one to use, not the secret the connection referenced before.
+            connection.SetSecretName(nameof(metadata.ApiKey), null);
         }
 
         connection.Put(metadata);

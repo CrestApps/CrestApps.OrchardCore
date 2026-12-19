@@ -42,6 +42,24 @@ public sealed class DataConnection : CatalogItem
     public Dictionary<string, string> Secrets { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Gets or sets the names of the Orchard Core secrets that hold the connection's secrets, by the same names as
+    /// <see cref="Secrets"/>, ignoring case. They win over the protected values.
+    /// </summary>
+    public Dictionary<string, string> SecretNames
+    {
+        get;
+        set
+        {
+            field = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (name, secretName) in value ?? [])
+            {
+                field[name] = secretName;
+            }
+        }
+    } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Gets or sets when the connection was created.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

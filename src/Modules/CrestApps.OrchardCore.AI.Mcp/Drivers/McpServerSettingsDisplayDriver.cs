@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -37,6 +38,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
+    private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
 
@@ -51,6 +53,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
     /// <param name="toolAccessEvaluator">The evaluator used to check tool access permissions.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="optionsUpdateNotifier">The options update notifier.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpServerSettingsDisplayDriver(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
@@ -59,6 +62,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         IAIToolAccessEvaluator toolAccessEvaluator,
         IHttpContextAccessor httpContextAccessor,
         IOptionsUpdateNotifier optionsUpdateNotifier,
+        IServiceProvider serviceProvider,
         IStringLocalizer<McpServerSettingsDisplayDriver> stringLocalizer)
     {
         _toolDefinitions = toolDefinitions.Value;
@@ -67,6 +71,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         _toolAccessEvaluator = toolAccessEvaluator;
         _httpContextAccessor = httpContextAccessor;
         _optionsUpdateNotifier = optionsUpdateNotifier;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -87,7 +92,8 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
                 model.AuthenticationType = settings.AuthenticationType;
                 model.RequireAccessPermission = settings.RequireAccessPermission;
                 model.ExposeAllTools = settings.ExposeAllTools;
-                model.HasApiKey = !string.IsNullOrEmpty(settings.ApiKey);
+                model.ApiKey = settings.StoredApiKey.ToInput();
+                model.HasApiKey = settings.StoredApiKey.IsSet;
                 model.AuthenticationTypes =
                 [
                     new SelectListItem(S["OpenID Connect"], nameof(McpServerAuthenticationType.OpenId)),
@@ -162,9 +168,17 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         await context.Updater.TryUpdateModelAsync(toolsModel, Prefix);
         await context.Updater.TryUpdateModelAsync(instancesModel, Prefix);
 
-        if (model.AuthenticationType == McpServerAuthenticationType.ApiKey && string.IsNullOrWhiteSpace(model.ApiKey) && string.IsNullOrEmpty(settings.ApiKey))
+        var apiKey = settings.StoredApiKey;
+
+        // The key is only on screen, and only checked, for the authentication type that uses it.
+        if (model.AuthenticationType == McpServerAuthenticationType.ApiKey)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required when the API key authentication type is selected."]);
+            apiKey = await _serviceProvider.ApplySecretAsync(McpServerSettings.ProtectionPurpose, apiKey, model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
+
+            if (!apiKey.IsSet)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required when the API key authentication type is selected."]);
+            }
         }
 
         if (!context.Updater.ModelState.IsValid)
@@ -188,12 +202,8 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             .Select(instance => instance.Name)
             .Intersect(selectedInstanceNames, StringComparer.OrdinalIgnoreCase));
 
-        var apiKey = string.IsNullOrWhiteSpace(model.ApiKey)
-            ? settings.ApiKey
-            : model.ApiKey.Trim();
-
         settings.AuthenticationType = model.AuthenticationType;
-        settings.ApiKey = apiKey;
+        (settings.ApiKey, settings.ApiKeySecretName) = apiKey;
         settings.RequireAccessPermission = model.RequireAccessPermission;
         settings.ExposeAllTools = model.ExposeAllTools;
         settings.Tools = tools;

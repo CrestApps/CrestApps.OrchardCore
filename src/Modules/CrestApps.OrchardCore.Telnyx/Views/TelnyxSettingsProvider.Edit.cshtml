@@ -33,9 +33,9 @@
     <div class="ocat-wrapper" asp-validation-class-for="ApiKey">
         <label asp-for="ApiKey" class="ocat-label">@T["API key"]</label>
         <div class="ocat-end">
-            <input type="password" class="form-control" asp-for="ApiKey" autocomplete="new-password" placeholder="@(Model.HasApiKey ? T["A key is already stored. Enter a new value to replace it."].Value : T["Enter the Telnyx API key."].Value)" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <secret-input asp-for="ApiKey" secret-name="Telnyx.ApiKey" />
             <span asp-validation-for="ApiKey" class="text-danger"></span>
-            <span class="hint">@T["Telnyx portal → 'Account' → 'Keys and credentials' → 'API keys' → 'Create API key' (V2). Stored encrypted; leave blank to keep the stored value."]</span>
+            <span class="hint">@T["Telnyx portal → 'Account' → 'Keys and credentials' → 'API keys' → 'Create API key' (V2)."]</span>
         </div>
     </div>
 

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 
@@ -25,7 +26,7 @@ public class FtpConnectionFieldsViewModel
     /// <summary>
     /// Gets or sets the password.
     /// </summary>
-    public string Password { get; set; }
+    public SecretInputViewModel Password { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether has password.

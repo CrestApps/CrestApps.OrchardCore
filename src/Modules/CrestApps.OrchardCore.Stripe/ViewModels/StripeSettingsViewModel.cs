@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Stripe.ViewModels;
 
@@ -20,7 +21,7 @@ public class StripeSettingsViewModel
     /// <summary>
     /// Gets or sets the live private API secret submitted by the administrator.
     /// </summary>
-    public string LivePrivateSecret { get; set; }
+    public SecretInputViewModel LivePrivateSecret { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a live private secret is already stored.
@@ -31,7 +32,7 @@ public class StripeSettingsViewModel
     /// <summary>
     /// Gets or sets the live webhook signing secret submitted by the administrator.
     /// </summary>
-    public string LiveWebhookSecret { get; set; }
+    public SecretInputViewModel LiveWebhookSecret { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a live webhook secret is already stored.
@@ -53,7 +54,7 @@ public class StripeSettingsViewModel
     /// <summary>
     /// Gets or sets the test private API secret submitted by the administrator.
     /// </summary>
-    public string TestPrivateSecret { get; set; }
+    public SecretInputViewModel TestPrivateSecret { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a test private secret is already stored.
@@ -64,7 +65,7 @@ public class StripeSettingsViewModel
     /// <summary>
     /// Gets or sets the test webhook signing secret submitted by the administrator.
     /// </summary>
-    public string TestWebhookSecret { get; set; }
+    public SecretInputViewModel TestWebhookSecret { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether a test webhook secret is already stored.

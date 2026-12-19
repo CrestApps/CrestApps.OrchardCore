@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.PhoneNumbers.Verifications.ViewModels;
 
@@ -15,7 +16,7 @@ public class VeriphonePhoneNumberVerificationSettingsViewModel
     /// <summary>
     /// Gets or sets the API key used to authenticate with Veriphone.
     /// </summary>
-    public string ApiKey { get; set; }
+    public SecretInputViewModel ApiKey { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether an API key has already been stored.

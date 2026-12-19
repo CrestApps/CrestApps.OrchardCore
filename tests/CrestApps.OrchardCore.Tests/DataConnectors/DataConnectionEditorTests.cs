@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.ViewModels;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.DataConnectors.AI;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.DataConnectors;
 
@@ -221,7 +222,7 @@ public sealed class DataConnectionEditorTests
             ApiKeyName = " X-Api-Key ",
             ApiKeyLocation = HttpApiKeyLocation.Header,
             ApiKeyPrefix = "Key ",
-            ApiKey = "secret",
+            ApiKey = new SecretInputViewModel { Value = "secret" },
             Scope = " read ",
         };
 

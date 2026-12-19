@@ -97,7 +97,7 @@ public sealed class ListA2AConnectionsTool : AIFunction
                 id = connection.ItemId,
                 title = connection.DisplayText,
                 endpoint = connection.Endpoint,
-                authentication = RemoteConnectionAuth.Describe(metadata),
+                authentication = RemoteConnectionAuth.Describe(connection, metadata),
                 usedBy = users.GetValueOrDefault(connection.ItemId) ?? [],
                 created = await AgentToolResults.ToLocalAsync(localClock, connection.CreatedUtc == default ? null : connection.CreatedUtc),
                 modified = await AgentToolResults.ToLocalAsync(localClock, connection.ModifiedUtc),

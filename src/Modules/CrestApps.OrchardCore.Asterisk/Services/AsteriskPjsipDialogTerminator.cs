@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Asterisk.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTerminator
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly DefaultAsteriskOptions _defaultOptions;
     private readonly ShellSettings _shellSettings;
@@ -24,14 +24,14 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
 
     public AsteriskPjsipDialogTerminator(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IHttpClientFactory httpClientFactory,
         IOptions<DefaultAsteriskOptions> defaultOptions,
         ShellSettings shellSettings,
         ILogger<AsteriskPjsipDialogTerminator> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _httpClientFactory = httpClientFactory;
         _defaultOptions = defaultOptions.Value;
         _shellSettings = shellSettings;
@@ -48,7 +48,7 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
             return;
         }
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
 
         if (!AsteriskSettingsUtilities.HasRequiredConfiguration(settings))
         {
@@ -94,9 +94,9 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
         }
     }
 
-    private AsteriskResolvedSettings ResolveSettings()
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync()
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
         if (tenantSettings.IsEnabled)
         {
@@ -105,7 +105,7 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
                 IsEnabled = tenantSettings.IsEnabled,
                 BaseUrl = tenantSettings.BaseUrl,
                 UserName = tenantSettings.UserName,
-                Password = Unprotect(tenantSettings.Password),
+                Password = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
                 ApplicationName = tenantSettings.ApplicationName,
             };
 
@@ -177,22 +177,5 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
         }
 
         return value.ValueKind == JsonValueKind.String ? value.GetString() : value.ToString();
-    }
-
-    private string Unprotect(string protectedValue)
-    {
-        if (string.IsNullOrWhiteSpace(protectedValue))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedValue);
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

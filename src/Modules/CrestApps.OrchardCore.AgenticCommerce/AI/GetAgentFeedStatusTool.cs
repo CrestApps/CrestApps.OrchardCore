@@ -75,7 +75,7 @@ internal sealed class GetAgentFeedStatusTool : AgenticCommerceAdminToolBase
                 feedId = target.FeedId,
                 targetCountry = target.TargetCountry,
                 currency = target.Currency,
-                hasBearerToken = !string.IsNullOrEmpty(target.BearerToken),
+                hasBearerToken = target.StoredBearerToken.IsSet,
                 lastPush = await DescribeAsync(services, push),
             });
         }

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.DncRegistry.Models;
 using CrestApps.OrchardCore.DncRegistry.Services;
 using CrestApps.OrchardCore.DncRegistry.Telemetry;
 using CrestApps.OrchardCore.PhoneNumbers;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -189,7 +190,7 @@ public sealed class DncRegistryTelemetryTests
         return new CanadaDnclRegistry(
             httpClientFactory.Object,
             siteService.Object,
-            dataProtectionProvider,
+            SecretServices.Create(dataProtectionProvider),
             localizer.Object,
             NullLogger<CanadaDnclRegistry>.Instance);
     }

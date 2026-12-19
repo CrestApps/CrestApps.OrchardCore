@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Telnyx.Models;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +45,7 @@ internal sealed class GetTelnyxConnectionStatusTool : TelnyxToolBase
         var settings = (await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).GetOrCreate<TelnyxSettings>();
         var hasVoiceApplication = !string.IsNullOrWhiteSpace(settings.ConnectionId);
         var hasSipConnection = !string.IsNullOrWhiteSpace(settings.SipConnectionId);
-        var hasApiKey = !string.IsNullOrWhiteSpace(settings.ApiKey);
+        var hasApiKey = new StoredSecret(settings.ApiKey, settings.ApiKeySecretName).IsSet;
 
         return AIModuleTools.Json(new
         {

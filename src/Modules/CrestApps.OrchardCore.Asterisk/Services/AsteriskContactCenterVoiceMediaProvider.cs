@@ -7,7 +7,7 @@ using System.Text.Json;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Models;
-using Microsoft.AspNetCore.DataProtection;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Asterisk.Services;
 internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVoiceMediaProvider
 {
     private readonly ISiteService _siteService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly DefaultAsteriskOptions _defaultOptions;
     private readonly ShellSettings _shellSettings;
     private readonly IHttpClientFactory _httpClientFactory;
@@ -34,7 +34,7 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
     /// Initializes a new instance of the <see cref="AsteriskContactCenterVoiceMediaProvider"/> class.
     /// </summary>
     /// <param name="siteService">The site service used to read tenant Asterisk settings.</param>
-    /// <param name="dataProtectionProvider">The data protection provider used to unprotect the tenant password.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="defaultOptions">The configuration-backed default Asterisk options.</param>
     /// <param name="shellSettings">The current tenant shell settings used to scope the host-default fallback.</param>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
@@ -43,7 +43,7 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
     /// <param name="logger">The logger instance.</param>
     public AsteriskContactCenterVoiceMediaProvider(
         ISiteService siteService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         IOptions<DefaultAsteriskOptions> defaultOptions,
         ShellSettings shellSettings,
         IHttpClientFactory httpClientFactory,
@@ -52,7 +52,7 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
         ILogger<AsteriskContactCenterVoiceMediaProvider> logger)
     {
         _siteService = siteService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _defaultOptions = defaultOptions.Value;
         _shellSettings = shellSettings;
         _httpClientFactory = httpClientFactory;
@@ -86,7 +86,7 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
                 $"Asterisk RTP media requires the '{AsteriskConstants.ExternalMediaHostMetadataKey}' metadata value that Asterisk can reach.");
         }
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
 
         if (!AsteriskSettingsUtilities.HasRequiredConfiguration(settings))
         {
@@ -181,9 +181,9 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
         }
     }
 
-    private AsteriskResolvedSettings ResolveSettings()
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync()
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
         if (tenantSettings?.IsEnabled == true)
         {
@@ -193,7 +193,7 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
                 ProviderName = AsteriskConstants.ProviderTechnicalName,
                 BaseUrl = tenantSettings.BaseUrl,
                 UserName = tenantSettings.UserName,
-                Password = UnprotectPassword(tenantSettings.Password),
+                Password = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
                 ApplicationName = tenantSettings.ApplicationName,
                 TimeoutSeconds = tenantSettings.TimeoutSeconds,
             };
@@ -239,25 +239,6 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
         }
 
         return defaultSettings;
-    }
-
-    private string UnprotectPassword(string protectedPassword)
-    {
-        if (string.IsNullOrWhiteSpace(protectedPassword))
-        {
-            return null;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedPassword);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Unable to unprotect the tenant Asterisk password for external media.");
-
-            return null;
-        }
     }
 
     private static UdpClient BindUdpClient(IDictionary<string, string> metadata)

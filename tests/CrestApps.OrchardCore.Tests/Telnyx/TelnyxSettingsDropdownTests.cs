@@ -181,6 +181,7 @@ public sealed class TelnyxSettingsDropdownTests
             httpContextAccessor,
             authorizationService.Object,
             new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             Mock.Of<INotifier>(),
             [],
             Mock.Of<IHtmlLocalizer<TelnyxSettingsDisplayDriver>>(),

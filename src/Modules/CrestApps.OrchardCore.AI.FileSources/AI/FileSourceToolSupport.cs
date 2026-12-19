@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Ingestion;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -94,6 +95,12 @@ internal static class FileSourceToolSupport
     public const string SftpProxySecretMember = "ProxyPassword";
 
     /// <summary>
+    /// The stored member of the SFTP connection settings that holds the fingerprint of the server's host key. A tool
+    /// shows it and never sets it: it decides which server is sent the stored credentials.
+    /// </summary>
+    public const string SftpHostKeyMember = "HostKeyFingerprint";
+
+    /// <summary>
     /// Gets the connectors enabled on this site.
     /// </summary>
     public static IReadOnlyList<IngestionConnectorDescriptor> GetConnectors(IServiceProvider services)
@@ -175,9 +182,16 @@ internal static class FileSourceToolSupport
     }
 
     /// <summary>
-    /// Whether stored settings hold a secret in a member.
+    /// Whether a file source has a credential: stored protected with its connection, or as the name of an Orchard Core
+    /// secret.
     /// </summary>
-    public static bool HasSecret(JsonObject json, string member)
+    /// <param name="fileSource">The file source, or <see langword="null"/> for a new one.</param>
+    /// <param name="connection">The stored connection settings.</param>
+    /// <param name="member">The member that holds the credential.</param>
+    public static bool HasSecret(FileSource fileSource, JsonObject connection, string member)
+        => HasText(connection, member) || fileSource?.GetStoredSecret(member, protectedValue: null).IsSet == true;
+
+    private static bool HasText(JsonObject json, string member)
         => GetMember(json, member) is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text);
 
     /// <summary>
@@ -198,6 +212,14 @@ internal static class FileSourceToolSupport
         var settings = fileSource.TryGet<FileSourceMetadata>(out var metadata) ? metadata : null;
         var fileSystem = fileSource.TryGet<FileSystemFileSourceMetadata>(out var folder) ? folder : null;
         var remote = fileSource.TryGet<RemoteFileSourceMetadata>(out var remoteFolder) ? remoteFolder : null;
+        var sftpConnection = ReadConnection(fileSource, SftpConnectionKey);
+        var sftp = DescribeConnection(fileSource, sftpConnection, SftpFields, SftpSecretMembers, SftpProxySecretMember);
+
+        if (sftp is not null)
+        {
+            sftp["hostKeyFingerprint"] = GetText(sftpConnection, SftpHostKeyMember);
+        }
+
         var lastRun = fileSource.TryGet<FileSourceRunSummary>(out var summary) && summary.StartedUtc != default ? summary : null;
 
         return new
@@ -240,8 +262,8 @@ internal static class FileSourceToolSupport
                     recursive = remote.Recursive,
                     maxItems = remote.MaxItems,
                 },
-            ftp = DescribeConnection(ReadConnection(fileSource, FtpConnectionKey), FtpFields, FtpSecretMembers, null),
-            sftp = DescribeConnection(ReadConnection(fileSource, SftpConnectionKey), SftpFields, SftpSecretMembers, SftpProxySecretMember),
+            ftp = DescribeConnection(fileSource, ReadConnection(fileSource, FtpConnectionKey), FtpFields, FtpSecretMembers, null),
+            sftp,
             lastRun = lastRun is null
                 ? null
                 : new
@@ -264,7 +286,7 @@ internal static class FileSourceToolSupport
         };
     }
 
-    private static Dictionary<string, object> DescribeConnection(JsonObject connection, IReadOnlyList<(string Argument, string Member)> fields, IReadOnlyList<string> secretMembers, string proxySecretMember)
+    private static Dictionary<string, object> DescribeConnection(FileSource fileSource, JsonObject connection, IReadOnlyList<(string Argument, string Member)> fields, IReadOnlyList<string> secretMembers, string proxySecretMember)
     {
         if (connection is null)
         {
@@ -283,12 +305,12 @@ internal static class FileSourceToolSupport
 
         foreach (var member in secretMembers)
         {
-            result["has" + member] = HasSecret(connection, member);
+            result["has" + member] = HasSecret(fileSource, connection, member);
         }
 
         if (proxySecretMember is not null)
         {
-            result["has" + proxySecretMember] = HasSecret(connection, proxySecretMember);
+            result["has" + proxySecretMember] = HasSecret(fileSource, connection, proxySecretMember);
         }
 
         return result;

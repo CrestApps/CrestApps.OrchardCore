@@ -1,6 +1,7 @@
 using System.Net;
 using CrestApps.OrchardCore.Asterisk.Models;
 using CrestApps.OrchardCore.Asterisk.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -68,7 +69,7 @@ public sealed class AsteriskAriClientDefaultShellFallbackTests
 
         return new AsteriskAriClient(
             SiteServiceFactory.Create(new AsteriskSettings()),
-            new EphemeralDataProtectionProvider(),
+            SecretServices.Create(new EphemeralDataProtectionProvider()),
             new StubHttpClientFactory(handler),
             options,
             shellSettings,

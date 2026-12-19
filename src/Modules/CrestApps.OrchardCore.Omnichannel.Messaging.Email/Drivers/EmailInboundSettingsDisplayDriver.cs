@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
@@ -54,7 +55,8 @@ internal sealed class EmailInboundSettingsDisplayDriver : SiteDisplayDriver<Emai
     {
         return Initialize<EmailInboundSettingsViewModel>("EmailInboundSettings_Edit", async model =>
         {
-            model.HasMailgunSigningKey = !string.IsNullOrEmpty(settings.MailgunSigningKey);
+            model.MailgunSigningKey = new StoredSecret(settings.MailgunSigningKey, settings.MailgunSigningKeySecretName).ToInput();
+            model.HasMailgunSigningKey = new StoredSecret(settings.MailgunSigningKey, settings.MailgunSigningKeySecretName).IsSet;
             model.AmazonSnsTopicArns = string.Join(Environment.NewLine, settings.AmazonSnsTopicArns ?? []);
             model.WebhookUrls = await _webhookUrls.GetAllAsync();
             model.DeliveryEventUrls = await _webhookUrls.GetDeliveryEventUrlsAsync();
@@ -82,14 +84,7 @@ internal sealed class EmailInboundSettingsDisplayDriver : SiteDisplayDriver<Emai
             settings.WebhookKey = _secretProtector.Protect(WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32)));
         }
 
-        if (model.ClearMailgunSigningKey)
-        {
-            settings.MailgunSigningKey = null;
-        }
-        else if (!string.IsNullOrWhiteSpace(model.MailgunSigningKey))
-        {
-            settings.MailgunSigningKey = _secretProtector.Protect(model.MailgunSigningKey.Trim());
-        }
+        (settings.MailgunSigningKey, settings.MailgunSigningKeySecretName) = await _secretProtector.ApplyAsync(new StoredSecret(settings.MailgunSigningKey, settings.MailgunSigningKeySecretName), model.MailgunSigningKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.MailgunSigningKey)}", model.ClearMailgunSigningKey);
 
         settings.AmazonSnsTopicArns = (model.AmazonSnsTopicArns ?? string.Empty)
             .Split(['\r', '\n', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

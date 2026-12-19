@@ -51,23 +51,23 @@ internal sealed class GetStripeConnectionStatusTool : StripeAIToolBase
         {
             mode = (configuration.IsLive ?? settings.IsLive) ? "live" : "test",
             modeFromConfiguration = configuration.IsLive.HasValue,
-            live = await DescribeAsync(connect, true, settings.LiveAccountId, settings.LivePublishableKey, settings.LivePrivateSecret, settings.LiveWebhookSecret, configuration.GetKeys(true)),
-            test = await DescribeAsync(connect, false, settings.TestAccountId, settings.TestPublishableKey, settings.TestPrivateSecret, settings.TestWebhookSecret, configuration.GetKeys(false)),
+            live = await DescribeAsync(connect, true, settings.LiveAccountId, settings.LivePublishableKey, settings.GetPrivateSecret(true).IsSet, settings.GetWebhookSecret(true).IsSet, configuration.GetKeys(true)),
+            test = await DescribeAsync(connect, false, settings.TestAccountId, settings.TestPublishableKey, settings.GetPrivateSecret(false).IsSet, settings.GetWebhookSecret(false).IsSet, configuration.GetKeys(false)),
             settingsPage = "Settings › Payments › Stripe",
             message = "Connecting an account needs its secret key, which is entered only on the Stripe settings page, never in a chat.",
         });
     }
 
-    private static async Task<object> DescribeAsync(IStripeConnectService connect, bool isLive, string accountId, string publishableKey, string protectedSecret, string protectedWebhookSecret, StripeConfigurationKeys configured)
+    private static async Task<object> DescribeAsync(IStripeConnectService connect, bool isLive, string accountId, string publishableKey, bool hasStoredSecret, bool hasStoredWebhookSecret, StripeConfigurationKeys configured)
         => new
         {
             connected = await connect.IsConnectedAsync(isLive),
             accountId,
             hasPublishableKey = configured.HasPublishableKey || !string.IsNullOrEmpty(publishableKey),
             publishableKeyFromConfiguration = configured.HasPublishableKey,
-            hasSecretKey = configured.HasSecretKey || !string.IsNullOrEmpty(protectedSecret),
+            hasSecretKey = configured.HasSecretKey || hasStoredSecret,
             secretKeyFromConfiguration = configured.HasSecretKey,
-            hasWebhookSecret = configured.HasWebhookSecret || !string.IsNullOrEmpty(protectedWebhookSecret),
+            hasWebhookSecret = configured.HasWebhookSecret || hasStoredWebhookSecret,
             webhookSecretFromConfiguration = configured.HasWebhookSecret,
         };
 }

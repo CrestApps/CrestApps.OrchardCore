@@ -17,7 +17,8 @@ internal sealed class SubscriptionOnboardingSettingsSchema : SiteSettingsSchemaB
             .Description("Represents tenant onboarding settings used by subscription flows that provision sites.")
             .Properties(
                 ("DatabaseProvider", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The database provider every provisioned site is created with.")),
-                ("ProtectedConnectionString", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The connection string provisioned sites are created with. It is stored encrypted with this tenant's data protection keys, so a plain value set by the Settings step can't be read: set it in the admin.")),
+                ("ProtectedConnectionString", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The connection string provisioned sites are created with. It is stored encrypted with this tenant's data protection keys, so a plain value set by the Settings step can't be read: name a secret in 'ConnectionStringSecretName' or set it in the admin.")),
+                ("ConnectionStringSecretName", SecretName("connection string")),
                 ("Schema", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The schema provisioned sites are created in, when the provider supports one.")))
             .AdditionalProperties(true);
 }

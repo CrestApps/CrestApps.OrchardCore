@@ -421,7 +421,7 @@ internal static class DataConnectorToolDescriptions
 
         return new
         {
-            storedCredentials = connection.Secrets?.Count(secret => !string.IsNullOrEmpty(secret.Value)) ?? 0,
+            storedCredentials = (connection.Secrets ?? []).Concat(connection.SecretNames ?? []).Where(secret => !string.IsNullOrEmpty(secret.Value)).Select(secret => secret.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
         };
     }
 }

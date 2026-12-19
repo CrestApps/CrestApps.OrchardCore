@@ -1,4 +1,5 @@
 ﻿using CrestApps.Core.AI.Claude.Models;
+using CrestApps.OrchardCore.Core.Security;
 
 namespace CrestApps.OrchardCore.AI.Chat.Claude.Settings;
 
@@ -11,13 +12,13 @@ public static class ClaudeSettingsExtensions
     /// Performs the is configured operation.
     /// </summary>
     /// <param name="settings">The settings.</param>
-    public static bool IsConfigured(this ClaudeSettings settings)
+    public static bool IsConfigured(this ClaudeSettings settings, ClaudeSecretSettings secretSettings = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
         return settings.AuthenticationType switch
         {
-            ClaudeAuthenticationType.ApiKey => !string.IsNullOrWhiteSpace(settings.ProtectedApiKey),
+            ClaudeAuthenticationType.ApiKey => new StoredSecret(settings.ProtectedApiKey, secretSettings?.ApiKeySecretName).IsSet,
             _ => false,
         };
     }

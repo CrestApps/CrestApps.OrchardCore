@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using Json.Schema;
@@ -65,6 +66,7 @@ public sealed class AIDataSourceRecipeStep : IRecipeStep
                 ("Properties", new JsonSchemaBuilder()
                     .Type(SchemaValueType.Object)
                     .Description("Additional provider-specific data source metadata. No built-in metadata objects are currently exported here, but extra keys are allowed for future extensions.")
+                    .Properties(("SecretReferences", AIConnectionMetadataSchemaBuilders.BuildSecretReferencesSchema("ApiKey", "Password", "Base64ApiKey", "ConnectionString")))
                     .AdditionalProperties(true)))
             .Required("DisplayText")
             .AdditionalProperties(true);

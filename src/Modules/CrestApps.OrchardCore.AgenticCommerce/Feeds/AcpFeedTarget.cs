@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core.Security;
+
 namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 
 /// <summary>
@@ -24,6 +26,14 @@ public sealed class AcpFeedTarget
     /// Gets or sets the platform's bearer key, protected with <see cref="AgentFeedSettings.ProtectionPurpose"/>.
     /// </summary>
     public string BearerToken { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the Orchard Core secret that holds the API key. It wins over the protected value.
+    /// </summary>
+    public string BearerTokenSecretName { get; set; }
+
+    internal StoredSecret StoredBearerToken
+        => new(BearerToken, BearerTokenSecretName);
 
     /// <summary>
     /// Gets or sets the id of the feed on the platform, or none to have the store create one.

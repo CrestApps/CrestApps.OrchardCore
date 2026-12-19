@@ -1,17 +1,18 @@
 using CrestApps.Core.AI.Claude.Models;
 using CrestApps.Core.AI.Claude.Services;
 using CrestApps.OrchardCore.AI.Chat.Claude.Services;
+using CrestApps.OrchardCore.AI.Chat.Claude.Settings;
 using CrestApps.OrchardCore.AI.Chat.Claude.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Entities;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
@@ -29,7 +30,7 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
 
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly IServiceProvider _serviceProvider;
     private readonly ClaudeClientService _claudeClientService;
 
     internal readonly IStringLocalizer S;
@@ -39,19 +40,19 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
     /// </summary>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="dataProtectionProvider">The data protection provider.</param>
+    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="claudeClientService">The claude client service.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ClaudeSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
-        IDataProtectionProvider dataProtectionProvider,
+        IServiceProvider serviceProvider,
         ClaudeClientService claudeClientService,
         IStringLocalizer<ClaudeSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
-        _dataProtectionProvider = dataProtectionProvider;
+        _serviceProvider = serviceProvider;
         _claudeClientService = claudeClientService;
         S = stringLocalizer;
     }
@@ -65,7 +66,11 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
             model.AuthenticationType = settings.AuthenticationType;
             model.BaseUrl = settings.BaseUrl;
             model.DefaultModel = settings.DefaultModel;
-            model.HasApiKey = ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey);
+
+            var apiKey = new StoredSecret(settings.ProtectedApiKey, site.GetOrCreate<ClaudeSecretSettings>().ApiKeySecretName);
+            model.ApiKey = apiKey.ToInput();
+            model.HasApiKey = apiKey.IsSet;
+
             model.AuthenticationTypes =
             [
                 new SelectListItem(S["Not configured"], nameof(ClaudeAuthenticationType.NotConfigured)),
@@ -75,7 +80,7 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
             if (settings.AuthenticationType == ClaudeAuthenticationType.ApiKey &&
                 model.HasApiKey)
             {
-                var models = await _claudeClientService.ListModelsAsync();
+                var models = await _claudeClientService.ListModelsForEditorAsync();
                 model.AvailableModels = ClaudeModelSelectListFactory.Build(models, settings.DefaultModel);
             }
             else
@@ -100,9 +105,14 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
 
         if (settings.AuthenticationType == ClaudeAuthenticationType.ApiKey)
         {
-            settings.ProtectedApiKey = _dataProtectionProvider.ApplySecret(ProtectorPurpose, settings.ProtectedApiKey, model.ApiKey);
+            var secretSettings = site.GetOrCreate<ClaudeSecretSettings>();
+            var apiKey = await _serviceProvider.ApplySecretAsync(ProtectorPurpose, new StoredSecret(settings.ProtectedApiKey, secretSettings.ApiKeySecretName), model.ApiKey, context.Updater.ModelState, $"{Prefix}.{nameof(model.ApiKey)}");
 
-            if (!ProtectedSettingExtensions.HasSecret(settings.ProtectedApiKey))
+            settings.ProtectedApiKey = apiKey.ProtectedValue;
+            secretSettings.ApiKeySecretName = apiKey.SecretName;
+            site.Put(secretSettings);
+
+            if (!apiKey.IsSet)
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["API key is required."]);
             }
