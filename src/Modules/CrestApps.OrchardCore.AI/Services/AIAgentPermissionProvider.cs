@@ -36,7 +36,9 @@ internal sealed class AIAgentPermissionProvider : IPermissionProvider
         var agents = await _profileManager.GetAsync(AIProfileType.Agent) ?? [];
 
         foreach (var agent in agents
-            .Where(agent => agent.IsUserSelectableAgent())
+            // Every agent a role can be granted: always-available agents need their permission too, unless their rule
+            // opens them to more callers. System agents are never offered as tools.
+            .Where(agent => !string.IsNullOrEmpty(agent.Name) && !agent.IsSystemAgent())
             .OrderBy(agent => agent.DisplayText ?? agent.Name, StringComparer.OrdinalIgnoreCase))
         {
             permissions.Add(AIPermissions.CreateAIAgentPermission(agent.Name, agent.DisplayText));

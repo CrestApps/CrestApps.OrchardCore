@@ -1,4 +1,5 @@
-﻿using Json.Schema;
+﻿using CrestApps.OrchardCore.AI.Core.Recipes;
+using Json.Schema;
 
 namespace CrestApps.OrchardCore.AI.Recipes.Schemas;
 
@@ -33,6 +34,7 @@ internal static class AIProfileRecipeSchemaBuilder
         =>
         [
             ("AgentMetadata", BuildAgentMetadataSchema()),
+            ("AIAgentAccessMetadata", AIToolAccessRecipeSchemas.BuildCallerSettingsSchema("Who may call the agent. An agent without it needs its own permission (AccessAIAgent_{name}).")),
             ("AIProfileMetadata", BuildAIProfileMetadataSchema()),
             ("FunctionInvocationMetadata", BuildFunctionInvocationMetadataSchema()),
             ("AgentInvocationMetadata", BuildAgentInvocationMetadataSchema()),
