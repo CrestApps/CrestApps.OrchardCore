@@ -7,6 +7,12 @@
 @{
     var tool = Model.Value.Tool;
     var parameters = new List<string>();
+    string schemaJson = null;
+
+    if (tool?.InputSchema is JsonElement fullSchema && fullSchema.ValueKind != JsonValueKind.Undefined)
+    {
+        schemaJson = JsonSerializer.Serialize(fullSchema, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }
 
     if (tool?.InputSchema is JsonElement schema
         && schema.ValueKind == JsonValueKind.Object
@@ -31,5 +37,15 @@
     @if (parameters.Count > 0)
     {
         <div>@T["Input:"] <span class="font-monospace">@string.Join(", ", parameters)</span></div>
+    }
+
+    @* The pin covers the whole input schema: descriptions, enums and defaults can carry instructions to the AI too, so
+       the reviewer can read all of it. Razor encodes the text, so the relaxed JSON escaping only keeps it readable. *@
+    @if (!string.IsNullOrEmpty(schemaJson))
+    {
+        <details class="mt-1">
+            <summary>@T["Full input schema"]</summary>
+            <pre class="mb-0 small"><code>@schemaJson</code></pre>
+        </details>
     }
 </div>
