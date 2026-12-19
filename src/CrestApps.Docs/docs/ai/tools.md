@@ -29,7 +29,7 @@ Within Orchard Core, tools become useful through the modules that register or ex
 
 A tool does not check permissions in its own code. Every tool [declares who may call it](#who-may-call-a-tool) where it is registered, and that rule is checked right before every call, whichever profile, agent, MCP client or phone call makes it. [The list of rules](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) names the rule of each tool. A tool that declares no rule is refused.
 
-Most tools need the permission of the admin action they do. Some also look at the record the call names, such as a ticket of the caller's desk or a worker of a team the caller manages. Putting a tool on a profile, an agent or an MCP server gives nobody that permission. A visitor, and an MCP client that calls without a user, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb.
+Most tools need the permission of the admin action they do. Some also look at the record the call names, such as a ticket of the caller's desk or a worker of a team the caller manages. Putting a tool on a profile, an agent or an MCP server gives nobody that permission. A visitor, and an MCP or A2A client that calls without a user, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb, unless the site lets that work [run as a role](#running-ai-work-as-a-role).
 
 What a caller can reach also depends on the profile:
 
@@ -424,7 +424,7 @@ Who may send, and to whom:
 
 The customer's number comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. So a customer who calls or texts the site can still be sent a link, but only to their own number. That number is the caller ID the phone channel reports, and a caller ID can be spoofed: someone who fakes another person's number can make the site text that number. The rule is only as strong as the channel's caller identification.
 
-Post-session tasks, workflows and MCP clients that sign in with an API key run without a conversation, so they can send with these tools only when they run as a signed-in user who holds the permission. A post-session task reads a transcript the customer wrote, so don't give it a way to choose recipients; a service identity for post-session tasks and workflows is planned. `sendEmail` and `sendSmsMessage` let anyone call them and check whom they send to themselves; `sendNotification` needs its permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
+Post-session tasks, workflows and MCP and A2A clients that sign in with the settings key run without a conversation, so they can send with these tools only when they [run as a role](#running-ai-work-as-a-role) that holds the permission. A post-session task reads a transcript the customer wrote, so don't give it a way to choose recipients: prefer **Send notifications with AI tools** over the permissions to send to any address or number. `sendEmail` and `sendSmsMessage` let anyone call them and check whom they send to themselves; `sendNotification` needs its permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
 
 ### User and role tools
 
@@ -2924,7 +2924,7 @@ public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
 - The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
 - A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
 - The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCallerPrincipal.Get(services)` to act in their name or to find their own records.
-- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
+- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call, unless the profile or the workflow task [runs it as a role](#running-ai-work-as-a-role).
 - The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do.
 - See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.
 
@@ -2937,7 +2937,7 @@ What an MCP client may call depends on how it signs in to the [MCP server](./mcp
 | Authentication | What the client may call |
 | --- | --- |
 | OpenID Connect | The client has the roles of the user or the OpenID application it signs in as, so it can call the tools that those roles allow. |
-| The API key of the MCP server settings | The key has no roles. It holds only what every visitor and every signed-in user may do, so it cannot call a tool that needs a manage permission. |
+| The API key of the MCP server settings | The key acts as a visitor, unless **The settings key acts as** names a role: it then holds exactly that role's permissions. |
 | None | The client is a visitor, so it cannot call a tool that needs a manage permission. |
 
 The MCP server does not accept the [API keys of the AI API](./conversations-api.md#api-keys), which can have roles.
@@ -2946,7 +2946,24 @@ The MCP server does not accept the [API keys of the AI API](./conversations-api.
 Granting a manage permission, such as **Manage file sources**, to the **Anonymous** or the **Authenticated** role is not the way to let a visitor or an MCP client use a tool. It opens the admin pages and the APIs behind that permission to everyone who has the role.
 :::
 
-A way to run such tools for a service identity, such as an MCP client with an API key or a workflow, is planned.
+### Running AI work as a role
+
+Some AI work has no person behind it: a post-session task, a workflow's AI task, and a client with the MCP server's or the A2A host's settings key. It runs as a visitor, with the permissions of the **Anonymous** role, unless a setting names a role for it:
+
+| Work | Setting |
+| --- | --- |
+| Post-session tasks of a profile, **Analyze again** and the conversation simulator | **Run post-session tasks as**, under **Data processing and metrics** → **Post-session processing** of the profile or the profile template |
+| The AI tasks of a workflow (**AI completion using a profile** and **AI completion using direct config**) | **Run AI tools as** on the task |
+| A client with the MCP server's settings key | **The settings key acts as** on the MCP server's **Authentication** card |
+| A client with the A2A host's settings key | **The settings key acts as** on the **A2A host** card |
+
+The work then holds exactly the permissions of that role, as if a person in that role had signed in, but not the **Authenticated** role's. It is still a service, not a person, so a tool that needs a signed-in user refuses it. Create a role with only what the work needs, such as **Send notifications with AI tools** for a post-session task that notifies a team, and pick it.
+
+- Only a user who holds every permission of a role may pick it. The **Administrator** role, and any role that holds the site owner permission, are never offered. A role chosen by someone with more access stays, shown locked.
+- A recipe, a deployment or the AI profiles API that names such a role, or a role that no longer exists, is not used: a profile save clears it with a warning in the log, and the work runs as a visitor.
+- **Analyze again** and the simulator run as the profile's role, never as the staff member who clicks.
+- Every run with a role is written to the log with the kind of work, the profile or workflow and the role.
+
 
 #### Which tools declare a rule
 

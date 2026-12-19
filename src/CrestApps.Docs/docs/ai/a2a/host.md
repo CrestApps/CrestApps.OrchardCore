@@ -21,17 +21,24 @@ The A2A Host feature exposes the AI profiles of type **Agent** that you pick as 
 
 No agent is exposed until you pick it. Go to **Settings** → **Artificial Intelligence** and, on the **A2A host** card, tick the agents A2A clients may use. **Expose all agents** exposes every agent profile, including the ones added later; only a user with **Access any AI tool** can turn it on or off. Editing the card needs the **Manage the agents the A2A host exposes** permission.
 
-A caller also has to be allowed to chat with an agent (**Query any AI profile**, or the profile's own query permission). The agent cards, the well-known card and every run list or run only the exposed agents the caller may use. A caller signed in with the host's API key acts as an authenticated user, so the **Authenticated** role needs that permission; a host set to no authentication acts as the **Anonymous** role, which makes those agents public (the profile editor warns when such an agent has tools not marked safe for visitors). A recipe sets the same values with the `Settings` step:
+A caller also has to be allowed to chat with an agent (**Query any AI profile**, or the profile's own query permission). The agent cards, the well-known card and every run list or run only the exposed agents the caller may use. A caller with the host's API key acts as a visitor, with the permissions of the **Anonymous** role, unless **The settings key acts as** on the **A2A host** card names a role (see [What the settings key may do](#what-the-settings-key-may-do)); a host set to no authentication acts as the **Anonymous** role too, which makes those agents public (the profile editor warns when such an agent has tools not marked safe for visitors). A request that names an agent (`?agent=` or the `agentName` message metadata) the caller may not use gets an error; it never runs another agent instead. A recipe sets the same values with the `Settings` step:
 
 ```json
 {
   "name": "Settings",
   "A2AHostSettings": {
     "ExposeAllAgents": false,
-    "Agents": ["support-agent"]
+    "Agents": ["support-agent"],
+    "KeyRoleName": null
   }
 }
 ```
+
+The agent card at `/.well-known/agent-card.json` reads the caller's API key or bearer token when the request sends one, so it lists the agents that caller may use; without credentials it shows what a visitor may use.
+
+### What the settings key may do
+
+**The settings key acts as** on the **A2A host** card says whose permissions a client with the API key of the shell configuration gets: **Visitor** (the default) gives it only what the **Anonymous** role may do, and a role gives it exactly that role's permissions, as if a person in that role had signed in, but without the **Authenticated** role's. Only a user who holds every permission of a role may pick it, and the **Administrator** role, or any role that holds the site owner permission, is never offered. A role saved by someone with more access stays and is shown locked. `KeyRoleName` sets it in a recipe; a role that does not exist, or that may not be chosen, is ignored and logged, and the key then acts as a visitor. Each call with a role is logged with the role it ran as.
 
 ---
 

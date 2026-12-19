@@ -30,8 +30,8 @@ The MCP server exposes the following capabilities:
 | Capability | Description |
 |-----------|-------------|
 | **Tools** | AI tools and configured [tool instances](../tool-instances.md) that you explicitly opt in are exposed as MCP tools that clients can discover and invoke. Nothing is exposed by default. |
-| **Prompts** | MCP prompts registered in Orchard Core are exposed so clients can list and invoke prompts via `ListPrompts` and `GetPrompt`. Prompts can be added and managed via the admin UI. |
-| **Resources** | MCP resources registered in Orchard Core are exposed, allowing clients to access various data sources. Resources can be added and managed via the admin UI. |
+| **Prompts** | The MCP prompts you pick are exposed so clients can list and invoke them via `ListPrompts` and `GetPrompt`. Prompts can be added and managed via the admin UI. None are exposed by default. |
+| **Resources** | The MCP resources you pick are exposed, allowing clients to read various data sources. Resources can be added and managed via the admin UI. None are exposed by default. |
 | **Templated Resources** | Resources with URI variable placeholders (e.g., `{fileName}`, `{contentType}`) that resolve dynamically based on client requests |
 
 ## Tool exposure
@@ -46,6 +46,14 @@ You configure the exposed tools from the **Settings** → **Artificial intellige
 Both code-registered tools and stored tool instances participate in the same allow-list, so you can, for example, expose a documentation search instance without exposing any content-editing tools.
 
 The settings are stored as site settings, so a change takes effect after the tenant reloads — the settings page shows a reload warning when you save.
+
+## Prompt and resource exposure
+
+Prompts and resources are opt-in too. On the **Exposed prompts and resources** card of the MCP server settings, tick the prompts and resources clients may list and use, or turn on **Expose all prompts** or **Expose all resources**, which also expose the ones added later. Only a user with **Access any AI tool** can turn the *Expose all* options on or off. A prompt or resource that is deleted drops out of the list when the card is saved. A recipe sets them with `ExposeAllPrompts`, `Prompts` (prompt names), `ExposeAllResources` and `Resources` (resource ids) in the `McpServerSettings` of a `Settings` step.
+
+## Hosts and origins
+
+The **Hosts and origins** card protects the server from DNS rebinding and from web pages calling it from a visitor's browser. **Allowed hosts** lists the host names the server answers to (any host when empty), and **Allowed origins** lists the web origins, such as `https://app.example.com`, whose pages may call it; a request with another `Origin` header is refused with `403`. A client that is not a browser sends no `Origin` and is not affected. A recipe sets `AllowedHosts` and `AllowedOrigins`.
 
 ### Usage case: expose documentation sites to MCP clients
 
@@ -80,9 +88,16 @@ When `OpenId` is used, you can also require the `AccessMcpServer` permission for
 The mode also decides which tools a client may call. Some tools [need a permission](../tools.md#who-may-call-a-tool), and a client holds one only through its roles:
 
 - With `OpenId`, the client has the roles of the user or the OpenID application it signs in as.
-- With `ApiKey` or `None`, the client has no roles, so it cannot call a tool that needs a manage permission, even when the server exposes the tool. The [API keys of the AI API](../conversations-api.md#api-keys) can have roles, but the MCP server does not accept them.
+- With `None`, the client is a visitor, with the permissions of the **Anonymous** role.
+- With `ApiKey`, the client acts as a visitor too, unless **The settings key acts as** on the **Authentication** card names a role: the client then has exactly that role's permissions, but not the **Authenticated** role's. Only a user who holds every permission of a role may pick it, and the **Administrator** role, or any role that holds the site owner permission, is never offered. `KeyRoleName` sets it in a recipe; a role that does not exist or may not be chosen is ignored and logged. Each call with a role is logged with the role it ran as. The [API keys of the AI API](../conversations-api.md#api-keys) can have roles, but the MCP server does not accept them.
 
-Do not grant a manage permission to the **Anonymous** or the **Authenticated** role to change that: it opens the admin pages and the APIs behind the permission to everyone who has the role. A way to run such tools for a service identity is planned. See [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients).
+Do not grant a manage permission to the **Anonymous** or the **Authenticated** role to change that: it opens the admin pages and the APIs behind the permission to everyone who has the role. Create a role for the MCP clients with only the permissions their tools need, and pick it as the role the settings key acts as. See [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients).
+
+### OpenID access tokens for this server
+
+With `OpenId`, the server accepts only an access token issued for it: the token's audience (`aud`) must be the server's URL, such as `https://example.com/mcp` (with the tenant's path, if any), or the **Token audience** set on the **Hosts and origins** card. A token issued for another API of the site is refused, and the server never passes a client's token on to another service. In Orchard Core's OpenID server, add a scope whose resource is that URL and let the client application request it, or set **Token audience** to the resource your tokens already carry.
+
+The server publishes its OAuth protected resource metadata (RFC 9728) at `/.well-known/oauth-protected-resource/mcp`: the resource URL, the authorization server (the site itself unless **Authorization server** is set) and that tokens go in the `Authorization` header. A `401` answer names that address in its `WWW-Authenticate` header, so an MCP client can find where to sign in.
 
 ## Rate limit
 
