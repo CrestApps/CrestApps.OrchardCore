@@ -95,6 +95,9 @@ each label beside its field through those classes alone. A field never sets its 
   `flex-grow-0` in an input group, and `flex-wrap` on its `d-flex` row so it wraps at phone width.
 - A field in a table cell fills its cell; give its column header `text-nowrap` so the column keeps the header's width.
   `w-auto` there gives a number or text box the browser's default width (about 170px) and widens the table.
+- Give every field a name: `asp-for` on both the label and the field, `for` and `id` when the field has an id of its own or
+  its row is repeated, or `aria-label="@T["..."]"` when the page shows the name another way, such as a table's column header.
+  A placeholder doesn't count. Show a value that can't change as one `<input asp-for="..." readonly />`.
 - Label a group of controls (checkboxes, one input per weekday) with `<span class="ocat-label" id="...">` and put
   `role="group" aria-labelledby="..."` (`role="radiogroup"` for radio buttons) on its `ocat-wrapper`. The group's own inputs may share a line inside
   `ocat-end`; separate fields never do.

@@ -74,7 +74,7 @@
             <label asp-for="EnableBackchanneling" class="form-check-label">@T["Backchannel"]</label>
             <span class="hint dashed">@T["The AI says short acknowledgements, such as \"mm-hm\", while the caller talks."]</span>
         </div>
-        <textarea asp-for="BackchannelPhrases" class="form-control mt-2" rows="2" placeholder="@T["One per line. Empty uses the defaults."]"></textarea>
+        <textarea asp-for="BackchannelPhrases" class="form-control mt-2" rows="2" placeholder="@T["One per line. Empty uses the defaults."]" aria-label="@T["Acknowledgements"]"></textarea>
     </div>
 </div>
 

@@ -73,6 +73,35 @@ window.flatpickrCulture = function () {
         return formatMachineDate(date) + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
     }
 
+    // flatpickr hides the field and shows a second box in the reader's date format, which nothing on the page names. The
+    // field's label, or the name it has for screen readers, goes to the box the reader sees, and a date put there by a
+    // script reaches the field.
+    function connectShownBox(selectedDates, value, picker) {
+        var field = picker.input;
+        var shown = picker.altInput;
+
+        if (!shown) return;
+
+        var label = field.id ? document.querySelector('label[for="' + CSS.escape(field.id) + '"]') : null;
+
+        if (label) {
+            shown.id = field.id + "-shown";
+            label.htmlFor = shown.id;
+        }
+
+        ["aria-label", "aria-labelledby", "aria-describedby"].forEach(function (name) {
+            if (field.hasAttribute(name)) shown.setAttribute(name, field.getAttribute(name));
+        });
+
+        // flatpickr reads a typed date only when the box loses focus. A script that fills the box, such as the AI chat's,
+        // only raises a change, and the form would still post the old date.
+        shown.addEventListener("change", function () {
+            if (shown.value.trim() !== (field.value ? picker.formatDate(picker.selectedDates[0], picker.config.altFormat) : "")) {
+                picker.setDate(shown.value, true, picker.config.altFormat);
+            }
+        });
+    }
+
     function createLocalizedDateConfig(csharpDatePattern, options) {
         var altFormat = datePatternToFlatpickr(csharpDatePattern);
 
@@ -80,7 +109,8 @@ window.flatpickrCulture = function () {
             allowInput: true,
             dateFormat: machineDateFormat,
             altInput: true,
-            altFormat: altFormat
+            altFormat: altFormat,
+            onReady: connectShownBox
         }, options || {});
     }
 
@@ -95,7 +125,8 @@ window.flatpickrCulture = function () {
             allowInput: true,
             dateFormat: machineDateTimeFormat,
             altInput: true,
-            altFormat: dp + " " + tp
+            altFormat: dp + " " + tp,
+            onReady: connectShownBox
         }, options || {});
     }
 

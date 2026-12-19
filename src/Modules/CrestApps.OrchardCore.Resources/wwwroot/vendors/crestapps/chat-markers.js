@@ -3,7 +3,7 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
-	//#region src/Resources/CrestApps.AI.Resources/Assets/js/chat-markers.js
+	// src/Resources/CrestApps.AI.Resources/Assets/js/chat-markers.js
 	window.CoreAIChatMarkers = window.CoreAIChatMarkers || (function() {
 		"use strict";
 		const defaultImageAltText = "Figure";
@@ -423,7 +423,7 @@
 					if (!(node && typeof node.tagName === "string" && node.tagName.toUpperCase() === "CANVAS" && chartCanvasId.test(data.attrValue))) data.keepAttr = false;
 					return;
 				}
-				if (name.startsWith("data-coreai-") || name.startsWith("data-chat-interaction-") || name.startsWith("data-agui-")) data.keepAttr = false;
+				if (name.startsWith("data-coreai-") || name.startsWith("data-chat-interaction-") || name.startsWith("data-agui-") || name.startsWith("data-webmcp-")) data.keepAttr = false;
 			};
 			purify.addHook(rawImageHook, hook);
 			purify.addHook("uponSanitizeAttribute", attributeHook);
@@ -470,6 +470,5 @@
 			queryPageElement
 		};
 	})();
-	//#endregion
 })();
 //# sourceMappingURL=chat-markers.js.map

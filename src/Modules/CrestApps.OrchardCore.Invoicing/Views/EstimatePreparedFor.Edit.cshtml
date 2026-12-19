@@ -10,7 +10,7 @@
 <input type="hidden" asp-for="OpportunityId" />
 
 <div class="ocat-wrapper" asp-validation-class-for="BillTo">
-    <label class="ocat-label">@T["Customer"]</label>
+    <label for="estimate-bill-to" class="ocat-label">@T["Customer"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
         {

@@ -36,10 +36,10 @@
                                     <input asp-for="Fields[index].SourceType" type="hidden" />
                                 </td>
                                 <td><code>@Model.Fields[index].SourceName</code></td>
-                                <td><input asp-for="Fields[index].Name" class="form-control form-control-sm" /></td>
-                                <td><input asp-for="Fields[index].DisplayName" class="form-control form-control-sm" /></td>
+                                <td><input asp-for="Fields[index].Name" class="form-control form-control-sm" aria-label="@T["Name"]" /></td>
+                                <td><input asp-for="Fields[index].DisplayName" class="form-control form-control-sm" aria-label="@T["Display name"]" /></td>
                                 <td>
-                                    <select asp-for="Fields[index].Type" asp-items="Model.FieldTypes" class="form-select form-select-sm"></select>
+                                    <select asp-for="Fields[index].Type" asp-items="Model.FieldTypes" class="form-select form-select-sm" aria-label="@T["Type"]"></select>
                                     @if (Model.Fields[index].Type != Model.Fields[index].SourceType)
                                     {
                                         <span class="hint">@T["Source: {0}", Model.Fields[index].SourceType]</span>

@@ -312,31 +312,7 @@ public sealed class SeoAdminController : Controller
             return Forbid();
         }
 
-        var marked = 0;
-
-        // The marked audits leave the query, so each batch is the first page of what is left.
-        while (true)
-        {
-            var batch = (await _session.Query<SeoPageAudit, SeoPageAuditIndex>(index => !index.NeedsAudit)
-                .OrderBy(index => index.Id)
-                .Take(100)
-                .ListAsync(HttpContext.RequestAborted))
-                .ToList();
-
-            if (batch.Count == 0)
-            {
-                break;
-            }
-
-            foreach (var audit in batch)
-            {
-                audit.NeedsAudit = true;
-                await _session.SaveAsync(audit);
-                marked++;
-            }
-
-            await _session.SaveChangesAsync(HttpContext.RequestAborted);
-        }
+        var marked = await Audits.QueueAsync(cancellationToken: HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H.Plural(marked, "One page will be audited again in the next few minutes. Pages never audited are audited too.", "{0} pages will be audited again over the next minutes. Pages never audited are audited too."));
 

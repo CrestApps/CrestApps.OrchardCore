@@ -12,7 +12,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Shared with"]</label>
+    <label asp-for="SharedWithTeamId" class="ocat-label">@T["Shared with"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.SharedWithTeamId).ToString(), selectedValues = string.IsNullOrEmpty(Model.SharedWithTeamId) ? Array.Empty<string>() : new[] { Model.SharedWithTeamId } })
         <span class="hint">@T["Leave empty to share the view with everybody."]</span>

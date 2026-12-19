@@ -10,9 +10,9 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Webhook endpoint"]</label>
+    <label for="@Html.IdFor(m => m.WebhookPath)" class="ocat-label">@T["Webhook endpoint"]</label>
     <div class="ocat-end">
-        <input type="text" class="form-control" value="@Model.WebhookPath" readonly onclick="this.select()" />
+        <input id="@Html.IdFor(m => m.WebhookPath)" type="text" class="form-control" value="@Model.WebhookPath" readonly onclick="this.select()" />
         <span class="hint">@T["'Connect' set this on your Call Control application automatically. Shown for reference."]</span>
     </div>
 </div>

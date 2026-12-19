@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
 using CrestApps.Core.Infrastructure;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.ElevenLabs.Drivers;
 using CrestApps.OrchardCore.ElevenLabs.ViewModels;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
@@ -27,7 +28,8 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
         // Assert
         Assert.Equal(0, context.Updater.ModelState.ErrorCount);
         Assert.NotEqual("el-secret", deployment.Properties["ApiKey"]);
-        Assert.Equal("el-secret", AIDeploymentConnectionEntryFactory.Create(deployment, _dataProtectionProvider).GetApiKey());
+        var entry = await AIDeploymentConnectionEntryFactory.CreateAsync(deployment, new DataProtectionCredentialReader(_dataProtectionProvider), TestContext.Current.CancellationToken);
+        Assert.Equal("el-secret", entry.GetApiKey());
     }
 
     [Fact]

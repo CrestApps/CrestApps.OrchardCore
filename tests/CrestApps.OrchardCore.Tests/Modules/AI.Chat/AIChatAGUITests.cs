@@ -105,6 +105,22 @@ public sealed class AIChatAGUITests
         Assert.Equal("Delete content item", labels["deleteContent"]!.GetValue<string>());
         Assert.Equal("Opening a page", labels["page_navigate"]!.GetValue<string>());
         Assert.Equal("Reading the page's content", labels["page_read_content"]!.GetValue<string>());
+        Assert.Equal("Submitting the form", labels["page_submit_form"]!.GetValue<string>());
+        Assert.Equal("Highlighting a field", labels["page_highlight_field"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("aguiAgentApprovalPrompt")]
+    [InlineData("aguiAgentLabel")]
+    [InlineData("aguiSubmitsToLabel")]
+    [InlineData("aguiKeepGoingPrompt")]
+    public void UIConfiguration_LeavesThePlaceholderToTheChatScript(string name)
+    {
+        var configuration = CreateUIConfiguration();
+
+        var json = JsonNode.Parse(configuration.SerializeChatConfig(new { signalRHubUrl = "/hub" }))!.AsObject();
+
+        Assert.Contains("{0}", json[name]!.GetValue<string>(), StringComparison.Ordinal);
     }
 
     [Fact]

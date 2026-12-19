@@ -7,7 +7,7 @@
     <div class="ocat-end">
         @if (Model.IsLocked)
         {
-            <input type="text" class="form-control" value="@Model.EmbeddingDeploymentText" readonly />
+            <input type="text" class="form-control" value="@Model.EmbeddingDeploymentText" readonly aria-label="@T["Embedding deployment"]" />
             <input type="hidden" asp-for="EmbeddingDeploymentName" />
             <span class="hint">@T["The embedding deployment cannot be changed after the index is created."]</span>
         }

@@ -66,19 +66,19 @@
                         <div id="entryCollapse_@i" class="collapse show">
                             <div class="card-body">
                                 <div class="mb-3">
-                                    <label class="form-label ocat-label-required">@T["Name"]</label>
-                                    <input type="text" class="form-control entry-name-input" name="@Html.NameFor(m => m.Entries[i].Name)" value="@Model.Entries[i].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., customer_name"]" />
+                                    <label for="@Html.IdFor(m => m.Entries[i].Name)" class="form-label ocat-label-required">@T["Name"]</label>
+                                    <input id="@Html.IdFor(m => m.Entries[i].Name)" type="text" class="form-control entry-name-input" name="@Html.NameFor(m => m.Entries[i].Name)" value="@Model.Entries[i].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="@T["e.g., customer_name"]" />
                                     <span class="hint">@T["A unique identifier for this field. Only alphanumeric characters and underscores are allowed."]</span>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">@T["Description"]</label>
-                                    <textarea class="form-control" name="@Html.NameFor(m => m.Entries[i].Description)" rows="3" placeholder="@T["What to extract"]">@Model.Entries[i].Description</textarea>
+                                    <label for="@Html.IdFor(m => m.Entries[i].Description)" class="form-label">@T["Description"]</label>
+                                    <textarea id="@Html.IdFor(m => m.Entries[i].Description)" class="form-control" name="@Html.NameFor(m => m.Entries[i].Description)" rows="3" placeholder="@T["What to extract"]">@Model.Entries[i].Description</textarea>
                                     <span class="hint">@T["Describes what data to extract from the conversation. The AI model uses this to understand what to look for."]</span>
                                 </div>
                                 <div class="row g-2 mb-3">
                                     <div class="col-md-4">
-                                        <label class="form-label">@T["Type"]</label>
-                                        <select class="form-select entry-type-select" name="@Html.NameFor(m => m.Entries[i].FieldType)">
+                                        <label for="@Html.IdFor(m => m.Entries[i].FieldType)" class="form-label">@T["Type"]</label>
+                                        <select id="@Html.IdFor(m => m.Entries[i].FieldType)" class="form-select entry-type-select" name="@Html.NameFor(m => m.Entries[i].FieldType)">
                                             @foreach (var type in Enum.GetValues<DataExtractionFieldType>())
                                             {
                                                 <option value="@type" selected="@(Model.Entries[i].FieldType == type)">@typeNames[type]</option>
@@ -86,20 +86,20 @@
                                         </select>
                                     </div>
                                     <div class="col-md-8 entry-allowed-values @(Model.Entries[i].FieldType is DataExtractionFieldType.Enum or DataExtractionFieldType.List ? "" : "d-none")">
-                                        <label class="form-label">@T["Allowed values"]</label>
-                                        <textarea class="form-control" name="@Html.NameFor(m => m.Entries[i].AllowedValues)" rows="2" placeholder="@T["One per line"]">@Model.Entries[i].AllowedValues</textarea>
+                                        <label for="@Html.IdFor(m => m.Entries[i].AllowedValues)" class="form-label">@T["Allowed values"]</label>
+                                        <textarea id="@Html.IdFor(m => m.Entries[i].AllowedValues)" class="form-control" name="@Html.NameFor(m => m.Entries[i].AllowedValues)" rows="2" placeholder="@T["One per line"]">@Model.Entries[i].AllowedValues</textarea>
                                         <span class="hint">@T["A choice takes one of these; a list takes any of them, or anything when empty."]</span>
                                     </div>
                                 </div>
                                 <div class="row g-2 mb-3">
                                     <div class="col-md-8">
-                                        <label class="form-label">@T["Write to contact field"]</label>
-                                        <input type="text" class="form-control" name="@Html.NameFor(m => m.Entries[i].ContactField)" value="@Model.Entries[i].ContactField" placeholder="@T["e.g., Contact.Company"]" />
+                                        <label for="@Html.IdFor(m => m.Entries[i].ContactField)" class="form-label">@T["Write to contact field"]</label>
+                                        <input id="@Html.IdFor(m => m.Entries[i].ContactField)" type="text" class="form-control" name="@Html.NameFor(m => m.Entries[i].ContactField)" value="@Model.Entries[i].ContactField" placeholder="@T["e.g., Contact.Company"]" />
                                         <span class="hint">@T["When the conversation closes, the value is written to this field of its contact, as PartName.FieldName. Text, numeric, yes/no and date fields are supported."]</span>
                                     </div>
                                     <div class="col-md-4">
-                                        <label class="form-label">@T["How"]</label>
-                                        <select class="form-select" name="@Html.NameFor(m => m.Entries[i].ContactFieldMode)">
+                                        <label for="@Html.IdFor(m => m.Entries[i].ContactFieldMode)" class="form-label">@T["How"]</label>
+                                        <select id="@Html.IdFor(m => m.Entries[i].ContactFieldMode)" class="form-select" name="@Html.NameFor(m => m.Entries[i].ContactFieldMode)">
                                             <option value="@AIContactFieldMappingMode.Overwrite" selected="@(Model.Entries[i].ContactFieldMode == AIContactFieldMappingMode.Overwrite)">@T["Replace what it holds"]</option>
                                             <option value="@AIContactFieldMappingMode.FillIfEmpty" selected="@(Model.Entries[i].ContactFieldMode == AIContactFieldMappingMode.FillIfEmpty)">@T["Fill only when empty"]</option>
                                             <option value="@AIContactFieldMappingMode.Append" selected="@(Model.Entries[i].ContactFieldMode == AIContactFieldMappingMode.Append)">@T["Add to a text field"]</option>
@@ -107,13 +107,13 @@
                                     </div>
                                 </div>
                                 <div class="form-check mb-2">
-                                    <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Entries[i].AllowMultipleValues)" value="true" @(Model.Entries[i].AllowMultipleValues ? "checked" : "") />
-                                    <label class="form-check-label">@T["Allow multiple values"]</label>
+                                    <input id="@Html.IdFor(m => m.Entries[i].AllowMultipleValues)" type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Entries[i].AllowMultipleValues)" value="true" @(Model.Entries[i].AllowMultipleValues ? "checked" : "") />
+                                    <label for="@Html.IdFor(m => m.Entries[i].AllowMultipleValues)" class="form-check-label">@T["Allow multiple values"]</label>
                                     <span class="hint dashed">@T["When enabled, the field can accumulate multiple extracted values across messages (e.g., a list of mentioned product names)."]</span>
                                 </div>
                                 <div class="form-check mb-2">
-                                    <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Entries[i].IsUpdatable)" value="true" @(Model.Entries[i].IsUpdatable ? "checked" : "") />
-                                    <label class="form-check-label">@T["Updatable"]</label>
+                                    <input id="@Html.IdFor(m => m.Entries[i].IsUpdatable)" type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Entries[i].IsUpdatable)" value="true" @(Model.Entries[i].IsUpdatable ? "checked" : "") />
+                                    <label for="@Html.IdFor(m => m.Entries[i].IsUpdatable)" class="form-check-label">@T["Updatable"]</label>
                                     <span class="hint dashed">@T["When enabled, the extracted value can be replaced if the user provides updated information in a later message."]</span>
                                 </div>
                             </div>
@@ -169,14 +169,14 @@
                     '</div>' +
                     '<div id="' + collapseId + '" class="collapse show">' +
                     '<div class="card-body">' +
-                    '<div class="mb-3"><label class="form-label ocat-label-required">' + texts.name + '</label><input type="text" class="form-control entry-name-input" name="' + prefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="' + texts.namePlaceholder + '" /><span class="hint">' + texts.nameHint + '</span></div>' +
-                    '<div class="mb-3"><label class="form-label">' + texts.description + '</label><textarea class="form-control" name="' + prefix + '[' + index + '].Description" rows="3" placeholder="' + texts.descriptionPlaceholder + '"></textarea><span class="hint">' + texts.descriptionHint + '</span></div>' +
-                    '<div class="row g-2 mb-3"><div class="col-md-4"><label class="form-label">' + texts.type + '</label><select class="form-select entry-type-select" name="' + prefix + '[' + index + '].FieldType">' + typeOptions + '</select></div>' +
-                    '<div class="col-md-8 entry-allowed-values d-none"><label class="form-label">' + texts.allowedValues + '</label><textarea class="form-control" name="' + prefix + '[' + index + '].AllowedValues" rows="2" placeholder="' + texts.allowedValuesPlaceholder + '"></textarea></div></div>' +
-                    '<div class="row g-2 mb-3"><div class="col-md-8"><label class="form-label">' + texts.contactField + '</label><input type="text" class="form-control" name="' + prefix + '[' + index + '].ContactField" placeholder="' + texts.contactFieldPlaceholder + '" /></div>' +
-                    '<div class="col-md-4"><label class="form-label">' + texts.how + '</label><select class="form-select" name="' + prefix + '[' + index + '].ContactFieldMode"><option value="Overwrite">' + texts.overwrite + '</option><option value="FillIfEmpty">' + texts.fillIfEmpty + '</option><option value="Append">' + texts.append + '</option></select></div></div>' +
-                    '<div class="form-check mb-2"><input type="checkbox" class="form-check-input" name="' + prefix + '[' + index + '].AllowMultipleValues" value="true" /><label class="form-check-label">' + texts.allowMultiple + '</label><span class="hint dashed">' + texts.allowMultipleHint + '</span></div>' +
-                    '<div class="form-check mb-2"><input type="checkbox" class="form-check-input" name="' + prefix + '[' + index + '].IsUpdatable" value="true" /><label class="form-check-label">' + texts.updatable + '</label><span class="hint dashed">' + texts.updatableHint + '</span></div>' +
+                    '<div class="mb-3"><label for="' + prefix + '[' + index + '].Name" class="form-label ocat-label-required">' + texts.name + '</label><input id="' + prefix + '[' + index + '].Name" type="text" class="form-control entry-name-input" name="' + prefix + '[' + index + '].Name" pattern="^[a-zA-Z0-9_]+$" required placeholder="' + texts.namePlaceholder + '" /><span class="hint">' + texts.nameHint + '</span></div>' +
+                    '<div class="mb-3"><label for="' + prefix + '[' + index + '].Description" class="form-label">' + texts.description + '</label><textarea id="' + prefix + '[' + index + '].Description" class="form-control" name="' + prefix + '[' + index + '].Description" rows="3" placeholder="' + texts.descriptionPlaceholder + '"></textarea><span class="hint">' + texts.descriptionHint + '</span></div>' +
+                    '<div class="row g-2 mb-3"><div class="col-md-4"><label for="' + prefix + '[' + index + '].FieldType" class="form-label">' + texts.type + '</label><select id="' + prefix + '[' + index + '].FieldType" class="form-select entry-type-select" name="' + prefix + '[' + index + '].FieldType">' + typeOptions + '</select></div>' +
+                    '<div class="col-md-8 entry-allowed-values d-none"><label for="' + prefix + '[' + index + '].AllowedValues" class="form-label">' + texts.allowedValues + '</label><textarea id="' + prefix + '[' + index + '].AllowedValues" class="form-control" name="' + prefix + '[' + index + '].AllowedValues" rows="2" placeholder="' + texts.allowedValuesPlaceholder + '"></textarea></div></div>' +
+                    '<div class="row g-2 mb-3"><div class="col-md-8"><label for="' + prefix + '[' + index + '].ContactField" class="form-label">' + texts.contactField + '</label><input id="' + prefix + '[' + index + '].ContactField" type="text" class="form-control" name="' + prefix + '[' + index + '].ContactField" placeholder="' + texts.contactFieldPlaceholder + '" /></div>' +
+                    '<div class="col-md-4"><label for="' + prefix + '[' + index + '].ContactFieldMode" class="form-label">' + texts.how + '</label><select id="' + prefix + '[' + index + '].ContactFieldMode" class="form-select" name="' + prefix + '[' + index + '].ContactFieldMode"><option value="Overwrite">' + texts.overwrite + '</option><option value="FillIfEmpty">' + texts.fillIfEmpty + '</option><option value="Append">' + texts.append + '</option></select></div></div>' +
+                    '<div class="form-check mb-2"><input id="' + prefix + '[' + index + '].AllowMultipleValues" type="checkbox" class="form-check-input" name="' + prefix + '[' + index + '].AllowMultipleValues" value="true" /><label for="' + prefix + '[' + index + '].AllowMultipleValues" class="form-check-label">' + texts.allowMultiple + '</label><span class="hint dashed">' + texts.allowMultipleHint + '</span></div>' +
+                    '<div class="form-check mb-2"><input id="' + prefix + '[' + index + '].IsUpdatable" type="checkbox" class="form-check-input" name="' + prefix + '[' + index + '].IsUpdatable" value="true" /><label for="' + prefix + '[' + index + '].IsUpdatable" class="form-check-label">' + texts.updatable + '</label><span class="hint dashed">' + texts.updatableHint + '</span></div>' +
                     '</div>' +
                     '</div>';
                 container.appendChild(card);

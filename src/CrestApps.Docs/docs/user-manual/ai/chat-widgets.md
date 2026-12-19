@@ -69,7 +69,7 @@ The widget remembers its position, its size, whether it was open and your curren
 - Each step the assistant takes, such as reading a content item or opening a page, shows as a small card in its answer. Expand a card to see what it sent and what came back.
 - Before the assistant deletes something, sends something outside the site, or changes access, sign-in or settings, the card asks **Allow this action?** Click **Allow** to let it go ahead, or **Deny** to stop it. Nothing happens until you answer. Where nobody can answer, such as in a workflow or a voice call, a tool that asks does not run.
 - The cards and the question appear the same way on the chat page, in the website widget and on the profile test page, not only in this widget.
-- When the profile can use the page (**Allow page tools**), the assistant can read what the page shows, fill in form fields for you to review and save, and open other admin pages. When it opens a page, it carries on there by itself.
+- When the profile can use the page (**Allow page tools**), the assistant can read what the page shows, outline the field or button it means, fill in form fields for you to review, and open other admin pages. When it opens a page, it carries on there by itself. Ask it to save the form, and a card first shows what changes; nothing is saved until you click **Allow**. See [what you can ask](webmcp.md#let-the-sites-chat-use-the-page-you-have-open).
 
 ## Add a chat box to your website
 

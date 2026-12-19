@@ -13,7 +13,7 @@
     <div class="ocat-limited">
         <div class="input-group">
             <span class="input-group-text">@T["Every"]</span>
-            <input asp-for="Interval" type="number" min="1" max="99" class="form-control" />
+            <input asp-for="Interval" type="number" min="1" max="99" class="form-control" aria-label="@T["Repeat every"]" />
             <select asp-for="Frequency" class="form-select">
                 <option value="Weekly">@T["week(s)"]</option>
                 <option value="Monthly">@T["month(s)"]</option>
@@ -75,7 +75,7 @@
         <div class="input-group">
             <input asp-for="PriceIncreasePercent" type="number" step="any" min="0" class="form-control" />
             <span class="input-group-text">@T["every"]</span>
-            <input asp-for="PriceIncreaseEveryRuns" type="number" min="1" class="form-control" />
+            <input asp-for="PriceIncreaseEveryRuns" type="number" min="1" class="form-control" aria-label="@T["Runs between price rises"]" />
             <span class="input-group-text">@T["runs"]</span>
         </div>
         <span class="hint">@T["Optional. Raises the prices of the lines by this percent each time this many runs have passed, such as 5% every 12 runs."]</span>

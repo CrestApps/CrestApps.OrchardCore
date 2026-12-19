@@ -2592,6 +2592,7 @@
 				type: "text",
 				className: "form-control mb-2",
 				value: editing.label || "",
+				"aria-label": app.t("Label"),
 				placeholder: app.t("Label, such as Profit margin"),
 				maxlength: "200"
 			});
@@ -2599,6 +2600,7 @@
 				type: "text",
 				className: "form-control mb-2",
 				value: editing.name || "",
+				"aria-label": app.t("Name"),
 				placeholder: app.t("Name used in formulas, such as ProfitMargin"),
 				pattern: "[A-Za-z][A-Za-z0-9_]*",
 				disabled: !!existing
@@ -2607,6 +2609,7 @@
 				className: "form-control font-monospace mb-2",
 				rows: "5",
 				spellcheck: "false",
+				"aria-label": app.t("Formula"),
 				placeholder: "SUM([Order.Total]) / COUNTD([Customer.ContentItemId])"
 			}, editing.expression || "");
 			var feedback = h("div", { className: "small mb-2" });
@@ -2773,6 +2776,11 @@
 		var h = ui.h;
 		var app = designer.app;
 		var PILL_MIME = "application/x-report-pill";
+		var lastFieldId = 0;
+		function newFieldId() {
+			lastFieldId++;
+			return "rd-field-" + lastFieldId;
+		}
 		function dropIndex(zone, event) {
 			var pills = Array.prototype.slice.call(zone.querySelectorAll("[data-pill-index]"));
 			for (var index = 0; index < pills.length; index++) {
@@ -3171,10 +3179,19 @@
 			}))));
 		};
 		function labelled(text, control, hint) {
-			return h("div", { className: "mb-2" }, h("label", { className: "form-label small mb-1" }, text), control, hint ? h("div", { className: "form-text" }, hint) : null);
+			var attrs = { className: "form-label small mb-1" };
+			var fields = !control || !control.tagName ? [] : /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) ? [control] : control.querySelectorAll("input:not([type=\"hidden\"]), select, textarea");
+			if (fields.length === 1 && !fields[0].hasAttribute("aria-label")) {
+				fields[0].id = fields[0].id || newFieldId();
+				attrs.for = fields[0].id;
+			} else if (fields.length > 1 && !control.hasAttribute("role")) {
+				control.setAttribute("role", "group");
+				control.setAttribute("aria-label", text);
+			}
+			return h("div", { className: "mb-2" }, h("label", attrs, text), control, hint ? h("div", { className: "form-text" }, hint) : null);
 		}
 		function check(text, value, onChange, hint) {
-			var id = "rd-" + Math.random().toString(36).slice(2, 9);
+			var id = newFieldId();
 			return h("div", { className: "form-check mb-2" }, h("input", {
 				type: "checkbox",
 				className: "form-check-input",
@@ -3775,6 +3792,7 @@
 					className: "form-control form-control-sm",
 					value: filter.values[index] || "",
 					placeholder,
+					"aria-label": placeholder,
 					onchange: function(event) {
 						var values = filter.values.slice();
 						while (values.length <= index) values.push("");
@@ -5047,6 +5065,7 @@
 						type: "text",
 						className: "form-control",
 						readonly: true,
+						"aria-label": app.t("Link"),
 						value: newLink.url
 					});
 					table.appendChild(h("div", { className: "alert alert-success" }, h("div", { className: "fw-semibold mb-1" }, newLink.notified && newLink.notified.length ? app.t("The link was emailed to {0}. For security it is not shown again after you leave this page.").replace("{0}", newLink.notified.join(", ")) : app.t("Copy the link and send it to its recipients. For security it is not shown again.")), h("div", { className: "input-group" }, urlInput, h("button", {

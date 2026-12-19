@@ -9,8 +9,7 @@
         }
         else
         {
-            <input value="@Model.Name" class="form-control" readonly />
-            <input asp-for="Name" type="hidden" />
+            <input asp-for="Name" class="form-control" readonly />
             <span class="hint">@T["The name is fixed after creation."]</span>
         }
         <span class="hint">@T["Used to identify this rule in the admin. It must be unique."]</span>
