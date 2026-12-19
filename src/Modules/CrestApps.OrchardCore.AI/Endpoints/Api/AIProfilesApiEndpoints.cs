@@ -289,7 +289,8 @@ internal static class AIProfilesApiEndpoints
             profile.CreatedUtc);
 
     // The API applies the rule of the profile editors, shared with the AI tools that change a profile's capabilities: a
-    // caller changes only the tools, tool instances and agents they may pick, and a change to any other one is refused.
+    // caller changes only the tools, tool instances, agents and connections they may pick, and a change to any other one is
+    // refused.
     internal static async Task<ValidationProblem> CheckToolsAsync(
         AIProfile current,
         AIProfile changed,
@@ -310,6 +311,8 @@ internal static class AIProfilesApiEndpoints
             profileManager,
             authorizationService,
             httpContext.RequestAborted);
+
+        await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(httpContext.RequestServices, current, changed, httpContext.User, errors, httpContext.RequestAborted);
 
         return errors.Count == 0 ? null : TypedResults.ValidationProblem(errors);
     }

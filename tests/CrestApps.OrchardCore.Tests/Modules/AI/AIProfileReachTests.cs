@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.Core.Services;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
@@ -74,7 +75,7 @@ public sealed class AIProfileReachTests
     }
 
     [Fact]
-    public async Task SubjectFlows_ReportAnInboundFlowAnsweredByTheProfile()
+    public async Task SubjectFlowsAndBatches_ReportEveryFlowAndOutboundBatchThatUsesTheProfile()
     {
         // Arrange
         var flows = new Mock<ISubjectFlowSettingsService>();
@@ -83,14 +84,54 @@ public sealed class AIProfileReachTests
             new SubjectFlowSettings { SubjectContentType = "SmsSupport", Channel = "SMS", Direction = SubjectDirection.Inbound, ProfileId = "bot" },
             new SubjectFlowSettings { SubjectContentType = "Reminder", Channel = "SMS", Direction = SubjectDirection.Outbound, ProfileId = "bot" },
         ]);
-        var provider = new SubjectFlowAIProfileReachProvider(flows.Object);
+        var batches = new Mock<ICatalogManager<OmnichannelActivityBatch>>();
+        batches.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new OmnichannelActivityBatch { DisplayText = "Renewals", AIProfileId = "bot" },
+            new OmnichannelActivityBatch { DisplayText = "Other", AIProfileId = "other" },
+        ]);
+        var provider = new SubjectFlowAIProfileReachProvider(flows.Object, batches.Object);
 
         // Act
         var reach = await provider.GetReachAsync(new AIProfile { ItemId = "bot" }, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Contains("SmsSupport", Assert.Single(reach));
+        Assert.Equal(3, reach.Count);
+        Assert.Contains(reach, reason => reason.Contains("SmsSupport", StringComparison.Ordinal));
+        Assert.Contains(reach, reason => reason.Contains("Reminder", StringComparison.Ordinal));
+        Assert.Contains(reach, reason => reason.Contains("Renewals", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task NotSafeForVisitors_IncludesConnectionsAndTheToolsOfTheProfilesAgents()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddCoreAITool<StubTool>("powerfulTool").WithTitle("Powerful").Selectable();
+        services.AddCoreAITool<StubTool>("safeTool").WithTitle("Safe").AnonymousSafe().Selectable();
+        var researcher = CreateProfile("powerfulTool");
+        researcher.Name = "researcher";
+        var profiles = new Mock<global::CrestApps.Core.AI.Profiles.IAIProfileManager>();
+        profiles.Setup(manager => manager.FindByNameAsync("researcher", It.IsAny<CancellationToken>())).ReturnsAsync(researcher);
+        services.AddSingleton(profiles.Object);
+        var provider = services.BuildServiceProvider();
+
+        var profile = CreateProfile("safeTool");
+        profile.Put(new AgentInvocationMetadata { Names = ["researcher"] });
+        profile.Properties["AIProfileMcpMetadata"] = new System.Text.Json.Nodes.JsonObject { ["ConnectionIds"] = new System.Text.Json.Nodes.JsonArray("crm") };
+
+        // Act
+        var notSafe = await AIProfileReach.GetNotSafeForVisitorsAsync(provider, profile, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("the MCP connection 'crm'", notSafe);
+        Assert.Contains("the agent 'researcher', which uses the tool 'powerfulTool'", notSafe);
+        Assert.DoesNotContain(notSafe, item => item.Contains("safeTool", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void NotSafeForVisitors_WithoutTheRegisteredTools_CountsEveryTool()
+        => Assert.Equal(["the tool 'anyTool'"], AIProfileReach.GetNotSafeForVisitors(CreateProfile("anyTool"), null));
 
     private static AIProfileReachWarningHandler CreateHandler(INotifier notifier, params string[] reach)
     {
@@ -107,7 +148,6 @@ public sealed class AIProfileReachTests
             provider,
             httpContextAccessor.Object,
             notifier,
-            provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
             new EchoHtmlLocalizer<AIProfileReachWarningHandler>());
     }
 

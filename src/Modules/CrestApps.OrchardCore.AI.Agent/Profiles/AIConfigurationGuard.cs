@@ -106,8 +106,9 @@ internal static class AIConfigurationGuard
 
     /// <summary>
     /// Gets the ways callers who are not signed in can reach a profile, from every registered
-    /// <see cref="IAIProfileReachProvider"/>: the Anonymous role, browser API keys, published chat widgets, always-available
-    /// agents, and the features that bind a profile to a phone number, a messaging channel, the MCP server or the A2A host.
+    /// <see cref="IAIProfileReachProvider"/>: the Anonymous role, the Authenticated role when anyone can sign up, browser and
+    /// server API keys, published chat widgets, always-available agents, contact center entry points, inbound and outbound
+    /// omnichannel subjects and activity batches, and the agents the MCP server or the A2A host exposes without OpenID.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="profile">The profile as it is, or as it will be saved.</param>

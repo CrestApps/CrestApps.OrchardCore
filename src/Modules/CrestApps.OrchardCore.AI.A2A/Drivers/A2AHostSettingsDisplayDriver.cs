@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using OrchardCore.DisplayManagement.Entities;
@@ -52,6 +53,7 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
 
         var canExposeAllAgents = await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.AccessAnyAITool);
         var agents = await _profileManager.GetAsync(AIProfileType.Agent);
+        var usable = await GetUsableAgentNamesAsync(agents);
 
         return Initialize<A2AHostSettingsViewModel>("A2AHostSettings_Edit", model =>
         {
@@ -65,6 +67,7 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
                     Title = string.IsNullOrWhiteSpace(agent.DisplayText) ? agent.Name : agent.DisplayText,
                     Description = agent.Description,
                     IsSelected = settings.Agents?.Contains(agent.Name, StringComparer.OrdinalIgnoreCase) == true,
+                    IsLocked = !usable.Contains(agent.Name),
                 })
                 .OrderBy(agent => agent.Title, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
@@ -84,10 +87,16 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        settings.Agents = [.. (model.SelectedAgentNames ?? [])
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Select(name => name.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
+        // A user exposes or hides only agents that exist and that they may chat with: a tampered post adds nothing, and
+        // the agents someone with more access exposed stay.
+        var agents = await _profileManager.GetAsync(AIProfileType.Agent);
+        var usable = await GetUsableAgentNamesAsync(agents);
+
+        settings.Agents = [.. AIToolPickerSelection.Merge(
+            (model.SelectedAgentNames ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()),
+            settings.Agents,
+            usable,
+            (agents ?? []).Select(agent => agent.Name).Where(name => !string.IsNullOrEmpty(name)))];
 
         // Exposing every agent, including the ones made later, is not limited to what the user picked, so only a user
         // who may pick every AI tool can change it; for anyone else the saved value stays.
@@ -97,5 +106,21 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
         }
 
         return await EditAsync(site, settings, context);
+    }
+
+    private async Task<HashSet<string>> GetUsableAgentNamesAsync(IEnumerable<AIProfile> agents)
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+        var usable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var agent in agents ?? [])
+        {
+            if (!string.IsNullOrEmpty(agent.Name) && await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent.Name))
+            {
+                usable.Add(agent.Name);
+            }
+        }
+
+        return usable;
     }
 }

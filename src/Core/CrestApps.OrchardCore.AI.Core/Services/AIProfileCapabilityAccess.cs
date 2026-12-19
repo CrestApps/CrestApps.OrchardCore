@@ -37,7 +37,8 @@ public static class AIProfileCapabilityAccess
     public const string AgentsKey = "agents";
 
     /// <summary>
-    /// Checks a change of a profile's tools, tool instances and agents for a caller.
+    /// Checks a change of a profile's tools, tool instances and agents for a caller, and every capability a registered
+    /// <see cref="IAIProfileCapabilityAccessCheck"/> owns, such as MCP and A2A connections.
     /// </summary>
     /// <param name="services">The services to resolve the evaluator, the tool instances, the tools and the profiles from.</param>
     /// <param name="current">The profile before the change, or <see langword="null"/> for a new profile.</param>
@@ -45,7 +46,7 @@ public static class AIProfileCapabilityAccess
     /// <param name="user">The caller, or <see langword="null"/> for a call nobody makes, who may pick only what anyone may.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The refused names by kind (<see cref="ToolsKey"/>, <see cref="ToolInstancesKey"/>, <see cref="AgentsKey"/>); empty when the change is allowed.</returns>
-    public static Task<Dictionary<string, string[]>> CheckAsync(
+    public static async Task<Dictionary<string, string[]>> CheckAsync(
         IServiceProvider services,
         AIProfile current,
         AIProfile changed,
@@ -54,7 +55,7 @@ public static class AIProfileCapabilityAccess
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return CheckAsync(
+        var errors = await CheckAsync(
             current,
             changed,
             user,
@@ -64,6 +65,45 @@ public static class AIProfileCapabilityAccess
             services.GetRequiredService<IAIProfileManager>(),
             services.GetRequiredService<IAuthorizationService>(),
             cancellationToken);
+
+        await CheckOwnedCapabilitiesAsync(services, current, changed, user, errors, cancellationToken);
+
+        return errors;
+    }
+
+    /// <summary>
+    /// Adds the errors of the capabilities other modules own, such as MCP and A2A connections, through every registered
+    /// <see cref="IAIProfileCapabilityAccessCheck"/>.
+    /// </summary>
+    /// <param name="services">The services the checks are resolved from, or <see langword="null"/> for none.</param>
+    /// <param name="current">The profile before the change, or <see langword="null"/> for a new profile.</param>
+    /// <param name="changed">The profile after the change.</param>
+    /// <param name="user">The caller.</param>
+    /// <param name="errors">The errors by capability, which the checks add to.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    public static async Task CheckOwnedCapabilitiesAsync(
+        IServiceProvider services,
+        AIProfile current,
+        AIProfile changed,
+        ClaimsPrincipal user,
+        IDictionary<string, string[]> errors,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(changed);
+        ArgumentNullException.ThrowIfNull(errors);
+
+        if (services is null)
+        {
+            return;
+        }
+
+        var context = new AIProfileCapabilityAccessContext(current, changed, user, errors);
+
+        foreach (var check in services.GetServices<IAIProfileCapabilityAccessCheck>())
+        {
+            await check.CheckAsync(context, cancellationToken);
+        }
     }
 
     /// <summary>

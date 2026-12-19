@@ -296,51 +296,63 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
         }
 
         var options = services.GetRequiredService<IOptions<A2AHostOptions>>().Value;
-        var targetProfile = await ResolveTargetProfileAsync(services, options, message, cancellationToken);
+
+        // Only the agents the host exposes and the caller may chat with can run.
+        var profiles = await A2AExposedAgents.GetAsync(services, _httpContextAccessor.HttpContext?.User, cancellationToken);
+        var (targetProfile, error) = SelectAgent(profiles, GetRequestedAgentName(options, message));
 
         if (targetProfile is null)
         {
-            return new A2AExecutionContext(contextId, prompt, null, "No agents are available to process this request.");
+            return new A2AExecutionContext(contextId, prompt, null, error);
         }
 
         return new A2AExecutionContext(contextId, prompt, targetProfile, null);
     }
 
-    private async Task<AIProfile> ResolveTargetProfileAsync(
-        IServiceProvider services,
-        A2AHostOptions options,
-        Message message,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Picks the agent a request runs: the one it names, or the first exposed agent when it names none. A named agent
+    /// that is not exposed or that the caller may not chat with is an error, the same for both so a caller can't learn
+    /// which agents exist; the request never runs another agent instead.
+    /// </summary>
+    internal static (AIProfile Profile, string Error) SelectAgent(IReadOnlyList<AIProfile> profiles, string requestedName)
     {
-        // Only the agents the host exposes and the caller may chat with can run.
-        var profiles = await A2AExposedAgents.GetAsync(services, _httpContextAccessor.HttpContext?.User, cancellationToken);
+        if (!string.IsNullOrEmpty(requestedName))
+        {
+            var named = profiles?.FirstOrDefault(profile => string.Equals(profile.Name, requestedName, StringComparison.OrdinalIgnoreCase));
 
-        AIProfile targetProfile = null;
+            return named is null
+                ? (null, $"The agent '{requestedName}' is not available.")
+                : (named, null);
+        }
 
+        return profiles is { Count: > 0 }
+            ? (profiles[0], null)
+            : (null, "No agents are available to process this request.");
+    }
+
+    private string GetRequestedAgentName(A2AHostOptions options, Message message)
+    {
         if (!options.ExposeAgentsAsSkill)
         {
             var agentName = _httpContextAccessor.HttpContext?.Request.Query["agent"].FirstOrDefault();
 
             if (!string.IsNullOrEmpty(agentName))
             {
-                targetProfile = profiles?.FirstOrDefault(p =>
-                    string.Equals(p.Name, agentName, StringComparison.OrdinalIgnoreCase));
+                return agentName;
             }
         }
 
-        if (targetProfile is null &&
-            message?.Metadata?.TryGetValue("agentName", out var agentNameElement) == true)
+        if (message?.Metadata?.TryGetValue("agentName", out var agentNameElement) == true)
         {
             var metaAgentName = agentNameElement.GetString();
 
             if (!string.IsNullOrEmpty(metaAgentName))
             {
-                targetProfile = profiles?.FirstOrDefault(p =>
-                    string.Equals(p.Name, metaAgentName, StringComparison.OrdinalIgnoreCase));
+                return metaAgentName;
             }
         }
 
-        return targetProfile ?? (profiles.Count > 0 ? profiles[0] : null);
+        return null;
     }
 
     private IServiceProvider GetRequestServices()

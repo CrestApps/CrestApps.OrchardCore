@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Chat.Interactions.Models;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Services;
 using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -574,7 +575,18 @@ public sealed class ProfileBuilderController : Controller
             }
         }
 
+        var before = isNew ? null : profile.Clone();
+
         ProfileBuilderProfileMapper.CopyToProfile(interaction, session, profile);
+
+        // The builder applies the rule of the profile editors and the profiles API: the user adds or removes only the
+        // tools, tool instances, agents and connections they may pick.
+        var capabilityErrors = await AIProfileCapabilityAccess.CheckAsync(HttpContext.RequestServices, before, profile, User, HttpContext.RequestAborted);
+
+        if (capabilityErrors.Count > 0)
+        {
+            return Json(new { succeeded = false, error = AIProfileCapabilityAccess.ToRefusal(capabilityErrors) });
+        }
 
         var validation = await _profileManager.ValidateAsync(profile);
 

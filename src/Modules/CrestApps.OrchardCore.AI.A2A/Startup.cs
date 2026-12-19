@@ -45,6 +45,7 @@ public sealed class Startup : StartupBase
             .AddDataMigration<A2AConnectionMigrations>();
 
         services.AddDisplayDriver<AIProfile, AIProfileA2AConnectionsDisplayDriver>();
+        services.AddScoped<IAIProfileCapabilityAccessCheck, A2AConnectionProfileAccessCheck>();
         services.AddDisplayDriver<AIProfileTemplate, AIProfileTemplateA2AConnectionsDisplayDriver>();
         services.AddDisplayDriver<ChatInteraction, ChatInteractionA2AConnectionsDisplayDriver>();
         services.AddNavigationProvider<A2AAdminMenu>();
@@ -88,6 +89,7 @@ public sealed class A2AHostStartup : StartupBase
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, A2APermissions.ManageA2AHostSettings);
 
         services.AddScoped<IAuthorizationHandler, A2AHostAuthorizationHandler>();
+        services.AddScoped<IAIProfileReachProvider, A2AHostAIProfileReachProvider>();
 
         services.AddAuthentication()
             .AddScheme<A2AApiKeyAuthenticationOptions, A2AApiKeyAuthenticationHandler>(
@@ -107,8 +109,10 @@ public sealed class A2AHostStartup : StartupBase
     {
         var requestHandler = serviceProvider.GetRequiredService<IA2ARequestHandler>();
 
-        // The well-known endpoint is always public so clients can discover agents and auth requirements.
-        routes.MapGet("/.well-known/agent-card.json", A2AWellKnownEndpointHandler.HandleAsync);
+        // The well-known endpoint is always public so clients can discover agents and auth requirements. It is held to
+        // the A2A host's rate limit, since each request lists the agents.
+        routes.MapGet("/.well-known/agent-card.json", A2AWellKnownEndpointHandler.HandleAsync)
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.A2AHost);
 
         // Always apply the authorization policy. The A2AHostAuthorizationHandler dynamically
         // checks A2AHostOptions.AuthenticationType on every request, allowing the "None" mode
@@ -132,7 +136,9 @@ public sealed class ChatInteractionsWorkflowsStartup : StartupBase
 }
 
 /// <summary>
-/// Holds each A2A caller (its API key or signed-in user, otherwise its IP address) to a generous number of calls a minute to the A2A host, when Orchard Core's Rate Limits feature is enabled.
+/// Holds each A2A caller to a generous number of calls a minute to the A2A host and its agent card, when Orchard Core's
+/// Rate Limits feature is enabled. The limiter runs before the endpoint's own authentication, so a client that sends the
+/// settings key or an OpenID access token is counted by its IP address; a signed-in browser user is counted by user.
 /// </summary>
 [Feature(A2AConstants.Feature.Host)]
 [RequireFeatures(OrchardCoreFeatureIds.RateLimits)]

@@ -141,7 +141,7 @@ public sealed partial class AIToolCallerUsageTests
         public ClaimsPrincipal User { get; set; }
     }
 
-    [GeneratedRegex(@":\s*AIFunction\b|class \w+ToolBase\b")]
+    [GeneratedRegex(@":\s*AIFunction\b|class \w+ToolBase\b|:\s*\w+ToolBase\b")]
     private static partial Regex AIFunctionClass();
 
     [GeneratedRegex(@"GetService<IUserAccessor>\(\)\?\.User|HttpContext\??\.User\b")]

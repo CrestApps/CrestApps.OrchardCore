@@ -69,7 +69,7 @@ internal abstract class AIProfileCapabilityChangePolicy : AIToolPermissionPolicy
             return AIToolAccessDecision.Allow();
         }
 
-        var refusal = AIProfileCapabilityAccess.ToRefusal(await AIProfileCapabilityAccess.CheckAsync(
+        var errors = await AIProfileCapabilityAccess.CheckAsync(
             before,
             after,
             context.User,
@@ -78,7 +78,11 @@ internal abstract class AIProfileCapabilityChangePolicy : AIToolPermissionPolicy
             _toolDefinitions,
             ProfileManager,
             AuthorizationService,
-            cancellationToken));
+            cancellationToken);
+
+        await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(context.Services, before, after, context.User, errors, cancellationToken);
+
+        var refusal = AIProfileCapabilityAccess.ToRefusal(errors);
 
         return refusal is null
             ? AIToolAccessDecision.Allow()

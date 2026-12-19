@@ -58,7 +58,6 @@ internal sealed class AIProfilePartReachWarningHandler : ContentHandlerBase
         }
 
         var profileManager = _serviceProvider.GetRequiredService<IAIProfileManager>();
-        var toolDefinitions = _serviceProvider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
 
         foreach (var profileId in partNames
             .Select(partName => context.ContentItem.Get<AIProfilePart>(partName)?.ProfileId)
@@ -72,7 +71,7 @@ internal sealed class AIProfilePartReachWarningHandler : ContentHandlerBase
                 continue;
             }
 
-            var notSafe = AIProfileReach.GetNotSafeForVisitors(profile, toolDefinitions);
+            var notSafe = await AIProfileReach.GetNotSafeForVisitorsAsync(_serviceProvider, profile);
 
             if (notSafe.Count > 0)
             {

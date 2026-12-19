@@ -768,7 +768,9 @@ public sealed class ChatInteractionsPersonasWorkflowsStartup : StartupBase
 }
 
 /// <summary>
-/// Holds each chat API caller (its API key or signed-in user, otherwise its IP address) to a generous number of calls a minute to the chat completion and AG-UI endpoints, when Orchard Core's Rate Limits feature is enabled.
+/// Holds each chat API caller to a generous number of calls a minute to the chat completion and AG-UI endpoints, when
+/// Orchard Core's Rate Limits feature is enabled. The limiter runs before the endpoint's own authentication, so a client
+/// that sends an API key or an access token is counted by its IP address; a signed-in browser user is counted by user.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
 public sealed class ChatApiRateLimitsStartup : StartupBase

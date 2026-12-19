@@ -68,6 +68,33 @@ public sealed class A2AExposedAgentsTests
         Assert.Equal(["billing"], settings.Agents);
     }
 
+    [Fact]
+    public async Task TheSettingsPage_ExposesOnlyAgentsThatExistAndTheEditorMayChatWith_AndKeepsTheOthers()
+    {
+        // Arrange: research was exposed by someone with more access; the editor may chat only with billing.
+        var settings = new A2AHostSettings { Agents = ["research", "deleted"] };
+        var driver = CreateDriver((permission, resource) => permission.Name != "AccessAIAgent" || Equals(resource, "billing"));
+        var updater = PostedFormUpdateModel.CreateContext(new A2AHostSettingsViewModel { SelectedAgentNames = ["billing", "made-up"] });
+
+        // Act
+        await driver.UpdateAsync(new SiteSettings(), settings, updater);
+
+        // Assert
+        Assert.Equal(["billing", "research"], settings.Agents.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ARequestForAnAgentTheCallerMayNotUse_IsAnError_NotAnotherAgent()
+    {
+        var (profile, error) = global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([_billing], "research");
+
+        Assert.Null(profile);
+        Assert.Contains("research", error, StringComparison.Ordinal);
+        Assert.Same(_billing, global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([_billing], "billing").Profile);
+        Assert.Same(_billing, global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([_billing, _research], null).Profile);
+        Assert.Null(global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([], null).Profile);
+    }
+
     private static ServiceProvider CreateServices(A2AHostSettings settings, Func<global::OrchardCore.Security.Permissions.Permission, object, bool> authorize)
     {
         var site = new SiteSettings();
@@ -86,13 +113,16 @@ public sealed class A2AExposedAgentsTests
     }
 
     private static A2AHostSettingsDisplayDriver CreateDriver(Func<global::OrchardCore.Security.Permissions.Permission, bool> authorize)
+        => CreateDriver((permission, _) => authorize(permission));
+
+    private static A2AHostSettingsDisplayDriver CreateDriver(Func<global::OrchardCore.Security.Permissions.Permission, object, bool> authorize)
     {
         var profiles = new Mock<IAIProfileManager>();
         profiles.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync([_billing, _research]);
 
         return new A2AHostSettingsDisplayDriver(
             profiles.Object,
-            new FakeAuthorizationService((permission, _) => authorize(permission)),
+            new FakeAuthorizationService(authorize),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = Caller } });
     }
 }

@@ -3,6 +3,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat.Hubs;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.ResponseHandling;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Core;
@@ -203,6 +204,7 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     protected override async Task ApplyCoreSettingsAsync(IServiceProvider services, ChatInteraction interaction, JsonElement settings)
     {
         var savedToolNames = interaction.ToolNames?.ToArray() ?? [];
+        var savedAgentNames = interaction.AgentNames?.ToArray() ?? [];
 
         await base.ApplyCoreSettingsAsync(services, interaction, settings);
 
@@ -220,6 +222,10 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
             toolDefinitions,
             mayRemoveUnavailable: false)];
 
+        // Agents follow the same rule: the user adds or removes only the agents they may use, and the ones someone with
+        // more access chose stay.
+        interaction.AgentNames = [.. await MergeAgentsAsync(services, interaction.AgentNames, savedAgentNames)];
+
         // The chat interaction saves its editor through this hub (there is no form POST), so the
         // metadata-driven model parameters are collected as namespaced "setting-input" values and persisted
         // here onto AIDeploymentParametersMetadata: the chat deployment selection in Values and the utility
@@ -229,6 +235,27 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
             Values = ExtractModelParameters(settings, ChatInteractionModelParameterSettingKeys.ChatDeployment),
             UtilityValues = ExtractModelParameters(settings, ChatInteractionModelParameterSettingKeys.UtilityDeployment),
         });
+    }
+
+    private async Task<string[]> MergeAgentsAsync(IServiceProvider services, IEnumerable<string> posted, IEnumerable<string> saved)
+    {
+        var agents = (await services.GetRequiredService<IAIProfileManager>().GetAsync(AIProfileType.Agent) ?? [])
+            .Where(agent => agent.IsUserSelectableAgent() && !string.IsNullOrWhiteSpace(agent.Name))
+            .Select(agent => agent.Name)
+            .ToArray();
+
+        var authorizationService = services.GetRequiredService<IAuthorizationService>();
+        var usable = new List<string>();
+
+        foreach (var agent in agents)
+        {
+            if (await authorizationService.AuthorizeAsync(Context.User, AIPermissions.AccessAIAgent, (object)agent))
+            {
+                usable.Add(agent);
+            }
+        }
+
+        return AIToolPickerSelection.Merge(posted, saved, usable, agents);
     }
 
     private static Dictionary<string, string> ExtractModelParameters(JsonElement settings, string prefix)

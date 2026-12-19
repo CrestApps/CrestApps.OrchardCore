@@ -36,8 +36,20 @@
             var id = $"a2aHostAgent{i}";
 
             <div class="form-check">
-                <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.SelectedAgentNames)" value="@agent.Name" id="@id" checked="@agent.IsSelected" />
+                @if (agent.IsLocked)
+                {
+                    @* Not posted: the agent stays as someone with more access set it. *@
+                    <input type="checkbox" class="form-check-input" id="@id" checked="@agent.IsSelected" disabled />
+                }
+                else
+                {
+                    <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.SelectedAgentNames)" value="@agent.Name" id="@id" checked="@agent.IsSelected" />
+                }
                 <label class="form-check-label" for="@id">@agent.Title</label>
+                @if (agent.IsLocked)
+                {
+                    <span class="hint dashed">@T["You may not chat with this agent, so you can't change whether it is exposed."]</span>
+                }
                 @if (!string.IsNullOrWhiteSpace(agent.Description))
                 {
                     <span class="hint dashed">@agent.Description</span>

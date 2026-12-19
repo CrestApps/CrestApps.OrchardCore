@@ -7,6 +7,7 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AgentSkills.Mcp.Extensions;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Sources;
@@ -64,6 +65,7 @@ public sealed class Startup : StartupBase
             .AddDataMigration<McpConnectionClientsMigrations>()
             .AddCoreAISseMcpClientTransport()
             .AddDisplayDriver<AIProfile, AIProfileMcpConnectionsDisplayDriver>()
+            .AddScoped<IAIProfileCapabilityAccessCheck, McpConnectionProfileAccessCheck>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateMcpConnectionsDisplayDriver>()
             .AddDisplayDriver<ChatInteraction, ChatInteractionMcpConnectionsDisplayDriver>()
             .AddNavigationProvider<McpAdminMenu>()
@@ -172,6 +174,7 @@ public sealed class McpServerStartup : StartupBase
 
         // Register the authorization handler for MCP server.
         services.AddScoped<IAuthorizationHandler, McpServerAuthorizationHandler>();
+        services.AddScoped<IAIProfileReachProvider, McpServerAIProfileReachProvider>();
 
         // In OpenID mode, a refused request points the client to the protected resource metadata (RFC 9728).
         services.Replace(ServiceDescriptor.Singleton<IAuthorizationMiddlewareResultHandler, McpAuthorizationResultHandler>());
@@ -437,7 +440,9 @@ public sealed class ChatInteractionsWorkflowsStartup : StartupBase
 }
 
 /// <summary>
-/// Holds each MCP caller (its API key or signed-in user, otherwise its IP address) to a generous number of calls a minute to the MCP server, when Orchard Core's Rate Limits feature is enabled.
+/// Holds each MCP caller to a generous number of calls a minute to the MCP server, when Orchard Core's Rate Limits feature
+/// is enabled. The limiter runs before the endpoint's own authentication, so a client that sends the settings key or an
+/// OpenID access token is counted by its IP address; a signed-in browser user is counted by user.
 /// </summary>
 [Feature(McpPermissions.Feature.Server)]
 [RequireFeatures(OrchardCoreFeatureIds.RateLimits)]

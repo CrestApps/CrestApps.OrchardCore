@@ -1,8 +1,12 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Core.Services;
 
@@ -11,6 +15,10 @@ namespace CrestApps.OrchardCore.AI.Core.Services;
 /// </summary>
 public static class AIProfileReach
 {
+    private const string McpMetadataName = "AIProfileMcpMetadata";
+
+    private const string A2AMetadataName = "AIProfileA2AMetadata";
+
     /// <summary>
     /// Gets the ways callers who are not signed in can reach a profile, from every registered
     /// <see cref="IAIProfileReachProvider"/>.
@@ -58,6 +66,7 @@ public static class AIProfileReach
             items.AddRange(names
                 .Where(name => !string.IsNullOrWhiteSpace(name))
                 .Select(name => toolDefinitions is null ? name : toolDefinitions.ResolveToolName(name))
+                // Without the registered tools, nothing is known to be safe.
                 .Where(name => !toolDefinitions.IsSafeForVisitors(name))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Order(StringComparer.OrdinalIgnoreCase)
@@ -73,6 +82,85 @@ public static class AIProfileReach
                 .Select(name => $"the tool instance '{name}'"));
         }
 
+        // A connection hands the model every tool of an outside server or agent, with the connection's credentials.
+        items.AddRange(ReadConnectionIds(profile, McpMetadataName).Select(id => $"the MCP connection '{id}'"));
+        items.AddRange(ReadConnectionIds(profile, A2AMetadataName).Select(id => $"the A2A connection '{id}'"));
+
         return items;
+    }
+
+    /// <summary>
+    /// Gets what a profile gives its model that is not safe for visitors, as <see cref="GetNotSafeForVisitors"/> does,
+    /// plus what its agents give theirs: an agent runs its own tools, instances and connections for whoever reaches the
+    /// profile that calls it, and so do the agents it calls.
+    /// </summary>
+    /// <param name="services">The services, which give the registered tools and the agents.</param>
+    /// <param name="profile">The profile.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A phrase per item, such as "the tool 'x'" or "the agent 'y', which uses the tool 'x'".</returns>
+    public static async Task<List<string>> GetNotSafeForVisitorsAsync(IServiceProvider services, AIProfile profile, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(profile);
+
+        var toolDefinitions = services.GetService<IOptions<AIToolDefinitionOptions>>()?.Value;
+        var profileManager = services.GetService<IAIProfileManager>();
+        var items = GetNotSafeForVisitors(profile, toolDefinitions);
+
+        if (profileManager is null)
+        {
+            return items;
+        }
+
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { profile.Name ?? string.Empty };
+        var pending = new Queue<string>(profile.TryGet<AgentInvocationMetadata>(out var agents) ? agents.Names ?? [] : []);
+
+        while (pending.Count > 0)
+        {
+            var agentName = pending.Dequeue();
+
+            if (string.IsNullOrWhiteSpace(agentName) || !visited.Add(agentName))
+            {
+                continue;
+            }
+
+            var agent = await profileManager.FindByNameAsync(agentName, cancellationToken);
+
+            if (agent is null)
+            {
+                continue;
+            }
+
+            items.AddRange(GetNotSafeForVisitors(agent, toolDefinitions).Select(item => $"the agent '{agentName}', which uses {item}"));
+
+            foreach (var name in agent.TryGet<AgentInvocationMetadata>(out var nested) ? nested.Names ?? [] : [])
+            {
+                pending.Enqueue(name);
+            }
+        }
+
+        return items;
+    }
+
+    private static string[] ReadConnectionIds(AIProfile profile, string name)
+    {
+        if (profile.Properties is null || !profile.Properties.TryGetValue(name, out var value) || value is null)
+        {
+            return [];
+        }
+
+        var node = value as JsonNode ?? JsonSerializer.SerializeToNode(value, ExtensibleEntityExtensions.JsonSerializerOptions);
+
+        if (node is not JsonObject json || json["ConnectionIds"] is not JsonArray ids)
+        {
+            return [];
+        }
+
+        return ids
+            .Select(id => id?.GetValueKind() == JsonValueKind.String ? id.GetValue<string>() : null)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }

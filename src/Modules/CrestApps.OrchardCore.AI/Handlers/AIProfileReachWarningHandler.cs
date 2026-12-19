@@ -21,7 +21,6 @@ internal sealed class AIProfileReachWarningHandler : CatalogEntryHandlerBase<AIP
     private readonly IServiceProvider _serviceProvider;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly INotifier _notifier;
-    private readonly AIToolDefinitionOptions _toolDefinitions;
 
     internal readonly IHtmlLocalizer H;
 
@@ -31,19 +30,16 @@ internal sealed class AIProfileReachWarningHandler : CatalogEntryHandlerBase<AIP
     /// <param name="serviceProvider">The service provider, used to reach the reach providers only when needed.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor; background work shows no warning.</param>
     /// <param name="notifier">The notifier.</param>
-    /// <param name="toolDefinitions">The registered tools.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public AIProfileReachWarningHandler(
         IServiceProvider serviceProvider,
         IHttpContextAccessor httpContextAccessor,
         INotifier notifier,
-        IOptions<AIToolDefinitionOptions> toolDefinitions,
         IHtmlLocalizer<AIProfileReachWarningHandler> htmlLocalizer)
     {
         _serviceProvider = serviceProvider;
         _httpContextAccessor = httpContextAccessor;
         _notifier = notifier;
-        _toolDefinitions = toolDefinitions.Value;
         H = htmlLocalizer;
     }
 
@@ -62,7 +58,7 @@ internal sealed class AIProfileReachWarningHandler : CatalogEntryHandlerBase<AIP
             return;
         }
 
-        var notSafe = AIProfileReach.GetNotSafeForVisitors(profile, _toolDefinitions);
+        var notSafe = await AIProfileReach.GetNotSafeForVisitorsAsync(_serviceProvider, profile, cancellationToken);
 
         if (notSafe.Count == 0)
         {

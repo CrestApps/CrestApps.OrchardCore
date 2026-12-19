@@ -54,4 +54,9 @@ public class A2AHostAgentEntry
     /// Gets or sets a value indicating whether the agent is exposed.
     /// </summary>
     public bool IsSelected { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the editor may not use the agent, so they can't tick or untick it.
+    /// </summary>
+    public bool IsLocked { get; set; }
 }
