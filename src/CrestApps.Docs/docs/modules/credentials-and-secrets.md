@@ -64,7 +64,7 @@ The Twilio SMS webhook and picture messages also read the auth token of Orchard 
 
 ## Recipes and deployment
 
-A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, and a step without a name keeps the one the site has. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings. For a record that keeps `SecretReferences`, a step that brings a value for a credential and names no secret for it replaces the reference, and a step that leaves the credential out or empty keeps it.
+A secret's name is not a secret: deployment plans export it, and never the value. In a recipe, create the secret with the `Secrets` step and set the name. In the provider steps (`StripeSettings`, `TelnyxSettings`, `TelnyxSmsSettings`, `AsteriskSettings`), a clear-text value replaces the reference, a name replaces the value the site stored, and a step with neither keeps what the site has. Create the secret on the other site before you import a plan that names it. Orchard Core's `Settings` step replaces the whole settings object, so list the name there with the other settings. For a record that keeps `SecretReferences`, a step that brings a value for a credential and names no secret for it replaces the reference, and a step that leaves the credential out or empty keeps it.
 
 ```json
 {

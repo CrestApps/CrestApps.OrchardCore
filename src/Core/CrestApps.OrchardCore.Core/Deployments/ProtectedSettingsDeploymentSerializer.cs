@@ -15,8 +15,9 @@ namespace CrestApps.OrchardCore.Core.Deployments;
 /// would put a credential in a file that gets attached to tickets and committed to repositories. The export therefore
 /// leaves every protected member out. The import applies the members it is given and leaves the destination's stored
 /// secret untouched when the plan carries none, so replaying an exported plan never wipes a credential the destination
-/// already holds. A hand-written recipe may still supply a secret, in clear text, and it is protected with the same
-/// purpose the settings screen uses before it is stored.
+/// already holds. A plan that names an Orchard Core secret for a credential is different: the secret replaces the stored
+/// value, as it does on the settings screen. A hand-written recipe may still supply a secret, in clear text, and it is
+/// protected with the same purpose the settings screen uses before it is stored.
 /// </remarks>
 public static class ProtectedSettingsDeploymentSerializer
 {
