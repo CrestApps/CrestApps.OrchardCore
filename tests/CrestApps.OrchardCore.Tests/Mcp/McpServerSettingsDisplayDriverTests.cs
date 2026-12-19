@@ -5,6 +5,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Models;
@@ -32,6 +33,8 @@ namespace CrestApps.OrchardCore.Tests.Mcp;
 /// </summary>
 public sealed class McpServerSettingsDisplayDriverTests
 {
+    private const string _strongKey = "k9fJ2mQ8xT4vB7nR1cW6yL3pZ5hD0sGa";
+
     [Fact]
     public async Task UpdateAsync_WithoutAccessToEveryTool_IgnoresExposeAllTools()
     {
@@ -74,6 +77,39 @@ public sealed class McpServerSettingsDisplayDriverTests
         Assert.Equal(["wire", "notes"], settings.Tools);
     }
 
+    [Fact]
+    public async Task UpdateAsync_RefusesAnEnteredKeyShorterThan32Characters()
+    {
+        // Arrange
+        var settings = new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(_strongKey) };
+        var driver = CreateDriver(pickable: [], McpServerPermissionsProvider.ManageMcpServerSettings);
+        var context = PostWithKey(exposeAllTools: false, apiKey: "too-short-key");
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Equal(AIApiKeys.Hash(_strongKey), settings.ApiKeyHash);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsOnlyTheHashOfALongEnoughKey()
+    {
+        // Arrange
+        var settings = new McpServerSettings();
+        var driver = CreateDriver(pickable: [], McpServerPermissionsProvider.ManageMcpServerSettings);
+        var context = PostWithKey(exposeAllTools: false, apiKey: " " + _strongKey + " ");
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(AIApiKeys.Hash(_strongKey), settings.ApiKeyHash);
+        Assert.Null(settings.ApiKey);
+    }
+
     private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, params Permission[] grants)
     {
         var services = new ServiceCollection();
@@ -104,6 +140,9 @@ public sealed class McpServerSettingsDisplayDriverTests
     }
 
     private static UpdateEditorContext Post(bool exposeAllTools, params string[] ticked)
+        => PostWithKey(exposeAllTools, apiKey: null, ticked);
+
+    private static UpdateEditorContext PostWithKey(bool exposeAllTools, string apiKey, params string[] ticked)
         => new(
             Mock.Of<IShape>(),
             groupId: string.Empty,
@@ -115,6 +154,7 @@ public sealed class McpServerSettingsDisplayDriverTests
             {
                 AuthenticationType = McpServerAuthenticationType.OpenId,
                 ExposeAllTools = exposeAllTools,
+                ApiKey = apiKey,
                 SelectedToolNames = ticked,
             }));
 
@@ -124,6 +164,8 @@ public sealed class McpServerSettingsDisplayDriverTests
         public McpServerAuthenticationType AuthenticationType { get; set; }
 
         public bool ExposeAllTools { get; set; }
+
+        public string ApiKey { get; set; }
 
         public string[] SelectedToolNames { get; set; }
     }

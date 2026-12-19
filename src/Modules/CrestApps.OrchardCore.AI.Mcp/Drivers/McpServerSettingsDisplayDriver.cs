@@ -177,6 +177,11 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key is required when the API key authentication type is selected."]);
         }
 
+        if (!string.IsNullOrWhiteSpace(model.ApiKey) && model.ApiKey.Trim().Length < McpServerApiKeys.MinimumLength)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ApiKey), S["The API key must have at least {0} characters. Use Generate to create a strong one.", McpServerApiKeys.MinimumLength]);
+        }
+
         if (!context.Updater.ModelState.IsValid)
         {
             return await EditAsync(site, settings, context);

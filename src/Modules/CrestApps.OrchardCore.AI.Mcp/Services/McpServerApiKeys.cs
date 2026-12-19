@@ -12,6 +12,12 @@ namespace CrestApps.OrchardCore.AI.Mcp.Services;
 internal static class McpServerApiKeys
 {
     /// <summary>
+    /// The fewest characters an entered key may have, so that its hash, which leaves the site in a settings export, can't
+    /// be guessed back.
+    /// </summary>
+    public const int MinimumLength = 32;
+
+    /// <summary>
     /// Gets the hash of the stored key, also when the key is still in plain text.
     /// </summary>
     /// <param name="settings">The MCP server settings.</param>

@@ -105,7 +105,7 @@ With the **Model Context Protocol (MCP) Server** feature on, apps outside the si
 
 1. Open **Settings** → **Artificial intelligence** and find the **MCP server** section.
 2. Choose the **Authentication type**: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
-3. With **API key**, enter the key that apps must send. Copy it first: the site keeps only a fingerprint of the key (a hash), so it can't show it again. To change it, enter a new key. With **OpenID Connect**, tick **Require access permission** to also ask for the **Access the MCP Server** permission.
+3. With **API key**, enter the key that apps must send (at least 32 characters), or click **Generate** to create one. Copy it first: the site keeps only a fingerprint of the key (a hash), so it can't show it again. To change it, enter a new key. With **OpenID Connect**, tick **Require access permission** to also ask for the **Access the MCP Server** permission.
 4. Under **Tools** (and **Tool instances**, when that feature is on), tick what to share, or use **Select all tools**. Nothing is shared until you pick it.
 5. Click **Save**. The site reloads its settings.
 

@@ -295,6 +295,21 @@ public sealed class McpApiKeyAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task ApiKeyMode_KeyAnOlderVersionStoredWithSpaces_SignsInWithTheTrimmedKey()
+    {
+        // The site trims a key before hashing it, and the handler trims the presented key, so both sides agree.
+        var settings = new McpServerSettings { ApiKey = $" {ValidApiKey} " };
+        McpServerApiKeys.Protect(settings);
+
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer  {ValidApiKey}  ",
+            settings);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
     public void Protect_ReplacesAPlainKeyWithItsHash()
     {
         var settings = new McpServerSettings { ApiKey = $" {ValidApiKey} " };
