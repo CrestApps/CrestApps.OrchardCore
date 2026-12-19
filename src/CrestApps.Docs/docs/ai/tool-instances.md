@@ -110,6 +110,17 @@ AI profiles and profile templates that use post-session processing can also invo
 
 This selection is stored separately from the **Capabilities** selection, so an instance that a live conversation may call is not automatically available during post-session analysis, and vice versa. Selecting only tool instances is enough to run post-session processing through the tool-enabled path; no regular tools are required.
 
+## Who may use an instance
+
+Each instance editor has a **Who may use it** card. Its rule is stored in the instance's `AIToolInstanceAccessMetadata` and checked right before every call, whichever profile, agent, MCP client or workflow makes it:
+
+- **Who may call it**: holders of the instance's own permission (the default, `AccessAITool_{functionName}`, implied by **Access any AI tool**), anyone, signed-in users, or holders of specific permissions picked from the site's permissions. You can pick only permissions you hold, and a permission name the site doesn't know is refused.
+- **What it does**: reads data, changes data, reaches outside the site, deletes data or changes security settings. The card lists only the kinds at or above the floor of the instance's source and says what that floor is: an HTTP API request reaches outside the site, a workflow changes data at least, a documentation search reads data.
+- **Requires approval**: a person approves each call. It is always on for instances that reach outside the site, delete data or change security settings.
+- **Expose to MCP** and **Expose to WebMCP**: whether the MCP server and WebMCP may offer the instance at all. Both are off for a new instance. An instance that requires approval is never offered to their clients, because nobody can approve a call they make directly.
+
+**Anyone** is shown only when the instance's source allows it (the documentation and data source searches do; HTTP API requests and workflows don't), and it is refused for instances that delete data or change security settings. The editor refuses what CrestApps.Core's catalog validation refuses, so a saved rule always passes it.
+
 ## Permissions
 
 The feature adds two permissions:
@@ -121,7 +132,7 @@ The feature adds two permissions:
 
 Only `ManageAIToolInstances` is ever checked to decide whether the user may reach the management surface. The ownership check is applied afterwards, so a user who does not hold `ManageAIToolInstancesCreatedByOthers` may still manage their own instances.
 
-In addition, every configured instance produces a dynamic `AccessAITool_{functionName}` permission, exactly like a regular AI tool. The feature replaces the default tool instance registry with a permission-aware one, so an instance is only surfaced to the AI model when the current user is authorized for that instance.
+In addition, every configured instance produces a dynamic `AccessAITool_{functionName}` permission, exactly like a regular AI tool. It is the default of the instance's **Who may call it**, so grant it to the roles that should use the instance. The feature replaces the default tool instance registry with a permission-aware one, so an instance is only surfaced to the AI model when the current user is authorized for that instance.
 
 ## Importing and exporting
 
@@ -150,6 +161,14 @@ The deployment step emits an `AIToolInstances` recipe step, which is also the st
           "Properties": {
             "HttpApiRequestToolSettings": {
               "BaseUrl": "https://api.example.com/orders"
+            },
+            "AIToolInstanceAccessMetadata": {
+              "Callers": "Permissions",
+              "Permissions": ["ViewOrders"],
+              "Kind": "External",
+              "RequiresApproval": true,
+              "ExposeToMcp": false,
+              "ExposeToWebMcp": false
             }
           }
         }
@@ -158,6 +177,8 @@ The deployment step emits an `AIToolInstances` recipe step, which is also the st
   ]
 }
 ```
+
+`AIToolInstanceAccessMetadata` carries the [Who may use it](#who-may-use-an-instance) card. `Callers` is `Default` (the instance's own permission), `Anyone`, `SignedInUsers` or `Permissions`; `Kind` is `Read`, `Write`, `External`, `Destructive` or `Security`. The step validates it as the editor does, and an instance without it needs its own permission and is not exposed to MCP or WebMCP.
 
 ## Registering a custom source
 

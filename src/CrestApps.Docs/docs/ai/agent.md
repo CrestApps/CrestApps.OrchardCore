@@ -72,6 +72,23 @@ A profile template sets it with the `AllowToolInvocation` front-matter key, or t
 
 The permission to use a tool is checked per user only in chat interactions, where the person picks the tools. An AI profile, and every agent it calls, offers exactly the tools it was configured with, and its conversations may be anonymous. Every tool of this module [says who may call it](tools.md#who-may-call-a-tool): the permission of the admin action it does, checked right before each call, whichever profile or agent makes it. Visitors and MCP clients without a user can therefore use only the tools that anyone may call (such as `listTimeZones`, and `sendEmail` and `sendSmsMessage`, which then send only to the customer of a phone call or text conversation (`sendEmail` sends nothing without its permission); `sendNotification` is not among them) and the ones for what every visitor may do on the site, such as getting the link of a page. Do not give the **Anonymous** role a manage permission to change that: it opens the admin pages and APIs behind that permission to everyone. [The list of rules](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) names the rule of each tool, also of the other modules. A tool that declares no rule is refused. Access is also decided by who can use the profile, agent or MCP server (the profile's query permission, MCP server authentication, API keys) and by which tools the administrator ticks. A tool that works on the person's own data, such as their notifications or memory, answers that nobody is signed in when the conversation is anonymous. An agent adds no access the calling profile could not have had by ticking the same tools, but an **Always available** agent is offered to every profile on the site, including public chat widgets. Keep agents that change the site **On demand**, and tick tools that change the site only on profiles that trusted people can reach.
 
+## Who may call an agent
+
+An agent profile's editor has a **Who may use it** card. Its rule (`AIAgentAccessMetadata`) decides who is offered the agent and who may call it, in chats, over the MCP server and the A2A host: holders of the agent's own permission (the default, `AccessAIAgent_{name}`, implied by **Access any AI agent**), anyone, signed-in users, or holders of specific permissions. Each tool the agent runs is still checked for the same caller. Every agent except system agents has its own permission on the roles page, including **Always available** agents.
+
+Agents defined in code set the same rule with `Callers` and `Permissions` on their `AIAgentDefinition`. The **Shop agent** (Agentic Commerce) and the **Visitor help agent** (Scheduling), built for visitors who are not signed in, are open to anyone; every other agent a feature defines needs its own permission.
+
+In a recipe, set it in the profile's `Properties`:
+
+```json
+"Properties": {
+  "AIAgentAccessMetadata": {
+    "Callers": "Permissions",
+    "Permissions": ["ManageContent"]
+  }
+}
+```
+
 ## Agents or tools
 
 Splitting tools into agents trades extra model calls for smaller, focused tool sets. Each delegation is at least one more completion, plus the calling model reading the agent's answer, and details can be lost in the hand-off. The default orchestrator already trims a large tool set without agents: above `ScopingThreshold` (30) tools it keeps the ones most relevant to the message, and above `PlanningThreshold` (100) it runs a planning step first. Use an agent when an area needs many tools and its own instructions, such as content; tick tools directly when an assistant needs only a few. Do not give one profile both an agent and that agent's tools.

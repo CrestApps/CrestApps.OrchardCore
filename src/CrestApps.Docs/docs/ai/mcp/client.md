@@ -209,6 +209,41 @@ Prefer configuration through code? Here's how to define the same connection usin
 
 ---
 
+## Who may use a connection's tools
+
+Each connection editor has a **Who may use it** card. Its rule (`McpConnectionAccessMetadata`) decides who is offered the connection's remote tools and who may call them, right before every call:
+
+- **Who may call it**: holders of the connection's own permission (the default, `AccessMcpConnection_{connectionId}`, implied by **Access the tools of any MCP connection**), anyone, signed-in users, or holders of specific permissions.
+- **What it does**: reaches outside the site unless you choose otherwise. Anyone is refused for connections that delete data or change security settings.
+- **Requires approval**: a person approves each call. It is always on for tools that reach outside the site, delete data or change security settings.
+
+The **Rules of single tools** card lists the tools you accepted. A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
+
+```json
+"Properties": {
+  "McpConnectionAccessMetadata": {
+    "Callers": "Permissions",
+    "Permissions": ["ManageGitHubIssues"],
+    "Kind": "External",
+    "Tools": {
+      "search_issues": { "Callers": "SignedInUsers", "Kind": "Read" }
+    }
+  }
+}
+```
+
+## Review the tools of a connection
+
+A remote server can add a tool or change what one does at any time, so a tool is offered to the AI only while the server lists it exactly as an administrator accepted it. Open a connection's **Tools** page (the **Tools** button on the connection list, or the link on its editor; creating a connection opens it):
+
+- **New** tools were never accepted, and **Changed** tools have a different description or input than when they were accepted. Neither is offered until you accept it.
+- **Removed** tools were accepted and the server no longer lists them.
+- Select tools and choose **Accept** to pin each one as the page showed it. A tool the server changed after the page loaded stays hidden until you review it again. Accepting a removed tool forgets it. **Revoke** stops offering the selected tools until they are accepted again.
+
+The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.
+
+---
+
 ## Create an AI Profile
 
 After adding an MCP connection (SSE or Stdio), select it under **MCP connections** on the **Capabilities** tab of an AI profile (the chat interaction editor labels the section **MCP connections**). See [Create a profile](../../user-manual/ai/profiles.md#create-a-profile) and [AI Services](../overview#creating-ai-profiles).

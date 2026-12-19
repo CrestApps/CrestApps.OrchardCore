@@ -36,7 +36,7 @@ What a caller can reach also depends on the profile:
 - **Who can use the profile, agent or MCP server:** the profile's query permission (`QueryAnyAIProfile` or `QueryAIProfile_{profileName}`), the authentication and API keys of the MCP server, the browser API keys and widgets that name a profile.
 - **Which tools the admin ticks:** the tools of a profile, agent, chat interaction or MCP server. The tools editors still list only the tools the editing user may use (see [Tool permissions](#tool-permissions)).
 
-Tool instances, the tools of a remote MCP server and remote agents are not registered in code, so they have no such rule. Choose them for the least-privileged person who can reach the profile.
+Tool instances, the tools of a remote MCP server, remote A2A agents and agent profiles are configured as data, so their rule is set in their editors, on a **Who may use it** card: see [Who may use an instance](tool-instances.md#who-may-use-an-instance), [MCP connections](mcp/client.md#who-may-use-a-connections-tools), [A2A connections](a2a/client.md#who-may-use-a-connection) and [agents](agent.md#who-may-call-an-agent). Without one, each needs its own permission.
 
 Good to know:
 
@@ -45,6 +45,19 @@ Good to know:
 - **Shared services keep their own access rules.** Some services the tools call are also used by pages and apply their own rules, for example the calendar access service, the role filter of the Knowledge Base search, the per-item filter of NLWeb, the read access of report data sources, the admin menu filtering behind `findAdminPage` and `listSiteSettingsGroups`, and the site settings display drivers.
 
 Where this page names a permission for a tool, the caller of the tool needs it. It is the permission of the matching admin page. For a tool without one here, see the list of rules.
+
+## Audit trail of tool calls
+
+Every tool call, refused call and tool left out of what the AI was offered is written to the log by CrestApps.Core. With the **Audit Trail** feature on, they are recorded in the Audit Trail too, under the **AI tools** category:
+
+| Event | Recorded when | On by default |
+| --- | --- | --- |
+| AI tool called | A tool, a remote MCP tool, an A2A agent or an agent ran. | Yes |
+| AI tool call failed | A tool ran and failed. | Yes |
+| AI tool call refused | A tool's rule refused the caller. | Yes |
+| AI tools not offered | Tools were left out of what the AI was offered because the caller may not use them. It is recorded on every turn that leaves tools out. | No |
+
+Turn each event on or off in the Audit Trail settings. An event keeps the tool, what it does, the outcome and the reason, the caller and how they called (chat, MCP server, workflow and so on), the profile, interaction and session, and the names of the arguments. Secret arguments are always redacted; argument values are kept only when `AIToolAuditOptions.LogArgumentValues` is on. The Audit Trail shows the event times in your time zone.
 
 ## Orchard-specific AI function catalog
 

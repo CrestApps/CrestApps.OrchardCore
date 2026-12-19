@@ -45,6 +45,8 @@ You configure the exposed tools from the **Settings** → **Artificial intellige
 
 Both code-registered tools and stored tool instances participate in the same allow-list, so you can, for example, expose a documentation search instance without exposing any content-editing tools.
 
+A tool instance must also say it may be exposed: the **Expose to MCP** box on its [Who may use it](../tool-instances.md#who-may-use-an-instance) card, off for a new instance. Neither the selection nor **Expose all tools** offers an instance with the box off, or an instance that requires approval, since nobody can approve a call an MCP client makes directly.
+
 The settings are stored as site settings, so a change takes effect after the tenant reloads — the settings page shows a reload warning when you save.
 
 ## Prompt and resource exposure
@@ -461,6 +463,10 @@ Resources can be exported and imported via recipes:
 The video below shows a chat interaction calling a tool of this site through an MCP connection.
 
 <YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of a chat that calls the tools of an MCP server" start={218} end={258} />
+
+### Who may list and read a prompt or a resource
+
+The prompt and resource editors have a **Who may use it** card. Its rule (`McpCapabilityAccessMetadata`) decides which MCP clients see the prompt or resource in their list and may read it: holders of its own permission (the default, `AccessMcpPrompt_{id}` or `AccessMcpResource_{id}`, implied by **Access any MCP server prompt** or **Access any MCP server resource**), anyone, signed-in users, or holders of specific permissions. The MCP server's settings must expose the prompt or resource too. Recipes and deployments carry the rule in `Properties.McpCapabilityAccessMetadata`.
 
 ## Security considerations
 

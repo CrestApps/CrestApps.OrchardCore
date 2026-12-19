@@ -113,6 +113,10 @@ Provide a username and the contents of your private key file. The private key ca
 
 For keys with a passphrase, include the passphrase in the password field.
 
+### The folder a resource reads under
+
+The **Folder** field on the **Server** card (`RootPath` in `SftpConnectionMetadata`) is the folder on the server the resource reads under, such as `/public/reports`. A request can't reach outside it, and a folder with a segment made only of dots or spaces is refused when you save. A resource without a folder reads from the server's root, where every file the account can open is reachable, so set one on every resource.
+
 ## Security Considerations
 
 - **Credential Encryption**: Passwords and private keys are encrypted at rest using ASP.NET Core Data Protection

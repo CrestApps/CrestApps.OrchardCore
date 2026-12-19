@@ -59,7 +59,7 @@ A full page (an MVC view or Razor page) gets the WebMCP scripts when all of thes
 
 Everyone else gets nothing, unless [storefront tools](#storefront-tools) are on.
 
-The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools** or the selection), and the user may [pick it](../tools.md#who-may-pick-a-tool). The server checks the same rules again on every call.
+The page then gets, in order: the polyfill, CrestApps.Core's `webmcp.js` (resource `CrestAppsWebMcp`), the page tools (unless **Add page tools** is off), and the scripts other modules add. `webmcp.js` lists the tools the user may call and registers each with `document.modelContext.registerTool()`. A tool is listed when it is selectable, the settings allow it (by **Expose all tools** or the selection), and the user may [pick it](../tools.md#who-may-pick-a-tool). A tool instance must also have **Expose to WebMCP** ticked on its [Who may use it](../tool-instances.md#who-may-use-an-instance) card. The server checks the same rules again on every call.
 
 ### Endpoints
 
