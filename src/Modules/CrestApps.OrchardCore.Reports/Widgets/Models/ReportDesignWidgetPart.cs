@@ -65,4 +65,10 @@ public sealed class ReportDesignWidgetPart : ContentPart
     /// visit.
     /// </summary>
     public int CacheMinutes { get; set; } = ReportWidgetConstants.DefaultCacheMinutes;
+
+    /// <summary>
+    /// Gets or sets the roles that see the widget on the dashboard. Empty means everyone who may run its report; people
+    /// who manage the dashboard always see it.
+    /// </summary>
+    public string[] Roles { get; set; } = [];
 }

@@ -1,22 +1,28 @@
 @model TicketPropertiesViewModel
+@using CrestApps.OrchardCore.Tickets.Controllers
 
 @{
     var part = Model.Part;
     var ticketId = Model.Ticket.ContentItemId;
     var canChange = Model.CanEdit || Model.CanAssign;
+    var formId = canChange ? TicketSaveForm.FormId : null;
 }
 
 <div class="card mb-3">
+    <h2 class="card-header fs-6 fw-normal">@T["Ticket"]</h2>
     <div class="card-body">
-        <h2 class="h6">@T["Ticket"]</h2>
-        <form asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Update" asp-route-id="@ticketId" method="post" class="no-multisubmit">
-            @* The values the page showed, so only what the user changes is applied and a change made meanwhile is noticed. *@
-            <input type="hidden" name="loaded.StatusId" value="@part.StatusId" />
-            <input type="hidden" name="loaded.PriorityId" value="@part.PriorityId" />
-            <input type="hidden" name="loaded.DeskId" value="@part.DeskId" />
-            <input type="hidden" name="loaded.TeamId" value="@part.TeamId" />
-            <input type="hidden" name="loaded.AssigneeId" value="@part.AssigneeId" />
-            <input type="hidden" name="loaded.CategoryId" value="@part.CategoryId" />
+        @* The values join the page's Save form (its button is in the bottom action bar). *@
+        <div data-ticket-save-fields>
+            @if (canChange)
+            {
+                @* The values the page showed, so only what the user changes is applied and a change made meanwhile is noticed. *@
+                <input type="hidden" name="loaded.StatusId" value="@part.StatusId" form="@formId" />
+                <input type="hidden" name="loaded.PriorityId" value="@part.PriorityId" form="@formId" />
+                <input type="hidden" name="loaded.DeskId" value="@part.DeskId" form="@formId" />
+                <input type="hidden" name="loaded.TeamId" value="@part.TeamId" form="@formId" />
+                <input type="hidden" name="loaded.AssigneeId" value="@part.AssigneeId" form="@formId" />
+                <input type="hidden" name="loaded.CategoryId" value="@part.CategoryId" form="@formId" />
+            }
             @if (Model.Categories.Count > 0 || !string.IsNullOrEmpty(Model.CategoryText))
             {
                 <div class="mb-2">
@@ -33,28 +39,28 @@
             }
             <div class="mb-2">
                 <label for="ticket-status" class="form-label small mb-1">@T["Status"]</label>
-                <select id="ticket-status" name="StatusId" class="form-select form-select-sm" asp-items="Model.Statuses" disabled="@(!Model.CanEdit)"></select>
+                <select id="ticket-status" name="StatusId" form="@formId" class="form-select form-select-sm" asp-items="Model.Statuses" disabled="@(!Model.CanEdit)"></select>
             </div>
             <div class="mb-2">
                 <label for="ticket-priority" class="form-label small mb-1">@T["Priority"]</label>
-                <select id="ticket-priority" name="PriorityId" class="form-select form-select-sm" asp-items="Model.Priorities" disabled="@(!Model.CanEdit)"></select>
+                <select id="ticket-priority" name="PriorityId" form="@formId" class="form-select form-select-sm" asp-items="Model.Priorities" disabled="@(!Model.CanEdit)"></select>
             </div>
             <div class="mb-2">
                 <label for="ticket-desk" class="form-label small mb-1">@T["Desk"]</label>
-                <select id="ticket-desk" name="DeskId" class="form-select form-select-sm" asp-items="Model.Desks" disabled="@(!Model.CanEdit)"></select>
+                <select id="ticket-desk" name="DeskId" form="@formId" class="form-select form-select-sm" asp-items="Model.Desks" disabled="@(!Model.CanEdit)"></select>
             </div>
             <div class="mb-2">
                 <label for="TeamId" class="form-label small mb-1">@T["Team"]</label>
                 @if (Model.CanAssign)
                 {
-                    @await Component.InvokeAsync("TeamPicker", new { name = "TeamId", selectedValues = string.IsNullOrEmpty(part.TeamId) ? Array.Empty<string>() : new[] { part.TeamId } })
+                    @await Component.InvokeAsync("TeamPicker", new { name = "TeamId", selectedValues = string.IsNullOrEmpty(part.TeamId) ? Array.Empty<string>() : new[] { part.TeamId }, smallButton = true })
                 }
                 else
                 {
                     <div class="small">@(Model.TeamName ?? T["No team"].Value)</div>
                 }
             </div>
-            <div class="mb-3">
+            <div class="mb-2">
                 <label for="AssigneeId" class="form-label small mb-1">@T["Assignee"]</label>
                 @if (Model.CanAssign)
                 {
@@ -65,11 +71,7 @@
                     <div class="small">@(Model.AssigneeName ?? T["Nobody yet"].Value)</div>
                 }
             </div>
-            @if (canChange)
-            {
-                <button type="submit" class="btn btn-primary btn-sm">@T["Save"]</button>
-            }
-        </form>
+        </div>
         @if (Model.CategoryRoutingChanges.Count > 0)
         {
             <form asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="ApplyCategoryRouting" asp-route-id="@ticketId" method="post" class="mt-2">
@@ -97,10 +99,10 @@
                 <dt class="col-6 fw-normal text-muted">@T["Escalation level"]</dt>
                 <dd class="col-6 mb-1">@part.EscalationLevel</dd>
             }
-            @if (!string.IsNullOrEmpty(part.Channel))
+            @if (!string.IsNullOrEmpty(Model.ChannelName))
             {
                 <dt class="col-6 fw-normal text-muted">@T["Came in through"]</dt>
-                <dd class="col-6 mb-1">@part.Channel</dd>
+                <dd class="col-6 mb-1">@Model.ChannelName</dd>
             }
             @if (part.FirstResponseUtc is { } firstResponse)
             {

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Assets.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -140,6 +141,11 @@ public class AssetTypeEditViewModel
     public string Description { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the deployed assets of the type count toward an agreement's Assets of the account quantity.
+    /// </summary>
+    public bool CountsOnAgreements { get; set; }
+
+    /// <summary>
     /// Gets or sets the attributes; rows without a name are left out.
     /// </summary>
     public List<AssetAttributeEditModel> Attributes { get; set; } = [];
@@ -280,29 +286,9 @@ public class AssetEditViewModel
     public DateOnly? InstallDate { get; set; }
 
     /// <summary>
-    /// Gets or sets the street address.
+    /// Gets or sets where the asset is, entered with the Addresses editor.
     /// </summary>
-    public string AddressLine1 { get; set; }
-
-    /// <summary>
-    /// Gets or sets the city.
-    /// </summary>
-    public string City { get; set; }
-
-    /// <summary>
-    /// Gets or sets the region or state.
-    /// </summary>
-    public string Region { get; set; }
-
-    /// <summary>
-    /// Gets or sets the postal code.
-    /// </summary>
-    public string PostalCode { get; set; }
-
-    /// <summary>
-    /// Gets or sets the two-letter country code.
-    /// </summary>
-    public string Country { get; set; }
+    public AddressEditorViewModel Location { get; set; }
 
     /// <summary>
     /// Gets or sets the warranty's first day.
@@ -325,9 +311,14 @@ public class AssetEditViewModel
     public Dictionary<string, string> AttributeValues { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Gets or sets the documents, one media path a line.
+    /// Gets or sets the documents, one media path a line, when the media library is off.
     /// </summary>
     public string Documents { get; set; }
+
+    /// <summary>
+    /// Gets or sets the documents picked from the media library: the media picker's list of items, as JSON.
+    /// </summary>
+    public string DocumentPaths { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether it is booked for visits.
@@ -460,3 +451,19 @@ public class AssetDetailsViewModel
     /// </summary>
     public decimal? Value { get; set; }
 }
+
+/// <summary>
+/// An attribute row of the asset type editor, as one row of its repeater.
+/// </summary>
+/// <param name="Prefix">The list's field name.</param>
+/// <param name="Key">The row's key, or <c>__KEY__</c> in the repeater's template.</param>
+/// <param name="Row">The row.</param>
+public sealed record AssetAttributeRowEditor(string Prefix, string Key, AssetAttributeEditModel Row);
+
+/// <summary>
+/// A meter row of the asset type editor, as one row of its repeater.
+/// </summary>
+/// <param name="Prefix">The list's field name.</param>
+/// <param name="Key">The row's key, or <c>__KEY__</c> in the repeater's template.</param>
+/// <param name="Row">The row.</param>
+public sealed record MeterRowEditor(string Prefix, string Key, MeterEditModel Row);

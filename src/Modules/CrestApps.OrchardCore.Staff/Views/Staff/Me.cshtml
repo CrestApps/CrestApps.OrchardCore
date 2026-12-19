@@ -4,7 +4,17 @@
 
 @if (Model.StaffMember is null)
 {
-    <div class="alert alert-info">@T["You aren't a staff member yet. Ask whoever looks after staff to add you."]</div>
+    @if (Model.CanAddSelf)
+    {
+        <div class="alert alert-info d-flex flex-wrap align-items-center gap-2">
+            <span class="me-auto">@T["You aren't a staff member yet. Add yourself to plan your work, book your hours and see your team."]</span>
+            <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-userId="@Model.UserId">@T["Add me as staff"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">@T["You aren't a staff member yet. Ask someone who manages staff to add you."]</div>
+    }
 }
 else
 {

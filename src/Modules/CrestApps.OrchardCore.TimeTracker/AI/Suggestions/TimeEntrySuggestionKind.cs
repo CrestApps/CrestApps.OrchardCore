@@ -1,0 +1,237 @@
+using OrchardCore.Security.Permissions;
+using System.Globalization;
+using System.Security.Claims;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.AI.Suggestions.Models;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.TimeTracker.Core.AI;
+using CrestApps.OrchardCore.TimeTracker.Models;
+using CrestApps.OrchardCore.TimeTracker.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Localization;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.TimeTracker.AI.Suggestions;
+
+/// <summary>
+/// Time entry suggestions: a person's day from their own activity (the replies they wrote, and any other activity
+/// source), minus what they already logged. Nothing is logged until they accept; accepting logs the entries as them.
+/// </summary>
+public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
+{
+    /// <summary>The kind's name.</summary>
+    public const string KindName = "TimeEntries";
+
+    /// <summary>The kind of the record a time suggestion is about: a person's day, by its date.</summary>
+    public const string DaySubjectKind = "TimeDay";
+
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<TimeEntrySuggestionKind>("Time entries for the day");
+
+    private readonly IEnumerable<ITimeActivitySource> _sources;
+    private readonly ITimeTrackerService _tracker;
+    private readonly ITimeStageManager _stages;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IAISuggestionService _suggestions;
+    private readonly ILocalClock _localClock;
+    private readonly IClock _clock;
+
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TimeEntrySuggestionKind"/> class.
+    /// </summary>
+    public TimeEntrySuggestionKind(
+        IEnumerable<ITimeActivitySource> sources,
+        ITimeTrackerService tracker,
+        ITimeStageManager stages,
+        IAuthorizationService authorizationService,
+        IAISuggestionService suggestions,
+        ILocalClock localClock,
+        IClock clock,
+        IStringLocalizer<TimeEntrySuggestionKind> stringLocalizer)
+    {
+        _sources = sources;
+        _tracker = tracker;
+        _stages = stages;
+        _authorizationService = authorizationService;
+        _suggestions = suggestions;
+        _localClock = localClock;
+        _clock = clock;
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override string Name => KindName;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public override LocalizationSource DisplayName => _displayName;
+
+    /// <inheritdoc/>
+    public override string SubjectKind => DaySubjectKind;
+
+    /// <inheritdoc/>
+    public override string ToolDescription => "Suggests the user's own time entries for a day (id: the date as yyyy-MM-dd, or today) from the work they did, minus what they already logged. Nothing is logged until they accept.";
+
+    /// <inheritdoc/>
+    public override Permission ToolPermission => TimeTrackerPermissions.TrackOwnTime;
+
+    /// <inheritdoc/>
+    public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // The entries are the signed-in user's own.
+        return !string.IsNullOrEmpty(context.User?.FindFirstValue(ClaimTypes.NameIdentifier))
+            && await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime);
+    }
+
+    /// <inheritdoc/>
+    public override async Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var userId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        // The entries are the signed-in user's own.
+        if (string.IsNullOrEmpty(userId) || context.CheckAccess && !await _authorizationService.AuthorizeAsync(context.User, TimeTrackerPermissions.TrackOwnTime))
+        {
+            return AISuggestionResult.Fail(S["You may not track time."]);
+        }
+
+        var zone = await ZoneAsync();
+        var day = ParseDay(context.SubjectId, TimeZoneInfo.ConvertTimeFromUtc(_clock.UtcNow, zone));
+
+        if (day is null)
+        {
+            return AISuggestionResult.Fail(S["Give the day as yyyy-MM-dd."]);
+        }
+
+        var (fromUtc, toUtc) = TimeSuggestionComposer.Day(day.Value, zone);
+        var activity = new List<TimeActivity>();
+
+        // Each source returns the person's own work only; the composer keeps the day's.
+        foreach (var source in _sources)
+        {
+            activity.AddRange(await source.ListAsync(userId, fromUtc, toUtc, cancellationToken));
+        }
+
+        var logged = (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [userId], FromUtc = fromUtc, ToUtc = toUtc }, cancellationToken))
+            .Select(entry => new LoggedTime(entry.ChargedTo.IsEmpty ? entry.SourceRef : entry.ChargedTo.ToString(), entry.StartUtc, entry.EndUtc));
+
+        var stages = (await _stages.GetAllAsync(cancellationToken))
+            .Where(stage => stage.Enabled && stage.SelfService)
+            .OrderBy(stage => stage.Position)
+            .Select(stage => new TimeSuggestionStage(stage.ItemId, stage.Name, stage.Code))
+            .ToList();
+
+        return await SuggestAsync(userId, day.Value, activity, logged, stages, zone, cancellationToken);
+    }
+
+    /// <summary>
+    /// Suggests a day's entries from activity already gathered.
+    /// </summary>
+    public async Task<AISuggestionResult> SuggestAsync(string userId, DateOnly day, IEnumerable<TimeActivity> activity, IEnumerable<LoggedTime> logged, IReadOnlyList<TimeSuggestionStage> stages, TimeZoneInfo zone, CancellationToken cancellationToken = default)
+    {
+        var candidates = TimeSuggestionComposer.Candidates(userId, activity, logged, day, zone);
+        var nothing = S["No work to suggest for this day: nothing found that isn't logged yet."].Value;
+        var request = new AISuggestionRequest
+        {
+            Kind = KindName,
+            Subject = new RecordRef(DaySubjectKind, day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            UserId = userId,
+            TemplateId = TimeSuggestionComposer.Template,
+            Input = TimeSuggestionComposer.Input(candidates, stages),
+            Read = answer => TimeSuggestionComposer.Read(answer, candidates, stages, nothing),
+        };
+
+        foreach (var candidate in candidates)
+        {
+            request.Sources.Add(candidate.Subject);
+        }
+
+        return await _suggestions.SuggestAsync(request, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public override async Task<AISuggestionApplyResult> AcceptAsync(AISuggestion suggestion, ClaimsPrincipal user, string text, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(suggestion);
+
+        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        // Only the person whose day it is logs it.
+        if (userId != suggestion.UserId || !await _authorizationService.AuthorizeAsync(user, TimeTrackerPermissions.TrackOwnTime))
+        {
+            return AISuggestionApplyResult.Fail(S["Only the person whose day it is may log these entries."]);
+        }
+
+        var created = new JsonArray();
+
+        foreach (var entry in (suggestion.Result?["entries"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (!DateTime.TryParse(AISuggestionGuards.String(entry, "startUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var startUtc)
+                || !DateTime.TryParse(AISuggestionGuards.String(entry, "endUtc"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var endUtc))
+            {
+                continue;
+            }
+
+            var subject = RecordRef.TryParse(AISuggestionGuards.String(entry, "subject"), out var parsed) ? parsed : default;
+
+            var result = await _tracker.AddAsync(new TimeEntry
+            {
+                UserId = userId,
+                UserName = user.Identity?.Name,
+                StageId = AISuggestionGuards.String(entry, "stage"),
+                StartUtc = startUtc,
+                EndUtc = endUtc,
+                Source = TimeTrackerConstants.Sources.Self,
+                SourceRef = suggestion.ItemId,
+                ChargedTo = subject,
+                Note = AISuggestionGuards.String(entry, "note"),
+            }, userId, S["Accepted from an AI time suggestion."], cancellationToken);
+
+            if (result.Succeeded && result.Entry is { } added)
+            {
+                created.Add(added.ItemId);
+            }
+        }
+
+        return new AISuggestionApplyResult
+        {
+            Route = GetSubjectRoute(suggestion.Subject),
+            Result = new JsonObject { ["createdEntries"] = created.Count, ["entryIds"] = created },
+        };
+    }
+
+    /// <inheritdoc/>
+    public override IDictionary<string, object> GetSubjectRoute(RecordRef subject)
+        => new Dictionary<string, object>
+        {
+            ["area"] = TimeTrackerConstants.Features.TimeTracker,
+            ["controller"] = "MyTime",
+            ["action"] = "Index",
+        };
+
+    private async Task<TimeZoneInfo> ZoneAsync()
+    {
+        var zone = await _localClock.GetLocalTimeZoneAsync();
+
+        try
+        {
+            return string.IsNullOrEmpty(zone?.TimeZoneId) ? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(zone.TimeZoneId);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            return TimeZoneInfo.Utc;
+        }
+    }
+
+    private static DateOnly? ParseDay(string value, DateTime localNow)
+        => string.IsNullOrWhiteSpace(value) || string.Equals(value, "today", StringComparison.OrdinalIgnoreCase)
+            ? DateOnly.FromDateTime(localNow)
+            : DateOnly.TryParseExact(value.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+}

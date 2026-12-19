@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Users.Navigation;
 using CrestApps.OrchardCore.Customers.Navigation;
 using CrestApps.OrchardCore.Downloads.Navigation;
+using CrestApps.OrchardCore.Invoicing.Navigation;
 using CrestApps.OrchardCore.Orders.Navigation;
 using CrestApps.OrchardCore.Stripe.Navigation;
 using CrestApps.OrchardCore.Subscriptions.Navigation;
@@ -62,6 +63,22 @@ public sealed class CommerceAccountMenuTests
 
         Assert.All(ids, id => Assert.False(string.IsNullOrEmpty(id)));
         Assert.Equal(ids.Count, ids.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public async Task Invoices_ReplacesTheLedgersBalancesAndInvoices()
+    {
+        // Arrange: Invoicing depends on Transactions, so Orchard Core runs the ledger's provider first.
+        var builder = new NavigationBuilder();
+
+        // Act
+        await Create(typeof(TransactionsAccountMenu)).BuildNavigationAsync(CommerceConstants.Account.MenuName, builder);
+        await Create(typeof(InvoicesAccountMenu)).BuildNavigationAsync(CommerceConstants.Account.MenuName, builder);
+
+        // Assert: one entry for the invoices, the Invoices page, which links to the statement itself.
+        var item = Assert.Single(builder.Build());
+        Assert.Equal("account-invoices", item.Id);
+        Assert.Equal("~/my-invoices", item.Url);
     }
 
     private static INavigationProvider Create(Type providerType)

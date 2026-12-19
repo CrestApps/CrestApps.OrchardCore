@@ -1,0 +1,76 @@
+---
+sidebar_label: Upgrading an Existing Site
+title: Upgrading an existing site to the PSA release
+description: "What changes on a site that already ran Tickets, Agreements, Accounts, Invoicing or the other blocks when it is upgraded to the release with the PSA modules: features turned on, upgrade steps, permissions, behavior and two-factor sign-in."
+technical_manual:
+  - modules/psa
+---
+
+This release adds the professional services automation (PSA) modules: projects, rates, time approval, expenses, accounting sync, RMM, the client portal and more. A new site gets them from the **PSA** recipe. A site that already runs some of the modules they build on changes in a few ways when it is upgraded, even if you never turn a PSA feature on. Read this page before you upgrade, and check the points marked for your site afterwards.
+
+| You need | |
+| --- | --- |
+| **Who** | The site's administrator |
+| **When** | Before and after you deploy the new version |
+
+## Features that are turned on for you
+
+Some features now need another feature. When a site already had the first one on, the upgrade turns the second one on, once, the first time the site starts on the new version. Nothing else about the feature changes.
+
+| When this feature was on | This one is turned on | Why |
+| --- | --- | --- |
+| Tickets | Boards | Ticket boards are now boards of the Boards module. |
+| Approvals | Rate Limits (Orchard Core) | The e-mailed decision link is rate limited. |
+| Assets | Addresses | An asset's location is edited with the shared address editor. |
+| Contact Center queues, Agent Entitlements | CrestApps Resources | Their admin lists use the shared list scripts. |
+| Payroll | CrestApps Resources | The same. |
+| Teams | CrestApps Resources | The same. |
+| Commerce Foundation | CrestApps Resources | The admin list filters moved from Commerce Foundation to Resources. |
+
+If you turn one of these off afterwards, the feature that needs it is turned off too, so leave them on. You can see them under **Tools** → **Features**.
+
+## Upgrade steps that run in the background
+
+A few changes copy or index records that were saved before the new version. They run in the background a batch at a time after the site starts, pick up where they stopped after a restart, and are safe to run again. The site works while they run: where a page needs the new records, it reads the old ones until the copy is done.
+
+- **Ticket boards** are copied to the Boards module with the same ids, so links and pins keep working, and every copy is checked against its board.
+- **Ticket links** are copied to the shared record links and checked before tickets read them there.
+- **Agreement hours** become an **Hours** entitlement on each agreement that had hours. The step compares each agreement's balance before and after, and administrators get a notice when it finds a difference.
+- **Ticket coverage**: with Tickets and Agreements on, the step compares which agreement new tickets would take before and after the change, and tells administrators once about any difference.
+- **Account teams** are indexed again so the "my accounts" lists show accounts saved before.
+- **Billable items** waiting for billing are indexed for the billing review queue.
+
+Large sites can take a while to finish. The progress and any differences are written to the site's log.
+
+## Permission changes
+
+Check your own roles under **Access control** → **Roles** after the upgrade. The roles of the PSA recipe already have these changes.
+
+- **View estimates** is new. Managing estimates and approving estimate margins include it, but they no longer include **View invoices**: someone who only quotes no longer sees every customer's invoices. Give **View invoices** to the roles that need both.
+- **Review billing of the accounts one looks after** is new. It shows the billing review queue only for the accounts the person is on the team of. **Review billing** still shows every account.
+- **Choose the owner and team of accounts** is new. Editing an account no longer lets someone put themselves on its team: give this permission to the roles that set account owners and teams.
+- In the PSA recipe, **PSA Administrator** no longer has **Manage users** or the access review: a new **Security Administrator** role has users, roles, sign-in settings, the session policy, the access review and the audit trail. Managing users reaches every user, the site administrator too, so give the Security Administrator role only to the people who answer for the site's security. If you ran the PSA recipe on an earlier build, update your PSA Administrator role the same way.
+- Some permissions are marked security critical (who may change money, rates and security settings), so they stand out in **Role Permissions Review**.
+
+## Behavior changes
+
+- **Billing posting rules from a recipe or deployment no longer post on their own.** A rule set to post at once posts only after someone allowed to post billing saves it, and only while that person may still post. Until then it approves the items and the hourly task logs a warning. Open each such rule under **Commerce** → **Billing posting rules** and save it.
+- **Ticket e-mail from an unchecked sender** is no longer filed as the customer's. When the receiving mail system did not confirm the sender's domain, the new ticket keeps only the sender's name and address, is marked as from an unverified requester, and its **Requester** card warns you. An e-mail from an agent's address that fails the check becomes an internal note, not a reply.
+- **The e-mailed approval decision link needs sign-in for money.** Decisions on pay runs, purchase orders, expense reports, estimates, change orders and time ask the approver to sign in first. Other decisions still work from the link, and are marked as made from an e-mailed link.
+- **An agreement's status** changes only through its **Lifecycle** buttons, not on the **General** card, so billing always follows it.
+- **A quote with a line that has no cost** needs margin approval when a minimum margin is set, and so does one whose optional lines could bring the margin below it.
+
+## Two-factor sign-in
+
+Two-factor sign-in comes from Orchard Core's own setting, by role: **Settings** → **Security** → **User login**, on the **Two-factor authentication** tab. The PSA recipe asks the roles that see money, security settings or every account's tickets to use it. On an existing site, choose the roles there yourself: the upgrade doesn't change that setting.
+
+With the **PSA** feature on, the administrators of a customer account, who manage the account's people in the client portal, are put in the **Portal Administrator** role, and taken out when no account makes them an administrator. Add that role to the two-factor roles to ask them for a second factor too.
+
+## Before and after you upgrade
+
+1. Back up the database.
+2. Deploy the new version and start the site. The features above are turned on, and the upgrade steps start.
+3. Check your roles for the permission changes above.
+4. Open and save any billing posting rule that posts at once.
+5. Choose the two-factor roles.
+6. Watch the log, or the administrators' notices, until the upgrade steps report that they are done.

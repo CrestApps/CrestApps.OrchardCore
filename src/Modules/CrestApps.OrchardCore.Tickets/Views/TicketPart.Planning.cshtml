@@ -1,4 +1,5 @@
 @model TicketPlanningViewModel
+@using CrestApps.OrchardCore.Tickets.Controllers
 
 @{
     var part = Model.Part;
@@ -22,18 +23,36 @@
         : T.GetString("{0} h {1:00} min", minutes / 60, minutes % 60).Value;
     var levels = new[] { TicketLevel.High, TicketLevel.Medium, TicketLevel.Low };
     var types = new[] { TicketBillingType.Billable, TicketBillingType.Agreement, TicketBillingType.NoCharge, TicketBillingType.NotBillable };
+    var formId = TicketSaveForm.FormId;
+    var prefix = TicketSaveForm.PlanningPrefix + ".";
+    var loaded = TicketSaveForm.LoadedPlanningPrefix + ".";
+    var estimatedStart = Model.EstimatedStart?.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    var estimate = Model.Part.EstimatedMinutes is { } estimated
+        ? (estimated / 60).ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + (estimated % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture)
+        : null;
 }
 
 <div class="card mb-3">
+    <h2 class="card-header fs-6 fw-normal">@T["Planning"]</h2>
     <div class="card-body">
-        <h2 class="h6">@T["Planning"]</h2>
         @if (Model.CanEdit)
         {
-            <form asp-area="CrestApps.OrchardCore.Tickets" asp-controller="TicketPlanning" asp-action="Update" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
+            @* The values join the page's Save form (its button is in the bottom action bar), with the values the page
+               showed, so only what the user changes is applied. *@
+            <div data-ticket-save-fields>
+                <input type="hidden" name="@(loaded)Impact" value="@part.Impact" form="@formId" />
+                <input type="hidden" name="@(loaded)Urgency" value="@part.Urgency" form="@formId" />
+                <input type="hidden" name="@(loaded)EstimatedStart" value="@estimatedStart" form="@formId" />
+                <input type="hidden" name="@(loaded)Estimate" value="@estimate" form="@formId" />
+                <input type="hidden" name="@(loaded)BillingType" value="@part.BillingType" form="@formId" />
+                @if (Model.HasAgreements)
+                {
+                    <input type="hidden" name="@(loaded)AgreementId" value="@part.AgreementId" form="@formId" />
+                }
                 <div class="row g-2 mb-2">
                     <div class="col-6">
                         <label for="ticket-impact" class="form-label small mb-1">@T["Impact"]</label>
-                        <select id="ticket-impact" name="Impact" class="form-select form-select-sm">
+                        <select id="ticket-impact" name="@(prefix)Impact" form="@formId" class="form-select form-select-sm">
                             <option value="">@T["Not set"]</option>
                             @foreach (var level in levels)
                             {
@@ -43,7 +62,7 @@
                     </div>
                     <div class="col-6">
                         <label for="ticket-urgency" class="form-label small mb-1">@T["Urgency"]</label>
-                        <select id="ticket-urgency" name="Urgency" class="form-select form-select-sm">
+                        <select id="ticket-urgency" name="@(prefix)Urgency" form="@formId" class="form-select form-select-sm">
                             <option value="">@T["Not set"]</option>
                             @foreach (var level in levels)
                             {
@@ -58,15 +77,15 @@
                 }
                 <div class="mb-2">
                     <label for="ticket-estimated-start" class="form-label small mb-1">@T["Estimated start"]</label>
-                    <input id="ticket-estimated-start" name="EstimatedStart" type="datetime-local" class="form-control form-control-sm" value="@(Model.EstimatedStart?.ToString("yyyy-MM-ddTHH:mm"))" />
+                    <input id="ticket-estimated-start" name="@(prefix)EstimatedStart" form="@formId" type="datetime-local" class="form-control form-control-sm" value="@estimatedStart" />
                 </div>
                 <div class="mb-2">
                     <label for="ticket-estimate" class="form-label small mb-1">@T["Estimated time"]</label>
-                    <input id="ticket-estimate" name="Estimate" class="form-control form-control-sm" placeholder="@T["2h, 45m or 1:30"]" value="@(part.EstimatedMinutes is { } minutes ? (minutes / 60).ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + (minutes % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture) : null)" />
+                    <input id="ticket-estimate" name="@(prefix)Estimate" form="@formId" class="form-control form-control-sm" placeholder="@T["2h, 45m or 1:30"]" value="@estimate" />
                 </div>
                 <div class="mb-2">
                     <label for="ticket-billing" class="form-label small mb-1">@T["Billing type"]</label>
-                    <select id="ticket-billing" name="BillingType" class="form-select form-select-sm">
+                    <select id="ticket-billing" name="@(prefix)BillingType" form="@formId" class="form-select form-select-sm">
                         <option value="">@T["Not set"]</option>
                         @foreach (var type in types)
                         {
@@ -78,7 +97,7 @@
                 {
                     <div class="mb-2">
                         <label for="ticket-agreement" class="form-label small mb-1">@T["Agreement"]</label>
-                        <select id="ticket-agreement" name="AgreementId" class="form-select form-select-sm">
+                        <select id="ticket-agreement" name="@(prefix)AgreementId" form="@formId" class="form-select form-select-sm">
                             <option value="">@T["None"]</option>
                             @foreach (var agreement in Model.Agreements)
                             {
@@ -87,8 +106,7 @@
                         </select>
                     </div>
                 }
-                <button type="submit" class="btn btn-sm btn-secondary">@T["Save planning"]</button>
-            </form>
+            </div>
         }
         else
         {

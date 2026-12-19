@@ -1,0 +1,74 @@
+@model PurchaseRequisitionEditViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@functions {
+    // Stored times are UTC; people read them in the site's time zone.
+    private async Task<DateTime> LocalAsync(DateTime utc)
+        => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+@{
+    var requisition = Model.Requisition;
+    var canOrder = Model.CanManage && requisition.Status is PurchaseRequisitionStatus.Submitted or PurchaseRequisitionStatus.Ordered && requisition.Lines.Any(line => line.ToOrder > 0);
+    var canDeliver = Model.CanManage && !requisition.IsClosed && requisition.Lines.Any(line => line.ReadyToDeliver > 0);
+}
+
+<zone Name="Title">
+    <breadcrumb name="PurchaseRequisitionsEdit" title="@T["Requisition {0}", requisition.Number]">
+        <breadcrumb-item id="PurchaseRequisitionsIndex" action="Index" controller="PurchaseRequisitionsAdmin" area="CrestApps.OrchardCore.Inventory" permission="@CrestApps.OrchardCore.Inventory.Core.ProcurementPermissions.RequestPurchases.Name">@T["Requisitions"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    @await Html.PartialAsync("_PurchaseRequisitionStatus", requisition.Status)
+    <span class="text-body-secondary small">
+        @T["Asked for {0:g} by {1}", await LocalAsync(requisition.CreatedUtc), requisition.Author ?? T["the site"].Value]
+        @if (requisition.SubmittedUtc is { } submitted)
+        {
+            <span>· @T["submitted {0:d}", await LocalAsync(submitted)]</span>
+        }
+        @if (requisition.DeliveredUtc is { } delivered)
+        {
+            <span>· @T["delivered {0:d}", await LocalAsync(delivered)]</span>
+        }
+    </span>
+    @if (!string.IsNullOrEmpty(Model.DemandUrl))
+    {
+        <a href="@Model.DemandUrl" class="small">@T["Open the quote it is for"]</a>
+    }
+    @if (Model.CanEdit)
+    {
+        <div class="ms-auto d-flex flex-wrap gap-2">
+            @if (requisition.IsDraft)
+            {
+                <button type="submit" form="purchase-requisition-form" formaction="@Url.Action("Submit", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-success" disabled="@(requisition.Lines.Count == 0)">@T["Submit to purchasing"]</button>
+                <a href="@Url.Action("Delete", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete draft"]" data-message="@T["Delete this draft requisition?"]" data-ok-text="@T["Delete"]">@T["Delete"]</a>
+            }
+            else
+            {
+                <a href="@Url.Action("Cancel", new { requisitionId = requisition.ItemId })" class="btn btn-sm btn-outline-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Cancel requisition"]" data-message="@T["Cancel this requisition? What is held for it is let go; purchase orders made for it are kept."]" data-ok-text="@T["Cancel requisition"]" data-cancel-text="@T["Keep it"]">@T["Cancel requisition"]</a>
+            }
+        </div>
+    }
+</div>
+
+<form asp-action="Edit" asp-route-requisitionId="@requisition.ItemId" method="post" class="no-multisubmit" id="purchase-requisition-form">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    @await DisplayAsync(Model.Editor)
+
+    @if (Model.CanEdit)
+    {
+        <div class="action-bar-bottom">
+            <button type="submit" class="btn btn-primary">@T["Save"]</button>
+            @if (canOrder)
+            {
+                <button type="submit" class="btn btn-success" formaction="@Url.Action("Order", new { requisitionId = requisition.ItemId })">@T["Create purchase orders"]</button>
+                <button type="submit" class="btn btn-outline-success action-bar-secondary" formaction="@Url.Action("Hold", new { requisitionId = requisition.ItemId })">@T["Take from stock"]</button>
+            }
+            @if (canDeliver)
+            {
+                <button type="submit" class="btn btn-success" formaction="@Url.Action("Deliver", new { requisitionId = requisition.ItemId })">@T["Deliver what's ready"]</button>
+            }
+        </div>
+    }
+</form>
+

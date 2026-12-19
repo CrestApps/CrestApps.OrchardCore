@@ -1,0 +1,221 @@
+@model CoverageRuleRowViewModel
+@using CrestApps.OrchardCore.Agreements.Services
+@* One coverage rule of the agreement editor, saved or added from the repeater's template (its fields named
+   Rows[key].Field through the view data's prefix). A saved rule shows a summary and opens to edit. *@
+@{
+    var row = Model;
+    var editor = (AgreementCoverageViewModel)ViewData[AgreementRepeaterRows.EditorKey];
+    var listName = (string)ViewData[AgreementRepeaterRows.ListNameKey];
+    var key = (string)ViewData[AgreementRepeaterRows.RowKeyKey];
+    var number = (int)ViewData[AgreementRepeaterRows.NumberKey];
+    var prefix = ViewData.TemplateInfo.HtmlFieldPrefix;
+    var collapseId = Html.GenerateIdFromName(prefix) + "_fields";
+    var open = AgreementEditorSections.IsOpen(ViewData.ModelState, prefix);
+
+    // The choices of a list, with the values a rule keeps that are no longer offered (such as a deleted work role), so
+    // saving never drops them unseen.
+    IEnumerable<CoverageFilterChoice> Choices(IReadOnlyList<CoverageFilterChoice> choices, IEnumerable<string> values)
+        => choices.Concat((values ?? []).Where(value => !string.IsNullOrEmpty(value) && choices.All(choice => choice.Value != value)).Select(value => new CoverageFilterChoice(value, value)));
+
+    string Names(IReadOnlyList<CoverageFilterChoice> choices, IEnumerable<string> values)
+        => string.Join(", ", (values ?? []).Where(value => !string.IsNullOrEmpty(value)).Select(value => choices.FirstOrDefault(choice => choice.Value == value)?.Text ?? value));
+
+    string Summary()
+    {
+        var parts = new List<string>();
+
+        foreach (var filter in editor.Filters)
+        {
+            if (row.ValuesOf(filter.Kind) is { Length: > 0 } values)
+            {
+                parts.Add($"{filter.DisplayName}: {Names(filter.Choices, values)}");
+            }
+        }
+
+        if (row.WorkRoles is { Length: > 0 })
+        {
+            parts.Add($"{T["Work roles"].Value}: {Names(editor.WorkRoleChoices, row.WorkRoles)}");
+        }
+
+        if (row.Stages is { Length: > 0 })
+        {
+            parts.Add($"{T["Time stages"].Value}: {Names(editor.StageChoices, row.Stages)}");
+        }
+
+        if (row.Sites is { Length: > 0 })
+        {
+            parts.Add($"{T["Sites"].Value}: {Names(editor.SiteChoices, row.Sites)}");
+        }
+
+        if (!string.IsNullOrEmpty(row.ScheduleId))
+        {
+            var schedule = Names(editor.ScheduleChoices, [row.ScheduleId]);
+            parts.Add(row.Inside ? T.GetString("Inside the open hours of {0}", schedule).Value : T.GetString("Outside the open hours of {0}", schedule).Value);
+        }
+
+        if (!string.IsNullOrEmpty(row.RateCardId))
+        {
+            parts.Add($"{T["Rate card"].Value}: {Names(editor.RateCardChoices, [row.RateCardId])}");
+        }
+
+        return parts.Count == 0 ? T["All work"].Value : string.Join(" · ", parts);
+    }
+}
+<fieldset class="border rounded p-3 mb-3" data-repeater-row>
+    <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["New rule"] : T["Rule {0}", number])</legend>
+    <input type="hidden" name="@(listName).Index" value="@key" />
+    <input type="hidden" asp-for="IsNew" />
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="flex-grow-1">
+            @if (!row.IsNew)
+            {
+                <span class="badge @(row.Include ? "text-bg-success" : "text-bg-secondary") fw-normal">@(row.Include ? T["Covers"] : T["Leaves out"])</span>
+                @Summary()
+            }
+        </span>
+        @if (!row.IsNew)
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary@(open ? null : " collapsed")" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="@(open ? "true" : "false")" aria-controls="@collapseId">@T["Edit"]</button>
+        }
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+    <div class="@(row.IsNew ? "mt-3" : "collapse mt-3")@(!row.IsNew && open ? " show" : null)" id="@(row.IsNew ? null : collapseId)">
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Include" class="ocat-label">@T["The rule"]</label>
+            <div class="ocat-limited">
+                <select asp-for="Include" class="form-select">
+                    <option value="true">@T["Covers the work it matches"]</option>
+                    <option value="false">@T["Leaves out the work it matches"]</option>
+                </select>
+                <span class="hint">@T["A rule matches work when every list below that names values holds the work's value; empty lists match anything."]</span>
+            </div>
+        </div>
+        @for (var j = 0; j < editor.Filters.Count; j++)
+        {
+            var filter = editor.Filters[j];
+            var values = row.ValuesOf(filter.Kind);
+            var inputId = Html.IdFor(model => model.Subjects) + "_" + filter.Kind;
+            var inputName = Html.NameFor(model => model.Subjects) + "[" + j + "]";
+            <div class="ocat-limited-wrapper">
+                <label for="@inputId" class="ocat-label">@filter.DisplayName</label>
+                <div class="ocat-limited">
+                    <input type="hidden" name="@(inputName).Kind" value="@filter.Kind" />
+                    @if (filter.Choices.Count > 0)
+                    {
+                        <select id="@inputId" name="@(inputName).Values" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Any"]">
+                            @foreach (var choice in Choices(filter.Choices, values))
+                            {
+                                <option value="@choice.Value" selected="@values.Contains(choice.Value)">@choice.Text</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <input id="@inputId" name="@(inputName).Values" value="@string.Join(", ", values)" class="form-control" />
+                        <span class="hint">@T["Separate values with commas."]</span>
+                    }
+                    @if (filter.Kind == CoverageSubjectKinds.RecordKind)
+                    {
+                        <span class="hint">@T["Limits the rule to work on these kinds of records, such as tickets, work orders or projects."]</span>
+                    }
+                </div>
+            </div>
+        }
+        @if (editor.WorkRoleChoices.Count > 0 || row.WorkRoles.Length > 0)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="WorkRoles" class="ocat-label">@T["Work roles"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="WorkRoles" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Any"]">
+                        @foreach (var choice in Choices(editor.WorkRoleChoices, row.WorkRoles))
+                        {
+                            <option value="@choice.Value">@choice.Text</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        }
+        @if (editor.StageChoices.Count > 0 || row.Stages.Length > 0)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Stages" class="ocat-label">@T["Time stages"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="Stages" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Any"]">
+                        @foreach (var choice in Choices(editor.StageChoices, row.Stages))
+                        {
+                            <option value="@choice.Value">@choice.Text</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        }
+        @if (editor.SiteChoices.Count > 0 || row.Sites.Length > 0)
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Sites" class="ocat-label">@T["Sites"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="Sites" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Any"]">
+                        @foreach (var choice in Choices(editor.SiteChoices, row.Sites))
+                        {
+                            <option value="@choice.Value">@choice.Text</option>
+                        }
+                    </select>
+                    <span class="hint">@T["The account's locations."]</span>
+                </div>
+            </div>
+        }
+        @if (editor.ScheduleChoices.Count > 0 || !string.IsNullOrEmpty(row.ScheduleId))
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="ScheduleId" class="ocat-label">@T["Business hours"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="ScheduleId" class="form-select">
+                        <option value="">@T["Any time"]</option>
+                        @foreach (var choice in Choices(editor.ScheduleChoices, [row.ScheduleId]))
+                        {
+                            <option value="@choice.Value">@choice.Text</option>
+                        }
+                    </select>
+                    <span class="hint">@T["Limits the rule to work started inside or outside the schedule's open hours."]</span>
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Inside" class="ocat-label">@T["Time window"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="Inside" class="form-select">
+                        <option value="true">@T["Inside the open hours"]</option>
+                        <option value="false">@T["Outside the open hours"]</option>
+                    </select>
+                </div>
+            </div>
+        }
+        @if (editor.RateCardChoices.Count > 0 || !string.IsNullOrEmpty(row.RateCardId))
+        {
+            <div class="ocat-limited-wrapper">
+                <label asp-for="RateCardId" class="ocat-label">@T["Rate card"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="RateCardId" class="form-select">
+                        <option value="">@T["The usual rates"]</option>
+                        @foreach (var choice in Choices(editor.RateCardChoices, [row.RateCardId]))
+                        {
+                            <option value="@choice.Value">@choice.Text</option>
+                        }
+                    </select>
+                    <span class="hint">@T["Prices the work this rule covers with this rate card."]</span>
+                </div>
+            </div>
+        }
+        @if (row.IsNew)
+        {
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <div class="form-check">
+                        <input asp-for="AddCatchAll" type="checkbox" class="form-check-input" />
+                        <label asp-for="AddCatchAll" class="form-check-label">@T["Add this rule even with nothing filled in"]</label>
+                        <span class="hint dashed">@T["A rule naming nothing covers (or leaves out) all work."]</span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</fieldset>

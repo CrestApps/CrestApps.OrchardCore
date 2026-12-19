@@ -55,6 +55,11 @@ public sealed class WorkOrderLine
     public string LocationId { get; set; }
 
     /// <summary>
+    /// Gets or sets the serial numbers of the serialized parts used, one per unit, oldest first.
+    /// </summary>
+    public List<string> SerialNumbers { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets a value indicating whether it is billed.
     /// </summary>
     public bool Billable { get; set; } = true;

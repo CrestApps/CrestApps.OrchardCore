@@ -69,7 +69,7 @@ Grants are kept on the user's account (`UserRoleGrants`), so no table is added. 
 
 ## User Audiences
 
-The **User Audiences** feature (`CrestApps.OrchardCore.Users.Audiences`) lets administrators define audiences, groups of people chosen by rules, that other features target, such as required learning. **Content** → **User Audiences** lists them beside the audiences modules register in code (`IUserAudienceProvider`, such as `Staff`), shows the people in each one, and edits the ones administrators define. Its permission is `ManageUserAudiences`.
+The **User audiences** feature (`CrestApps.OrchardCore.Users.Audiences`) lets administrators define audiences, groups of people chosen by rules, that other features target, such as required learning. **Content** → **User audiences** lists them beside the audiences modules register in code (`IUserAudienceProvider`, such as `Staff`), shows the people in each one, and edits the ones administrators define. Its permission is `ManageUserAudiences`.
 
 <YouTube video="staff-user-audiences" title="Video of adding a user audience" start={79} end={119} />
 
@@ -149,7 +149,9 @@ The `UserCohorts` recipe step creates or updates cohorts, matched by id and then
 
 ## My account
 
-The **My Account** feature (`CrestApps.OrchardCore.Users.Account`, turned on by the modules that need it, such as Commerce and Tickets) is the site's "my account" area: `/account` (route `CommerceAccount`, signed-in users only), a **My account** link in Orchard Core's user menu, and the `commerce-account` navigation menu that modules add their pages to with a `NamedNavigationProvider` (`UsersConstants.Account.MenuName`). Each page renders the `CommerceAccountPage` shape (`UsersConstants.Account.PageShape`), which frames it with the `CommerceAccountNavigation` menu; the home page shows a tile per page (`AccountOverview` shape). Both list the items in order of their positions (`AccountMenuItems.Arrange`, with Orchard Core's `FlatPositionComparer`), since Orchard Core's navigation manager leaves a named menu in the order its providers were registered. The names come from when the area belonged to Commerce and are kept, so themes and modules that use them keep working.
+The **My account** feature (`CrestApps.OrchardCore.Users.Account`, turned on by the modules that need it, such as Commerce and Tickets) is the site's "my account" area: `/account` (route `CommerceAccount`, signed-in users only), a **My account** link in Orchard Core's user menu, and the `commerce-account` navigation menu that modules add their pages to with a `NamedNavigationProvider` (`UsersConstants.Account.MenuName`). Each page renders the `CommerceAccountPage` shape (`UsersConstants.Account.PageShape`), which frames it with the `CommerceAccountNavigation` menu; the home page shows a tile per page (`AccountOverview` shape). Both list the items in order of their positions (`AccountMenuItems.Arrange`, with Orchard Core's `FlatPositionComparer`), since Orchard Core's navigation manager leaves a named menu in the order its providers were registered. The names come from when the area belonged to Commerce and are kept, so themes and modules that use them keep working.
+
+Orchard Core's **Profile** item of the user menu opens the user's editor in the admin. On the site's pages (the `Detail` display type) the module's `UserMenuItems-Profile.Detail` template shows it only to people who may open the admin (`AccessAdminPanel`), so a customer or portal user is never sent to an admin page they cannot open; they use **Account**. The admin's user menu keeps Orchard Core's item.
 
 ## Site notifications
 
@@ -250,6 +252,75 @@ only to users who hold the Orchard Core `ManageMedia` permission. See the
 | **Feature ID** | `CrestApps.OrchardCore.Users.EmailCodeSignIn` |
 
 Adds **Email me a sign-in code** to the login form (`EmailCodeLoginFormDisplayDriver`) and the pages `sign-in/email` (`EmailSignIn`) and `sign-in/email/code`. `EmailSignInCodes` keeps a SHA-256 hash of each six-digit code in `IDistributedCache`, per tenant, for ten minutes and five tries, and limits sends to three per email and ten per client address every fifteen minutes. The request page answers the same way for any email, and the code page is rendered from the post, so the email is never in a URL. Users who are disabled, locked out or have two-factor authentication on are not signed in by a code. A successful code confirms the user's email. It depends on Orchard Core Users and Email.
+
+## Session Policy
+
+| | |
+| --- | --- |
+| **Feature Name** | Session Policy |
+| **Feature ID** | `CrestApps.OrchardCore.Users.SessionPolicy` |
+
+Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session policy**, with the `ManageSessionPolicy` permission (security critical). It depends on Orchard Core Users.
+
+| Setting | What it does |
+| --- | --- |
+| **Idle minutes** | After this many minutes without a request, people sign in again. 0 for no limit. |
+| **Absolute hours** | After this many hours since signing in, people sign in again, however active they were. 0 for no limit. |
+| **Minimum password length**, **Different characters** | The fewest characters, and different characters, a new password may have. A value below ASP.NET Core Identity's default (6 and 1) keeps the default, as does 0; Identity's digit, case and symbol rules stay on. |
+| **Failed sign-ins before a lockout**, **Lockout minutes** | After this many wrong passwords in a row, the next one locks the account for this long. 0 keeps Identity's default (5 tries, 5 minutes). |
+
+Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued.
+
+A request a page makes on its own, such as the ticket page's presence check-in every 15 seconds, is not the person's activity: put `[NotUserActivity]` (`CrestApps.OrchardCore.Users.NotUserActivityAttribute`, in `Users.Abstractions`) on its controller action, or add the attribute to a minimal API endpoint's metadata. The policy still ends such a session when it sat idle or lasted too long, but does not record the request as its last use, so a page left open does not keep an idle session alive.
+
+The policy does not decide who signs in with two factors: Orchard Core does. With its **Two-factor authentication** feature (`OrchardCore.Users.2FA`) and a method such as **Authenticator App** on, open **Settings > Security > User login**, **Two-factor authentication** tab, and require a second factor of every user or of chosen roles (`TwoFactorLoginSettings` and `RoleLoginSettings`). A person it applies to who has no second factor yet is sent to the security page to set one up before going on.
+
+The `Settings` recipe step sets the policy:
+
+```json
+{
+  "name": "Settings",
+  "SessionPolicySettings": {
+    "IdleMinutes": 30,
+    "AbsoluteHours": 12,
+    "PasswordMinLength": 10,
+    "PasswordMinUniqueChars": 4,
+    "MaxFailedSignIns": 5,
+    "LockoutMinutes": 15
+  },
+  "RoleLoginSettings": {
+    "RequireTwoFactorAuthenticationForSpecificRoles": true,
+    "Roles": [ "Finance" ]
+  }
+}
+```
+
+`RoleLoginSettings` is Orchard Core's own setting; it is shown here because a recipe usually sets both.
+
+## Access Review
+
+| | |
+| --- | --- |
+| **Feature Name** | Access Review |
+| **Feature ID** | `CrestApps.OrchardCore.Users.AccessReview` |
+
+Gives a reviewer what an access review needs, as the **Access review** data source of the Reports building block: build a report or a data pipeline on it in the Report Builder, export it to CSV, Excel or PDF, or have a subscription e-mail it each quarter. Every data set needs the `ViewAccessReview` permission (security critical, stereotype Administrator); without it the data source does not show. It depends on Orchard Core Users, Roles and Data Pipelines Core.
+
+| Data set | One row per | What it holds |
+| --- | --- | --- |
+| **Users to review** | User | Enabled, e-mail confirmed, two-factor on, passkeys, external sign-ins, locked out until, failed sign-ins, last sign-in, roles and the source that granted each role |
+| **Role permissions** | Role and permission | Each permission a role grants, with its category and whether it is security critical; one row for a role that grants every permission; permissions no feature defines any more are marked unknown |
+| **Memberships** | User and scope | The teams, accounts, projects and other records a user belongs to, with their role in each |
+
+It never holds a password hash, a security stamp, an authenticator key or any other token.
+
+### Access review reports
+
+The **Reports: access review reports** recipe (`AccessReviewReportBuilderReports`, in the module's `Recipes` folder) turns on the Access Review and the Report Builder and adds three designed reports, pinned to the admin menu under **Reports** → **Security**: **User Access Review** (`access-review-users`, the **Users to review** data set), **Role Permissions Review** (`access-review-role-permissions`, **Role permissions**) and **Membership Review** (`access-review-memberships`, **Memberships**). The person who runs the recipe owns them, and they read with the owner's access, so run it as someone who holds `ViewAccessReview`. The PSA setup recipe ships the same reports, owned by the super user and shared with the **Security Administrator** role. **Last sign-in** comes from the Audit Trail's sign-in events (turn on Orchard Core's **Users Audit Trail**); without the Audit Trail it stays empty.
+
+With the Access Review and Orchard Core's Audit Trail on, a **Security configuration** Audit Trail category records roles added, changed (with the permissions they grant) and removed, features turned on and off, and each valid save of a group of site settings, as the person who did it. Orchard Core's own Audit Trail features record content and user events only. Settings a recipe or code writes outside the settings editor are not recorded.
+
+A module that owns a kind of membership adds it with `IAccessReviewSource` (Users.Abstractions): `Name` labels the rows, and `ListAsync(userIds)` returns the memberships of one page of users as `AccessReviewMembership` records (user, scope kind, scope id, scope name, role). Teams, Account Members and Projects register theirs. Register a source with `services.AddScoped<IAccessReviewSource, MySource>()` in a startup that runs only with your feature.
 
 ## User pictures for other modules
 

@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AchieveMilestoneTask>
+
+<header><h4><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Achieve Milestone"])</h4></header>
+<p class="hint">@T["Marks a milestone achieved, once."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Task))
+{
+    <p class="small mb-0">@T["Milestone: {0}", Model.Activity.Task]</p>
+}

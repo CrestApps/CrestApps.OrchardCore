@@ -19,6 +19,12 @@ public sealed class TicketsListViewModel
     public bool CanCreate { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the user may open a ticket from a ticket template.
+    /// </summary>
+    [BindNever]
+    public bool CanCreateFromTemplate { get; set; }
+
+    /// <summary>
     /// Gets or sets the search text: a ticket number or words of the subject.
     /// </summary>
     public string Q { get; set; }
@@ -273,6 +279,12 @@ public class TicketCreateViewModel
     public string ConversationId { get; set; }
 
     /// <summary>
+    /// Gets or sets the ticket template the ticket is opened from, if any: its starting status, checklist and child tickets
+    /// come with it.
+    /// </summary>
+    public string TemplateId { get; set; }
+
+    /// <summary>
     /// Gets or sets the ticket type.
     /// </summary>
     public string ContentType { get; set; }
@@ -454,6 +466,16 @@ public sealed class TicketPageViewModel
     public bool CanEdit { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the user may change the ticket's team and assignee.
+    /// </summary>
+    public bool CanAssign { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the ticket's type, such as Incident.
+    /// </summary>
+    public string TypeName { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the user may merge the ticket into another.
     /// </summary>
     public bool CanMerge { get; set; }
@@ -578,6 +600,11 @@ public class TicketPropertiesViewModel
     /// Gets or sets the assignee's name.
     /// </summary>
     public string AssigneeName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the channel the ticket came in through, such as Customer portal.
+    /// </summary>
+    public string ChannelName { get; set; }
 
     /// <summary>
     /// Gets or sets whether the user may change the status, priority and desk.

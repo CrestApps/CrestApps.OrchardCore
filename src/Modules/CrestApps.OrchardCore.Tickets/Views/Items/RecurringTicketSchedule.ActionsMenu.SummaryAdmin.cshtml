@@ -1,0 +1,21 @@
+@model ShapeViewModel<RecurringTicketSchedule>
+
+<a asp-action="Run"
+   asp-controller="RecurringTicketSchedules"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item"
+   data-url-af="RemoveUrl UnsafeUrl"
+   data-title="@T["Open due tickets"]"
+   data-message="@T["Open the tickets of this schedule's occurrences that are due now?"]"
+   data-ok-text="@T["Yes"]"
+   data-cancel-text="@T["Cancel"]">@T["Open due tickets"]</a>
+
+<a asp-action="Clone"
+   asp-controller="RecurringTicketSchedules"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item"
+   data-url-af="RemoveUrl UnsafeUrl"
+   data-title="@T["Copy"]"
+   data-message="@T["Create a copy of this recurring ticket? The copy is off until you turn it on."]"
+   data-ok-text="@T["Yes"]"
+   data-cancel-text="@T["Cancel"]">@T["Copy"]</a>

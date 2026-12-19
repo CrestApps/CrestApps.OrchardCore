@@ -1,0 +1,68 @@
+@using CrestApps.OrchardCore.Assets.Relationships
+@model AssetRelationshipsViewModel
+
+<div class="card mb-3" id="asset-relationships"><div class="card-body">
+    <h2 class="h6">@T["Relationships"]</h2>
+    @if (Model.Relationships.Count == 0)
+    {
+        <p class="small text-muted">@T["Not linked to another configuration item."]</p>
+    }
+    else
+    {
+        <ul class="list-unstyled small mb-3">
+            @foreach (var item in Model.Relationships)
+            {
+                <li class="d-flex flex-wrap align-items-center gap-2 py-1">
+                    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> @item.KindName</span>
+                    <a asp-controller="Assets" asp-action="Details" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@item.AssetId">@item.Name</a>
+                    <span class="text-muted">@item.Number</span>
+                    @if (Model.CanManage)
+                    {
+                        <form method="post" asp-controller="AssetRelationships" asp-action="Unlink" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@Model.AssetId" class="ms-auto">
+                            <input type="hidden" name="kind" value="@item.Kind" />
+                            <input type="hidden" name="otherAssetId" value="@item.AssetId" />
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="@T["Remove the relationship"]" aria-label="@T["Remove the relationship"]"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Model.CanManage)
+    {
+        <form method="post" asp-controller="AssetRelationships" asp-action="Link" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@Model.AssetId" class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-md-4">
+                <label for="relationship-kind" class="form-label small">@T["This asset"]</label>
+                <select id="relationship-kind" name="kind" asp-items="Model.Kinds" class="form-select form-select-sm"></select>
+            </div>
+            <div class="col-12 col-md-6">
+                <label for="otherAssetId" class="form-label small">@T["Other asset"]</label>
+                @await Component.InvokeAsync("RecordPicker", new { name = "otherAssetId", kind = AssetsConstants.RecordKind, smallButton = true, required = true })
+            </div>
+            <div class="col-12 col-md-auto">
+                <button type="submit" class="btn btn-secondary btn-sm">@T["Add relationship"]</button>
+            </div>
+        </form>
+    }
+
+    <h3 class="h6">@T["Impact"]</h3>
+    @if (Model.ImpactCount == 0)
+    {
+        <p class="small text-muted mb-0">@T["Nothing depends on this asset."]</p>
+    }
+    else
+    {
+        <p class="small mb-1">@T.Plural(Model.ImpactCount, "If it fails, 1 asset is impacted.", "If it fails, {0} assets are impacted.")</p>
+        <ul class="list-unstyled small mb-0">
+            @foreach (var item in Model.Impact)
+            {
+                <li class="py-1">
+                    <span class="text-muted me-1" title="@T["Relationships away"]">@item.Depth</span>
+                    <a asp-controller="Assets" asp-action="Details" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@item.AssetId">@item.Name</a>
+                    <span class="text-muted">@item.Number · @item.KindName</span>
+                </li>
+            }
+        </ul>
+    }
+</div></div>

@@ -1,0 +1,119 @@
+{
+  "name": "AccessReviewReportBuilderReports",
+  "displayName": "Reports: access review reports",
+  "description": "Turns on the Access Review and the Report Builder and adds three reports under Reports > Security: who may sign in, with which roles and sign-in factors and when they last did; what each role grants; and the teams, accounts and projects each user belongs to. The person who runs the recipe owns them, and they read with that person's access, so run it as someone who holds View the access review.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "security"
+  ],
+  "tags": [
+    "security",
+    "users",
+    "access review",
+    "reports",
+    "report builder"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Users.AccessReview",
+        "CrestApps.OrchardCore.Reports.Builder"
+      ]
+    },
+    {
+      "name": "ReportDesigns",
+      "Reports": [
+        {
+          "itemId": "access-review-users",
+          "displayText": "User Access Review",
+          "description": "Every user: whether they may sign in, their sign-in factors, their roles and what gave them, and when they last signed in. Review it each period to certify who has access.",
+          "group": "Security",
+          "showInAdminMenu": true,
+          "query": {
+            "dataSets": [
+              { "alias": "u", "source": "AccessReview", "dataSet": "AccessReviewUsers", "displayName": "Users to review" }
+            ],
+            "columns": [
+              { "id": "user", "field": "u.UserName", "label": "User" },
+              { "id": "email", "field": "u.Email", "label": "Email" },
+              { "id": "enabled", "field": "u.Enabled", "label": "May sign in" },
+              { "id": "twofactor", "field": "u.TwoFactorEnabled", "label": "Two-factor sign-in" },
+              { "id": "passkeys", "field": "u.Passkeys", "label": "Passkeys" },
+              { "id": "external", "field": "u.ExternalSignIns", "label": "External sign-ins" },
+              { "id": "lastsignin", "field": "u.LastSignInUtc", "label": "Last sign-in" },
+              { "id": "roles", "field": "u.Roles", "label": "Roles" },
+              { "id": "grants", "field": "u.RoleGrants", "label": "Roles granted by" },
+              { "id": "lockedout", "field": "u.LockedOutUntilUtc", "label": "Locked out until" },
+              { "id": "failed", "field": "u.FailedSignIns", "label": "Failed sign-ins" }
+            ],
+            "sorts": [
+              { "columnId": "user" }
+            ]
+          },
+          "visuals": [
+            { "id": "table", "type": "Table", "title": "Users", "columnIds": [ "user", "email", "enabled", "twofactor", "passkeys", "external", "lastsignin", "roles", "grants", "lockedout", "failed" ] }
+          ]
+        },
+        {
+          "itemId": "access-review-role-permissions",
+          "displayText": "Role Permissions Review",
+          "description": "What each role grants: one row per permission, with the permissions that let someone change security marked, and the roles that grant every permission.",
+          "group": "Security",
+          "showInAdminMenu": true,
+          "query": {
+            "dataSets": [
+              { "alias": "p", "source": "AccessReview", "dataSet": "AccessReviewRolePermissions", "displayName": "Role permissions" }
+            ],
+            "columns": [
+              { "id": "role", "field": "p.RoleName", "label": "Role" },
+              { "id": "everything", "field": "p.GrantsEveryPermission", "label": "Grants every permission" },
+              { "id": "permission", "field": "p.Permission", "label": "Permission" },
+              { "id": "description", "field": "p.PermissionDescription", "label": "Permission description" },
+              { "id": "category", "field": "p.PermissionCategory", "label": "Category" },
+              { "id": "critical", "field": "p.SecurityCritical", "label": "Security critical" },
+              { "id": "known", "field": "p.KnownPermission", "label": "Known permission" }
+            ],
+            "sorts": [
+              { "columnId": "role" },
+              { "columnId": "permission" }
+            ]
+          },
+          "visuals": [
+            { "id": "table", "type": "Table", "title": "Permissions", "columnIds": [ "role", "everything", "permission", "description", "category", "critical", "known" ] }
+          ]
+        },
+        {
+          "itemId": "access-review-memberships",
+          "displayText": "Membership Review",
+          "description": "The teams, accounts, projects and other records each user belongs to, with their role in each: what widens what a user sees beyond their roles.",
+          "group": "Security",
+          "showInAdminMenu": true,
+          "query": {
+            "dataSets": [
+              { "alias": "m", "source": "AccessReview", "dataSet": "AccessReviewMemberships", "displayName": "Memberships" }
+            ],
+            "columns": [
+              { "id": "user", "field": "m.UserName", "label": "User" },
+              { "id": "source", "field": "m.Source", "label": "Source" },
+              { "id": "kind", "field": "m.ScopeKind", "label": "Kind" },
+              { "id": "record", "field": "m.ScopeName", "label": "Record" },
+              { "id": "role", "field": "m.Role", "label": "Role in it" }
+            ],
+            "sorts": [
+              { "columnId": "user" },
+              { "columnId": "source" },
+              { "columnId": "record" }
+            ]
+          },
+          "visuals": [
+            { "id": "table", "type": "Table", "title": "Memberships", "columnIds": [ "user", "source", "kind", "record", "role" ] }
+          ]
+        }
+      ]
+    }
+  ]
+}

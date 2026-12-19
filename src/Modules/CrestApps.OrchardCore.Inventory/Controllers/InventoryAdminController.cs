@@ -39,6 +39,7 @@ public sealed class InventoryAdminController : Controller
     private readonly IStockItemStore _items;
     private readonly IStockMovementStore _movements;
     private readonly IInventoryService _inventory;
+    private readonly IStockTransferService _transfers;
     private readonly IInventoryLocationService _locations;
     private readonly InventorySyncService _sync;
     private readonly StockCountImporter _importer;
@@ -56,6 +57,7 @@ public sealed class InventoryAdminController : Controller
         IStockItemStore items,
         IStockMovementStore movements,
         IInventoryService inventory,
+        IStockTransferService transfers,
         IInventoryLocationService locations,
         InventorySyncService sync,
         StockCountImporter importer,
@@ -71,6 +73,7 @@ public sealed class InventoryAdminController : Controller
         _items = items;
         _movements = movements;
         _inventory = inventory;
+        _transfers = transfers;
         _locations = locations;
         _sync = sync;
         _importer = importer;
@@ -380,7 +383,27 @@ public sealed class InventoryAdminController : Controller
         var from = locations.FirstOrDefault(location => location.LocationId == model.FromLocationId)?.Name ?? model.FromLocationId;
         var to = locations.First(location => location.LocationId == model.ToLocationId).Name;
         var reason = string.IsNullOrWhiteSpace(model.Reason) ? S["From {0} to {1}", from, to].Value : model.Reason;
-        var result = await _inventory.TransferAsync(stockItemId, model.FromLocationId, model.ToLocationId, model.Quantity.Value, reason, StockActor.ForUser(User), HttpContext.RequestAborted);
+        var transfer = await _transfers.TransferAsync(new StockTransfer
+        {
+            StockItemId = stockItemId,
+            FromLocationId = model.FromLocationId,
+            ToLocationId = model.ToLocationId,
+            Quantity = model.Quantity.Value,
+            SerialNumbers = [.. (model.SerialNumbers ?? []).Where(serial => !string.IsNullOrWhiteSpace(serial)).Select(serial => serial.Trim())],
+            Reason = reason,
+        }, StockActor.ForUser(User), HttpContext.RequestAborted);
+
+        if (transfer.Errors.Count > 0)
+        {
+            foreach (var error in transfer.Errors)
+            {
+                await _notifier.ErrorAsync(new LocalizedHtmlString(error, error));
+            }
+
+            return RedirectToAction(nameof(Item), new { stockItemId });
+        }
+
+        var result = transfer.Change;
 
         if (result.Error == StockChangeError.NotEnoughAtLocation)
         {
@@ -446,6 +469,9 @@ public sealed class InventoryAdminController : Controller
             WaitingAlerts = HttpContext.RequestServices.GetService(typeof(StockAlertService)) is StockAlertService alerts ? await alerts.CountWaitingAsync(item.ItemId, HttpContext.RequestAborted) : null,
             CanManage = await _authorizationService.AuthorizeAsync(User, InventoryPermissions.ManageInventory),
             Pager = await _shapeFactory.PagerAsync(pager, count, new RouteData(new RouteValueDictionary { { "stockItemId", item.ItemId } })),
+
+            // The search is there only when Serial and Lot Tracking is on.
+            SerialSearchUrl = item.Tracking == StockTracking.Serial ? Url.RouteUrl(Endpoints.SerialNumberSearchEndpoints.RouteName, new { stockItemId = item.ItemId }) : null,
         };
     }
 

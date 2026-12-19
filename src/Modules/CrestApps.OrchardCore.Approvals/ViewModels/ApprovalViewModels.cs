@@ -169,6 +169,11 @@ public class ApproverRuleViewModel
     /// Gets or sets the values posted by each provider's editor, by provider name; a multiple choice posts several.
     /// </summary>
     public Dictionary<string, string[]> Values { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets how many of the people the rule names must approve; empty for no minimum of its own.
+    /// </summary>
+    public int? MinimumApprovals { get; set; }
 }
 
 /// <summary>

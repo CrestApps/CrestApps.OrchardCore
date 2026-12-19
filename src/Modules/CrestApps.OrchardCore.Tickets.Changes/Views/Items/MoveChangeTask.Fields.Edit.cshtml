@@ -1,0 +1,24 @@
+@using CrestApps.OrchardCore.Tickets.Changes.Services
+@using CrestApps.OrchardCore.Tickets.Changes.Workflows
+@model MoveChangeTaskViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
+
+<p class="hint">@T["Moves a change as a person could from its panel. A move the change's state doesn't allow takes the 'Refused' outcome."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="TicketId" class="ocat-label">@T["Change"]</label>
+    <div class="ocat-end">
+        <input asp-for="TicketId" class="form-control code" />
+        <span class="hint">@T["The change's ticket id. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="State" class="ocat-label">@T["Move to"]</label>
+    <div class="ocat-limited">
+        <select asp-for="State" class="form-select">
+            @foreach (var state in ChangeStateMachine.ManualStates)
+            {
+                <option value="@state" selected="@(state == Model.State)">@ChangeNames.Of(Names, state)</option>
+            }
+        </select>
+    </div>
+</div>

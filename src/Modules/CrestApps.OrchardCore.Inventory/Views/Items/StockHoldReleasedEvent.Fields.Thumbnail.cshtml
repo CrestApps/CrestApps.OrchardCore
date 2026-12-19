@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Inventory.Tracking
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<StockHoldReleasedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-barcode" aria-hidden="true"></i> @T["Stock Hold Released"]</h4>
+<p>@T["Starts when stock held for a demand is let go."]</p>

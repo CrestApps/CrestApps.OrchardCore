@@ -1,0 +1,5 @@
+@using CrestApps.OrchardCore.Assets.Software
+@model ShapeViewModel<SoftwareLicenseRow>
+
+<a asp-controller="SoftwareLicenses" asp-action="Edit" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@Model.Value.License.ItemId">@Model.Value.License.Product @Model.Value.License.Version</a>
+<span class="text-muted small ms-1">@Model.Value.License.Number</span>

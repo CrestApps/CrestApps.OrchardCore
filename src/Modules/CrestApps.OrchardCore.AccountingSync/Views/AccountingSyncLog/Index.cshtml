@@ -1,0 +1,52 @@
+@model AccountingSyncLogIndexViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AccountingSyncLog" title="@T["Accounting sync log"]" />
+</zone>
+
+<form asp-action="Index" method="get" id="accounting-sync-log-filter">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" name="q" value="@Model.Search" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search the sync log"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                @if (Model.CanManage && Model.HasProvider)
+                {
+                    <div class="col-auto">
+                        <button type="submit" form="accounting-sync-log-actions" formaction="@Url.Action("Run")" class="btn btn-secondary text-nowrap">@T["Sync now"]</button>
+                    </div>
+                }
+                else if (Model.CanManage)
+                {
+                    <div class="col-auto">
+                        <span class="d-inline-block" tabindex="0" title="@T["Choose an accounting package under 'Settings' > 'Integrations' > 'Accounting' first."]">
+                            <button type="button" class="btn btn-secondary text-nowrap" disabled>@T["Sync now"]</button>
+                        </span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
+@* The form posts the row and toolbar actions with an antiforgery token. *@
+<form method="post" class="no-multisubmit" id="accounting-sync-log-actions">
+    <admin-list name="AccountingSyncLog" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> Nothing has been synced yet. Choose an accounting package under 'Settings' > 'Integrations' > 'Accounting'; issued invoices and credit notes then show up here."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Entry"]" />
+            <admin-list-column name="Status" position="30" title="@T["State"]" width="auto" />
+            <admin-list-column name="When" position="40" title="@T["When"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="crestapps-admin-list-filters" at="Foot"></script>

@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SetProjectTaskStatusTask>
+
+<header><h4><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Set Project Task Status"])</h4></header>
+<p class="hint">@T["Moves a project task to a status."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Task))
+{
+    <p class="small mb-0">@T["Task: {0}", Model.Activity.Task]</p>
+}

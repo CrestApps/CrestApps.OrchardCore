@@ -1,0 +1,4 @@
+@model ShapeViewModel<TimeApproval>
+
+<span class="badge ta-badge fw-normal" title="@T["Hours submitted"]"><i class="fa-regular fa-clock me-1" aria-hidden="true"></i>@T["{0} h", TimeTrackerFormats.Hours(Model.Value.TotalMinutes)]</span>
+<span class="badge ta-badge fw-normal" title="@T["Billable hours submitted"]"><i class="fa-solid fa-dollar-sign me-1" aria-hidden="true"></i>@T["{0} h", TimeTrackerFormats.Hours(Model.Value.BillableMinutes)]</span>

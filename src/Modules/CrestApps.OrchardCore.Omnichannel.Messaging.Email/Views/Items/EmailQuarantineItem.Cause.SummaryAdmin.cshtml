@@ -1,0 +1,31 @@
+@model ShapeViewModel<EmailQuarantineItem>
+
+@{
+    var item = Model.Value;
+    var (icon, cause) = item.Cause switch
+    {
+        EmailQuarantineCauses.SenderThrottled => ("fa-solid fa-gauge-high text-warning", T["Sender over the limit"].Value),
+        EmailQuarantineCauses.AutomaticMail => ("fa-solid fa-robot text-secondary", T["Automatic mail"].Value),
+        EmailQuarantineCauses.Refused => ("fa-solid fa-ban text-danger", T["Refused"].Value),
+        _ => ("fa-solid fa-shield-halved text-secondary", item.Cause),
+    };
+    var (statusClass, status) = item.Status switch
+    {
+        EmailQuarantineStatus.Released => ("text-success", T["Released"].Value),
+        EmailQuarantineStatus.Dismissed => ("text-secondary", T["Dismissed"].Value),
+        _ => ("text-warning", T["Held"].Value),
+    };
+}
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@(string.IsNullOrEmpty(item.Detail) ? T["Cause"].Value : item.Detail)">
+    <i class="@icon me-1" aria-hidden="true"></i>@cause
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]">
+    <i class="fa-solid fa-circle @statusClass me-1" aria-hidden="true"></i>@status
+</span>
+@if (item.AttachmentsDropped)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The files were too large to keep; a release receives the email without them."]">
+        <i class="fa-solid fa-paperclip text-danger me-1" aria-hidden="true"></i>@T["Files not kept"]
+    </span>
+}

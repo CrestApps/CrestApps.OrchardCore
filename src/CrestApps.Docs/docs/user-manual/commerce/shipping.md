@@ -137,6 +137,7 @@ Click **Save**; a new blank location is there for the next one, up to 20. Tick *
 A paid order with goods gets a **Shipments** section on its page (**Commerce** → **Orders**, then the order). It lists what has been shipped, and what is left.
 
 1. Under **New shipment**, set how many of each item go in the parcel. All that's left is filled in; lower a number to ship in parts.
+   With serial numbers tracked (see [Serial numbers and lots](inventory.md#serial-numbers-and-lots)), a serialized item has **Serial numbers**: pick one per unit from those in stock, or leave it empty to send the units received first. The shipment shows the serial numbers it took.
 2. Enter the **Carrier** and the **Tracking number**. A carrier listed under **Settings** → **Commerce** → **Shipping** fills in the tracking link itself; otherwise paste the **Tracking link**.
 3. Leave **It has left: mark it shipped now** ticked, and click **Create shipment**. Untick it to set the items aside while they're packed: the shipment shows as *Being packed*, and **Mark shipped** sends it later.
 

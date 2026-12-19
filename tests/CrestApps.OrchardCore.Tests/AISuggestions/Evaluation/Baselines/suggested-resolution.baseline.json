@@ -1,0 +1,12 @@
+{
+  "set": "suggested-resolution",
+  "model": "deterministic-fake",
+  "templates": [
+    "tickets-suggested-resolution"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "recallAt3": 0.8333
+  }
+}

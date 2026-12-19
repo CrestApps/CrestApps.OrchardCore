@@ -1,0 +1,23 @@
+@using System.Globalization
+@model TicketApprovalStepsEditor
+@{
+    var templateRow = new TicketApprovalStepRowEditor(Model.Prefix, "__KEY__", new TicketApprovalStepViewModel(), Model.AccountAdministrators);
+}
+
+<div class="mb-3" data-repeater data-repeater-max="@TicketApprovalSettingsViewModel.MaxSteps.ToString(CultureInfo.InvariantCulture)">
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Steps.Count; i++)
+        {
+            <partial name="_TicketApprovalStepRow" model="new TicketApprovalStepRowEditor(Model.Prefix, i.ToString(CultureInfo.InvariantCulture), Model.Steps[i], Model.AccountAdministrators)" />
+        }
+    </div>
+    <p class="text-muted" data-repeater-empty hidden="@(Model.Steps.Count > 0)">@T["No approval steps."]</p>
+
+    <template data-repeater-template>
+        <partial name="_TicketApprovalStepRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add hidden="@(Model.Steps.Count >= TicketApprovalSettingsViewModel.MaxSteps)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add step"]</button>
+</div>
+
+<partial name="_TicketRepeaterScripts" />

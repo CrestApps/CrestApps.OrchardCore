@@ -25,6 +25,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using CrestApps.OrchardCore.Invoicing.Drivers;
@@ -46,10 +47,12 @@ public sealed class EstimatesStartup : StartupBase
         services
             .AddInvoicingEstimates()
             .AddIndexProvider<EstimateIndexProvider>()
+            .AddScoped<CrestApps.OrchardCore.Customers.PersonalData.ICommercePersonalDataContributor, EstimatePersonalDataContributor>()
             .AddDataMigration<EstimatesMigrations>()
             .AddRecipeExecutionStep<EstimatesStep>()
             .AddDisplayDriver<Estimate, EstimateDisplayDriver>()
             .AddDisplayDriver<EstimateEditViewModel, EstimateEditDisplayDriver>()
+            .AddSiteDisplayDriver<EstimateApprovalSettingsDisplayDriver>()
             .AddNavigationProvider<EstimatesAdminMenu>()
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Estimate, _kindTitle)
             .AddCommerceEmailKind(
@@ -82,10 +85,42 @@ public sealed class EstimatesStartup : StartupBase
             defaults: new { controller = "Estimate", action = "Accept" });
 
         routes.MapAreaControllerRoute(
+            name: InvoicingConstants.RouteNames.EstimateView + "Choose",
+            areaName: InvoicingConstants.Features.Area,
+            pattern: "estimates/view/{token}/choose",
+            defaults: new { controller = "Estimate", action = "Choose" });
+
+        routes.MapAreaControllerRoute(
             name: InvoicingConstants.RouteNames.EstimateView + "Decline",
             areaName: InvoicingConstants.Features.Area,
             pattern: "estimates/view/{token}/decline",
             defaults: new { controller = "Estimate", action = "Decline" });
+    }
+}
+
+/// <summary>
+/// Holds each visitor to a number of calls a minute to the public estimate page and its accept, decline and option
+/// endpoints, when Orchard Core's Rate Limits feature is on: the page answers to a signed link, which a visitor could
+/// otherwise try again and again.
+/// </summary>
+[Feature(InvoicingConstants.Features.Estimates)]
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class EstimateRateLimitsStartup : StartupBase
+{
+    /// <summary>
+    /// The calls a visitor may make a minute.
+    /// </summary>
+    public const int RequestsPerMinute = 60;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            InvoicingConstants.EstimatePublicRateLimitGroup,
+            RateLimitPartitionHelpers.CreateFixedWindowPerIpPolicy(
+                policyName: InvoicingConstants.EstimatePublicRateLimitGroup,
+                permitLimit: RequestsPerMinute,
+                window: TimeSpan.FromMinutes(1))));
     }
 }
 
@@ -137,7 +172,7 @@ public sealed class EstimatesAdminMenu : AdminNavigationProvider
                 .Add(S["Estimates"], S["Estimates"].PrefixPosition("4.1"), estimates => estimates
                     .Id("estimates")
                     .Action("Index", "EstimatesAdmin", _routeValues)
-                    .Permission(InvoicingPermissions.ViewInvoices)
+                    .Permission(InvoicingPermissions.ViewEstimates)
                     .LocalNav()));
 
         return ValueTask.CompletedTask;

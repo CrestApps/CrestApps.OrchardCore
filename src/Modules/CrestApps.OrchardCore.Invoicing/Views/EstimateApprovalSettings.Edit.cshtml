@@ -1,0 +1,19 @@
+@model EstimateApprovalSettingsViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="MinimumMarginPercent">
+    <label asp-for="MinimumMarginPercent" class="ocat-label">@T["Lowest margin without approval (%)"]</label>
+    <div class="ocat-end">
+        <input asp-for="MinimumMarginPercent" type="number" min="-100" max="100" step="any" class="form-control" />
+        <span asp-validation-for="MinimumMarginPercent"></span>
+        <span class="hint">@T["An estimate whose margin (what it brings in less what its lines cost, in percent of what it brings in) is below this needs approval before it is sent. Leave it empty for no margin rule."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="MaximumDiscountPercent">
+    <label asp-for="MaximumDiscountPercent" class="ocat-label">@T["Highest discount without approval (%)"]</label>
+    <div class="ocat-end">
+        <input asp-for="MaximumDiscountPercent" type="number" min="0" max="100" step="any" class="form-control" />
+        <span asp-validation-for="MaximumDiscountPercent"></span>
+        <span class="hint">@T["An estimate whose discounts take more than this percent off its list price needs approval before it is sent. Leave it empty for no discount rule."]</span>
+    </div>
+</div>

@@ -1,0 +1,74 @@
+@model ExpenseReportListViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ExpenseReportsIndex" title="@T["Expense reports"]">
+        <breadcrumb-item id="Expenses">@T["Expenses"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@* The filters render in the list's toolbar and submit this form. *@
+<form asp-action="Index" method="post" id="expense-reports-form" class="no-multisubmit" data-list-management data-minimum-selection="1" data-selected-label="@T["selected"]" data-client-side-search="false">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input asp-for="Options.BulkAction" type="hidden" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2 gy-2">
+                <div class="col-12 col-lg">
+                    <div class="input-group">
+                        <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search by number or person"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                @if (Model.CanExport)
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-secondary" role="button" asp-action="ReimbursementExport">@T["Export reimbursements"]</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="ExpenseReports" context="Model.List"
+                bulk-actions="Model.Options.BulkActions"
+                empty-message="@T["<strong>Nothing here!</strong> No expense report matches the current filter."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Report"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+            <admin-list-column name="Amount" position="40" title="@T["Total"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+
+    @if (Model.CanApprove)
+    {
+        @* Marking reports reimbursed asks for the payment's reference, from the bulk actions menu. *@
+        <div class="modal fade" id="expense-reports-reimbursed" tabindex="-1" aria-labelledby="expense-reports-reimbursed-title" aria-hidden="true" data-list-action-prompt="MarkReimbursed">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="expense-reports-reimbursed-title">@T["Mark reimbursed"]</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label for="expense-reports-reference" class="form-label">@T["Payment reference"]</label>
+                        <input id="expense-reports-reference" name="reference" class="form-control" maxlength="255" />
+                        <span class="hint">@T["Such as the bank transfer's reference. Left empty, the reports say who marked them. Only approved reports are marked."]</span>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+                        <button type="button" class="btn btn-primary" data-list-action-prompt-ok>@T["Mark reimbursed"]</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</form>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="crestapps-admin-list-filters" at="Foot"></script>
+<script asp-name="list-management-ui" at="Foot"></script>

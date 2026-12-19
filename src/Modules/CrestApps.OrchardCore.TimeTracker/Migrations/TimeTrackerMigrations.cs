@@ -18,7 +18,7 @@ internal sealed class TimeTrackerMigrations : DataMigration
     {
         await TimeTrackerIndexSchema.CreateAsync(SchemaBuilder);
 
-        return 2;
+        return 3;
     }
 
     /// <summary>
@@ -32,5 +32,17 @@ internal sealed class TimeTrackerMigrations : DataMigration
         await _steps.RequestAsync(TimeEntryChargeStep.StepName);
 
         return 2;
+    }
+
+    // PSA lane wp08
+    /// <summary>
+    /// Entries know the work role they are done as and where they are in their period's approval. Existing entries
+    /// keep no work role (blank means the person's default when the time is rated) and are open.
+    /// </summary>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await TimeTrackerIndexSchema.AddWorkRoleAndApprovalAsync(SchemaBuilder);
+
+        return 3;
     }
 }

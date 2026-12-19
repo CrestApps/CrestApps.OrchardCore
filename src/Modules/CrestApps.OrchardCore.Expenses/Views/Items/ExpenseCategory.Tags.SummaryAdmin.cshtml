@@ -1,0 +1,30 @@
+@model ShapeViewModel<ExpenseCategory>
+
+@{
+    var category = Model.Value;
+}
+
+@if (!category.Enabled)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-secondary me-1" aria-hidden="true"></i>@T["Off"]</span>
+}
+@switch (category.Kind)
+{
+    case ExpenseCategoryKind.Mileage:
+        <span class="badge ta-badge fw-normal"><i class="fa-solid fa-car text-secondary me-1" aria-hidden="true"></i>@T["Mileage"]</span>
+        break;
+    case ExpenseCategoryKind.PerDiem:
+        <span class="badge ta-badge fw-normal"><i class="fa-solid fa-calendar-day text-secondary me-1" aria-hidden="true"></i>@T["Per diem"]</span>
+        break;
+}
+@if (category.BillableByDefault)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-file-invoice-dollar text-secondary me-1" aria-hidden="true"></i>@T["Billable"]</span>
+}
+@if (!string.IsNullOrEmpty(category.GlCode))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Ledger account"]">
+        <i class="fa-solid fa-book text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Ledger account"]</span>
+        @category.GlCode
+    </span>
+}

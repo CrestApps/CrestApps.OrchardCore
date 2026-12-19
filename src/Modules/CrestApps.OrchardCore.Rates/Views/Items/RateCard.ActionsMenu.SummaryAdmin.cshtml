@@ -1,0 +1,15 @@
+@model ShapeViewModel<RateCard>
+
+<a asp-action="Copy" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-url-af="UnsafeUrl">@T["Copy as draft"]</a>
+@if (Model.Value.Status == RateCardStatus.Draft)
+{
+    <a asp-action="Activate" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Activate"]" data-message="@T["Activate this card? It prices work in its dates from now on, and can't go back to being a draft."]" data-ok-text="@T["Activate"]" data-cancel-text="@T["Cancel"]">@T["Activate"]</a>
+}
+@if (Model.Value.Status == RateCardStatus.Active)
+{
+    <a asp-action="Retire" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Retire"]" data-message="@T["Retire this card? It stops pricing work at once and can't be activated again: copy it to use its rates again."]" data-ok-text="@T["Retire"]" data-cancel-text="@T["Cancel"]">@T["Retire"]</a>
+}
+else
+{
+    <a asp-action="Delete" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this card? It can't be undone."]" data-ok-text="@T["Delete"]" data-cancel-text="@T["Cancel"]">@T["Delete"]</a>
+}

@@ -6,12 +6,30 @@
     var minutes = (int)Math.Round(((entry.EndUtc ?? Clock.UtcNow) - entry.StartUtc).TotalMinutes);
 }
 <span class="badge fw-normal" style="background-color: @(Model.Value.Stage?.Color ?? "#6c757d")">@(Model.Value.Stage?.Name ?? T["No stage"].Value)</span>
-<span class="badge ta-badge fw-normal">@TimeTrackerTimeZone.Hours(minutes)</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Hours"]">@T["{0} h", TimeTrackerTimeZone.Hours(minutes)]</span>
 @if (entry.IsOpen)
 {
     <span class="badge text-bg-success fw-normal">@T["Now"]</span>
 }
-@if (entry.Source != TimeTrackerConstants.Sources.Self)
+@if (Model.Value.SourceRecord is { } record)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Logged on"]">
+        <i class="fa-solid fa-link me-1" aria-hidden="true"></i>
+        @if (string.IsNullOrEmpty(record.AdminUrl))
+        {
+            @record.Title
+        }
+        else
+        {
+            <a href="@Url.Content(record.AdminUrl)">@record.Title</a>
+        }
+    </span>
+}
+else if (!string.IsNullOrEmpty(Model.Value.SourceName))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Logged on"]"><i class="fa-solid fa-link me-1" aria-hidden="true"></i>@Model.Value.SourceName</span>
+}
+else if (entry.Source != TimeTrackerConstants.Sources.Self)
 {
     <span class="badge ta-badge fw-normal">@(entry.Source switch
     {
@@ -23,12 +41,21 @@
         TimeTrackerConstants.Sources.Api => T["API"],
         TimeTrackerConstants.Sources.Import => T["Import"],
         TimeTrackerConstants.Sources.Ticket => T["Ticket"],
-        _ => T["{0}", entry.Source],
+        _ => T["Another feature"],
     })</span>
 }
 @if (Model.Value.KeptBy is { } keptBy)
 {
     <span class="badge ta-badge fw-normal" title="@T["Corrected in {0}", keptBy]"><i class="fa-solid fa-lock" aria-hidden="true"></i> @T["From {0}", keptBy]</span>
+}
+@if (entry.ApprovalState != TimeEntryApprovalState.Open)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Where the time is in its period's approval"]"><i class="fa-solid fa-lock" aria-hidden="true"></i> @(entry.ApprovalState switch
+    {
+        TimeEntryApprovalState.Submitted => T["Submitted"],
+        TimeEntryApprovalState.Approved => T["Approved"],
+        _ => T["Posted"],
+    })</span>
 }
 @if (entry.Changes.Count > 0)
 {

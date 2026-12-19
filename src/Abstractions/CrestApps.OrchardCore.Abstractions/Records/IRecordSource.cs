@@ -45,4 +45,19 @@ public interface IRecordSource
     /// <param name="cancellationToken">A token to cancel the lookup.</param>
     /// <returns>The summaries by id.</returns>
     Task<IReadOnlyDictionary<string, RecordSummary>> GetSummariesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets whether a user may view one record, such as before linking it to another. By default a user who may search
+    /// the kind may view every record of it that exists; a source whose records each have their own access, such as
+    /// tickets of a desk, answers for the record.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <param name="id">The record's id.</param>
+    /// <param name="cancellationToken">A token to cancel the check.</param>
+    /// <returns><see langword="true"/> when the record exists and the user may view it.</returns>
+    async Task<bool> CanViewAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
+        => user is not null
+            && !string.IsNullOrEmpty(id)
+            && await CanSearchAsync(user, cancellationToken)
+            && (await GetSummariesAsync([id], cancellationToken)).ContainsKey(id);
 }

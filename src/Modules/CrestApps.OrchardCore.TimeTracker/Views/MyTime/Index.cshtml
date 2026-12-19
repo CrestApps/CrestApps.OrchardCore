@@ -28,8 +28,8 @@
         {
             <p class="mb-3">
                 <span class="badge fs-6" style="background-color: @StageColor(open.StageId)">@StageName(open.StageId)</span>
-                @T["since {0}", TimeTrackerTimeZone.Format(open.StartUtc, zone, "HH:mm")] ·
-                @TimeTrackerTimeZone.Hours((decimal)(Model.NowUtc - open.StartUtc).TotalMinutes)
+                @T["since {0}", TimeTrackerTimeZone.FormatTime(open.StartUtc, zone)] ·
+                @T["{0} h", TimeTrackerTimeZone.Hours((decimal)(Model.NowUtc - open.StartUtc).TotalMinutes)]
             </p>
         }
         @if (Model.ExternalClock is { ControlsViewComponent.Length: > 0 } controls)
@@ -105,7 +105,7 @@
         }
         else
         {
-            <div class="d-flex justify-content-between small text-muted"><span>@TimeTrackerTimeZone.Format(barStart, zone, "HH:mm")</span><span>@TimeTrackerTimeZone.Format(barEnd, zone, "HH:mm")</span></div>
+            <div class="d-flex justify-content-between small text-muted"><span>@TimeTrackerTimeZone.FormatTime(barStart, zone)</span><span>@TimeTrackerTimeZone.FormatTime(barEnd, zone)</span></div>
             <div class="progress mb-3" style="height: 1.5rem" role="img" aria-label="@T["Today's stages"]">
                 @{
                     var cursor = barStart;
@@ -121,7 +121,7 @@
                         <div class="progress-bar bg-transparent" style="width: @((gap / dayLength * 100).ToString("0.###", CultureInfo.InvariantCulture))%"></div>
                     }
 
-                    <div class="progress-bar" style="width: @(((end - start).TotalMinutes / dayLength * 100).ToString("0.###", CultureInfo.InvariantCulture))%; background-color: @StageColor(entry.StageId)" title="@StageName(entry.StageId) @TimeTrackerTimeZone.Format(entry.StartUtc, zone, "HH:mm")–@(entry.EndUtc is null ? T["now"].Value : TimeTrackerTimeZone.Format(entry.EndUtc, zone, "HH:mm"))"></div>
+                    <div class="progress-bar" style="width: @(((end - start).TotalMinutes / dayLength * 100).ToString("0.###", CultureInfo.InvariantCulture))%; background-color: @StageColor(entry.StageId)" title="@StageName(entry.StageId) @TimeTrackerTimeZone.FormatTime(entry.StartUtc, zone)–@(entry.EndUtc is null ? T["now"].Value : TimeTrackerTimeZone.FormatTime(entry.EndUtc, zone))"></div>
                     cursor = end;
                 }
             </div>
@@ -130,8 +130,8 @@
                 {
                     <li class="mb-1">
                         <span class="badge fw-normal" style="background-color: @StageColor(entry.StageId)">@StageName(entry.StageId)</span>
-                        @TimeTrackerTimeZone.Format(entry.StartUtc, zone, "HH:mm")–@(entry.EndUtc is null ? T["now"].Value : TimeTrackerTimeZone.Format(entry.EndUtc, zone, "HH:mm"))
-                        <span class="text-muted">@TimeTrackerTimeZone.Hours((decimal)((entry.EndUtc ?? Model.NowUtc) - entry.StartUtc).TotalMinutes)</span>
+                        @TimeTrackerTimeZone.FormatTime(entry.StartUtc, zone)–@(entry.EndUtc is null ? T["now"].Value : TimeTrackerTimeZone.FormatTime(entry.EndUtc, zone))
+                        <span class="text-muted">@T["{0} h", TimeTrackerTimeZone.Hours((decimal)((entry.EndUtc ?? Model.NowUtc) - entry.StartUtc).TotalMinutes)]</span>
                         @if (entry.Changes.Count > 0)
                         {
                             <span class="badge text-bg-warning fw-normal" title="@string.Join(" · ", entry.Changes.Select(change => $"{change.By}: {change.Reason}"))">@T["Changed by a manager"]</span>
@@ -181,4 +181,10 @@
             </div>
         }
     </div>
+    @if (Context.RequestServices.GetService(typeof(ITimeApprovalService)) is not null)
+    {
+        <div class="card-footer">
+            <a href="@Url.Content("~/Admin/time/my/week")" class="btn btn-primary btn-sm">@T["Review and submit my week"]</a>
+        </div>
+    }
 </div>

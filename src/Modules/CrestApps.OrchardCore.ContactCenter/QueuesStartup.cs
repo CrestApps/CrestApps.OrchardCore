@@ -110,7 +110,8 @@ public sealed class QueuesStartup : StartupBase
             .AddIndexProvider<QueueItemIndexProvider>()
             .AddDataMigration<QueueItemIndexMigrations>()
             .AddIndexProvider<ActivityReservationIndexProvider>()
-            .AddDataMigration<ActivityReservationIndexMigrations>();
+            .AddDataMigration<ActivityReservationIndexMigrations>()
+            .AddDataMigration<QueuesFeatureDependenciesMigrations>();
 
         // Queue and skill administration screens. (Business hours are Business Hours schedules, administered by
         // the Business Hours module.)

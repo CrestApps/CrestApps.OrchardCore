@@ -10,9 +10,9 @@ technical_manual:
 
 | | |
 | --- | --- |
-| **Menu** | **Commerce** → **Inventory**; **Commerce** → **Purchase Orders**; **Settings** → **Commerce** → **Inventory** |
+| **Menu** | **Commerce** → **Inventory**; **Commerce** → **Purchase orders**; **Settings** → **Commerce** → **Inventory** |
 | **Permission** | **View inventory** to look, **Manage inventory** to change stock and the settings |
-| **Feature** | Inventory; **Back-in-Stock Alerts** to email shoppers when a product is back; **Purchase Orders** to order stock from suppliers |
+| **Feature** | Inventory; **Back-in-Stock Alerts** to email shoppers when a product is back; **Purchase orders** to order stock from suppliers |
 
 <AskYourAdmin />
 
@@ -90,7 +90,7 @@ The list and the labels shoppers see count every location together.
 <YouTube video="purchase-orders-and-stock-alerts" title="Starting a purchase order from low stock" start={84} end={115} />
 <YouTube video="inventory" title="Video of a purchase order" start={274} end={323} />
 
-With the **Purchase Orders** feature on, **Commerce** → **Purchase Orders** keeps the stock you order from suppliers, and receives it into a location.
+With the **Purchase orders** feature on, **Commerce** → **Purchase orders** keeps the stock you order from suppliers, and receives it into a location.
 
 1. Click **Add purchase order**, and enter the **Supplier** (earlier suppliers are suggested), the **Supplier's email**, where to **Receive at**, what currency the costs are in (**Costs in**), when it's **Expected**, and a **Note**.
 2. Leave **Start with the items that are low on stock where it's received** ticked to fill it with what's running low, each ordered up to twice its low-stock threshold, or untick it to start empty. Click **Start the order**.
@@ -102,6 +102,76 @@ When stock arrives, enter what came under **Arrived now**, and click **Receive w
 **Cancel order** stops what's still to come; what was received stays in stock. A draft can be deleted. The list shows the open orders, newest first; search by number or supplier, and **Show** picks **Drafts**, **Ordered**, **Partly received**, **Received**, **Canceled** or **All**.
 
 The supplier isn't emailed: send them the order yourself.
+
+### Suppliers as accounts
+
+When your site has **Accounts**, a supplier can be an account. Open the account, go to its **Supplier** tab, tick **This account is a supplier**, and fill in its **Supplier code**, **Order e-mail**, **Our account number**, **Lead time (days)** and **Currency**. On a purchase order, pick it under **Supplier account**: its name and order e-mail fill in when you save, and a new order expects its stock after the lead time. The account's page then shows the **Supplier** tab with its newest purchase orders.
+
+### Supplier price lists
+
+A supplier account can have a price list: what it charges you, in its **Currency**. Open the account's editor, go to its **Supplier** tab and, under **Price list**, click **Add price** for each price:
+
+- **Item**: the product or variant, found by SKU or name.
+- **From quantity**: the quantity the price starts at. Add a row per quantity break, such as 600 each from 1 and 560 each from 10.
+- **Unit cost**: what one unit costs.
+- **First day** and **Last day**: when the price is valid. Leave them empty for a price with no start or end.
+- **Lead time (days)**: how long the supplier takes at this price. Leave it empty for the supplier's usual **Lead time (days)**.
+
+Click **Remove** on a row to take a price off, then save the account. The account's page shows the prices on its **Supplier** tab.
+
+The prices fill in costs for you; you can still change any cost.
+
+- On a purchase order from the supplier, an item you add starts at the supplier's price for its quantity, and changing the quantity moves it to the right quantity break, until you type a cost of your own. A new order started with the items low on stock starts them at the supplier's prices, and expects the stock after the longest lead time.
+- On a requisition, an item you add starts at its usual supplier's price. An item without a usual supplier gets the supplier with the lowest valid price.
+- **Create purchase orders** prices each line at its supplier's price for all the units of the item on the order, gives a line without a supplier the supplier with the lowest valid price, and expects the stock after the longest lead time. A line without a price keeps the requisition's cost.
+
+A price applies only on the days it is valid, and only to orders and requisitions in the supplier's currency.
+
+### Approval of large purchase orders
+
+With **Approvals** on, add a policy for the **Purchase order** approval type under **Approvals** → **Policies**, with the amount from which an approval is needed. **Mark as ordered** on a purchase order of that total or more shows **Waiting for approval** and asks the approvers; once approved it is ordered, and if rejected it goes back to a draft.
+
+## Ask for stock to be bought
+
+With the **Purchase Requisitions** feature on, **Commerce** → **Requisitions** keeps requests to buy stock for a job, a ticket or a customer.
+
+1. Click **Add requisition**, say what it's **For**, and optionally the **Ticket** and the **Customer** it is for, where to **Receive at**, the currency, and when it's **Needed by**. Click **Start the requisition**.
+2. Under **Add items**, click **Find items to buy**, pick them and click **Save**. Set the **Quantity** and **Unit cost** of each.
+3. Click **Submit to purchasing**.
+
+Purchasing picks the **Supplier** of each line (a line left without one gets the supplier with the lowest price on the [supplier price lists](#supplier-price-lists)), then clicks **Create purchase orders** on a requisition, or **Order Submitted** on the list for all of them. Each supplier gets one draft purchase order with the lines for it; the requisition shows the purchase order of each line. As the purchase orders are received, the requisition's **In** column fills up, and it shows **Ready to deliver** once everything is in.
+
+An accepted quote can make the requisition for you: on the quote, convert its hardware section to **Purchase requisition**. Each item of the section that is counted in stock becomes a line, from the product's usual supplier (else the supplier with the lowest price), at the supplier's price when it has one, else the quote's cost.
+
+You see the requisitions you asked for; people who manage requisitions see them all. A draft can be deleted; after that, **Cancel requisition** stops it.
+
+### Take from stock, then deliver
+
+Before ordering, **Take from stock** holds what is already in stock for the requisition, so only the rest is bought. What arrives on its purchase orders is held for it too, so nobody else uses it.
+
+When everything (or part of it) is in, enter the **Serial numbers to deliver** of serialized items and click **Deliver what's ready**. The units leave stock for the requisition's customer, and the requisition shows **Delivered** once every unit is. Canceling a requisition lets go of what was held for it.
+
+## Serial numbers and lots
+
+With the **Serial and Lot Tracking** feature on, open a product and, in its **Purchasing** card, set **Track units by** to **Serial number** or **Lot**. With Assets on, **Delivered units become** picks the asset type a delivered unit becomes.
+
+- When a purchase order arrives, enter the serial numbers of a serialized item (one per line) under **Arrived now**, or the lot and its use-by date. A receipt without them is refused, and a serial number can't be received twice.
+- **Commerce** → **Serial numbers** lists them; search by number and **Show** those in stock or issued. A serial number's page shows where it came from, where it is, and who it went to. **Issue** gives it to a customer.
+- A serial number can be issued once. Lots are used oldest first.
+- **Move between locations** of a serialized item asks for the **Serial numbers** that move: pick them from those at the **From** location, one per unit. The serial number's page then shows the move under its history.
+- When an order ships, its serial numbers leave stock: on the order's **New shipment** form, pick the **Serial numbers** of each serialized item, or leave them empty to send the units received first. The serial numbers are checked again when the shipment is marked shipped. An order nobody ships, such as one paid at the counter, hands over the units received first when it is paid. A returned shipment, an order return, or an order canceled or refunded with its stock put back puts the serial numbers back in stock.
+- Parts used on a work order leave the van or location with their serial numbers: see [Work orders](../field-service/work-orders.md#work-a-work-order).
+- A serial number is never in two places: one that isn't in stock at the location can't be issued, moved or shipped.
+- A serialized unit delivered to a customer (on a requisition, an order or a work order) becomes the customer's asset, linked to what it was delivered for. When a monitoring tool already reported a device with that serial number, the unit takes that asset, and a device reported after it was delivered keeps the same asset: the customer never gets the device twice.
+
+### From a quote to the customer's assets
+
+1. The customer accepts a quote with a hardware section. Convert the section to **Purchase requisition**: a submitted requisition for the quote's customer appears under **Commerce** → **Requisitions**.
+2. Purchasing picks the suppliers and clicks **Create purchase orders**, then **Mark as ordered** on each purchase order (a large one may wait for approval first).
+3. When the hardware arrives, receive it on the purchase order with its serial numbers.
+4. On the requisition, enter the serial numbers and click **Deliver what's ready**. Each router, firewall or switch becomes one of the customer's assets, of the type its product names.
+
+Inventory, purchase orders, requisitions and serial numbers don't need the store: a site without Carts, Checkout or Orders can use them all.
 
 ## Export and import counts
 
@@ -200,6 +270,8 @@ Under **Settings** → **Commerce** → **Inventory**:
 A recipe can set counts with a **Stock** step, finding each item by its ids or its SKU; see the [Inventory technical manual](../../modules/inventory.md) for its format.
 
 To copy counts to another site, add the **Stock** step to a deployment plan (**Commerce** category). It exports every item with its ids and SKU. The products themselves need a content step, before the **Stock** step.
+
+Supplier price lists have the **SupplierPrices** recipe step and the **Supplier price lists** deployment step (**Inventory** category). Importing a supplier's list replaces its prices; a price can name its item by SKU. Put the supplier accounts and the stock before it. A supplier's price file (CSV) isn't imported directly: turn it into the recipe step.
 
 ## Try a sample
 

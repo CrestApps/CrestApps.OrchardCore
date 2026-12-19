@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.AccountingSync</RootNamespace>
+    <Title>CrestApps OrchardCore Accounting Sync Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for keeping an accounting package in step with the site's billing: the accounting provider a
+      package's feature registers (customers, items, invoices, credit notes and journals out; payments in), the mapping
+      of the site's customers, items and tax codes to the package's records, the sync log entries of the leased work
+      queue that exports each issued invoice once and imports each payment once, and the sources of prepaid revenue.
+    </Description>
+    <PackageTags>$(PackageTags) AccountingSync Accounting Bookkeeping Integrations Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.DataConnectors.Abstractions\CrestApps.OrchardCore.DataConnectors.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Invoicing.Abstractions\CrestApps.OrchardCore.Invoicing.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

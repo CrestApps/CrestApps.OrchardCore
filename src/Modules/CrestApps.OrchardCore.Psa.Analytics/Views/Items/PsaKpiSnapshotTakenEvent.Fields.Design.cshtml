@@ -1,0 +1,4 @@
+@model ActivityViewModel<PsaKpiSnapshotTakenEvent>
+
+<header><h4><i class="fa-solid fa-chart-line" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["PSA KPI Snapshot Taken"])</h4></header>
+<p class="hint">@T["Starts when the nightly PSA KPI snapshot is kept."]</p>

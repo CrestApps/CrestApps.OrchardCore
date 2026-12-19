@@ -1,0 +1,11 @@
+@model ShapeViewModel<ProjectTask>
+
+<partial name="ProjectTaskStatusBadge" model="Model.Value.Status" />
+@if (Model.Value.Critical && Model.Value.Status is not (ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled))
+{
+    <span class="badge text-bg-danger fw-normal" title="@T["On the critical path: any slip moves the end of the project."]">@T["Critical"]</span>
+}
+@if (Model.Value.PinConflict)
+{
+    <span class="badge text-bg-warning fw-normal" title="@T["Pinned earlier than its predecessors allow."]"><i class="fa-solid fa-thumbtack me-1" aria-hidden="true"></i>@T["Pin conflict"]</span>
+}

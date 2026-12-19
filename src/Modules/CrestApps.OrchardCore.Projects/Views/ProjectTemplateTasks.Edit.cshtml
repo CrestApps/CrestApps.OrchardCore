@@ -1,0 +1,72 @@
+@model ProjectTemplateTasksViewModel
+
+@{
+    var prefix = Html.NameFor(m => m.Tasks).ToString();
+    var templateRow = new ProjectTemplateTaskRowEditor(prefix, "__KEY__", new ProjectTemplateTaskRow { DurationHours = 8, EstimateHours = 8 }, Model);
+    var dependencyPrefix = Html.NameFor(m => m.Dependencies).ToString();
+    var dependencyTemplateRow = new ProjectTemplateDependencyRowEditor(dependencyPrefix, "__KEY__", new ProjectTemplateDependencyRow(), Model);
+}
+
+<div data-repeater>
+    <p class="hint">@T["Tasks name the work role they need, never a person: people are chosen on each project. A duration of 0 makes a milestone. Dependencies are set below; a new task can depend on another once both are saved."]</p>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Tasks.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" style="min-width: 14rem;">@T["Title"]</th>
+                    <th scope="col">@T["Phase"]</th>
+                    <th scope="col">@T["Work role"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Hours"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Effort"]</th>
+                    <th scope="col">@T["Bill"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Tasks.Count; i++)
+                {
+                    <partial name="_ProjectTemplateTaskRow" model="new ProjectTemplateTaskRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Tasks[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Tasks.Count == 0 ? null : "hidden")>@T["No tasks yet. Add the tasks and milestones a project made from this template starts with."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ProjectTemplateTaskRow" model="templateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add task"]</button>
+</div>
+
+<h3 class="h6 mt-4">@T["Dependencies"]</h3>
+<div data-repeater>
+    <p class="hint">@T["A task can depend on several others. Each row is one task and one task it waits for; a lag waits that many working hours."]</p>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Dependencies.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Task"]</th>
+                    <th scope="col">@T["Depends on"]</th>
+                    <th scope="col">@T["Type"]</th>
+                    <th scope="col" style="width: 6rem;">@T["Lag"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Dependencies.Count; i++)
+                {
+                    <partial name="_ProjectTemplateDependencyRow" model="new ProjectTemplateDependencyRowEditor(dependencyPrefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Dependencies[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Dependencies.Count == 0 ? null : "hidden")>@T["No dependencies yet: every task can start when the project starts."]</p>
+
+    <template data-repeater-template>
+        <partial name="_ProjectTemplateDependencyRow" model="dependencyTemplateRow" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add dependency"]</button>
+</div>
+<script asp-name="crestapps-repeater" at="Foot"></script>

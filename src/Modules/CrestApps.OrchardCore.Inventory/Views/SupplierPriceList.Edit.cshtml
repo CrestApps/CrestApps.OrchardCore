@@ -1,0 +1,63 @@
+@model CrestApps.OrchardCore.Inventory.Suppliers.SupplierPriceListEditViewModel
+@using CrestApps.OrchardCore.Inventory.Suppliers
+
+@{
+    var prefix = Html.NameFor(m => m.Prices).ToString();
+    var templateRow = new SupplierPriceRowEditor(prefix, "__KEY__", new SupplierPriceRow { MinQuantity = 1 }, Model);
+}
+
+<div asp-validation-class-for="Prices">
+    <p class="hint">@T["What the supplier charges you, in {0}. A purchase order or requisition line in {0} for this supplier starts at the valid price for its quantity; the buyer can still change it.", Model.Currency ?? T["the supplier's currency"].Value]</p>
+    <span asp-validation-for="Prices"></span>
+    <div data-repeater>
+        <div class="table-responsive position-relative" data-repeater-table hidden="@(Model.Prices.Count == 0)">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col" style="min-width: 12rem;">@T["Item"]</th>
+                        <th scope="col" style="min-width: 6rem;">@T["From quantity"]</th>
+                        <th scope="col" style="min-width: 8rem;">@T["Unit cost"]</th>
+                        <th scope="col">@T["First day"]</th>
+                        <th scope="col">@T["Last day"]</th>
+                        <th scope="col" style="min-width: 6rem;">@T["Lead time (days)"]</th>
+                        <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody data-repeater-rows>
+                    @for (var i = 0; i < Model.Prices.Count; i++)
+                    {
+                        <partial name="_SupplierPriceRow" model="new SupplierPriceRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Prices[i], Model)" />
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted" data-repeater-empty hidden="@(Model.Prices.Count > 0)">@T["No prices yet. Add what the supplier charges for the items you buy from it."]</p>
+
+        <template data-repeater-template>
+            <partial name="_SupplierPriceRow" model="templateRow" />
+        </template>
+
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add price"]</button>
+    </div>
+    <span class="hint d-block mt-2">@T["Add a row per quantity break: the price with the highest 'From quantity' not above the quantity bought applies. Leave the days empty for a price with no start or end, and the lead time empty for the supplier's usual one."]</span>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>
+<script at="Foot">
+    (function () {
+        if (window.crestAppsSupplierPriceRows) {
+            return;
+        }
+
+        window.crestAppsSupplierPriceRows = true;
+
+        // A row added from the template starts its item picker.
+        document.addEventListener('crestapps:repeater-added', function (event) {
+            const row = event.detail && event.detail.row;
+
+            if (row && row.matches('[data-supplier-price-row]') && window.CrestAppsItemSelector) {
+                window.CrestAppsItemSelector.initAll(row);
+            }
+        });
+    })();
+</script>

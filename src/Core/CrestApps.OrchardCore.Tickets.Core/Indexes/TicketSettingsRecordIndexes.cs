@@ -49,6 +49,16 @@ public sealed class TicketViewIndex : TicketSettingsRecordIndex;
 public sealed class TicketBoardIndex : TicketSettingsRecordIndex;
 
 /// <summary>
+/// Indexes the ticket templates.
+/// </summary>
+public sealed class TicketTemplateIndex : TicketSettingsRecordIndex;
+
+/// <summary>
+/// Indexes the escalation chains.
+/// </summary>
+public sealed class TicketEscalationChainIndex : TicketSettingsRecordIndex;
+
+/// <summary>
 /// Maps a kind of settings record to its index, in the service desk's collection.
 /// </summary>
 /// <typeparam name="T">The record.</typeparam>

@@ -6,11 +6,11 @@
 <span class="badge ta-badge fw-normal">@Model.Value.TypeName</span>
 @if (asset.Status != AssetStatus.Active)
 {
-    <span class="badge @(asset.Status == AssetStatus.OutOfService ? "text-bg-warning" : "ta-badge") fw-normal">@asset.Status</span>
+    <span class="badge @(asset.Status == AssetStatus.OutOfService ? "text-bg-warning" : "ta-badge") fw-normal">@AssetNames.Of(Names, asset.Status)</span>
 }
 @if (asset.OwnerKind != AssetOwnerKind.Internal)
 {
-    <span class="badge ta-badge fw-normal">@T["{0}: {1}", asset.OwnerKind, Model.Value.OwnerName]</span>
+    <span class="badge ta-badge fw-normal">@T["{0}: {1}", AssetNames.Of(Names, asset.OwnerKind), Model.Value.OwnerName]</span>
 }
 @if (!string.IsNullOrEmpty(Model.Value.ParentName))
 {

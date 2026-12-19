@@ -1,0 +1,22 @@
+@model RateCardSummaryViewModel
+
+@{
+    var card = Model.Card;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+}
+
+@switch (card.Status)
+{
+    case RateCardStatus.Active:
+        <span class="badge ta-badge fw-normal"><i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["Active"]</span>
+        break;
+    case RateCardStatus.Retired:
+        <span class="badge ta-badge fw-normal"><i class="fa-solid fa-box-archive text-secondary me-1" aria-hidden="true"></i>@T["Retired"]</span>
+        break;
+    default:
+        <span class="badge ta-badge fw-normal"><i class="fa-solid fa-pen text-warning me-1" aria-hidden="true"></i>@T["Draft"]</span>
+        break;
+}
+<span class="badge ta-badge fw-normal">@Model.Scope</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Days the card is in force"]"><i class="fa-regular fa-calendar me-1" aria-hidden="true"></i>@(card.EffectiveTo is { } to ? T["{0} to {1}", card.EffectiveFrom.ToString("d", culture), to.ToString("d", culture)] : T["From {0}", card.EffectiveFrom.ToString("d", culture)])</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Rates on the card"]"><i class="fa-solid fa-table-cells me-1" aria-hidden="true"></i>@T.Plural(card.Lines.Count, "1 rate", "{0} rates")</span>

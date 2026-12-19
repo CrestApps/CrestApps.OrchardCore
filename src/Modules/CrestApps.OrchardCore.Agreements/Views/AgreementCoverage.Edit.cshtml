@@ -1,0 +1,45 @@
+@model AgreementCoverageViewModel
+@{
+    var listName = Html.NameFor(model => model.Rows).ToString();
+
+    Task<Microsoft.AspNetCore.Html.IHtmlContent> RowAsync(string key, CoverageRuleRowViewModel row, int number)
+        => Html.PartialAsync("_AgreementCoverageRow", row, AgreementRepeaterRows.For(ViewData, Model, listName, key, row, number));
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IsAccountDefault" type="checkbox" class="form-check-input" />
+            <label asp-for="IsAccountDefault" class="form-check-label">@T["The account's default agreement"]</label>
+            <span class="hint dashed">@T["Wins when agreements cover the work equally and started on the same day. It never covers work its rules don't."]</span>
+        </div>
+        @if (Model.HasEarlierTerms)
+        {
+            <p class="hint mt-2 mb-0">@T["Until rules are added here, the agreement covers work by the terms other modules keep on it, such as its ticket terms."]</p>
+        }
+        <p class="hint mt-2 mb-0">@T["When several agreements cover the work, the one whose matching rule names the most kinds of criteria wins; umbrella agreements always come last. Work a matching exclude rule leaves out goes to the next agreement, or to none. Time already charged to the agreement stays on it when a rule is removed."]</p>
+    </div>
+</div>
+<div data-repeater>
+    <div class="ocat-wrapper" data-repeater-empty hidden="@(Model.Rows.Count > 0)">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["No rules yet."]</p>
+        </div>
+    </div>
+    <div data-repeater-rows>
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            @await RowAsync(AgreementRepeaterRows.KeyOf(Model.RowKeys, i), Model.Rows[i], i + 1)
+        }
+    </div>
+    <template data-repeater-template>
+        @await RowAsync(AgreementRepeaterRows.TemplateKey, new CoverageRuleRowViewModel { IsNew = true }, 0)
+    </template>
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add rule"]</button>
+        </div>
+    </div>
+</div>
+<partial name="_AgreementRepeaterScript" />

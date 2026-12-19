@@ -17,8 +17,8 @@
 @if (Model.Links.Count > 0 || Model.Incidents.Count > 0 || Model.HiddenIncidents > 0 || Model.CanEdit)
 {
     <div class="card mb-3">
+        <h2 class="card-header fs-6 fw-normal">@T["Links"]</h2>
         <div class="card-body">
-            <h2 class="h6">@T["Links"]</h2>
             @if (Model.Links.Count > 0)
             {
                 <ul class="list-unstyled small">

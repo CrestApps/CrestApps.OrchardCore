@@ -1,0 +1,18 @@
+@model CapacityProfileTargetsViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="HolidayScheduleId" class="ocat-label">@T["Holidays"]</label>
+    <div class="ocat-limited">
+        @await Component.InvokeAsync("HoursSchedulePicker", new { name = Html.NameFor(m => m.HolidayScheduleId).ToString(), selectedValue = Model.HolidayScheduleId, emptyText = T["The site's holidays"].Value })
+        <span class="hint">@T["The closed dates of this business hours schedule are the person's holidays."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="UtilizationTargetPercent">
+    <label asp-for="UtilizationTargetPercent" class="ocat-label">@T["Utilization target (%)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="UtilizationTargetPercent" type="number" min="0" max="200" step="1" class="form-control" />
+        <span asp-validation-for="UtilizationTargetPercent" class="text-danger"></span>
+        <span class="hint">@T["The share of the person's capacity planned work should take. Empty uses the site's target."]</span>
+    </div>
+</div>

@@ -204,6 +204,11 @@ public class StaffHomeViewModel
 
     public bool UsesTeams { get; set; }
 
+    // The signed-in user, and whether they may add themselves as staff (they manage staff and are not staff yet).
+    public string UserId { get; set; }
+
+    public bool CanAddSelf { get; set; }
+
     public List<CrestApps.OrchardCore.Staff.Services.StaffHomeLink> Links { get; set; } = [];
 }
 

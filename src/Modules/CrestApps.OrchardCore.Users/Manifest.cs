@@ -92,3 +92,29 @@ using OrchardCore.Modules.Manifest;
         UsersConstants.Feature.Area,
     ]
 )]
+
+[assembly: Feature(
+    Name = "Session Policy",
+    Category = "Users",
+    Description = "Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under Settings > Security > Session Policy.",
+    Id = UsersConstants.Feature.SessionPolicy,
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Users,
+        UsersConstants.Feature.Area,
+    ]
+)]
+
+[assembly: Feature(
+    Name = "Access Review",
+    Category = "Users",
+    Description = "A data source for reports and data pipelines with what an access review needs: each user's roles, sign-in factors and last sign-in, the permissions of each role, and the teams, accounts and projects a user belongs to.",
+    Id = UsersConstants.Feature.AccessReview,
+    Dependencies =
+    [
+        OrchardCoreFeatureIds.Users,
+        OrchardCoreFeatureIds.Roles,
+        OrchardCoreFeatureIds.DataPipelinesCore,
+        UsersConstants.Feature.Area,
+    ]
+)]

@@ -27,6 +27,13 @@ public sealed class RecurringPlan : InvoicingDocument
     public DateOnly? EndDate { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the plan makes one last run on its <see cref="EndDate"/> when that day falls between two
+    /// runs of its schedule, for the part period it ends in. A plan that bills at the end of each period (in arrears)
+    /// otherwise never bills a period its end cuts short.
+    /// </summary>
+    public bool RunsOnEndDate { get; set; }
+
+    /// <summary>
     /// Gets or sets how many runs the plan makes in all, if it ends after a number of runs.
     /// </summary>
     public int? MaxRuns { get; set; }

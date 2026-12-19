@@ -18,13 +18,16 @@ The admin screens are described in the User Manual: [Assets](../user-manual/fiel
 | --- | --- | --- |
 | Assets | `CrestApps.OrchardCore.Assets` | — |
 | Fleet | `CrestApps.OrchardCore.Assets.Fleet` | Assets, Calendars Resources |
+| Asset Relationships | `CrestApps.OrchardCore.Assets.Relationships` | Assets |
+| Software Licenses | `CrestApps.OrchardCore.Assets.Software` | Assets |
+| Asset Discovery | `CrestApps.OrchardCore.Assets.Discovery` | Assets |
 
 ## Records
 
 All live in the `Assets` YesSql collection.
 
-- **`AssetType`**: `Name`, `Category` (`Equipment`, `Vehicle`, `Tool`, `CustomerUnit`, `Component`, `Facility`), `Description`, `Attributes` (`AssetAttributeDefinition`: `Name`, `Kind` Text, Number, Date or YesNo) and `Meters` (`MeterDefinition`: `Name`, `Unit`, `Cumulative`, true by default). Two attributes or meters can't share a name.
-- **`Asset`**: `Number` (the next `A-00042` when left empty, unique), `Name`, `AssetTypeId`, `ProductId`, `SerialNumber`, `Manufacturer`, `Model`, `OwnerKind` (`Internal`, `Customer`, `Account`, `Contact`) and `OwnerId` (required unless internal), `Location` (an `Address`, with coordinates once geocoded; a changed address loses its old ones), `ParentAssetId` (the hierarchy; an asset can't be inside itself, directly or further up), `Status` (`Active`, `InService`, `OutOfService`, `Retired`), `InstallDate`, `Warranty` (`StartDate`, `EndDate`, `Provider`, `Terms`; `Covers(date)`), `Attributes` (values of its type's attributes, by name), `Documents` (media paths) and `Fleet`.
+- **`AssetType`**: `Name`, `Category` (`Equipment`, `Vehicle`, `Tool`, `CustomerUnit`, `Component`, `Facility`), `Description`, `Attributes` (`AssetAttributeDefinition`: `Name`, `Kind` Text, Number, Date or YesNo) and `Meters` (`MeterDefinition`: `Name`, `Unit`, `Cumulative`, true by default). Two attributes or meters can't share a name. The editor adds and removes attributes and meters with **Add attribute**, **Add meter** and the trash button (the shared `crestapps-repeater`, so the feature depends on CrestApps Resources).
+- **`Asset`**: `Number` (the next `A-00042` when left empty, unique), `Name`, `AssetTypeId`, `ProductId`, `SerialNumber`, `Manufacturer`, `Model`, `OwnerKind` (`Internal`, `Customer`, `Account`, `Contact`) and `OwnerId` (required unless internal), `Location` (an `Address`, with coordinates once geocoded; a changed address loses its old ones), `ParentAssetId` (the hierarchy; an asset can't be inside itself, directly or further up), `Status` (`Active`, `InService`, `OutOfService`, `Retired`), `InstallDate`, `Warranty` (`StartDate`, `EndDate`, `Provider`, `Terms`; `Covers(date)`), `Attributes` (values of its type's attributes, by name), `Documents` (media paths, picked with Orchard Core's media picker when Media is on, typed one a line otherwise) and `Fleet`. The editor enters `Location` with the Addresses building block's editor (`IAddressEditorService`), so the feature depends on Addresses.
 - **`AssetMeterReading`** (only ever added): `AssetId`, `Meter`, `Value`, `Utc`, `Source` (`Manual`, `WorkOrder`, `Api`), `SourceId`, `RecordedBy`.
 
 `AssetStore.ListByCategoryAsync(category, statuses)` lists the assets whose type is of a category, such as every vehicle, by name; the asset list filters the same way with `category` (for example `assets?category=Vehicle`).
@@ -54,6 +57,53 @@ With Omnichannel Management on, a CRM contact's page, and with Accounts on, an a
 - **Booking.** A schedulable asset gets its own calendar of the Calendars **Equipment** type, which allows one booking at a time, so the calendar refuses a visit that overlaps another. `FleetCalendarHandler` creates it when the asset is saved, finds it again by source (`Asset`, the asset's id) and keeps its name.
 - **Van stock.** With Inventory on, an asset that carries stock gets its own Inventory `StockLocation`, owned by the asset (`OwnerKind` `Asset`). Parts used on a job come off it with `IInventoryService.ConsumeAsync`. A van's location never fulfills orders.
 
+## Configuration items
+
+Assets are the configuration items (CIs) the service desk, changes and agreements rely on.
+
+- **Life cycle.** `Asset.LifecycleState` (`Ordered`, `InStock`, `Deployed`, `InRepair`, `Retired`, `Disposed`, or none) sits beside `Status` and is edited in the editor's **Life cycle** card. `AssetIndex` keeps it, with the warranty's last day as a number (`WarrantyEndDay`, such as 20261120).
+- **External keys.** `Asset.ExternalKeys` (`AssetExternalKey`: `Source`, `Key`) are the keys other systems know the asset by. Each source and key names one asset of the tenant: `AssetHandler` refuses a second one, and `AssetExternalKeyIndex` (one row per key) finds it (`AssetStore.FindByExternalKeyAsync(source, key)`).
+- **Manual fields.** `Asset.ManualFields` lists the fields a person set by hand (`AssetFields`: `Name`, `SerialNumber`, `Manufacturer`, `Model`, `Status`, `LifecycleState`, `Owner`, and `Attribute:` plus an attribute's name). When a person saves an asset that has external keys, the fields they changed are added (`AssetFields.MarkChanged`); the **Life cycle** card lists them so one can be cleared and written by discovery again.
+- **Relationships** (Asset Relationships feature). Record links ([typed record links](./resources.md)) between two assets with the kinds of `AssetLinkKinds`: `DependsOn`/`DependedOnBy`, `RunsOn`/`Hosts`, `ConnectedTo` (the same both ways), `InstalledOn`/`HasInstalled`, `Contains`/`ContainedIn` and `BackedUpBy`/`BacksUp`. The **Relationships** card of the asset's page lists them, links another asset (`assets/view/{id}/relationships/link`, Manage assets, and View assets on both through the record link service) and removes one.
+- **Impact.** `IAssetImpactService.GetImpactAsync(assetId, maxDepth)` walks the relationships breadth first and lists the assets a failure reaches: those that depend on it, run on it, are installed on it or sit inside it, then theirs, at most 10 relationships deep (`AssetsConstants.MaxImpactDepth`) and 500 assets; each asset once, at the depth first reached, never the asset itself. Connections and backups don't carry a failure. The **Relationships** card shows the first 25.
+- **Linked assets can't be deleted.** `AssetRecordLinkUsage`, an `IAssetUsage` of the Assets feature, reports any record link to the asset: a relationship, a ticket it affects, a change, an agreement. The asset is retired instead.
+
+## Software licenses
+
+The Software Licenses feature keeps `SoftwareLicense` records in the `Assets` collection: `Number` (the next `SL-00042` when empty), `Product`, `Version`, `Publisher`, `Reference` (the order or contract, never the license key), `Seats` (0 for no limit), `ExpiresOn`, `AccountId`, `AssetIds` and `Notes`. A license can't be installed on more assets than its seats, nor on an asset that doesn't exist. `SoftwareLicenseIndex` (number, product, account, last day) and `SoftwareLicenseAssetIndex` (one row per asset) back the list under **Assets** → **Software licenses** (`assets/software-licenses`, View assets; Manage assets to change), the **Software licenses** card of an asset's page, and `SoftwareLicenseAssetUsage`, which keeps an asset a license is installed on from being deleted.
+
+## Expiry notices
+
+`AssetExpiryNotices.SendDueAsync(today)` tells each `IAssetExpiryNotifier` that a warranty or a software license ends within the lead days, once for each end date: the date told is kept on the record (`WarrantyNoticeSentFor`, `ExpiryNoticeSentFor`), so a second run sends nothing and a renewed date is told again. The **Asset expiry notices** background task runs it hourly with today in the site's time zone. With Notifications on, the administrators and the users of the roles that grant Manage assets get a notification; with Software Licenses and Workflows on, the **Asset Warranty Expiring** and **Software License Expiring** events start.
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Assets": {
+        "LeadDays": 30
+      }
+    }
+  }
+}
+```
+
+`LeadDays` (default 30) is read from the tenant's configuration (`OrchardCore__CrestApps__Assets__LeadDays`).
+
+## Discovery
+
+The Asset Discovery feature keeps assets up to date from other systems. A module registers an `IAssetDiscoverySource` (`Name`, `DisplayName`, `DiscoverAsync`) with `services.AddAssetDiscoverySource<TSource>()`; the **Asset discovery** background task asks each source hourly and calls `IAssetDiscoveryService.UpsertAsync(source, device)` for each `DiscoveredAsset` (`Key`, `AssetTypeId`, `Name`, `SerialNumber`, `Manufacturer`, `Model`, `OwnerKind`/`OwnerId`, `Status`, `LifecycleState`, `Attributes`):
+
+- The device is matched by the source's name and its key, under a lock on the key, so two runs create it once. With no asset of that key, a device with a serial number is matched to the one asset with that serial number that has no key from the source (an asset delivered before its monitoring agent was installed, such as a serialized unit Inventory delivered on a requisition, an order or a work order), and that asset gets the key: the device is not made a second asset and counted twice. Inventory's delivery does the same the other way round: a unit delivered with the serial number of a device already reported takes that asset. Two or more assets with the serial number match none. A new device needs an asset type; it gets the key as its external key.
+- A value left `null` is not reported. A field in `ManualFields` is never written.
+- An asset whose values already match is not saved: a second upsert of the same device returns `Unchanged`.
+
+No source ships with the feature; remote monitoring connectors add theirs.
+
+## Agreement quantities
+
+With Agreements on, an agreement's recurring line can take its quantity from **Assets of the account** (`IAdditionQuantitySource` kind `AccountAssets`): the number of assets the agreement's account owns, of the asset types ticked **Count on agreements**, that are in use (state Active) and deployed when they track their life cycle. It is read on the billing day.
+
 ## Inventory changes
 
 - Stock locations moved from the Inventory settings to a `StockLocation` store (`ItemId` is the location id, `Name`, `Address`, `Position`, `OwnerKind`, `OwnerId`). A migration step moves the locations kept in the settings into it once it has run, keeping their ids and their order, so stock levels and movements still point at them; until then `InventoryLocationService` also reads the settings. The settings page edits the site's own locations in the store; locations owned by other records are managed with their owner.
@@ -66,12 +116,27 @@ With Omnichannel Management on, a CRM contact's page, and with Accounts on, an a
 - `DisplayDriver<Asset>` for the `DetailAdmin` display type: adds a card to the asset's page (`assets/view/{id}`), under its own cards. The page builds it with `IDisplayManager<Asset>.BuildDisplayAsync(asset, updater, "DetailAdmin")`; the built-in drivers show nothing there.
 - `DisplayDriver<AssetRow>`: adds to a row of the asset list (zones `Content`, `Tags` and `Actions`; grid columns `Name` and `Details`).
 - `IAssetUsage`: keeps an asset your records point to from being deleted (see above).
+- `IAssetImpactService`: what a failure of an asset impacts (see [Configuration items](#configuration-items)).
+- `IAssetDiscoverySource` and `IAssetDiscoveryService`: keep assets up to date from another system (see [Discovery](#discovery)).
+- `IAssetExpiryNotifier` (`services.AddAssetExpiryNotifier<T>()`): hear about warranties and licenses that end soon, once per end date.
+
+## Workflows and data source
+
+With Software Licenses and Workflows on: the events **Software License Created**, **Software License Updated**, **Software License Deleted**, **Software License Expiring** (input `LicenseId`, `Number`, `Product`, `AccountId`, `Seats`, `AssetIds`, `ExpiresOn`) and **Asset Warranty Expiring** (`AssetId`, `Number`, `Name`, `EndDate`), and the task **Assign Software License** (license id, asset id, remove; outcomes `Done`, `NotFound`, `Refused` when the seats are used).
+
+With Data Pipelines on, the **Assets** data source has the **Asset register** data set (number, name, type, owner, state, life cycle state, warranty end) and, with Software Licenses on, **Software licenses** (product, seats, seats used, expiry, account). Both need View assets.
 
 ## Recipes and deployment
 
 <YouTube video="field-service-administration" title="Video of copying the asset setup with a deployment plan" start={298} end={359} />
 
-The `Assets` recipe step creates or updates asset types (`Types`) and assets (`Assets`, parents first) by `ItemId`, with the editor's checks. The **Asset types and assets** deployment step exports the types, and the assets unless told not to. Meter readings stay where they were taken.
+The `Assets` recipe step creates or updates asset types (`Types`) and assets (`Assets`, parents first) by `ItemId`, with the editor's checks. The **Asset types and assets** deployment step exports the types, and the assets unless told not to. Meter readings stay where they were taken. An asset's `LifecycleState`, `ExternalKeys`, `ManualFields` and a type's `CountsOnAgreements` travel with them; relationships are record links, exported by the **Record links** step.
+
+The `SoftwareLicenses` recipe step creates or updates licenses (`Licenses`) by `ItemId`, with the editor's checks; import the assets they are installed on first. The **Software licenses** deployment step exports every license.
+
+## Bulk import
+
+With Content Transfer on, the **Assets** import target (`Assets.Asset`) loads assets from a CSV or Excel file, matched by an `ExternalKeys` entry with the source `Import`, so a corrected file updates the assets it already created. See the [PSA migration toolkit](./psa-migration.md) for its columns.
 
 ## Permissions
 
@@ -79,5 +144,5 @@ The `Assets` recipe step creates or updates asset types (`Types`) and assets (`A
 
 | Permission | Allows |
 | --- | --- |
-| `ManageAssets` (Manage assets) | Asset types, assets and meter readings. |
+| `ManageAssets` (Manage assets) | Asset types, assets and meter readings; relationships and software licenses. |
 | `ViewAssets` (View assets) | The asset list and pages. Implied by Manage assets. |

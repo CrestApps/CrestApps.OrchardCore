@@ -36,7 +36,9 @@ public static class StockItemSearchEndpoints
         IAuthorizationService authorizationService,
         IStockItemStore items)
     {
-        if (!await authorizationService.AuthorizeAsync(httpContext.User, InventoryPermissions.ManageInventory))
+        // Purchase orders and requisitions pick stock items: someone who may only request purchases finds them too.
+        if (!await authorizationService.AuthorizeAsync(httpContext.User, InventoryPermissions.ManageInventory) &&
+            !await authorizationService.AuthorizeAsync(httpContext.User, CrestApps.OrchardCore.Inventory.Core.ProcurementPermissions.RequestPurchases))
         {
             return Results.Forbid();
         }

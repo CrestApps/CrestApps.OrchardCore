@@ -17,6 +17,8 @@
     <PackageReference Include="CrestApps.Core.Abstractions" />
     <PackageReference Include="OrchardCore.Abstractions" />
     <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+    <!-- Attainment reads a completion's local date. -->
+    <PackageReference Include="NodaTime" />
   </ItemGroup>
 
   <ItemGroup>

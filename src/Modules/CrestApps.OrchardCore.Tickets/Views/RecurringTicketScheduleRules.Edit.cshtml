@@ -1,0 +1,54 @@
+@using CrestApps.OrchardCore.Tickets.Models
+@using CrestApps.OrchardCore.Tickets.Recurring
+@model RecurringTicketScheduleViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="LeadDays" class="ocat-label">@T["Open the ticket"]</label>
+    <div class="ocat-end">
+        <div class="input-group">
+            <input asp-for="LeadDays" class="form-control" type="number" min="0" max="365" />
+            <span class="input-group-text">@T["days before each occurrence"]</span>
+        </div>
+        <span asp-validation-for="LeadDays" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="EndRule" class="ocat-label">@T["Ends"]</label>
+    <div class="ocat-end">
+        <select asp-for="EndRule" class="form-select">
+            <option value="@RecurringTicketEndRule.Never">@T["Never"]</option>
+            <option value="@RecurringTicketEndRule.OnDate">@T["On a date"]</option>
+            <option value="@RecurringTicketEndRule.AfterOccurrences">@T["After a number of occurrences"]</option>
+        </select>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="EndsOn" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-end">
+        <input asp-for="EndsOn" class="form-control" type="date" />
+        <span asp-validation-for="EndsOn" class="text-danger"></span>
+        <span class="hint">@T["Used when the schedule ends on a date."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="EndAfterOccurrences" class="ocat-label">@T["Occurrences"]</label>
+    <div class="ocat-end">
+        <input asp-for="EndAfterOccurrences" class="form-control" type="number" min="1" />
+        <span asp-validation-for="EndAfterOccurrences" class="text-danger"></span>
+        <span class="hint">@T["Used when the schedule ends after a number of occurrences."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="WhenPreviousOpen" class="ocat-label">@T["While the previous ticket is open"]</label>
+    <div class="ocat-end">
+        <select asp-for="WhenPreviousOpen" class="form-select">
+            <option value="@RecurringTicketWhenPreviousOpen.Create">@T["Open the next ticket anyway"]</option>
+            <option value="@RecurringTicketWhenPreviousOpen.Skip">@T["Skip the occurrence"]</option>
+        </select>
+        <span class="hint">@T["The previous ticket is open until it is solved or closed."]</span>
+    </div>
+</div>

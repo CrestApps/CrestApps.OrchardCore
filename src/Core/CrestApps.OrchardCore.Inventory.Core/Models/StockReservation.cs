@@ -14,6 +14,12 @@ public sealed class StockReservation : CatalogItem
 
     public string OrderId { get; set; }
 
+    /// <summary>
+    /// Gets or sets the demand the units are held for instead of an order, as <c>Kind:Id</c>, such as a purchase
+    /// requisition; such a hold never expires.
+    /// </summary>
+    public string Demand { get; set; }
+
     public int Quantity { get; set; }
 
     /// <summary>

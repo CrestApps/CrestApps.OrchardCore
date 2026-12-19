@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
@@ -9,8 +10,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
-/// Marks a draft purchase order with at least one line as ordered, as the Mark ordered button of Commerce › Purchase
-/// orders does. It records the status only: nothing is sent to the supplier.
+/// Marks a draft purchase order with at least one line as ordered, through <see cref="PurchaseOrderOrdering"/> as the
+/// Mark ordered button of Commerce › Purchase orders does, so an approval policy can hold it for approval first. It
+/// records the status only: nothing is sent to the supplier.
 /// </summary>
 internal sealed class MarkPurchaseOrderOrderedTool : PurchaseOrderAIToolBase
 {
@@ -38,7 +40,7 @@ internal sealed class MarkPurchaseOrderOrderedTool : PurchaseOrderAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Marks a draft purchase order with at least one line as ordered, so its items can be received when they arrive. It records the status only and sends nothing to the supplier.";
+    public override string Description => "Marks a draft purchase order with at least one line as ordered, so its items can be received when they arrive. When an approval policy covers its total, it waits for approval instead and is ordered once approved. It records the status only and sends nothing to the supplier.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -68,10 +70,10 @@ internal sealed class MarkPurchaseOrderOrderedTool : PurchaseOrderAIToolBase
             return earlierError;
         }
 
-        order.Status = PurchaseOrderStatus.Ordered;
-        order.OrderedUtc = order.ModifiedUtc = services.GetRequiredService<IClock>().UtcNow;
+        // The same ordering as the page's Mark Ordered button: a purchase order approval policy can hold it first.
+        var outcome = await services.GetRequiredService<PurchaseOrderOrdering>().MarkOrderedAsync(order, caller, cancellationToken);
 
-        if (await CommitAsync(services, order, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, null, cancellationToken) is { } commitError)
         {
             return commitError;
         }
@@ -81,7 +83,9 @@ internal sealed class MarkPurchaseOrderOrderedTool : PurchaseOrderAIToolBase
         return Json(new
         {
             purchaseOrder = await SummarizeAsync(services, order, locations),
-            message = $"Purchase order {order.Number} is marked ordered. Receive its items with receivePurchaseOrder when they arrive. Nothing was sent to the supplier.",
+            message = outcome == PurchaseOrderOrderingOutcome.PendingApproval
+                ? $"Purchase order {order.Number} needs approval before it's ordered: it waits in Approvals and is ordered once approved. Nothing was sent to the supplier."
+                : $"Purchase order {order.Number} is marked ordered. Receive its items with receivePurchaseOrder when they arrive. Nothing was sent to the supplier.",
         });
     }
 }

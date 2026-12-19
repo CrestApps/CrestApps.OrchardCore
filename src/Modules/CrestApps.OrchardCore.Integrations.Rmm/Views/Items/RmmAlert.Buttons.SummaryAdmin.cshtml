@@ -1,0 +1,6 @@
+@model ShapeViewModel<RmmAlertRow>
+
+@if (!string.IsNullOrEmpty(Model.Value.Alert.TicketId))
+{
+    <a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@Model.Value.Alert.TicketId" class="btn btn-primary btn-sm">@T["Open ticket"]</a>
+}

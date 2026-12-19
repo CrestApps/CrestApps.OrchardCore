@@ -327,4 +327,16 @@ internal sealed class TicketReportData
 
     public static string Rate(int part, int whole)
         => whole == 0 ? "-" : ReportFormat.Percent((double)part / whole);
+
+    /// <summary>
+    /// The value of a figure card: null when there is nothing to measure, so the card shows "No data" in place of a dash.
+    /// </summary>
+    public static string MetricMinutes(double? minutes)
+        => minutes is null ? null : Minutes(minutes);
+
+    /// <summary>
+    /// The value of a figure card: null when there is nothing to measure, so the card shows "No data" in place of a dash.
+    /// </summary>
+    public static string MetricRate(int part, int whole)
+        => whole == 0 ? null : Rate(part, whole);
 }

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.BusinessDocuments.Models;
 using CrestApps.OrchardCore.Invoicing.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
 
@@ -10,6 +11,12 @@ namespace CrestApps.OrchardCore.Invoicing.ViewModels;
 /// </summary>
 public class EstimateEditViewModel : InvoiceEditViewModel
 {
+    /// <summary>
+    /// Gets or sets the managed currencies to choose from, or null to type the code, without Products or managed currencies.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
+
     public DateOnly? ExpiryDate { get; set; }
 
     public decimal? DepositPercent { get; set; }
@@ -19,6 +26,21 @@ public class EstimateEditViewModel : InvoiceEditViewModel
     public EstimateConversion OnAcceptance { get; set; }
 
     public bool CanSend { get; set; }
+
+    /// <summary>
+    /// Gets or sets the content item id of the opportunity the estimate quotes, kept through the editor.
+    /// </summary>
+    public string OpportunityId { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the lines editor offers for the estimate's own line options.
+    /// </summary>
+    public EstimateLinesEditorOptions QuoteOptions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recurring totals from the last calculation, shown only.
+    /// </summary>
+    public IList<EstimateRecurringTotal> RecurringTotals { get; set; } = [];
 }
 
 public class EstimatesAdminIndexOptions
@@ -71,6 +93,58 @@ public class EstimateDetailViewModel
     public IReadOnlyDictionary<string, decimal> InvoicedPercents { get; set; } = new Dictionary<string, decimal>();
 
     public IReadOnlyList<Invoice> Invoices { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the person may see what the lines cost and the margin.
+    /// </summary>
+    public bool CanSeeCost { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the person may approve or reject estimates waiting for approval.
+    /// </summary>
+    public bool CanApprove { get; set; }
+
+    /// <summary>
+    /// Gets or sets the estimate's margin and discount; its amounts are shown only with <see cref="CanSeeCost"/>.
+    /// </summary>
+    public CrestApps.OrchardCore.Invoicing.Services.EstimateMargin Margin { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the estimate's offer, as it is, was approved.
+    /// </summary>
+    public bool IsApproved { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the estimate still says what its customer signed: its fingerprint matches the signature's.
+    /// </summary>
+    public bool SignatureMatches { get; set; }
+
+    /// <summary>
+    /// Gets or sets the sections of an accepted estimate, with what they were or can be turned into.
+    /// </summary>
+    public IReadOnlyList<EstimateSectionConversionViewModel> Sections { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the names people see for the conversion targets, by target.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> TargetNames { get; set; } = new Dictionary<string, string>();
+}
+
+/// <summary>
+/// A section of an accepted estimate on its page: what it was turned into, or the targets that can make something of it.
+/// </summary>
+public class EstimateSectionConversionViewModel
+{
+    public EstimateSection Section { get; set; }
+
+    public EstimateConversionRecord Conversion { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record the section was turned into, for its link, when its kind is one records link to.
+    /// </summary>
+    public CrestApps.OrchardCore.Records.RecordSummary Record { get; set; }
+
+    public IReadOnlyList<string> Targets { get; set; } = [];
 }
 
 /// <summary>

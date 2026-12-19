@@ -1,0 +1,77 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@model TicketTemplateViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="ocat-wrapper">
+    <label asp-for="Subject" class="ocat-label">@T["Subject"]</label>
+    <div class="ocat-end">
+        <input asp-for="Subject" class="form-control" />
+        <span class="hint">@T["The subject of a ticket opened from the template; the agent can change it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Body" class="ocat-label">@T["First message"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Body" class="form-control" rows="4"></textarea>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="CategoryId" class="ocat-label">@T["Category"]</label>
+    <div class="ocat-end">
+        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+            <option value="">@T["No category"]</option>
+        </select>
+        <span class="hint">@T["One of the ticket type's categories; its routing applies to what the template leaves empty."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="DeskId" class="ocat-label">@T["Desk"]</label>
+    <div class="ocat-end">
+        <select asp-for="DeskId" asp-items="Model.Desks" class="form-select">
+            <option value="">@T["From the category or the ticket type"]</option>
+        </select>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TeamId" class="ocat-label">@T["Team"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.TeamId).ToString(), selectedValues = string.IsNullOrEmpty(Model.TeamId) ? Array.Empty<string>() : new[] { Model.TeamId } })
+        <span class="hint">@T["Empty leaves the team to the category, the ticket type and the desk."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="PriorityId" class="ocat-label">@T["Priority"]</label>
+    <div class="ocat-end">
+        <select asp-for="PriorityId" class="form-select">
+            <option value="">@T["From the category or the ticket type"]</option>
+            @foreach (var priority in Model.Priorities)
+            {
+                <option value="@priority.Value" selected="@(priority.Value == Model.PriorityId)">@priority.Text</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="StatusId" class="ocat-label">@T["Starting status"]</label>
+    <div class="ocat-end">
+        <select asp-for="StatusId" asp-items="Model.Statuses" class="form-select">
+            <option value="">@T["The first new status"]</option>
+        </select>
+        <span class="hint">@T["The status a ticket moves to once it is opened from the template, such as Scheduled."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="EstimatedMinutes" class="ocat-label">@T["Estimate (minutes)"]</label>
+    <div class="ocat-end">
+        <input asp-for="EstimatedMinutes" class="form-control" type="number" min="0" />
+    </div>
+</div>

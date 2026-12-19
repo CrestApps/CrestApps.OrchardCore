@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.BusinessDocuments;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce;
+using CrestApps.OrchardCore.Commerce.Core;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -29,6 +30,7 @@ using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -63,6 +65,7 @@ public sealed class Startup : StartupBase
         // The Taxation module, which Invoicing depends on, sets the taxes of a document's lines from its rules.
         services.AddDocumentTaxProvider<TaxationDocumentTaxProvider>();
         services.AddScoped<DocumentLinesEditorContext>();
+        services.AddScoped<EstimateConversionTargetNames>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, InvoicingResourceManagementOptionsConfiguration>();
 
         services
@@ -74,6 +77,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CreditNoteIndexProvider>()
             .AddDataMigration<InvoicingMigrations>()
             .AddPermissionProvider<InvoicingPermissionProvider>()
+            .AddScoped<IInvoiceAccessService, InvoiceAccessService>()
             .AddSiteDisplayDriver<InvoicingSettingsDisplayDriver>()
             .AddNavigationProvider<InvoicingSettingsAdminMenu>()
             .AddNavigationProvider<InvoicesAdminMenu>()
@@ -87,10 +91,12 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<ICheckoutReferenceDescriber, InvoiceCheckoutReferenceDescriber>();
 
-        // Each document kind has its own template, and each e-mail kind its own message a site can change.
+        // Each document kind has its own template, and each e-mail kind its own message a site can change. The sender is
+        // registered here too: without a storefront feature nothing else adds it, and the invoice sender needs it.
         services
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Invoice, _invoiceKindTitle)
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.CreditNote, _creditNoteKindTitle)
+            .AddCommerceEmailSender()
             .AddCommerceEmailKind(
                 InvoicingConstants.EmailKinds.InvoiceIssued,
                 LocalizationSource.Create<Startup>("Invoice sent to its customer"),
@@ -212,7 +218,7 @@ public sealed class WebhooksStartup : StartupBase
 }
 
 /// <summary>
-/// Exposes invoices, their lines and taxes, and credit notes as a data source for reports and data pipelines.
+/// Exposes invoices, their lines, taxes and payments, and credit notes as a data source for reports and data pipelines.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
 public sealed class DataSourcesStartup : StartupBase
@@ -225,6 +231,7 @@ public sealed class DataSourcesStartup : StartupBase
             .AddScoped<IInvoicingReportDataSet, InvoicesReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, InvoiceLinesReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, InvoiceTaxesReportDataSet>()
+            .AddScoped<IInvoicingReportDataSet, InvoicePaymentsReportDataSet>()
             .AddScoped<IInvoicingReportDataSet, CreditNotesReportDataSet>();
     }
 }
@@ -297,6 +304,9 @@ public sealed class AccountsStartup : StartupBase
     {
         services.AddPageSection(AccountPageTabs.PageName, AccountPageTabs.Invoices, _sectionTitle, "fa-solid fa-file-invoice-dollar", AccountPageTabs.GetPosition(AccountPageTabs.Invoices));
         services.AddScoped<IContentDisplayDriver, AccountInvoicesDisplayDriver>();
+
+        // The account's overdue invoices count toward its health.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Accounts.Services.IAccountHealthSignalProvider, InvoiceAccountHealthSignalProvider>());
     }
 }
 

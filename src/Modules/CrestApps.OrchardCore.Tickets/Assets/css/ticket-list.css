@@ -7,6 +7,53 @@
     max-width: 100%;
 }
 
+/* The toolbar keeps the item count on one line and the List/Grid switch at the end of the strip: the content takes the
+   room the switch leaves, and the filters drop under the count when both don't fit on one line. Under 768px the admin
+   theme stacks the toolbar itself. */
+@media (min-width: 768px) {
+    .tickets-list .admin-list-toolbar-strip > .admin-list-toolbar-content {
+        flex-basis: 0;
+    }
+
+    .tickets-list .admin-list-toolbar-content > .row > .col {
+        flex: 1 0 auto;
+        width: auto;
+    }
+
+    .tickets-list .admin-list-toolbar-content #items {
+        white-space: nowrap;
+    }
+}
+
+/* More Filters is a plain small button, as the select pickers beside it render theirs (data-style="btn-sm"), and takes
+   the toolbar's text and control border colors from the admin theme, as those pickers do. */
+.tickets-list .admin-list > .text-bg-theme .tickets-more-filters {
+    --bs-btn-color: var(--ta-toolbar-fg);
+    --bs-btn-hover-color: var(--ta-toolbar-fg);
+    --bs-btn-active-color: var(--ta-toolbar-fg);
+    --bs-btn-border-color: var(--ta-control-border);
+    --bs-btn-hover-border-color: var(--ta-control-border);
+    font-weight: var(--ta-font-weight-normal);
+}
+
+.tickets-list .tickets-more-filters-menu {
+    min-width: 18rem;
+}
+
+/* The title of a row keeps a readable width: the badges wrap under it rather than squeezing it to a letter a line.
+   Under 768px the row already stacks the title over the badges. */
+@media (min-width: 768px) {
+    .tickets-list .admin-list-list .summary {
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+    }
+
+    .tickets-list .admin-list-list .summary > :first-child {
+        flex: 1 1 14rem;
+        min-width: min(14rem, 100%);
+    }
+}
+
 .tickets-list .admin-list-grid .ta-badge {
     max-width: 100%;
     white-space: normal;

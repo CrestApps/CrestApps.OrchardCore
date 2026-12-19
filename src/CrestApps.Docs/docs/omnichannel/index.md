@@ -92,7 +92,7 @@ Examples include:
 
 See [Management: Reports](management.md#reports) and [Reports](../user-manual/reports.md) in the user manual.
 
-Access is gated by the **View Omnichannel reports** (`ViewOmnichannelReports`) permission, which is
+Access is gated by the **View omnichannel reports** (`ViewOmnichannelReports`) permission, which is
 implied by **Manage activities** and granted to administrators and the built-in **Supervisor** role by default.
 
 ## Notes

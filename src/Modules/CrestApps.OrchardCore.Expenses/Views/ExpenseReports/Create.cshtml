@@ -1,0 +1,31 @@
+@model NewExpenseReportViewModel
+
+<zone Name="Title">
+    <breadcrumb name="MyExpensesCreate" title="@T["New expense report"]">
+        <breadcrumb-item id="MyExpenses" action="Mine" controller="ExpenseReports" area="CrestApps.OrchardCore.Expenses" permission="@ExpensesPermissions.SubmitExpenses.Name">@T["My expenses"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@* The report is kept, and takes its number, only when this form is saved; leaving it keeps nothing. *@
+<form asp-action="Create" method="post" class="no-multisubmit">
+    @Html.ValidationSummary(true)
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Expense report"]</div>
+        <div class="card-body">
+            <div class="ocat-wrapper" asp-validation-class-for="Title">
+                <label asp-for="Title" class="ocat-label">@T["Title"]</label>
+                <div class="ocat-end">
+                    <input asp-for="Title" class="form-control" maxlength="255" required autofocus />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                    <span class="hint">@T["Such as the trip or the month the expenses are for. The report takes its number when you save it; then add each expense with its receipt."]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Create"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Mine">@T["Cancel"]</a>
+    </div>
+</form>

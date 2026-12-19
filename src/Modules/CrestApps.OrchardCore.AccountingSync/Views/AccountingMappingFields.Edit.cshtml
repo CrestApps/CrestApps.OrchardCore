@@ -1,0 +1,91 @@
+@model AccountingMappingViewModel
+@{
+    const string customer = AccountingSyncConstants.MappingKinds.Customer;
+    const string item = AccountingSyncConstants.MappingKinds.Item;
+    const string taxCode = AccountingSyncConstants.MappingKinds.TaxCode;
+}
+
+<p class="text-muted">@T["Links a record of this site to a record of the accounting package, so what is sent uses the package's record. Customers and the items of products are mapped by the sync the first time they are sent; map the rest here."]</p>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="ProviderName">
+    <label asp-for="ProviderName" class="ocat-label ocat-label-required">@T["Accounting package"]</label>
+    <div class="ocat-limited">
+        <select asp-for="ProviderName" asp-items="Model.Providers" class="form-select">
+            <option value="">@T["Choose a package"]</option>
+        </select>
+        <span asp-validation-for="ProviderName" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Kind">
+    <label asp-for="Kind" class="ocat-label ocat-label-required">@T["Maps a"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Kind" asp-items="Model.Kinds" class="form-select" data-mapping-kind></select>
+        <span asp-validation-for="Kind" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="LocalId">
+    <label asp-for="LocalId" class="ocat-label ocat-label-required">@T["Site record"]</label>
+    <div class="ocat-end">
+        <div data-mapping-kinds="@customer">
+            @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.PickedCustomerId).ToString(), label = T["Site record"].Value, inputName = Html.NameFor(m => m.PickedCustomerId).ToString(), endpoint = Url.RouteUrl(AccountingRecordSearchEndpoints.CustomerRouteName), initialItemsJson = Model.Kind == customer ? AccountingPickerItems.Json(Model.LocalId, Model.LocalName) : "[]", buttonText = T["Choose a customer"].Value, searchPlaceholder = T["Search customers by name"].Value, emptyResultsText = T["No customer has this name."].Value, smallButton = false })
+            <span class="hint">@T["The account, contact or other party that invoices are billed to."]</span>
+        </div>
+        <div data-mapping-kinds="@item @taxCode">
+            <input asp-for="LocalId" class="form-control" autocomplete="off" />
+            <span class="hint" data-mapping-kinds="@item">@T["The product's id, or a kind of line: kind:Labor, kind:Time, kind:Expense, kind:Shipping or another line or charge kind."]</span>
+            <span class="hint" data-mapping-kinds="@taxCode">@T["The code of the tax category."]</span>
+        </div>
+        <span asp-validation-for="LocalId" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="LocalName" class="ocat-label">@T["Site record name"]</label>
+    <div class="ocat-end">
+        <input asp-for="LocalName" class="form-control" autocomplete="off" />
+        <span class="hint">@T["A name to tell the record by in the list."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="ExternalId">
+    <label asp-for="ExternalId" class="ocat-label ocat-label-required">@T["Package record"]</label>
+    <div class="ocat-end">
+        @if (Model.CanPickFromPackage)
+        {
+            <input asp-for="ExternalId" type="hidden" />
+            foreach (var kind in new[] { customer, item, taxCode })
+            {
+                <div data-mapping-kinds="@kind">
+                    @await Component.InvokeAsync("ItemSelector", new { id = $"{Html.IdFor(m => m.PickedExternalIds)}_{kind}", label = T["Package record"].Value, inputName = $"{Html.NameFor(m => m.PickedExternalIds)}[{kind}]", endpoint = Url.RouteUrl(AccountingRecordSearchEndpoints.PackageRouteName, new { kind }), initialItemsJson = Model.Kind == kind ? AccountingPickerItems.Json(Model.ExternalId, Model.ExternalName) : "[]", buttonText = T["Choose a record of the package"].Value, searchPlaceholder = T["Search the package by name"].Value, emptyResultsText = T["The package has no record with this name."].Value, smallButton = false })
+                </div>
+            }
+            <span class="hint">@T["The customer, item or tax code in the accounting package."]</span>
+        }
+        else
+        {
+            <input asp-for="ExternalId" class="form-control" autocomplete="off" />
+            <span class="hint">@T["The ID of the customer, item or tax code in the accounting package. Set up the package's connection under 'Settings' > 'Integrations' > 'Accounting' to pick it from the package instead."]</span>
+        }
+        <span asp-validation-for="ExternalId" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="ExternalName" class="ocat-label">@T["Package record name"]</label>
+    <div class="ocat-end">
+        <input asp-for="ExternalName" class="form-control" autocomplete="off" />
+    </div>
+</div>
+
+<script at="Foot">
+(() => {
+    // Shows the site and package record fields of the chosen kind of mapping.
+    const kind = document.querySelector('[data-mapping-kind]');
+
+    if (!kind) {
+        return;
+    }
+
+    const show = () => document.querySelectorAll('[data-mapping-kinds]').forEach(element => element.hidden = !element.dataset.mappingKinds.split(' ').includes(kind.value));
+
+    kind.addEventListener('change', show);
+    show();
+})();
+</script>

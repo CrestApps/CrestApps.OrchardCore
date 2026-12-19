@@ -1,0 +1,14 @@
+@model ShapeViewModel<AccountingMapping>
+
+@{
+    string kind = Model.Value.Kind switch
+    {
+        AccountingSyncConstants.MappingKinds.Customer => T["Customer"].Value,
+        AccountingSyncConstants.MappingKinds.Item => T["Item"].Value,
+        AccountingSyncConstants.MappingKinds.TaxCode => T["Tax code"].Value,
+        _ => Model.Value.Kind,
+    };
+}
+
+<span class="badge ta-badge fw-normal" title="@T["Maps a"]"><i class="fa-solid fa-link text-secondary me-1" aria-hidden="true"></i>@kind</span>
+<span class="badge ta-badge fw-normal" title="@T["Accounting package"]"><i class="fa-solid fa-book text-secondary me-1" aria-hidden="true"></i>@Model.Value.ProviderName</span>

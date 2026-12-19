@@ -1,0 +1,20 @@
+@using CrestApps.OrchardCore.Tickets.Changes.Approvals
+@model ChangePolicyConditionsViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<p class="hint">@T["The changes this policy approves. A CAB is a team: name it in a stage with 'Members of the team'. Leave both empty for every change."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="ChangeTypes" class="ocat-label">@T["Change types"]</label>
+    <div class="ocat-end">
+        <select asp-for="ChangeTypes" asp-items="@(Enum.GetValues<ChangeType>().Select(type => new SelectListItem(CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, type), type.ToString())).ToList())" class="selectpicker show-tick" multiple data-width="100%" title="@T["Every type"]"></select>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Risks" class="ocat-label">@T["Risks"]</label>
+    <div class="ocat-end">
+        <select asp-for="Risks" asp-items="@(Enum.GetValues<ChangeRisk>().Select(risk => new SelectListItem(CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, risk), risk.ToString())).ToList())" class="selectpicker show-tick" multiple data-width="100%" title="@T["Every risk"]"></select>
+    </div>
+</div>

@@ -1,0 +1,159 @@
+{
+  "name": "PsaDemo",
+  "displayName": "PSA with Demo Data",
+  "description": "The PSA site with sample records to try it out: accounts and their contacts, agreements with hours, open tickets, projects with tasks, time and draft invoices. Use it for a trial or a demo; start a real site from the PSA recipe instead.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [
+    "psa"
+  ],
+  "tags": [
+    "psa",
+    "demo"
+  ],
+  "steps": [
+    {
+      "name": "recipes",
+      "Values": [
+        { "executionid": "PsaDemo", "name": "Psa" },
+        { "executionid": "PsaDemo", "name": "OmnichannelCrmStarter" }
+      ]
+    },
+    {
+      "name": "Users",
+      "Users": [
+        { "UserId": "jyfx24fc70rbxeferwvac0ezbf", "UserName": "sam.taylor", "NormalizedUserName": "SAM.TAYLOR", "Email": "sam.taylor@example.com", "NormalizedEmail": "SAM.TAYLOR@EXAMPLE.COM", "EmailConfirmed": true, "IsEnabled": true, "RoleNames": [ "Service Desk Agent", "Field Technician" ] },
+        { "UserId": "x8h7axzk22qeyd5xt8xtd58s79", "UserName": "priya.patel", "NormalizedUserName": "PRIYA.PATEL", "Email": "priya.patel@example.com", "NormalizedEmail": "PRIYA.PATEL@EXAMPLE.COM", "EmailConfirmed": true, "IsEnabled": true, "RoleNames": [ "Project Manager", "Service Manager" ] }
+      ]
+    },
+    {
+      "name": "Content",
+      "data": [
+        { "ContentItemId": "tc1fpv8w3ddwktcatpganzvwww", "ContentType": "Account", "DisplayText": "Contoso Ltd.", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Contoso Ltd." }, "AccountPart": {}, "ListPart": {} },
+        { "ContentItemId": "vfgx6nxtrttz3tsq8gaqj5r2vk", "ContentType": "Account", "DisplayText": "Fabrikam Inc.", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Fabrikam Inc." }, "AccountPart": {}, "ListPart": {} },
+        { "ContentItemId": "wgevqd031p3n5mqn5zx9xzgrwq", "ContentType": "Account", "DisplayText": "Northwind Traders", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Northwind Traders" }, "AccountPart": {}, "ListPart": {} },
+        { "ContentItemId": "6tk5q5kjzp6wfq73dwysr4f7r2", "ContentType": "Account", "DisplayText": "Adventure Works", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Adventure Works" }, "AccountPart": {}, "ListPart": {} },
+        { "ContentItemId": "n8hqw6rv09b37qjxhb10rqzwrt", "ContentType": "Contact", "DisplayText": "Ana Ruiz", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Ana Ruiz" }, "Contact": { "FirstName": { "Text": "Ana" }, "LastName": { "Text": "Ruiz" }, "JobTitle": { "Text": "Office manager" } }, "OmnichannelContactPart": {}, "ContainedPart": { "ListContentItemId": "tc1fpv8w3ddwktcatpganzvwww", "Order": 0 } },
+        { "ContentItemId": "xzz0y2hpaf7qbtddsj3mdtew30", "ContentType": "Contact", "DisplayText": "David Chen", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "David Chen" }, "Contact": { "FirstName": { "Text": "David" }, "LastName": { "Text": "Chen" }, "JobTitle": { "Text": "Managing director" } }, "OmnichannelContactPart": {}, "ContainedPart": { "ListContentItemId": "tc1fpv8w3ddwktcatpganzvwww", "Order": 1 } },
+        { "ContentItemId": "wv4dknawa3653fhz4284tpx30t", "ContentType": "Contact", "DisplayText": "Ben Okafor", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Ben Okafor" }, "Contact": { "FirstName": { "Text": "Ben" }, "LastName": { "Text": "Okafor" }, "JobTitle": { "Text": "IT lead" } }, "OmnichannelContactPart": {}, "ContainedPart": { "ListContentItemId": "vfgx6nxtrttz3tsq8gaqj5r2vk", "Order": 0 } },
+        { "ContentItemId": "6frtz03g66nbkmgkfyag9jfdwf", "ContentType": "Contact", "DisplayText": "Chloe Martin", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Chloe Martin" }, "Contact": { "FirstName": { "Text": "Chloe" }, "LastName": { "Text": "Martin" }, "JobTitle": { "Text": "Finance director" } }, "OmnichannelContactPart": {}, "ContainedPart": { "ListContentItemId": "wgevqd031p3n5mqn5zx9xzgrwq", "Order": 0 } },
+        { "ContentItemId": "xpb05ddkz60w3wxnyq0vee7c7d", "ContentType": "Contact", "DisplayText": "Emma Svensson", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Emma Svensson" }, "Contact": { "FirstName": { "Text": "Emma" }, "LastName": { "Text": "Svensson" }, "JobTitle": { "Text": "Operations manager" } }, "OmnichannelContactPart": {}, "ContainedPart": { "ListContentItemId": "6tk5q5kjzp6wfq73dwysr4f7r2", "Order": 0 } },
+        { "ContentItemId": "nhvw9vnan2anjdm5f2jdd75jff", "ContentType": "Contact", "DisplayText": "Farid Haddad", "Latest": true, "Published": true, "Owner": "[js: parameters('AdminUserId')]", "Author": "[js: parameters('AdminUsername')]", "TitlePart": { "Title": "Farid Haddad" }, "Contact": { "FirstName": { "Text": "Farid" }, "LastName": { "Text": "Haddad" }, "JobTitle": { "Text": "Accountant" } }, "OmnichannelContactPart": {}, "ContainedPart": { "ListContentItemId": "6tk5q5kjzp6wfq73dwysr4f7r2", "Order": 1 } }
+      ]
+    },
+    {
+      "name": "Agreements",
+      "Agreements": [
+        {
+          "ItemId": "209nxbsh2133ya5sqx2g1tcbdm",
+          "Name": "Managed services",
+          "Kind": "RecurringService",
+          "Status": "Active",
+          "AccountId": "tc1fpv8w3ddwktcatpganzvwww",
+          "StartDate": "[js: new Date().getFullYear() + '-01-01']",
+          "EndDate": "[js: new Date().getFullYear() + '-12-31']",
+          "Currency": "USD",
+          "TimeZoneId": "America/New_York",
+          "Entitlements": [
+            { "Id": "remote", "Name": "Remote support hours", "Kind": "Hours", "Amount": 600, "Period": "Month", "Rollover": { "Mode": "Carry" }, "OverageRate": 150 },
+            { "Id": "onsite", "Name": "Onsite visits", "Kind": "Incidents", "Amount": 2, "Period": "Month", "Rollover": { "Mode": "None" } }
+          ]
+        },
+        {
+          "ItemId": "gdg34c5xfhe0ft4mvd4s1psck0",
+          "Name": "Prepaid block",
+          "Kind": "BlockHours",
+          "Status": "Active",
+          "AccountId": "vfgx6nxtrttz3tsq8gaqj5r2vk",
+          "StartDate": "[js: new Date().getFullYear() + '-01-01']",
+          "EndDate": "[js: new Date().getFullYear() + '-12-31']",
+          "Currency": "USD",
+          "TimeZoneId": "America/New_York",
+          "Entitlements": [
+            { "Id": "block", "Name": "Block hours", "Kind": "Hours", "Amount": 2400, "Period": "Term", "Rollover": { "Mode": "None" }, "OverageRate": 165 }
+          ]
+        },
+        {
+          "ItemId": "d7pq796h7gdwwhnj8c72vvcz2p",
+          "Name": "Time and materials",
+          "Kind": "TimeAndMaterials",
+          "Status": "Active",
+          "AccountId": "6tk5q5kjzp6wfq73dwysr4f7r2",
+          "StartDate": "[js: new Date().getFullYear() + '-01-01']",
+          "Currency": "USD",
+          "TimeZoneId": "America/New_York"
+        }
+      ]
+    },
+    {
+      "name": "NewTickets",
+      "Tickets": [
+        { "Subject": "Printer on the second floor jams", "Body": "The printer jams on every second page since Monday.", "ContentType": "Incident", "Desk": "Service Desk", "Priority": "Normal", "AccountId": "tc1fpv8w3ddwktcatpganzvwww", "RequesterName": "Ana Ruiz", "RequesterEmail": "ana.ruiz@contoso.example", "Channel": "Portal" },
+        { "Subject": "Firewall alerts after the weekend", "Body": "The firewall raised several alerts on Saturday night. Please check what happened.", "ContentType": "Incident", "Desk": "Service Desk", "Priority": "High", "AccountId": "tc1fpv8w3ddwktcatpganzvwww", "RequesterName": "David Chen", "RequesterEmail": "david.chen@contoso.example", "AssigneeUserName": "sam.taylor" },
+        { "Subject": "New starter needs a laptop", "Body": "Please prepare a laptop and an account for a new starter on the first of next month.", "ContentType": "ServiceRequest", "Desk": "Service Desk", "Priority": "Low", "AccountId": "vfgx6nxtrttz3tsq8gaqj5r2vk", "RequesterName": "Ben Okafor", "RequesterEmail": "ben.okafor@fabrikam.example", "Channel": "Portal" },
+        { "Subject": "Invoices folder is read-only", "Body": "Nobody in finance can save to the invoices folder.", "ContentType": "Incident", "Desk": "Service Desk", "Priority": "High", "AccountId": "wgevqd031p3n5mqn5zx9xzgrwq", "RequesterName": "Chloe Martin", "RequesterEmail": "chloe.martin@northwind.example" },
+        { "Subject": "Switch in the warehouse keeps rebooting", "Body": "The switch in the warehouse restarted three times this morning.", "ContentType": "Incident", "Desk": "Service Desk", "Priority": "Urgent", "AccountId": "6tk5q5kjzp6wfq73dwysr4f7r2", "RequesterName": "Emma Svensson", "RequesterEmail": "emma.svensson@adventure-works.example", "AssigneeUserName": "sam.taylor" },
+        { "Subject": "Add a shared mailbox for accounts payable", "Body": "Finance would like a shared mailbox that three people can read.", "ContentType": "ServiceRequest", "Desk": "Service Desk", "Priority": "Normal", "AccountId": "6tk5q5kjzp6wfq73dwysr4f7r2", "RequesterName": "Farid Haddad", "RequesterEmail": "farid.haddad@adventure-works.example" }
+      ]
+    },
+    {
+      "name": "Projects",
+      "Projects": [
+        { "ItemId": "bxzmdtmv14fcp0xswa9y6qm8qd", "Name": "Northwind onboarding", "Description": "Bringing Northwind Traders under management.", "TypeId": "dsdf0jrtzfxv4re89240q83hc7", "AccountId": "wgevqd031p3n5mqn5zx9xzgrwq", "Status": "Active", "StartDate": "[js: new Date(Date.now() - 14 * 86400000).toISOString().substring(0, 10)]", "TargetEndDate": "[js: new Date(Date.now() + 30 * 86400000).toISOString().substring(0, 10)]", "ManagerUserId": "x8h7axzk22qeyd5xt8xtd58s79", "Currency": "USD", "BillingMethod": "FixedPrice" },
+        { "ItemId": "3jxdd8ym5njrp9medwkv315cm7", "Name": "Contoso server refresh", "Description": "Replacing the file server and moving its shares.", "AccountId": "tc1fpv8w3ddwktcatpganzvwww", "Status": "Planning", "StartDate": "[js: new Date(Date.now() + 7 * 86400000).toISOString().substring(0, 10)]", "TargetEndDate": "[js: new Date(Date.now() + 60 * 86400000).toISOString().substring(0, 10)]", "ManagerUserId": "x8h7axzk22qeyd5xt8xtd58s79", "Currency": "USD", "BillingMethod": "TimeAndMaterials" }
+      ]
+    },
+    {
+      "name": "ProjectTasks",
+      "Tasks": [
+        { "ItemId": "xhr2jmg3vpm52pn000ndnfzhdd", "ProjectId": "bxzmdtmv14fcp0xswa9y6qm8qd", "Title": "Discovery and documentation", "Order": 1, "Status": "Completed", "DurationMinutes": 960, "EstimateMinutes": 960 },
+        { "ItemId": "hp576b32v8dbcghp46m85cet8k", "ProjectId": "bxzmdtmv14fcp0xswa9y6qm8qd", "Title": "Install monitoring agents", "Order": 2, "Status": "InProgress", "DurationMinutes": 480, "EstimateMinutes": 480, "AssigneeUserId": "jyfx24fc70rbxeferwvac0ezbf" },
+        { "ItemId": "v6yvcebzahmbm715ejwmnf6kss", "ProjectId": "bxzmdtmv14fcp0xswa9y6qm8qd", "Title": "Backup review", "Order": 3, "Status": "NotStarted", "DurationMinutes": 480, "EstimateMinutes": 480 },
+        { "ItemId": "4rfph5app9dctv8afdn3a9a1v1", "ProjectId": "3jxdd8ym5njrp9medwkv315cm7", "Title": "Order the new server", "Order": 1, "Status": "NotStarted", "DurationMinutes": 240, "EstimateMinutes": 120 },
+        { "ItemId": "6aqym2zd50yz95av5q18y5svn4", "ProjectId": "3jxdd8ym5njrp9medwkv315cm7", "Title": "Move the file shares", "Order": 2, "Status": "NotStarted", "DurationMinutes": 960, "EstimateMinutes": 960 }
+      ]
+    },
+    {
+      "name": "TimeTracker",
+      "Entries": [
+        { "userName": "sam.taylor", "stage": "Remote support", "startUtc": "[js: new Date(Date.now() - 1 * 86400000).toISOString().substring(0, 10) + 'T14:00:00Z']", "endUtc": "[js: new Date(Date.now() - 1 * 86400000).toISOString().substring(0, 10) + 'T15:30:00Z']", "note": "Firewall alerts: reviewed the logs with Contoso." },
+        { "userName": "sam.taylor", "stage": "Onsite", "startUtc": "[js: new Date(Date.now() - 2 * 86400000).toISOString().substring(0, 10) + 'T13:00:00Z']", "endUtc": "[js: new Date(Date.now() - 2 * 86400000).toISOString().substring(0, 10) + 'T17:00:00Z']", "note": "Northwind onboarding: installed monitoring agents." },
+        { "userName": "sam.taylor", "stage": "Remote support", "startUtc": "[js: new Date(Date.now() - 3 * 86400000).toISOString().substring(0, 10) + 'T15:00:00Z']", "endUtc": "[js: new Date(Date.now() - 3 * 86400000).toISOString().substring(0, 10) + 'T16:00:00Z']", "note": "Fabrikam: new starter laptop set up." },
+        { "userName": "sam.taylor", "stage": "Internal", "startUtc": "[js: new Date(Date.now() - 3 * 86400000).toISOString().substring(0, 10) + 'T19:00:00Z']", "endUtc": "[js: new Date(Date.now() - 3 * 86400000).toISOString().substring(0, 10) + 'T20:00:00Z']", "note": "Team meeting." },
+        { "userName": "sam.taylor", "stage": "Remote support", "startUtc": "[js: new Date(Date.now() - 4 * 86400000).toISOString().substring(0, 10) + 'T14:00:00Z']", "endUtc": "[js: new Date(Date.now() - 4 * 86400000).toISOString().substring(0, 10) + 'T16:30:00Z']", "note": "Northwind onboarding: discovery and documentation." }
+      ]
+    },
+    {
+      "name": "Invoices",
+      "Invoices": [
+        {
+          "ItemId": "7fkv40txyq1a64g3kdrmqagjcv",
+          "Status": "Draft",
+          "BillTo": { "Party": { "Kind": "Account", "Id": "tc1fpv8w3ddwktcatpganzvwww" }, "Contact": { "Name": "David Chen", "Email": "david.chen@contoso.example" } },
+          "Currency": "USD",
+          "Reference": "Managed services",
+          "Lines": [
+            { "Id": "ms", "Kind": "Item", "Name": "Managed services, monthly fee", "Quantity": 1, "UnitPrice": 1500, "Net": 1500 },
+            { "Id": "ws", "Kind": "Item", "Name": "Workstation support", "Quantity": 12, "UnitPrice": 35, "Net": 420 }
+          ],
+          "Totals": { "Subtotal": 1920, "Total": 1920 },
+          "AmountDue": 1920
+        },
+        {
+          "ItemId": "35df9ggaqfm33g0h88njx8pa1z",
+          "Status": "Draft",
+          "BillTo": { "Party": { "Kind": "Account", "Id": "6tk5q5kjzp6wfq73dwysr4f7r2" }, "Contact": { "Name": "Farid Haddad", "Email": "farid.haddad@adventure-works.example" } },
+          "Currency": "USD",
+          "Reference": "Time and materials",
+          "Lines": [
+            { "Id": "rs", "Kind": "Item", "Name": "Remote support", "Quantity": 3.5, "Unit": "h", "UnitPrice": 140, "Net": 490 }
+          ],
+          "Totals": { "Subtotal": 490, "Total": 490 },
+          "AmountDue": 490
+        }
+      ]
+    }
+  ]
+}

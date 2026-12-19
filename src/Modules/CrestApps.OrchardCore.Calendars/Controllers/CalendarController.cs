@@ -128,6 +128,18 @@ public sealed class CalendarController : Controller
             });
         }
 
+        // One calendar of a type that belongs to another page (the change calendar under Changes) is titled with its
+        // name, and the breadcrumb leads back to that page.
+        if (requested.Count == 1
+            && model.Calendars.FirstOrDefault(calendar => requested.Contains(calendar.Id)) is { } only
+            && accessible.FirstOrDefault(access => access.Calendar.ItemId == only.Id) is { } onlyAccess
+            && _typeManager.FindType(onlyAccess.Calendar.Type) is { ParentPageName: not null, ParentPageRouteName: { Length: > 0 } } parentType)
+        {
+            model.Title = only.Name;
+            model.ParentName = _localizerFactory.Localize(parentType.ParentPageName).Value;
+            model.ParentUrl = Url.RouteUrl(parentType.ParentPageRouteName);
+        }
+
         // The calendar is drawn in the user's time zone, so its times match the ones on forms and elsewhere on the site.
         var timeZone = await localClock.GetLocalTimeZoneAsync();
         var today = await localClock.GetLocalNowAsync();

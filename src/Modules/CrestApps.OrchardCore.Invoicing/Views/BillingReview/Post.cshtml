@@ -1,0 +1,59 @@
+@model BillingPostViewModel
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+
+<zone Name="Title">
+    <breadcrumb name="BillingReviewPost" title="@T["Post to invoices"]">
+        <breadcrumb-item id="BillingReviewIndex" action="Index" controller="BillingReview" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewAccountBilling.Name">@T["Billing review"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Post" method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    <input type="hidden" name="@Html.NameFor(model => model.PreviewedCutOffDate)" value="@Model.CutOffDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="@Html.NameFor(model => model.PreviewToken)" value="@Model.PreviewToken" />
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Cut-off"]</div>
+        <div class="card-body">
+            <div class="ocat-limited-wrapper">
+                <label asp-for="CutOffDate" class="ocat-label">@T["Post work up to"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="CutOffDate" type="date" class="form-control" required />
+                    <span class="hint">@T["Approved items dated on or before this day are put on draft invoices, grouped by customer, currency and each customer's invoice grouping. Later items wait for the next posting. After changing the day, show what is posted again: only the items shown below are posted."]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">@T["What is posted"]</div>
+        @if (Model.Preview.Count == 0)
+        {
+            <div class="card-body">
+                <p class="mb-0">@T["Nothing approved is waiting up to that day."]</p>
+            </div>
+        }
+        else
+        {
+            <ul class="list-group list-group-flush">
+                @foreach (var line in Model.Preview)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@line.PartyName</span>
+                        <span>@T["{0} items, {1}", line.Count, MoneyFormatter.Format(line.Amount, line.Currency)]</span>
+                    </li>
+                }
+            </ul>
+        }
+        @if (Model.WaitingCount > 0)
+        {
+            <div class="card-footer small text-muted">@T["{0} items are still waiting for review and are not posted.", Model.WaitingCount]</div>
+        }
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit" disabled="@(Model.Preview.Count == 0)">@T["Post to invoices"]</button>
+        <button class="btn btn-secondary action-bar-secondary" type="submit" formmethod="get">@T["Show what is posted"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

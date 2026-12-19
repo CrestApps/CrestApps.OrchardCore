@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@model KnowledgeCategoryGovernanceViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="RequiresApproval" class="form-check-input" type="checkbox" />
+            <label asp-for="RequiresApproval" class="form-check-label">@T["Publishing needs approval"]</label>
+            <span class="hint dashed">@T["With 'Approvals' on, publishing an article of this category, or of one under it, waits for an approval of the 'Knowledge article' type."]</span>
+        </div>
+    </div>
+</div>

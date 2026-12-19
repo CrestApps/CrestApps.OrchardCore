@@ -193,6 +193,24 @@ The bar is for the page's own form. These keep their buttons where they are:
   on detail pages.
 - **Storefront and customer pages** (cart, checkout, account, booking): the bar belongs to the admin theme only.
 
+## Lists of things in a form
+
+A list the form edits (rates, registrations, skill requirements, choices) gets **Add** and **Remove** buttons. Never
+pre-create blank rows for the user to fill, or ask them to save to get more rows.
+
+- Use the shared `crestapps-repeater` script of the Resources module:
+  `<script asp-name="crestapps-repeater" at="Foot"></script>`, with the module's feature depending on
+  `ResourcesConstants.Feature.Area`. Never copy a repeater script into a module view.
+- Markup: a `data-repeater` section; its rows in `data-repeater-rows`; each `data-repeater-row` holds a hidden
+  `<prefix>.Index` field with its key and a `data-repeater-remove` button; a `<template data-repeater-template>` row
+  with `__KEY__` for the key; a `data-repeater-add` button labelled "Add <Thing>"; optional `data-repeater-table` and
+  `data-repeater-empty` ("No rates yet.") shown with and without rows.
+- Render the saved rows (key = index) and the template (key = `__KEY__`) from one partial.
+- The model binder reads the list from the `.Index` keys, so new keys need not be numbers and removed rows leave no
+  gap. Drop incomplete rows on the server.
+- Contract, Razor example and script events: the "Repeater" section of
+  `src/CrestApps.Docs/docs/modules/resources.md`. Example: `src/Modules/CrestApps.OrchardCore.Payroll/Views/EmployerRegistrations.Edit.cshtml`.
+
 ## Checks
 
 - `tests/js/lint/admin-forms-use-action-bar.test.js` fails when a module view ends a form with an

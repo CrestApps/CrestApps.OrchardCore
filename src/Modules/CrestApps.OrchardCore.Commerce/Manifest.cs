@@ -24,11 +24,14 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Name = "Commerce Foundation",
     Id = CommerceConstants.Features.Foundation,
-    Description = "What billing and the store share: the Commerce admin menu and its icon, the customer account, the commerce admin list helpers, customers' access to their own admin pages, and the export and anonymization of a person's commerce data.",
+    Description = "What billing and the store share: the Commerce admin menu and its icon, the customer account, customers' access to their own admin pages, and the export and anonymization of a person's commerce data.",
     Category = "Commerce",
     Dependencies =
     [
         CrestApps.OrchardCore.Users.UsersConstants.Feature.Account,
+
+        // The admin list filters (shape and script) the commerce lists use.
+        CrestApps.OrchardCore.Resources.ResourcesConstants.Feature.Area,
     ],
     EnabledByDependencyOnly = true
 )]

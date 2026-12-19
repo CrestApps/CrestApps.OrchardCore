@@ -1,0 +1,31 @@
+@model AllocationWorkViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="WorkItem">
+    <label asp-for="WorkItem" class="ocat-label">@T["Work"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("ItemSelector", new
+        {
+            id = Html.IdFor(m => m.WorkItem).ToString(),
+            inputName = Html.NameFor(m => m.WorkItem).ToString(),
+            endpoint = Url.RouteUrl("CrestApps.ResourcePlanning.WorkItemSearch"),
+            initialItemsJson = string.IsNullOrEmpty(Model.WorkItem) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.WorkItem, text = Model.WorkItemText ?? Model.WorkItem, selected = true } }),
+            multiple = false,
+            enableSearch = true,
+            buttonText = T["No work yet: hold the time"].Value,
+            searchPlaceholder = T["Search by number or title"].Value,
+            emptyResultsText = T["No open work found."].Value,
+            noSelectionText = T["No work yet: hold the time"].Value,
+            selectedItemsLabel = T["Work"].Value,
+            availableItemsLabel = T["Open work"].Value,
+            smallButton = false,
+        })
+        <span class="hint">@T["Open work you may see: project tasks, tickets with a planned start and field visits. Type to search all of it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Notes" class="ocat-label">@T["Notes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+    </div>
+</div>

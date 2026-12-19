@@ -52,6 +52,9 @@ internal sealed class OpportunityPartDisplayDriver : ContentPartDisplayDriver<Op
             model.Amount = part.Amount?.Value;
             model.CloseDate = part.CloseDate?.Value;
             model.Probability = part.Probability;
+            model.ForecastCategory = part.ForecastCategory;
+            model.OneTimeAmount = part.OneTimeAmount;
+            model.RecurringAmount = part.RecurringAmount;
         }).Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:4")
         .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Status:15");
     }
@@ -65,6 +68,7 @@ internal sealed class OpportunityPartDisplayDriver : ContentPartDisplayDriver<Op
             model.StageId = part.StageId;
             model.Probability = part.Probability;
             model.CampaignId = part.CampaignId;
+            model.ForecastCategory = part.ForecastCategory;
             model.Stages = stages
                 .Select(stage => new SelectListItem($"{stage.Name} ({stage.Probability}%)", stage.ItemId, stage.ItemId == part.StageId))
                 .ToList();
@@ -102,6 +106,9 @@ internal sealed class OpportunityPartDisplayDriver : ContentPartDisplayDriver<Op
             ? stage?.Probability
             : model.Probability;
         part.CampaignId = string.IsNullOrWhiteSpace(model.CampaignId) ? null : model.CampaignId.Trim();
+
+        // A closed stage settles the category when the item is saved.
+        part.ForecastCategory = Enum.IsDefined(model.ForecastCategory) ? model.ForecastCategory : OpportunityForecastCategory.Pipeline;
 
         return Edit(part, context);
     }

@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Inventory.Tracking
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TrackedUnitIssuedEvent>
+
+<header><h4><i class="fa-solid fa-barcode" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Serial Number Issued"])</h4></header>
+<p class="hint">@T["Starts when units of a serial number or a lot are issued."]</p>

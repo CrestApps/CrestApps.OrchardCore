@@ -1,0 +1,106 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitEditViewModel
+@using CrestApps.OrchardCore.Inventory.Core
+@using CrestApps.OrchardCore.Inventory.Core.Models
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    // Orders and work orders are other modules: their pages are linked by address, the way the asset is.
+    string LocationName(string locationId)
+        => string.IsNullOrEmpty(locationId) ? string.Empty : Model.LocationNames.GetValueOrDefault(locationId) ?? locationId;
+}
+
+@if (Model.Unit.Issues.Count == 0)
+{
+    <p class="text-muted mb-0">@T["Not issued yet."]</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@T["When"]</th>
+                    <th scope="col" class="text-end">@T["Units"]</th>
+                    <th scope="col">@T["From"]</th>
+                    <th scope="col">@T["Customer"]</th>
+                    <th scope="col">@T["For"]</th>
+                    <th scope="col">@T["By"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var issue in Model.Unit.Issues)
+                {
+                    var when = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(issue.Utc, DateTimeKind.Utc))).DateTime;
+
+                    <tr>
+                        <td>@when.ToString("g")</td>
+                        <td class="text-end">
+                            @issue.Quantity
+                            @if (issue.Returned > 0)
+                            {
+                                <span class="badge ta-badge fw-normal">@T["{0} back", issue.Returned]</span>
+                            }
+                        </td>
+                        <td>@LocationName(issue.LocationId)</td>
+                        <td>@(issue.AccountId is null ? string.Empty : Model.AccountNames.GetValueOrDefault(issue.AccountId) ?? issue.AccountId)</td>
+                        <td>
+                            @if (issue.IssuedFor.Kind == InventoryConstants.RecordKinds.PurchaseRequisition)
+                            {
+                                <a asp-route="PurchaseRequisitionsEdit" asp-route-requisitionId="@issue.IssuedFor.Id">@T["Requisition"]</a>
+                            }
+                            else if (issue.IssuedFor.Kind == CrestApps.OrchardCore.Orders.Core.OrderConstants.RecordKind)
+                            {
+                                <a href="@Url.Content($"~/Admin/orders/{issue.IssuedFor.Id}")">@(issue.Reason ?? T["Order"].Value)</a>
+                            }
+                            else if (issue.IssuedFor.Kind == "WorkOrder")
+                            {
+                                <a href="@Url.Content($"~/Admin/work-orders/view/{issue.IssuedFor.Id}")">@T["Work order {0}", issue.Reason]</a>
+                            }
+                            else
+                            {
+                                @issue.Reason
+                            }
+                        </td>
+                        <td>@issue.ActorName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.Unit.Moves is { Count: > 0 })
+{
+    <h3 class="h6 mt-3">@T["Moves"]</h3>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@T["When"]</th>
+                    <th scope="col">@T["Move"]</th>
+                    <th scope="col" class="text-end">@T["Units"]</th>
+                    <th scope="col">@T["From"]</th>
+                    <th scope="col">@T["To"]</th>
+                    <th scope="col">@T["Why"]</th>
+                    <th scope="col">@T["By"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var move in Model.Unit.Moves)
+                {
+                    var when = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(move.Utc, DateTimeKind.Utc))).DateTime;
+
+                    <tr>
+                        <td>@when.ToString("g")</td>
+                        <td>@(move.Kind == TrackedUnitMoveKind.Returned ? T["Came back"] : T["Transferred"])</td>
+                        <td class="text-end">@move.Quantity</td>
+                        <td>@LocationName(move.FromLocationId)</td>
+                        <td>@LocationName(move.ToLocationId)</td>
+                        <td>@move.Reason</td>
+                        <td>@move.ActorName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

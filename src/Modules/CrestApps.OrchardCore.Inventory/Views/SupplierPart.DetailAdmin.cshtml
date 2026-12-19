@@ -1,0 +1,59 @@
+@model CrestApps.OrchardCore.Inventory.Suppliers.SupplierPartViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+<div class="card mb-3">
+    <div class="card-header">@T["Supplier"]</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            @if (!string.IsNullOrEmpty(Model.SupplierCode))
+            {
+                <dt class="col-sm-4">@T["Supplier code"]</dt>
+                <dd class="col-sm-8">@Model.SupplierCode</dd>
+            }
+            @if (!string.IsNullOrEmpty(Model.OrderEmail))
+            {
+                <dt class="col-sm-4">@T["Order e-mail"]</dt>
+                <dd class="col-sm-8"><a href="mailto:@Model.OrderEmail">@Model.OrderEmail</a></dd>
+            }
+            @if (!string.IsNullOrEmpty(Model.AccountNumber))
+            {
+                <dt class="col-sm-4">@T["Our account number"]</dt>
+                <dd class="col-sm-8">@Model.AccountNumber</dd>
+            }
+            <dt class="col-sm-4">@T["Lead time"]</dt>
+            <dd class="col-sm-8">@(Model.LeadTimeDays is { } days ? T["{0} days", days] : T["Not set"])</dd>
+            @if (!string.IsNullOrEmpty(Model.Currency))
+            {
+                <dt class="col-sm-4">@T["Currency"]</dt>
+                <dd class="col-sm-8">@Model.Currency</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+@if (Model.CanViewPurchaseOrders)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["Purchase orders"]</div>
+        @if (Model.PurchaseOrders.Count == 0)
+        {
+            <div class="card-body text-muted">@T["No purchase orders name this supplier yet."]</div>
+        }
+        else
+        {
+            <ul class="list-group list-group-flush">
+                @foreach (var order in Model.PurchaseOrders)
+                {
+                    var started = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(order.CreatedUtc, DateTimeKind.Utc))).DateTime;
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                        <a asp-route="PurchaseOrdersEdit" asp-route-purchaseOrderId="@order.ItemId">@order.Number</a>
+                        <span class="text-nowrap">
+                            @await Html.PartialAsync("_PurchaseOrderStatus", order.Status)
+                            <span class="text-body-secondary small ms-2">@started.ToString("d")</span>
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+}

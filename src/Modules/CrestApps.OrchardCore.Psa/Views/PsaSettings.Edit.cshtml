@@ -1,0 +1,22 @@
+@model PsaSettingsViewModel
+@using CrestApps.OrchardCore.Psa.Models
+@using CrestApps.OrchardCore.Psa.ViewModels
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="hint">@T["New to the PSA? The <a href=\"{0}\">Get Started</a> checklist lists what to set up first and what is done.", Url.RouteUrl("PsaGetStarted")]</p>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TimeApprovalPeriod" class="ocat-label">@T["Time approval period"]</label>
+    <div class="ocat-end">
+        <select asp-for="TimeApprovalPeriod" class="form-select">
+            <option value="@TimeApprovalPeriod.Weekly">@T["Weekly"]</option>
+            <option value="@TimeApprovalPeriod.Biweekly">@T["Every two weeks"]</option>
+            <option value="@TimeApprovalPeriod.SemiMonthly">@T["Twice a month"]</option>
+            <option value="@TimeApprovalPeriod.Monthly">@T["Monthly"]</option>
+        </select>
+        <span class="hint">@T["The period people's time is approved for, unless their team says otherwise."]</span>
+    </div>
+</div>

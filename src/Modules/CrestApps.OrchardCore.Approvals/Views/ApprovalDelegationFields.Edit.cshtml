@@ -1,0 +1,84 @@
+@using Microsoft.AspNetCore.Mvc.ViewComponents
+@inject IViewComponentSelector ViewComponentSelector
+@model ApprovalDelegationViewModel
+
+@{
+    var hasPicker = ViewComponentSelector.SelectComponent("UserPicker") is not null;
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="DelegatorUserId">
+    <label asp-for="DelegatorUserId" class="ocat-label ocat-label-required">@T["Approver"]</label>
+    <div class="ocat-end">
+        @if (hasPicker)
+        {
+            @await Component.InvokeAsync("UserPicker", new
+            {
+                name = Html.NameFor(m => m.DelegatorUserId).ToString(),
+                selectedValues = string.IsNullOrEmpty(Model.DelegatorUserId) ? Array.Empty<string>() : new[] { Model.DelegatorUserId },
+                valueType = "userId",
+                multiple = false,
+                buttonText = T["Choose a user"].Value,
+                searchPlaceholder = T["Search users"].Value,
+                smallButton = false,
+            })
+        }
+        else
+        {
+            <input asp-for="DelegatorUserId" class="form-control code" placeholder="@T["User ID"]" />
+        }
+        <span asp-validation-for="DelegatorUserId" class="text-danger"></span>
+        <span class="hint">@T["Whose approvals are handed over, such as a manager who is away."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="DelegateUserId">
+    <label asp-for="DelegateUserId" class="ocat-label ocat-label-required">@T["Delegate"]</label>
+    <div class="ocat-end">
+        @if (hasPicker)
+        {
+            @await Component.InvokeAsync("UserPicker", new
+            {
+                name = Html.NameFor(m => m.DelegateUserId).ToString(),
+                selectedValues = string.IsNullOrEmpty(Model.DelegateUserId) ? Array.Empty<string>() : new[] { Model.DelegateUserId },
+                valueType = "userId",
+                multiple = false,
+                buttonText = T["Choose a user"].Value,
+                searchPlaceholder = T["Search users"].Value,
+                smallButton = false,
+            })
+        }
+        else
+        {
+            <input asp-for="DelegateUserId" class="form-control code" placeholder="@T["User ID"]" />
+        }
+        <span asp-validation-for="DelegateUserId" class="text-danger"></span>
+        <span class="hint">@T["Who is asked and decides in the approver's place. The decision shows it was made on the approver's behalf."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="StartsOn">
+    <label asp-for="StartsOn" class="ocat-label ocat-label-required">@T["First day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="StartsOn" type="date" class="form-control" />
+        <span asp-validation-for="StartsOn" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="EndsOn">
+    <label asp-for="EndsOn" class="ocat-label ocat-label-required">@T["Last day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EndsOn" type="date" class="form-control" />
+        <span asp-validation-for="EndsOn" class="text-danger"></span>
+        <span class="hint">@T["The days are the site's calendar days; a delegation lasts a year at most."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Types" class="ocat-label">@T["Approval types"]</label>
+    <div class="ocat-end">
+        <select asp-for="Types" asp-items="Model.TypeOptions" class="form-select" multiple size="@Math.Clamp(Model.TypeOptions.Count, 2, 8)"></select>
+        <span class="hint">@T["Only these kinds of approval; choose none for every kind."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Note" class="form-control" rows="2" maxlength="1000"></textarea>
+    </div>
+</div>

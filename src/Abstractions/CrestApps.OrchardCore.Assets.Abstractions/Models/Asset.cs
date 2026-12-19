@@ -237,6 +237,28 @@ public sealed class Asset : CatalogItem
     public AssetFleet Fleet { get; set; }
 
     /// <summary>
+    /// Gets or sets where it is in its life as a configuration item, from ordered to disposed, or
+    /// <see langword="null"/> for an asset that never had one.
+    /// </summary>
+    public AssetLifecycleState? LifecycleState { get; set; }
+
+    /// <summary>
+    /// Gets or sets the keys other systems know it by, such as a monitoring tool's device id. Each source and key names
+    /// one asset of the tenant.
+    /// </summary>
+    public List<AssetExternalKey> ExternalKeys { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the fields a person set by hand (see <see cref="AssetFields"/>), which discovery never overwrites.
+    /// </summary>
+    public List<string> ManualFields { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the warranty end date a notice was sent for, so each end date is noticed once.
+    /// </summary>
+    public DateOnly? WarrantyNoticeSentFor { get; set; }
+
+    /// <summary>
     /// Gets or sets when it was created.
     /// </summary>
     public DateTime CreatedUtc { get; set; }
@@ -245,4 +267,197 @@ public sealed class Asset : CatalogItem
     /// Gets or sets when it was last changed.
     /// </summary>
     public DateTime? ModifiedUtc { get; set; }
+}
+
+/// <summary>
+/// Where a configuration item is in its life.
+/// </summary>
+public enum AssetLifecycleState
+{
+    /// <summary>
+    /// Bought, not yet received.
+    /// </summary>
+    Ordered,
+
+    /// <summary>
+    /// Received and waiting to be used.
+    /// </summary>
+    InStock,
+
+    /// <summary>
+    /// In use.
+    /// </summary>
+    Deployed,
+
+    /// <summary>
+    /// Away for repair.
+    /// </summary>
+    InRepair,
+
+    /// <summary>
+    /// No longer used, still owned.
+    /// </summary>
+    Retired,
+
+    /// <summary>
+    /// Sold, scrapped or given away.
+    /// </summary>
+    Disposed,
+}
+
+/// <summary>
+/// A key another system knows an asset by.
+/// </summary>
+public sealed class AssetExternalKey
+{
+    /// <summary>
+    /// Gets or sets the system, such as the name of a discovery source.
+    /// </summary>
+    public string Source { get; set; }
+
+    /// <summary>
+    /// Gets or sets the asset's key in that system.
+    /// </summary>
+    public string Key { get; set; }
+}
+
+/// <summary>
+/// The names of the asset fields discovery may write and a person may keep by hand (<see cref="Asset.ManualFields"/>).
+/// An attribute of the asset's type is named <c>Attribute:</c> and its name.
+/// </summary>
+public static class AssetFields
+{
+    /// <summary>
+    /// The name.
+    /// </summary>
+    public const string Name = nameof(Asset.Name);
+
+    /// <summary>
+    /// The serial number.
+    /// </summary>
+    public const string SerialNumber = nameof(Asset.SerialNumber);
+
+    /// <summary>
+    /// The manufacturer.
+    /// </summary>
+    public const string Manufacturer = nameof(Asset.Manufacturer);
+
+    /// <summary>
+    /// The model.
+    /// </summary>
+    public const string Model = nameof(Asset.Model);
+
+    /// <summary>
+    /// The state.
+    /// </summary>
+    public const string Status = nameof(Asset.Status);
+
+    /// <summary>
+    /// The life cycle state.
+    /// </summary>
+    public const string LifecycleState = nameof(Asset.LifecycleState);
+
+    /// <summary>
+    /// The owner (kind and id together).
+    /// </summary>
+    public const string Owner = "Owner";
+
+    /// <summary>
+    /// The prefix of an attribute's field name.
+    /// </summary>
+    public const string AttributePrefix = "Attribute:";
+
+    /// <summary>
+    /// Gets the fields that aren't attributes.
+    /// </summary>
+    public static IReadOnlyList<string> Standard { get; } = [Name, SerialNumber, Manufacturer, Model, Status, LifecycleState, Owner];
+
+    /// <summary>
+    /// Gets the field name of an attribute.
+    /// </summary>
+    /// <param name="attribute">The attribute's name.</param>
+    /// <returns>The field name.</returns>
+    public static string Attribute(string attribute)
+        => AttributePrefix + attribute;
+
+    /// <summary>
+    /// Returns whether a field is kept by hand on an asset.
+    /// </summary>
+    /// <param name="asset">The asset.</param>
+    /// <param name="field">The field.</param>
+    /// <returns><see langword="true"/> when a person set it.</returns>
+    public static bool IsManual(Asset asset, string field)
+        => asset?.ManualFields?.Contains(field, StringComparer.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Copies the fields discovery may write, to compare after an edit with <see cref="MarkChanged"/>.
+    /// </summary>
+    /// <param name="asset">The asset.</param>
+    /// <returns>The copy.</returns>
+    public static Asset Snapshot(Asset asset)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+
+        return new Asset
+        {
+            Name = asset.Name,
+            SerialNumber = asset.SerialNumber,
+            Manufacturer = asset.Manufacturer,
+            Model = asset.Model,
+            Status = asset.Status,
+            LifecycleState = asset.LifecycleState,
+            OwnerKind = asset.OwnerKind,
+            OwnerId = asset.OwnerId,
+            Attributes = new Dictionary<string, string>(asset.Attributes ?? [], StringComparer.OrdinalIgnoreCase),
+        };
+    }
+
+    /// <summary>
+    /// Marks the fields a person changed as kept by hand, comparing the asset before and after the edit. Only an asset
+    /// another system keeps (one with external keys) needs it; for others it changes nothing.
+    /// </summary>
+    /// <param name="before">A copy of the asset before the edit.</param>
+    /// <param name="after">The edited asset.</param>
+    /// <returns>The fields marked.</returns>
+    public static IReadOnlyList<string> MarkChanged(Asset before, Asset after)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+
+        if (after.ExternalKeys is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var changed = new List<string>();
+
+        void Check(string field, object first, object second)
+        {
+            if (!Equals(first, second) && !IsManual(after, field))
+            {
+                changed.Add(field);
+            }
+        }
+
+        Check(Name, before.Name, after.Name);
+        Check(SerialNumber, before.SerialNumber, after.SerialNumber);
+        Check(Manufacturer, before.Manufacturer, after.Manufacturer);
+        Check(Model, before.Model, after.Model);
+        Check(Status, before.Status, after.Status);
+        Check(LifecycleState, before.LifecycleState, after.LifecycleState);
+        Check(Owner, $"{before.OwnerKind}:{before.OwnerId}", $"{after.OwnerKind}:{after.OwnerId}");
+
+        var beforeNames = before.Attributes?.Keys ?? Enumerable.Empty<string>();
+        var afterNames = after.Attributes?.Keys ?? Enumerable.Empty<string>();
+
+        foreach (var name in beforeNames.Union(afterNames, StringComparer.OrdinalIgnoreCase))
+        {
+            Check(Attribute(name), before.Attributes?.GetValueOrDefault(name), after.Attributes?.GetValueOrDefault(name));
+        }
+
+        after.ManualFields ??= [];
+        after.ManualFields.AddRange(changed);
+
+        return changed;
+    }
 }

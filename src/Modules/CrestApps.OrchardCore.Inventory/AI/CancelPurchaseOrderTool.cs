@@ -64,11 +64,11 @@ internal sealed class CancelPurchaseOrderTool : PurchaseOrderAIToolBase
             return earlierError;
         }
 
-        // What was already received stays in stock; only what's still to come is canceled.
-        order.Status = PurchaseOrderStatus.Canceled;
-        order.ModifiedUtc = services.GetRequiredService<IClock>().UtcNow;
+        // What was already received stays in stock; only what's still to come is canceled, and its requisition lines are
+        // to order again, as the page's Cancel does.
+        await services.GetRequiredService<PurchaseOrderOrdering>().CancelAsync(order, cancellationToken);
 
-        if (await CommitAsync(services, order, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, null, cancellationToken) is { } commitError)
         {
             return commitError;
         }

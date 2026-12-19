@@ -1,0 +1,15 @@
+{
+  "set": "time-entry-suggestions",
+  "model": "deterministic-fake",
+  "templates": [
+    "time-entry-suggestions"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "durationAccuracy": 1,
+    "stageAccuracy": 1,
+    "subjectPrecision": 1,
+    "subjectRecall": 1
+  }
+}

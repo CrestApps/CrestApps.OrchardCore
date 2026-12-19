@@ -71,6 +71,85 @@ public sealed class Agreement : CatalogItem
     public string Notes { get; set; }
 
     /// <summary>
+    /// Gets or sets what the agreement gives: hours, money, incidents or unlimited work, each with its period, rollover
+    /// and purchases. When it is empty, the agreement's earlier <see cref="Hours"/> are read as one Hours entitlement.
+    /// </summary>
+    public List<AgreementEntitlement> Entitlements { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the agreement kind, one registered with <c>AddAgreementKind</c> (such as
+    /// <see cref="AgreementKinds.Retainer"/>); empty for an agreement made before kinds.
+    /// </summary>
+    public string Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement type it was made from, if any.
+    /// </summary>
+    public string TypeId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency of its money entitlements and recurring lines, such as USD.
+    /// </summary>
+    public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rules of the work the agreement covers or leaves out (plan M09 C). When it is empty, the terms
+    /// other modules keep on the agreement (such as Tickets' ticket terms) are read as rules.
+    /// </summary>
+    public List<CoverageRule> CoverageRules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether it is the account's default agreement: it wins ties of specificity and start date, and never
+    /// covers work its rules don't.
+    /// </summary>
+    public bool IsAccountDefault { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recurring lines billed each period (plan M09 C).
+    /// </summary>
+    public List<AgreementAddition> Additions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the agreement's version: 1, then one more for each renewal.
+    /// </summary>
+    public int Version { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the earlier version this one renewed, if any.
+    /// </summary>
+    public string ParentAgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version that renewed this one, if any.
+    /// </summary>
+    public string RenewedById { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was signed, in UTC.
+    /// </summary>
+    public DateTime? SignedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was cancelled, in UTC: the end of its recurring revenue. <see cref="EndDate"/> keeps the
+    /// last day it was agreed to run.
+    /// </summary>
+    public DateTime? CanceledUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets how it renews.
+    /// </summary>
+    public AgreementRenewalPolicy RenewalPolicy { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the milestones of a fixed-price agreement.
+    /// </summary>
+    public List<AgreementMilestone> Milestones { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the 80% and 100% notices sent for each entitlement's current period, by entitlement.
+    /// </summary>
+    public Dictionary<string, AgreementHoursWarnings> EntitlementWarnings { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

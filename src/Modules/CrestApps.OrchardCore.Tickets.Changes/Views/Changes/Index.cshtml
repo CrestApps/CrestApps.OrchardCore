@@ -1,0 +1,61 @@
+@model ChangesListViewModel
+
+<zone Name="Title">
+    @if (Model.Templates)
+    {
+        <breadcrumb name="TicketChangeTemplates" title="@T["Standard change templates"]">
+            <breadcrumb-item id="TicketChanges" action="Index" controller="Changes" area="CrestApps.OrchardCore.Tickets.Changes" permission="@TicketsChangesPermissions.ViewChanges.Name">@T["Changes"]</breadcrumb-item>
+        </breadcrumb>
+    }
+    else
+    {
+        <breadcrumb name="TicketChanges" title="@T["Changes"]" />
+    }
+</zone>
+
+<form asp-action="@(Model.Templates ? "Templates" : "Index")" method="get" id="changes-filter">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input asp-for="Q" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search changes"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    @if (!Model.Templates)
+                    {
+                        <a asp-action="Templates" class="btn btn-secondary">@T["Standard changes"]</a>
+                        <a asp-action="Calendar" class="btn btn-secondary">@T["Change calendar"]</a>
+                    }
+                    @if (Model.ChangeTypes.Count > 0)
+                    {
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary create dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["New change"]</button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                @foreach (var type in Model.ChangeTypes)
+                                {
+                                    <li><a class="dropdown-item" asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Create" asp-route-contentType="@type.Value">@type.Text</a></li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+@if (!Model.Templates)
+{
+    Model.List.ToolbarActions = await New.ChangesFilter(ViewModel: Model, FormId: "changes-filter");
+}
+
+<admin-list name="@(Model.Templates ? "ChangeTemplates" : "Changes")" context="Model.List" show-select-all="false" empty-message="@(Model.Templates ? T["<strong>Nothing here!</strong> Make a standard change and tick 'Standard change template' to keep it here."] : T["<strong>Nothing here!</strong> Open a change, or change the search and filters."])">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Change"]" />
+        <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>

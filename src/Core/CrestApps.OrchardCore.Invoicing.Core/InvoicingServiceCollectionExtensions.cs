@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using CrestApps.OrchardCore.Numbering;
 
 namespace CrestApps.OrchardCore.Invoicing.Core;
@@ -104,6 +105,28 @@ public static class InvoicingServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers billing review (plan M17): the review and posting service, the built-in Combined and Subject grouping
+    /// policies, and the posting rules' store and manager. Needs <see cref="AddInvoicingBilling"/>. The feature that
+    /// imports posting rules registers their rules (<c>BillingPostingRuleHandler</c>), so a recipe and the editor check
+    /// the same set.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddInvoicingBillingReview(this IServiceCollection services)
+    {
+        services.TryAddScoped<IBillingReviewService, DefaultBillingReviewService>();
+        services.AddInvoiceGroupingPolicy<CombinedInvoiceGroupingPolicy>();
+        services.AddInvoiceGroupingPolicy<SubjectInvoiceGroupingPolicy>();
+        services.TryAddScoped<IBillingPostingRuleStore, BillingPostingRuleStore>();
+        services.TryAddScoped<ICatalog<BillingPostingRule>>(provider => provider.GetRequiredService<IBillingPostingRuleStore>());
+        services.TryAddScoped<ICatalogManager<BillingPostingRule>>(provider => new CatalogManager<BillingPostingRule>(
+            provider.GetRequiredService<IBillingPostingRuleStore>(),
+            provider.GetServices<ICatalogEntryHandler<BillingPostingRule>>(),
+            provider.GetRequiredService<ILogger<CatalogManager<BillingPostingRule>>>()));
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers estimates: their store, manager and handler, the commands, the share links and the number series.
     /// </summary>
     /// <param name="services">The services.</param>
@@ -112,7 +135,9 @@ public static class InvoicingServiceCollectionExtensions
         services.TryAddScoped<IEstimateStore, EstimateStore>();
         services.TryAddScoped<IEstimateManager, EstimateManager>();
         services.TryAddScoped<IEstimateCommandService, DefaultEstimateCommandService>();
+        services.TryAddScoped<IEstimateMarginService, DefaultEstimateMarginService>();
         services.TryAddScoped<EstimateShareLinkService>();
+        services.TryAddScoped<EstimatePortalService>();
         services.TryAddScoped<EstimateSender>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Estimate>, EstimateHandler>());
         services.AddNumberSeries(

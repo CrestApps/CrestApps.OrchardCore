@@ -1,0 +1,38 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@model RecurringTicketScheduleViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="ocat-wrapper">
+    <label asp-for="Account" class="ocat-label">@T["Account"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.Account).ToString(), selectedValues = string.IsNullOrEmpty(Model.Account) ? Array.Empty<string>() : new[] { Model.Account }, kinds = new[] { "Account" }, buttonText = T["Choose an account"].Value })
+        <span class="hint">@T["The account the tickets are for; their service level and agreement follow from it."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="DeskId" class="ocat-label">@T["Desk"]</label>
+    <div class="ocat-end">
+        <select asp-for="DeskId" asp-items="Model.Desks" class="form-select">
+            <option value="">@T["The template's"]</option>
+        </select>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TeamId" class="ocat-label">@T["Team"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.TeamId).ToString(), selectedValues = string.IsNullOrEmpty(Model.TeamId) ? Array.Empty<string>() : new[] { Model.TeamId } })
+        <span class="hint">@T["Empty uses the template's team."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Assignee" class="ocat-label">@T["Assignee"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.Assignee).ToString(), selectedValues = string.IsNullOrEmpty(Model.Assignee) ? Array.Empty<string>() : new[] { Model.Assignee }, kinds = new[] { "User" }, buttonText = T["Choose an assignee"].Value })
+        <span class="hint">@T["Empty leaves the tickets to the desk's assignment."]</span>
+    </div>
+</div>

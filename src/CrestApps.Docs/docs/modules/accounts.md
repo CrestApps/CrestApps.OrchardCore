@@ -217,9 +217,9 @@ it to the `Account` type at position 4; another account type can be given the pa
   registered `IAccountContactFinder`s. The CRM registers one that matches a contact's primary email among the contacts
   in the account. A member with no match, or more than one, has no contact.
 - **Admins' site role.** `AccountMembersOptions.AdministratorRoleName` (configuration `CrestApps:Accounts:Members`,
-  empty by default, so nobody is put in a role) names a site role every admin of a published account is put in, so
-  Orchard Core's own settings reach the people who manage an account, such as **Require two-factor authentication for
-  specific roles**. Whatever saves an account's members (the Account membership card, an accepted invitation, the
+  empty by default, so nobody is put in a role; the PSA module names its **Portal Administrator** role) names a site
+  role every admin of a published account is put in, so Orchard Core's own settings reach the people who manage an
+  account, such as **Require two-factor authentication for specific roles**. Whatever saves an account's members (the Account membership card, an accepted invitation, the
   members page, the `Accounts` recipe step, an import, the `setAccountMembers` tool) runs the members part handler,
   which notes the account's members before the save and, after it, has `AccountAdministratorRoles` set the role of
   each of them and of each member now. The role is granted through `IRoleGrantService` with the account as its source
@@ -311,6 +311,21 @@ The Accounts feature registers `AccountBillingProfileSource`, the first source o
 address. It reads the published account, or its latest version while it was never published. Modules that keep more
 about an account add a source of their own after it: [Accounts B2B](accounts-b2b.md#billing-profile) adds the tax
 number, the billing e-mail and the terms.
+
+## Account health
+
+The account page's Overview tab shows the account's **health**: a score from 0 to 100 with the signals it comes from, each with its own score and reason. Modules add signals through `IAccountHealthSignalProvider`; each reads only what the person looking at the page may see, so two people can see different scores.
+
+| Signal | From | Score |
+| --- | --- | --- |
+| Open tickets | [Tickets](./tickets.md) | 100, less 10 for each open ticket of the account. |
+| Service level targets | Tickets | The share of targets met in the last 30 days. |
+| Satisfaction | Tickets | The average satisfaction rating of the last 90 days, from 1 to 5, as 0 to 100. |
+| Overdue invoices | [Invoicing](../invoicing-and-billing.md) | The share of open invoices that are not yet due. Needs `ViewInvoices`. |
+
+The score is the weighted average of the signals an account has; an account without any shows no health. Every signal weighs 1 until you change it under **Settings > Accounts**, from 0 (left out) to 10, with the `ManageAccountSettings` permission.
+
+An account with accounts under it also shows them, each with its score and reasons, so a parent account sees its open tickets and receivables at a glance. Only the accounts the viewer may view are listed.
 
 ## Account e-mail domains
 
@@ -426,10 +441,10 @@ An account's members and locations are parts of the account, so they travel with
 
 Accounts use Orchard Core's content permissions. The `Account` type is securable, so a role can be given rights to
 accounts alone. Choosing an account's members also needs `ManageAccountMembers`, and choosing its owner and team
-needs `ManageAccountTeams`.
+needs `ManageAccountTeams`. Changing the weights of account health needs `ManageAccountSettings`.
 
 ## Account Team
 
-The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`).
+The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`). Other modules notify the account manager or the team through `IAccountTeamResolver`, which turns the owner or the team into the user ids of those staff members. `IAccountScopeService` (in `Accounts.Abstractions`) gives the other way round: the published accounts a user looks after, as owner or team member, read from `AccountTeamIndex` (one row per account and staff member). Agreements and Invoicing use it for "my accounts" (`ViewAccountAgreements`, `ViewAccountInvoices`).
 
 Other modules may open an account's records to the staff on its team, so the team editor shows and saves only for a user with **Choose the owner and team of accounts** (`ManageAccountTeams`, security critical, given to the Administrator role); editing the account (`EditContent`) is not enough, and the team posted by anyone else is ignored. Other ways of saving an account keep the rule: when a signed-in user without the permission saves an account through Orchard Core's content API or an import, `AccountTeamPartHandler` keeps the owner and team as they were stored (a new account gets none). Saves without a signed-in user, such as a setup recipe or a background task, set the team as given. The `setAccountTeam` AI tool asks for approval and runs only for a user with `ManageAccountTeams` who may also edit the account, as `setAccountMembers` runs only for one with `ManageAccountMembers` who may edit it.

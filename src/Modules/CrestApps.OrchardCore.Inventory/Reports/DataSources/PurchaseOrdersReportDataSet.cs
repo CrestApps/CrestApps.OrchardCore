@@ -52,6 +52,8 @@ public sealed class PurchaseOrdersReportDataSet : IndexedReportDataSet<PurchaseO
         AddField(nameof(PurchaseOrder.Number), S["Purchase order number"], DataFieldType.Text, record => record.Number, order);
         AddField(nameof(PurchaseOrder.Status), S["Status"], DataFieldType.Text, record => record.Status, order);
         AddField(nameof(PurchaseOrder.Supplier), S["Supplier"], DataFieldType.Text, record => record.Supplier, order);
+        AddField(nameof(PurchaseOrder.SupplierAccountId), S["Supplier account ID"], DataFieldType.Text, record => record.SupplierAccountId, order)
+            .Identifier(new DataFieldReference(CommerceReportDataSets.InventorySource.Name, InventoryConstants.DataSets.Suppliers, SuppliersReportDataSet.AccountIdField));
         AddField(nameof(PurchaseOrder.SupplierEmail), S["Supplier's email"], DataFieldType.Text, record => record.SupplierEmail, order);
         AddField(nameof(PurchaseOrder.LocationId), S["Location ID"], DataFieldType.Text, record => record.LocationId, order)
             .Identifier(InventoryReportDataSource.Own(CommerceReportDataSets.InventorySource.Locations));
@@ -85,6 +87,7 @@ public sealed class PurchaseOrdersReportDataSet : IndexedReportDataSet<PurchaseO
         {
             [CommerceReportDataSets.ItemIdField] = index => index.ItemId,
             [nameof(PurchaseOrder.LocationId)] = index => index.LocationId,
+            [nameof(PurchaseOrder.SupplierAccountId)] = index => index.SupplierAccountId,
         };
 
     /// <inheritdoc/>

@@ -1,0 +1,17 @@
+@using CrestApps.OrchardCore.Core.Models
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="SoftwareLicensesEdit" title="@(string.IsNullOrEmpty(Model.DisplayName) ? T["Add software license"] : T["Edit {0}", Model.DisplayName])">
+        <breadcrumb-item id="SoftwareLicenses" action="Index" controller="SoftwareLicenses" area="CrestApps.OrchardCore.Assets" permission="@AssetsPermissions.ViewAssets.Name">@T["Software licenses"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Edit" asp-route-id="@ViewContext.HttpContext.Request.RouteValues["id"]" method="post" class="no-multisubmit">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    @await DisplayAsync(Model.Editor)
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary save">@T["Save"]</button>
+        <a asp-action="Index" class="btn btn-secondary cancel">@T["Cancel"]</a>
+    </div>
+</form>

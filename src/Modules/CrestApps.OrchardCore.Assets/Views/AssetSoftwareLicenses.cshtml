@@ -1,0 +1,22 @@
+@using CrestApps.OrchardCore.Assets.Software
+@model AssetSoftwareLicensesViewModel
+
+@{
+    var culture = CultureInfo.CurrentCulture;
+}
+<div class="card mb-3"><div class="card-body">
+    <h2 class="h6">@T["Software licenses"]</h2>
+    <ul class="list-unstyled small mb-0">
+        @foreach (var license in Model.Licenses)
+        {
+            <li class="py-1">
+                <a asp-controller="SoftwareLicenses" asp-action="Edit" asp-route-area="CrestApps.OrchardCore.Assets" asp-route-id="@license.ItemId">@license.Product @license.Version</a>
+                <span class="text-muted">@license.Number</span>
+                @if (license.ExpiresOn is { } expires)
+                {
+                    <span class="badge @(expires < Model.Today ? "text-bg-danger" : "ta-badge") fw-normal">@T["Until {0}", expires.ToString("d", culture)]</span>
+                }
+            </li>
+        }
+    </ul>
+</div></div>

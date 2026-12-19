@@ -1,0 +1,48 @@
+@model CrestApps.OrchardCore.Inventory.Suppliers.SupplierPartViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IsSupplier" type="checkbox" class="form-check-input" />
+            <label asp-for="IsSupplier" class="form-check-label">@T["This account is a supplier"]</label>
+            <span class="hint dashed">@T["Purchase orders and requisition lines can name it as the supplier stock is bought from."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="SupplierCode" class="ocat-label">@T["Supplier code"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SupplierCode" class="form-control" maxlength="50" />
+        <span class="hint">@T["Optional. Your own short code for the supplier."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="OrderEmail">
+    <label asp-for="OrderEmail" class="ocat-label">@T["Order e-mail"]</label>
+    <div class="ocat-end">
+        <input asp-for="OrderEmail" type="email" class="form-control" maxlength="254" />
+        <span asp-validation-for="OrderEmail"></span>
+        <span class="hint">@T["Where purchase orders are sent. A new purchase order for this supplier starts with it."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="AccountNumber" class="ocat-label">@T["Our account number"]</label>
+    <div class="ocat-limited">
+        <input asp-for="AccountNumber" class="form-control" maxlength="100" />
+        <span class="hint">@T["Optional. Your customer number with the supplier."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LeadTimeDays">
+    <label asp-for="LeadTimeDays" class="ocat-label">@T["Lead time (days)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LeadTimeDays" type="number" min="0" max="365" class="form-control" />
+        <span asp-validation-for="LeadTimeDays"></span>
+        <span class="hint">@T["Optional. A new purchase order for this supplier expects its stock this many days after it's started."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" placeholder="USD" />
+        <span class="hint">@T["Optional. The currency the supplier prices in; new purchase orders for it cost in this currency, and its price list is in it."]</span>
+    </div>
+</div>

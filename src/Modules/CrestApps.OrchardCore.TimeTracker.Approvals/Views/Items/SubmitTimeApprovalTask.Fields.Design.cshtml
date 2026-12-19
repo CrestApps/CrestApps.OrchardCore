@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SubmitTimeApprovalTask>
+
+<header><h4><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Submit Time Approval"])</h4></header>
+<p class="hint">@T["Submits the period of a day of a person's time for approval."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.UserId))
+{
+    <p class="small mb-0">@T["Person: {0}", Model.Activity.UserId]</p>
+}

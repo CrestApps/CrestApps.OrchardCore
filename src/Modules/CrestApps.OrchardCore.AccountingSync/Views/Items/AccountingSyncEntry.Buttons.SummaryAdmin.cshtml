@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.WorkQueues
+@model AccountingSyncEntryRowViewModel
+
+@if (Model.CanManage && Model.Entry.Status is LeasedWorkItemStatus.DeadLettered or LeasedWorkItemStatus.Pending)
+{
+    <button type="submit" class="btn btn-primary btn-sm" formaction="@Url.Action("Retry", "AccountingSyncLog", new { area = AccountingSyncConstants.Features.AccountingSync, id = Model.Entry.ItemId })">@T["Retry now"]</button>
+}

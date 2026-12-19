@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "description": "Networks that are refused for reasons other than a cycle.",
+  "cases": [
+    {
+      "id": "negative-duration",
+      "description": "A task with negative minutes is refused.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": -60}]},
+      "expected": {"error": "negative-duration"}
+    },
+    {
+      "id": "unknown-predecessor",
+      "description": "A dependency on a task that is not in the network is refused.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 480, "dependsOn": [{"task": "ghost", "type": "FS", "lagMinutes": 0}]}]},
+      "expected": {"error": "unknown-predecessor"}
+    },
+    {
+      "id": "duplicate-task-id",
+      "description": "Two tasks with the same id are refused.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 480}, {"id": "a", "minutes": 240}]},
+      "expected": {"error": "duplicate-task-id"}
+    },
+    {
+      "id": "unknown-dependency-type",
+      "description": "A dependency type other than FS, SS, FF or SF is refused.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 480}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "XX", "lagMinutes": 0}]}]},
+      "expected": {"error": "unknown-dependency-type"}
+    }
+  ]
+}

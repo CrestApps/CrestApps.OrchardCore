@@ -1,7 +1,16 @@
 @model CalendarViewViewModel
 
 <zone Name="Title">
-    <breadcrumb name="CalendarView" title="@T["Calendar"]" />
+    @if (!string.IsNullOrEmpty(Model.Title) && !string.IsNullOrEmpty(Model.ParentUrl))
+    {
+        <breadcrumb name="CalendarView" title="@(new Microsoft.AspNetCore.Html.HtmlString(Html.Encode(Model.Title)))">
+            <breadcrumb-item id="CalendarParent" url="@Model.ParentUrl">@Model.ParentName</breadcrumb-item>
+        </breadcrumb>
+    }
+    else
+    {
+        <breadcrumb name="CalendarView" title="@T["Calendar"]" />
+    }
 </zone>
 
 <style asp-name="CrestApps.OrchardCore.Calendars.View"></style>
@@ -13,7 +22,7 @@
 <script asp-name="CrestApps.OrchardCore.Calendars.View" at="Foot"></script>
 
 <div id="calendar-view" class="row g-3" data-config="@Model.ConfigurationJson">
-    <div class="col-lg-4 col-xl-3 col-xxl-2">
+    <div class="col-lg-4 col-xl-3">
         <div class="card text-bg-theme mb-3">
             <div class="card-body">
                 @if (Model.Calendars.Any(calendar => calendar.Writable))
@@ -121,7 +130,7 @@
             <a class="btn btn-sm btn-outline-secondary" asp-controller="CalendarCategories" asp-action="Index">@T["Manage categories"]</a>
         </div>
     </div>
-    <div class="col-lg-8 col-xl-9 col-xxl-10">
+    <div class="col-lg-8 col-xl-9">
         <div class="card text-bg-theme">
             <div class="card-body">
                 <div data-calendar></div>

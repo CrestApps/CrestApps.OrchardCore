@@ -1,21 +1,39 @@
 @model AssetTypeEditViewModel
+@{
+    var prefix = Html.NameFor(m => m.Attributes).ToString();
+    var templateRow = new AssetAttributeRowEditor(prefix, "__KEY__", new AssetAttributeEditModel());
+}
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
-        <p class="hint">@T["Values every asset of this type records, such as a refrigerant or a capacity. Leave a row empty to skip it."]</p>
-        <div class="table-responsive mb-3">
-            <table class="table table-sm align-middle">
-                <thead><tr><th scope="col">@T["Name"]</th><th scope="col">@T["Kind"]</th></tr></thead>
-                <tbody>
-                    @for (var i = 0; i < Model.Attributes.Count; i++)
-                    {
+        <p class="hint">@T["Values every asset of this type records, such as a refrigerant or a capacity."]</p>
+        <div class="mb-3" data-repeater>
+            <div class="table-responsive position-relative" data-repeater-table hidden="@(Model.Attributes.Count == 0)">
+                <table class="table table-sm align-middle">
+                    <thead>
                         <tr>
-                            <td><input asp-for="Attributes[i].Name" class="form-control form-control-sm" aria-label="@T["Attribute name"]" /></td>
-                            <td><select asp-for="Attributes[i].Kind" asp-items="Html.GetEnumSelectList<AssetAttributeKind>()" class="form-select form-select-sm" aria-label="@T["Kind"]"></select></td>
+                            <th scope="col">@T["Name"]</th>
+                            <th scope="col">@T["Kind"]</th>
+                            <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody data-repeater-rows>
+                        @for (var i = 0; i < Model.Attributes.Count; i++)
+                        {
+                            <partial name="_AssetTypeAttributeRow" model="new AssetAttributeRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Attributes[i])" />
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted" data-repeater-empty hidden="@(Model.Attributes.Count > 0)">@T["No attributes yet."]</p>
+
+            <template data-repeater-template>
+                <partial name="_AssetTypeAttributeRow" model="templateRow" />
+            </template>
+
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add attribute"]</button>
         </div>
     </div>
 </div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

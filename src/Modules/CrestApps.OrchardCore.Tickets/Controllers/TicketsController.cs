@@ -4,6 +4,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Attachments.Services;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Records;
@@ -13,8 +14,10 @@ using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Drivers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Tickets.TimeTracker;
 using CrestApps.OrchardCore.Tickets.ViewModels;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -190,6 +193,7 @@ public sealed class TicketsController : Controller
             if (await _authorizationService.AuthorizeAsync(User, TicketsPermissions.ForDesk(TicketOperation.Reply, desk)))
             {
                 form.CanCreate = true;
+                form.CanCreateFromTemplate = _serviceProvider.GetService<ITicketTemplateService>() is not null;
 
                 break;
             }
@@ -315,9 +319,23 @@ public sealed class TicketsController : Controller
     /// <param name="accountId">The account, when started from an account.</param>
     /// <returns>The page.</returns>
     [Admin("tickets/new/{contentType?}", "TicketsCreate")]
-    public async Task<IActionResult> Create(string contentType = null, string requester = null, string accountId = null, string conversation = null)
+    public async Task<IActionResult> Create(string contentType = null, string requester = null, string accountId = null, string conversation = null, string templateId = null)
     {
         var model = new TicketCreateViewModel { ContentType = contentType, Requester = requester, AccountId = accountId };
+
+        // Opened from a ticket template (Ticket Templates feature): the form is the template's ticket type, filled from it.
+        var templates = _serviceProvider.GetService<ITicketTemplateService>();
+        var template = templates is null ? null : await templates.FindAsync(templateId, HttpContext.RequestAborted);
+
+        if (template is not null && (string.IsNullOrEmpty(contentType) || string.Equals(contentType, template.TicketType, StringComparison.OrdinalIgnoreCase)))
+        {
+            contentType = model.ContentType = template.TicketType;
+            model.TemplateId = template.ItemId;
+            model.Body = template.Body;
+            model.PriorityId = template.PriorityId;
+            model.DeskId = template.DeskId;
+            model.CategoryId = template.CategoryId;
+        }
 
         // The type is chosen once, before the form: the form is that type's, and it can't change there.
         if (string.IsNullOrEmpty(contentType))
@@ -349,6 +367,12 @@ public sealed class TicketsController : Controller
         }
 
         var ticket = await _contentManager.NewAsync(model.ContentType);
+
+        if (template is not null && templates.ApplyFields(template, ticket) && !string.IsNullOrWhiteSpace(template.Subject))
+        {
+            model.Subject = template.Subject;
+            ticket.Alter<global::OrchardCore.Title.Models.TitlePart>(title => title.Title = template.Subject);
+        }
 
         // Started from a messaging conversation: the customer, a subject and the latest messages are filled in.
         if (!string.IsNullOrEmpty(conversation)
@@ -471,7 +495,7 @@ public sealed class TicketsController : Controller
             return View(model);
         }
 
-        var result = await _tickets.CreateAsync(new TicketCreateRequest
+        var request = new TicketCreateRequest
         {
             Ticket = ticket,
             ContentType = model.ContentType,
@@ -489,7 +513,28 @@ public sealed class TicketsController : Controller
             AccountId = model.AccountId,
             Channel = TicketsConstants.Channels.Agent,
             CreatedBy = CurrentParty(),
-        }, cancellationToken);
+        };
+
+        // A ticket opened from a template gets its starting status, checklist and child tickets too.
+        var templates = string.IsNullOrEmpty(model.TemplateId) ? null : _serviceProvider.GetService<ITicketTemplateService>();
+        var template = templates is null ? null : await templates.FindAsync(model.TemplateId, cancellationToken);
+        TicketResult result;
+
+        if (template is not null)
+        {
+            var fromTemplate = await templates.ApplyAsync(template, request, Actor(), cancellationToken);
+
+            result = new TicketResult { Ticket = fromTemplate.Ticket, Errors = fromTemplate.Errors };
+
+            foreach (var warning in fromTemplate.Warnings)
+            {
+                await _notifier.WarningAsync(new LocalizedHtmlString(warning, warning));
+            }
+        }
+        else
+        {
+            result = await _tickets.CreateAsync(request, cancellationToken);
+        }
 
         if (!result.Succeeded)
         {
@@ -571,6 +616,8 @@ public sealed class TicketsController : Controller
             CanReply = !readOnly && await _access.CanAsync(User, ticket, TicketOperation.Reply, cancellationToken),
             CanNote = !readOnly && await _access.CanAsync(User, ticket, TicketOperation.Note, cancellationToken),
             CanEdit = !readOnly && await _access.CanAsync(User, ticket, TicketOperation.Edit, cancellationToken),
+            CanAssign = !readOnly && await _access.CanAsync(User, ticket, TicketOperation.Assign, cancellationToken),
+            TypeName = (await _contentDefinitionManager.GetTypeDefinitionAsync(ticket.ContentType))?.DisplayName ?? ticket.ContentType,
             CanMerge = !readOnly && await _access.CanAsync(User, ticket, TicketOperation.Merge, cancellationToken),
             CanDelete = await _access.CanAsync(User, ticket, TicketOperation.Delete, cancellationToken),
             CanAttach = _serviceProvider.GetService<IAttachmentService>() is not null,
@@ -598,6 +645,20 @@ public sealed class TicketsController : Controller
             model.Draft = draft.Body;
             model.DraftIsInternal = draft.IsInternal;
             model.DraftStatusId = model.CanSetStatus ? draft.StatusId : null;
+        }
+
+        // An accepted AI draft reply opens in the reply box, as a public reply the agent checks and sends.
+        else if (Request.Query.TryGetValue("aiDraft", out var aiDraft)
+            && model.CanReply
+            && _serviceProvider.GetService<global::CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionService>() is { } suggestions
+            && await suggestions.FindAsync(aiDraft.ToString(), cancellationToken) is { } suggestion
+            && suggestion.Kind == global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketDraftReplyKind.KindName
+            && suggestion.Subject.Id == id
+            && suggestion.Status == global::CrestApps.OrchardCore.AI.Suggestions.Models.AISuggestionStatus.Accepted
+            && suggestion.DecidedByUserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
+        {
+            model.Draft = suggestion.Result?["applied"]?["text"]?.GetValue<string>() ?? suggestion.Text;
+            model.DraftIsInternal = false;
         }
 
         // Protected information: its labels for whoever sees the ticket; its values only for an agent with the permission
@@ -642,6 +703,7 @@ public sealed class TicketsController : Controller
     /// <returns>The other viewers and the version.</returns>
     [HttpPost]
     [Admin("ticket/{id}/presence", "TicketsPresence")]
+    [NotUserActivity]
     public async Task<IActionResult> Presence(string id, bool writing = false, bool leaving = false)
     {
         var cancellationToken = HttpContext.RequestAborted;
@@ -969,35 +1031,143 @@ public sealed class TicketsController : Controller
     }
 
     /// <summary>
-    /// Changes the ticket's values from the properties panel: status, priority and desk need the edit permission, team
-    /// and assignee the assign permission.
+    /// Saves the ticket page with its one Save button: the ticket type's fields of the Details card (edit permission),
+    /// the values of the Ticket panel (status, priority, desk and category need the edit permission, team and assignee
+    /// the assign permission) and those of the Planning panel (edit permission). Only what the user changed on the page
+    /// is applied.
     /// </summary>
     /// <param name="id">The ticket.</param>
-    /// <param name="update">The values.</param>
-    /// <returns>The ticket page.</returns>
+    /// <param name="update">The values of the Ticket panel.</param>
+    /// <param name="loaded">The values of the Ticket panel as the page showed them.</param>
+    /// <param name="planning">The values of the Planning panel.</param>
+    /// <returns>The ticket page, with what's wrong in the Details card when its fields weren't saved.</returns>
     [HttpPost]
-    [Admin("ticket/{id}/update", "TicketsUpdate")]
-    public async Task<IActionResult> Update(string id, TicketUpdate update, [Bind(Prefix = "loaded")] TicketUpdate loaded)
+    [Admin("ticket/{id}/save", "TicketsSave")]
+    public async Task<IActionResult> Save(
+        string id,
+        TicketUpdate update,
+        [Bind(Prefix = "loaded")] TicketUpdate loaded,
+        [Bind(Prefix = TicketSaveForm.PlanningPrefix)] TicketPlanningUpdateViewModel planning)
     {
         var cancellationToken = HttpContext.RequestAborted;
 
-        if (update is null || await _tickets.GetAsync(id) is not { } ticket)
+        if (await _tickets.GetAsync(id) is not { } ticket)
         {
             return NotFound();
         }
 
         var part = ticket.GetOrCreate<TicketPart>();
-        var canEdit = await _access.CanAsync(User, ticket, TicketOperation.Edit, cancellationToken);
-        var canAssign = await _access.CanAsync(User, ticket, TicketOperation.Assign, cancellationToken);
+        var canEdit = !TicketLifecycle.IsReadOnly(part) && await _access.CanAsync(User, ticket, TicketOperation.Edit, cancellationToken);
+        var canAssign = !TicketLifecycle.IsReadOnly(part) && await _access.CanAsync(User, ticket, TicketOperation.Assign, cancellationToken);
 
         if (!canEdit && !canAssign)
         {
             return Forbid();
         }
 
-        // Only what the user changed on the form is applied: a value they left as the page showed it stays as it is now,
-        // so two agents changing different values don't undo each other. A value they changed that someone else changed
-        // since the page was loaded is refused, so nobody overwrites a change they never saw.
+        var form = Request.HasFormContentType ? Request.Form : null;
+        var change = new TicketUpdate();
+
+        // The Ticket panel: it posts the values it showed (loaded.*), and only then is it applied.
+        if (form?.ContainsKey(TicketSaveForm.PropertiesMarker) == true)
+        {
+            var properties = await PropertiesChangeAsync(part, update ?? new TicketUpdate(), loaded, canEdit, canAssign, cancellationToken);
+
+            if (properties is null)
+            {
+                return RedirectToAction(nameof(Display), new { id });
+            }
+
+            change = properties;
+        }
+
+        // The Planning panel: a value the user changed replaces the ticket's, the others stay as they are now.
+        if (canEdit && TicketSaveForm.PlanningChanged(form))
+        {
+            int? minutes = part.EstimatedMinutes;
+            var estimatedStartUtc = part.EstimatedStartUtc;
+
+            if (TicketSaveForm.PlanningValueChanged(form, nameof(TicketPlanningUpdateViewModel.Estimate)))
+            {
+                minutes = string.IsNullOrWhiteSpace(planning?.Estimate) ? null : TicketTimeDuration.ParseMinutes(planning.Estimate);
+
+                if (minutes is null && !string.IsNullOrWhiteSpace(planning?.Estimate))
+                {
+                    await _notifier.ErrorAsync(H["Enter the estimated time, such as 45m, 2h or 1:30."]);
+
+                    return RedirectToAction(nameof(Display), new { id });
+                }
+            }
+
+            if (TicketSaveForm.PlanningValueChanged(form, nameof(TicketPlanningUpdateViewModel.EstimatedStart)))
+            {
+                estimatedStartUtc = planning?.EstimatedStart is { } start
+                    ? await _serviceProvider.GetRequiredService<ILocalClock>().ToUtcLenientAsync(start)
+                    : null;
+            }
+
+            change.SetPlanning = true;
+            change.Impact = TicketSaveForm.PlanningValueChanged(form, nameof(TicketPlanningUpdateViewModel.Impact)) ? planning?.Impact : part.Impact;
+            change.Urgency = TicketSaveForm.PlanningValueChanged(form, nameof(TicketPlanningUpdateViewModel.Urgency)) ? planning?.Urgency : part.Urgency;
+            change.BillingType = TicketSaveForm.PlanningValueChanged(form, nameof(TicketPlanningUpdateViewModel.BillingType)) ? planning?.BillingType : part.BillingType;
+            change.EstimatedStartUtc = estimatedStartUtc;
+            change.EstimatedMinutes = minutes;
+            change.AgreementId = TicketSaveForm.PlanningValueChanged(form, nameof(TicketPlanningUpdateViewModel.AgreementId))
+                ? planning?.AgreementId?.Trim() ?? string.Empty
+                : null;
+        }
+
+        // The Details card: the ticket type's own editor. A field that isn't valid keeps the page, with what's wrong,
+        // before anything else is saved.
+        if (canEdit && form?.ContainsKey(TicketSaveForm.FieldsMarker) == true)
+        {
+            IShape editor = null;
+            var edited = await _tickets.EditAsync(id, async item =>
+            {
+                editor = await _contentItemDisplayManager.UpdateEditorAsync(item, _updateModelAccessor.ModelUpdater, isNew: false);
+
+                return ModelState.IsValid;
+            }, Actor(), cancellationToken);
+
+            if (!edited.Succeeded)
+            {
+                foreach (var error in edited.Errors)
+                {
+                    ModelState.AddModelError(string.Empty, error);
+                }
+
+                return View(nameof(Display), await BuildPageAsync(edited.Ticket ?? ticket, editor));
+            }
+        }
+
+        var result = TicketSaveForm.HasChanges(change)
+            ? await _tickets.UpdateAsync(id, change, Actor(), cancellationToken)
+            : null;
+
+        if (result is { Succeeded: false })
+        {
+            foreach (var error in result.Errors)
+            {
+                await _notifier.ErrorAsync(H["{0}", error]);
+            }
+
+            return RedirectToAction(nameof(Display), new { id });
+        }
+
+        await _notifier.SuccessAsync(H["The ticket was saved."]);
+
+        // The user may no longer see a ticket they gave away.
+        return result is not null && !await _access.CanAsync(User, result.Ticket, TicketOperation.ViewAssigned, cancellationToken)
+            ? RedirectToAction(nameof(Index))
+            : RedirectToAction(nameof(Display), new { id });
+    }
+
+    // What the Ticket panel changes: only what the user changed on the form is applied. A value they left as the page
+    // showed it stays as it is now, so two agents changing different values don't undo each other. A value they changed
+    // that someone else changed since the page was loaded is refused, so nobody overwrites a change they never saw;
+    // null then, with the reason shown, as for a desk the user may not move tickets to.
+    private async Task<TicketUpdate> PropertiesChangeAsync(TicketPart part, TicketUpdate update, TicketUpdate loaded, bool canEdit, bool canAssign, CancellationToken cancellationToken)
+    {
         loaded ??= new TicketUpdate();
         var userChanged = (Edited(update.StatusId, loaded.StatusId), Edited(update.PriorityId, loaded.PriorityId), Edited(update.DeskId, loaded.DeskId), Edited(update.TeamId, loaded.TeamId), Edited(update.AssigneeId, loaded.AssigneeId));
 
@@ -1017,7 +1187,7 @@ public sealed class TicketsController : Controller
         {
             await _notifier.WarningAsync(H["Someone else changed this ticket while you had it open. Check its values and try again."]);
 
-            return RedirectToAction(nameof(Display), new { id });
+            return null;
         }
 
         var change = new TicketUpdate
@@ -1036,27 +1206,10 @@ public sealed class TicketsController : Controller
         {
             await _notifier.ErrorAsync(H["You may not move tickets to the {0} desk.", newDesk.Name]);
 
-            return RedirectToAction(nameof(Display), new { id });
+            return null;
         }
 
-        var result = await _tickets.UpdateAsync(id, change, Actor(), cancellationToken);
-
-        if (!result.Succeeded)
-        {
-            foreach (var error in result.Errors)
-            {
-                await _notifier.ErrorAsync(H["{0}", error]);
-            }
-        }
-        else
-        {
-            await _notifier.SuccessAsync(H["The ticket was saved."]);
-        }
-
-        // The user may no longer see a ticket they gave away.
-        return result.Succeeded && !await _access.CanAsync(User, result.Ticket, TicketOperation.ViewAssigned, cancellationToken)
-            ? RedirectToAction(nameof(Index))
-            : RedirectToAction(nameof(Display), new { id });
+        return change;
     }
 
     /// <summary>
@@ -1204,51 +1357,6 @@ public sealed class TicketsController : Controller
 
     private RedirectResult ProtectedSection(string id)
         => Redirect(Url.Action(nameof(Display), new { id }) + "#ticket-protected");
-
-    /// <summary>
-    /// Saves the ticket type's fields from the Details card of the ticket page.
-    /// </summary>
-    /// <param name="id">The ticket.</param>
-    /// <returns>The ticket page, with what's wrong in the Details card when the save failed.</returns>
-    [HttpPost]
-    [Admin("ticket/{id}/edit", "TicketsEdit")]
-    public async Task<IActionResult> EditPost(string id)
-    {
-        var cancellationToken = HttpContext.RequestAborted;
-
-        if (await _tickets.GetAsync(id) is not { } ticket)
-        {
-            return NotFound();
-        }
-
-        if (!await _access.CanAsync(User, ticket, TicketOperation.Edit, cancellationToken))
-        {
-            return Forbid();
-        }
-
-        IShape editor = null;
-        var result = await _tickets.EditAsync(id, async item =>
-        {
-            editor = await _contentItemDisplayManager.UpdateEditorAsync(item, _updateModelAccessor.ModelUpdater, isNew: false);
-
-            return ModelState.IsValid;
-        }, Actor(), cancellationToken);
-
-        if (!result.Succeeded)
-        {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error);
-            }
-
-            // The ticket page again, its Details card showing what was posted and what's wrong.
-            return View(nameof(Display), await BuildPageAsync(result.Ticket ?? ticket, editor));
-        }
-
-        await _notifier.SuccessAsync(H["The ticket was saved."]);
-
-        return RedirectToAction(nameof(Display), new { id });
-    }
 
     /// <summary>
     /// Links the ticket to a record, or removes a link.

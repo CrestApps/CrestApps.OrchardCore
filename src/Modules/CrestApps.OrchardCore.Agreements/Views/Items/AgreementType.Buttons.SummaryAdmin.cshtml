@@ -1,0 +1,9 @@
+@model ShapeViewModel<AgreementType>
+<a asp-action="Edit"
+   asp-controller="AgreementTypes"
+   asp-route-id="@Model.Value.ItemId"
+   class="btn btn-primary btn-sm">@T["Edit"]</a>
+<a asp-action="Create"
+   asp-controller="Agreements"
+   asp-route-typeId="@Model.Value.ItemId"
+   class="btn btn-secondary btn-sm">@T["Add agreement"]</a>

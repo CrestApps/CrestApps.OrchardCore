@@ -1,0 +1,18 @@
+@using CrestApps.OrchardCore.Core.Models
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="BillingPostingRulesCreate" title="@T["New posting rule"]">
+        <breadcrumb-item id="BillingPostingRules" action="Index" controller="BillingPostingRules" area="CrestApps.OrchardCore.Invoicing" permission="@InvoicingPermissions.ReviewBilling.Name">@T["Billing posting rules"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

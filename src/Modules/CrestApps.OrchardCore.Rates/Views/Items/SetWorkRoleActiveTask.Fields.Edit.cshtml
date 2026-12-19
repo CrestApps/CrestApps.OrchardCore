@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Rates.Workflows
+
+@model RatesTaskViewModel
+
+<p class="hint">@T["Turns a work role on or off. A role turned off can't be chosen for new work and cards, and still prices what has it."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="WorkRole" class="ocat-label">@T["Work role"]</label>
+    <div class="ocat-end">
+        <input asp-for="WorkRole" class="form-control code" />
+        <span class="hint">@T["Its id or code, such as TECH. Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Active" class="ocat-label">@T["Turn on"]</label>
+    <div class="ocat-end">
+        <input asp-for="Active" class="form-control code" placeholder="true" />
+        <span class="hint">@T["true to turn it on, false to turn it off. Liquid."]</span>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+@model ShapeViewModel<TimeApprovalDetailViewModel>
+
+@{
+    var detail = Model.Value;
+    var approval = detail.Approval;
+}
+
+<dl class="row mb-0">
+    <dt class="col-sm-3">@T["Person"]</dt>
+    <dd class="col-sm-9">@(approval.UserName ?? approval.UserId)</dd>
+    <dt class="col-sm-3">@T["Period"]</dt>
+    <dd class="col-sm-9">@T["{0} to {1}", approval.PeriodStart.ToString("D", CultureInfo.CurrentCulture), approval.PeriodEnd.ToString("D", CultureInfo.CurrentCulture)] <span class="text-muted small">@approval.TimeZoneId</span></dd>
+    <dt class="col-sm-3">@T["Status"]</dt>
+    <dd class="col-sm-9">@await DisplayAsync(await New.TimeApprovalStatusBadge(Status: approval.Status))</dd>
+    <dt class="col-sm-3">@T["Hours"]</dt>
+    <dd class="col-sm-9">@T["{0} h, {1} h billable", TimeTrackerFormats.Hours(approval.TotalMinutes), TimeTrackerFormats.Hours(approval.BillableMinutes)]</dd>
+    @if (detail.SubmittedLocal is { } submitted)
+    {
+        <dt class="col-sm-3">@T["Submitted"]</dt>
+        <dd class="col-sm-9">@T["{0} by {1}", submitted.ToString("g", CultureInfo.CurrentCulture), approval.SubmittedBy ?? string.Empty]</dd>
+    }
+    @if (detail.DecidedLocal is { } decided)
+    {
+        <dt class="col-sm-3">@(approval.Status == TimeApprovalStatus.Rejected ? T["Sent back"] : T["Approved"])</dt>
+        <dd class="col-sm-9">
+            @T["{0} by {1}", decided.ToString("g", CultureInfo.CurrentCulture), approval.DecidedBy ?? string.Empty]
+            @if (approval.ApprovedThrough == TimeApprovalSources.Timesheet)
+            {
+                <span class="badge ta-badge fw-normal ms-1">@T["Through the timesheet"]</span>
+            }
+            @if (!string.IsNullOrEmpty(approval.DecisionNote))
+            {
+                <span class="d-block hint">@approval.DecisionNote</span>
+            }
+        </dd>
+    }
+    @if (detail.PostedLocal is { } posted)
+    {
+        <dt class="col-sm-3">@T["Posted"]</dt>
+        <dd class="col-sm-9">@posted.ToString("g", CultureInfo.CurrentCulture)</dd>
+    }
+</dl>

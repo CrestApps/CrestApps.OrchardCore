@@ -1,0 +1,16 @@
+@model BillingReviewSettingsViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="DefaultGroupingPolicy" class="ocat-label">@T["Invoice grouping"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DefaultGroupingPolicy" asp-items="Model.Policies" class="form-select"></select>
+        <span class="hint">@T["How billing review groups the work of a customer that chooses no grouping on its account."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DefaultCutOffDays" class="ocat-label">@T["Cut-off day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DefaultCutOffDays" type="number" min="0" max="366" class="form-control" />
+        <span class="hint">@T["How many days before today a posting's cut-off day starts at, and the posting rules post up to: 0 for today."]</span>
+    </div>
+</div>

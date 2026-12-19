@@ -7,24 +7,25 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Tickets.Drivers;
 
 /// <summary>
-/// Builds the new-ticket form's own rows as cards. The ticket type's content editor sits between the two groups and is
-/// not grouped in cards, so the cards come in two groups, <see cref="RequestGroup"/> above it and
-/// <see cref="MessageGroup"/> below it.
+/// Builds the new-ticket form's cards, in two groups: <see cref="RequestGroup"/> (who the ticket is for and where it
+/// goes) and <see cref="MessageGroup"/> (its details and protected information). The Details card holds the ticket
+/// type's content editor (its title and fields) above the first message, so no field of the form sits outside a card.
 /// </summary>
 internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreateViewModel>
 {
     private static readonly LocalizationSource _requesterSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Requester");
     private static readonly LocalizationSource _routingSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Routing");
-    private static readonly LocalizationSource _messageSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Message");
     private static readonly LocalizationSource _protectedInformationSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Protected information");
+    private static readonly LocalizationSource _detailsSource = LocalizationSource.Create<TicketCreateEditDisplayDriver>("Details");
 
     /// <summary>
-    /// The group of the cards above the ticket type's fields: who the ticket is for and where it goes.
+    /// The group of the first cards: who the ticket is for and where it goes.
     /// </summary>
     public const string RequestGroup = "TicketRequest";
 
     /// <summary>
-    /// The group of the cards below the ticket type's fields: the first message and protected information.
+    /// The group of the cards after them: the ticket's details (its type's fields and first message) and protected
+    /// information.
     /// </summary>
     public const string MessageGroup = "TicketMessage";
 
@@ -49,8 +50,16 @@ internal sealed class TicketCreateEditDisplayDriver : DisplayDriver<TicketCreate
             Initialize<TicketCreateViewModel>("TicketCreateRouting_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(_routingSource, "20"))
                 .OnGroup(RequestGroup),
+            // The ticket type's own editor (its title and fields) opens the Details card. The controller builds it, on a
+            // post after this card, so the card reads it when it is rendered.
             Initialize<TicketCreateViewModel>("TicketCreateMessage_Edit", m => Populate(model, m))
-                .Location(l => l.Zone("Content", "1").Card(_messageSource, "10"))
+                .Processing<TicketCreateViewModel>(m =>
+                {
+                    m.Editor = model.Editor;
+
+                    return Task.CompletedTask;
+                })
+                .Location(l => l.Zone("Content", "1").Card(_detailsSource, "10"))
                 .OnGroup(MessageGroup),
             Initialize<TicketCreateViewModel>("TicketCreateProtected_Edit", m => Populate(model, m))
                 .Location(l => l.Zone("Content", "2").Card(_protectedInformationSource, "20"))

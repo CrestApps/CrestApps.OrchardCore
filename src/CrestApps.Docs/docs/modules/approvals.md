@@ -104,6 +104,9 @@ A stage's `Approvers` are `ApproverRule`s: a provider's name (`Kind`) and a valu
 | `Users` | User ids, comma separated (the user picker) | Those users | Always |
 | `Manager` | none | The managers up the chain of `SubjectStaffMemberId` | With Staff on |
 | `Staff` | Staff member ids, comma separated | Their users | With Staff on |
+| `Team` | A team's id (the team picker) | The team's members with a user on the day asked, with its sub-teams | With Teams on |
+
+Any rule can set `MinimumApprovals` (one to ten): the stage stays open until that many of the people the rule names approved (or delegates for them), whatever its `RequiredApprovals`. The policy editor shows it as **At least this many of them** under each rule.
 
 Add your own with `IApproverRuleProvider` and `services.AddApproverRuleProvider<T>()`. Deciding asks `IsNamedAsync`; notices, **Waiting for me** and the approver count ask `GetUserIdsAsync`. Set `DependsOnRequest` when who it names depends on each request.
 
@@ -214,6 +217,25 @@ A `DisplayDriver<ApprovalPolicy>` adds fields to the policy editor the same way,
 
 The module that owns a type registers an `ISourceAccess` for it (see [Banking: who sees which disbursements](./banking.md#who-sees-which-disbursements)); approvers need it at the Manage level, and the list, export, data set and workflow tasks use it for people who see requests through the permission. Anyone else gets "not found" for a request, not even that it exists. **Waiting for me** reads the pending requests the person's access allows from the database, a batch at a time (`ApprovalInbox.BatchSize`), and checks each one's current stage, so its count is exact.
 
+## Delegations
+
+An `ApprovalDelegation` (`ICatalogManager<ApprovalDelegation>`, in the Approvals collection with `ApprovalDelegationIndex`) hands `DelegatorUserId`'s approvals to `DelegateUserId` from `StartsOn` to `EndsOn` (calendar days of the site, a year at most), for the `Types` listed or every type. `IApprovalDelegationService.ListForDelegateAsync` and `ListForDelegatorAsync` return the delegations that hold today (`ILocalClock`).
+
+`ApprovalService` uses them when it is built with the service (the registered one is):
+
+- A person no rule names may decide for an approver who handed their approvals to them, when the rules name the approver and the approver could decide (not the requester, not the subject, not decided yet). The decision records `OnBehalfOfUserId` and `OnBehalfOfUserName`, and counts as the approver's own.
+- `GetApproverUserIdsAsync` adds the delegates of the approvers left, so notices reach them.
+
+Admin: **Approvals → Delegations** (`ApprovalDelegationsController`, `<admin-list>` rows from `ApprovalDelegationDisplayDriver`). Workflows: Approval Delegation Created and Removed events (input `DelegationId`, `DelegatorUserId`, `DelegatorName`, `DelegateUserId`, `DelegateName`, `StartsOn`, `EndsOn`, `Types`, `Note`) and the Delegate Approvals task (`Done`, `Failed`; output `ApprovalDelegationId`). Data: the `ApprovalDelegations` recipe and deployment steps and the **Approval delegations** data set.
+
+## Policy simulation
+
+`IApprovalPolicySimulator.SimulateAsync(submission, requester)` chooses the policy as `RequestAsync` does and returns each stage's approvers today (delegates marked `OnBehalfOfUserId`), without running the type's handler, asking anyone or storing anything. A stage whose rules depend on the request (`DependsOnRequest`) is named from what the submission says. **Approvals → Policy simulation** (Manage approval policies) is its page.
+
+## Decision links
+
+`ApprovalDecisionLinks` makes the Approve and Reject links of the `Approval` notice: `SignedTokenService` tokens for the purpose `CrestApps.Approvals.DecisionLink` holding the request, the approver, the decision, the stage and a link id, working for `ApprovalsSettings.DecisionLinkHours` (**Settings → Approvals**, 72 by default; `SendDecisionLinks` turns them off). The route `ApprovalsDecisionLink` (`approvals/decision/{token}`) shows a page that asks to confirm; posting it decides through `IApprovalService.DecideAsync` as the approver the link names (the signed-in person must be them; with nobody signed in, the approver's account is loaded unless it is disabled or locked out), then adds the link id to `ApprovalRequest.UsedDecisionLinks`, so a link decides once. A link of an earlier stage, an altered or expired link, or a closed request is refused. An approval type with `RequireSignedInDecision` sends the approver to sign in first: the types that move money set it (pay runs, purchase orders, expense reports, estimates, change orders and time approvals), so a forwarded e-mail is not enough to decide them. The page posts with an antiforgery token, and a decision made from a link has `ApprovalDecision.ByDecisionLink` set; the request page shows it as "from an e-mailed link".
+
 ## AI tools
 
 With the AI feature on, `listApprovalRequests`, `getApprovalRequest` and `decideApprovalRequest` let an AI profile list the requests waiting for the user, read one, and approve or reject it with the rules above; deciding asks the user for approval first. The tools need **Access admin panel** and reach the requests the user may open on their page. Listing all requests also needs **View approval requests**, and someone whose source access leaves out a type names a type they may see. Deciding records the decision as the signed-in user's own, and the approval policy's rules still decide whether that user may decide the request. Approval policies are the read-only `approvalPolicy` record kind. See [Approval tools](../ai/tools.md#approval-tools).
@@ -230,7 +252,7 @@ With the AI feature on, `listApprovalRequests`, `getApprovalRequest` and `decide
 | `GetEligibilityAsync(request, user)` | Whether the person may decide the current stage, and why not. |
 | `DecideAsync(request, user, kind, note)` | Approves or rejects; rejecting needs a note. One decision at a time per request, on a fresh read. |
 | `CancelAsync(request, reason)` | Withdraws a pending request. |
-| `GetApproverUserIdsAsync(request)` | The users who may still decide the current stage, for notices. |
+| `GetApproverUserIdsAsync(request)` | The users who may still decide the current stage, with their delegates, for notices. |
 
 Other extension points: `IApprovalObserver` (`services.AddApprovalObserver<T>()`) after every change (`Requested`, `PartlyApproved`, `StageApproved`, `Approved`, `Rejected`, `Canceled`); `IApprovalTypeCatalog` to list types and get their handlers.
 
@@ -238,10 +260,11 @@ Other extension points: `IApprovalObserver` (`services.AddApprovalObserver<T>()`
 
 **Workflows.** Events: Approval Requested, Approval Partly Approved (one approver approved and more are needed), Approval Stage Approved (the next stage starts; `Stage` and `ApproverUserNames` are the new stage's), Approval Approved, Approval Rejected and Approval Canceled (withdrawn; `Note` is the reason) (correlation id is the request id; input `RequestId`, `SubjectKind`, `SubjectId`, `Title`, `PolicyId`, `PolicyTitle`, `Status`, `Change`, `RequesterName`, `ApproverUserNames`, `Decider`, `Note`, `DueUtc`, `Stage`, `Amount`, `Currency`). Tasks: Request Approval, Approve Request and Reject Request (decide as the person the workflow runs for; outcomes `Done`, `NotAllowed`, `NotFound`), Get Approval Request. The **Automation: remind approvers** recipe adds a disabled reminder workflow (a Timer Event and Notify User Task).
 
-**Data.** The **Approval requests** data set (`ApprovalRequests`) has a row per request with its type, stage, policy, status, amount, approvals, requester, deciders and dates. Recipe and deployment steps `ApprovalPolicies` (with `Types`, `Enabled`, `Order`, the conditions and `Stages`) and `ApprovalRequests` (history only).
+**Data.** The **Approval requests** data set (`ApprovalRequests`) has a row per request with its type, stage, policy, status, amount, approvals, requester, deciders and dates; the **Approval delegations** data set (`ApprovalDelegations`, Manage approval delegations) a row per delegation. Recipe and deployment steps `ApprovalPolicies` (with `Types`, `Enabled`, `Order`, the conditions and `Stages`, whose rules may set `MinimumApprovals`), `ApprovalRequests` (history only) and `ApprovalDelegations`; the `ApprovalsSettings` site settings (`SendDecisionLinks`, `DecisionLinkHours`).
 
 | Permission | Allows |
 | --- | --- |
-| `ManageApprovalPolicies` | Add, edit and delete approval policies. |
+| `ManageApprovalPolicies` | Add, edit and delete approval policies, run the policy simulation, and edit **Settings → Approvals**. |
+| `ManageApprovalDelegations` | Hand any approver's approvals to a delegate, and see every delegation. |
 | `ViewApprovalRequests` | See all the requests the source access allows. Deciding needs a rule that names you, not this permission. |
 | `ManageApprovalRequests` | Withdraw anyone's pending request. Implies View. |

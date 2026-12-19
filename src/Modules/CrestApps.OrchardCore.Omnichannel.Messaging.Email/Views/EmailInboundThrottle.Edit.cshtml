@@ -1,0 +1,21 @@
+@model EmailInboundThrottleViewModel
+
+<div data-address-capability="Email">
+    <h6 class="mt-4 mb-3">@T["Sender limit"]</h6>
+
+    <div class="ocat-wrapper" asp-validation-class-for="MaxMessages">
+        <label asp-for="MaxMessages" class="ocat-label">@T["Emails from one sender"]</label>
+        <div class="ocat-end">
+            <div class="input-group">
+                <span class="input-group-text">@T["At most"]</span>
+                <input asp-for="MaxMessages" type="number" min="0" max="@EmailInboundThrottleSettings.MaxAllowed" class="form-control w-auto flex-grow-0" />
+                <span class="input-group-text">@T["emails in"]</span>
+                <input asp-for="WindowMinutes" aria-label="@T["Minutes"]" type="number" min="1" max="@EmailInboundThrottleSettings.MaxWindowMinutes" class="form-control w-auto flex-grow-0" />
+                <span class="input-group-text">@T["minutes"]</span>
+            </div>
+            <span asp-validation-for="MaxMessages" class="text-danger"></span>
+            <span asp-validation-for="WindowMinutes" class="text-danger"></span>
+            <span class="hint">@T["The emails one sender sends this address above the limit are quarantined with their cause instead of being received, so a mail loop with another system, an autoresponder or a flood cannot fill the workspace or the service desk. 0 turns the limit off."]</span>
+        </div>
+    </div>
+</div>

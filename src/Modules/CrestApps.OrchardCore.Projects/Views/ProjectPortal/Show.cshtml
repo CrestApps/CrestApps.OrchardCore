@@ -1,0 +1,97 @@
+@model CrestApps.OrchardCore.Projects.Core.Services.PortalProject
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
+
+@{
+    ViewLayout = "Layout";
+}
+
+<zone Name="Title">
+    <breadcrumb name="ProjectsPortalProject" title="@T["Project {0}", Model.Number]">
+        <breadcrumb-item id="ProjectsPortal" url="@Url.RouteUrl("ProjectsPortal")">@T["Projects"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<h1 class="h3 mb-1">@Model.Number @Model.Name</h1>
+<p class="text-body-secondary mb-3">
+    @ProjectStatusNames.Of(StatusNames, Model.Status) ·
+    @if (Model.TargetEndDate is { } end)
+    {
+        @T["From {0:d} to {1:d}", Model.StartDate.ToDateTime(TimeOnly.MinValue), end.ToDateTime(TimeOnly.MinValue)]
+    }
+    else
+    {
+        @T["From {0:d}", Model.StartDate.ToDateTime(TimeOnly.MinValue)]
+    }
+</p>
+
+<h2 class="h5">@T["Milestones"]</h2>
+
+@if (Model.Milestones.Count == 0)
+{
+    <p class="text-body-secondary">@T["This project has no milestone."]</p>
+}
+else
+{
+    <ul class="list-group mb-4 portal-milestones">
+        @foreach (var milestone in Model.Milestones)
+        {
+            <li class="list-group-item d-flex justify-content-between">
+                <span>
+                    @if (milestone.Done)
+                    {
+                        <i class="fa-solid fa-circle-check text-success" aria-hidden="true"></i>
+                    }
+                    @milestone.Title
+                </span>
+                @if (milestone.DueUtc is { } due)
+                {
+                    <span class="text-body-secondary small">@((await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(due, DateTimeKind.Utc)))).ToString("d"))</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<h2 class="h5">@T["Change orders"]</h2>
+
+@if (Model.ChangeOrders.Count == 0)
+{
+    <p class="text-body-secondary">@T["No change order was sent for this project."]</p>
+}
+else
+{
+    <div class="list-group portal-change-orders">
+        @foreach (var changeOrder in Model.ChangeOrders)
+        {
+            <div class="list-group-item" data-number="@changeOrder.Number">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-semibold">@changeOrder.Number @changeOrder.Title</span>
+                    <span class="badge text-bg-secondary">@ProjectStatusNames.Of(StatusNames, changeOrder.Status)</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(changeOrder.Description))
+                {
+                    <div class="mb-1">@changeOrder.Description</div>
+                }
+                <div class="text-body-secondary small mb-2">@T["Changes the effort by {0:0.##} hours.", changeOrder.EffortDeltaHours]</div>
+                @if (Model.CanDecideChangeOrders && changeOrder.Status == CrestApps.OrchardCore.Projects.Models.ChangeOrderStatus.Submitted)
+                {
+                    <form method="post" asp-area="CrestApps.OrchardCore.Projects" asp-controller="ProjectPortal" asp-action="Decide" asp-route-projectId="@Model.Id" asp-route-changeOrderId="@changeOrder.Id" class="row g-2 align-items-end">
+                        <div class="col-md">
+                            <label class="form-label small" for="note-@changeOrder.Id">@T["Note"]</label>
+                            <input class="form-control form-control-sm" id="note-@changeOrder.Id" name="note" />
+                        </div>
+                        <div class="col-md-auto">
+                            <button type="submit" name="approve" value="true" class="btn btn-sm btn-success">@T["Approve"]</button>
+                            <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger">@T["Reject"]</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+    @if (!Model.CanDecideChangeOrders)
+    {
+        <p class="hint small mt-2">@T["Your organization's portal administrators approve change orders."]</p>
+    }
+}

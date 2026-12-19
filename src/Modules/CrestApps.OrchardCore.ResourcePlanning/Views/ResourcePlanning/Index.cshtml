@@ -1,0 +1,289 @@
+@model ResourcePlanningBoardViewModel
+@using CrestApps.OrchardCore.Accounts
+@using CrestApps.OrchardCore.ResourcePlanning.Services
+@{
+    var board = Model.Board;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var accountSearch = Url.RouteUrl(AccountsConstants.RouteNames.Search);
+    string Hours(int minutes) => (minutes / 60m).ToString("0.#", culture);
+    string Day(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    string LevelClass(string level) => level switch
+    {
+        "off" => "bg-body-tertiary text-body-secondary",
+        "light" => "bg-info-subtle text-info-emphasis",
+        "busy" => "bg-success-subtle text-success-emphasis",
+        "full" => "bg-warning-subtle text-warning-emphasis",
+        "over" => "bg-danger-subtle text-danger-emphasis fw-semibold",
+        _ => string.Empty,
+    };
+}
+
+<zone Name="Title">
+    <breadcrumb name="ResourcePlanningBoard" title="@T["Resource planning"]" />
+</zone>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<form asp-action="Index" method="get" id="resource-planning-filter" class="no-multisubmit">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2 gy-2 align-items-start">
+                <div class="col">
+                    <div class="row gx-2 gy-2 align-items-center">
+                        <div class="col-auto">
+                            <label class="visually-hidden" asp-for="Start">@T["Week of"]</label>
+                            <input asp-for="Start" type="date" class="form-control form-control-sm" title="@T["Week of"]" onchange="this.form.submit()" />
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="Weeks" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Weeks"]" aria-label="@T["Weeks"]" onchange="this.form.submit()">
+                                @foreach (var weeks in new[] { 1, 2, 4, 8, 12 })
+                                {
+                                    <option value="@weeks" selected="@(Model.Weeks == weeks)">@T.Plural(weeks, "1 week", "{0} weeks")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="Granularity" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Columns"]" aria-label="@T["Columns"]" onchange="this.form.submit()">
+                                <option value="@BoardGranularity.Day" selected="@(Model.Granularity == BoardGranularity.Day)">@T["By day"]</option>
+                                <option value="@BoardGranularity.Week" selected="@(Model.Granularity == BoardGranularity.Week)">@T["By week"]</option>
+                                <option value="@BoardGranularity.Month" selected="@(Model.Granularity == BoardGranularity.Month)">@T["By month"]</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="TeamId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Team"]" aria-label="@T["Team"]" onchange="this.form.submit()">
+                                <option value="">@T["Every team"]</option>
+                                @foreach (var team in Model.Teams)
+                                {
+                                    <option value="@team.Value" selected="@team.Selected">@team.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="SkillId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Skill"]" aria-label="@T["Skill"]" onchange="this.form.submit()">
+                                <option value="">@T["Any skill"]</option>
+                                @foreach (var skill in Model.Skills)
+                                {
+                                    <option value="@skill.Value" selected="@skill.Selected">@skill.Text</option>
+                                }
+                            </select>
+                        </div>
+                        @if (Model.WorkRoles.Count > 0)
+                        {
+                            <div class="col-auto">
+                                <select asp-for="WorkRoleId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Work role"]" aria-label="@T["Work role"]" onchange="this.form.submit()">
+                                    <option value="">@T["Any work role"]</option>
+                                    @foreach (var role in Model.WorkRoles)
+                                    {
+                                        <option value="@role.Value" selected="@role.Selected">@role.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(accountSearch))
+                        {
+                            <div class="col-auto">
+                                @await Component.InvokeAsync("ItemSelector", new
+                                {
+                                    id = "resource-planning-account",
+                                    label = T["Account"].Value,
+                                    inputName = Html.NameFor(m => m.AccountId).ToString(),
+                                    endpoint = accountSearch,
+                                    initialItemsJson = string.IsNullOrEmpty(Model.AccountId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountId, selected = true } }),
+                                    multiple = false,
+                                    enableSearch = true,
+                                    buttonText = T["Any account"].Value,
+                                    searchPlaceholder = T["Search accounts"].Value,
+                                    emptyResultsText = T["No accounts found."].Value,
+                                    noSelectionText = T["Any account"].Value,
+                                    selectedItemsLabel = T["Account"].Value,
+                                    availableItemsLabel = T["Accounts"].Value,
+                                    smallButton = true,
+                                })
+                            </div>
+                        }
+                        @foreach (var (kind, name) in Model.ParentKinds)
+                        {
+                            <div class="col-auto">
+                                @await Component.InvokeAsync("RecordPicker", new { name = Html.NameFor(m => m.Parents).ToString(), kind, valueType = "reference", selectedValues = Model.Parents.Where(value => value.StartsWith(kind + ":", StringComparison.Ordinal)), buttonText = T.GetString("Any {0}", culture.TextInfo.ToLower(name)).Value, smallButton = true })
+                            </div>
+                        }
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="@T["Show"]" aria-label="@T["Show"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-auto d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary text-nowrap" asp-controller="Allocations" asp-action="Index">@T["Allocations"]</a>
+                    @if (Model.CanBook)
+                    {
+                        <a class="btn btn-sm btn-secondary text-nowrap" asp-controller="Allocations" asp-action="Create" asp-route-start="@Model.Start" asp-route-returnUrl="@returnUrl">@T["Book hours"]</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (board is null)
+{
+    return;
+}
+
+<p class="hint mb-2">
+    @T["Each cell shows the hours booked or scheduled over the hours the person can work, in their own time zone. Work you may not see shows as busy."]
+    <span class="badge ta-badge fw-normal bg-info-subtle text-info-emphasis">@T["Under 50%"]</span>
+    <span class="badge ta-badge fw-normal bg-success-subtle text-success-emphasis">@T["50 to 85%"]</span>
+    <span class="badge ta-badge fw-normal bg-warning-subtle text-warning-emphasis">@T["85 to 100%"]</span>
+    <span class="badge ta-badge fw-normal bg-danger-subtle text-danger-emphasis">@T["Over capacity"]</span>
+</p>
+
+@if (board.Truncated)
+{
+    <div class="alert alert-warning">@T["Only the first {0} people are shown; narrow the board with a team, a skill or a work role.", BoardQuery.MaxPeople]</div>
+}
+
+<div class="card mb-3">
+    <div class="card-header">@T["People"]</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle mb-0 resource-planning-board" data-board="people">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Person"]</th>
+                    @foreach (var column in board.Columns)
+                    {
+                        <th scope="col" class="text-center text-nowrap">@column.Label</th>
+                    }
+                    <th scope="col" class="text-center">@T["Total"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (board.People.Count == 0)
+                {
+                    <tr><td colspan="@(board.Columns.Count + 2)" class="text-center text-body-secondary">@T["Nobody matches. Clear the filters, or add people under 'Staff': you see your own plan and the plans of the people you manage."]</td></tr>
+                }
+                @foreach (var person in board.People)
+                {
+                    <tr data-person="@person.StaffMemberId">
+                        <th scope="row" class="text-nowrap">
+                            <a asp-controller="Allocations" asp-action="Index" asp-route-StaffMemberId="@person.StaffMemberId">@person.Name</a>
+                            <div class="small text-body-secondary">@T["Target {0}%", person.TargetPercent]</div>
+                            @if (person.Error is not null)
+                            {
+                                <div class="small text-danger">@T["Capacity can't be worked out ({0}).", person.Error]</div>
+                            }
+                        </th>
+                        @foreach (var cell in person.Cells)
+                        {
+                            var tip = string.Join("\n", cell.Items.Select(item => (item.Masked ? T["Busy"].Value : string.IsNullOrEmpty(item.Title) ? T["Held time"].Value : item.Title) + (item.Kind == AllocationKind.Soft ? " (" + T["tentative"].Value + ")" : string.Empty)));
+                            <td class="text-center text-nowrap @LevelClass(cell.Level)" data-level="@cell.Level" title="@tip">
+                                <span>@Hours(cell.DemandMinutes) / @Hours(cell.CapacityMinutes)</span>
+                                @if (cell.Items.Count > 0)
+                                {
+                                    <ul class="list-unstyled small mb-0 text-start">
+                                        @foreach (var item in cell.Items.Take(3))
+                                        {
+                                            <li class="text-truncate" style="max-width: 12rem;">
+                                                @if (item.Masked)
+                                                {
+                                                    <span class="text-body-secondary" data-masked="true"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>@T["Busy"]</span>
+                                                }
+                                                else if (!string.IsNullOrEmpty(item.Url))
+                                                {
+                                                    <a href="@Url.Content(item.Url)">@item.Title</a>
+                                                }
+                                                else
+                                                {
+                                                    <span>@(string.IsNullOrEmpty(item.Title) ? T["Held time"].Value : item.Title)</span>
+                                                }
+                                            </li>
+                                        }
+                                        @if (cell.Items.Count > 3)
+                                        {
+                                            <li class="text-body-secondary">@T["and {0} more", cell.Items.Count - 3]</li>
+                                        }
+                                    </ul>
+                                }
+                                @if (Model.CanBook)
+                                {
+                                    <a class="small" asp-controller="Allocations" asp-action="Create" asp-route-staffMemberId="@person.StaffMemberId" asp-route-start="@Day(cell.Column.Start)" asp-route-end="@Day(cell.Column.End)" asp-route-returnUrl="@returnUrl" title="@T["Book hours"]" aria-label="@T["Book hours"]"><i class="fa-solid fa-plus" aria-hidden="true"></i></a>
+                                }
+                            </td>
+                        }
+                        <td class="text-center text-nowrap">
+                            <span>@Hours(person.DemandMinutes) / @Hours(person.CapacityMinutes)</span>
+                            <div class="small">@(person.UtilizationPercent is { } percent ? T["{0}%", percent.ToString("0", culture)] : T["No capacity"])</div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Role demand"]</div>
+    @if (board.Roles.Count == 0)
+    {
+        <div class="card-body text-body-secondary">@T["No work in these weeks waits for a work role nobody fills yet."]</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0" data-board="roles">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Work role"]</th>
+                        @foreach (var column in board.Columns)
+                        {
+                            <th scope="col" class="text-center text-nowrap">@column.Label</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var role in board.Roles)
+                    {
+                        <tr data-role="@role.WorkRoleId">
+                            <th scope="row">
+                                @(role.Name ?? T["Unnamed role"].Value)
+                                <ul class="list-unstyled small mb-0">
+                                    @foreach (var demand in role.Demands)
+                                    {
+                                        <li>
+                                            @if (demand.Title is null)
+                                            {
+                                                <span class="text-body-secondary" data-masked="true"><i class="fa-solid fa-lock me-1" aria-hidden="true"></i>@T["Busy"]</span>
+                                            }
+                                            else if (!string.IsNullOrEmpty(demand.Url))
+                                            {
+                                                <a href="@Url.Content(demand.Url)">@demand.Title</a>
+                                            }
+                                            else
+                                            {
+                                                <span>@(string.IsNullOrEmpty(demand.Title) ? T["Held time"].Value : demand.Title)</span>
+                                            }
+                                            <span class="text-body-secondary">@T["{0} h, {1} to {2}", Hours(demand.Minutes), demand.Start.ToString("d", culture), demand.End.ToString("d", culture)]</span>
+                                            @if (Model.CanBook && demand.Title is not null && demand.AllocationId is null)
+                                            {
+                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Create" asp-route-workItem="@demand.WorkItem.ToString()" asp-route-workRoleId="@role.WorkRoleId" asp-route-start="@Day(demand.Start)" asp-route-end="@Day(demand.End)" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
+                                            }
+                                            else if (Model.CanBook && demand.AllocationId is not null)
+                                            {
+                                                <a class="btn btn-sm btn-outline-primary py-0 ms-1" asp-controller="Allocations" asp-action="Edit" asp-route-id="@demand.AllocationId" asp-route-returnUrl="@returnUrl">@T["Book someone"]</a>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </th>
+                            @foreach (var minutes in role.Minutes)
+                            {
+                                <td class="text-center text-nowrap @(minutes > 0 ? "bg-warning-subtle" : string.Empty)">@(minutes > 0 ? Hours(minutes) : string.Empty)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

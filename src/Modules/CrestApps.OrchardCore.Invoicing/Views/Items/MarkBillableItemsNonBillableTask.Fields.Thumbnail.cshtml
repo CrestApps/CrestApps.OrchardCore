@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<MarkBillableItemsNonBillableTask>
+
+<h4 class="card-title"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @T["Mark Billable Items Non-Billable"]</h4>
+<p>@T["Takes billable items off the bill, with the reason."]</p>

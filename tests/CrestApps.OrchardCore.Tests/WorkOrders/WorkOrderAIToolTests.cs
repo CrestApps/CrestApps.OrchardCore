@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.ServiceLevels;
@@ -418,9 +419,9 @@ public sealed class WorkOrderAIToolTests
         var read = Parse(await InvokeAsync(setup, manager, GetServiceAgreementTool.ToolName, new() { ["agreement"] = number }));
         var byShortNumber = Parse(await InvokeAsync(setup, manager, GetServiceAgreementTool.ToolName, new() { ["agreement"] = "1" }));
         var notDraft = await InvokeAsync(setup, manager, DeleteServiceAgreementTool.ToolName, new() { ["agreement"] = number });
-        await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = number, ["status"] = "Draft" });
-        var deleted = Parse(await InvokeAsync(setup, manager, DeleteServiceAgreementTool.ToolName, new() { ["agreement"] = number }));
-        var missing = await InvokeAsync(setup, manager, GetServiceAgreementTool.ToolName, new() { ["agreement"] = number });
+        var spare = Parse(await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["name"] = "Spare" })).GetProperty("agreement").GetProperty("number").GetString();
+        var deleted = Parse(await InvokeAsync(setup, manager, DeleteServiceAgreementTool.ToolName, new() { ["agreement"] = spare }));
+        var missing = await InvokeAsync(setup, manager, GetServiceAgreementTool.ToolName, new() { ["agreement"] = spare });
 
         // Assert
         Assert.Equal("Nothing was saved: Enter the price of a visit.", noPrice);
@@ -444,6 +445,37 @@ public sealed class WorkOrderAIToolTests
         Assert.StartsWith("Only a draft agreement can be deleted", Assert.IsType<string>(notDraft), StringComparison.Ordinal);
         Assert.True(deleted.GetProperty("deleted").GetBoolean());
         Assert.Equal(WorkOrderToolSupport.AgreementNotFound, missing);
+    }
+
+    [Fact]
+    public async Task ServiceAgreementStatus_MovesThroughTheLifecycle_AndTellsTheObservers()
+    {
+        // Arrange: an active service agreement, and an observer such as billing.
+        await using var setup = await SetupAsync();
+        var manager = CalendarTestHarness.User("manager", _agreements);
+        var number = Parse(await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new()
+        {
+            ["name"] = "Filter care",
+            ["startDate"] = "2026-10-01",
+            ["schedules"] = new object[] { new Dictionary<string, object> { ["name"] = "Filter check", ["workOrderTypeId"] = setup.TypeId, ["rule"] = "FREQ=MONTHLY" } },
+        })).GetProperty("agreement").GetProperty("number").GetString();
+
+        await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = number, ["status"] = "Active" });
+        setup.Observer.Moves.Clear();
+
+        // Act: a move the lifecycle doesn't allow, with another field, then one it allows.
+        var backToDraft = await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = number, ["status"] = "Draft", ["notes"] = "Gate code 1234" });
+        var expired = await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = number, ["status"] = "Expired" });
+        var paused = Parse(await InvokeAsync(setup, manager, SaveServiceAgreementTool.ToolName, new() { ["agreement"] = number, ["status"] = "Paused", ["notes"] = "On hold for the winter" }));
+        var read = Parse(await InvokeAsync(setup, manager, GetServiceAgreementTool.ToolName, new() { ["agreement"] = number }));
+
+        // Assert: the refused moves saved nothing; the allowed one went through the lifecycle, which told the observers.
+        Assert.StartsWith("Nothing was saved: an agreement that is Active can't become Draft.", Assert.IsType<string>(backToDraft), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: an agreement that is Active can't become Expired.", Assert.IsType<string>(expired), StringComparison.Ordinal);
+        Assert.Equal("Paused", paused.GetProperty("agreement").GetProperty("status").GetString());
+        Assert.Equal("Paused", read.GetProperty("status").GetString());
+        Assert.Equal("On hold for the winter", read.GetProperty("notes").GetString());
+        Assert.Equal([(AgreementStatus.Active, AgreementStatus.Paused)], setup.Observer.Moves);
     }
 
     private static async Task<Setup> SetupAsync(ILocalClock clock = null)
@@ -473,6 +505,7 @@ public sealed class WorkOrderAIToolTests
                 services.AddSingleton<IHttpContextAccessor>(provider => provider.GetRequiredService<TestHttpContextAccessor>());
                 services.AddScoped<TestUserAccessor>();
                 services.AddScoped<IUserAccessor>(provider => provider.GetRequiredService<TestUserAccessor>());
+                services.AddSingleton<IAgreementObserver>(setup.Observer);
             },
             async builder =>
             {
@@ -556,7 +589,27 @@ public sealed class WorkOrderAIToolTests
 
         public string ChecklistId { get; set; }
 
+        public RecordingAgreementObserver Observer { get; } = new();
+
         public ValueTask DisposeAsync() => Harness?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
+    private sealed class RecordingAgreementObserver : IAgreementObserver
+    {
+        public List<(AgreementStatus From, AgreementStatus To)> Moves { get; } = [];
+
+        public Task OnExpiringAsync(Agreement agreement, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task OnHoursUsedAsync(Agreement agreement, int percent, AgreementBalance balance, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
+        {
+            Moves.Add((from, agreement.Status));
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class TestHttpContextAccessor : IHttpContextAccessor

@@ -371,6 +371,7 @@ public sealed class InventoryToolTests : IAsyncLifetime
             provider.GetRequiredService<IStockItemStore>(),
             provider.GetRequiredService<IStockMovementStore>(),
             provider.GetRequiredService<IClock>()));
+        services.AddSingleton<IStockTransferService>(provider => new StockTransferService(provider.GetRequiredService<IInventoryService>(), provider.GetRequiredService<IStockItemStore>(), provider.GetServices<IStockUnitTracker>()));
         services.AddSingleton<IInventoryLocationService>(provider => new InventoryLocationService(provider.GetRequiredService<ISiteService>(), provider.GetRequiredService<StockLocationStore>()));
         services.AddSingleton(provider => new StockCountImporter(provider.GetRequiredService<IStockItemStore>(), provider.GetRequiredService<IInventoryService>()));
         services.AddSingleton<InventoryToolScope>();

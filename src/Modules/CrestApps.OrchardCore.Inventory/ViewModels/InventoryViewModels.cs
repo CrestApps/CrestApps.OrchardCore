@@ -122,6 +122,12 @@ public class StockItemViewModel
     public TransferStockViewModel Transfer { get; set; } = new();
 
     /// <summary>
+    /// Gets or sets the search of the item's serial numbers in stock, for the Transfer form of a serialized item when
+    /// serial numbers are tracked, or <see langword="null"/>.
+    /// </summary>
+    public string SerialSearchUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets the locations, with any no longer listed that still hold units of the item.
     /// </summary>
     public IReadOnlyList<InventoryLocation> Locations { get; set; } = [];
@@ -165,6 +171,11 @@ public class TransferStockViewModel
     public string ToLocationId { get; set; }
 
     public int? Quantity { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers of the units moved, for a serialized item.
+    /// </summary>
+    public List<string> SerialNumbers { get; set; } = [];
 
     public string Reason { get; set; }
 }
@@ -216,6 +227,17 @@ public class PurchaseOrderEditViewModel
 
     public string Supplier { get; set; }
 
+    /// <summary>
+    /// Gets or sets the supplier's account, when the supplier is an account with a supplier part.
+    /// </summary>
+    public string SupplierAccountId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the supplier accounts to choose from; empty when the Accounts feature is off.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> SupplierAccounts { get; set; } = [];
+
     public string SupplierEmail { get; set; }
 
     public string LocationId { get; set; }
@@ -257,6 +279,12 @@ public class PurchaseOrderEditViewModel
     public string SearchEndpoint { get; set; }
 
     /// <summary>
+    /// Gets or sets how each line's stock item is tracked, by line id, for the serial and lot fields of a receipt.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyDictionary<string, StockTracking> LineTracking { get; set; } = new Dictionary<string, StockTracking>();
+
+    /// <summary>
     /// Gets or sets the editor of the purchase order, built by the display drivers of <see cref="PurchaseOrderEditViewModel"/>.
     /// </summary>
     [BindNever]
@@ -277,6 +305,21 @@ public class PurchaseOrderLineViewModel
     /// Gets or sets how many of the line arrived, when receiving.
     /// </summary>
     public int? Receive { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers of the units that arrived, one per line of text, for a serialized item.
+    /// </summary>
+    public string SerialNumbers { get; set; }
+
+    /// <summary>
+    /// Gets or sets the lot the units arrived in, for a lot-tracked item.
+    /// </summary>
+    public string LotNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day the lot may be used.
+    /// </summary>
+    public DateTime? LotExpiresOn { get; set; }
 }
 
 public class PurchaseOrderRowViewModel

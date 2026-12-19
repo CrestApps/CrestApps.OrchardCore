@@ -1,4 +1,10 @@
+@using Microsoft.AspNetCore.Authorization
 @model ShapeViewModel<Agreement>
+@inject IAuthorizationService AuthorizationService
+@if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
+{
+    return;
+}
 
 <a asp-action="Clone"
    asp-route-id="@Model.Value.ItemId"

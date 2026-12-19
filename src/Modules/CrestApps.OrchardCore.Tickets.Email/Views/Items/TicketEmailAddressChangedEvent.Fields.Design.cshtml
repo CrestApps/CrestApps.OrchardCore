@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Tickets.Email.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TicketEmailAddressChangedEvent>
+
+<header><h4><i class="fa-solid fa-envelope" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Ticket E-mail Address Changed"])</h4></header>
+<p class="hint">@T["Starts when an e-mail address is mapped to a desk, changed or unmapped. Input: MappingId, Name, AddressId, DeskId, Enabled and Change."]</p>

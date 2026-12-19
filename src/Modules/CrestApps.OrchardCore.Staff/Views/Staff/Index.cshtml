@@ -25,7 +25,7 @@
     Model.List.ToolbarActions = await New.StaffFilter(ViewModel: Model);
 }
 
-<admin-list name="Staff" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> No staff members match."]">
+<admin-list name="Staff" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nothing here!</strong> No staff members match. Change the search and filters, or use 'Add staff member' to add one."]">
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Staff member"]" />

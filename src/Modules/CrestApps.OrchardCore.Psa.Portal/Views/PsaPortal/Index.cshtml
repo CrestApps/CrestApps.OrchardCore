@@ -1,0 +1,38 @@
+@model PsaPortalViewModel
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizerFactory LocalizerFactory
+
+@{
+    ViewLayout = "Layout";
+    var title = string.IsNullOrEmpty(Model.Viewer.AccountName) ? T["Client portal"] : T["{0} portal", Model.Viewer.AccountName];
+}
+
+<zone Name="Title"><breadcrumb name="PsaPortal" title="@title" /></zone>
+
+<div class="psa-portal">
+    @* The site's theme may not show the Title zone, so the page says what it is too. *@
+    <h1 class="h3 mb-3">@title</h1>
+    @if (Model.Viewer.IsAdministrator && Model.WaitingApprovals > 0)
+    {
+        <div class="alert alert-info">
+            @T["Requests waiting for your approval: {0}.", Model.WaitingApprovals]
+            <a href="@Url.RouteUrl("PsaPortalApprovals")" class="alert-link">@T["Review them"]</a>
+        </div>
+    }
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        @foreach (var item in Model.Sections)
+        {
+            <div class="col">
+                <a class="card h-100 text-decoration-none psa-portal-section" href="@Url.Content(item.Url)" data-section="@item.Name">
+                    <div class="card-body">
+                        <h2 class="h5 card-title"><i class="@item.Icon me-2" aria-hidden="true"></i>@LocalizerFactory.Localize(item.Title)</h2>
+                        @if (item.Description is not null)
+                        {
+                            <p class="card-text text-body-secondary">@LocalizerFactory.Localize(item.Description)</p>
+                        }
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,47 @@
+@model PsaGetStartedViewModel
+@using CrestApps.OrchardCore.Psa.ViewModels
+
+<zone Name="Title">
+    <breadcrumb name="PsaGetStarted" title="@T["Get started"]" />
+</zone>
+
+<p class="hint">@T["What to set up on a new PSA site. Each step opens the page that does it and shows as done once its record exists. {0} of {1} done.", Model.DoneCount, Model.Count]</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        @foreach (var item in Model.Items)
+        {
+            <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+                @if (item.IsDone)
+                {
+                    <span class="text-success" title="@T["Done"]"><i class="fa-solid fa-circle-check fa-lg" aria-hidden="true"></i><span class="visually-hidden">@T["Done"]</span></span>
+                }
+                else
+                {
+                    <span class="text-body-secondary" title="@T["Not done"]"><i class="fa-regular fa-circle fa-lg" aria-hidden="true"></i><span class="visually-hidden">@T["Not done"]</span></span>
+                }
+                <div class="flex-grow-1">
+                    <a href="@item.Url" class="fw-semibold">@item.Title</a>
+                    <div class="small text-body-secondary">@item.Hint</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">
+        <h2 class="h6 mb-0">@T["Moving from another system"]</h2>
+    </div>
+    <div class="card-body">
+        <p class="hint">@T["Sample files with the columns each import reads. Load them in this order under 'Content' > 'Import', so each file can name the records the earlier ones created."]</p>
+        <ol class="mb-0">
+            <li><a href="~/CrestApps.OrchardCore.Psa/migration/accounts.csv" download>@T["Accounts"]</a></li>
+            <li><a href="~/CrestApps.OrchardCore.Psa/migration/contacts.csv" download>@T["Contacts"]</a></li>
+            <li><a href="~/CrestApps.OrchardCore.Psa/migration/assets.csv" download>@T["Assets"]</a></li>
+            <li><a href="~/CrestApps.OrchardCore.Psa/migration/agreements.csv" download>@T["Agreements and entitlements"]</a></li>
+            <li><a href="~/CrestApps.OrchardCore.Psa/migration/open-tickets.csv" download>@T["Open tickets"]</a></li>
+            <li><a href="~/CrestApps.OrchardCore.Psa/migration/rate-cards.csv" download>@T["Rate cards"]</a></li>
+        </ol>
+    </div>
+</div>

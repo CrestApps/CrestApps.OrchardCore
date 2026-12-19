@@ -14,6 +14,13 @@ namespace CrestApps.OrchardCore.KnowledgeBase.Reports;
 /// <summary>
 /// The Knowledge Base's data for Data Pipelines and the Report Builder: readers' answers to "Was this helpful?".
 /// </summary>
+/// <summary>
+/// A data set an optional Knowledge Base feature adds to the Knowledge Base data source, such as the articles' lifecycle.
+/// </summary>
+public interface IKnowledgeBaseReportDataSet : IRecordDataSet
+{
+}
+
 internal sealed class KnowledgeBaseReportDataSource : RecordDataSource, IDataSource
 {
     /// <summary>
@@ -23,9 +30,9 @@ internal sealed class KnowledgeBaseReportDataSource : RecordDataSource, IDataSou
 
     private readonly IRecordDataSet[] _dataSets;
 
-    public KnowledgeBaseReportDataSource(KnowledgeArticleFeedbackDataSet feedback)
+    public KnowledgeBaseReportDataSource(KnowledgeArticleFeedbackDataSet feedback, IEnumerable<IKnowledgeBaseReportDataSet> more)
     {
-        _dataSets = [feedback];
+        _dataSets = [feedback, .. more];
     }
 
     public static string Name => SourceName;

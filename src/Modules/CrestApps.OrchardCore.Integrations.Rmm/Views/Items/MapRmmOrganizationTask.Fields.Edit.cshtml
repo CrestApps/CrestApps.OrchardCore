@@ -1,0 +1,35 @@
+@model RmmTaskViewModel
+
+<p class="hint">@T["Maps an organization of an RMM tool to an account, or changes its mapping."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Connection" class="ocat-label">@T["Connection"]</label>
+    <div class="ocat-end">
+        <input asp-for="Connection" class="form-control code" />
+        <span class="hint">@T["By id or name. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Organization" class="ocat-label">@T["Organization"]</label>
+    <div class="ocat-end">
+        <input asp-for="Organization" class="form-control code" />
+        <span class="hint">@T["The organization's id in the tool. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Account" class="ocat-label">@T["Account"]</label>
+    <div class="ocat-end">
+        <input asp-for="Account" class="form-control code" />
+        <span class="hint">@T["The account's id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Desk" class="ocat-label">@T["Desk"]</label>
+    <div class="ocat-end">
+        <input asp-for="Desk" class="form-control code" />
+        <span class="hint">@T["The desk's id; empty for the connection's desk. Liquid."]</span>
+    </div>
+</div>

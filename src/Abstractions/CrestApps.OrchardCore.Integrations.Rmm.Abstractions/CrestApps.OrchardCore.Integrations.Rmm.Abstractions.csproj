@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Integrations.Rmm</RootNamespace>
+    <Title>CrestApps OrchardCore Integrations RMM Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for remote monitoring and management (RMM) integrations: connections to an RMM tool, the account
+      mapping of its organizations, the devices it reports and the alerts it raises, the provider seam a vendor feature
+      implements, and the services that turn devices into assets and alerts into tickets.
+    </Description>
+    <PackageTags>$(PackageTags) RMM Monitoring Devices Alerts Integrations Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.DataConnectors.Abstractions\CrestApps.OrchardCore.DataConnectors.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

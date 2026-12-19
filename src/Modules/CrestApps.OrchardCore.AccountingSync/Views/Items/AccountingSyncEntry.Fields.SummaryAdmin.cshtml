@@ -1,0 +1,17 @@
+@model AccountingSyncEntryRowViewModel
+
+@{
+    var entry = Model.Entry;
+    string kind = entry.Kind switch
+    {
+        AccountingSyncConstants.EntryKinds.Invoice => T["Invoice"].Value,
+        AccountingSyncConstants.EntryKinds.CreditNote => T["Credit note"].Value,
+        AccountingSyncConstants.EntryKinds.InvoiceVoid => T["Invoice void"].Value,
+        AccountingSyncConstants.EntryKinds.Payment => T["Payment check"].Value,
+        AccountingSyncConstants.EntryKinds.DeferredRevenueRelease => T["Prepaid release"].Value,
+        _ => entry.Kind,
+    };
+    var subject = !string.IsNullOrEmpty(entry.LocalNumber) ? entry.LocalNumber : entry.LocalId ?? entry.ExternalId;
+}
+
+<span>@kind @subject</span>

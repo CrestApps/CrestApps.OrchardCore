@@ -106,6 +106,37 @@ public interface IInventoryService
     /// Lets go of holds past their expiry, and returns how many.
     /// </summary>
     Task<int> ReleaseExpiredAsync(int take, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Holds units of a stock item at a location for a demand, such as a purchase requisition: they stay on hand and
+    /// are no longer available until released or issued. A hold for a demand never expires.
+    /// </summary>
+    /// <param name="demand">The demand.</param>
+    /// <param name="stockItemId">The stock item.</param>
+    /// <param name="locationId">The location; <see langword="null"/> is the default location.</param>
+    /// <param name="quantity">How many units, more than zero.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The result; it fails when the location doesn't have the units available.</returns>
+    Task<StockChangeResult> ReserveForDemandAsync(CrestApps.OrchardCore.Records.RecordRef demand, string stockItemId, string locationId, int quantity, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lets go of units held for a demand, the oldest holds first.
+    /// </summary>
+    /// <param name="demand">The demand.</param>
+    /// <param name="stockItemId">The stock item, or <see langword="null"/> for every item held for the demand.</param>
+    /// <param name="quantity">How many units, or <see langword="null"/> for all of them.</param>
+    /// <param name="reason">Why.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>How many units were let go.</returns>
+    Task<int> ReleaseForDemandAsync(CrestApps.OrchardCore.Records.RecordRef demand, string stockItemId, int? quantity, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the holds of a demand, held or ended.
+    /// </summary>
+    /// <param name="demand">The demand.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The holds.</returns>
+    Task<IReadOnlyList<StockReservation>> ListForDemandAsync(CrestApps.OrchardCore.Records.RecordRef demand, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

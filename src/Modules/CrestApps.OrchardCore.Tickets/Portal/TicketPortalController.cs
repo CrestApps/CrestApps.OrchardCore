@@ -149,7 +149,7 @@ public sealed class TicketPortalController : Controller
             return Forbid();
         }
 
-        organization &= !string.IsNullOrEmpty(viewer.AdminAccountId);
+        organization &= !string.IsNullOrEmpty(viewer.OrganizationAccountId);
         page = Math.Max(1, page);
 
         var (tickets, total) = await _access.ListAsync(viewer, organization, (page - 1) * PageSize, PageSize, HttpContext.RequestAborted);
@@ -157,7 +157,7 @@ public sealed class TicketPortalController : Controller
         var model = new TicketPortalListViewModel
         {
             Organization = organization,
-            AccountName = viewer.AdminAccountName,
+            AccountName = viewer.OrganizationAccountName,
             CanCreate = (await SubmittableTypesAsync()).Count > 0 && (await CustomerDesksAsync(viewer)).Count > 0,
             Page = page,
             Total = total,
@@ -927,7 +927,10 @@ public sealed class TicketPortalController : Controller
             var settings = (await _contentDefinitionManager.GetTypeDefinitionAsync(model.ContentType))?.Parts
                 .FirstOrDefault(part => part.PartDefinition.Name == TicketsConstants.PartName)?.GetSettings<TicketPartSettings>() ?? new TicketPartSettings();
 
-            model.Categories = TicketCategoryForm.Items(await _categories.ListAsync(model.ContentType, customersOnly: true), settings.CategoryLeavesOnly);
+            // Only the categories offered to the requester's account (the service catalog's audience).
+            var offered = (await _categories.ListAsync(model.ContentType, customersOnly: true) ?? []).Where(category => category.IsOfferedTo(viewer?.MemberAccountId));
+
+            model.Categories = TicketCategoryForm.Items(offered, settings.CategoryLeavesOnly);
             model.CategoryRequired = settings.CategoryRequired && model.Categories.Count > 0;
         }
 

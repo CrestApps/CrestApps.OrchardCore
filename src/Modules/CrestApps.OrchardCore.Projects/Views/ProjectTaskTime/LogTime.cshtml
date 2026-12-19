@@ -1,0 +1,56 @@
+@model ProjectTaskTimeViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ProjectTaskTime" title="@T["Log time on {0}", Model.Task.Number]">
+        <breadcrumb-item id="ProjectsIndex" action="Index" controller="Projects" area="CrestApps.OrchardCore.Projects" permission="@ProjectsPermissions.ViewOwnProjects.Name">@T["Projects"]</breadcrumb-item>
+        <breadcrumb-item id="ProjectsDisplay" action="Display" controller="Projects" area="CrestApps.OrchardCore.Projects" route-id="@Model.Project.ItemId">@Model.Project.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+    <p class="hint">@T["The time is logged on {0} {1}. It is charged to the project's agreement, approved with your period, and counted in the project's actuals once approved.", Model.Task.Number, Model.Task.Title]</p>
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Time"]</div>
+        <div class="card-body">
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Date" class="ocat-label ocat-label-required">@T["Day"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="Date" type="date" class="form-control" required />
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="StartTime" class="ocat-label ocat-label-required">@T["Start"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="StartTime" type="time" class="form-control" required />
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper" asp-validation-class-for="Hours">
+                <label asp-for="Hours" class="ocat-label ocat-label-required">@T["Hours"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="Hours" type="number" step="0.25" min="0.25" max="24" class="form-control" required />
+                    <span asp-validation-for="Hours" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="StageId" class="ocat-label ocat-label-required">@T["Stage"]</label>
+                <div class="ocat-limited">
+                    <select asp-for="StageId" asp-items="Model.Stages" class="form-select" required></select>
+                    <span class="hint">@T["The kind of work; its categories decide whether it is billed and paid."]</span>
+                </div>
+            </div>
+            <div class="ocat-wrapper">
+                <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+                <div class="ocat-end">
+                    <textarea asp-for="Note" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Log time"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-controller="Projects" asp-action="Display" asp-route-id="@Model.Project.ItemId" asp-route-tab="tasks">@T["Cancel"]</a>
+    </div>
+</form>

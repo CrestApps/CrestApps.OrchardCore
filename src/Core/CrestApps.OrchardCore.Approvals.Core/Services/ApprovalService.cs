@@ -27,6 +27,7 @@ public sealed class ApprovalService : IApprovalService
     private readonly IDistributedLock _locks;
     private readonly IApprovalCommitter _committer;
     private readonly IClock _clock;
+    private readonly IApprovalDelegationService _delegations;
 
     internal readonly IStringLocalizer S;
 
@@ -56,7 +57,41 @@ public sealed class ApprovalService : IApprovalService
         IApprovalCommitter committer,
         IClock clock,
         IStringLocalizer<ApprovalService> stringLocalizer)
+        : this(requests, policies, directory, resolver, types, access, observers, locks, committer, clock, delegations: null, stringLocalizer)
     {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ApprovalService"/> class that lets delegates decide for the
+    /// approvers who handed their approvals over.
+    /// </summary>
+    /// <param name="requests">The requests.</param>
+    /// <param name="policies">The policies.</param>
+    /// <param name="directory">Who the approver rules name.</param>
+    /// <param name="resolver">Chooses the policy of a request that names none.</param>
+    /// <param name="types">The approval types and their handlers.</param>
+    /// <param name="access">Who may act on the records of each type and scope.</param>
+    /// <param name="observers">The observers of changes.</param>
+    /// <param name="locks">The locks, one per subject and per request.</param>
+    /// <param name="committer">Commits while a lock is held.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="delegations">The delegations that hold today, or <see langword="null"/> for none.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ApprovalService(
+        IApprovalRequestManager requests,
+        INamedCatalogManager<ApprovalPolicy> policies,
+        IApproverDirectory directory,
+        IApprovalPolicyResolver resolver,
+        IApprovalTypeCatalog types,
+        ISourceAccessService access,
+        IEnumerable<IApprovalObserver> observers,
+        IDistributedLock locks,
+        IApprovalCommitter committer,
+        IClock clock,
+        IApprovalDelegationService delegations,
+        IStringLocalizer<ApprovalService> stringLocalizer)
+    {
+        _delegations = delegations;
         _requests = requests;
         _policies = policies;
         _directory = directory;
@@ -69,6 +104,10 @@ public sealed class ApprovalService : IApprovalService
         _clock = clock;
         S = stringLocalizer;
     }
+
+    // The lock of one request: decisions, cancellations and decision links take it, one at a time.
+    internal static string RequestLockKey(string requestId)
+        => "Approvals:Request:" + requestId;
 
     /// <inheritdoc />
     public async Task<ApprovalResult> RequestAsync(ApprovalSubmission submission, ClaimsPrincipal requester, CancellationToken cancellationToken = default)
@@ -191,41 +230,45 @@ public sealed class ApprovalService : IApprovalService
 
     /// <inheritdoc />
     public async Task<ApprovalEligibility> GetEligibilityAsync(ApprovalRequest request, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => (await CheckAsync(request, user, cancellationToken)).Eligibility;
+
+    // Whether a person may decide, and the delegation they would decide through when no rule names them.
+    private async Task<(ApprovalEligibility Eligibility, ApprovalDelegation OnBehalfOf)> CheckAsync(ApprovalRequest request, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         if (request.Status != ApprovalStatus.Pending || request.IsHistorical)
         {
-            return new ApprovalEligibility(false, S["The request is already {0}.", request.Status.ToString()]);
+            return (new ApprovalEligibility(false, S["The request is already {0}.", request.Status.ToString()]), null);
         }
 
         var (_, userId) = Actor(user);
 
         if (userId is null)
         {
-            return new ApprovalEligibility(false, S["Only a signed-in person can decide."]);
+            return (new ApprovalEligibility(false, S["Only a signed-in person can decide."]), null);
         }
 
         // A person decides a stage once, and one stage at most unless the policy allows more: who approved the manager
-        // stage doesn't also approve finance.
-        if (request.Decisions.Any(decision => decision.UserId == userId && (decision.Stage == request.CurrentStage || !request.AllowSamePersonAcrossStages)))
+        // stage doesn't also approve finance. A delegate's decision counts as the approver's own.
+        if (HasDecided(request, userId))
         {
-            return new ApprovalEligibility(false, S["You already decided this request."]);
+            return (new ApprovalEligibility(false, S["You already decided this request."]), null);
         }
 
         if (await RulesOfAsync(request, cancellationToken) is not { } rules)
         {
-            return new ApprovalEligibility(false, S["The request's approval policy no longer exists."]);
+            return (new ApprovalEligibility(false, S["The request's approval policy no longer exists."]), null);
         }
 
         if (!rules.AllowRequesterToApprove && userId == request.RequesterUserId)
         {
-            return new ApprovalEligibility(false, S["You asked for this approval, so you can't decide it."]);
+            return (new ApprovalEligibility(false, S["You asked for this approval, so you can't decide it."]), null);
         }
 
         if (!rules.AllowSubjectToDecide && request.SubjectUserIds.Contains(userId, StringComparer.Ordinal))
         {
-            return new ApprovalEligibility(false, S["The request is about you, so you can't decide it."]);
+            return (new ApprovalEligibility(false, S["The request is about you, so you can't decide it."]), null);
         }
 
         var named = false;
@@ -240,9 +283,45 @@ public sealed class ApprovalService : IApprovalService
             }
         }
 
+        // Not named, the person may still decide for an approver who handed their approvals to them for today; the
+        // approver must be one the rules name and one who could decide themselves.
+        ApprovalDelegation onBehalfOf = null;
+
+        if (!named && _delegations is not null)
+        {
+            foreach (var delegation in await _delegations.ListForDelegateAsync(userId, request.SubjectKind, cancellationToken))
+            {
+                var delegator = delegation.DelegatorUserId;
+
+                if (string.IsNullOrEmpty(delegator)
+                    || (!rules.AllowRequesterToApprove && delegator == request.RequesterUserId)
+                    || (!rules.AllowSubjectToDecide && request.SubjectUserIds.Contains(delegator, StringComparer.Ordinal))
+                    || HasDecided(request, delegator))
+                {
+                    continue;
+                }
+
+                foreach (var rule in rules.Approvers)
+                {
+                    if ((await _directory.GetUserIdsAsync(rule, request, cancellationToken)).Contains(delegator, StringComparer.Ordinal))
+                    {
+                        onBehalfOf = delegation;
+                        named = true;
+
+                        break;
+                    }
+                }
+
+                if (named)
+                {
+                    break;
+                }
+            }
+        }
+
         if (!named)
         {
-            return new ApprovalEligibility(false, S["You are not an approver of this request."]);
+            return (new ApprovalEligibility(false, S["You are not an approver of this request."]), null);
         }
 
         // Being named isn't enough: the approver must also be allowed to act on the record, such as a pay run of an
@@ -250,19 +329,47 @@ public sealed class ApprovalService : IApprovalService
         if (!await _access.CanAccessAsync(user, request.SubjectKind, request.AccessScope, SourceAccessLevel.Manage, cancellationToken)
             || !await _types.GetHandler(request.SubjectKind).CanAccessAsync(request, user, cancellationToken))
         {
-            return new ApprovalEligibility(false, S["You may not act on this record, so you can't decide its request."]);
+            return (new ApprovalEligibility(false, S["You may not act on this record, so you can't decide its request."]), null);
         }
 
-        return ApprovalEligibility.Allowed;
+        return (ApprovalEligibility.Allowed, onBehalfOf);
+    }
+
+    private static bool HasDecided(ApprovalRequest request, string userId)
+        => request.Decisions.Any(decision => (decision.UserId == userId || decision.OnBehalfOfUserId == userId)
+            && (decision.Stage == request.CurrentStage || !request.AllowSamePersonAcrossStages));
+
+    // A rule with a minimum of its own, such as two members of the finance team, keeps the stage open until that many
+    // of the people it names approved (or delegates for them), whatever the stage's own count.
+    private async Task<bool> MinimumsMetAsync(ApprovalRequest request, ApprovalStage stage, CancellationToken cancellationToken)
+    {
+        foreach (var rule in stage.Approvers.Where(rule => rule.MinimumApprovals is > 0))
+        {
+            var named = (await _directory.GetUserIdsAsync(rule, request, cancellationToken)).ToHashSet(StringComparer.Ordinal);
+            var approvals = request.Decisions.Count(decision => decision.Kind == ApprovalDecisionKind.Approve
+                && decision.Stage == request.CurrentStage
+                && ((decision.UserId is not null && named.Contains(decision.UserId)) || (decision.OnBehalfOfUserId is not null && named.Contains(decision.OnBehalfOfUserId))));
+
+            if (approvals < rule.MinimumApprovals)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <inheritdoc />
-    public async Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, CancellationToken cancellationToken = default)
+    public Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, CancellationToken cancellationToken = default)
+        => DecideAsync(request, user, kind, note, byDecisionLink: false, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<ApprovalResult> DecideAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, bool byDecisionLink, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         // One decision at a time per request, on a fresh read, so two approvers at once both count.
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Approvals:Request:" + request.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(RequestLockKey(request.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -277,7 +384,7 @@ public sealed class ApprovalService : IApprovalService
                 return new ApprovalResult { Request = request, Errors = [S["The request no longer exists."]] };
             }
 
-            var result = await DecideLockedAsync(current, user, kind, note, cancellationToken);
+            var result = await DecideLockedAsync(current, user, kind, note, byDecisionLink, cancellationToken);
 
             if (result.Succeeded && !await TryCommitAsync(cancellationToken))
             {
@@ -289,9 +396,9 @@ public sealed class ApprovalService : IApprovalService
         }
     }
 
-    private async Task<ApprovalResult> DecideLockedAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, CancellationToken cancellationToken)
+    private async Task<ApprovalResult> DecideLockedAsync(ApprovalRequest request, ClaimsPrincipal user, ApprovalDecisionKind kind, string note, bool byDecisionLink, CancellationToken cancellationToken)
     {
-        var eligibility = await GetEligibilityAsync(request, user, cancellationToken);
+        var (eligibility, onBehalfOf) = await CheckAsync(request, user, cancellationToken);
 
         if (!eligibility.CanDecide)
         {
@@ -322,6 +429,9 @@ public sealed class ApprovalService : IApprovalService
             Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
             Stage = request.CurrentStage,
             DecidedUtc = _clock.UtcNow,
+            OnBehalfOfUserId = onBehalfOf?.DelegatorUserId,
+            OnBehalfOfUserName = onBehalfOf?.DelegatorName,
+            ByDecisionLink = byDecisionLink,
         };
 
         request.Decisions.Add(decision);
@@ -334,7 +444,9 @@ public sealed class ApprovalService : IApprovalService
             request.Status = ApprovalStatus.Rejected;
             request.ClosedUtc = _clock.UtcNow;
         }
-        else if (request.StageApprovalCount >= Math.Max(1, (await StageOfAsync(request, cancellationToken)).RequiredApprovals))
+        else if (await StageOfAsync(request, cancellationToken) is { } stage
+            && request.StageApprovalCount >= Math.Max(1, stage.RequiredApprovals)
+            && await MinimumsMetAsync(request, stage, cancellationToken))
         {
             if (request.CurrentStage < (await StagesOfAsync(request, cancellationToken)).Count - 1)
             {
@@ -375,7 +487,7 @@ public sealed class ApprovalService : IApprovalService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Approvals:Request:" + request.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(RequestLockKey(request.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -503,19 +615,39 @@ public sealed class ApprovalService : IApprovalService
             ids.UnionWith(await _directory.GetUserIdsAsync(rule, request, cancellationToken));
         }
 
-        if (!rules.AllowRequesterToApprove && request.RequesterUserId is not null)
+        LeaveOut(ids, request, rules.AllowRequesterToApprove, rules.AllowSubjectToDecide);
+
+        // The delegates of the approvers left are asked too, for the days their delegations hold.
+        if (_delegations is not null && ids.Count > 0)
+        {
+            var delegates = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var approver in ids)
+            {
+                delegates.UnionWith((await _delegations.ListForDelegatorAsync(approver, request.SubjectKind, cancellationToken)).Select(delegation => delegation.DelegateUserId).Where(entry => !string.IsNullOrEmpty(entry)));
+            }
+
+            ids.UnionWith(delegates);
+            LeaveOut(ids, request, rules.AllowRequesterToApprove, rules.AllowSubjectToDecide);
+        }
+
+        return ids.Order(StringComparer.Ordinal).ToList();
+    }
+
+    private static void LeaveOut(HashSet<string> ids, ApprovalRequest request, bool allowRequester, bool allowSubject)
+    {
+        if (!allowRequester && request.RequesterUserId is not null)
         {
             ids.Remove(request.RequesterUserId);
         }
 
-        if (!rules.AllowSubjectToDecide)
+        if (!allowSubject)
         {
             ids.ExceptWith(request.SubjectUserIds);
         }
 
         ids.ExceptWith(request.Decisions.Select(decision => decision.UserId).Where(entry => entry is not null));
-
-        return ids.Order(StringComparer.Ordinal).ToList();
+        ids.ExceptWith(request.Decisions.Select(decision => decision.OnBehalfOfUserId).Where(entry => entry is not null));
     }
 
     private async Task NotifyAsync(ApprovalRequest request, ApprovalChangeKind kind, ApprovalDecision decision, string actor, string actorId, CancellationToken cancellationToken)

@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BillableItemsReviewedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @T["Billable Items Reviewed"]</h4>
+<p>@T["Starts when billing review approves, adjusts, defers, reopens, reverses or takes billable items off the bill."]</p>

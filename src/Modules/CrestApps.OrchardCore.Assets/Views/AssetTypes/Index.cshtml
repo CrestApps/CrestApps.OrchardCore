@@ -1,6 +1,8 @@
 @model AssetsListViewModel
 
-<zone Name="Title"><breadcrumb name="AssetTypes" title="@T["Asset types"]" /></zone>
+<zone Name="Title"><breadcrumb name="AssetTypes" title="@T["Asset types"]">
+    <breadcrumb-item id="Assets" action="Index" controller="Assets" area="CrestApps.OrchardCore.Assets" permission="@AssetsPermissions.ViewAssets.Name">@T["Assets"]</breadcrumb-item>
+</breadcrumb></zone>
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
     <div class="card-body">

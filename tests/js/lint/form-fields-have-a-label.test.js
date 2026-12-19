@@ -16,7 +16,7 @@ const viewDirectories = [join('src', 'Modules'), join('src', 'Themes')];
 const reviewedExceptions = new Map([
     ['CrestApps.OrchardCore.AI.Prompting/Views/PromptTemplateChatInteractionSelection.Edit.cshtml', { fields: 1, reason: 'reindexCards links the label of a new card' }],
     ['CrestApps.OrchardCore.AI.Prompting/Views/PromptTemplateSelection.Edit.cshtml', { fields: 1, reason: 'reindexCards links the label of a new card' }],
-    ['CrestApps.OrchardCore.Approvals/Views/ApprovalPolicyStages.Edit.cshtml', { fields: 3, reason: 'written as C# strings, with their labels' }],
+    ['CrestApps.OrchardCore.Approvals/Views/ApprovalPolicyStages.Edit.cshtml', { fields: 4, reason: 'written as C# strings, with their labels' }],
     ['CrestApps.OrchardCore.ContentFields/Views/TaxonomyCascadingPicker.cshtml', { fields: 1, reason: 'the view that shows the picker labels its InputId' }],
     ['CrestApps.OrchardCore.Omnichannel.Managements/Views/CadenceSteps.Edit.cshtml', { fields: 3, reason: 'a template whose labels the script links for each step' }],
     ['CrestApps.OrchardCore.Products/Views/ProductListingPart.Edit.cshtml', { fields: 2, reason: 'invisible check boxes that only keep rows aligned' }],
@@ -27,6 +27,7 @@ const reviewedExceptions = new Map([
 
 const reviewedPickers = new Map([
     ['CrestApps.OrchardCore.Approvals/Views/ApproverRuleValue.Edit-Users.cshtml', { pickers: 1, reason: 'the approver kind beside it and its button name it' }],
+    ['CrestApps.OrchardCore.ResourcePlanning/Views/ResourcePlanning/Index.cshtml', { pickers: 1, reason: 'one filter per kind of parent posts the same name, so no label can tell them apart; each button names its kind' }],
 ]);
 
 const fieldTags = new Set(['input', 'select', 'textarea']);
@@ -205,9 +206,11 @@ function unnamedFields(view) {
     return unnamed;
 }
 
-// The same id, written by the label in an attribute and by the picker in C#.
+// The same id, written by the label in an attribute and by the picker in C#. Html.GenerateIdFromName(name) is the id a
+// picker makes of the name it posts, as a repeated row writes it.
 function pickerId(expression) {
     return expression
+        .replace(/Html\.GenerateIdFromName\(((?:[^()]|\([^()]*\))+)\)/g, '$1')
         .replace(/Html\.(?:IdFor|NameFor)\(\s*\w+\s*=>\s*(?:\w+\.)?([^()]+)\)/g, '$1')
         .replace(/\.To(?:String|LowerInvariant)\(\)/g, '')
         .replace(/[@(){}$"+\s]/g, '')
@@ -271,6 +274,11 @@ describe('form fields', () => {
 
         expect(unnamedPickers(`<label class="ocat-label">@T["Owner"]</label>${picker}`)).toEqual([1]);
         expect(unnamedPickers(`<label asp-for="OwnerId" class="ocat-label">@T["Owner"]</label>${picker}`)).toEqual([]);
+
+        const rowPicker = '@await Component.InvokeAsync("TeamPicker", new { name = name + "TeamId" })';
+
+        expect(unnamedPickers(`<label for="@(id)TeamId" class="ocat-label">@T["Team"]</label>${rowPicker}`)).toEqual([1]);
+        expect(unnamedPickers(`<label for="@Html.GenerateIdFromName(name + "TeamId")" class="ocat-label">@T["Team"]</label>${rowPicker}`)).toEqual([]);
     });
 
     it('have a label on every picker', () => {

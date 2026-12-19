@@ -1,0 +1,18 @@
+@using CrestApps.OrchardCore.Assets.Software
+@model SoftwareLicenseEditViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Account" class="ocat-label">@T["Account"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.Account).ToString(), selectedValues = string.IsNullOrEmpty(Model.Account) ? Array.Empty<string>() : new[] { Model.Account }, kinds = new[] { "Account" }, buttonText = T["Choose the account"].Value })
+        <span class="hint">@T["The customer the license belongs to; empty for the business's own."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="AssetIds">
+    <label asp-for="AssetIds" class="ocat-label">@T["Installed on"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("RecordPicker", new { name = Html.NameFor(m => m.AssetIds).ToString(), kind = AssetsConstants.RecordKind, selectedValues = Model.AssetIds, multiple = true, buttonText = T["Choose the assets"].Value })
+        <span asp-validation-for="AssetIds" class="text-danger"></span>
+        <span class="hint">@T["An asset a license is installed on can't be deleted; it is retired instead."]</span>
+    </div>
+</div>

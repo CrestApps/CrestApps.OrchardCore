@@ -1,0 +1,18 @@
+@using CrestApps.OrchardCore.Core.Models
+@model EditCatalogEntryViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AgreementTypesCreate" title="@T["Add agreement type"]">
+        <breadcrumb-item id="AgreementsIndex" action="Index" controller="Agreements" area="CrestApps.OrchardCore.Agreements" permission="@AgreementsPermissions.ViewAgreements.Name">@T["Agreements"]</breadcrumb-item>
+        <breadcrumb-item id="AgreementTypesIndex" action="Index" controller="AgreementTypes" area="CrestApps.OrchardCore.Agreements" permission="@AgreementsPermissions.ManageAgreementTypes.Name">@T["Types"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" asp-route-cloneId="@ViewContext.HttpContext.Request.Query["cloneId"]" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

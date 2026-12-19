@@ -1,0 +1,18 @@
+@model PurchaseRequisitionEditViewModel
+
+<zone Name="Title">
+    <breadcrumb name="PurchaseRequisitionsCreate" title="@T["Add requisition"]">
+        <breadcrumb-item id="PurchaseRequisitionsIndex" action="Index" controller="PurchaseRequisitionsAdmin" area="CrestApps.OrchardCore.Inventory" permission="@CrestApps.OrchardCore.Inventory.Core.ProcurementPermissions.RequestPurchases.Name">@T["Requisitions"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Create" method="post" class="no-multisubmit">
+    <div asp-validation-summary="ModelOnly"></div>
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button type="submit" class="btn btn-primary">@T["Start the requisition"]</button>
+        <a asp-action="Index" class="btn btn-secondary">@T["Cancel"]</a>
+    </div>
+</form>

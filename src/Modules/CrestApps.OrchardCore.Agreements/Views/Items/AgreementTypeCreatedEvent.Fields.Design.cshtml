@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Agreements.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AgreementTypeCreatedEvent>
+
+<header><h4><i class="fa-solid fa-file-contract" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Agreement Type Created"])</h4></header>
+<p class="hint">@T["Starts when an agreement type is created. Input: AgreementTypeId, Name, Kind, TermMonths, Currency and Enabled."]</p>

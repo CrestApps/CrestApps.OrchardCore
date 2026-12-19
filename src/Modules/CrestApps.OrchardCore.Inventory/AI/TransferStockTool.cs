@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +9,7 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 
 /// <summary>
 /// Moves units of a stock item between locations as the Transfer form of its Inventory page does
-/// (<see cref="IInventoryService.TransferAsync"/>): only available units move, the total on hand does not change, units
+/// (<see cref="IStockTransferService"/>), with the serial numbers of a serialized item: only available units move, the total on hand does not change, units
 /// can come from a location no longer listed but only go to a listed one, and the reason defaults to "From A to B". The
 /// change is committed at once.
 /// </summary>
@@ -39,6 +40,11 @@ internal sealed class TransferStockTool : InventoryAIToolBase
         "quantity": {
           "type": "integer",
           "description": "How many units to move, more than zero."
+        },
+        "serialNumbers": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "For a serialized item when serial numbers are tracked: the serial numbers of the units that move, one per unit, each in stock at the location they leave. When they are missing, the serial numbers in stock there are returned to choose from."
         },
         "reason": {
           "type": "string",
@@ -102,8 +108,43 @@ internal sealed class TransferStockTool : InventoryAIToolBase
         from ??= fromLocationId;
 
         var reason = ReadString(arguments, "reason") ?? $"From {from} to {to.Name}";
-        var inventory = services.GetRequiredService<IInventoryService>();
-        var (result, changeError) = await ChangeStockAsync(services, () => inventory.TransferAsync(item.ItemId, fromLocationId, toLocationId, quantity.Value, reason, GetActor(caller), cancellationToken), cancellationToken);
+        var serials = ReadSerialNumbers(arguments);
+
+        // A serialized unit moves by its serial number: the model is told which ones are there to choose from.
+        if (serials.Count == 0 && item.Tracking == StockTracking.Serial && services.GetService<TrackedUnitStore>() is { } units)
+        {
+            var inStock = await units.ListSerialsInStockAsync(item.ItemId, [fromLocationId], null, 50, cancellationToken);
+
+            return Json(new
+            {
+                error = $"Nothing was changed: {item.Title} is serialized. Give the serial numbers of the {quantity} units that move.",
+                serialNumbersInStock = inStock.Select(unit => unit.Number),
+            });
+        }
+
+        IReadOnlyList<string> refused = [];
+        var transfers = services.GetRequiredService<IStockTransferService>();
+        var (result, changeError) = await ChangeStockAsync(services, async () =>
+        {
+            var transfer = await transfers.TransferAsync(new StockTransfer
+            {
+                StockItemId = item.ItemId,
+                FromLocationId = fromLocationId,
+                ToLocationId = toLocationId,
+                Quantity = quantity.Value,
+                SerialNumbers = serials,
+                Reason = reason,
+            }, GetActor(caller), cancellationToken);
+
+            refused = transfer.Errors;
+
+            return transfer.Change ?? StockChangeResult.Fail(StockChangeError.InvalidQuantity);
+        }, cancellationToken);
+
+        if (refused.Count > 0)
+        {
+            return "Nothing was changed: " + string.Join(" ", refused);
+        }
 
         if (result is null)
         {
@@ -119,7 +160,17 @@ internal sealed class TransferStockTool : InventoryAIToolBase
             from,
             to = to.Name,
             reason,
+            serialNumbers = serials,
             message = $"Moved {quantity} from {from} to {to.Name}.",
         });
     }
+
+    private static IReadOnlyList<string> ReadSerialNumbers(AIFunctionArguments arguments)
+        => ReadJson(arguments, "serialNumbers") is { ValueKind: JsonValueKind.Array } array
+            ? [.. array.EnumerateArray()
+                .Where(value => value.ValueKind == JsonValueKind.String)
+                .Select(value => value.GetString()?.Trim())
+                .Where(value => !string.IsNullOrEmpty(value))
+                .Distinct(StringComparer.OrdinalIgnoreCase)]
+            : [];
 }

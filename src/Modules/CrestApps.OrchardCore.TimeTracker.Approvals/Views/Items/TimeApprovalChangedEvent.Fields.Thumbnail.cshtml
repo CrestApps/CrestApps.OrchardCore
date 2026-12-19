@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TimeApprovalChangedEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-business-time" aria-hidden="true"></i> @T["Time Approval Changed"]</h4>
+<p>@T["Starts on every change of a time approval: submitted, recalled, approved, sent back, posted or corrected."]</p>

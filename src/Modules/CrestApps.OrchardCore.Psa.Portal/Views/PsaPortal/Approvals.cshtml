@@ -1,0 +1,48 @@
+@model PsaPortalApprovalsViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    ViewLayout = "Layout";
+}
+
+<zone Name="Title">
+    <breadcrumb name="PsaPortalApprovals" title="@T["Approvals"]">
+        <breadcrumb-item id="PsaPortal" action="Index" controller="PsaPortal" area="CrestApps.OrchardCore.Psa.Portal">@T["Client portal"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<h1 class="h3 mb-3"><a href="@Url.RouteUrl("PsaPortal")">@T["Client portal"]</a> / @T["Approvals"]</h1>
+
+@if (Model.Requests.Count == 0)
+{
+    <p class="text-body-secondary">@T["No request of {0} waits for your approval.", Model.AccountName]</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var request in Model.Requests)
+        {
+            <div class="list-group-item psa-portal-approval" data-number="@request.Number">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-semibold">@request.Number @request.Subject</span>
+                    @if (request.CreatedUtc is { } created)
+                    {
+                        <span class="text-body-secondary small">@((await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(created, DateTimeKind.Utc)))).ToString("g"))</span>
+                    }
+                </div>
+                <div class="text-body-secondary small mb-2">@T["Asked by {0}. Step: {1}.", request.RequesterName ?? T["someone"].Value, request.StepName ?? T["Approval"].Value]</div>
+                <form method="post" asp-route="PsaPortalDecide" asp-route-id="@request.Id" class="row g-2 align-items-end">
+                    <div class="col-md">
+                        <label class="form-label small" for="comment-@request.Id">@T["Comment"]</label>
+                        <input class="form-control form-control-sm" id="comment-@request.Id" name="comment" />
+                    </div>
+                    <div class="col-md-auto">
+                        <button type="submit" name="approve" value="true" class="btn btn-sm btn-success">@T["Approve"]</button>
+                        <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger">@T["Refuse"]</button>
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
+    <p class="hint small mt-2">@T["To refuse, say why in the comment; the requester reads it."]</p>
+}

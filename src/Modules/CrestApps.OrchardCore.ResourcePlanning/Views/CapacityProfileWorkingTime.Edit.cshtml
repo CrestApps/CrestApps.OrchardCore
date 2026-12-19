@@ -1,0 +1,84 @@
+@model CapacityProfileWorkingTimeViewModel
+@{
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    var shiftPrefix = Html.NameFor(m => m.Shifts).ToString();
+    var shiftTemplate = new CapacityShiftRowEditor(shiftPrefix, "__KEY__", new CapacityShiftRowViewModel(), Model);
+}
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="Source" class="ocat-label">@T["Working time"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Source" class="form-select">
+            <option value="@CapacitySourceKind.Automatic">@T["Published shifts when there are any, else the contract"]</option>
+            <option value="@CapacitySourceKind.Contract">@T["The contract below"]</option>
+            <option value="@CapacitySourceKind.ShiftPattern">@T["The shift pattern below"]</option>
+            <option value="@CapacitySourceKind.WorkforceShifts">@T["Published shifts only"]</option>
+        </select>
+        <span class="hint">@T["Published shifts are the workforce shifts of the person's team calendars."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ByDay" type="checkbox" class="form-check-input" />
+            <label asp-for="ByDay" class="form-check-label">@T["The contract gives the hours of each work day"]</label>
+            <span class="hint dashed">@T["Leave it off to give the hours of a week, split over the work days."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="HoursPerDay">
+    <label asp-for="HoursPerDay" class="ocat-label">@T["Hours a day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="HoursPerDay" type="number" min="0" max="24" step="0.25" class="form-control" />
+        <span asp-validation-for="HoursPerDay" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="HoursPerWeek">
+    <label asp-for="HoursPerWeek" class="ocat-label">@T["Hours a week"]</label>
+    <div class="ocat-limited">
+        <input asp-for="HoursPerWeek" type="number" min="0" max="168" step="0.25" class="form-control" />
+        @if (Model.StaffContractedHours is { } contracted)
+        {
+            <span class="hint">@T["The person's staff record gives {0} hours a week.", contracted]</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="WorkDays">
+    <label class="ocat-label">@T["Work days"]</label>
+    <div class="ocat-end">
+        @foreach (var day in WeekDays.MondayFirst)
+        {
+            <div class="form-check form-check-inline">
+                <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.WorkDays)" value="@day" id="@(Html.IdFor(m => m.WorkDays))-@day" checked="@Model.WorkDays.Contains(day)" />
+                <label class="form-check-label" for="@(Html.IdFor(m => m.WorkDays))-@day">@culture.DateTimeFormat.GetAbbreviatedDayName(day)</label>
+            </div>
+        }
+        <span class="hint">@T["Without work days, the site's default work days apply."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label class="ocat-label">@T["Shift pattern"]</label>
+    <div class="ocat-end" data-repeater>
+        <div data-repeater-rows>
+            @for (var index = 0; index < Model.Shifts.Count; index++)
+            {
+                <partial name="_CapacityShiftRow" model="new CapacityShiftRowEditor(shiftPrefix, index.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Shifts[index], Model)" />
+            }
+        </div>
+        <p class="text-muted mb-2" data-repeater-empty @(Model.Shifts.Count == 0 ? null : "hidden")>@T["No shifts yet. Add the shifts of a week when the working time follows the shift pattern."]</p>
+
+        <template data-repeater-template>
+            <partial name="_CapacityShiftRow" model="shiftTemplate" />
+        </template>
+
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add shift"]</button>
+        <span class="hint">@T["Each shift belongs to the day it starts on; one whose end is not after its start ends the next day. Shifts without days or times are left out."]</span>
+    </div>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

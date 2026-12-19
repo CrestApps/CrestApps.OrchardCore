@@ -1,0 +1,145 @@
+@model ProjectTaskViewModel
+
+@{
+    var dependencyPrefix = Html.NameFor(m => m.Dependencies).ToString();
+    var dependencyTemplate = new ProjectDependencyRowEditor(dependencyPrefix, "__KEY__", new ProjectDependencyRow(), Model);
+}
+
+@if (!string.IsNullOrEmpty(Model.Number))
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["Task {0}", Model.Number]</p>
+        </div>
+    </div>
+}
+
+<div class="ocat-wrapper" asp-validation-class-for="Title">
+    <label asp-for="Title" class="ocat-label ocat-label-required">@T["Title"]</label>
+    <div class="ocat-end">
+        <input asp-for="Title" class="form-control" required />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="PhaseId" class="ocat-label">@T["Phase"]</label>
+    <div class="ocat-limited">
+        <select asp-for="PhaseId" asp-items="Model.Phases" class="form-select">
+            <option value="">@T["No phase"]</option>
+        </select>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IsMilestone" type="checkbox" class="form-check-input" />
+            <label asp-for="IsMilestone" class="form-check-label">@T["Milestone"]</label>
+            <span class="hint dashed">@T["A milestone takes no time: it marks a point, such as sign-off."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="BillingTrigger" type="checkbox" class="form-check-input" />
+            <label asp-for="BillingTrigger" class="form-check-label">@T["Bill when achieved"]</label>
+            <span class="hint dashed">@T["For a milestone of a fixed-price project: achieving it makes billable the agreement milestone that names it."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="DurationHours">
+    <label asp-for="DurationHours" class="ocat-label">@T["Duration (hours)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DurationHours" type="number" step="0.25" min="0" class="form-control" />
+        <span asp-validation-for="DurationHours" class="text-danger"></span>
+        <span class="hint">@T["Working hours on the project's calendar; a working day is usually 8."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="EstimateHours" class="ocat-label">@T["Estimated effort (hours)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EstimateHours" type="number" step="0.25" min="0" class="form-control" />
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="RemainingHours" class="ocat-label">@T["Remaining effort (hours)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RemainingHours" type="number" step="0.25" min="0" class="form-control" />
+        <span class="hint">@T["The percent complete comes from the effort: the estimate less what remains."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="AssigneeUserId" class="ocat-label">@T["Assignee"]</label>
+    <div class="ocat-end">
+        @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.AssigneeUserId).ToString(), selectedValues = string.IsNullOrEmpty(Model.AssigneeUserId) ? Array.Empty<string>() : new[] { Model.AssigneeUserId }, valueType = "userId", multiple = false, buttonText = T["Choose a person"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="WorkRoleId" class="ocat-label">@T["Work role"]</label>
+    <div class="ocat-limited">
+        <select asp-for="WorkRoleId" asp-items="Model.WorkRoles" class="form-select">
+            <option value="">@T["Any"]</option>
+        </select>
+        <span class="hint">@T["The kind of work the task needs, for planning before someone is assigned."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="PinnedStart" class="ocat-label">@T["Pinned start"]</label>
+    <div class="ocat-limited">
+        <input asp-for="PinnedStart" type="datetime-local" class="form-control" />
+        <span class="hint">@T["Optional. A pinned task starts here even when its predecessors would have it start later; the schedule flags that."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label class="ocat-label">@T["Depends on"]</label>
+    <div class="ocat-end" data-repeater>
+        <div class="table-responsive position-relative" data-repeater-table @(Model.Dependencies.Count == 0 ? "hidden" : null)>
+            <table class="table table-sm align-middle mb-2">
+                <thead>
+                    <tr>
+                        <th scope="col" class="w-50">@T["Task"]</th>
+                        <th scope="col">@T["Type"]</th>
+                        <th scope="col" style="width: 8rem;">@T["Lag (hours)"]</th>
+                        <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody data-repeater-rows>
+                    @for (var i = 0; i < Model.Dependencies.Count; i++)
+                    {
+                        <partial name="_ProjectDependencyRow" model="new ProjectDependencyRowEditor(dependencyPrefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Dependencies[i], Model)" />
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted mb-2" data-repeater-empty @(Model.Dependencies.Count == 0 ? null : "hidden")>@T["It depends on no other task, so it can start when the project starts."]</p>
+
+        <template data-repeater-template>
+            <partial name="_ProjectDependencyRow" model="dependencyTemplate" />
+        </template>
+
+        @if (Model.Tasks.Count > 0)
+        {
+            <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add dependency"]</button>
+        }
+        <span class="hint">@T["A lag waits that many working hours; a negative lag lets the task overlap. Dependencies that go round in a circle are refused."]</span>
+    </div>
+</div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

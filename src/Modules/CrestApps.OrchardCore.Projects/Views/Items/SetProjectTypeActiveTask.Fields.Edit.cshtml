@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+
+@model ProjectsTaskViewModel
+
+<p class="hint">@T["Turns a project type on or off."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="ProjectType" class="ocat-label">@T["Project type"]</label>
+    <div class="ocat-end">
+        <input asp-for="ProjectType" class="form-control code" />
+        <span class="hint">@T["Its id or name. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Active" class="ocat-label">@T["Turn on"]</label>
+    <div class="ocat-end">
+        <input asp-for="Active" class="form-control code" />
+        <span class="hint">@T["true to turn it on, false to turn it off. Liquid."]</span>
+    </div>
+</div>

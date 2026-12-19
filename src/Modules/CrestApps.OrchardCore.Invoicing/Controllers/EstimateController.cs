@@ -9,14 +9,17 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Invoicing.Controllers;
 
 /// <summary>
 /// The public page of an estimate, opened by its signed link: the customer reads it, downloads its PDF, and accepts or
-/// declines it while it is valid. No sign-in is needed.
+/// declines it while it is valid, choosing its optional lines and signing with a typed name. No sign-in is needed. The page
+/// is built from <see cref="EstimatePublicCopy"/>, so no cost, margin or staff note reaches it.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
+[RateLimitGroup(InvoicingConstants.EstimatePublicRateLimitGroup)]
 public sealed class EstimateController : Controller
 {
     private readonly EstimateShareLinkService _links;
@@ -48,13 +51,14 @@ public sealed class EstimateController : Controller
     /// </summary>
     public async Task<IActionResult> Show(string token, [FromServices] IInvoiceDocumentBuilder builder)
     {
-        var estimate = await FindAsync(token);
+        var stored = await FindAsync(token);
 
-        if (estimate is null)
+        if (stored is null)
         {
             return View("Invalid");
         }
 
+        var estimate = EstimatePublicCopy.ForCustomer(stored);
         var today = await GetTodayAsync();
         var expired = estimate.Status == EstimateStatus.Expired || estimate.Status == EstimateStatus.Sent && estimate.ExpiryDate is { } expiry && expiry < today;
 
@@ -81,17 +85,17 @@ public sealed class EstimateController : Controller
             return NotFound();
         }
 
-        var pdf = await pdfService.GetAsync(estimate, HttpContext.RequestAborted);
+        var pdf = await pdfService.GetAsync(EstimatePublicCopy.ForCustomer(estimate), HttpContext.RequestAborted);
 
         return File(pdf.Content, "application/pdf", pdf.FileName);
     }
 
     /// <summary>
-    /// Accepts the estimate, with the name the customer typed.
+    /// Records the optional lines and sections the customer chose, and shows the estimate with its totals for them.
     /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(string token, string name)
+    public async Task<IActionResult> Choose(string token, string[] selected)
     {
         var estimate = await FindAsync(token);
 
@@ -100,12 +104,43 @@ public sealed class EstimateController : Controller
             return NotFound();
         }
 
+        var result = await _commands.ChooseOptionsAsync(estimate.ItemId, selected ?? [], await GetTodayAsync(), HttpContext.RequestAborted);
+
+        await NotifyAsync(result, H["The totals are worked out for the options you chose."]);
+
+        return RedirectToRoute(InvoicingConstants.RouteNames.EstimateView, new { token });
+    }
+
+    /// <summary>
+    /// Accepts the estimate with the options the customer chose, signed with the name they typed.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Accept(string token, string name, bool agree, string[] selected)
+    {
+        var estimate = await FindAsync(token);
+
+        if (estimate is null)
+        {
+            return NotFound();
+        }
+
+        if (!agree)
+        {
+            await _notifier.WarningAsync(H["Tick the box to agree to the estimate and its terms, then accept it."]);
+
+            return RedirectToRoute(InvoicingConstants.RouteNames.EstimateView, new { token });
+        }
+
+        // Only an estimate with options sends the customer's choice; one without keeps its lines as they are.
+        var hasOptions = estimate.Lines.Any(line => line.EstimateOptions?.Optional == true);
         var result = await _commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
         {
             Name = name,
             IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
             UserId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null,
             Today = await GetTodayAsync(),
+            SelectedOptionIds = hasOptions ? selected ?? [] : null,
         }, HttpContext.RequestAborted);
 
         // An estimate that stands for something paid through its own checkout, such as an order's quote, is paid there.

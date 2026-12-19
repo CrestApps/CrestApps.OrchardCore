@@ -29,6 +29,11 @@ public class ServiceLevelPolicyViewModel
     public int WarningPercent { get; set; }
 
     /// <summary>
+    /// Gets or sets the attainment goal, in percent.
+    /// </summary>
+    public int? AttainmentGoalPercent { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the scope shown to users.
     /// </summary>
     [BindNever]

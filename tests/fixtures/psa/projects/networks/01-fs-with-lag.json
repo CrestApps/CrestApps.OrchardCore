@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "description": "Implementation guide 4.2 worked example (verbatim), then the same network with every expected field.",
+  "cases": [
+    {
+      "id": "fs-with-lag",
+      "description": "The guide's worked example: a two-day task, a one-day FS lag, then a one-day task.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 480}]}]},
+      "expected": {"tasks": [{"id": "a", "start": "2026-12-07", "finish": "2026-12-08", "critical": true}, {"id": "b", "start": "2026-12-10", "finish": "2026-12-10", "critical": true}]}
+    },
+    {
+      "id": "fs-with-lag-full",
+      "description": "The worked example network with start and finish times, slack and pin flags.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": 480}]}]},
+      "expected": {
+        "projectFinishLocal": "2026-12-10T17:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-10", "finish": "2026-12-10", "startLocal": "2026-12-10T09:00", "finishLocal": "2026-12-10T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

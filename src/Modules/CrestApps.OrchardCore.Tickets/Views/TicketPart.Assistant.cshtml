@@ -1,8 +1,8 @@
 @model TicketAssistantViewModel
 
 <div class="card mb-3">
+    <h2 class="card-header fs-6 fw-normal">@T["AI assistant"]</h2>
     <div class="card-body">
-        <h2 class="h6">@T["AI assistant"]</h2>
         @if (Model.CanSuggest)
         {
             <form asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="SuggestReply" asp-route-id="@Model.TicketId" method="post" id="ticket-suggest-reply" class="d-inline">

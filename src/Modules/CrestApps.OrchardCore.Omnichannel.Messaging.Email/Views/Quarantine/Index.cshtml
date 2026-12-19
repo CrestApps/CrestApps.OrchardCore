@@ -1,0 +1,37 @@
+@model EmailQuarantineListViewModel
+
+<zone Name="Title">
+    <breadcrumb name="EmailQuarantine" title="@T["Email quarantine"]" />
+</zone>
+
+<p class="text-muted">@T["Emails held back instead of being received: a sender who sent an address more emails than its limit allows, or automatic mail the service desk does not answer. Release an email to receive it as if it had just arrived, or dismiss it. Quarantined emails are deleted after 30 days."]</p>
+
+<form asp-action="Index" method="get" id="email-quarantine-filter">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" name="q" value="@Model.Search" class="form-control" placeholder="@T["Search senders and subjects"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@* The release and dismiss buttons post with the antiforgery token of this form. *@
+<form method="post" class="d-none">@Html.AntiForgeryToken()</form>
+
+<admin-list name="EmailQuarantine" context="Model.List"
+            show-select-all="false"
+            empty-message="@(string.IsNullOrWhiteSpace(Model.Search) ? T["<strong>Nothing here!</strong> No email is quarantined."] : T["No quarantined email matches your search."])">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Sender" position="20" title="@T["Sender"]" />
+        <admin-list-column name="Cause" position="30" title="@T["Cause"]" width="auto" />
+        <admin-list-column name="Quarantined" position="40" title="@T["Quarantined"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>

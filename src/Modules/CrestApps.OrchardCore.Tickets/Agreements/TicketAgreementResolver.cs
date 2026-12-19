@@ -1,6 +1,8 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Records;
+using OrchardCore.Modules;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 
@@ -13,6 +15,9 @@ internal sealed class TicketAgreementResolver : ITicketAgreementResolver
 {
     private readonly IAgreementBalanceService _balances;
     private readonly IAgreementManager _agreements;
+    private readonly IAgreementCoverageService _coverage;
+    private readonly ILocalClock _localClock;
+    private readonly IClock _clock;
 
     public TicketAgreementResolver(IAgreementBalanceService balances, IAgreementManager agreements)
     {
@@ -20,9 +25,38 @@ internal sealed class TicketAgreementResolver : ITicketAgreementResolver
         _agreements = agreements;
     }
 
+    // The coverage service decides once Agreements registers it: the most specific agreement covering the ticket wins
+    // (plan M09 D rule 2); without it, the earliest agreement whose ticket terms cover the ticket, as before.
+    public TicketAgreementResolver(IAgreementBalanceService balances, IAgreementManager agreements, IAgreementCoverageService coverage, ILocalClock localClock, IClock clock)
+        : this(balances, agreements)
+    {
+        _coverage = coverage;
+        _localClock = localClock;
+        _clock = clock;
+    }
+
     /// <inheritdoc/>
     public async Task<TicketAgreementInfo> FindForNewTicketAsync(string accountId, string deskId, string contentType, CancellationToken cancellationToken = default)
     {
+        if (_coverage is not null)
+        {
+            var today = DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(_clock.UtcNow, DateTimeKind.Utc)))).DateTime);
+            var decision = await _coverage.ResolveAsync(new CoverageRequest
+            {
+                AccountId = accountId,
+                WorkDate = today,
+                Subject = new RecordRef(TicketsConstants.RecordKind, "new"),
+                SubjectValues =
+                {
+                    [TicketCoverageFilters.Desk] = deskId,
+                    [TicketCoverageFilters.TicketType] = contentType,
+                },
+            }, cancellationToken);
+
+            return string.IsNullOrEmpty(decision.AgreementId) || await _agreements.FindByIdAsync(decision.AgreementId, cancellationToken) is not { } covering
+                ? null
+                : Info(covering, TermsOf(covering) ?? new TicketAgreementTerms());
+        }
         foreach (var agreement in await _balances.ListInForceAsync(accountId, cancellationToken: cancellationToken))
         {
             if (TermsOf(agreement) is { } terms && terms.Covers(deskId, contentType))

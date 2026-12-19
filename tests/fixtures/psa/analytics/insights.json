@@ -1,0 +1,575 @@
+{
+  "schemaVersion": 1,
+  "description": "Insight cards (M23): the records the nightly detection reads and the cards it must find, with the default thresholds.",
+  "timeZone": "America/New_York",
+  "currency": "USD",
+  "asOf": "2026-12-31",
+  "settings": {
+    "volumeWindowDays": 7,
+    "volumeBaselineWindows": 8,
+    "volumeMinimumTickets": 10,
+    "volumeStandardDeviations": 2,
+    "volumeMinimumIncreasePercent": 50,
+    "endingWithinDays": 60,
+    "burnMinimumUsedPercent": 50,
+    "burnLeadPoints": 25,
+    "marginDays": 90,
+    "minimumMarginPercent": 20,
+    "slaBreachDays": 30,
+    "slaBreachMinimum": 3
+  },
+  "staff": [
+    {
+      "id": "s1",
+      "costRate": "100"
+    }
+  ],
+  "ticketBatches": [
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-12-25",
+      "count": 12,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-25",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-25",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-12-18",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-18",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-18",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-12-11",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-11",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-11",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-12-04",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-04",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-04",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-11-27",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-27",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-27",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-11-20",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-20",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-20",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-11-13",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-13",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-13",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-11-06",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-06",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-11-06",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-spike",
+      "desk": "desk-a",
+      "deskName": "Network",
+      "day": "2026-10-30",
+      "count": 2,
+      "breached": 0
+    },
+    {
+      "account": "acct-normal",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-10-30",
+      "count": 3,
+      "breached": 0
+    },
+    {
+      "account": "acct-steady",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-10-30",
+      "count": 30,
+      "breached": 0
+    },
+    {
+      "account": "acct-sla",
+      "desk": "desk-b",
+      "deskName": "Service desk",
+      "day": "2026-12-10",
+      "count": 5,
+      "breached": 4
+    }
+  ],
+  "agreements": [
+    {
+      "id": "agr-burn",
+      "number": "AGR-001",
+      "name": "Burning hours",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-06-30",
+      "status": "Active"
+    },
+    {
+      "id": "agr-ending",
+      "number": "AGR-002",
+      "name": "Ending soon",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-01-20",
+      "status": "Active"
+    },
+    {
+      "id": "agr-renewed",
+      "number": "AGR-003",
+      "name": "Renewed",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-01-10",
+      "status": "Active"
+    },
+    {
+      "id": "agr-renewal",
+      "number": "AGR-004",
+      "name": "The renewal",
+      "account": "acct-normal",
+      "start": "2027-01-11",
+      "end": "2028-01-10",
+      "status": "Active",
+      "renewalOf": "agr-renewed"
+    },
+    {
+      "id": "agr-loss",
+      "number": "AGR-005",
+      "name": "Losing money",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-12-31",
+      "status": "Active"
+    },
+    {
+      "id": "agr-lowmargin",
+      "number": "AGR-006",
+      "name": "Thin margin",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-12-31",
+      "status": "Active"
+    },
+    {
+      "id": "agr-healthy",
+      "number": "AGR-007",
+      "name": "Healthy",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-12-31",
+      "status": "Active"
+    },
+    {
+      "id": "agr-sla",
+      "number": "AGR-008",
+      "name": "Missed targets",
+      "account": "acct-sla",
+      "start": "2026-01-01",
+      "end": "2027-12-31",
+      "status": "Active"
+    },
+    {
+      "id": "agr-spike",
+      "number": "AGR-009",
+      "name": "Busy account",
+      "account": "acct-spike",
+      "start": "2026-01-01",
+      "end": "2027-12-31",
+      "status": "Active"
+    },
+    {
+      "id": "agr-cancelled",
+      "number": "AGR-010",
+      "name": "Cancelled",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-01-05",
+      "cancelledOn": "2026-12-01",
+      "status": "Canceled"
+    },
+    {
+      "id": "agr-draft",
+      "number": "AGR-011",
+      "name": "Draft",
+      "account": "acct-normal",
+      "start": "2026-01-01",
+      "end": "2027-01-05",
+      "status": "Draft"
+    }
+  ],
+  "entitlementBalances": [
+    {
+      "agreement": "agr-burn",
+      "name": "Support hours",
+      "kind": "Hours",
+      "periodStart": "2026-12-15",
+      "periodEnd": "2027-01-13",
+      "allowance": "100",
+      "used": "90",
+      "usedPercent": "90"
+    },
+    {
+      "agreement": "agr-burn",
+      "name": "On-site visits",
+      "kind": "Incidents",
+      "periodStart": "2026-12-15",
+      "periodEnd": "2027-01-13",
+      "allowance": "10",
+      "used": "4",
+      "usedPercent": "40"
+    },
+    {
+      "agreement": "agr-healthy",
+      "name": "Unlimited support",
+      "kind": "Unlimited",
+      "periodStart": "2026-12-01",
+      "periodEnd": "2026-12-31",
+      "allowance": null,
+      "used": "500",
+      "usedPercent": null
+    },
+    {
+      "agreement": "agr-healthy",
+      "name": "Support hours",
+      "kind": "Hours",
+      "periodStart": "2026-12-01",
+      "periodEnd": "2026-12-31",
+      "allowance": "100",
+      "used": "100",
+      "usedPercent": "100"
+    }
+  ],
+  "invoices": [
+    {
+      "id": "inv-1",
+      "account": "acct-normal",
+      "issueDate": "2026-12-01",
+      "lines": [
+        {
+          "agreement": "agr-loss",
+          "amount": "1000"
+        },
+        {
+          "agreement": "agr-lowmargin",
+          "amount": "1000"
+        },
+        {
+          "agreement": "agr-healthy",
+          "amount": "1000"
+        }
+      ]
+    }
+  ],
+  "timeEntries": [
+    {
+      "id": "t1",
+      "staff": "s1",
+      "date": "2026-12-05",
+      "agreement": "agr-loss",
+      "minutes": 900
+    },
+    {
+      "id": "t2",
+      "staff": "s1",
+      "date": "2026-12-05",
+      "agreement": "agr-lowmargin",
+      "minutes": 540
+    },
+    {
+      "id": "t3",
+      "staff": "s1",
+      "date": "2026-12-05",
+      "agreement": "agr-healthy",
+      "minutes": 300
+    }
+  ],
+  "expected": [
+    {
+      "kind": "TicketVolume",
+      "subjectKind": "Desk",
+      "subjectId": "desk-a",
+      "severity": "High",
+      "reasons": [
+        {
+          "code": "TicketSpike",
+          "severity": "High",
+          "count": 12,
+          "baseline": "2",
+          "percent": "500",
+          "days": 7,
+          "ticketCount": 28
+        }
+      ]
+    },
+    {
+      "kind": "TicketVolume",
+      "subjectKind": "Account",
+      "subjectId": "acct-spike",
+      "severity": "High",
+      "reasons": [
+        {
+          "code": "TicketSpike",
+          "severity": "High",
+          "count": 12,
+          "baseline": "2",
+          "percent": "500",
+          "days": 7,
+          "ticketCount": 28
+        }
+      ]
+    },
+    {
+      "kind": "AtRiskAgreement",
+      "subjectKind": "Agreement",
+      "subjectId": "agr-burn",
+      "severity": "Medium",
+      "reasons": [
+        {
+          "code": "EntitlementBurn",
+          "severity": "Medium",
+          "name": "Support hours",
+          "percent": "90",
+          "baseline": "56.67",
+          "date": "2027-01-02"
+        }
+      ]
+    },
+    {
+      "kind": "AtRiskAgreement",
+      "subjectKind": "Agreement",
+      "subjectId": "agr-ending",
+      "severity": "Medium",
+      "reasons": [
+        {
+          "code": "EndingWithoutRenewal",
+          "severity": "Medium",
+          "date": "2027-01-20",
+          "days": 20
+        }
+      ]
+    },
+    {
+      "kind": "AtRiskAgreement",
+      "subjectKind": "Agreement",
+      "subjectId": "agr-loss",
+      "severity": "High",
+      "reasons": [
+        {
+          "code": "NegativeMargin",
+          "severity": "High",
+          "financial": true,
+          "amount": "-500",
+          "percent": "-50",
+          "days": 90
+        }
+      ]
+    },
+    {
+      "kind": "AtRiskAgreement",
+      "subjectKind": "Agreement",
+      "subjectId": "agr-lowmargin",
+      "severity": "Medium",
+      "reasons": [
+        {
+          "code": "LowMargin",
+          "severity": "Medium",
+          "financial": true,
+          "amount": "100",
+          "percent": "10",
+          "baseline": "20",
+          "days": 90
+        }
+      ]
+    },
+    {
+      "kind": "AtRiskAgreement",
+      "subjectKind": "Agreement",
+      "subjectId": "agr-sla",
+      "severity": "Medium",
+      "reasons": [
+        {
+          "code": "SlaBreaches",
+          "severity": "Medium",
+          "count": 4,
+          "baseline": "5",
+          "percent": "80",
+          "days": 30,
+          "ticketCount": 5
+        }
+      ]
+    },
+    {
+      "kind": "AtRiskAgreement",
+      "subjectKind": "Agreement",
+      "subjectId": "agr-spike",
+      "severity": "High",
+      "reasons": [
+        {
+          "code": "RisingTickets",
+          "severity": "High",
+          "count": 12,
+          "baseline": "2",
+          "percent": "500",
+          "days": 7,
+          "ticketCount": 28
+        }
+      ]
+    }
+  ]
+}

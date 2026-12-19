@@ -1,0 +1,40 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitEditViewModel
+
+<p class="hint">@T["Issuing takes the units out of stock. A serialized unit issued to a customer becomes the customer's asset when 'Assets' is on and the product names an asset type."]</p>
+@if (Model.Unit.Kind == StockTracking.Lot)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="IssueQuantity" class="ocat-label">@T["Units"]</label>
+        <div class="ocat-limited">
+            <input asp-for="IssueQuantity" type="number" min="1" max="@Model.Unit.Remaining" class="form-control" />
+        </div>
+    </div>
+}
+@if (!string.IsNullOrEmpty(Model.AccountSearchEndpoint))
+{
+    <div class="ocat-wrapper">
+        <label class="ocat-label" for="tracked-unit-issue-account">@T["Customer"]</label>
+        <div class="ocat-end">
+            @await Component.InvokeAsync("ItemSelector", new
+            {
+                id = "tracked-unit-issue-account",
+                inputName = "IssueAccountId",
+                endpoint = Model.AccountSearchEndpoint,
+                initialItemsJson = "[]",
+                multiple = false,
+                enableSearch = true,
+                buttonText = T["Choose an account"].Value,
+                searchPlaceholder = T["Search accounts"].Value,
+                emptyResultsText = T["No accounts found."].Value,
+                noSelectionText = T["None"].Value,
+            })
+            <span class="hint">@T["Optional. The customer the units go to."]</span>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper">
+    <label asp-for="IssueReason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="IssueReason" class="form-control" maxlength="500" />
+    </div>
+</div>

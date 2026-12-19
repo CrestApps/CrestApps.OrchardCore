@@ -1,0 +1,12 @@
+@model ShapeViewModel<ChangeOrder>
+
+@if (Model.Value.Status == ChangeOrderStatus.Draft)
+{
+    <a asp-action="Submit" asp-controller="ChangeOrders" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-title="@T["Submit"]" data-message="@T["Submit the change order for approval?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Submit for approval"]</a>
+    <a asp-action="Delete" asp-controller="ChangeOrders" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the draft change order?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>
+}
+@if (Model.Value.Status == ChangeOrderStatus.Submitted)
+{
+    <a asp-action="Approve" asp-controller="ChangeOrders" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-title="@T["Approve"]" data-message="@T["Approve the change order and add it to the budget?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Approve"]</a>
+    <a asp-action="Reject" asp-controller="ChangeOrders" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Reject"]" data-message="@T["Reject the change order?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Reject"]</a>
+}

@@ -1,0 +1,27 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@model TicketKnowledgeArticlesViewModel
+
+<div class="card mb-3">
+    <div class="card-header">@T["Knowledge"]</div>
+    <div class="card-body">
+        @if (Model.Articles.Count == 0)
+        {
+            <p class="text-body-secondary mb-2">@T["No article documents this ticket yet."]</p>
+        }
+        else
+        {
+            <ul class="list-unstyled mb-2">
+                @foreach (var article in Model.Articles)
+                {
+                    <li><a asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@article.Id">@article.Title</a></li>
+                }
+            </ul>
+        }
+        @if (Model.CanCreate)
+        {
+            <form asp-route="KnowledgeArticleFromTicket" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
+                <button type="submit" class="btn btn-sm btn-secondary">@T["Create article"]</button>
+            </form>
+        }
+    </div>
+</div>

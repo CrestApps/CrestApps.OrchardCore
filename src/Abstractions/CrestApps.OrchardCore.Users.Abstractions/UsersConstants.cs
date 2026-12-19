@@ -35,6 +35,18 @@ public static class UsersConstants
         /// their pages to (orders, tickets, subscriptions...).
         /// </summary>
         public const string Account = "CrestApps.OrchardCore.Users.Account";
+
+        /// <summary>
+        /// The session and sign-in policy: idle and absolute session limits, and the permissions and roles whose
+        /// holders must sign in with two factors.
+        /// </summary>
+        public const string SessionPolicy = "CrestApps.OrchardCore.Users.SessionPolicy";
+
+        /// <summary>
+        /// The access review: the users, their roles and sign-ins, the permissions of each role and the memberships that
+        /// widen what a user sees, as a data source for reports and data pipelines.
+        /// </summary>
+        public const string AccessReview = "CrestApps.OrchardCore.Users.AccessReview";
     }
 
     /// <summary>

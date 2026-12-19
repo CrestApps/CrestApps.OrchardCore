@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+
+@model ResourcePlanningTaskViewModel
+
+<p class="hint">@T["Confirms a tentative allocation; confirmed hours over capacity need a reason."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Allocation" class="ocat-label">@T["Allocation"]</label>
+    <div class="ocat-end">
+        <input asp-for="Allocation" class="form-control code" />
+        <span class="hint">@T["The allocation's id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why the hours may go over capacity. Liquid."]</span>
+    </div>
+</div>
