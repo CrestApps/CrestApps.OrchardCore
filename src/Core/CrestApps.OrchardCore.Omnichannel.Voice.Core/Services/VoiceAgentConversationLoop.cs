@@ -25,6 +25,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Shell.Scope;
@@ -87,6 +88,8 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
     private readonly IContentManager _contentManager;
     private readonly AIGuardrailService _guardrails;
     private readonly IClock _clock;
+    private readonly IAIToolAccessGate _accessGate;
+    private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger _logger;
 
@@ -125,6 +128,8 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         AIGuardrailService guardrails,
         IContentManager contentManager,
         IClock clock,
+        IAIToolAccessGate accessGate,
+        IOptions<AIToolDefinitionOptions> toolDefinitions,
         ILogger<VoiceAgentConversationLoop> logger,
         IStringLocalizer<VoiceAgentConversationLoop> stringLocalizer,
         TimeProvider timeProvider = null)
@@ -161,6 +166,8 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         _guardrails = guardrails;
         _contentManager = contentManager;
         _clock = clock;
+        _accessGate = accessGate;
+        _toolDefinitions = toolDefinitions.Value;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _logger = logger;
         S = stringLocalizer;

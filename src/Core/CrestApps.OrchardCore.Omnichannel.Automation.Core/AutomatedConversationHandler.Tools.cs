@@ -12,8 +12,8 @@ public sealed partial class AutomatedConversationHandler
     // Builds the request of one automated reply. The conversation it belongs to stays current, and the tools run for the
     // customer who wrote, until the returned scope is disposed, whatever started this reply. Anyone can write to the
     // address, so the customer's message is untrusted input: like a text message, the reply is offered only the profile's
-    // tools a caller who is not signed in may call (marked safe for anonymous callers, or whose permission the Anonymous
-    // role holds), plus the transfer tool when a person is available.
+    // tools the access gate offers a visitor (marked safe for anonymous callers, whose permission the Anonymous role
+    // holds, or whose policy decides for visitors), plus the transfer tool when a person is available.
     private async Task<(AICompletionContext Context, IDisposable Scope)> BuildReplyContextAsync(
         AutomatedConversationTurn turn,
         bool handoffAvailable,
@@ -44,10 +44,10 @@ public sealed partial class AutomatedConversationHandler
 
             await AIConversationTools.AttachForVisitorAsync(
                 _toolRegistry,
-                _toolAccessEvaluator,
+                _accessGate,
                 context,
                 handoffAvailable
-                    ? [AIConversationTools.SystemTool(OmnichannelHandoffHelper.TransferToAgentToolName, "Transfers the current conversation to a live human agent.")]
+                    ? [AIConversationTools.SystemTool(_toolDefinitions, OmnichannelHandoffHelper.TransferToAgentToolName, "Transfers the current conversation to a live human agent.")]
                     : [],
                 cancellationToken);
 

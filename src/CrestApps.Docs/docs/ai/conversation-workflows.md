@@ -48,7 +48,7 @@ They are set by the **Set Conversation Variables** task, by a starting handler, 
 
 ## Tools on automated conversations
 
-Automated text threads and turn-based calls call the completion service directly. `AIConversationTools.AttachAsync` gives them the profile's tools from `IToolRegistry` (tools, tool instances, MCP connections and agents) plus the channel's system tools (end call, transfer to a person), the same set the orchestrator offers a chat.
+Automated text threads, messaging conversations and turn-based calls call the completion service directly. Anyone can text the number, write to the address or call, so the customer is a visitor: `AIConversationTools.AttachForVisitorAsync` gives them the profile's tools from `IToolRegistry` (tools, tool instances, MCP connections and agents) that the access gate offers a visitor, plus the channel's system tools (end call, press keys, transfer to a person), held to the same check. A tool a visitor may not call is not offered, even when a staff member's request started the turn. Realtime (speech-to-speech) calls run as the same visitor, so their session is offered the same tools. A tool is offered to a visitor when it is marked safe for anonymous callers, when the Anonymous role holds its permission, or when its policy decides for visitors.
 
 `AIConversationToolParameterContextResolver` fills tool-instance parameters bound to these context keys:
 

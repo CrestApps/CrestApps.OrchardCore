@@ -28,7 +28,7 @@ public sealed class AIConversationLayerTests
         var entries = await AIConversationTools.AttachAsync(
             registry.Object,
             context,
-            [AIConversationTools.SystemTool("endCall", "Ends the call.")],
+            [AIConversationTools.SystemTool(CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions().Value, "endCall", "Ends the call.")],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(["lookup", "endCall"], entries.Select(entry => entry.Name));
@@ -40,12 +40,12 @@ public sealed class AIConversationLayerTests
     {
         var registry = new Mock<IToolRegistry>();
         registry.Setup(x => x.GetAllAsync(It.IsAny<AICompletionContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([AIConversationTools.SystemTool("endCall", "Ends the call.")]);
+            .ReturnsAsync([AIConversationTools.SystemTool(CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions().Value, "endCall", "Ends the call.")]);
 
         var entries = await AIConversationTools.AttachAsync(
             registry.Object,
             new AICompletionContext(),
-            [AIConversationTools.SystemTool("endCall", "Ends the call.")],
+            [AIConversationTools.SystemTool(CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions().Value, "endCall", "Ends the call.")],
             TestContext.Current.CancellationToken);
 
         Assert.Single(entries);
@@ -59,7 +59,7 @@ public sealed class AIConversationLayerTests
         var entries = await AIConversationTools.AttachAsync(
             registry.Object,
             new AICompletionContext { DisableTools = true },
-            [AIConversationTools.SystemTool("endCall", "Ends the call.")],
+            [AIConversationTools.SystemTool(CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions().Value, "endCall", "Ends the call.")],
             TestContext.Current.CancellationToken);
 
         Assert.Equal("endCall", Assert.Single(entries).Name);

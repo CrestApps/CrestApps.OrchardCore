@@ -615,9 +615,8 @@ public sealed class EmailStartup : StartupBase
     {
         // Anyone may call it, and the tool checks whom it may send to itself (ConversationRecipientRule): the permission sends
         // anywhere, anyone else only to the customer of an e-mail conversation. No channel opens an e-mail conversation yet, so
-        // without the permission it sends nothing today. CrestApps.Core refuses a caller who is not signed in before a RequirePolicy policy runs, so a
-        // policy would shut out the customers this tool serves; Phase 1 of the AI tool security work moves the rule to a
-        // policy that can decide for visitors. The tool is External, so it still asks for approval.
+        // without the permission it sends nothing today. The rule stays in the tool: the decision
+        // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it still asks for approval.
         services.AddCoreAITool<SendEmailTool>(SendEmailTool.TheName)
             .WithTitle(S["Send emails"])
             .WithDescription(S["Sends an email using the configured email provider."])
@@ -651,9 +650,8 @@ public sealed class SmsStartup : StartupBase
     {
         // Anyone may call it, visitors on a phone call or a text conversation included, and the tool checks whom it may send to
         // itself (ConversationRecipientRule): the permission sends anywhere, anyone else only to the customer of the
-        // conversation, at the number the channel reports. CrestApps.Core refuses a caller who is not signed in before a RequirePolicy policy runs, so a
-        // policy would shut out the customers this tool serves; Phase 1 of the AI tool security work moves the rule to a
-        // policy that can decide for visitors. The tool is External, so it still asks for approval.
+        // conversation, at the number the channel reports. The rule stays in the tool: the decision
+        // hands the tool the only address it may use, which an offer, made before there is a recipient, can't know. The tool is External, so it still asks for approval.
         services.AddCoreAITool<SendSmsTool>(SendSmsTool.TheName)
             .WithTitle(S["Send SMS message"])
             .WithDescription(S["Sends a SMS message to a user."])

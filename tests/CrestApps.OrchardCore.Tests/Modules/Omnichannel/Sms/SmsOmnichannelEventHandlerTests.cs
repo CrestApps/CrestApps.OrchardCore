@@ -205,15 +205,16 @@ public sealed class SmsOmnichannelEventHandlerTests
                         Id = CallerRecordingTool.ToolName,
                         Name = CallerRecordingTool.ToolName,
                         Source = ToolRegistryEntrySource.Local,
+
+                        // Only a visitor is ever asked about: the texter is not signed in.
+                        AccessSubject = AIToolAccessSubject.Create(
+                            AIToolAccessSubjectType.CodeTool,
+                            CallerRecordingTool.ToolName,
+                            null,
+                            visitorMayCallTheTool ? AIToolAccessRule.AnonymousSafe : AIToolAccessRule.SignedInUser),
                         CreateAsync = _ => ValueTask.FromResult<AITool>(new CallerRecordingTool(Callers)),
                     },
                 ]);
-
-            // Only a visitor is ever asked about: the texter is not signed in.
-            var toolAccessEvaluator = new Mock<IAIToolAccessEvaluator>();
-            toolAccessEvaluator
-                .Setup(evaluator => evaluator.IsAuthorizedAsync(It.Is<ClaimsPrincipal>(user => user.Identity == null || !user.Identity.IsAuthenticated), It.IsAny<string>()))
-                .ReturnsAsync(visitorMayCallTheTool);
 
             var completionService = new Mock<IAICompletionService>();
             completionService
@@ -254,7 +255,8 @@ public sealed class SmsOmnichannelEventHandlerTests
                 Options.Create(new DocumentJsonSerializerOptions()),
                 RedactorProviderFactory.Create(),
                 toolRegistry.Object,
-                toolAccessEvaluator.Object,
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateGate(),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions(),
                 new OmnichannelConversationContextFactory(Mock.Of<IContentManager>(), Mock.Of<ICatalog<OmnichannelCampaign>>(), Mock.Of<IOmnichannelChannelEndpointStore>()),
                 Mock.Of<IAIConversationTurnNotifier>(),
                 userAccessor,

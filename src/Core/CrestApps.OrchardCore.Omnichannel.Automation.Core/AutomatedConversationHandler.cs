@@ -77,7 +77,8 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly IToolRegistry _toolRegistry;
-    private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
+    private readonly IAIToolAccessGate _accessGate;
+    private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IUserAccessor _userAccessor;
     private readonly DocumentJsonSerializerOptions _jsonSerializerOptions;
@@ -110,7 +111,8 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
     /// <param name="clock">The clock.</param>
     /// <param name="jsonSerializerOptions">The document serializer options.</param>
     /// <param name="toolRegistry">The tool registry, which supplies the profile's tools for each reply.</param>
-    /// <param name="toolAccessEvaluator">Decides which of the profile's tools a customer, who is not signed in, is offered.</param>
+    /// <param name="accessGate">Decides which of the profile's tools a customer, who is not signed in, is offered.</param>
+    /// <param name="toolDefinitions">The registered tools, which hold the rule of the transfer tool.</param>
     /// <param name="conversationContextFactory">Describes the thread as a conversation for the system message and the tools.</param>
     /// <param name="userAccessor">Makes the customer the caller the tools run for.</param>
     /// <param name="logger">The logger.</param>
@@ -139,7 +141,8 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         IClock clock,
         IOptions<DocumentJsonSerializerOptions> jsonSerializerOptions,
         IToolRegistry toolRegistry,
-        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolAccessGate accessGate,
+        IOptions<AIToolDefinitionOptions> toolDefinitions,
         IOmnichannelConversationContextFactory conversationContextFactory,
         IUserAccessor userAccessor,
         ILogger<AutomatedConversationHandler> logger,
@@ -168,7 +171,8 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         _clock = clock;
         _jsonSerializerOptions = jsonSerializerOptions.Value;
         _toolRegistry = toolRegistry;
-        _toolAccessEvaluator = toolAccessEvaluator;
+        _accessGate = accessGate;
+        _toolDefinitions = toolDefinitions.Value;
         _conversationContextFactory = conversationContextFactory;
         _userAccessor = userAccessor;
         _logger = logger;
