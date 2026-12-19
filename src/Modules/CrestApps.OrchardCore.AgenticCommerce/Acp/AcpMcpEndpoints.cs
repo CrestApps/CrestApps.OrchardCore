@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Acp;
 
@@ -80,7 +81,8 @@ public static class AcpMcpEndpoints
         routes.MapPost(Route, HandleAsync)
             .AllowAnonymous()
             .DisableAntiforgery()
-            .WithName("AcpMcp");
+            .WithName("AcpMcp")
+            .WithRateLimitGroup(AgenticCommerceConstants.McpRateLimitGroup);
 
         return routes;
     }

@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AgentSkills.Mcp.Extensions;
 using CrestApps.OrchardCore.AI.Core;
@@ -29,6 +30,7 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Recipes.Events;
 using OrchardCore.Security.Permissions;
@@ -230,7 +232,8 @@ public sealed class McpServerStartup : StartupBase
         // checks McpServerOptions.AuthenticationType on every request, allowing the "None" mode
         // to pass through without credentials.
         routes.MapMcp("mcp")
-            .RequireAuthorization(McpServerPolicyName);
+            .RequireAuthorization(McpServerPolicyName)
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.McpServer);
     }
 }
 
@@ -418,5 +421,24 @@ public sealed class ChatInteractionsWorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigMcpConnectionsDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Holds each MCP caller (its API key or signed-in user, otherwise its IP address) to a generous number of calls a minute to the MCP server, when Orchard Core's Rate Limits feature is enabled.
+/// </summary>
+[Feature(McpPermissions.Feature.Server)]
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class McpServerRateLimitsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AIConstants.RateLimitGroups.McpServer,
+            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
+                policyName: AIConstants.RateLimitGroups.McpServer,
+                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
+                window: TimeSpan.FromMinutes(1),
+                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
     }
 }

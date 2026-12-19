@@ -19,6 +19,7 @@ using CrestApps.Core.Data.YesSql.Indexes.AIChat;
 using CrestApps.Core.Data.YesSql.Services;
 using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Extensions;
+using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Handlers;
@@ -67,6 +68,7 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Scripting;
 using OrchardCore.Security.Permissions;
@@ -760,5 +762,23 @@ public sealed class ChatInteractionsPersonasWorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigPersonaDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Holds each chat API caller (its API key or signed-in user, otherwise its IP address) to a generous number of calls a minute to the chat completion and AG-UI endpoints, when Orchard Core's Rate Limits feature is enabled.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class ChatApiRateLimitsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AIConstants.RateLimitGroups.ChatApi,
+            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
+                policyName: AIConstants.RateLimitGroups.ChatApi,
+                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
+                window: TimeSpan.FromMinutes(1),
+                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
     }
 }

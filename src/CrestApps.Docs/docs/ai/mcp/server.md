@@ -84,6 +84,10 @@ The mode also decides which tools a client may call. Some tools [need a permissi
 
 Do not grant a manage permission to the **Anonymous** or the **Authenticated** role to change that: it opens the admin pages and the APIs behind the permission to everyone who has the role. A way to run such tools for a service identity is planned. See [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients).
 
+## Rate limit
+
+With Orchard Core's **Rate Limits** feature on, each caller (its API key or signed-in user, otherwise its IP address) may make 600 calls a minute to this endpoint; more get `429 Too Many Requests`. The endpoint belongs to the `ai-mcp-server` rate-limit group, so a **Group** policy under **Tools** → **Rate Limits** can set a stricter limit for it.
+
 ## Configuration
 
 You can configure the MCP server from the admin **Settings** → **Artificial intelligence** page (on the **MCP server** card) without redeploying. The stored site settings are also the source of the [tool exposure](#tool-exposure) allow-list.

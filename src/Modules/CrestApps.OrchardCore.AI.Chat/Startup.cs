@@ -44,6 +44,7 @@ using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Chat;
@@ -198,7 +199,8 @@ public sealed class AGUIEndpointStartup : StartupBase
         // key or a bearer token), and answers others with 401. It reads JSON only, which a cross-site page cannot send
         // without the browser asking first, so it needs no antiforgery token. The chat UI and the widgets use the hub.
         routes.MapAGUIChat<AIChatHub, CrestApps.OrchardCore.AI.Chat.Hubs.IAIChatHubClient>(RoutePattern)
-            .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes });
+            .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.ChatApi);
     }
 }
 

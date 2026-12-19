@@ -111,6 +111,10 @@ Authentication is configured via shell configuration (e.g., `appsettings.json`):
 
 ---
 
+## Rate limit
+
+With Orchard Core's **Rate Limits** feature on, each caller (its API key or signed-in user, otherwise its IP address) may make 600 calls a minute to this endpoint; more get `429 Too Many Requests`. The endpoint belongs to the `ai-a2a-host` rate-limit group, so a **Group** policy under **Tools** → **Rate Limits** can set a stricter limit for it.
+
 ## Permissions
 
 | Permission | Description |

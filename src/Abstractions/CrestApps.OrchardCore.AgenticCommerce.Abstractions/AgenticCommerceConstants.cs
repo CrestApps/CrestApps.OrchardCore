@@ -6,6 +6,17 @@ namespace CrestApps.OrchardCore.AgenticCommerce;
 public static class AgenticCommerceConstants
 {
     /// <summary>
+    /// The rate-limit group of the commerce MCP bindings, <c>ucp/mcp</c> and <c>acp/mcp</c>. When Orchard Core's Rate
+    /// Limits feature is on, each IP address may make <see cref="McpRequestsPerMinute"/> calls a minute to them.
+    /// </summary>
+    public const string McpRateLimitGroup = "agentic-commerce-mcp";
+
+    /// <summary>
+    /// The calls an IP address may make to the commerce MCP bindings in a minute by default.
+    /// </summary>
+    public const int McpRequestsPerMinute = 600;
+
+    /// <summary>
     /// The feature IDs of the Agentic Commerce module.
     /// </summary>
     public static class Features

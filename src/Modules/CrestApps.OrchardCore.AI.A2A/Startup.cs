@@ -6,6 +6,7 @@ using CrestApps.Core.AI.A2A.Services;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.A2A.Drivers;
 using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.A2A.Migrations;
@@ -23,6 +24,7 @@ using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -110,7 +112,8 @@ public sealed class A2AHostStartup : StartupBase
         // checks A2AHostOptions.AuthenticationType on every request, allowing the "None" mode
         // to pass through without credentials.
         routes.MapA2A(requestHandler, "a2a")
-            .RequireAuthorization(A2AHostPolicyName);
+            .RequireAuthorization(A2AHostPolicyName)
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.A2AHost);
     }
 }
 
@@ -123,5 +126,24 @@ public sealed class ChatInteractionsWorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigA2AConnectionsDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Holds each A2A caller (its API key or signed-in user, otherwise its IP address) to a generous number of calls a minute to the A2A host, when Orchard Core's Rate Limits feature is enabled.
+/// </summary>
+[Feature(A2AConstants.Feature.Host)]
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class A2AHostRateLimitsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AIConstants.RateLimitGroups.A2AHost,
+            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
+                policyName: AIConstants.RateLimitGroups.A2AHost,
+                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
+                window: TimeSpan.FromMinutes(1),
+                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
     }
 }

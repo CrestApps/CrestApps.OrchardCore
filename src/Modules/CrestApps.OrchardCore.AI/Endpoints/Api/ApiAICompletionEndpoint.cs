@@ -25,6 +25,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Liquid;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -44,6 +45,7 @@ internal static class ApiAICompletionEndpoint
             .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
             .WithTags(AIConversationsApiEndpoints.ChatTag)
             .WithName("CompleteAIChat")
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.ChatApi)
             .WithSummary("Sends a prompt to a chat AI profile and returns its reply, in a new or an existing session.");
 
         return builder;
