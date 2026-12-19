@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
+using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.A2A.Drivers;
@@ -139,6 +140,21 @@ public sealed class ConnectionAccessDisplayDriverTests
         Assert.Equal(["old_tool", "search"], model.Tools.Select(tool => tool.Name));
         Assert.Equal(AIToolCallers.SignedInUsers, model.Tools[0].Callers);
         Assert.Equal(AIToolCallers.Default, model.Tools[1].Callers);
+    }
+
+    [Fact]
+    public async Task Mcp_Edit_ListsTheFirstListingKeptInMemory_WhenNoPinsAreStored()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "mcp1", DisplayText = "GitHub" };
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, null)).Returns([new McpToolPinChange("search", McpToolPinState.Removed, null, null)]);
+
+        // Act
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver(pins.Object).Edit(connection, null)));
+
+        // Assert
+        Assert.Equal(["search"], model.Tools.Select(tool => tool.Name));
     }
 
     [Fact]
@@ -283,7 +299,10 @@ public sealed class ConnectionAccessDisplayDriverTests
         => new(AIToolAccessRuleEditorTestFactory.Create(held), new PassThroughStringLocalizer<A2AConnectionAccessDisplayDriver>());
 
     private static McpConnectionAccessDisplayDriver CreateMcpDriver(string held = "*")
-        => new(AIToolAccessRuleEditorTestFactory.Create(held), new PassThroughStringLocalizer<McpConnectionAccessDisplayDriver>());
+        => CreateMcpDriver(Mock.Of<IMcpToolPinService>(), held);
+
+    private static McpConnectionAccessDisplayDriver CreateMcpDriver(IMcpToolPinService pinService, string held = "*")
+        => new(AIToolAccessRuleEditorTestFactory.Create(held), pinService, new PassThroughStringLocalizer<McpConnectionAccessDisplayDriver>());
 
     /// <summary>
     /// The form the MCP connection editor posts: the connection's rule and the rows of its tools, which bind to two

@@ -97,7 +97,7 @@ public sealed class McpConnectionToolsTests
         // Arrange
         var connection = new McpConnection { ItemId = "c1" };
         connection.Put(new McpConnectionToolPins { Tools = new Dictionary<string, string>(StringComparer.Ordinal) { ["search"] = _hash } });
-        var pins = new Mock<IMcpToolPinService>();
+        var pins = CreatePinnedPins(connection, "search");
 
         var controller = CreateController(connection, pins.Object, allowed: true);
 
@@ -138,7 +138,7 @@ public sealed class McpConnectionToolsTests
         // Arrange
         var connection = new McpConnection { ItemId = "c1" };
         connection.Put(new McpConnectionToolPins { Tools = new Dictionary<string, string>(StringComparer.Ordinal) { ["search"] = _hash } });
-        var pins = new Mock<IMcpToolPinService>();
+        var pins = CreatePinnedPins(connection, "search");
 
         var controller = CreateController(connection, pins.Object, allowed: true);
 
@@ -147,6 +147,46 @@ public sealed class McpConnectionToolsTests
 
         // Assert
         pins.Verify(service => service.RevokeToolsAsync(connection, It.Is<IEnumerable<string>>(names => names.Single() == "search"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Revoke_RemovesAToolOfTheFirstListingKeptInMemory_WhenNoPinsAreStored()
+    {
+        // Arrange: the connection has no stored pins; the pin service decides with its first listing kept in memory.
+        var connection = new McpConnection { ItemId = "c1" };
+        var pins = CreatePinnedPins(connection, "search");
+
+        var controller = CreateController(connection, pins.Object, allowed: true);
+
+        // Act
+        await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Revoke }, [_hash + ":search"]);
+
+        // Assert
+        pins.Verify(service => service.RevokeToolsAsync(connection, It.Is<IEnumerable<string>>(names => names.Single() == "search"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Accept_StoresTheToolsOfAConnectionWhoseFirstListingIsKeptInMemory()
+    {
+        // Arrange: "search" is kept in memory as accepted, and the server lists "delete" too.
+        var connection = new McpConnection { ItemId = "c1" };
+        var capabilities = new McpServerCapabilities { IsHealthy = true, Tools = [new McpServerCapability { Name = "search" }, new McpServerCapability { Name = "delete" }] };
+        var metadata = new Mock<IMcpServerMetadataCacheProvider>();
+        metadata.Setup(provider => provider.GetCapabilitiesAsync(connection)).ReturnsAsync(capabilities);
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, capabilities)).Returns(
+        [
+            new McpToolPinChange("search", McpToolPinState.Accepted, capabilities.Tools[0], _hash),
+            new McpToolPinChange("delete", McpToolPinState.New, capabilities.Tools[1], _hash),
+        ]);
+
+        var controller = CreateController(connection, pins.Object, allowed: true, metadata.Object);
+
+        // Act
+        await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Accept }, [_hash + ":delete"]);
+
+        // Assert: accepting goes through the pin service, which stores the pins.
+        pins.Verify(service => service.AcceptChangesAsync(connection, It.Is<IEnumerable<McpToolPinChange>>(changes => changes.Single().Name == "delete"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -191,6 +231,16 @@ public sealed class McpConnectionToolsTests
         Assert.True(model.IsHealthy);
         Assert.NotNull(model.AcceptedLocal);
         metadata.Verify(provider => provider.InvalidateAsync("c1"), Times.Once);
+    }
+
+    // The pin service compares the pins with no listing for a revoke: every pinned tool shows as removed.
+    private static Mock<IMcpToolPinService> CreatePinnedPins(McpConnection connection, params string[] pinned)
+    {
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, null))
+            .Returns([.. pinned.Select(name => new McpToolPinChange(name, McpToolPinState.Removed, null, null))]);
+
+        return pins;
     }
 
     private static Mock<IMcpToolPinService> CreateListingPins(McpConnection connection, out Mock<IMcpServerMetadataCacheProvider> metadata, params string[] listed)

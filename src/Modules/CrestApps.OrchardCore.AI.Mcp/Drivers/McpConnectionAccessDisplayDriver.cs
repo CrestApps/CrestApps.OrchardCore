@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -23,6 +24,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
     private static readonly LocalizationSource _toolRulesCard = LocalizationSource.Create<McpConnectionAccessDisplayDriver>("Rules of single tools");
 
     private readonly AIToolAccessRuleEditor _ruleEditor;
+    private readonly IMcpToolPinService _pinService;
 
     internal readonly IStringLocalizer S;
 
@@ -30,12 +32,15 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
     /// Initializes a new instance of the <see cref="McpConnectionAccessDisplayDriver"/> class.
     /// </summary>
     /// <param name="ruleEditor">The access rule editor.</param>
+    /// <param name="pinService">The pin service, for the tools the connection offers.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpConnectionAccessDisplayDriver(
         AIToolAccessRuleEditor ruleEditor,
+        IMcpToolPinService pinService,
         IStringLocalizer<McpConnectionAccessDisplayDriver> stringLocalizer)
     {
         _ruleEditor = ruleEditor;
+        _pinService = pinService;
         S = stringLocalizer;
     }
 
@@ -54,7 +59,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             Initialize<McpConnectionToolAccessViewModel>("McpConnectionToolAccess_Edit", async model =>
             {
                 model.ConnectionId = context is { IsNew: true } ? null : connection.ItemId;
-                model.Tools = GetToolNames(connection, access)
+                model.Tools = GetToolNames(connection, access, _pinService)
                     .Select(name => ToRow(name, access?.Tools?.GetValueOrDefault(name)))
                     .ToList();
 
@@ -189,13 +194,19 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             level.RequiresApproval || tool.RequiresApproval || kind.RequiresApproval());
     }
 
-    private static IEnumerable<string> GetToolNames(McpConnection connection, McpConnectionAccessMetadata access)
+    private static IEnumerable<string> GetToolNames(McpConnection connection, McpConnectionAccessMetadata access, IMcpToolPinService pinService)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
 
         if (connection.TryGet<McpConnectionToolPins>(out var pins) && pins.Tools is not null)
         {
             names.UnionWith(pins.Tools.Keys);
+        }
+        else if (!string.IsNullOrEmpty(connection.ItemId) && pinService?.GetChanges(connection, null) is { } changes)
+        {
+            // A connection without stored pins offers the first listing kept in memory until its tools are accepted:
+            // compared with no listing, each of its tools shows as removed.
+            names.UnionWith(changes.Where(change => change.State != McpToolPinState.New).Select(change => change.Name));
         }
 
         if (access?.Tools is not null)

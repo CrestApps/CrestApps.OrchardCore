@@ -142,13 +142,19 @@ public sealed class McpConnectionToolsController : Controller
         }
 
         // Only tools this connection lists now (or has pinned) can be accepted, and only pinned ones revoked: a posted
-        // name the page could not have shown is ignored.
-        var pinned = connection.TryGet<McpConnectionToolPins>(out var pins) && pins.Tools is not null
-            ? new HashSet<string>(pins.Tools.Keys, StringComparer.Ordinal)
-            : new HashSet<string>(StringComparer.Ordinal);
+        // name the page could not have shown is ignored. The pins are the ones the pin service decides with: the stored
+        // ones, or, for a connection without stored pins, its first listing kept in memory, which the page shows as
+        // accepted. Revoking compares with no listing, so every pinned tool is one the page could show.
+        var changes = _pinService.GetChanges(
+            connection,
+            options?.BulkAction == McpConnectionToolsAction.Accept ? await _metadataProvider.GetCapabilitiesAsync(connection) : null) ?? [];
+
+        var pinned = new HashSet<string>(
+            changes.Where(change => change.State != McpToolPinState.New).Select(change => change.Name),
+            StringComparer.Ordinal);
 
         var listed = options?.BulkAction == McpConnectionToolsAction.Accept
-            ? new HashSet<string>((_pinService.GetChanges(connection, await _metadataProvider.GetCapabilitiesAsync(connection)) ?? []).Select(change => change.Name), StringComparer.Ordinal)
+            ? new HashSet<string>(changes.Select(change => change.Name), StringComparer.Ordinal)
             : pinned;
 
         var selected = McpToolReviewSelection.Parse(itemIds)
