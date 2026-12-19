@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Moq;
+using OrchardCore.Localization;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 
@@ -15,9 +16,9 @@ namespace CrestApps.OrchardCore.Tests.AI.Access;
 /// </summary>
 internal static class AIToolAccessRuleEditorTestFactory
 {
-    public static readonly Permission ManageOrders = new("ManageTestOrders", "Manage orders");
+    public static readonly Permission ManageOrders = new("ManageTestOrders", LocalizationSource.Create("Manage orders"));
 
-    public static readonly Permission ManageRefunds = new("ManageTestRefunds", "Manage refunds");
+    public static readonly Permission ManageRefunds = new("ManageTestRefunds", LocalizationSource.Create("Manage refunds"));
 
     public static AIToolAccessRuleEditor Create(string held = null)
     {
