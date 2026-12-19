@@ -57,7 +57,7 @@
     </div>
 
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Tell these users"]</label>
+        <label for="@Html.GenerateIdFromName(name + "NotifyUserIds")" class="ocat-label">@T["Tell these users"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("UserPicker", new
             {
@@ -84,7 +84,7 @@
     </div>
 
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Move to team"]</label>
+        <label for="@Html.GenerateIdFromName(name + "ReassignTeamId")" class="ocat-label">@T["Move to team"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("TeamPicker", new { name = name + "ReassignTeamId", selectedValues = string.IsNullOrEmpty(step.ReassignTeamId) ? Array.Empty<string>() : new[] { step.ReassignTeamId } })
             <span class="hint">@T["The ticket moves to the team, unassigned, for that team to take. Empty keeps the team."]</span>

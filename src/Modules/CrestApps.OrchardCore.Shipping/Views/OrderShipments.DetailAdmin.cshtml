@@ -171,6 +171,7 @@
                                             @await Component.InvokeAsync("ItemSelector", new
                                             {
                                                 id = "shipment-serials-" + i,
+                                                label = T.GetString("Serial numbers of {0}", line.Title).Value,
                                                 inputName = $"Shipment.Lines[{i}].SerialNumbers",
                                                 endpoint = line.SerialSearchUrl,
                                                 multiple = true,

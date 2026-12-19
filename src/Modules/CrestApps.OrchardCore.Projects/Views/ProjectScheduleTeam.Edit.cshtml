@@ -26,7 +26,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Project manager"]</label>
+    <label asp-for="ManagerUserId" class="ocat-label">@T["Project manager"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.ManagerUserId).ToString(), selectedValues = string.IsNullOrEmpty(Model.ManagerUserId) ? Array.Empty<string>() : new[] { Model.ManagerUserId }, valueType = "userId", multiple = false, buttonText = T["Choose the manager"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
         <span class="hint">@T["The manager sees and changes the project, and approves time logged on it."]</span>
@@ -34,7 +34,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Team"]</label>
+    <label asp-for="TeamUserIds" class="ocat-label">@T["Team"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.TeamUserIds).ToString(), selectedValues = Model.TeamUserIds ?? Array.Empty<string>(), valueType = "userId", multiple = true, buttonText = T["Choose people"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
         <span class="hint">@T["The people on the project. With the 'View own projects' permission, they see it."]</span>

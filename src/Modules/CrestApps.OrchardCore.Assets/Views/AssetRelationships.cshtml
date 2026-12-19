@@ -37,7 +37,7 @@
                 <select id="relationship-kind" name="kind" asp-items="Model.Kinds" class="form-select form-select-sm"></select>
             </div>
             <div class="col-12 col-md-6">
-                <label class="form-label small">@T["Other asset"]</label>
+                <label for="otherAssetId" class="form-label small">@T["Other asset"]</label>
                 @await Component.InvokeAsync("RecordPicker", new { name = "otherAssetId", kind = AssetsConstants.RecordKind, smallButton = true, required = true })
             </div>
             <div class="col-12 col-md-auto">

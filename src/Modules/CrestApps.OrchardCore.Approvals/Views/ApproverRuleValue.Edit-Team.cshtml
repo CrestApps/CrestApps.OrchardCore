@@ -6,6 +6,7 @@
 
 @if (ViewComponentSelector.SelectComponent("TeamPicker") is not null)
 {
+    <label for="@Html.GenerateIdFromName(editor.FieldName)" class="visually-hidden">@T["Team"]</label>
     @await Component.InvokeAsync("TeamPicker", new
     {
         name = editor.FieldName,

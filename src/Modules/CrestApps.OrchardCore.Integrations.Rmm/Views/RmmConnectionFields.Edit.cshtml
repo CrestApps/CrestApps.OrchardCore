@@ -79,9 +79,9 @@
 @if (!string.IsNullOrEmpty(Model.WebhookUrl))
 {
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Webhook address"]</label>
+        <label asp-for="WebhookUrl" class="ocat-label">@T["Webhook address"]</label>
         <div class="ocat-end">
-            <input class="form-control code" value="@Model.WebhookUrl" readonly />
+            <input asp-for="WebhookUrl" class="form-control code" readonly />
             <span class="hint">@T["Send the tool's alert webhooks here, with the webhook key in the {0} header.", Model.SignatureHeader ?? "-"]</span>
         </div>
     </div>

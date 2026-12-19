@@ -36,7 +36,7 @@
                 {
                     @await Component.InvokeAsync("ItemSelector", new
                     {
-                        id = "rate-preview-account",
+                        id = Html.IdFor(m => m.AccountId).ToString(),
                         inputName = Html.NameFor(m => m.AccountId).ToString(),
                         endpoint = Model.AccountSearchUrl,
                         initialItemsJson = string.IsNullOrEmpty(Model.AccountId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountName, selected = true } }),

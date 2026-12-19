@@ -11,6 +11,7 @@
         <div class="card-body">
             <div class="row gx-2">
                 <div class="col">
+                    <label asp-for="StaffMemberId" class="visually-hidden">@T["Person"]</label>
                     @await Component.InvokeAsync("StaffPicker", new { name = Html.NameFor(m => m.StaffMemberId).ToString(), selectedValues = new[] { Model.StaffMemberId }, buttonText = T["Any person"].Value, smallButton = false })
                 </div>
                 <div class="col-auto">

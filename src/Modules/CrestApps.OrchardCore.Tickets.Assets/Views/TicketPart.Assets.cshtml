@@ -61,7 +61,7 @@
         @if (Model.CanEdit)
         {
             <form asp-area="CrestApps.OrchardCore.Tickets.Assets" asp-controller="TicketAssets" asp-action="Link" asp-route-id="@Model.TicketId" method="post" class="no-multisubmit">
-                <label class="form-label small mb-1">@T["Affects"]</label>
+                <label for="ticket-asset-choice" class="form-label small mb-1">@T["Affects"]</label>
                 @await Component.InvokeAsync("ItemSelector", new
                 {
                     id = "ticket-asset-choice",

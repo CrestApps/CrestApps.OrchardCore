@@ -284,7 +284,7 @@
                 </div>
 
                 <div class="ocat-wrapper">
-                    <label class="ocat-label">@T["Project"]</label>
+                    <label asp-for="NewItem.ProjectId" class="ocat-label">@T["Project"]</label>
                     <div class="ocat-end">
                         @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.ProjectId", kind = "Project", selectedValues = string.IsNullOrEmpty(newItem.ProjectId) ? Array.Empty<string>() : new[] { newItem.ProjectId }, buttonText = T["Choose a project"].Value })
                     </div>
@@ -293,7 +293,7 @@
                 @if (Model.CanPickAgreements)
                 {
                     <div class="ocat-wrapper">
-                        <label class="ocat-label">@T["Agreement"]</label>
+                        <label asp-for="NewItem.AgreementId" class="ocat-label">@T["Agreement"]</label>
                         <div class="ocat-end">
                             @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.AgreementId", kind = global::CrestApps.OrchardCore.Agreements.AgreementsConstants.RecordKind, selectedValues = string.IsNullOrEmpty(newItem.AgreementId) ? Array.Empty<string>() : new[] { newItem.AgreementId }, buttonText = T["Choose an agreement"].Value })
                         </div>
@@ -307,7 +307,7 @@
                 @if (!string.IsNullOrEmpty(Model.AccountSearchUrl))
                 {
                     <div class="ocat-wrapper">
-                        <label class="ocat-label">@T["Customer"]</label>
+                        <label for="NewItem_AccountId-selector" class="ocat-label">@T["Customer"]</label>
                         <div class="ocat-end">
                             @await Component.InvokeAsync("ItemSelector", new
                             {

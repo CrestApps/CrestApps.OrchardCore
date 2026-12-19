@@ -17,7 +17,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Owner"]</label>
+    <label asp-for="Owner" class="ocat-label">@T["Owner"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("UserPicker", new
         {

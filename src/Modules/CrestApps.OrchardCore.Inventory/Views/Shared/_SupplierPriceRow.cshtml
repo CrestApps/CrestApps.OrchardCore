@@ -26,6 +26,7 @@
             @await Component.InvokeAsync("ItemSelector", new
             {
                 id = pickerId,
+                label = T["Item"].Value,
                 inputName = name + "StockItemId",
                 endpoint = Model.Editor.SearchEndpoint,
                 initialItemsJson = Model.Editor.InitialItemsJson(row),

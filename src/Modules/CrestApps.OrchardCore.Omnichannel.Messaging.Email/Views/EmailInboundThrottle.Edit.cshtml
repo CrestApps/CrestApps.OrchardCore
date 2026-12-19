@@ -10,7 +10,7 @@
                 <span class="input-group-text">@T["At most"]</span>
                 <input asp-for="MaxMessages" type="number" min="0" max="@EmailInboundThrottleSettings.MaxAllowed" class="form-control w-auto flex-grow-0" />
                 <span class="input-group-text">@T["emails in"]</span>
-                <input asp-for="WindowMinutes" type="number" min="1" max="@EmailInboundThrottleSettings.MaxWindowMinutes" class="form-control w-auto flex-grow-0" />
+                <input asp-for="WindowMinutes" aria-label="@T["Minutes"]" type="number" min="1" max="@EmailInboundThrottleSettings.MaxWindowMinutes" class="form-control w-auto flex-grow-0" />
                 <span class="input-group-text">@T["minutes"]</span>
             </div>
             <span asp-validation-for="MaxMessages" class="text-danger"></span>

@@ -83,7 +83,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Assignee"]</label>
+    <label asp-for="AssigneeUserId" class="ocat-label">@T["Assignee"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("UserPicker", new { name = Html.NameFor(m => m.AssigneeUserId).ToString(), selectedValues = string.IsNullOrEmpty(Model.AssigneeUserId) ? Array.Empty<string>() : new[] { Model.AssigneeUserId }, valueType = "userId", multiple = false, buttonText = T["Choose a person"].Value, searchPlaceholder = T["Search users"].Value, smallButton = false })
     </div>

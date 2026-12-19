@@ -63,7 +63,7 @@
             @if (editor.CanPickProjectMilestones)
             {
                 <div class="ocat-limited-wrapper">
-                    <label class="ocat-label">@T["Or when achieved"]</label>
+                    <label asp-for="DueOn" class="ocat-label">@T["Or when achieved"]</label>
                     <div class="ocat-limited">
                         @await Component.InvokeAsync("RecordPicker", new
                         {

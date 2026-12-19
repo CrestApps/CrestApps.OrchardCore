@@ -15,7 +15,7 @@
 @if (!readOnly && Model.CanPickTicket && (requisition is null || requisition.Demand.IsEmpty || requisition.Demand.Kind == "Ticket"))
 {
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Ticket"]</label>
+        <label for="DemandTicket" class="ocat-label">@T["Ticket"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("RecordPicker", new
             {

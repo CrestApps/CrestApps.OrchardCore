@@ -87,6 +87,7 @@
                                 @await Component.InvokeAsync("ItemSelector", new
                                 {
                                     id = "resource-planning-account",
+                                    label = T["Account"].Value,
                                     inputName = Html.NameFor(m => m.AccountId).ToString(),
                                     endpoint = accountSearch,
                                     initialItemsJson = string.IsNullOrEmpty(Model.AccountId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountId, selected = true } }),

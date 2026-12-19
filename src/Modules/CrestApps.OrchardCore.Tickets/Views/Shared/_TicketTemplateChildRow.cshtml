@@ -39,7 +39,7 @@
         </div>
     </div>
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Team"]</label>
+        <label for="@Html.GenerateIdFromName(name + "TeamId")" class="ocat-label">@T["Team"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("TeamPicker", new { name = name + "TeamId", selectedValues = string.IsNullOrEmpty(row.TeamId) ? Array.Empty<string>() : new[] { row.TeamId } })
             <span class="hint">@T["Empty uses the parent's team."]</span>

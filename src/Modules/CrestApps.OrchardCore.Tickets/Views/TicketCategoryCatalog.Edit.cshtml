@@ -37,7 +37,7 @@
     }
 
     <div class="ocat-wrapper">
-        <label class="ocat-label">@T["Accounts"]</label>
+        <label asp-for="Accounts" class="ocat-label">@T["Accounts"]</label>
         <div class="ocat-end">
             @await Component.InvokeAsync("PartyPicker", new { name = Html.NameFor(m => m.Accounts).ToString(), selectedValues = Model.Accounts, kinds = new[] { "Account" }, multiple = true, buttonText = T["Choose accounts"].Value })
             <span class="hint">@T["Only these accounts' people see the category in the portal and can submit it. None offers it to every account."]</span>

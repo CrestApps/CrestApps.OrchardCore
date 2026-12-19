@@ -44,7 +44,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label class="ocat-label">@T["Account"]</label>
+    <label for="@(Html.IdFor(m => m.AccountId))-selector" class="ocat-label">@T["Account"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
         {
@@ -97,7 +97,7 @@
 </div>
 
 <div class="ocat-wrapper">
-    <span class="ocat-label">@T["Agreement"]</span>
+    <label asp-for="AgreementId" class="ocat-label">@T["Agreement"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("RecordPicker", new
         {

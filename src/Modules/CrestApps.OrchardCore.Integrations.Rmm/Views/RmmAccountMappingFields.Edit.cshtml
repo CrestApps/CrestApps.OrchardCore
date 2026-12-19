@@ -41,7 +41,7 @@
     </div>
 }
 <div class="ocat-wrapper" asp-validation-class-for="AccountId">
-    <label class="ocat-label ocat-label-required">@T["Account"]</label>
+    <label for="@(Html.IdFor(m => m.AccountId))-selector" class="ocat-label ocat-label-required">@T["Account"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
         {

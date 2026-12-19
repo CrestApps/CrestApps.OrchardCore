@@ -5,7 +5,7 @@
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
         {
-            id = "allocation-work-item",
+            id = Html.IdFor(m => m.WorkItem).ToString(),
             inputName = Html.NameFor(m => m.WorkItem).ToString(),
             endpoint = Url.RouteUrl("CrestApps.ResourcePlanning.WorkItemSearch"),
             initialItemsJson = string.IsNullOrEmpty(Model.WorkItem) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.WorkItem, text = Model.WorkItemText ?? Model.WorkItem, selected = true } }),
