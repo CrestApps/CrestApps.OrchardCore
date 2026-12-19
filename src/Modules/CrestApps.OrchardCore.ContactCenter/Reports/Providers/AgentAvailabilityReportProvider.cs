@@ -101,7 +101,7 @@ public sealed class AgentAvailabilityReportProvider : ContactCenterReportBase, I
         IClock clock,
         ILocalClock localClock,
         IStringLocalizer<AgentAvailabilityReportProvider> stringLocalizer,
-        IAgentPhoneStatusService phoneStatusService = null)
+        IAgentPhoneStatusService phoneStatusService)
         : base(reportingService, capabilityGuard, stringLocalizer)
     {
         _agentManager = agentManager;
@@ -237,12 +237,9 @@ public sealed class AgentAvailabilityReportProvider : ContactCenterReportBase, I
         // Routing passes over an agent with no phone open, so the report says so for the same agents.
         var phonesOpen = new Dictionary<string, bool?>(StringComparer.Ordinal);
 
-        if (_phoneStatusService is not null)
+        foreach (var userId in userIds)
         {
-            foreach (var userId in userIds)
-            {
-                phonesOpen[userId] = await _phoneStatusService.HasOpenPhoneAsync(userId, cancellationToken);
-            }
+            phonesOpen[userId] = await _phoneStatusService.HasOpenPhoneAsync(userId, cancellationToken);
         }
 
         var queues = await ReadQueuesAsync(agents, sessions, activeCounts, phonesOpen, now, liveAfter, cancellationToken);

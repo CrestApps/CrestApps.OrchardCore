@@ -1,10 +1,10 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Models;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -29,7 +29,8 @@ public sealed class AgentAvailabilityService : IAgentAvailabilityService
     private readonly IAgentSessionManager _sessionManager;
     private readonly IInteractionManager _interactionManager;
     private readonly IAgentPhoneStatusService _phoneStatusService;
-    private readonly IMemoryCache _memoryCache;
+    private readonly IDistributedCache _cache;
+    private readonly string _tenantName;
     private readonly AgentAvailabilityOptions _options;
     private readonly IClock _clock;
     private readonly ILogger _logger;
@@ -42,8 +43,9 @@ public sealed class AgentAvailabilityService : IAgentAvailabilityService
     /// <param name="interactionManager">The interaction manager.</param>
     /// <param name="options">The availability policy.</param>
     /// <param name="clock">The clock.</param>
-    /// <param name="phoneStatusService">Tells whether an agent has a phone open; without it every agent counts as reachable.</param>
-    /// <param name="memoryCache">Keeps the warning about an agent with no phone open from repeating on every routing pass.</param>
+    /// <param name="phoneStatusService">Tells whether an agent has a phone open; when no provider can tell, every agent counts as reachable.</param>
+    /// <param name="cache">Keeps the warning about an agent with no phone open from repeating on every routing pass, across nodes.</param>
+    /// <param name="shellSettings">The tenant, whose name keys the warning so tenants sharing a cache stay apart.</param>
     /// <param name="logger">The logger.</param>
     public AgentAvailabilityService(
         IAgentProfileManager agentManager,
@@ -51,9 +53,10 @@ public sealed class AgentAvailabilityService : IAgentAvailabilityService
         IInteractionManager interactionManager,
         IOptions<AgentAvailabilityOptions> options,
         IClock clock,
-        IAgentPhoneStatusService phoneStatusService = null,
-        IMemoryCache memoryCache = null,
-        ILogger<AgentAvailabilityService> logger = null)
+        IAgentPhoneStatusService phoneStatusService,
+        IDistributedCache cache,
+        ShellSettings shellSettings,
+        ILogger<AgentAvailabilityService> logger)
     {
         _agentManager = agentManager;
         _sessionManager = sessionManager;
@@ -61,8 +64,9 @@ public sealed class AgentAvailabilityService : IAgentAvailabilityService
         _options = options.Value;
         _clock = clock;
         _phoneStatusService = phoneStatusService;
-        _memoryCache = memoryCache;
-        _logger = (ILogger)logger ?? NullLogger.Instance;
+        _cache = cache;
+        _tenantName = shellSettings.Name;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -221,7 +225,7 @@ public sealed class AgentAvailabilityService : IAgentAvailabilityService
     // routed as before.
     private async Task<bool> HasNoOpenPhoneAsync(AgentProfile agent, CancellationToken cancellationToken)
     {
-        if (_phoneStatusService is null || string.IsNullOrEmpty(agent.UserId))
+        if (string.IsNullOrEmpty(agent.UserId))
         {
             return false;
         }
@@ -231,29 +235,29 @@ public sealed class AgentAvailabilityService : IAgentAvailabilityService
             return false;
         }
 
-        WarnNoPhoneOpen(agent);
+        await WarnNoPhoneOpenAsync(agent, cancellationToken);
 
         return true;
     }
 
-    private void WarnNoPhoneOpen(AgentProfile agent)
+    private async Task WarnNoPhoneOpenAsync(AgentProfile agent, CancellationToken cancellationToken)
     {
         if (!_logger.IsEnabled(LogLevel.Warning))
         {
             return;
         }
 
-        if (_memoryCache is not null)
+        var key = $"crestapps:cc:agent-no-phone-open-warned:{_tenantName}:{agent.ItemId}";
+
+        if (await _cache.GetAsync(key, cancellationToken) is not null)
         {
-            var key = "ContactCenter:AgentNoPhoneOpenWarned:" + agent.ItemId;
-
-            if (_memoryCache.TryGetValue(key, out _))
-            {
-                return;
-            }
-
-            _memoryCache.Set(key, true, _noPhoneOpenWarningInterval);
+            return;
         }
+
+        await _cache.SetAsync(key, [1], new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = _noPhoneOpenWarningInterval,
+        }, cancellationToken);
 
         _logger.LogWarning(
             "Agent '{AgentId}' (user '{UserId}') is {PresenceStatus} but the voice provider says no phone of theirs is open, so routing gives them no calls until their phone registers. Repeated at most every {IntervalMinutes} minutes while it lasts.",

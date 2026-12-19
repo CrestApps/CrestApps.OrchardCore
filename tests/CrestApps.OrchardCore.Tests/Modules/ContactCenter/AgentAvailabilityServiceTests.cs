@@ -1,10 +1,13 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
@@ -417,8 +420,7 @@ public sealed class AgentAvailabilityServiceTests
         var agent = CreateSignedInAgent();
         var session = CreateSession(isOnline: true, connectionCount: 1, _now);
         var logger = new CapturingLogger();
-        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
-        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(false), memoryCache: memoryCache, logger: logger);
+        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(false), logger: logger);
 
         // Act
         await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
@@ -480,7 +482,6 @@ public sealed class AgentAvailabilityServiceTests
         Dictionary<string, int> activeCounts = null,
         IReadOnlyCollection<Interaction> activeInteractions = null,
         IAgentPhoneStatusService phoneStatus = null,
-        IMemoryCache memoryCache = null,
         ILogger<AgentAvailabilityService> logger = null)
     {
         var agentManager = new Mock<IAgentProfileManager>();
@@ -523,9 +524,10 @@ public sealed class AgentAvailabilityServiceTests
             interactionManager.Object,
             Options.Create(new AgentAvailabilityOptions()),
             clock.Object,
-            phoneStatus,
-            memoryCache,
-            logger);
+            phoneStatus ?? new AgentPhoneStatusService([]),
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+            new ShellSettings { Name = "Default" },
+            logger ?? NullLogger<AgentAvailabilityService>.Instance);
     }
 
     private static AgentProfile CreateAgent()
