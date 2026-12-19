@@ -84,10 +84,17 @@ public sealed class McpServerSettings
     public IList<string> AllowedOrigins { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the audience an OpenID access token must carry to be used on the MCP server (RFC 8707). Empty means
-    /// the MCP server's own URL, such as <c>https://example.com/mcp</c>.
+    /// Gets or sets another audience an OpenID access token may carry to be used on the MCP server (RFC 8707). A token
+    /// issued for the MCP server's own URL, such as <c>https://example.com/mcp</c>, is always accepted when that URL is
+    /// known: the site's base URL is set, or allowed hosts limit the host a request may name.
     /// </summary>
     public string OpenIdAudience { get; set; }
+
+    /// <summary>
+    /// Gets or sets the scopes MCP clients ask for, published as <c>scopes_supported</c> in the protected resource
+    /// metadata (RFC 9728).
+    /// </summary>
+    public IList<string> OpenIdScopes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the issuer of the authorization server that issues tokens for the MCP server, published in its

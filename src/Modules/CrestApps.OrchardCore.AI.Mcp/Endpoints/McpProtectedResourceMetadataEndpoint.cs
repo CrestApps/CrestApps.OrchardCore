@@ -33,12 +33,25 @@ internal static class McpProtectedResourceMetadataEndpoint
             return TypedResults.NotFound();
         }
 
-        var settings = await siteService.GetSettingsAsync<McpServerSettings>();
+        var site = await siteService.GetSiteSettingsAsync();
+        var settings = site.GetOrCreate<McpServerSettings>();
+        var authorizationServer = McpProtectedResource.GetAuthorizationServer(site.BaseUrl, settings, httpContext.Request);
+        var scopes = McpProtectedResource.GetScopes(settings);
+
+        // The resource is the URL clients call (RFC 9728 section 3.3), so it comes only from the site's base URL or a
+        // request whose host the allowed hosts limit. Without it, a client could be told any host.
+        var resource = McpProtectedResource.GetResourceUrl(site.BaseUrl, settings, httpContext.Request);
+
+        if (resource is null || authorizationServer is null)
+        {
+            return TypedResults.NotFound();
+        }
 
         return TypedResults.Json(new ProtectedResourceMetadata
         {
-            Resource = McpProtectedResource.GetAudience(settings, httpContext.Request),
-            AuthorizationServers = [McpProtectedResource.GetAuthorizationServer(settings, httpContext.Request)],
+            Resource = resource,
+            AuthorizationServers = [authorizationServer],
+            ScopesSupported = scopes.Length == 0 ? null : scopes,
             BearerMethodsSupported = ["header"],
             ResourceName = "Orchard Core MCP Server",
         });
@@ -51,6 +64,10 @@ internal static class McpProtectedResourceMetadataEndpoint
 
         [JsonPropertyName("authorization_servers")]
         public string[] AuthorizationServers { get; init; }
+
+        [JsonPropertyName("scopes_supported")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[] ScopesSupported { get; init; }
 
         [JsonPropertyName("bearer_methods_supported")]
         public string[] BearerMethodsSupported { get; init; }

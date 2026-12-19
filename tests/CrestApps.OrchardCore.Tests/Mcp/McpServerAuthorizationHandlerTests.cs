@@ -315,7 +315,7 @@ public sealed class McpServerAuthorizationHandlerTests
     }
 
     [Fact]
-    public async Task OpenId_TheAudienceTheSettingsName_ReplacesTheServersUrl()
+    public async Task OpenId_TheAudienceTheSettingsName_IsAcceptedBesideTheServersUrl()
     {
         var handler = CreateHandler(
             new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId, RequireAccessPermission = false },
@@ -329,7 +329,66 @@ public sealed class McpServerAuthorizationHandlerTests
         context = CreateContext(CreateAuthenticatedPrincipal("Bearer"));
         await handler.HandleAsync(context);
 
+        Assert.True(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task OpenId_WithoutABaseUrlOrAllowedHosts_TheRequestsHostIsNotTrusted()
+    {
+        // Any host could be named in the request, so a token for it proves nothing.
+        var handler = CreateHandler(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId, RequireAccessPermission = false },
+            baseUrl: null);
+
+        var context = CreateContext(CreateAuthenticatedPrincipal("Bearer"));
+        await handler.HandleAsync(context);
+
         Assert.False(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task OpenId_WithAllowedHosts_TheRequestsHostIsTrusted()
+    {
+        var handler = CreateHandler(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId, RequireAccessPermission = false },
+            settings: new McpServerSettings { AllowedHosts = ["example.com"] },
+            baseUrl: null);
+
+        var context = CreateContext(CreateAuthenticatedPrincipal("Bearer"));
+        await handler.HandleAsync(context);
+
+        Assert.True(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task OpenId_TheSiteBaseUrl_WinsOverTheRequestsHost()
+    {
+        var handler = CreateHandler(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId, RequireAccessPermission = false },
+            baseUrl: "https://site.example.org");
+
+        var context = CreateContext(CreateAuthenticatedPrincipal("Bearer"));
+        await handler.HandleAsync(context);
+
+        Assert.False(context.HasSucceeded);
+
+        context = CreateContext(CreateAuthenticatedPrincipal("Bearer", audience: "https://site.example.org/mcp"));
+        await handler.HandleAsync(context);
+
+        Assert.True(context.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task OpenId_ATokenForAnotherAudience_MarksTheRequestForInvalidToken()
+    {
+        var httpContext = CreateHttpContext();
+        var handler = CreateHandler(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId, RequireAccessPermission = false },
+            httpContext: httpContext);
+
+        await handler.HandleAsync(CreateContext(CreateAuthenticatedPrincipal("Bearer", audience: "https://example.com/api")));
+
+        Assert.True(httpContext.Items.ContainsKey(McpProtectedResource.InvalidAudienceItem));
     }
 
     [Theory]
@@ -343,20 +402,25 @@ public sealed class McpServerAuthorizationHandlerTests
     public void TheResourceAndItsMetadata_LiveUnderTheTenant()
     {
         var request = CreateHttpContext().Request;
+        var settings = new McpServerSettings { AllowedHosts = ["example.com"] };
 
-        Assert.Equal("https://example.com/tenant/mcp", McpProtectedResource.GetResourceUrl(request));
-        Assert.Equal("https://example.com/tenant/.well-known/oauth-protected-resource/mcp", McpProtectedResource.GetMetadataUrl(request));
-        Assert.Equal("https://example.com/tenant/", McpProtectedResource.GetAuthorizationServer(new McpServerSettings(), request));
+        Assert.Equal("https://example.com/tenant/mcp", McpProtectedResource.GetResourceUrl(null, settings, request));
+        Assert.Equal("https://example.com/tenant/.well-known/oauth-protected-resource/mcp", McpProtectedResource.GetMetadataUrl(null, settings, request));
+        Assert.Equal("https://example.com/tenant/", McpProtectedResource.GetAuthorizationServer(null, settings, request));
+        Assert.Null(McpProtectedResource.GetResourceUrl(null, new McpServerSettings(), request));
+        Assert.Equal("https://site.example.org/mcp", McpProtectedResource.GetResourceUrl("https://site.example.org/", new McpServerSettings(), request));
     }
 
     private static McpServerAuthorizationHandler CreateHandler(
         McpServerOptions options,
         bool authorizeResult = false,
-        McpServerSettings settings = null)
+        McpServerSettings settings = null,
+        string baseUrl = "https://example.com/tenant",
+        HttpContext httpContext = null)
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = CreateHttpContext() });
-        services.AddSingleton(SiteServiceFactory.Create(settings ?? new McpServerSettings()));
+        services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = httpContext ?? CreateHttpContext() });
+        services.AddSingleton(SiteServiceFactory.Create(settings ?? new McpServerSettings(), baseUrl));
         services.AddSingleton(Options.Create(options));
         // The handler reads its options through IOptionsMonitor, so register a monitor over the same values.
         services.AddSingleton<Microsoft.Extensions.Options.IOptionsMonitor<McpServerOptions>>(

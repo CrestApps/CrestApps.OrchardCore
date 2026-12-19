@@ -28,6 +28,11 @@ public class McpServerHostSettingsViewModel
     public string OpenIdAuthorizationServer { get; set; }
 
     /// <summary>
+    /// Gets or sets the scopes MCP clients ask for, one per line.
+    /// </summary>
+    public string OpenIdScopes { get; set; }
+
+    /// <summary>
     /// Gets or sets the audience used when none is entered: the MCP server's own URL.
     /// </summary>
     [BindNever]
@@ -108,4 +113,10 @@ public sealed class McpServerCapabilityEntry
     /// Gets or sets a value indicating whether it is ticked.
     /// </summary>
     public bool IsSelected { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the name was set by code or a recipe and is not in the catalog: it is kept
+    /// as it is and can't be changed here.
+    /// </summary>
+    public bool IsUnavailable { get; set; }
 }

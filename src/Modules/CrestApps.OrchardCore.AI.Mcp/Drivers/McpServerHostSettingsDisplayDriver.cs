@@ -81,8 +81,9 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
                 model.AllowedOrigins = string.Join(Environment.NewLine, settings.AllowedOrigins ?? []);
                 model.OpenIdAudience = settings.OpenIdAudience;
                 model.OpenIdAuthorizationServer = settings.OpenIdAuthorizationServer;
-                model.DefaultAudience = McpProtectedResource.GetResourceUrl(httpContext.Request);
-                model.MetadataUrl = McpProtectedResource.GetMetadataUrl(httpContext.Request);
+                model.OpenIdScopes = string.Join(Environment.NewLine, settings.OpenIdScopes ?? []);
+                model.DefaultAudience = McpProtectedResource.GetResourceUrl(site.BaseUrl, settings, httpContext.Request);
+                model.MetadataUrl = McpProtectedResource.GetMetadataUrl(site.BaseUrl, settings, httpContext.Request);
             }).Location(l => l.Zone("Content", "10.08").Card(_hostsSource, "15"))
             .OnGroup(SettingsGroupId),
             Initialize<McpServerCapabilitiesViewModel>("McpServerCapabilities_Edit", model =>
@@ -90,8 +91,8 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
                 model.CanExposeAll = canExposeAll;
                 model.ExposeAllPrompts = settings.ExposeAllPrompts;
                 model.ExposeAllResources = settings.ExposeAllResources;
-                model.Prompts = [.. prompts.Select(entry => Tick(entry, settings.Prompts))];
-                model.Resources = [.. resources.Select(entry => Tick(entry, settings.Resources))];
+                model.Prompts = [.. prompts.Select(entry => Tick(entry, settings.Prompts)), .. Unavailable(settings.Prompts, prompts)];
+                model.Resources = [.. resources.Select(entry => Tick(entry, settings.Resources)), .. Unavailable(settings.Resources, resources)];
             }).Location(l => l.Zone("Content", "10.9").Card(_promptsAndResourcesSource, "30"))
             .OnGroup(SettingsGroupId));
     }
@@ -125,13 +126,22 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
 
         settings.OpenIdAudience = string.IsNullOrWhiteSpace(hostsModel.OpenIdAudience) ? null : hostsModel.OpenIdAudience.Trim();
         settings.OpenIdAuthorizationServer = string.IsNullOrWhiteSpace(hostsModel.OpenIdAuthorizationServer) ? null : hostsModel.OpenIdAuthorizationServer.Trim();
+        settings.OpenIdScopes = SplitLines(hostsModel.OpenIdScopes);
+
+        // With OpenID, a token must be issued for this server. Its URL is known only from the site's base URL or, with
+        // allowed hosts, from the request; without either, or an audience entered here, every token would be refused.
+        if (settings.AuthenticationType == McpServerAuthenticationType.OpenId &&
+            McpProtectedResource.GetAcceptedAudiences(site.BaseUrl, settings, _httpContextAccessor.HttpContext?.Request).Count == 0)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(hostsModel.OpenIdAudience), S["With OpenID Connect, set the site's base URL (Settings → General), list allowed hosts, or enter a token audience, so the MCP server knows which tokens were issued for it."]);
+        }
 
         // Only prompts and resources that exist are kept.
         var promptNames = (await GetPromptsAsync()).Select(entry => entry.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var resourceIds = (await GetResourcesAsync()).Select(entry => entry.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        settings.Prompts = [.. (capabilitiesModel.SelectedPrompts ?? []).Where(promptNames.Contains).Distinct(StringComparer.OrdinalIgnoreCase)];
-        settings.Resources = [.. (capabilitiesModel.SelectedResources ?? []).Where(resourceIds.Contains).Distinct(StringComparer.OrdinalIgnoreCase)];
+        settings.Prompts = KeepSelection(capabilitiesModel.SelectedPrompts, settings.Prompts, promptNames);
+        settings.Resources = KeepSelection(capabilitiesModel.SelectedResources, settings.Resources, resourceIds);
 
         // Exposing every prompt or resource, including the ones added later, is not limited to what the user picked,
         // so only a user who may pick every AI tool can change it; for anyone else the saved value stays.
@@ -194,6 +204,35 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
             Description = entry.Description,
             IsSelected = selected?.Contains(entry.Value, StringComparer.OrdinalIgnoreCase) == true,
         };
+
+    /// <summary>
+    /// Keeps the ticked names that are in the catalog, and the saved names that are not: those were set by code or a
+    /// recipe, the editor shows them as unavailable, and a save must not drop them.
+    /// </summary>
+    /// <param name="posted">The ticked names.</param>
+    /// <param name="saved">The saved names.</param>
+    /// <param name="known">The names in the catalog.</param>
+    /// <returns>The names to save.</returns>
+    internal static List<string> KeepSelection(IEnumerable<string> posted, IEnumerable<string> saved, ISet<string> known)
+        => [.. (posted ?? []).Where(known.Contains)
+            .Concat((saved ?? []).Where(name => !string.IsNullOrWhiteSpace(name) && !known.Contains(name)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    private static IEnumerable<McpServerCapabilityEntry> Unavailable(IEnumerable<string> saved, IEnumerable<McpServerCapabilityEntry> known)
+    {
+        var names = known.Select(entry => entry.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return (saved ?? [])
+            .Where(name => !string.IsNullOrWhiteSpace(name) && !names.Contains(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(name => new McpServerCapabilityEntry
+            {
+                Value = name,
+                Title = name,
+                IsSelected = true,
+                IsUnavailable = true,
+            });
+    }
 
     private static List<string> SplitLines(string value)
         => [.. (value ?? string.Empty)

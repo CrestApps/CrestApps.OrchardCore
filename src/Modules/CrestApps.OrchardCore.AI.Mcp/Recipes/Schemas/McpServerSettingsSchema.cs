@@ -70,7 +70,11 @@ public sealed class McpServerSettingsSchema : SiteSettingsSchemaBase
                     .Description("The origins a browser may call the MCP server from, such as https://app.example.com.")),
                 (nameof(McpServerSettings.OpenIdAudience), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String)
-                    .Description("The audience an OpenID access token must carry. Leave it out to use the MCP server URL.")),
+                    .Description("Another audience an OpenID access token may carry. A token for the MCP server URL is accepted when the site's base URL or allowed hosts are set.")),
+                (nameof(McpServerSettings.OpenIdScopes), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Array)
+                    .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
+                    .Description("The scopes MCP clients ask for, published in the protected resource metadata.")),
                 (nameof(McpServerSettings.OpenIdAuthorizationServer), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String)
                     .Description("The issuer published in the protected resource metadata. Leave it out when this site issues the tokens.")))

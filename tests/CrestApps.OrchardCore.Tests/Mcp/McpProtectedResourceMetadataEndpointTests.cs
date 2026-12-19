@@ -19,26 +19,66 @@ public sealed class McpProtectedResourceMetadataEndpointTests
         var result = await McpProtectedResourceMetadataEndpoint.HandleAsync(
             CreateHttpContext(),
             new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId }),
-            SiteServiceFactory.Create(new McpServerSettings()));
+            SiteServiceFactory.Create(new McpServerSettings(), "https://example.com/tenant"));
 
         var metadata = Assert.IsType<JsonHttpResult<McpProtectedResourceMetadataEndpoint.ProtectedResourceMetadata>>(result).Value;
 
         Assert.Equal("https://example.com/tenant/mcp", metadata.Resource);
         Assert.Equal(["https://example.com/tenant/"], metadata.AuthorizationServers);
         Assert.Equal(["header"], metadata.BearerMethodsSupported);
+        Assert.Null(metadata.ScopesSupported);
     }
 
     [Fact]
-    public async Task OpenIdMode_PublishesTheAudienceAndIssuerTheSettingsName()
+    public async Task OpenIdMode_TheResourceIsTheSiteBaseUrl_NotTheRequestsHost()
     {
         var result = await McpProtectedResourceMetadataEndpoint.HandleAsync(
             CreateHttpContext(),
             new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId }),
-            SiteServiceFactory.Create(new McpServerSettings { OpenIdAudience = "urn:example:mcp", OpenIdAuthorizationServer = "https://login.example.com/" }));
+            SiteServiceFactory.Create(new McpServerSettings(), "https://site.example.org"));
 
         var metadata = Assert.IsType<JsonHttpResult<McpProtectedResourceMetadataEndpoint.ProtectedResourceMetadata>>(result).Value;
 
-        Assert.Equal("urn:example:mcp", metadata.Resource);
+        Assert.Equal("https://site.example.org/mcp", metadata.Resource);
+        Assert.Equal(["https://site.example.org/"], metadata.AuthorizationServers);
+    }
+
+    [Fact]
+    public async Task OpenIdMode_WithoutATrustedUrl_PublishesNothing()
+    {
+        var result = await McpProtectedResourceMetadataEndpoint.HandleAsync(
+            CreateHttpContext(),
+            new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId }),
+            SiteServiceFactory.Create(new McpServerSettings()));
+
+        Assert.IsType<NotFound>(result);
+    }
+
+    [Fact]
+    public async Task OpenIdMode_PublishesTheScopes()
+    {
+        var result = await McpProtectedResourceMetadataEndpoint.HandleAsync(
+            CreateHttpContext(),
+            new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId }),
+            SiteServiceFactory.Create(new McpServerSettings { OpenIdScopes = ["mcp", " mcp ", "profile"] }, "https://example.com/tenant"));
+
+        var metadata = Assert.IsType<JsonHttpResult<McpProtectedResourceMetadataEndpoint.ProtectedResourceMetadata>>(result).Value;
+
+        Assert.Equal(["mcp", "profile"], metadata.ScopesSupported);
+    }
+
+    [Fact]
+    public async Task OpenIdMode_TheResourceStaysTheUrlClientsCall_WithACustomAudience()
+    {
+        // RFC 9728: a client refuses metadata whose resource is not the URL it called.
+        var result = await McpProtectedResourceMetadataEndpoint.HandleAsync(
+            CreateHttpContext(),
+            new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = McpServerAuthenticationType.OpenId }),
+            SiteServiceFactory.Create(new McpServerSettings { OpenIdAudience = "urn:example:mcp", OpenIdAuthorizationServer = "https://login.example.com/" }, "https://example.com/tenant"));
+
+        var metadata = Assert.IsType<JsonHttpResult<McpProtectedResourceMetadataEndpoint.ProtectedResourceMetadata>>(result).Value;
+
+        Assert.Equal("https://example.com/tenant/mcp", metadata.Resource);
         Assert.Equal(["https://login.example.com/"], metadata.AuthorizationServers);
     }
 

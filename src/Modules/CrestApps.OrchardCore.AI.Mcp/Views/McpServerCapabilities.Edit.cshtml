@@ -42,9 +42,21 @@
             var id = Html.IdFor(m => m.SelectedPrompts) + "_" + i;
 
             <div class="form-check">
-                <input type="checkbox" class="form-check-input" id="@id" name="@Html.NameFor(m => m.SelectedPrompts)" value="@entry.Value" checked="@entry.IsSelected" />
+                @if (entry.IsUnavailable)
+                {
+                    @* Not posted: the name was set by code or a recipe and is kept as it is. *@
+                    <input type="checkbox" class="form-check-input" id="@id" checked disabled />
+                }
+                else
+                {
+                    <input type="checkbox" class="form-check-input" id="@id" name="@Html.NameFor(m => m.SelectedPrompts)" value="@entry.Value" checked="@entry.IsSelected" />
+                }
                 <label class="form-check-label" for="@id">@entry.Title</label>
-                @if (!string.IsNullOrEmpty(entry.Description))
+                @if (entry.IsUnavailable)
+                {
+                    <span class="hint dashed">@T["Set by code or a recipe and not listed here, so it is kept as it is."]</span>
+                }
+                else if (!string.IsNullOrEmpty(entry.Description))
                 {
                     <span class="hint dashed">@entry.Description</span>
                 }
@@ -88,9 +100,21 @@
             var id = Html.IdFor(m => m.SelectedResources) + "_" + i;
 
             <div class="form-check">
-                <input type="checkbox" class="form-check-input" id="@id" name="@Html.NameFor(m => m.SelectedResources)" value="@entry.Value" checked="@entry.IsSelected" />
+                @if (entry.IsUnavailable)
+                {
+                    @* Not posted: the name was set by code or a recipe and is kept as it is. *@
+                    <input type="checkbox" class="form-check-input" id="@id" checked disabled />
+                }
+                else
+                {
+                    <input type="checkbox" class="form-check-input" id="@id" name="@Html.NameFor(m => m.SelectedResources)" value="@entry.Value" checked="@entry.IsSelected" />
+                }
                 <label class="form-check-label" for="@id">@entry.Title</label>
-                @if (!string.IsNullOrEmpty(entry.Description))
+                @if (entry.IsUnavailable)
+                {
+                    <span class="hint dashed">@T["Set by code or a recipe and not listed here, so it is kept as it is."]</span>
+                }
+                else if (!string.IsNullOrEmpty(entry.Description))
                 {
                     <span class="hint dashed">@entry.Description</span>
                 }

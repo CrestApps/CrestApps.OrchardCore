@@ -21,6 +21,7 @@ using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -177,7 +178,11 @@ public sealed class McpServerStartup : StartupBase
         services.AddScoped<IAIProfileReachProvider, McpServerAIProfileReachProvider>();
 
         // In OpenID mode, a refused request points the client to the protected resource metadata (RFC 9728).
-        services.Replace(ServiceDescriptor.Singleton<IAuthorizationMiddlewareResultHandler, McpAuthorizationResultHandler>());
+        // It decorates the handler registered before it, so other modules keep their own handling.
+        var previousResultHandler = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IAuthorizationMiddlewareResultHandler) && !descriptor.IsKeyedService);
+
+        services.RemoveAll<IAuthorizationMiddlewareResultHandler>();
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler>(serviceProvider => new McpAuthorizationResultHandler(CreatePreviousResultHandler(serviceProvider, previousResultHandler)));
 
         // Register API key authentication scheme.
         services.AddAuthentication()
@@ -250,6 +255,16 @@ public sealed class McpServerStartup : StartupBase
 
         routes.MapMcpProtectedResourceMetadata();
     }
+
+    private static IAuthorizationMiddlewareResultHandler CreatePreviousResultHandler(IServiceProvider serviceProvider, ServiceDescriptor descriptor)
+        => descriptor switch
+        {
+            null => new AuthorizationMiddlewareResultHandler(),
+            { ImplementationInstance: IAuthorizationMiddlewareResultHandler instance } => instance,
+            { ImplementationFactory: not null } => (IAuthorizationMiddlewareResultHandler)descriptor.ImplementationFactory(serviceProvider),
+            { ImplementationType: not null } => (IAuthorizationMiddlewareResultHandler)ActivatorUtilities.CreateInstance(serviceProvider, descriptor.ImplementationType),
+            _ => new AuthorizationMiddlewareResultHandler(),
+        };
 }
 
 /// <summary>

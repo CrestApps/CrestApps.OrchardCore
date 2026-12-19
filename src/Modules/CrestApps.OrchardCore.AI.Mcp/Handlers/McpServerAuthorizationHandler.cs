@@ -59,6 +59,13 @@ internal sealed class McpServerAuthorizationHandler : AuthorizationHandler<McpSe
                     // the same authorization server is refused, and the token is never passed on to other services.
                     if (!await HasThisServersAudienceAsync(context.User))
                     {
+                        var httpContext = _serviceProvider.GetService<IHttpContextAccessor>()?.HttpContext;
+
+                        if (httpContext is not null)
+                        {
+                            httpContext.Items[McpProtectedResource.InvalidAudienceItem] = true;
+                        }
+
                         break;
                     }
 
@@ -92,9 +99,9 @@ internal sealed class McpServerAuthorizationHandler : AuthorizationHandler<McpSe
             return false;
         }
 
-        var settings = await _serviceProvider.GetRequiredService<ISiteService>().GetSettingsAsync<McpServerSettings>();
+        var site = await _serviceProvider.GetRequiredService<ISiteService>().GetSiteSettingsAsync();
 
-        return McpProtectedResource.HasAudience(user, McpProtectedResource.GetAudience(settings, request));
+        return McpProtectedResource.HasAudience(user, McpProtectedResource.GetAcceptedAudiences(site.BaseUrl, site.GetOrCreate<McpServerSettings>(), request));
     }
 }
 

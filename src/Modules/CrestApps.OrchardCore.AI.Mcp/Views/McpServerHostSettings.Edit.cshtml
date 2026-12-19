@@ -22,7 +22,14 @@
     <label asp-for="OpenIdAudience" class="ocat-label">@T["Token audience"]</label>
     <div class="ocat-end">
         <input asp-for="OpenIdAudience" class="form-control" placeholder="@Model.DefaultAudience" />
-        <span class="hint">@T["The audience an access token must carry to be used here. A token issued for another API is refused. Leave empty to use this server's URL, {0}, which MCP clients ask for as the resource. With Orchard Core's OpenID server, add a scope whose resources include this value.", Model.DefaultAudience]</span>
+        @if (string.IsNullOrEmpty(Model.DefaultAudience))
+        {
+            <span class="hint">@T["Another audience an access token may carry to be used here. A token issued for another API is refused. This server's own URL can't be trusted until you set the site's base URL (Settings → General) or list allowed hosts, so set one of those or enter an audience here."]</span>
+        }
+        else
+        {
+            <span class="hint">@T["A token issued for this server's URL, {0}, which MCP clients ask for as the resource, is accepted. Enter another audience only if your authorization server issues tokens for it. A token issued for another API is refused. With Orchard Core's OpenID server, add a scope whose resources include the audience.", Model.DefaultAudience]</span>
+        }
     </div>
 </div>
 
@@ -31,5 +38,13 @@
     <div class="ocat-end">
         <input asp-for="OpenIdAuthorizationServer" class="form-control" />
         <span class="hint">@T["The issuer of the tokens, published to MCP clients at {0}. Leave empty when this site issues them.", Model.MetadataUrl]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-auth-section="OpenId">
+    <label asp-for="OpenIdScopes" class="ocat-label">@T["Scopes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="OpenIdScopes" class="form-control" rows="2" placeholder="mcp"></textarea>
+        <span class="hint">@T["The scopes MCP clients ask for, one per line, published to them with the authorization server."]</span>
     </div>
 </div>

@@ -26,50 +26,111 @@ public static class McpProtectedResource
     public const string AudienceClaimType = "aud";
 
     /// <summary>
-    /// Gets the URL of the MCP endpoint, such as <c>https://example.com/tenant/mcp</c>.
+    /// The key of the request item set when a token was refused because it was issued for another resource.
     /// </summary>
-    /// <param name="request">The request.</param>
-    /// <returns>The URL.</returns>
-    public static string GetResourceUrl(HttpRequest request)
-        => GetBaseUrl(request) + EndpointPath;
+    public const string InvalidAudienceItem = "CrestApps.Mcp.InvalidTokenAudience";
 
     /// <summary>
-    /// Gets the URL of the protected resource metadata of the MCP endpoint.
+    /// Gets the base URL of the server that a token may name: the site's base URL (Settings → General) when it is set,
+    /// otherwise the request's when the allowed hosts limit which host a request may name. Without either, any host could
+    /// be named, so there is none.
     /// </summary>
-    /// <param name="request">The request.</param>
-    /// <returns>The URL.</returns>
-    public static string GetMetadataUrl(HttpRequest request)
-        => GetBaseUrl(request) + MetadataPath;
-
-    /// <summary>
-    /// Gets the audience a token must carry: the one the settings name, or the MCP endpoint's URL.
-    /// </summary>
+    /// <param name="siteBaseUrl">The site's base URL.</param>
     /// <param name="settings">The MCP server settings.</param>
     /// <param name="request">The request.</param>
-    /// <returns>The audience.</returns>
-    public static string GetAudience(McpServerSettings settings, HttpRequest request)
-        => string.IsNullOrWhiteSpace(settings?.OpenIdAudience)
-            ? GetResourceUrl(request)
-            : settings.OpenIdAudience.Trim();
+    /// <returns>The base URL with a trailing slash, or <see langword="null"/>.</returns>
+    public static string GetTrustedBaseUrl(string siteBaseUrl, McpServerSettings settings, HttpRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(siteBaseUrl))
+        {
+            return siteBaseUrl.Trim().TrimEnd('/') + "/";
+        }
+
+        return request is not null && settings?.AllowedHosts?.Any(host => !string.IsNullOrWhiteSpace(host)) == true
+            ? GetRequestBaseUrl(request)
+            : null;
+    }
 
     /// <summary>
-    /// Gets the issuer that issues tokens for the MCP server: the one the settings name, or this site.
+    /// Gets the URL of the MCP endpoint, the resource a token must be issued for.
     /// </summary>
+    /// <param name="siteBaseUrl">The site's base URL.</param>
     /// <param name="settings">The MCP server settings.</param>
     /// <param name="request">The request.</param>
-    /// <returns>The issuer.</returns>
-    public static string GetAuthorizationServer(McpServerSettings settings, HttpRequest request)
+    /// <returns>The URL, or <see langword="null"/> when it can't be trusted.</returns>
+    public static string GetResourceUrl(string siteBaseUrl, McpServerSettings settings, HttpRequest request)
+        => GetTrustedBaseUrl(siteBaseUrl, settings, request) is { } baseUrl ? baseUrl + EndpointPath : null;
+
+    /// <summary>
+    /// Gets the URL of the protected resource metadata, for the <c>WWW-Authenticate</c> header.
+    /// </summary>
+    /// <param name="siteBaseUrl">The site's base URL.</param>
+    /// <param name="settings">The MCP server settings.</param>
+    /// <param name="request">The request.</param>
+    /// <returns>The URL.</returns>
+    public static string GetMetadataUrl(string siteBaseUrl, McpServerSettings settings, HttpRequest request)
+        => (GetTrustedBaseUrl(siteBaseUrl, settings, request) ?? GetRequestBaseUrl(request)) + MetadataPath;
+
+    /// <summary>
+    /// Gets the audiences a token for this server may carry: the MCP endpoint's URL, and the token audience set on the
+    /// settings, if any.
+    /// </summary>
+    /// <param name="siteBaseUrl">The site's base URL.</param>
+    /// <param name="settings">The MCP server settings.</param>
+    /// <param name="request">The request.</param>
+    /// <returns>The audiences; empty when none can be trusted, so every token is refused.</returns>
+    public static IReadOnlyList<string> GetAcceptedAudiences(string siteBaseUrl, McpServerSettings settings, HttpRequest request)
+    {
+        var audiences = new List<string>();
+
+        if (GetResourceUrl(siteBaseUrl, settings, request) is { } resource)
+        {
+            audiences.Add(resource);
+        }
+
+        if (!string.IsNullOrWhiteSpace(settings?.OpenIdAudience))
+        {
+            audiences.Add(settings.OpenIdAudience.Trim());
+        }
+
+        return audiences;
+    }
+
+    /// <summary>
+    /// Gets the authorization server clients get tokens from.
+    /// </summary>
+    /// <param name="siteBaseUrl">The site's base URL.</param>
+    /// <param name="settings">The MCP server settings.</param>
+    /// <param name="request">The request.</param>
+    /// <returns>The URL, or <see langword="null"/> when it can't be trusted.</returns>
+    public static string GetAuthorizationServer(string siteBaseUrl, McpServerSettings settings, HttpRequest request)
         => string.IsNullOrWhiteSpace(settings?.OpenIdAuthorizationServer)
-            ? GetBaseUrl(request)
+            ? GetTrustedBaseUrl(siteBaseUrl, settings, request)
             : settings.OpenIdAuthorizationServer.Trim();
 
     /// <summary>
-    /// Determines whether a token's principal was issued for an audience. A trailing slash does not matter; anything
-    /// else must match exactly, so a token issued for another API on the same authorization server is refused.
+    /// Gets the scopes clients may ask for, from the settings.
+    /// </summary>
+    /// <param name="settings">The MCP server settings.</param>
+    /// <returns>The scopes.</returns>
+    public static string[] GetScopes(McpServerSettings settings)
+        => [.. (settings?.OpenIdScopes ?? []).Where(scope => !string.IsNullOrWhiteSpace(scope)).Select(scope => scope.Trim()).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// Determines whether a token carries one of the audiences.
+    /// </summary>
+    /// <param name="principal">The principal of the token.</param>
+    /// <param name="audiences">The accepted audiences.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool HasAudience(ClaimsPrincipal principal, IEnumerable<string> audiences)
+        => audiences?.Any(audience => HasAudience(principal, audience)) == true;
+
+    /// <summary>
+    /// Determines whether a token carries an audience.
     /// </summary>
     /// <param name="principal">The principal of the token.</param>
     /// <param name="audience">The audience.</param>
-    /// <returns><see langword="true"/> when the token carries the audience.</returns>
+    /// <returns><see langword="true"/> when it does.</returns>
     public static bool HasAudience(ClaimsPrincipal principal, string audience)
     {
         if (principal is null || string.IsNullOrWhiteSpace(audience))
@@ -82,6 +143,14 @@ public static class McpProtectedResource
         return principal.FindAll(AudienceClaimType)
             .Any(claim => string.Equals(claim.Value?.Trim().TrimEnd('/'), expected, StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// Gets the <c>WWW-Authenticate</c> value for a token issued for another resource (RFC 6750 <c>invalid_token</c>).
+    /// </summary>
+    /// <param name="metadataUrl">The URL of the protected resource metadata.</param>
+    /// <returns>The header value.</returns>
+    public static string GetInvalidTokenChallenge(string metadataUrl)
+        => $"Bearer error=\"invalid_token\", error_description=\"The access token was not issued for this MCP server.\", resource_metadata=\"{metadataUrl}\"";
 
     /// <summary>
     /// Builds the <c>WWW-Authenticate</c> value of a refused request: the scheme's own value with the
@@ -111,7 +180,7 @@ public static class McpProtectedResource
             : trimmed + ", " + parameter;
     }
 
-    private static string GetBaseUrl(HttpRequest request)
+    private static string GetRequestBaseUrl(HttpRequest request)
     {
         var pathBase = request.PathBase.Value?.TrimEnd('/') ?? string.Empty;
 
