@@ -92,7 +92,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         var canExposeAllTools = await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.AccessAnyAITool);
 
         // The tools and instances someone with more access chose are shown, and the user can't change them.
-        var keptTools = AIToolPickerSelection.GetKeptEntries(
+        var keptTools = AIToolPicker.GetKeptEntries(
             settings.Tools,
             accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
             _toolDefinitions.GetSelectableToolNames().Concat(await _instanceAccessor.GetInstanceNamesAsync()),
@@ -127,7 +127,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
                 // A tool saved under an old alias or in other casing is ticked under its current name.
-                var selected = AIToolPickerSelection.GetTicked(settings.Tools, _toolDefinitions);
+                var selected = AIToolPicker.GetTicked(settings.Tools, _toolDefinitions);
 
                 model.KeptTools = keptTools;
                 model.Tools = accessibleTools
@@ -213,7 +213,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
 
         // A user changes only the tools and instances they may pick: a tampered post adds nothing, and the ones someone
         // with more access chose stay, also when the user sees none.
-        var tools = AIToolPickerSelection.Merge(
+        var tools = AIToolPicker.Merge(
             selectedToolKeys.Concat(selectedInstanceNames),
             settings.Tools,
             accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),

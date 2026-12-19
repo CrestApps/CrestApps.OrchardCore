@@ -55,7 +55,7 @@ internal sealed class ChatInteractionToolInstancesSettingsHandler : IChatInterac
         var instanceNames = await _instanceAccessor.GetInstanceNamesAsync(cancellationToken);
 
         // The instances someone with more access chose stay; deleted ones are dropped.
-        interaction.Alter<AIToolInstanceMetadata>(metadata => metadata.ToolInstanceNames = AIToolPickerSelection.Merge(
+        interaction.Alter<AIToolInstanceMetadata>(metadata => metadata.ToolInstanceNames = AIToolPicker.Merge(
             selectedNames,
             metadata.ToolInstanceNames,
             accessibleInstances.Select(instance => instance.Name),

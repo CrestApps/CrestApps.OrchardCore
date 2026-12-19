@@ -71,7 +71,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
         var canExposeAllTools = await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool);
 
         // The tools and instances someone with more access chose are shown, and the user can't change them.
-        var keptTools = AIToolPickerSelection.GetKeptEntries(
+        var keptTools = AIToolPicker.GetKeptEntries(
             selected,
             accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
             await _toolSelection.GetKnownNamesAsync(),

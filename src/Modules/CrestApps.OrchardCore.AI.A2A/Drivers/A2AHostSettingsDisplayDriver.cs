@@ -92,7 +92,7 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
         var agents = await _profileManager.GetAsync(AIProfileType.Agent);
         var usable = await GetUsableAgentNamesAsync(agents);
 
-        settings.Agents = [.. AIToolPickerSelection.Merge(
+        settings.Agents = [.. AIToolPicker.Merge(
             (model.SelectedAgentNames ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()),
             settings.Agents,
             usable,

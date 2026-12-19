@@ -61,7 +61,7 @@ public sealed class AIToolPickerEditorsTests
         await driver.UpdateAsync(profile, PostedFormUpdateModel.CreateContext(new AIProfilePostSessionViewModel { SelectedPostSessionToolNames = ["wire"] }));
 
         // Assert
-        Assert.Equal(["secret", "wire", "gone"], profile.GetSettings<AIProfilePostSessionSettings>().ToolNames);
+        Assert.Equal(["secret", "gone", "wire"], profile.GetSettings<AIProfilePostSessionSettings>().ToolNames);
     }
 
     [Fact]

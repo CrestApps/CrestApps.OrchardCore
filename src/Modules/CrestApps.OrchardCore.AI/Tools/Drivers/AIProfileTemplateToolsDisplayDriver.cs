@@ -59,9 +59,9 @@ internal sealed class AIProfileTemplateToolsDisplayDriver : DisplayDriver<AIProf
         var user = _httpContextAccessor.HttpContext?.User;
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
         var selectedNames = template.GetOrCreate<ProfileTemplateMetadata>().ToolNames ?? [];
-        var ticked = AIToolPickerSelection.GetTicked(selectedNames, _toolDefinitions);
-        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
-        var unavailableTools = AIToolPickerSelection.GetUnavailableTools(selectedNames, _toolDefinitions);
+        var ticked = AIToolPicker.GetTicked(selectedNames, _toolDefinitions);
+        var keptTools = AIToolPicker.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
+        var unavailableTools = AIToolPicker.GetUnavailableTools(selectedNames, _toolDefinitions);
 
         if (accessibleTools.Count == 0 && keptTools.Length == 0 && unavailableTools.Length == 0)
         {
@@ -106,7 +106,7 @@ internal sealed class AIProfileTemplateToolsDisplayDriver : DisplayDriver<AIProf
         var user = _httpContextAccessor.HttpContext?.User;
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
 
-        metadata.ToolNames = AIToolPickerSelection.MergeTools(
+        metadata.ToolNames = AIToolPicker.MergeTools(
             model.GetSelectedToolNames(),
             metadata.ToolNames,
             accessibleTools.Keys,

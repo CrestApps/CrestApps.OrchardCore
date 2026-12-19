@@ -84,8 +84,8 @@ public sealed class AIProfileSavePathAccessTests
             .BuildServiceProvider();
 
         // Act
-        var added = await ChatInteractionHub.MergeAgentsAsync(services, _editor, ["public", "secret"], []);
-        var kept = await ChatInteractionHub.MergeAgentsAsync(services, _editor, [], ["secret", "public"]);
+        var added = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, [], ["public", "secret"], TestContext.Current.CancellationToken);
+        var kept = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, ["secret", "public"], [], TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(["public"], added);

@@ -6,16 +6,16 @@ using Microsoft.AspNetCore.Authorization;
 namespace CrestApps.OrchardCore.AI.Core.Services;
 
 /// <summary>
-/// The one rule of every editor that picks AI tools, tool instances or MCP server tools: a user changes only what they may
-/// pick. What they post is kept only for the items they may pick, and an item that someone with more access chose stays,
-/// whatever the post says, so a tampered form adds nothing and an editor who sees less removes nothing:
-/// saved = (posted ∩ pickable) ∪ (saved before ∩ known ∖ pickable), where known are the names that can be picked at all, so a
-/// deleted instance or an old alias (read as the tool's current name) is dropped on save. A tool that can't be picked at
-/// all, such as the tool of a feature that is off, is different: it stays (<see cref="MergeTools"/>), because it comes back
-/// when its feature does and every call is checked again; only a user with <see cref="AIPermissions.AccessAnyAITool"/> may
-/// remove it.
+/// The editor side of the one rule every picker of AI tools, tool instances, agents or MCP server tools follows, the rule
+/// of CrestApps.Core's <see cref="AIToolPickerSelection"/>: a posted selection replaces the saved one only for what the user
+/// may pick, and anything else keeps its saved state (kept if saved, never added). So a tampered form adds nothing and an
+/// editor who sees less removes nothing. On top of it, a saved name that can't be picked at all by anyone (not one of the
+/// known names, such as a deleted instance) is dropped on save, and an old alias is read as the tool's current name. A tool
+/// that can't be picked at all, such as the tool of a feature that is off, is different: it stays
+/// (<see cref="MergeTools"/>), because it comes back when its feature does and every call is checked again; only a user
+/// with <see cref="AIPermissions.AccessAnyAITool"/> may remove it.
 /// </summary>
-public static class AIToolPickerSelection
+public static class AIToolPicker
 {
     /// <summary>
     /// Gets the selectable tools a user may pick, the same list the editors show.
@@ -65,12 +65,17 @@ public static class AIToolPickerSelection
         AIToolDefinitionOptions toolDefinitions = null)
     {
         var pickableNames = ToLookup(pickable);
+        var knownNames = ToLookup(known);
 
-        var chosen = Resolve(posted, toolDefinitions)
-            .Where(pickableNames.ContainsKey)
-            .Select(name => pickableNames[name]);
+        // A saved name no one can pick any more, such as a deleted instance, is dropped; the rest follow the shared rule.
+        var savedNames = Canonicalize(Resolve(saved, toolDefinitions), pickableNames, knownNames)
+            .Where(name => knownNames.ContainsKey(name) || pickableNames.ContainsKey(name));
 
-        return [.. GetKept(saved, pickableNames.Keys, known, toolDefinitions).Concat(chosen).Distinct(StringComparer.OrdinalIgnoreCase)];
+        return AIToolPickerSelection.Apply(
+            savedNames,
+            Canonicalize(Resolve(posted, toolDefinitions), pickableNames, knownNames),
+            pickableNames.ContainsKey,
+            StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -143,17 +148,20 @@ public static class AIToolPickerSelection
     {
         ArgumentNullException.ThrowIfNull(toolDefinitions);
 
-        var merged = Merge(posted, saved, pickable, toolDefinitions.GetSelectableToolNames(), toolDefinitions);
-        var unavailable = GetUnavailableTools(saved, toolDefinitions);
+        var pickableNames = ToLookup(pickable);
+        var selectableNames = ToLookup(toolDefinitions.GetSelectableToolNames());
 
-        if (mayRemoveUnavailable)
-        {
-            var postedNames = new HashSet<string>(Resolve(posted, toolDefinitions), StringComparer.OrdinalIgnoreCase);
+        // A saved tool that can't be picked at all is kept by the shared rule; a user who may remove such tools may also
+        // "pick" them, which lets them untick one but never add a name that was not saved.
+        var removableNames = mayRemoveUnavailable
+            ? new HashSet<string>(GetUnavailableTools(saved, toolDefinitions), StringComparer.OrdinalIgnoreCase)
+            : [];
 
-            unavailable = [.. unavailable.Where(postedNames.Contains)];
-        }
-
-        return [.. merged.Concat(unavailable).Distinct(StringComparer.OrdinalIgnoreCase)];
+        return AIToolPickerSelection.Apply(
+            Canonicalize(Resolve(saved, toolDefinitions), pickableNames, selectableNames),
+            Canonicalize(Resolve(posted, toolDefinitions), pickableNames, selectableNames),
+            name => pickableNames.ContainsKey(name) || removableNames.Contains(name),
+            StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -230,6 +238,17 @@ public static class AIToolPickerSelection
         return (names ?? [])
             .Where(name => !string.IsNullOrEmpty(name))
             .Select(name => toolDefinitions?.ResolveToolName(name) ?? name);
+    }
+
+    // Each name in the casing of the pickable or known name it matches, so the stored names follow the registered ones.
+    private static IEnumerable<string> Canonicalize(
+        IEnumerable<string> names,
+        Dictionary<string, string> pickableNames,
+        Dictionary<string, string> knownNames)
+    {
+        return names.Select(name => pickableNames.TryGetValue(name, out var pickable)
+            ? pickable
+            : knownNames.TryGetValue(name, out var known) ? known : name);
     }
 
     private static Dictionary<string, string> ToLookup(IEnumerable<string> names)

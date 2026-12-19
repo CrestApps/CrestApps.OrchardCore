@@ -52,9 +52,9 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
         // the user change them.
         var user = _httpContextAccessor.HttpContext?.User;
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
-        var ticked = AIToolPickerSelection.GetTicked(interaction.ToolNames, _toolDefinitions);
-        var keptTools = AIToolPickerSelection.GetKeptEntries(interaction.ToolNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
-        var unavailableTools = AIToolPickerSelection.GetUnavailableTools(interaction.ToolNames, _toolDefinitions);
+        var ticked = AIToolPicker.GetTicked(interaction.ToolNames, _toolDefinitions);
+        var keptTools = AIToolPicker.GetKeptEntries(interaction.ToolNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
+        var unavailableTools = AIToolPicker.GetUnavailableTools(interaction.ToolNames, _toolDefinitions);
 
         if (accessibleTools.Count == 0 && keptTools.Length == 0 && unavailableTools.Length == 0)
         {
@@ -95,7 +95,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
         var user = _httpContextAccessor.HttpContext?.User;
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
 
-        interaction.ToolNames = [.. AIToolPickerSelection.MergeTools(
+        interaction.ToolNames = [.. AIToolPicker.MergeTools(
             model.GetSelectedToolNames(),
             interaction.ToolNames,
             accessibleTools.Keys,

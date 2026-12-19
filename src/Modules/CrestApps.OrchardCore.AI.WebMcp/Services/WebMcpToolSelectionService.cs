@@ -88,7 +88,7 @@ internal sealed class WebMcpToolSelectionService
     public void PopulateTools(EditProfileToolsViewModel model, Dictionary<string, AIToolDefinitionEntry> accessibleTools, IEnumerable<string> selected)
     {
         // A tool saved under an old alias is ticked under its current name.
-        var selectedNames = AIToolPickerSelection.GetTicked(selected, _toolDefinitions);
+        var selectedNames = AIToolPicker.GetTicked(selected, _toolDefinitions);
 
         model.Tools = accessibleTools
             .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])
@@ -125,7 +125,7 @@ internal sealed class WebMcpToolSelectionService
 
     /// <summary>
     /// Merges what the user picked into the stored selection with the rule every tool picker uses
-    /// (<see cref="AIToolPickerSelection"/>): a user only changes the tools they may assign, the tools they may not see stay
+    /// (<see cref="AIToolPicker"/>): a user only changes the tools they may assign, the tools they may not see stay
     /// as they were, and names that can't be picked at all are dropped.
     /// </summary>
     /// <param name="current">The stored selection.</param>
@@ -151,7 +151,7 @@ internal sealed class WebMcpToolSelectionService
             .Where(entry => entry.IsSelected)
             .Select(entry => entry.Name) ?? [];
 
-        return [.. AIToolPickerSelection.Merge(
+        return [.. AIToolPicker.Merge(
             selectedToolKeys.Concat(selectedInstanceNames),
             current,
             (accessibleToolKeys ?? []).Concat(accessibleInstanceNames ?? []),

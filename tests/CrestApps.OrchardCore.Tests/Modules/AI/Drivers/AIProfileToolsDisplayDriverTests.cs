@@ -82,7 +82,7 @@ public sealed class AIProfileToolsDisplayDriverTests
         await driver.UpdateAsync(profile, Post("lookup", "wire"));
 
         // Assert: the tool comes back with its feature, so it stays.
-        Assert.Equal(["lookup", "wire", "gone"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+        Assert.Equal(["gone", "wire", "lookup"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class AIProfileToolsDisplayDriverTests
 
         // Assert
         Assert.Equal(["lookup"], unticked.GetOrCreate<FunctionInvocationMetadata>().Names);
-        Assert.Equal(["lookup", "gone"], kept.GetOrCreate<FunctionInvocationMetadata>().Names);
+        Assert.Equal(["gone", "lookup"], kept.GetOrCreate<FunctionInvocationMetadata>().Names);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class AIProfileToolsDisplayDriverTests
         await driver.UpdateAsync(profile, Post());
 
         // Assert
-        Assert.Equal(["wire", "gone"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+        Assert.Equal(["gone", "wire"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
     }
 
     [Fact]

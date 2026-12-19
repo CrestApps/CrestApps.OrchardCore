@@ -64,9 +64,9 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
         var user = _httpContextAccessor.HttpContext?.User;
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
         var selectedNames = GetSelectedToolNames(profile);
-        var ticked = AIToolPickerSelection.GetTicked(selectedNames, _toolDefinitions);
-        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
-        var unavailableTools = AIToolPickerSelection.GetUnavailableTools(selectedNames, _toolDefinitions);
+        var ticked = AIToolPicker.GetTicked(selectedNames, _toolDefinitions);
+        var keptTools = AIToolPicker.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
+        var unavailableTools = AIToolPicker.GetUnavailableTools(selectedNames, _toolDefinitions);
 
         if (accessibleTools.Count == 0 && keptTools.Length == 0 && unavailableTools.Length == 0)
         {
@@ -113,7 +113,7 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
 
         var metadata = new FunctionInvocationMetadata
         {
-            Names = AIToolPickerSelection.MergeTools(
+            Names = AIToolPicker.MergeTools(
                 model.GetSelectedToolNames(),
                 GetSelectedToolNames(profile),
                 accessibleTools.Keys,

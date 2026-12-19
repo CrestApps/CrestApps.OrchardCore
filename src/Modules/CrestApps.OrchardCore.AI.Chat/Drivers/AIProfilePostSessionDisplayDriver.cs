@@ -86,7 +86,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
 
             if (accessibleTools.Count > 0)
             {
-                var selectedToolNames = AIToolPickerSelection.GetTicked(settings.ToolNames, _toolDefinitions);
+                var selectedToolNames = AIToolPicker.GetTicked(settings.ToolNames, _toolDefinitions);
 
                 model.PostSessionTools = accessibleTools
                     .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])
@@ -116,16 +116,16 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
             }
 
             // The tools and instances someone with more access chose are shown, and the user can't change them.
-            model.KeptTools = AIToolPickerSelection.GetKeptEntries(
+            model.KeptTools = AIToolPicker.GetKeptEntries(
                 settings.ToolNames,
                 accessibleTools.Keys,
                 _toolDefinitions.GetSelectableToolNames(),
                 _toolDefinitions);
-            model.KeptToolInstanceNames = AIToolPickerSelection.GetKept(
+            model.KeptToolInstanceNames = AIToolPicker.GetKept(
                 settings.ToolInstanceNames,
                 accessibleInstances.Select(instance => instance.Name),
                 instanceNames);
-            model.UnavailableToolNames = AIToolPickerSelection.GetUnavailableTools(settings.ToolNames, _toolDefinitions);
+            model.UnavailableToolNames = AIToolPicker.GetUnavailableTools(settings.ToolNames, _toolDefinitions);
             model.CanRemoveUnavailableTools = canRemoveUnavailable;
         }).Location(l => l.Zone("Content", "10").Tab(_dataProcessingAndMetricsSource, "10").Card(_postSessionProcessingSource, "10"));
     }
@@ -193,7 +193,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
         // access chose stay.
         var savedSettings = profile.GetSettings<AIProfilePostSessionSettings>();
         var user = _httpContextAccessor.HttpContext?.User;
-        var toolNames = AIToolPickerSelection.MergeTools(
+        var toolNames = AIToolPicker.MergeTools(
             model.GetSelectedPostSessionToolNames(),
             savedSettings.ToolNames,
             (await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions)).Keys,
@@ -234,7 +234,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
 
-        return AIToolPickerSelection.Merge(
+        return AIToolPicker.Merge(
             selectedNames,
             saved,
             accessibleInstances.Select(instance => instance.Name),
