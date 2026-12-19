@@ -77,10 +77,10 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
     }
 
     [Theory]
-    [InlineData(AIToolCallers.Default, "AccessAITool_docs", true)]
+    [InlineData(AIToolCallers.Default, "own", true)]
     [InlineData(AIToolCallers.Default, "ManageTestOrders", false)]
     [InlineData(AIToolCallers.Permissions, "ManageTestOrders", true)]
-    [InlineData(AIToolCallers.Permissions, "AccessAITool_docs", false)]
+    [InlineData(AIToolCallers.Permissions, "own", false)]
     [InlineData(AIToolCallers.Permissions, "AccessAnyAITool", true)]
     [InlineData(AIToolCallers.SignedInUsers, null, true)]
     public async Task AUser_MayPickAToolInstance_ByItsOwnRule(AIToolCallers callers, string held, bool expected)
@@ -92,6 +92,12 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
             Callers = callers,
             Permissions = callers == AIToolCallers.Permissions ? [_manageOrders.Name] : [],
         });
+
+        // "own" stands for the instance's own permission, named after its function name.
+        if (held == "own")
+        {
+            held = AIPermissions.CreateAIToolPermission(instance.GetFunctionName()).Name;
+        }
 
         // Act
         var actual = await CreateEvaluator(held, instance).IsAuthorizedAsync(new ClaimsPrincipal(new ClaimsIdentity("test")), instance.GetFunctionName());
