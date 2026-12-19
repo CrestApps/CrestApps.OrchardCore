@@ -1538,6 +1538,8 @@ public sealed partial class VoiceAgentConversationLoopTests
                 null,
                 Mock.Of<IContentManager>(),
                 Clock,
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateGate(),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions(),
                 NullLogger<VoiceAgentConversationLoop>.Instance,
                 new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<VoiceAgentConversationLoop>());
         }

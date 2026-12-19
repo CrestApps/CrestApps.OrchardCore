@@ -65,7 +65,10 @@ UCP REST (UcpEndpoints)  UCP A2A (UcpA2aEndpoints)  UCP MCP (UcpMcpEndpoints)  A
 - **ACP request signatures** (`AcpRequestSignature` in Core, `AcpSignatureCheck` in the module): ES256 over the RFC
   8785 canonical JSON of the body (MCP: of `payload`), `Timestamp` checked against the platform's skew. The timestamp
   isn't signed (no ACP source defines that). .NET 10 has no Ed25519, so don't add it without a vetted library. The
-  public key is configuration: it is exported, and validated in `AgentPlatformHandler.ValidatingAsync`.
+  public key is configuration: it is exported, and validated in `AgentPlatformHandler.ValidatingAsync`. Because only the
+  body is signed, call `AcpSignatureCheck.CheckAsync` with the operation (named as the MCP tool), checkout id and
+  idempotency key: it binds each verified signature of a change to its first request for 24 hours, through the shared
+  `AgentSignatureReplayGuard` (also used by UCP). Never bind reads: deterministic signers repeat signatures.
 
 A new binding is a new endpoint plus a mapper over `IAgentCheckoutService`. Never call carts, orders or
 providers from an endpoint. A new UCP binding calls `UcpOperations` (create, get, update, complete with the checkout
@@ -164,6 +167,13 @@ body; ACP: SHA-256 of the RFC 8785 canonical JSON), `Conflict` (UCP 409, ACP 422
 - **Profiles and webhooks go through the egress guard.** Fetch platform profiles with `UcpProfileClient` (named client
   `AgenticCommerce.Profiles`, `AddEgressGuardedHttpClient`, no redirects, 256 KB, 10 s) and send webhooks through the
   outbox. Never use a plain `HttpClient` on an address a platform gave.
+- **Sign in before fetching.** `UcpRequestFilter` signs the request in (API key, token, or for a signature alone the
+  platform found by its profile address and passed through `AgentPlatformAuthenticator.Check`) and checks the profile
+  is the platform's before `UcpProfileClient` reads it. Never fetch an address from a request that hasn't signed in.
+  For a signature alone, answer every refusal before it verifies with the same 401, compare profile addresses with
+  `AgentProfileUrls` (never as raw strings), count unknown platforms' fetches with `UcpProfileFetchLimiter`, verify with
+  `HttpSignatureRequirements` (`HttpMessageSignatures.RequiredRequestComponents`) and record the signature in
+  `AgentSignatureReplayGuard`.
 - **Minor units.** Protocol money is integers in the currency's minor units: `AgentJson.ToMinor` /
   `CurrencyScale.ToMinorUnits`. Never multiply by 100.
 - **Totals must add up.** subtotal - discount + fulfillment + tax + fee = total (`AgentCheckoutService.BuildTotals`),

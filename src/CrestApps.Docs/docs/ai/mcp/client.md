@@ -209,6 +209,46 @@ Prefer configuration through code? Here's how to define the same connection usin
 
 ---
 
+## Who may use a connection's tools
+
+Each connection editor has a **Who may use it** card. Its rule (`McpConnectionAccessMetadata`) decides who is offered the connection's remote tools and who may call them, right before every call:
+
+- **Who may call it**: holders of the connection's own permission (the default, `AccessMcpConnection_{connectionId}`, implied by **Access the tools of any MCP connection**), anyone, signed-in users, or holders of specific permissions.
+- **What it does**: reaches outside the site unless you choose otherwise. Anyone is refused for connections that delete data or change security settings.
+- **Requires approval**: a person approves each call. It is always on for tools that reach outside the site, delete data or change security settings.
+
+The connection's own permission is only the fallback. It is listed on the **Roles** page while a rule falls back to it: the connection's rule is left on its default or is set to specific permissions but names none, or the rule of one of its single tools falls back to it, such as a tool that deletes data or changes security settings, which is never open to anyone. When every rule names other permissions or opens the tools to signed-in users or anyone, the connection's own permission isn't listed. **Access the tools of any MCP connection** is always listed.
+
+The **Rules of single tools** card lists the tools you accepted (for a connection without stored pins, the listing kept in memory, described below). A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
+
+```json
+"Properties": {
+  "McpConnectionAccessMetadata": {
+    "Callers": "Permissions",
+    "Permissions": ["ManageGitHubIssues"],
+    "Kind": "External",
+    "Tools": {
+      "search_issues": { "Callers": "SignedInUsers", "Kind": "Read" }
+    }
+  }
+}
+```
+
+## Review the tools of a connection
+
+A remote server can add a tool or change what one does at any time, so a tool is offered to the AI only while the server lists it exactly as an administrator accepted it. Open a connection's **Tools** page (the **Tools** button on the connection list, or the link on its editor; creating a connection opens it):
+
+- **New** tools were never accepted, and **Changed** tools have a different description or input than when they were accepted. Neither is offered until you accept it.
+- **Removed** tools were accepted and the server no longer lists them.
+- Each tool shows its description, its inputs and, under **Full input schema**, the whole schema the pin covers: descriptions, enums and defaults in it can carry instructions to the AI too.
+- Select tools and choose **Accept** to pin each one as the page showed it. A tool the server changed after the page loaded stays hidden until you review it again. Accepting a removed tool forgets it. **Revoke** stops offering the selected tools until they are accepted again.
+
+The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.
+
+A connection saved before tools had to be accepted has no stored pins. It offers the tools its server lists the first time the site fetches them after each start of the tenant. That listing is kept in memory only, and the page shows its tools as **Accepted**. A tool the server adds or changes later is held back until you accept it. No chat or other request ever stores pins: accepting or revoking tools on this page stores them, starting from the listing kept in memory, and from then on the stored pins decide.
+
+---
+
 ## Create an AI Profile
 
 After adding an MCP connection (SSE or Stdio), select it under **MCP connections** on the **Capabilities** tab of an AI profile (the chat interaction editor labels the section **MCP connections**). See [Create a profile](../../user-manual/ai/profiles.md#create-a-profile) and [AI Services](../overview#creating-ai-profiles).

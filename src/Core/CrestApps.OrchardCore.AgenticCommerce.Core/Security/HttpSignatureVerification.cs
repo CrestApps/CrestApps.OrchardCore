@@ -35,6 +35,16 @@ public sealed class HttpSignatureVerification
     /// </summary>
     public string Label { get; init; }
 
+    /// <summary>
+    /// Gets the <c>nonce</c> parameter of the verified signature, or <see langword="null"/>.
+    /// </summary>
+    public string Nonce { get; init; }
+
+    /// <summary>
+    /// Gets the signature bytes that were verified.
+    /// </summary>
+    public byte[] Signature { get; init; }
+
     internal static HttpSignatureVerification Fail(
         string errorCode,
         string errorMessage,

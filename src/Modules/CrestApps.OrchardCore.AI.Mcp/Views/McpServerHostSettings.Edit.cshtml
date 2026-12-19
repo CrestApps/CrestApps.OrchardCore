@@ -1,0 +1,57 @@
+@using CrestApps.OrchardCore.AI.Mcp.ViewModels
+
+@model McpServerHostSettingsViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="AllowedHosts" class="ocat-label">@T["Allowed hosts"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="AllowedHosts" class="form-control" rows="3" placeholder="example.com"></textarea>
+        <span class="hint">@T["One host name per line, such as example.com or *.example.com. Once one is listed, a request under any other host is refused, which stops DNS rebinding. Loopback names, such as localhost, are always allowed."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="AllowedOrigins" class="ocat-label">@T["Allowed browser origins"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="AllowedOrigins" class="form-control" rows="3" placeholder="https://app.example.com"></textarea>
+        <span class="hint">@T["One origin per line, such as https://app.example.com. A web page from any other origin is refused. Clients that are not browsers send no origin and are not affected."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-auth-section="OpenId">
+    <label asp-for="OpenIdAudience" class="ocat-label">@T["Token audience"]</label>
+    <div class="ocat-end">
+        <input asp-for="OpenIdAudience" class="form-control" placeholder="@Model.DefaultAudience" />
+        @if (string.IsNullOrEmpty(Model.DefaultAudience))
+        {
+            <span class="hint">@T["Another audience an access token may carry to be used here. A token issued for another API is refused. This server's own URL can't be trusted until you set the site's base URL (Settings → General) or list allowed hosts, so set one of those or enter an audience here."]</span>
+        }
+        else
+        {
+            <span class="hint">@T["A token issued for this server's URL, {0}, which MCP clients ask for as the resource, is accepted. Enter another audience only if your authorization server issues tokens for it. A token issued for another API is refused. With Orchard Core's OpenID server, add a scope whose resources include the audience.", Model.DefaultAudience]</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-auth-section="OpenId">
+    <label asp-for="OpenIdAuthorizationServer" class="ocat-label">@T["Authorization server"]</label>
+    <div class="ocat-end">
+        <input asp-for="OpenIdAuthorizationServer" class="form-control" />
+        @if (string.IsNullOrEmpty(Model.MetadataUrl))
+        {
+            <span class="hint">@T["The issuer of the tokens, published to MCP clients in the protected resource metadata once the server's URL is known. Leave empty when this site issues them."]</span>
+        }
+        else
+        {
+            <span class="hint">@T["The issuer of the tokens, published to MCP clients at {0}. Leave empty when this site issues them.", Model.MetadataUrl]</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-auth-section="OpenId">
+    <label asp-for="OpenIdScopes" class="ocat-label">@T["Scopes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="OpenIdScopes" class="form-control" rows="2" placeholder="mcp"></textarea>
+        <span class="hint">@T["The scopes MCP clients ask for, one per line, published to them with the authorization server."]</span>
+    </div>
+</div>

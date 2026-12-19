@@ -10,6 +10,7 @@ using CrestApps.Core.Infrastructure.Indexing;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.Core.AI.Realtime;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Fluid;
 using Microsoft.AspNetCore.Authorization;
@@ -47,10 +48,31 @@ public static class ServiceCollectionExtensions
         // that provide IShellConfiguration (the tenant configuration) instead.
         services.ReplaceConfigurationServices();
 
+        // The gate tells an API key, a host key or an OpenID application from a signed-in person before it decides.
+        services.Replace(ServiceDescriptor.Scoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>());
+
+        // Work without a person (post-session tasks, workflow AI tasks, the MCP and A2A settings keys) acts as the role
+        // its settings name, with exactly that role's permissions, or as a visitor.
+        services.Replace(ServiceDescriptor.Scoped<IAIServiceIdentityProvider, OrchardCoreAIServiceIdentityProvider>());
+        services
+            .AddScoped<AIServiceIdentityRoles>()
+            .AddScoped<AIServiceIdentityWorkSnapshots>()
+            .AddScoped<IAIProfileCapabilityAccessCheck, AIServiceIdentityProfileAccessCheck>()
+            .AddScoped<IAIProfileCapabilityAccessCheck, AIServiceIdentityWorkflowProfileAccessCheck>()
+            .AddScoped<IAIServiceIdentityRoleSource, AIProfilePostSessionRoleSource>()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, AIServiceIdentityProfileHandler>()
+            .AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
+
+        // Permission names an access rule of a tool instance, a connection, an agent, a prompt or a resource names,
+        // and each record's default permission (AccessAITool_{name}, AccessMcpConnection_{id}...), are Orchard
+        // Core permissions. CrestApps.Core's resolver reads them as policy names, which Orchard Core does not have.
+        services.Replace(ServiceDescriptor.Scoped<IAIToolPermissionResolver, OrchardCoreAIToolPermissionResolver>());
+
         services
             .AddCatalogManagers()
             .AddScoped<ISearchIndexProfileStore, OrchardCoreSearchIndexProfileStore>()
             .AddScoped<DefaultSpeechVoicePresenter>()
+            .AddScoped<AIToolAccessRuleEditor>()
             .AddScoped<TextToSpeechVoiceSelector>()
             .AddScoped<AIModelParameterViewService>();
 
@@ -60,9 +82,6 @@ public static class ServiceCollectionExtensions
             .AddScoped<IAuthorizationHandler, SignedInUserAuthorizationHandler>()
             .AddScoped<IAuthorizationHandler, AIAgentAuthorizationHandler>()
             .AddTransient<IConfigureOptions<StoreCollectionOptions>, StoreCollectionOptionsConfiguration>();
-
-        // A tool that does not say who may call it on its registration does not run.
-        services.Configure<AIToolDefinitionOptions>(options => options.RequireAccessRules = true);
 
         return services;
     }

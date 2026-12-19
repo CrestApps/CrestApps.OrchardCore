@@ -1,0 +1,141 @@
+@using CrestApps.OrchardCore.AI.Mcp.ViewModels
+
+@model McpServerCapabilitiesViewModel
+
+@{
+    var exposeAllPromptsId = Html.IdFor(m => m.ExposeAllPrompts);
+    var exposeAllResourcesId = Html.IdFor(m => m.ExposeAllResources);
+}
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            @if (Model.CanExposeAll)
+            {
+                <input type="checkbox" class="form-check-input" asp-for="ExposeAllPrompts" data-mcp-expose-all="prompts" />
+            }
+            else
+            {
+                @* Not posted: only a user who may pick every tool can change it. *@
+                <input type="checkbox" class="form-check-input" id="@exposeAllPromptsId" checked="@Model.ExposeAllPrompts" disabled data-mcp-expose-all="prompts" />
+            }
+            <label class="form-check-label" for="@exposeAllPromptsId">@T["Expose all prompts"]</label>
+            <span class="hint dashed">@T["When enabled, every prompt, including the ones added later, is listed to MCP clients and the selection below is ignored. Leave disabled to expose only the prompts you select."]</span>
+            @if (!Model.CanExposeAll)
+            {
+                <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-mcp-selection="prompts">
+    <label class="ocat-label">@T["Prompts"]</label>
+    <div class="ocat-end">
+        @if (Model.Prompts.Count == 0)
+        {
+            <div class="form-text">@T["There are no prompts yet."]</div>
+        }
+        @for (var i = 0; i < Model.Prompts.Count; i++)
+        {
+            var entry = Model.Prompts[i];
+            var id = Html.IdFor(m => m.SelectedPrompts) + "_" + i;
+
+            <div class="form-check">
+                @if (entry.IsUnavailable && !Model.CanExposeAll)
+                {
+                    @* Not posted: the name was set by code or a recipe and is kept as it is. *@
+                    <input type="checkbox" class="form-check-input" id="@id" checked disabled />
+                }
+                else
+                {
+                    <input type="checkbox" class="form-check-input" id="@id" name="@Html.NameFor(m => m.SelectedPrompts)" value="@entry.Value" checked="@entry.IsSelected" />
+                }
+                <label class="form-check-label" for="@id">@entry.Title</label>
+                @if (entry.IsUnavailable)
+                {
+                    <span class="hint dashed">@(Model.CanExposeAll ? T["Set by code or a recipe and not listed here. Untick it to stop exposing it."] : T["Set by code or a recipe and not listed here, so it is kept as it is."])</span>
+                }
+                else if (!string.IsNullOrEmpty(entry.Description))
+                {
+                    <span class="hint dashed">@entry.Description</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            @if (Model.CanExposeAll)
+            {
+                <input type="checkbox" class="form-check-input" asp-for="ExposeAllResources" data-mcp-expose-all="resources" />
+            }
+            else
+            {
+                @* Not posted: only a user who may pick every tool can change it. *@
+                <input type="checkbox" class="form-check-input" id="@exposeAllResourcesId" checked="@Model.ExposeAllResources" disabled data-mcp-expose-all="resources" />
+            }
+            <label class="form-check-label" for="@exposeAllResourcesId">@T["Expose all resources"]</label>
+            <span class="hint dashed">@T["When enabled, every resource, including the ones added later, is listed to MCP clients and the selection below is ignored. Leave disabled to expose only the resources you select."]</span>
+            @if (!Model.CanExposeAll)
+            {
+                <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" data-mcp-selection="resources">
+    <label class="ocat-label">@T["Resources"]</label>
+    <div class="ocat-end">
+        @if (Model.Resources.Count == 0)
+        {
+            <div class="form-text">@T["There are no resources yet."]</div>
+        }
+        @for (var i = 0; i < Model.Resources.Count; i++)
+        {
+            var entry = Model.Resources[i];
+            var id = Html.IdFor(m => m.SelectedResources) + "_" + i;
+
+            <div class="form-check">
+                @if (entry.IsUnavailable && !Model.CanExposeAll)
+                {
+                    @* Not posted: the name was set by code or a recipe and is kept as it is. *@
+                    <input type="checkbox" class="form-check-input" id="@id" checked disabled />
+                }
+                else
+                {
+                    <input type="checkbox" class="form-check-input" id="@id" name="@Html.NameFor(m => m.SelectedResources)" value="@entry.Value" checked="@entry.IsSelected" />
+                }
+                <label class="form-check-label" for="@id">@entry.Title</label>
+                @if (entry.IsUnavailable)
+                {
+                    <span class="hint dashed">@(Model.CanExposeAll ? T["Set by code or a recipe and not listed here. Untick it to stop exposing it."] : T["Set by code or a recipe and not listed here, so it is kept as it is."])</span>
+                }
+                else if (!string.IsNullOrEmpty(entry.Description))
+                {
+                    <span class="hint dashed">@entry.Description</span>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<script at="Foot">
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-mcp-expose-all]').forEach(checkbox => {
+            const selection = document.querySelector(`[data-mcp-selection="${checkbox.dataset.mcpExposeAll}"]`);
+
+            if (!selection) {
+                return;
+            }
+
+            const toggle = () => selection.classList.toggle('d-none', checkbox.checked);
+
+            checkbox.addEventListener('change', toggle);
+            toggle();
+        });
+    });
+</script>

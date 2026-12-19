@@ -11,7 +11,8 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Acp;
 
 /// <summary>
 /// Signs an ACP request in before the endpoint runs: it reads the body once, checks <c>API-Version</c>, finds the
-/// platform by its API key or OAuth bearer token, and verifies the request's <c>Signature</c> when the platform signs.
+/// platform by its API key or OAuth bearer token, and verifies the request's <c>Signature</c> when the platform signs,
+/// bound to the operation, the checkout session and the idempotency key it first came with.
 /// </summary>
 public sealed class AcpRequestFilter : IEndpointFilter
 {
@@ -48,16 +49,19 @@ public sealed class AcpRequestFilter : IEndpointFilter
         }
 
         var agentRequest = signIn.Request;
-        var signatureError = AcpSignatureCheck.Check(
+        var signatureError = await AcpSignatureCheck.CheckAsync(
+            httpContext,
             agentRequest.Platform,
             AcpRequestSignature.TryGetSigningInput(body, out var input) ? input : null,
             request.Headers[AcpRequestSignature.SignatureHeader].ToString(),
             request.Headers[AcpRequestSignature.TimestampHeader].ToString(),
-            GetNow(httpContext));
+            AcpSignatureReplayGuard.GetOperation(httpContext),
+            AcpSignatureReplayGuard.GetCheckoutId(httpContext),
+            request.Headers[AcpEndpoints.Idempotency.KeyHeader].ToString());
 
         if (signatureError is not null)
         {
-            return AcpResults.Error(StatusCodes.Status401Unauthorized, AcpSignatureCheck.ErrorCode, signatureError);
+            return AcpResults.Error(signatureError.StatusCode, signatureError.Code, signatureError.Message);
         }
 
         agentRequest.Set(httpContext);
@@ -124,6 +128,8 @@ public sealed class AcpRequestFilter : IEndpointFilter
         var request = new AgentRequest
         {
             Platform = platform,
+            Scopes = authentication.Scopes ?? [],
+            LinkedUserId = authentication.CheckoutUserId,
             Body = body ?? [],
             Json = AgentRequestBody.Parse(body),
             Version = version,
@@ -134,7 +140,8 @@ public sealed class AcpRequestFilter : IEndpointFilter
                 ProtocolVersion = version,
                 TestMode = platform.TestMode,
                 AllowedPaymentHandlers = platform.AllowedPaymentHandlers ?? [],
-                UserId = authentication.UserId,
+                // A buyer's token checks out as the buyer only with the scope they consented to, as UCP requires.
+                UserId = authentication.CheckoutUserId,
                 ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
             },
         };

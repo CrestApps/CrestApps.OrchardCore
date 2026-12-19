@@ -1,4 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Security.Claims;
+using System.Threading.Channels;
 using A2A;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Completions;
@@ -6,6 +8,7 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -21,6 +24,8 @@ namespace CrestApps.Core.AI.A2A.Services;
 /// </summary>
 internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
 {
+    private const string NoResponseMessage = "The agent did not produce a response.";
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
 
@@ -53,33 +58,31 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
 
         try
         {
-            var completionService = services.GetRequiredService<IAICompletionService>();
-            var completionContextBuilder = services.GetRequiredService<IAICompletionContextBuilder>();
-            var deploymentManager = services.GetRequiredService<IAIDeploymentManager>();
+            // The access gate decides the call right before the agent runs, and the call is audited, as an MCP client's
+            // call of an agent is. A refused call is answered as an agent that is not found.
+            var (_, text) = await A2AExposedAgents.RunAsync(
+                services,
+                context.Caller,
+                context.Profile,
+                async token =>
+                {
+                    var (completionService, completionContext, deployment) = await PrepareCompletionAsync(services, context.Profile, token);
 
-            var completionContext = await completionContextBuilder.BuildAsync(context.Profile, cancellationToken: cancellationToken);
-            completionContext.DisableTools = true;
-            completionContext.AdditionalProperties[AICompletionContextKeys.UsageContextType] = AIUsageCategories.AgentToAgent;
+                    var completion = await completionService.CompleteAsync(
+                        deployment,
+                        [new ChatMessage(ChatRole.User, context.Prompt)],
+                        completionContext,
+                        token);
 
-            var deployment = await deploymentManager.ResolveSlotAsync(
-                AIDeploymentSlotNames.Chat,
-                deploymentName: completionContext.ChatDeploymentName,
-                cancellationToken: cancellationToken)
-                ?? throw new InvalidOperationException($"Unable to resolve a chat deployment for profile '{context.Profile.Name}'.");
+                    var responseText = completion.Messages.FirstOrDefault()?.Text;
 
-            var completion = await completionService.CompleteAsync(
-                deployment,
-                [new ChatMessage(ChatRole.User, context.Prompt)],
-                completionContext,
+                    return !string.IsNullOrEmpty(responseText) ? responseText : NoResponseMessage;
+                },
                 cancellationToken);
-
-            var responseText = completion.Messages.FirstOrDefault()?.Text;
 
             return new SendMessageResponse
             {
-                Message = CreateAgentMessage(
-                    context.ContextId,
-                    !string.IsNullOrEmpty(responseText) ? responseText : "The agent did not produce a response."),
+                Message = CreateAgentMessage(context.ContextId, text),
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -110,39 +113,20 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
             yield break;
         }
 
+        // The agent runs in its own task, behind the same access check and audit as the non-streaming path, and hands
+        // each chunk over as it comes. The task starts here so it carries the caller and the call path it is named for.
+        var chunks = Channel.CreateUnbounded<string>(new UnboundedChannelOptions
+        {
+            SingleReader = true,
+            SingleWriter = true,
+        });
+
+        var run = RunStreamingAsync(services, context, chunks.Writer, cancellationToken);
+
         yield return CreateStatusUpdate(taskId, context.ContextId, TaskState.Working, _clock.UtcNow);
 
-        var responseText = new System.Text.StringBuilder();
-
-        var completionService = services.GetRequiredService<IAICompletionService>();
-        var completionContextBuilder = services.GetRequiredService<IAICompletionContextBuilder>();
-        var deploymentManager = services.GetRequiredService<IAIDeploymentManager>();
-
-        var completionContext = await completionContextBuilder.BuildAsync(context.Profile, cancellationToken: cancellationToken);
-        completionContext.DisableTools = true;
-        completionContext.AdditionalProperties[AICompletionContextKeys.UsageContextType] = AIUsageCategories.AgentToAgent;
-
-        var deployment = await deploymentManager.ResolveSlotAsync(
-            AIDeploymentSlotNames.Chat,
-            deploymentName: completionContext.ChatDeploymentName,
-            cancellationToken: cancellationToken)
-            ?? throw new InvalidOperationException($"Unable to resolve a chat deployment for profile '{context.Profile.Name}'.");
-
-        await foreach (var update in completionService.CompleteStreamingAsync(
-            deployment,
-            [new ChatMessage(ChatRole.User, context.Prompt)],
-            completionContext,
-            cancellationToken))
+        await foreach (var chunk in chunks.Reader.ReadAllAsync(cancellationToken))
         {
-            var chunk = update.Text;
-
-            if (string.IsNullOrEmpty(chunk))
-            {
-                continue;
-            }
-
-            responseText.Append(chunk);
-
             yield return new StreamResponse
             {
                 ArtifactUpdate = new TaskArtifactUpdateEvent
@@ -157,11 +141,76 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
             };
         }
 
-        var finalText = responseText.Length > 0
-            ? responseText.ToString()
-            : "The agent did not produce a response.";
+        var (ran, finalText) = await run;
 
-        yield return CreateStatusUpdate(taskId, context.ContextId, TaskState.Completed, _clock.UtcNow, finalText);
+        yield return CreateStatusUpdate(taskId, context.ContextId, ran ? TaskState.Completed : TaskState.Failed, _clock.UtcNow, finalText);
+    }
+
+    private static async Task<(bool Ran, string Text)> RunStreamingAsync(
+        IServiceProvider services,
+        A2AExecutionContext context,
+        ChannelWriter<string> chunks,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await A2AExposedAgents.RunAsync(
+                services,
+                context.Caller,
+                context.Profile,
+                async token =>
+                {
+                    var (completionService, completionContext, deployment) = await PrepareCompletionAsync(services, context.Profile, token);
+                    var responseText = new System.Text.StringBuilder();
+
+                    await foreach (var update in completionService.CompleteStreamingAsync(
+                        deployment,
+                        [new ChatMessage(ChatRole.User, context.Prompt)],
+                        completionContext,
+                        token))
+                    {
+                        var chunk = update.Text;
+
+                        if (string.IsNullOrEmpty(chunk))
+                        {
+                            continue;
+                        }
+
+                        responseText.Append(chunk);
+
+                        await chunks.WriteAsync(chunk, token);
+                    }
+
+                    return responseText.Length > 0 ? responseText.ToString() : NoResponseMessage;
+                },
+                cancellationToken);
+        }
+        finally
+        {
+            chunks.TryComplete();
+        }
+    }
+
+    private static async Task<(IAICompletionService Service, AICompletionContext Context, AIDeployment Deployment)> PrepareCompletionAsync(
+        IServiceProvider services,
+        AIProfile profile,
+        CancellationToken cancellationToken)
+    {
+        var completionService = services.GetRequiredService<IAICompletionService>();
+        var completionContextBuilder = services.GetRequiredService<IAICompletionContextBuilder>();
+        var deploymentManager = services.GetRequiredService<IAIDeploymentManager>();
+
+        var completionContext = await completionContextBuilder.BuildAsync(profile, cancellationToken: cancellationToken);
+        completionContext.DisableTools = true;
+        completionContext.AdditionalProperties[AICompletionContextKeys.UsageContextType] = AIUsageCategories.AgentToAgent;
+
+        var deployment = await deploymentManager.ResolveSlotAsync(
+            AIDeploymentSlotNames.Chat,
+            deploymentName: completionContext.ChatDeploymentName,
+            cancellationToken: cancellationToken)
+            ?? throw new InvalidOperationException($"Unable to resolve a chat deployment for profile '{profile.Name}'.");
+
+        return (completionService, completionContext, deployment);
     }
 
     /// <inheritdoc/>
@@ -204,8 +253,7 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
     {
         var services = GetRequestServices();
         var options = services.GetRequiredService<IOptions<A2AHostOptions>>().Value;
-        var profileManager = services.GetRequiredService<IAIProfileManager>();
-        var profiles = await profileManager.GetAsync(AIProfileType.Agent, cancellationToken);
+        var profiles = await A2AExposedAgents.GetAsync(services, _httpContextAccessor.HttpContext?.User, cancellationToken);
         var agentUrl = BuildAgentUrl();
 
         if (options.ExposeAgentsAsSkill)
@@ -289,58 +337,46 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
         var message = request.Message;
         var contextId = message?.ContextId ?? Guid.NewGuid().ToString();
         var prompt = message?.Parts?.FirstOrDefault(part => !string.IsNullOrWhiteSpace(part.Text))?.Text;
+        var caller = _httpContextAccessor.HttpContext?.User;
 
         if (string.IsNullOrWhiteSpace(prompt))
         {
-            return new A2AExecutionContext(contextId, null, null, "No text message was provided.");
+            return new A2AExecutionContext(contextId, null, null, caller, "No text message was provided.");
         }
 
         var options = services.GetRequiredService<IOptions<A2AHostOptions>>().Value;
-        var targetProfile = await ResolveTargetProfileAsync(services, options, message, cancellationToken);
 
-        if (targetProfile is null)
-        {
-            return new A2AExecutionContext(contextId, prompt, null, "No agents are available to process this request.");
-        }
+        // Only the agents the host exposes, the caller may chat with and their own rule offers to the caller can run.
+        var (targetProfile, error) = await A2AExposedAgents.ResolveAsync(services, caller, GetRequestedAgentName(options, message), cancellationToken);
 
-        return new A2AExecutionContext(contextId, prompt, targetProfile, null);
+        return targetProfile is null
+            ? new A2AExecutionContext(contextId, prompt, null, caller, error)
+            : new A2AExecutionContext(contextId, prompt, targetProfile, caller, null);
     }
 
-    private async Task<AIProfile> ResolveTargetProfileAsync(
-        IServiceProvider services,
-        A2AHostOptions options,
-        Message message,
-        CancellationToken cancellationToken)
+    private string GetRequestedAgentName(A2AHostOptions options, Message message)
     {
-        var profileManager = services.GetRequiredService<IAIProfileManager>();
-        var profiles = await profileManager.GetAsync(AIProfileType.Agent, cancellationToken);
-
-        AIProfile targetProfile = null;
-
         if (!options.ExposeAgentsAsSkill)
         {
             var agentName = _httpContextAccessor.HttpContext?.Request.Query["agent"].FirstOrDefault();
 
             if (!string.IsNullOrEmpty(agentName))
             {
-                targetProfile = profiles?.FirstOrDefault(p =>
-                    string.Equals(p.Name, agentName, StringComparison.OrdinalIgnoreCase));
+                return agentName;
             }
         }
 
-        if (targetProfile is null &&
-            message?.Metadata?.TryGetValue("agentName", out var agentNameElement) == true)
+        if (message?.Metadata?.TryGetValue("agentName", out var agentNameElement) == true)
         {
             var metaAgentName = agentNameElement.GetString();
 
             if (!string.IsNullOrEmpty(metaAgentName))
             {
-                targetProfile = profiles?.FirstOrDefault(p =>
-                    string.Equals(p.Name, metaAgentName, StringComparison.OrdinalIgnoreCase));
+                return metaAgentName;
             }
         }
 
-        return targetProfile ?? profiles?.FirstOrDefault();
+        return null;
     }
 
     private IServiceProvider GetRequestServices()
@@ -407,5 +443,6 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
         string ContextId,
         string Prompt,
         AIProfile Profile,
+        ClaimsPrincipal Caller,
         string ErrorMessage);
 }

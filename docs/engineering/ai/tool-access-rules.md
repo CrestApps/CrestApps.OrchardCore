@@ -52,7 +52,7 @@
 | `callBackSharedVoicemail` | ContactCenter | External | Policy `SharedVoicemailPolicy` |
 | `cancelAIActivity` | Omnichannel.Managements | Write | Permission `EditActivity` |
 | `cancelBooking` | Bookings | Destructive | Permission `ManageBookings` |
-| `cancelCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `cancelCalendarEvent` | Calendars | External | Permission `AccessCalendars` |
 | `cancelInstallmentPlan` | Subscriptions | Destructive | Permission `ManageInstallmentPlans` |
 | `cancelMarketingCampaign` | Marketing | Write | Permission `ManageMarketing` |
 | `cancelOpenShift` | Workforce | Write | Policy `TeamShiftExchangePolicy` |
@@ -107,14 +107,14 @@
 | `convert_to_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `copy_slide_elements` | CrestApps.Core.AI.Documents | - | Anyone |
 | `createAITestCaseFromConversation` | AI.Agent | Write | Permission `ManageAIQuality` |
-| `createCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `createCalendarEvent` | Calendars | External | Permission `AccessCalendars` |
 | `createInstallmentPlan` | Subscriptions | Write | Permission `ManageInstallmentPlans` |
 | `createOrUpdateContentItem` | AI.Agent | Write | Policy `SaveContentItemPolicy` |
 | `createOrUpdateWorkflow` | AI.Agent | Security | Policy `ImportWorkflowPolicy` |
 | `createShiftSchedule` | Workforce | Write | Policy `TeamSchedulesPolicy` |
 | `createShiftTrade` | Workforce | External | Policy `TeamShiftExchangePolicy` |
 | `createShipment` | Shipping | Write | Permission `FulfillOrders` |
-| `createTenant` | AI.Agent | Write | Permission `ManageTenants` |
+| `createTenant` | AI.Agent | Security | Permission `ManageTenants` |
 | `createTicket` | Tickets | Write | Policy `TicketDeskPolicy` |
 | `createVisits` | Dispatch | Write | Permission `ManageDispatch` |
 | `createWorkersForAgents` | Workforce.ContactCenter | Write | Permission `ManageWorkers` |
@@ -123,7 +123,7 @@
 | `create_survey_draft` | Surveys.AI | Write | Permission `ManageOwnSurveys` |
 | `create_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `cross_reference_pdfs` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `current_date_time` | CrestApps.Core.AI | - | Anyone |
+| `current_date_time` | CrestApps.Core.AI | Read | Anyone |
 | `decideApprovalRequest` | Approvals | Destructive | Policy `ApprovalRequestPolicy` |
 | `decideAttendanceException` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `decideInvoiceApproval` | Invoicing | Destructive | Permission `ApproveInvoices` |
@@ -225,8 +225,8 @@
 | `edit_pdf_metadata` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `edit_pdf_pages` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `emailGiftCard` | Orders | External | Permission `ManageGiftCards` |
-| `enableSiteFeature` | AI.Agent | Write | Permission `ManageFeatures` |
-| `enableTenant` | AI.Agent | Write | Permission `ManageTenants` |
+| `enableSiteFeature` | AI.Agent | Security | Permission `ManageFeatures` |
+| `enableTenant` | AI.Agent | Security | Permission `ManageTenants` |
 | `endCall` | Omnichannel.Voice.Core | Write | Anyone |
 | `endMembership` | Memberships | Destructive | Permission `ManageMemberships` |
 | `eraseCallRecording` | ContactCenter | Destructive | Policy `CallRecordingPolicy` |
@@ -578,7 +578,7 @@
 | `mcp_invoke` | CrestApps.Core.AI.Mcp | - | Anyone |
 | `moderateClassified` | Classifieds | External | Permission `ModerateClassifieds` |
 | `moderateProductReview` | Reviews | Write | Permission `ManageProductReviews` |
-| `moveCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `moveCalendarEvent` | Calendars | External | Permission `AccessCalendars` |
 | `moveChildTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
 | `moveMediaFiles` | AI.Agent | Write | Policy `ManageMediaPathPolicy` |
 | `move_slide` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -624,7 +624,7 @@
 | `recordWorkOrderPartUsed` | WorkOrders | Write | Permission `ManageWorkOrders` |
 | `redact_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `reforecastIntraday` | Workforce.ContactCenter | Write | Permission `ManageWorkforceForecasts` |
-| `refreshConnectedDataSet` | DataConnectors | Write | Permission `RefreshConnectedDataSets` |
+| `refreshConnectedDataSet` | DataConnectors | External | Permission `RefreshConnectedDataSets` |
 | `refresh_slide_data` | CrestApps.Core.AI.Documents | - | Anyone |
 | `refundOrder` | Orders | External | Permission `ManageOrders` |
 | `refundPayment` | Transactions | External | Permission `ManageRefunds` |
@@ -652,7 +652,7 @@
 | `resolveRefund` | Transactions | External | Permission `ManageRefunds` |
 | `resolveSiteProvisioningJob` | Subscriptions | Write | Permission `ManageSubscriptions` |
 | `respondToCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
-| `restoreAIProfileVersion` | AI.Agent | Security | Permission `ManageAIProfiles` |
+| `restoreAIProfileVersion` | AI.Agent | Security | Policy `RestoreAIProfileVersionPolicy` |
 | `restoreChildTenant` | TenantHierarchy | Security | Permission `RemoveChildTenants` |
 | `restoreContentItemVersion` | AI.Agent | Write | Policy `RestoreContentItemVersionPolicy` |
 | `restoreReportDesignVersion` | Reports | Write | Policy `ChangeReportDesignPolicy` |
@@ -679,7 +679,7 @@
 | `saveAIDeployment` | AI.Agent | External | Permission `ManageAIDeployments` |
 | `saveAIFileSource` | AI.FileSources | Write | Permission `ManageFileSources` |
 | `saveAIPersona` | AI.Agent | Write | Permission `ManageAIPersonas` |
-| `saveAIProfile` | AI.Agent | Write | Permission `ManageAIProfiles` |
+| `saveAIProfile` | AI.Agent | Write | Policy `SaveAIProfilePolicy` |
 | `saveAIProfileTemplate` | AI.Agent | Write | Permission `ManageAIProfileTemplates` |
 | `saveAIToolInstance` | AI.Agent | External | Policy `ManageAIToolInstancePolicy` |
 | `saveAIWebCrawler` | AI.WebCrawlers | External | Permission `ManageWebCrawlers` |
@@ -776,7 +776,7 @@
 | `sendMessagingBroadcast` | Omnichannel.Messaging | External | Policy `SendMessagingBroadcastPolicy` |
 | `sendMessagingMessage` | Omnichannel.Messaging | External | Policy `MessagingConversationPolicy` |
 | `sendNoteToLiveAIVoiceCall` | ContactCenter | External | Policy `SendNoteToLiveAIVoiceCallPolicy` |
-| `sendNotification` | AI.Agent | External | Anyone |
+| `sendNotification` | AI.Agent | External | Permission `SendNotificationsWithAITools` |
 | `sendOrderInvoice` | Orders | External | Permission `ManageOrders` |
 | `sendOrderToFulfillmentPartners` | Fulfillment | External | Permission `FulfillOrders` |
 | `sendReportSubscription` | Reports | External | Policy `ReportSubscriptionPolicy` |
@@ -838,7 +838,7 @@
 | `tag_pdf_accessibility` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `terminateStaffMember` | Staff | Destructive | Policy `ManageStaffMemberPolicy` |
 | `testAIProfile` | AI.Agent | External | Policy `QueryAIProfilePolicy` |
-| `testDataConnection` | DataConnectors | Read | Permission `ManageDataConnections` |
+| `testDataConnection` | DataConnectors | External | Permission `ManageDataConnections` |
 | `testShippingRates` | Shipping | Read | Permission `ManageShipping` |
 | `transferMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
 | `transferStock` | Inventory | Write | Permission `ManageInventory` |
@@ -846,7 +846,7 @@
 | `undo_presentation_change` | CrestApps.Core.AI.Documents | - | Anyone |
 | `unmakeParentTenant` | TenantHierarchy | Security | Permission `ManageTenantHierarchy` |
 | `unpublishContentItem` | AI.Agent | Write | Policy `PublishContentItemPolicy` |
-| `updateCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
+| `updateCalendarEvent` | Calendars | External | Permission `AccessCalendars` |
 | `updateGiftCard` | Orders | Write | Permission `ManageGiftCards` |
 | `updateMessagingConversation` | Omnichannel.Messaging | Write | Policy `MessagingConversationPolicy` |
 | `updateOrderReturnStatus` | Orders | External | Permission `ManageOrders` |

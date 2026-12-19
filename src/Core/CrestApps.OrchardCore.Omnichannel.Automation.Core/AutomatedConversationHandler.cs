@@ -9,6 +9,8 @@ using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Resilience;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Core;
@@ -74,6 +76,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
     private readonly ILocalLock _localLock;
     private readonly ISession _session;
     private readonly IClock _clock;
+    private readonly IToolRegistry _toolRegistry;
+    private readonly IAIToolAccessGate _accessGate;
+    private readonly AIToolDefinitionOptions _toolDefinitions;
+    private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
+    private readonly IUserAccessor _userAccessor;
     private readonly DocumentJsonSerializerOptions _jsonSerializerOptions;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
@@ -103,6 +110,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
     /// <param name="session">The session.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="jsonSerializerOptions">The document serializer options.</param>
+    /// <param name="toolRegistry">The tool registry, which supplies the profile's tools for each reply.</param>
+    /// <param name="accessGate">Decides which of the profile's tools a customer, who is not signed in, is offered.</param>
+    /// <param name="toolDefinitions">The registered tools, which hold the rule of the transfer tool.</param>
+    /// <param name="conversationContextFactory">Describes the thread as a conversation for the system message and the tools.</param>
+    /// <param name="userAccessor">Makes the customer the caller the tools run for.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AutomatedConversationHandler(
@@ -128,6 +140,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         ISession session,
         IClock clock,
         IOptions<DocumentJsonSerializerOptions> jsonSerializerOptions,
+        IToolRegistry toolRegistry,
+        IAIToolAccessGate accessGate,
+        IOptions<AIToolDefinitionOptions> toolDefinitions,
+        IOmnichannelConversationContextFactory conversationContextFactory,
+        IUserAccessor userAccessor,
         ILogger<AutomatedConversationHandler> logger,
         IStringLocalizer<AutomatedConversationHandler> stringLocalizer)
     {
@@ -153,6 +170,11 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         _session = session;
         _clock = clock;
         _jsonSerializerOptions = jsonSerializerOptions.Value;
+        _toolRegistry = toolRegistry;
+        _accessGate = accessGate;
+        _toolDefinitions = toolDefinitions.Value;
+        _conversationContextFactory = conversationContextFactory;
+        _userAccessor = userAccessor;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -616,11 +638,9 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
 
         try
         {
-            // Anyone can write to the address, so the customer's message is untrusted input and the profile's own tools are
-            // never offered to an automated reply (nothing attaches them on this path). Function calling stays on only for
-            // the transfer tool attached below, when a person is available; it can do no more than hand the customer over.
-            var context = await _completionContextBuilder.BuildAsync(turn.Profile, builder => builder.DisableTools = !handoffAvailable, generationToken);
-            context.AdditionalProperties["Session"] = turn.ChatSession;
+            // The customer's message is untrusted input, so the reply is offered only the tools a visitor may call.
+            var (context, replyScope) = await BuildReplyContextAsync(turn, handoffAvailable, generationToken);
+            using var scope = replyScope;
 
             // The subject the customer wrote under says what the conversation is about, on a channel that has one. It is the
             // customer's own words, so it goes in their turn, never in an instruction to the model.
@@ -630,8 +650,6 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
             // guidance is a leading system message, so it never reaches the should-respond judgement.
             if (handoffAvailable)
             {
-                AttachTransferToAgentTool(context);
-
                 var instructions = OmnichannelHandoffHelper.BuildHandoffInstructions(turn.FlowSettings);
 
                 if (!string.IsNullOrEmpty(instructions))
@@ -757,22 +775,6 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         {
             _logger.LogInformation("The contact of Activity {ActivityId} opted out of {Channel}; the automated conversation was cancelled.", activity.ItemId.SanitizeLogValue(), channel.Channel);
         }
-    }
-
-    // The transfer tool is attached to this one completion as a scoped system tool, because the automated conversation
-    // calls the completion service directly and the profile's tool list skips system tools.
-    private static void AttachTransferToAgentTool(AICompletionContext context)
-    {
-        var entry = new ToolRegistryEntry
-        {
-            Id = OmnichannelHandoffHelper.TransferToAgentToolName,
-            Name = OmnichannelHandoffHelper.TransferToAgentToolName,
-            Description = "Transfers the current conversation to a live human agent.",
-            Source = ToolRegistryEntrySource.System,
-            CreateAsync = serviceProvider => ValueTask.FromResult(serviceProvider.GetKeyedService<AITool>(OmnichannelHandoffHelper.TransferToAgentToolName)),
-        };
-
-        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = new List<ToolRegistryEntry> { entry };
     }
 
     // A conversation an entry point's AI agent started can have no subject, and a message from an unknown sender no contact.

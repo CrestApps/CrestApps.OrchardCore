@@ -3,14 +3,17 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AgentSkills.Mcp.Extensions;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Sources;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
+using CrestApps.OrchardCore.AI.Mcp.Endpoints;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.AI.Mcp.Migrations;
 using CrestApps.OrchardCore.AI.Mcp.Recipes;
@@ -18,9 +21,11 @@ using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.AspNetCore;
@@ -29,7 +34,9 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
+using OrchardCore.Recipes.Events;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
 
@@ -59,13 +66,17 @@ public sealed class Startup : StartupBase
             .AddDataMigration<McpConnectionClientsMigrations>()
             .AddCoreAISseMcpClientTransport()
             .AddDisplayDriver<AIProfile, AIProfileMcpConnectionsDisplayDriver>()
+            .AddScoped<IAIProfileCapabilityAccessCheck, McpConnectionProfileAccessCheck>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateMcpConnectionsDisplayDriver>()
             .AddDisplayDriver<ChatInteraction, ChatInteractionMcpConnectionsDisplayDriver>()
             .AddNavigationProvider<McpAdminMenu>()
             .AddPermissionProvider<McpPermissionsProvider>()
+            .AddPermissionProvider<McpConnectionAccessPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
-            .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>();
+            .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>()
+            .AddDisplayDriver<McpConnection, McpConnectionAccessDisplayDriver>()
+            .AddDisplayDriver<McpToolPinChange, McpToolPinChangeDisplayDriver>();
     }
 }
 
@@ -143,7 +154,8 @@ public sealed class McpServerStartup : StartupBase
     {
         services.AddCoreAIMcpServer()
            .AddCoreAIMcpServerStoresYesSql()
-           .AddDataMigration<McpConnectionServerMigrations>();
+           .AddDataMigration<McpConnectionServerMigrations>()
+           .AddDataMigration<McpServerApiKeyMigrations>();
 
         services.AddOrchardCoreAgentSkillServices(_ => { });
 
@@ -156,26 +168,44 @@ public sealed class McpServerStartup : StartupBase
         // Register the MCP server site settings editor so operators can configure authentication and
         // opt in the tools and tool instances exposed to MCP clients.
         services.AddSiteDisplayDriver<McpServerSettingsDisplayDriver>()
+            .AddSiteDisplayDriver<McpServerKeyIdentityDisplayDriver>()
+            .AddSiteDisplayDriver<McpServerHostSettingsDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, McpServerPermissionsProvider.ManageMcpServerSettings);
 
+        // A recipe may carry the API key in plain text; the site keeps only its hash.
+        services.AddTransient<IRecipeEventHandler, McpServerApiKeyRecipeEvents>();
+
         // Register the authorization handler for MCP server.
         services.AddScoped<IAuthorizationHandler, McpServerAuthorizationHandler>();
+        services.AddScoped<IAIProfileReachProvider, McpServerAIProfileReachProvider>();
+
+        // In OpenID mode, a refused request points the client to the protected resource metadata (RFC 9728).
+        // It decorates the handler registered before it, so other modules keep their own handling.
+        var previousResultHandler = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IAuthorizationMiddlewareResultHandler) && !descriptor.IsKeyedService);
+
+        services.RemoveAll<IAuthorizationMiddlewareResultHandler>();
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler>(serviceProvider => new McpAuthorizationResultHandler(CreatePreviousResultHandler(serviceProvider, previousResultHandler)));
 
         // Register API key authentication scheme.
         services.AddAuthentication()
             .AddScheme<McpApiKeyAuthenticationOptions, McpApiKeyAuthenticationHandler>(
                 McpApiKeyAuthenticationDefaults.AuthenticationScheme, options => { });
 
+        // Each prompt and resource has a permission of its own, the default of its access rule.
+        services.AddPermissionProvider<McpCapabilityAccessPermissionsProvider>();
+
         // Register MCP Prompt services.
         services.AddNavigationProvider<McpPromptsAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpPrompt>, McpPromptHandler>()
-            .AddDisplayDriver<McpPrompt, McpPromptDisplayDriver>();
+            .AddDisplayDriver<McpPrompt, McpPromptDisplayDriver>()
+            .AddDisplayDriver<McpPrompt, McpPromptAccessDisplayDriver>();
 
         // Register MCP Resource services.
         services.AddNavigationProvider<McpResourcesAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceHandler>()
-            .AddDisplayDriver<McpResource, McpResourceDisplayDriver>();
+            .AddDisplayDriver<McpResource, McpResourceDisplayDriver>()
+            .AddDisplayDriver<McpResource, McpResourceAccessDisplayDriver>();
 
         // Register the file provider resolver.
         services.AddScoped<IMcpFileProviderResolver, DefaultMcpFileProviderResolver>();
@@ -224,9 +254,25 @@ public sealed class McpServerStartup : StartupBase
         // Always apply the authorization policy. The McpServerAuthorizationHandler dynamically
         // checks McpServerOptions.AuthenticationType on every request, allowing the "None" mode
         // to pass through without credentials.
-        routes.MapMcp("mcp")
-            .RequireAuthorization(McpServerPolicyName);
+        // The origin check refuses web pages from origins that are not allowed and hosts that are not listed, which
+        // stops DNS rebinding.
+        routes.MapMcp(McpProtectedResource.EndpointPath)
+            .RequireMcpOriginCheck()
+            .RequireAuthorization(McpServerPolicyName)
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.McpServer);
+
+        routes.MapMcpProtectedResourceMetadata();
     }
+
+    private static IAuthorizationMiddlewareResultHandler CreatePreviousResultHandler(IServiceProvider serviceProvider, ServiceDescriptor descriptor)
+        => descriptor switch
+        {
+            null => new AuthorizationMiddlewareResultHandler(),
+            { ImplementationInstance: IAuthorizationMiddlewareResultHandler instance } => instance,
+            { ImplementationFactory: not null } => (IAuthorizationMiddlewareResultHandler)descriptor.ImplementationFactory(serviceProvider),
+            { ImplementationType: not null } => (IAuthorizationMiddlewareResultHandler)ActivatorUtilities.CreateInstance(serviceProvider, descriptor.ImplementationType),
+            _ => new AuthorizationMiddlewareResultHandler(),
+        };
 }
 
 /// <summary>
@@ -413,5 +459,26 @@ public sealed class ChatInteractionsWorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigMcpConnectionsDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Holds each MCP caller to a generous number of calls a minute to the MCP server, when Orchard Core's Rate Limits feature
+/// is enabled. The limiter runs before the endpoint's own authentication, so a client that sends the settings key or an
+/// OpenID access token is counted by its IP address; a signed-in browser user is counted by user.
+/// </summary>
+[Feature(McpPermissions.Feature.Server)]
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class McpServerRateLimitsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AIConstants.RateLimitGroups.McpServer,
+            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
+                policyName: AIConstants.RateLimitGroups.McpServer,
+                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
+                window: TimeSpan.FromMinutes(1),
+                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
     }
 }

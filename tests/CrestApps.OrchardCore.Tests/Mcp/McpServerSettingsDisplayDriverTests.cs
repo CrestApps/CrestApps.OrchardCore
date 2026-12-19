@@ -1,0 +1,271 @@
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Security.Claims;
+using CrestApps.Core.AI;
+using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Mcp.Drivers;
+using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
+using OrchardCore.Environment.Options;
+using OrchardCore.Security.Permissions;
+using OrchardCore.Settings;
+
+namespace CrestApps.OrchardCore.Tests.Mcp;
+
+/// <summary>
+/// What the MCP server settings save. Exposing every tool hands MCP clients tools the editor may not pick, so only a
+/// user who may pick every tool can turn it on; the tool list changes only the tools the editor may pick.
+/// </summary>
+public sealed class McpServerSettingsDisplayDriverTests
+{
+    private const string _strongKey = "k9fJ2mQ8xT4vB7nR1cW6yL3pZ5hD0sGa";
+
+    [Fact]
+    public async Task UpdateAsync_WithoutAccessToEveryTool_IgnoresExposeAllTools()
+    {
+        // Arrange
+        var settings = new McpServerSettings { ExposeAllTools = false };
+        var driver = CreateDriver(pickable: ["lookup"], McpServerPermissionsProvider.ManageMcpServerSettings);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: true));
+
+        // Assert
+        Assert.False(settings.ExposeAllTools);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WithAccessToEveryTool_SavesExposeAllTools()
+    {
+        // Arrange
+        var settings = new McpServerSettings { ExposeAllTools = false };
+        var driver = CreateDriver(pickable: ["lookup"], McpServerPermissionsProvider.ManageMcpServerSettings, AIPermissions.AccessAnyAITool);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: true));
+
+        // Assert
+        Assert.True(settings.ExposeAllTools);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsToolsTheEditorMayNotPick_AndIgnoresForgedOnes()
+    {
+        // Arrange
+        var settings = new McpServerSettings { Tools = ["wire", "lookup"] };
+        var driver = CreateDriver(pickable: ["lookup", "notes"], McpServerPermissionsProvider.ManageMcpServerSettings);
+
+        // Act: the editor unticks lookup, ticks notes, and a forged post adds secret.
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, Post(exposeAllTools: false, "notes", "secret"));
+
+        // Assert
+        Assert.Equal(["wire", "notes"], settings.Tools);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RefusesAnEnteredKeyShorterThan32Characters()
+    {
+        // Arrange
+        var settings = new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(_strongKey) };
+        var driver = CreateDriver(pickable: [], McpServerPermissionsProvider.ManageMcpServerSettings);
+        var context = PostWithKey(exposeAllTools: false, apiKey: "too-short-key");
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Equal(AIApiKeys.Hash(_strongKey), settings.ApiKeyHash);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsOnlyTheHashOfALongEnoughKey()
+    {
+        // Arrange
+        var settings = new McpServerSettings();
+        var driver = CreateDriver(pickable: [], McpServerPermissionsProvider.ManageMcpServerSettings);
+        var context = PostWithKey(exposeAllTools: false, apiKey: " " + _strongKey + " ");
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(AIApiKeys.Hash(_strongKey), settings.ApiKeyHash);
+        Assert.Null(settings.ApiKey);
+    }
+
+    [Theory]
+    [InlineData("Support", false)]
+    [InlineData("", true)]
+    public async Task ReplacingTheKey_UnderARoleTheEditorMayNotChoose_IsRefused_UnlessTheKeyStepsDownToTheVisitor(string postedRole, bool valid)
+    {
+        // Arrange: someone with more access mapped the key to Support; the editor may manage the MCP server settings,
+        // but does not hold every permission of Support.
+        var settings = new McpServerSettings { AuthenticationType = McpServerAuthenticationType.OpenId, KeyRoleName = "Support" };
+        McpServerApiKeys.SetKey(settings, "an-older-key-that-someone-else-set-0001");
+        var identityServices = CrestApps.OrchardCore.Tests.AI.ServiceIdentity.AIServiceIdentityTests.CreateServices();
+        var snapshots = new AIServiceIdentityWorkSnapshots();
+        var driver = CreateDriver(pickable: [], snapshots, McpServerPermissionsProvider.ManageMcpServerSettings);
+        var keyDriver = new McpServerKeyIdentityDisplayDriver(
+            identityServices.GetRequiredService<AIServiceIdentityRoles>(),
+            snapshots,
+            TestSecurity.Granting(McpServerPermissionsProvider.ManageMcpServerSettings),
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = CrestApps.OrchardCore.Tests.AI.ServiceIdentity.AIServiceIdentityTests.Editor() } },
+            Mock.Of<IOptionsUpdateNotifier>(),
+            new PassThroughStringLocalizer<McpServerKeyIdentityDisplayDriver>());
+        var context = PostWithKey(exposeAllTools: false, apiKey: _strongKey, roleName: postedRole);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+        await keyDriver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.Equal(valid, context.Updater.ModelState.IsValid);
+        Assert.Equal(valid ? null : "Support", settings.KeyRoleName);
+    }
+
+    private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, params Permission[] grants)
+        => CreateDriver(pickable, snapshots: null, grants);
+
+    private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, AIServiceIdentityWorkSnapshots snapshots, params Permission[] grants)
+    {
+        var services = new ServiceCollection();
+
+        services.AddCoreAITool<LookupTool>("lookup").WithTitle("Lookup").AsRead().AnonymousSafe().Selectable();
+        services.AddCoreAITool<NotesTool>("notes").WithTitle("Notes").AsRead().AnonymousSafe().Selectable();
+        services.AddCoreAITool<WireTool>("wire").WithTitle("Wire").AsRead().AnonymousSafe().Selectable();
+        services.AddCoreAITool<SecretTool>("secret").WithTitle("Secret").AsRead().AnonymousSafe().Selectable();
+
+        var provider = services.BuildServiceProvider();
+
+        var evaluator = new Mock<IAIToolAccessEvaluator>();
+        evaluator
+            .Setup(service => service.IsAuthorizedAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>()))
+            .ReturnsAsync((ClaimsPrincipal _, string name) => pickable.Contains(name, StringComparer.OrdinalIgnoreCase));
+
+        var instances = new Mock<IAIToolInstanceAccessor>();
+        instances.Setup(accessor => accessor.GetAccessibleInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        return new McpServerSettingsDisplayDriver(
+            provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
+            instances.Object,
+            TestSecurity.Granting(grants),
+            evaluator.Object,
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            Mock.Of<IOptionsUpdateNotifier>(),
+            new PassThroughStringLocalizer<McpServerSettingsDisplayDriver>(),
+            snapshots);
+    }
+
+    private static UpdateEditorContext Post(bool exposeAllTools, params string[] ticked)
+        => PostWithKey(exposeAllTools, apiKey: null, ticked);
+
+    private static UpdateEditorContext PostWithKey(bool exposeAllTools, string apiKey, params string[] ticked)
+        => PostWithKey(exposeAllTools, apiKey, roleName: null, ticked);
+
+    private static UpdateEditorContext PostWithKey(bool exposeAllTools, string apiKey, string roleName, params string[] ticked)
+        => new(
+            Mock.Of<IShape>(),
+            groupId: string.Empty,
+            isNew: false,
+            htmlFieldPrefix: string.Empty,
+            Mock.Of<IShapeFactory>(),
+            layout: null,
+            new SameNamedFieldsUpdateModel(new PostedMcpServerSettings
+            {
+                AuthenticationType = McpServerAuthenticationType.OpenId,
+                ExposeAllTools = exposeAllTools,
+                ApiKey = apiKey,
+                RoleName = roleName,
+                SelectedToolNames = ticked,
+            }));
+
+    // The settings page posts the fields of the authentication card, the exposed tools card and the tool picker in one form.
+    private sealed class PostedMcpServerSettings
+    {
+        public McpServerAuthenticationType AuthenticationType { get; set; }
+
+        public bool ExposeAllTools { get; set; }
+
+        public string ApiKey { get; set; }
+
+        public string RoleName { get; set; }
+
+        public string[] SelectedToolNames { get; set; }
+    }
+
+    // Binds every model a driver asks for from the posted fields of the same name, as one form posts the fields of all
+    // the cards on the page.
+    private sealed class SameNamedFieldsUpdateModel : IUpdateModel
+    {
+        private readonly object _posted;
+
+        public SameNamedFieldsUpdateModel(object posted)
+        {
+            _posted = posted;
+        }
+
+        public ModelStateDictionary ModelState { get; } = new();
+
+        public Task<bool> TryUpdateModelAsync<TModel>(TModel model)
+            where TModel : class
+            => TryUpdateModelAsync(model, string.Empty);
+
+        public Task<bool> TryUpdateModelAsync<TModel>(TModel model, string prefix)
+            where TModel : class
+        {
+            foreach (var property in typeof(TModel).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var posted = _posted.GetType().GetProperty(property.Name);
+
+                if (property.CanWrite && posted is not null && property.PropertyType.IsAssignableFrom(posted.PropertyType))
+                {
+                    property.SetValue(model, posted.GetValue(_posted));
+                }
+            }
+
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> TryUpdateModelAsync<TModel>(TModel model, string prefix, params Expression<Func<TModel, object>>[] includeExpressions)
+            where TModel : class
+            => TryUpdateModelAsync(model, prefix);
+
+        public bool TryValidateModel(object model)
+            => true;
+
+        public bool TryValidateModel(object model, string prefix)
+            => true;
+    }
+
+    private abstract class StubTool : AIFunction
+    {
+        protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+            => ValueTask.FromResult<object>(null);
+    }
+
+    private sealed class LookupTool : StubTool;
+
+    private sealed class NotesTool : StubTool;
+
+    private sealed class WireTool : StubTool;
+
+    private sealed class SecretTool : StubTool;
+}

@@ -1,0 +1,99 @@
+@using CrestApps.Core.AI.Tooling
+@using CrestApps.OrchardCore.AI.Mcp.ViewModels
+
+@model McpConnectionToolAccessViewModel
+
+@{
+    var kindLabels = new Dictionary<AIToolKind, string>
+    {
+        [AIToolKind.Unspecified] = T["Same as the connection"].Value,
+        [AIToolKind.Read] = T["Reads data"].Value,
+        [AIToolKind.Write] = T["Changes data"].Value,
+        [AIToolKind.External] = T["Reaches outside the site"].Value,
+        [AIToolKind.Destructive] = T["Deletes data"].Value,
+        [AIToolKind.Security] = T["Changes security settings"].Value,
+    };
+    var callerLabels = new Dictionary<AIToolCallers, string>
+    {
+        [AIToolCallers.Default] = T["Same as the connection"].Value,
+        [AIToolCallers.Anyone] = T["Anyone"].Value,
+        [AIToolCallers.SignedInUsers] = T["Signed-in users"].Value,
+        [AIToolCallers.Permissions] = T["Holders of specific permissions"].Value,
+    };
+}
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+@if (!string.IsNullOrEmpty(Model.ConnectionId))
+{
+    <p><a asp-controller="McpConnectionTools" asp-action="Index" asp-route-id="@Model.ConnectionId">@T["Review the tools the server lists"]</a></p>
+}
+
+@if (Model.Tools.Count == 0)
+{
+    <p class="hint">@T["No tool of this connection is accepted yet. Accept its tools on its Tools page; then you can give a single tool its own rule here."]</p>
+}
+else
+{
+    <p class="hint">@T["Leave a tool on \"Same as the connection\" to use the connection's rule. Anyone is refused for tools that delete data or change security settings."]</p>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-nowrap">@T["Tool"]</th>
+                    <th scope="col" class="text-nowrap">@T["Who may call it"]</th>
+                    <th scope="col" class="text-nowrap">@T["Permissions"]</th>
+                    <th scope="col" class="text-nowrap">@T["What it does"]</th>
+                    <th scope="col" class="text-nowrap">@T["Requires approval"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Tools.Count; i++)
+                {
+                    var row = Model.Tools[i];
+
+                    <tr>
+                        <td class="font-monospace">
+                            @row.Name
+                            <input type="hidden" asp-for="Tools[i].Name" />
+                        </td>
+                        <td>
+                            <select asp-for="Tools[i].Callers" class="form-select" aria-label="@T["Who may call {0}", row.Name]">
+                                @foreach (var caller in callerLabels)
+                                {
+                                    <option value="@caller.Key" selected="@(caller.Key == row.Callers)">@caller.Value</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Tools[i].Callers" class="text-danger"></span>
+                        </td>
+                        <td>
+                            <select asp-for="Tools[i].Permissions" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 2" title="@T["Choose permissions"]" aria-label="@T["Permissions that let a caller call {0}", row.Name]">
+                                @foreach (var option in row.PermissionOptions)
+                                {
+                                    <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Tools[i].Permissions" class="text-danger"></span>
+                        </td>
+                        <td>
+                            <select asp-for="Tools[i].Kind" class="form-select" aria-label="@T["What {0} does", row.Name]">
+                                @foreach (var kind in kindLabels)
+                                {
+                                    <option value="@kind.Key" selected="@(kind.Key == row.Kind)">@kind.Value</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Tools[i].Kind" class="text-danger"></span>
+                        </td>
+                        <td>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" asp-for="Tools[i].RequiresApproval" aria-label="@T["{0} requires approval", row.Name]" />
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

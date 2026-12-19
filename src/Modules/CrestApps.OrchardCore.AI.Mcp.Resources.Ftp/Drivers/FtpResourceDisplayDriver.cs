@@ -42,6 +42,8 @@ public sealed class FtpResourceDisplayDriver : FtpConnectionDisplayDriverBase<Mc
         return Combine(
             Initialize<FtpConnectionFieldsViewModel>("FtpResourceServer_Edit", model => Populate(resource, model))
                 .Location(l => l.Zone("Content", "5").Card(_serverSource, "40")),
+            Initialize<RemoteResourceFolderViewModel>("FtpResourceFolder_Edit", model => model.RootPath = resource.GetOrCreate<FtpConnectionMetadata>().RootPath)
+                .Location(l => l.Zone("Content", "5.01").Card(_serverSource, "40")),
             Initialize<FtpConnectionFieldsViewModel>("FtpResourceConnectionOptions_Edit", model => Populate(resource, model))
                 .Location(l => l.Zone("Content", "5.2").Card(_connectionOptionsSource, "60")));
     }
@@ -62,7 +64,13 @@ public sealed class FtpResourceDisplayDriver : FtpConnectionDisplayDriverBase<Mc
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        resource.Put(ApplyConnectionFields(context, model, resource.GetOrCreate<FtpConnectionMetadata>()));
+        var folder = new RemoteResourceFolderViewModel();
+
+        await context.Updater.TryUpdateModelAsync(folder, Prefix);
+
+        var metadata = ApplyConnectionFields(context, model, resource.GetOrCreate<FtpConnectionMetadata>());
+        metadata.RootPath = RemoteResourceFolder.Apply(context, folder, Prefix, S);
+        resource.Put(metadata);
 
         return Edit(resource, context);
     }

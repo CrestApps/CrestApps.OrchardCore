@@ -36,6 +36,7 @@ public static class AIConnectionMetadataSchemaBuilders
             .Description("Known FTP connection settings for ftp:// MCP resources. Additional properties are allowed for provider-specific extensions.")
             .Properties(
                 ("Host", RecipeStepSchemaBuilders.String().Description("FTP or FTPS server host name.")),
+                ("RootPath", RecipeStepSchemaBuilders.String().Description("The folder on the server a resource reads under, such as /public/reports. A request can't reach outside it. Missing reads from the server's root.")),
                 ("Port", RecipeStepSchemaBuilders.Integer().Description("Optional FTP server port. Common defaults are 21 for FTP and 990 for implicit FTPS.")),
                 ("Username", RecipeStepSchemaBuilders.String().Description("Username used to authenticate to the FTP server.")),
                 ("Password", RecipeStepSchemaBuilders.String().Description("Password used to authenticate to the FTP server. Recipe exports may sanitize this value.")),
@@ -57,6 +58,7 @@ public static class AIConnectionMetadataSchemaBuilders
             .Description("Known SFTP connection settings for sftp:// MCP resources. Additional properties are allowed for provider-specific extensions.")
             .Properties(
                 ("Host", RecipeStepSchemaBuilders.String().Description("SFTP server host name.")),
+                ("RootPath", RecipeStepSchemaBuilders.String().Description("The folder on the server a resource reads under, such as /public/reports. A request can't reach outside it. Missing reads from the server's root.")),
                 ("Port", RecipeStepSchemaBuilders.Integer().Description("Optional SFTP server port. The usual default is 22.")),
                 ("Username", RecipeStepSchemaBuilders.String().Description("Username used to authenticate to the SFTP server.")),
                 ("Password", RecipeStepSchemaBuilders.String().Description("Password used for SFTP password authentication. Recipe exports may sanitize this value.")),

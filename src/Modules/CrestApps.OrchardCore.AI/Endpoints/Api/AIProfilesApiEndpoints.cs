@@ -4,13 +4,16 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Services;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -112,7 +115,10 @@ internal static class AIProfilesApiEndpoints
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -135,6 +141,12 @@ internal static class AIProfilesApiEndpoints
         }
 
         var profile = await profileManager.NewAsync(body, httpContext.RequestAborted);
+
+        if (await CheckToolsAsync(null, profile, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        {
+            return refusedTools;
+        }
+
         var validation = await profileManager.ValidateAsync(profile, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -152,7 +164,10 @@ internal static class AIProfilesApiEndpoints
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -179,6 +194,12 @@ internal static class AIProfilesApiEndpoints
         var copy = await profileManager.NewAsync(JsonSerializer.SerializeToNode(profile) is JsonObject current ? AISourceCatalogApi.Merge(current, body) : body, httpContext.RequestAborted);
         copy.ItemId = profile.ItemId;
         copy.Name = profile.Name;
+
+        if (await CheckToolsAsync(profile, copy, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        {
+            return refusedTools;
+        }
+
         var validation = await profileManager.ValidateAsync(copy, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -214,13 +235,16 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<Ok<AIProfile>, ProblemHttpResult>> RestoreAsync(
+    private static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> RestoreAsync(
         string profileId,
         string versionId,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IAIProfileManager profileManager,
-        IAIProfileVersionStore versionStore)
+        IAIProfileVersionStore versionStore,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -233,6 +257,15 @@ internal static class AIProfilesApiEndpoints
         if (profile is null || version.Snapshot is null)
         {
             return NotFound();
+        }
+
+        // A version can bring back tools, tool instances and agents, so it is checked like any other change of them.
+        var copy = profile.Clone();
+        AIProfileVersionRestorer.Restore(copy, version.Snapshot);
+
+        if (await CheckToolsAsync(profile, copy, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        {
+            return refusedTools;
         }
 
         AIProfileVersionRestorer.Restore(profile, version.Snapshot);
@@ -254,6 +287,35 @@ internal static class AIProfilesApiEndpoints
             profile.Type.ToString(),
             profile.TryGet<AIProfileVersionMetadata>(out var version) ? version.Version : null,
             profile.CreatedUtc);
+
+    // The API applies the rule of the profile editors, shared with the AI tools that change a profile's capabilities: a
+    // caller changes only the tools, tool instances, agents and connections they may pick, and a change to any other one is
+    // refused.
+    internal static async Task<ValidationProblem> CheckToolsAsync(
+        AIProfile current,
+        AIProfile changed,
+        HttpContext httpContext,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        AIToolDefinitionOptions toolDefinitions,
+        IAIProfileManager profileManager,
+        IAuthorizationService authorizationService)
+    {
+        var errors = await AIProfileCapabilityAccess.CheckAsync(
+            current,
+            changed,
+            httpContext.User,
+            toolAccessEvaluator,
+            toolInstanceAccessor,
+            toolDefinitions,
+            profileManager,
+            authorizationService,
+            httpContext.RequestAborted);
+
+        await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(httpContext.RequestServices, current, changed, httpContext.User, errors, httpContext.RequestAborted);
+
+        return errors.Count == 0 ? null : TypedResults.ValidationProblem(errors);
+    }
 
     private static ProblemHttpResult Forbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");

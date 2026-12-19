@@ -2,7 +2,9 @@
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Fluid;
 using Fluid.Values;
 using Microsoft.Extensions.AI;
@@ -11,7 +13,6 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.Liquid;
 using OrchardCore.Workflows.Abstractions.Models;
 using OrchardCore.Workflows.Activities;
-
 using OrchardCore.Workflows.Models;
 
 namespace CrestApps.OrchardCore.AI.Workflows.Models;
@@ -26,6 +27,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
     private readonly IAIDeploymentManager _deploymentManager;
     private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly IAICompletionContextBuilder _completionContextBuilder;
+    private readonly IServiceProvider _serviceProvider;
 
     private readonly ILogger _logger;
 
@@ -47,6 +49,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
         IAIDeploymentManager deploymentManager,
         ILiquidTemplateManager liquidTemplateManager,
         IAICompletionContextBuilder completionContextBuilder,
+        IServiceProvider serviceProvider,
         ILogger<AICompletionFromProfileTask> logger,
         IStringLocalizer<AICompletionFromProfileTask> stringLocalizer)
     {
@@ -55,6 +58,7 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
         _deploymentManager = deploymentManager;
         _liquidTemplateManager = liquidTemplateManager;
         _completionContextBuilder = completionContextBuilder;
+        _serviceProvider = serviceProvider;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -90,6 +94,15 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
         set => SetProperty(value);
     }
 
+    /// <summary>
+    /// Gets or sets the role the AI tools of the task run as, or <see langword="null"/> for a visitor, the default.
+    /// </summary>
+    public string RunToolsAsRoleName
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
         return Outcome(S["Done"], S["Drew blank"], S["Failed"]);
@@ -119,6 +132,9 @@ public sealed class AICompletionFromProfileTask : TaskActivity<AICompletionFromP
 
         try
         {
+            // The tools run as the role the task names, or as a visitor: never as whoever triggered the workflow.
+            var principal = await AIServiceIdentityWorkflows.ResolveAsync(_serviceProvider, workflowContext, RunToolsAsRoleName, profile.ItemId);
+            using var identityScope = _serviceProvider.BeginAIServiceIdentityScope(principal);
             var context = await _completionContextBuilder.BuildAsync(profile);
             var deployment = await _deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: context.ChatDeploymentName)
 

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -41,7 +41,7 @@ public abstract class LearningAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
         if (user?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
         {

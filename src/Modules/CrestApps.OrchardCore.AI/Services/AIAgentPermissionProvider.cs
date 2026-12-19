@@ -1,5 +1,6 @@
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using OrchardCore;
 using OrchardCore.Security.Permissions;
@@ -36,7 +37,10 @@ internal sealed class AIAgentPermissionProvider : IPermissionProvider
         var agents = await _profileManager.GetAsync(AIProfileType.Agent) ?? [];
 
         foreach (var agent in agents
-            .Where(agent => agent.IsUserSelectableAgent())
+            // Every agent whose rule falls back to its own permission, always-available agents too. An agent whose rule
+            // names other permissions, or opens it to more callers, needs none. System agents are never offered as tools.
+            .Where(agent => !string.IsNullOrEmpty(agent.Name) && !agent.IsSystemAgent())
+            .Where(agent => AIToolAccessPermissions.UsesDefaultPermission(AIToolAccessSubject.ForAgentProfile(agent)))
             .OrderBy(agent => agent.DisplayText ?? agent.Name, StringComparer.OrdinalIgnoreCase))
         {
             permissions.Add(AIPermissions.CreateAIAgentPermission(agent.Name, agent.DisplayText));

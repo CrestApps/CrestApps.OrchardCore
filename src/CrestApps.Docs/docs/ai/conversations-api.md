@@ -62,6 +62,12 @@ X-Api-Key: cak_1a2b3c4d_...
 | `ai.chat` | `api/ai/completion/chat`, `api/ai/completion/utility`, `api/ai/chat/session` | **Query any AI profile** |
 | `ai.recordings` | `recordings` | **Listen to anyone's call recordings** |
 
+A template prompt profile sent to `api/ai/completion/chat` runs in the chat of the profile named by `sessionProfileId`, so the caller needs **Query any AI profile** for both profiles; with a browser key, both must be among the key's profiles. The chat hub applies the same rule.
+
+### Rate limit
+
+With Orchard Core's **Rate Limits** feature on, each caller may make 600 calls a minute to `api/ai/completion/chat` and `api/ai/v1/agui` together; more get `429 Too Many Requests`. The endpoint belongs to the `ai-chat-api` rate-limit group, so a **Group** policy under **Tools** → **Rate Limits** can set a stricter limit for it. The limiter runs before the endpoint checks the caller's credentials, so a client that sends an API key or an access token is counted by its IP address, and clients behind one address share the limit; a signed-in browser user is counted by user.
+
 ## Profiles
 
 | Method and path | What it does |

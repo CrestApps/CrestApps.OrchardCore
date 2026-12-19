@@ -3,7 +3,7 @@
 
 @model EditProfileToolsViewModel
 
-@if (Model.Tools is null || Model.Tools.Count == 0)
+@if ((Model.Tools is null || Model.Tools.Count == 0) && (Model.KeptTools is null || Model.KeptTools.Length == 0) && (Model.UnavailableToolNames is null || Model.UnavailableToolNames.Length == 0))
 {
     return;
 }
@@ -34,7 +34,7 @@
         </div>
 
         <div class="tool-groups-container">
-            @foreach (var tools in Model.Tools)
+            @foreach (var tools in Model.Tools ?? new())
             {
                 var groupKey = tools.Key;
                 var groupId = groupKey.Replace(" ", "-");
@@ -80,6 +80,57 @@
         </div>
 
         <div class="tool-no-results text-muted small d-none">@T["No tools match your search."]</div>
+
+        @if (Model.KeptTools?.Length > 0)
+        {
+            <div class="tool-kept mt-3">
+                @for (var i = 0; i < Model.KeptTools.Length; i++)
+                {
+                    var kept = Model.KeptTools[i];
+                    var keptId = $"{Html.IdFor(m => m.KeptTools)}_{i}";
+
+                    @* Not posted: the tool stays chosen whatever the form says. *@
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="@keptId" checked disabled />
+                        <label class="form-check-label" for="@keptId">@kept.DisplayText</label>
+                        <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.UnavailableToolNames?.Length > 0)
+        {
+            <div class="tool-unavailable mt-3">
+                @for (var i = 0; i < Model.UnavailableToolNames.Length; i++)
+                {
+                    var unavailable = Model.UnavailableToolNames[i];
+                    var unavailableId = $"{Html.IdFor(m => m.UnavailableToolNames)}_{i}";
+
+                    <div class="form-check">
+                        @if (Model.CanRemoveUnavailableTools)
+                        {
+                            @* Posted while ticked: untick it to remove the tool. *@
+                            <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.SelectedToolNames)" value="@unavailable" id="@unavailableId" checked />
+                        }
+                        else
+                        {
+                            @* Not posted: the tool stays chosen whatever the form says. *@
+                            <input type="checkbox" class="form-check-input" id="@unavailableId" checked disabled />
+                        }
+                        <label class="form-check-label" for="@unavailableId">@unavailable <span class="badge text-bg-secondary">@T["Unavailable"]</span></label>
+                        @if (Model.CanRemoveUnavailableTools)
+                        {
+                            <span class="hint dashed">@T["This tool isn't available now: its feature is off or it was removed. It comes back with its feature; untick it to remove it."]</span>
+                        }
+                        else
+                        {
+                            <span class="hint dashed">@T["This tool isn't available now: its feature is off or it was removed. It stays and comes back with its feature."]</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
     </div>
 </div>
 

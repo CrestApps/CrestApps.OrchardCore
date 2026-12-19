@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.AI.Mcp.Services
 @using CrestApps.OrchardCore.AI.Mcp.ViewModels
 
 @model McpServerSettingsViewModel
@@ -13,8 +14,17 @@
 <div class="ocat-wrapper" data-auth-section="ApiKey">
     <label asp-for="ApiKey" class="ocat-label @(!Model.HasApiKey ? "ocat-label-required" : "")">@T["API key"]</label>
     <div class="ocat-end">
-        <input asp-for="ApiKey" class="form-control" autocomplete="off" placeholder="@(Model.HasApiKey ? T["Leave blank to keep the current API key."] : T["Enter an API key."])" />
-        <span class="hint">@T["The API key MCP clients must send in the Authorization header. Required when the API key authentication type is selected."]</span>
+        @if (Model.HasApiKey)
+        {
+            <div class="form-text mb-1"><i class="fa-solid fa-key" aria-hidden="true"></i> @T["An API key is set. The site keeps only its hash, so it can't be shown again."]</div>
+        }
+        <div class="input-group">
+            <input asp-for="ApiKey" type="password" class="form-control" autocomplete="new-password" minlength="@McpServerApiKeys.MinimumLength" placeholder="@(Model.HasApiKey ? T["Enter a new API key to replace the current one."] : T["Enter an API key."])" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <button type="button" class="btn btn-outline-secondary" data-mcp-generate-api-key>@T["Generate"]</button>
+        </div>
+        <span asp-validation-for="ApiKey" class="text-danger"></span>
+        <div class="form-text text-warning d-none" data-mcp-generated-api-key-note>@T["Copy this key now and give it to your MCP clients. After you save, it can't be shown again."]</div>
+        <span class="hint">@T["The API key MCP clients must send in the Authorization header, at least {0} characters. Required when the API key authentication type is selected. Copy it before you save: the site keeps only its hash.", McpServerApiKeys.MinimumLength]</span>
     </div>
 </div>
 
@@ -45,6 +55,22 @@
 
             authSelect.addEventListener('change', toggleAuthSections);
             toggleAuthSections();
+        }
+
+        // Creates a strong random key in the browser and shows it once, so it can be copied before saving.
+        const generateButton = document.querySelector('[data-mcp-generate-api-key]');
+
+        if (generateButton) {
+            generateButton.addEventListener('click', () => {
+                const input = generateButton.closest('.input-group').querySelector('input');
+                const bytes = new Uint8Array(32);
+                crypto.getRandomValues(bytes);
+
+                input.value = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                input.type = 'text';
+                input.select();
+                document.querySelector('[data-mcp-generated-api-key-note]')?.classList.remove('d-none');
+            });
         }
     });
 </script>

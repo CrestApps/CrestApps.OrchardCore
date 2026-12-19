@@ -136,6 +136,10 @@ internal sealed class McpResourceHandler : CatalogEntryAuditHandlerBase<McpResou
             entry.Resource.Title = entry.DisplayText;
         }
 
+        // Who may list and read the resource comes with recipes and deployments; the source's own properties are
+        // taken by the source's handler.
+        McpPromptHandler.PopulateAccess(entry, data);
+
         return Task.CompletedTask;
     }
 

@@ -773,6 +773,8 @@ public sealed class VoiceCallConclusionWiringTests
                 null,
                 ContentManager.Object,
                 new StubClock(_now),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateGate(),
+                CrestApps.OrchardCore.Tests.Omnichannel.ChannelToolTestServices.CreateToolDefinitions(),
                 NullLogger<VoiceAgentConversationLoop>.Instance,
                 new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<VoiceAgentConversationLoop>());
         }

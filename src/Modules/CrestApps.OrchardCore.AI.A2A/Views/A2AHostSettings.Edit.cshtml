@@ -1,0 +1,74 @@
+@using CrestApps.OrchardCore.AI.A2A.ViewModels
+
+@model A2AHostSettingsViewModel
+
+<div class="mb-3">
+    <div class="form-check">
+        @if (Model.CanExposeAllAgents)
+        {
+            <input type="checkbox" class="form-check-input" asp-for="ExposeAllAgents" id="a2aHostExposeAllAgents" />
+        }
+        else
+        {
+            @* Not posted: only a user who may pick every tool can change it. *@
+            <input type="checkbox" class="form-check-input" id="a2aHostExposeAllAgents" checked="@Model.ExposeAllAgents" disabled />
+        }
+        <label class="form-check-label" for="a2aHostExposeAllAgents">@T["Expose all agents"]</label>
+        <span class="hint dashed">@T["When enabled, every agent profile, including the ones added later, is exposed to A2A clients and the selection below is ignored. A caller still sees and runs only the agents they may chat with."]</span>
+        @if (!Model.CanExposeAllAgents)
+        {
+            <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>
+        }
+    </div>
+</div>
+
+<div class="mb-3" id="a2aHostAgents">
+    <label class="form-label">@T["Exposed agents"]</label>
+    @if (Model.Agents.Length == 0)
+    {
+        <p class="hint">@T["There are no agent profiles yet."]</p>
+    }
+    else
+    {
+        @for (var i = 0; i < Model.Agents.Length; i++)
+        {
+            var agent = Model.Agents[i];
+            var id = $"a2aHostAgent{i}";
+
+            <div class="form-check">
+                @if (agent.IsLocked)
+                {
+                    @* Not posted: the agent stays as someone with more access set it. *@
+                    <input type="checkbox" class="form-check-input" id="@id" checked="@agent.IsSelected" disabled />
+                }
+                else
+                {
+                    <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.SelectedAgentNames)" value="@agent.Name" id="@id" checked="@agent.IsSelected" />
+                }
+                <label class="form-check-label" for="@id">@agent.Title</label>
+                @if (agent.IsLocked)
+                {
+                    <span class="hint dashed">@T["You may not chat with this agent, so you can't change whether it is exposed."]</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(agent.Description))
+                {
+                    <span class="hint dashed">@agent.Description</span>
+                }
+            </div>
+        }
+    }
+    <span class="hint">@T["A2A clients see and run only the agents ticked here, and only the ones they may chat with. None are exposed until you pick them."]</span>
+</div>
+
+<script at="Foot">
+    document.addEventListener('DOMContentLoaded', () => {
+        const exposeAllAgents = document.getElementById('a2aHostExposeAllAgents');
+        const agents = document.getElementById('a2aHostAgents');
+
+        if (exposeAllAgents && agents) {
+            const toggle = () => agents.classList.toggle('d-none', exposeAllAgents.checked);
+            exposeAllAgents.addEventListener('change', toggle);
+            toggle();
+        }
+    });
+</script>

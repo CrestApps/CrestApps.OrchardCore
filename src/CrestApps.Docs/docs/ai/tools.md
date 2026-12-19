@@ -29,14 +29,14 @@ Within Orchard Core, tools become useful through the modules that register or ex
 
 A tool does not check permissions in its own code. Every tool [declares who may call it](#who-may-call-a-tool) where it is registered, and that rule is checked right before every call, whichever profile, agent, MCP client or phone call makes it. [The list of rules](https://github.com/CrestApps/CrestApps.OrchardCore/blob/main/docs/engineering/ai/tool-access-rules.md) names the rule of each tool. A tool that declares no rule is refused.
 
-Most tools need the permission of the admin action they do. Some also look at the record the call names, such as a ticket of the caller's desk or a worker of a team the caller manages. Putting a tool on a profile, an agent or an MCP server gives nobody that permission. A visitor, and an MCP client that calls without a user, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb.
+Most tools need the permission of the admin action they do. Some also look at the record the call names, such as a ticket of the caller's desk or a worker of a team the caller manages. Putting a tool on a profile, an agent or an MCP server gives nobody that permission. A visitor, and an MCP or A2A client that calls without a user, can only use the tools that anyone may call, and the ones for what every visitor may do on the site, such as asking questions with NLWeb, unless the site lets that work [run as a role](#running-ai-work-as-a-role).
 
 What a caller can reach also depends on the profile:
 
 - **Who can use the profile, agent or MCP server:** the profile's query permission (`QueryAnyAIProfile` or `QueryAIProfile_{profileName}`), the authentication and API keys of the MCP server, the browser API keys and widgets that name a profile.
 - **Which tools the admin ticks:** the tools of a profile, agent, chat interaction or MCP server. The tools editors still list only the tools the editing user may use (see [Tool permissions](#tool-permissions)).
 
-Tool instances, the tools of a remote MCP server and remote agents are not registered in code, so they have no such rule. Choose them for the least-privileged person who can reach the profile.
+Tool instances, the tools of a remote MCP server, remote A2A agents and agent profiles are configured as data, so their rule is set in their editors, on a **Who may use it** card: see [Who may use an instance](tool-instances.md#who-may-use-an-instance), [MCP connections](mcp/client.md#who-may-use-a-connections-tools), [A2A connections](a2a/client.md#who-may-use-a-connection) and [agents](agent.md#who-may-call-an-agent). Without one, each needs its own permission. That permission is only the fallback, so the **Roles** page lists it only while the item's rule falls back to it.
 
 Good to know:
 
@@ -45,6 +45,19 @@ Good to know:
 - **Shared services keep their own access rules.** Some services the tools call are also used by pages and apply their own rules, for example the calendar access service, the role filter of the Knowledge Base search, the per-item filter of NLWeb, the read access of report data sources, the admin menu filtering behind `findAdminPage` and `listSiteSettingsGroups`, and the site settings display drivers.
 
 Where this page names a permission for a tool, the caller of the tool needs it. It is the permission of the matching admin page. For a tool without one here, see the list of rules.
+
+## Audit trail of tool calls
+
+CrestApps.Core writes to the log every call of a tool that changes data, deletes data, reaches outside the site or changes security settings (calls of tools that only read data are not audited), every refused call whatever the tool does, and the tools left out of what the AI was offered. With the **Audit Trail** feature on, they are recorded in the Audit Trail too, under the **AI tools** category:
+
+| Event | Recorded when | On by default |
+| --- | --- | --- |
+| AI tool called | A tool, a remote MCP tool, an A2A agent or an agent that changes data, deletes data, reaches outside the site or changes security settings ran. | Yes |
+| AI tool call failed | Such a tool ran and failed. | Yes |
+| AI tool call refused | A tool's rule refused the caller. | Yes |
+| AI tools not offered | Tools were left out of what the AI was offered because the caller may not use them. It is recorded on every turn that leaves tools out. | No |
+
+Turn each event on or off in the Audit Trail settings. An event keeps the tool, what it does, the outcome and the reason, the caller and how they called (chat, MCP server, workflow and so on), the profile, interaction and session, and the names of the arguments. Secret arguments are always redacted; argument values are kept only when `AIToolAuditOptions.LogArgumentValues` is on. The Audit Trail shows the event times in your time zone.
 
 ## Orchard-specific AI function catalog
 
@@ -414,7 +427,17 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | `sendEmail` | `OrchardCore.Email` | Sends an email message on behalf of the logged-in user. |
 | `sendSmsMessage` | `OrchardCore.Sms` | Sends an SMS message to a user. |
 
-Anyone may call these three tools, a visitor included, because a public chat or a text conversation may send a message. Each one asks for approval, and the person in the chat is the one who approves it. `sendEmail` and `sendSmsMessage` send to any address or number the call gives, and `sendNotification` to any user of the site, so a visitor who reaches a profile with one of them can make the site send a message from its own address or number. Tick them only on a profile whose users may do that. Ticking one on a profile, a template or a chat interaction needs its own **Access AI tool** permission, or **Access any AI tool**. A way to limit who they send to is planned.
+Who may send, and to whom:
+
+| Function | With the permission | Without it |
+| --- | --- | --- |
+| `sendEmail` | **Send e-mail to any address with AI tools**: any address, with copies. | Not sent. No conversation runs with an e-mail channel yet, so there is no customer address to write to. |
+| `sendSmsMessage` | **Send SMS to any phone number with AI tools**: any number. | Anyone, a visitor included, texts only the customer of the phone call or text conversation the call runs in. Elsewhere, such as in a web chat, it sends nothing. |
+| `sendNotification` | **Send notifications to users with AI tools**: any user of the site. | Not run. |
+
+The customer's number comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. So a customer who calls or texts the site can still be sent a link, but only to their own number. That number is the caller ID the phone channel reports, and a caller ID can be spoofed: someone who fakes another person's number can make the site text that number. The rule is only as strong as the channel's caller identification.
+
+Post-session tasks, workflows and MCP and A2A clients that sign in with the settings key run without a conversation, so they can send with these tools only when they [run as a role](#running-ai-work-as-a-role) that holds the permission. A post-session task reads a transcript the customer wrote, so don't give it a way to choose recipients: prefer **Send notifications with AI tools** over the permissions to send to any address or number. `sendEmail` and `sendSmsMessage` let anyone call them and check whom they send to themselves; `sendNotification` needs its permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
 
 ### User and role tools
 
@@ -938,10 +961,11 @@ A link's URL holds a token that is only emailed to its recipients and never stor
 
 Every change is saved as a profile version whose note says the AI assistant made it, and for whom.
 
-Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply two rules themselves:
+Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply three rules themselves:
 
+- **Only what the caller may pick.** `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` with a template add or remove only the tools, tool instances and agents the person chatting may pick or use, as in the profile editor and the AI profiles API. `setAIProfileCapabilities` replaces each list it is given, so a list that leaves out a tool someone with more access chose is refused, not saved without it.
 - **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
-- **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
+- **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, the Authenticated role may query it on a site where anyone can sign up (the Users Registration feature is on; without it, accounts are given by the site's administrators, so the role is not counted), an enabled browser or server API key names it (a server key's system may pass on what its own users write), a published content item with an AI profile part shows it, an enabled contact center entry point, an omnichannel subject (inbound or outbound) or an outbound activity batch talks with it, it is an always-available agent, it is an agent the MCP server or the A2A host exposes without OpenID authentication, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. The admin pages warn instead of refusing: saving such a profile anywhere (the editor, the Profile Builder, the AI profiles API, a recipe or a deployment), publishing a chat widget that shows it, or saving a browser API key that names it shows a warning that lists the tools not marked safe, the tool instances and MCP and A2A connections, and those of the agents the profile calls. A module that opens profiles to visitors in a new way registers an `IAIProfileReachProvider`, so the warnings and the AI tools see it too.
 
 ### AI profile template tools
 
@@ -1337,7 +1361,7 @@ The learner tools need **Access learning** and read only the signed-in person's 
 
 **Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools are meant for customer-facing assistants, so anyone may call them, visitors included. They offer every enabled appointment type. See [Scheduling](../modules/scheduling.md#ai-tools).
+These tools are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, a booking only with the customer's email address, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code or the customer's email or phone number on the appointment. See [Scheduling](../modules/scheduling.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -1458,7 +1482,7 @@ Approval policies are the read-only `approvalPolicy` kind of the [generic record
 
 **Available when:** `CrestApps.OrchardCore.AgenticCommerce` with `CrestApps.OrchardCore.AI`, `CrestApps.OrchardCore.Products.Listing` and `CrestApps.OrchardCore.Products.Feeds` on
 
-These tools are meant for a customer-facing shopping assistant and also work for anonymous visitors. They read the same products as the store's product feeds, and only products agents may see (**Show to AI agents**). The assistant never pays: `startStoreCheckout` returns a link where the buyer enters their address and pays in the store's own checkout. A signed-in visitor's checkout is theirs. The cart tools only use the caller's own cart. The tools are in the **Commerce** category and selectable on AI profiles, the MCP Server and WebMCP. They are marked safe for anyone, so WebMCP can offer them to visitors who aren't signed in (see [storefront tools](mcp/webmcp.md#storefront-tools)). See [Agentic Commerce](../modules/agentic-commerce.md#ai-tools).
+These tools are meant for a customer-facing shopping assistant and also work for anonymous visitors. They read the same products as the store's product feeds, and only products agents may see (**Show to AI agents**). The assistant never pays: `startStoreCheckout` returns a link where the buyer enters their address and pays in the store's own checkout. A signed-in caller's checkout is theirs, and a staff member whose request runs a phone or text customer's turn is never taken for the buyer. The cart tools only use the caller's own cart, from the caller's own request. The tools are in the **Commerce** category and selectable on AI profiles, the MCP Server and WebMCP. They are marked safe for anyone, so WebMCP can offer them to visitors who aren't signed in (see [storefront tools](mcp/webmcp.md#storefront-tools)). See [Agentic Commerce](../modules/agentic-commerce.md#ai-tools).
 
 | Function | Description |
 | --- | --- |
@@ -2872,7 +2896,7 @@ A tool declares one rule where it is registered:
 | --- | --- |
 | `.RequirePermission(permission)` | The people who hold the Orchard Core permission, which is the permission of the admin action the tool does. See [Visitors and MCP clients](#visitors-and-mcp-clients) for callers who are not signed in as a person. |
 | `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
-| `.RequireSignedInUser()` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. |
+| `.RequireSignedInUser()` | A person who signed in, for a tool that only works on their own data. An API key, an OpenID application that signed in without a user and an AI service identity are services, not people, so they are refused. |
 | `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
 
 ```csharp
@@ -2912,8 +2936,8 @@ public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
 
 - The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
 - A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
-- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCaller.Get(services)` to act in their name or to find their own records.
-- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
+- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCallerPrincipal.Get(services)` to act in their name or to find their own records.
+- A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call, unless the profile or the workflow task [runs it as a role](#running-ai-work-as-a-role).
 - The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do.
 - See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.
 
@@ -2926,7 +2950,7 @@ What an MCP client may call depends on how it signs in to the [MCP server](./mcp
 | Authentication | What the client may call |
 | --- | --- |
 | OpenID Connect | The client has the roles of the user or the OpenID application it signs in as, so it can call the tools that those roles allow. |
-| The API key of the MCP server settings | The key has no roles. It holds only what every visitor and every signed-in user may do, so it cannot call a tool that needs a manage permission. |
+| The API key of the MCP server settings | The key acts as a visitor, unless **The settings key acts as** names a role: it then holds exactly that role's permissions. |
 | None | The client is a visitor, so it cannot call a tool that needs a manage permission. |
 
 The MCP server does not accept the [API keys of the AI API](./conversations-api.md#api-keys), which can have roles.
@@ -2935,7 +2959,30 @@ The MCP server does not accept the [API keys of the AI API](./conversations-api.
 Granting a manage permission, such as **Manage file sources**, to the **Anonymous** or the **Authenticated** role is not the way to let a visitor or an MCP client use a tool. It opens the admin pages and the APIs behind that permission to everyone who has the role.
 :::
 
-A way to run such tools for a service identity, such as an MCP client with an API key or a workflow, is planned.
+### Running AI work as a role
+
+Some AI work has no person behind it: a post-session task, a workflow's AI task, and a client with the MCP server's or the A2A host's settings key. It runs as a visitor, with the permissions of the **Anonymous** role, unless a setting names a role for it:
+
+| Work | Setting |
+| --- | --- |
+| Post-session tasks of a profile, **Analyze again** and the conversation simulator | **Run post-session tasks as**, under **Data processing and metrics** → **Post-session processing** of the profile or the profile template |
+| The AI tasks of a workflow (**AI completion using a profile** and **AI completion using direct config**) | **Run AI tools as** on the task |
+| A client with the MCP server's settings key | **The settings key acts as** on the MCP server's **Authentication** card |
+| A client with the A2A host's settings key | **The settings key acts as** on the **A2A host** card |
+
+The work then holds exactly the permissions of that role, as if a person in that role had signed in, but not the **Authenticated** role's. It is still a service, not a person, so a tool that needs a signed-in user refuses it. Create a role with only what the work needs, such as **Send notifications with AI tools** for a post-session task that notifies a team, and pick it.
+
+- Only a signed-in user who holds every permission of a role may pick it, on every path that saves it: the admin editors, the AI profiles API, the Profile Builder and the AI tools that save profiles and workflows. Work that already runs as a role, and an API key or application, never picks one.
+- The **Administrator** role, any role that holds the site owner permission or another security-critical permission (such as managing users or roles), and any role with a permission that runs the site are never offered. Those are managing tenants, features, site, e-mail or SMS settings, HTTPS or the reverse proxy; the OpenID server's applications, scopes, server or validation settings, and the OpenID client; Google, Microsoft, GitHub, Twitter and Facebook sign-in; secrets; remote deployment clients or instances; exporting data; and AI API keys.
+- A profile made from a template keeps the template's role only when the person creating it may pick it; otherwise it starts on **Visitor**. A workflow copied with the AI tools works the same way.
+- A role chosen by someone with more access stays, shown locked. A user who can't pick it may switch it to **Visitor** or to a role they may pick, but can't change the work that runs as it while it stays: the post-session tasks of the profile or template and the deployments they run on, the prompt of the workflow task, or the MCP server's key and authentication type. The save is refused and says why.
+- A profile that a workflow's **AI completion using a profile** task runs as a role is locked for a user who can't pick that role: they can't change its tools, tool instances, agents, connections, instructions or deployments on any save path, including restoring a version, while the task keeps the role. The same goes for an agent that such a profile invokes, and for an always-available agent while any workflow AI task or post-session task runs as a role the user can't pick, because that work is offered it. Names and descriptions may still change.
+- A recipe or a deployment that names a role nobody may use, or a role that no longer exists, is not used: a profile save clears it with a warning in the log, and the work runs as a visitor. Whoever can run a recipe is trusted to pick any other role.
+- Work that runs as a role, an API key or an OpenID application without a user is never offered a **Security** tool (one that creates tenants, turns on features or changes roles, users or recipes), whatever permissions its roles hold.
+- **Analyze again** runs as the profile's role, never as the staff member who clicks. The conversation simulator runs as the role only for a user who may pick it, since that user types the customer's side; for anyone else it runs as a visitor.
+- Content that `createOrUpdateContentItem` creates for work that runs as a role or a visitor is not owned by the person of the request. The tool's owner parameters count only for a caller who may edit the item and its owner.
+- Every run with a role is written to the log with the kind of work, the profile or workflow and the role.
+
 
 #### Which tools declare a rule
 
@@ -2948,11 +2995,12 @@ A tool that declares no rule is refused, and the refusal is logged with the name
 | `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, which offers the model every tool the profile is configured with. |
 | `AccessAnyAITool` | Allows the identity to pick every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. It does not let anyone call a tool whose own rule refuses them. |
 | The permission the tool needs | Allows the identity to pick the tool as well as call it. A tool anyone may call can be picked by anyone. |
-| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists for a tool instance, and for a tool that declares no rule, which is refused when it is called. |
+| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists for a tool that declares no rule, which is refused when it is called, and for a tool instance. An instance is picked by whoever its [Who may use it](tool-instances.md#who-may-use-an-instance) rule lets in; its own permission is only the fallback, listed on the **Roles** page while the rule is left on its default or names no permission. |
 
 The permission to pick is checked in two places:
 
-- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user may pick.
+- **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions, post-session processing and the MCP server settings list only the tools the editing user may pick, and a save changes only those tools. A tool someone with more access ticked stays ticked: the editor shows it greyed out with **Chosen by someone with more access; you can't change it.**, and saving the form, or a tampered form, neither removes it nor adds a tool the user may not pick. The same goes for tool instances. The AI profiles API refuses a change to a tool or tool instance the caller may not pick with a validation error.
+- **Unavailable tools.** A saved tool that can't be picked at all, because its feature is off or the tool was removed, stays on the profile, template or post-session list and is shown with an **Unavailable** badge. It comes back when its feature is turned on again, and every call is still checked. Only a user with **Access any AI tool** sees it ticked and can untick it to remove it; a chat interaction always keeps it. A deleted tool instance is different: it is dropped on save, because a new instance may get its name. A tool saved under an old name, or in other casing, is ticked under its current name. The MCP Server and WebMCP lists hold tools and instances together, so they still drop a saved name they no longer know.
 - **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they may not pick is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
 AI profile chats offer the model the tools exactly as the profile is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Whether a call then runs depends on the tool's own rule, for everyone who may query the profile. Anonymous visitors, who query it when the `Anonymous` role has `QueryAIProfile_{profileName}`, can only use the tools anyone may call and those whose permission the `Anonymous` role holds.

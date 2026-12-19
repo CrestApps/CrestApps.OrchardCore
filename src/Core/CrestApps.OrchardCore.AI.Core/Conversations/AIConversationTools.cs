@@ -58,9 +58,61 @@ public static class AIConversationTools
     }
 
     /// <summary>
-    /// The time limit a tool on a phone call gets when it does not set its own: long enough for an ordinary lookup,
-    /// short enough that a caller does not hang up on the silence.
+    /// Sets the completion's tools for a conversation anyone may start, such as a text message or a messaging channel:
+    /// the profile's tools that a caller who is not signed in may call, plus <paramref name="systemTools"/>. A tool is
+    /// kept when <paramref name="accessGate"/> offers it to a visitor: a tool marked safe for anonymous callers, one whose
+    /// permission the Anonymous role holds, or one whose policy decides for visitors. Tool instances, MCP tools and agents
+    /// follow their own rules the same way. The system tools are held to the same check. Without a gate nothing is offered.
     /// </summary>
+    /// <param name="toolRegistry">The tool registry.</param>
+    /// <param name="accessGate">The access gate, asked for a visitor.</param>
+    /// <param name="context">The completion context built for the profile.</param>
+    /// <param name="systemTools">The channel's system tools, such as transferring to a live agent.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The entries offered to the model.</returns>
+    public static async Task<IReadOnlyList<ToolRegistryEntry>> AttachForVisitorAsync(
+        IToolRegistry toolRegistry,
+        IAIToolAccessGate accessGate,
+        AICompletionContext context,
+        IEnumerable<ToolRegistryEntry> systemTools,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var entries = new List<ToolRegistryEntry>();
+
+        if (accessGate is null)
+        {
+            context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = entries;
+
+            return entries;
+        }
+
+        if (toolRegistry is not null && !context.DisableTools)
+        {
+            foreach (var entry in await toolRegistry.GetAllAsync(context, cancellationToken) ?? [])
+            {
+                if (await IsOfferedToVisitorAsync(accessGate, entry, cancellationToken))
+                {
+                    entries.Add(entry);
+                }
+            }
+        }
+
+        foreach (var systemTool in systemTools ?? [])
+        {
+            if (!entries.Exists(entry => string.Equals(entry.Name, systemTool?.Name, StringComparison.Ordinal)) &&
+                await IsOfferedToVisitorAsync(accessGate, systemTool, cancellationToken))
+            {
+                entries.Add(systemTool);
+            }
+        }
+
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = entries;
+
+        return entries;
+    }
+
     public static readonly TimeSpan DefaultCallToolTimeout = TimeSpan.FromSeconds(8);
 
     /// <summary>
@@ -121,32 +173,32 @@ public static class AIConversationTools
             .Where(entry => entry is not null)
             .Select(entry => entry.CreateAsync is null || !mocks.TryGetValue(entry.Name ?? string.Empty, out var result)
                 ? entry
-                : new ToolRegistryEntry
+                : Copy(entry, async serviceProvider =>
                 {
-                    Id = entry.Id,
-                    Name = entry.Name,
-                    Description = entry.Description,
-                    Source = entry.Source,
-                    SourceId = entry.SourceId,
-                    CreateAsync = async serviceProvider =>
-                    {
-                        var tool = await entry.CreateAsync(serviceProvider);
+                    var tool = await entry.CreateAsync(serviceProvider);
 
-                        return tool is AIFunction function ? new MockedAIFunction(function, result) : tool;
-                    },
-                })
+                    return tool is AIFunction function ? new MockedAIFunction(function, result) : tool;
+                }))
             .ToList();
     }
 
     /// <summary>
-    /// Creates a registry entry for a system tool registered as a keyed <see cref="AITool"/>.
+    /// Creates a registry entry for a system tool registered as a keyed <see cref="AITool"/>. The entry carries the rule,
+    /// kind and approval the tool's registration declares, so the access gate decides about it like about any other tool.
     /// </summary>
+    /// <param name="toolDefinitions">The registered tools.</param>
     /// <param name="toolName">The tool's registered name.</param>
     /// <param name="description">What the tool does.</param>
-    /// <returns>The entry.</returns>
-    public static ToolRegistryEntry SystemTool(string toolName, string description)
+    /// <returns>The entry, or <see langword="null"/> when no tool is registered with that name.</returns>
+    public static ToolRegistryEntry SystemTool(AIToolDefinitionOptions toolDefinitions, string toolName, string description)
     {
+        ArgumentNullException.ThrowIfNull(toolDefinitions);
         ArgumentException.ThrowIfNullOrEmpty(toolName);
+
+        if (!toolDefinitions.TryGetTool(toolName, out var definition))
+        {
+            return null;
+        }
 
         return new ToolRegistryEntry
         {
@@ -154,32 +206,50 @@ public static class AIConversationTools
             Name = toolName,
             Description = description,
             Source = ToolRegistryEntrySource.System,
+            RequiresApproval = definition.RequiresApproval,
+            ApprovalFloor = definition.RequiresApprovalExplicit == true ? ToolApprovalMode.EveryCall : null,
+            Kind = definition.Kind,
+            AccessSubject = AIToolAccessSubject.ForDefinition(definition),
             CreateAsync = serviceProvider => ValueTask.FromResult(serviceProvider.GetKeyedService<AITool>(toolName)),
         };
     }
 
-    private static ToolRegistryEntry Limit(ToolRegistryEntry entry, TimeSpan timeout, Action<string> started, Action<string> finished)
-    {
-        var create = entry.CreateAsync;
+    private static async ValueTask<bool> IsOfferedToVisitorAsync(IAIToolAccessGate accessGate, ToolRegistryEntry entry, CancellationToken cancellationToken)
+        => entry is not null &&
+            !string.IsNullOrEmpty(entry.Name) &&
+            entry.AccessSubject is not null &&
+            await accessGate.CanOfferAsync(entry.AccessSubject, AIToolCaller.Visitor, cancellationToken);
 
-        return new ToolRegistryEntry
+    // A copy keeps who may call the tool, its kind and its approval: the gate and the approval policy read them from it.
+    private static ToolRegistryEntry Copy(ToolRegistryEntry entry, Func<IServiceProvider, ValueTask<AITool>> create)
+        => new()
         {
             Id = entry.Id,
             Name = entry.Name,
             Description = entry.Description,
             Source = entry.Source,
             SourceId = entry.SourceId,
-            CreateAsync = async serviceProvider =>
-            {
-                var tool = await create(serviceProvider);
-
-                return tool is AIFunction function and not TimeLimitedAIFunction
-                    ? new TimeLimitedAIFunction(function, timeout, started, finished)
-                    {
-                        ToolSource = AIModuleTelemetry.GetToolSource(entry.Source),
-                    }
-                    : tool;
-            },
+            RequiresApproval = entry.RequiresApproval,
+            ApprovalFloor = entry.ApprovalFloor,
+            Kind = entry.Kind,
+            AccessSubject = entry.AccessSubject,
+            CreateAsync = create,
         };
+
+    private static ToolRegistryEntry Limit(ToolRegistryEntry entry, TimeSpan timeout, Action<string> started, Action<string> finished)
+    {
+        var create = entry.CreateAsync;
+
+        return Copy(entry, async serviceProvider =>
+        {
+            var tool = await create(serviceProvider);
+
+            return tool is AIFunction function and not TimeLimitedAIFunction
+                ? new TimeLimitedAIFunction(function, timeout, started, finished)
+                {
+                    ToolSource = AIModuleTelemetry.GetToolSource(entry.Source),
+                }
+                : tool;
+        });
     }
 }

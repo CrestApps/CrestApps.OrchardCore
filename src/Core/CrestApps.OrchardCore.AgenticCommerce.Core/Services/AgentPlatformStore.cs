@@ -39,11 +39,24 @@ public sealed class AgentPlatformStore : DocumentCatalog<AgentPlatform, AgentPla
     }
 
     /// <inheritdoc />
-    public Task<AgentPlatform> FindByProfileUrlAsync(string profileUrl, CancellationToken cancellationToken = default)
+    public async Task<AgentPlatform> FindByProfileUrlAsync(string profileUrl, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(profileUrl);
 
-        return Session.Query<AgentPlatform, AgentPlatformIndex>(index => index.ProfileUrl == profileUrl, collection: AgenticCommerceStorage.CollectionName)
+        var canonical = AgentProfileUrls.Canonicalize(profileUrl) ?? profileUrl;
+        var platform = await Session.Query<AgentPlatform, AgentPlatformIndex>(index => index.ProfileUrl == canonical || index.ProfileUrl == profileUrl, collection: AgenticCommerceStorage.CollectionName)
             .FirstOrDefaultAsync(cancellationToken);
+
+        if (platform is not null)
+        {
+            return platform;
+        }
+
+        // A variant of a registered address (another case, a query, a fragment), or an address saved before addresses
+        // were saved canonical: the stores keep few platforms, so they are compared in memory.
+        var platforms = await Session.Query<AgentPlatform, AgentPlatformIndex>(index => index.ProfileUrl != null, collection: AgenticCommerceStorage.CollectionName)
+            .ListAsync(cancellationToken);
+
+        return AgentProfileUrls.FindMatch(platforms, profileUrl);
     }
 }

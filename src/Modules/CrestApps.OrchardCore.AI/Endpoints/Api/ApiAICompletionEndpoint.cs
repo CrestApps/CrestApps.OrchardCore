@@ -25,6 +25,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Liquid;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -44,6 +45,7 @@ internal static class ApiAICompletionEndpoint
             .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
             .WithTags(AIConversationsApiEndpoints.ChatTag)
             .WithName("CompleteAIChat")
+            .WithRateLimitGroup(AIConstants.RateLimitGroups.ChatApi)
             .WithSummary("Sends a prompt to a chat AI profile and returns its reply, in a new or an existing session.");
 
         return builder;
@@ -126,6 +128,13 @@ internal static class ApiAICompletionEndpoint
             if (parentProfile is null)
             {
                 return TypedResults.NotFound();
+            }
+
+            // The template prompt runs in the session profile's chat, with its tools and data: the caller must be allowed to
+            // chat with that profile too, not only to use the template.
+            if (!await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, parentProfile))
+            {
+                return TypedResults.Forbid();
             }
 
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, parentProfile, completionService, userPrompt: profile.Name, completionContextBuilder, aiTemplateService, deploymentManager);

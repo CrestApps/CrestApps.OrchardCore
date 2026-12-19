@@ -105,13 +105,15 @@ With the **Model Context Protocol (MCP) Server** feature on, apps outside the si
 
 1. Open **Settings** → **Artificial intelligence** and find the **MCP server** section.
 2. Choose the **Authentication type**: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
-3. With **API key**, enter the key that apps must send. With **OpenID Connect**, tick **Require access permission** to also ask for the **Access the MCP Server** permission.
+3. With **API key**, enter the key that apps must send (at least 32 characters), or click **Generate** to create one. Copy it first: the site keeps only a fingerprint of the key (a hash), so it can't show it again. To change it, enter a new key. With **OpenID Connect**, tick **Require access permission** to also ask for the **Access the MCP Server** permission.
 4. Under **Tools** (and **Tool instances**, when that feature is on), tick what to share, or use **Select all tools**. Nothing is shared until you pick it.
 5. Click **Save**. The site reloads its settings.
 
 Some tools need a permission, such as **Manage file sources**. An app that signs in with **OpenID Connect** has the roles of the user or the application it signs in as, and can use the tools those roles allow. An app that uses the **API key** or **None** has no roles, so it cannot use those tools, even when you tick them. Do not give the permission to the **Anonymous** or the **Authenticated** role for this: that opens the admin pages behind it to everyone who has the role. A way to let an app with an API key use such tools is planned.
 
-**Expose all tools** shares every tool and tool instance and ignores your selection. Use it only when you trust every app that connects. You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).
+**Expose all tools except destructive and security ones** shares every tool and tool instance except the ones that delete data or change security settings, and ignores your selection. Use it only when you trust every app that connects. You need the **Manage the MCP Server settings** permission, and to change this switch also **Access any AI tool**.
+
+A tool or tool instance that needs an approval is never shared, and the lists don't show it, because nobody can approve an outside app's call. A shared tool instance is offered only to apps whose user or roles its **Who may use it** card allows. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).
 
 ## Share prompts
 

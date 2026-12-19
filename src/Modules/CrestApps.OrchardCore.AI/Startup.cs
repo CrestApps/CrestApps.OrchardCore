@@ -19,6 +19,7 @@ using CrestApps.Core.Data.YesSql.Indexes.AIChat;
 using CrestApps.Core.Data.YesSql.Services;
 using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Extensions;
+using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Handlers;
@@ -67,6 +68,7 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Scripting;
 using OrchardCore.Security.Permissions;
@@ -159,6 +161,7 @@ public sealed class Startup : StartupBase
         services
             .AddDisplayDriver<AIProfile, AIProfileToolsDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileAgentsDisplayDriver>()
+            .AddDisplayDriver<AIProfile, AIProfileAgentAccessDisplayDriver>()
             .AddScoped<IAIToolAccessEvaluator, OrchardCoreAIToolAccessEvaluator>()
             .AddPermissionProvider<AIToolPermissionProvider>();
 
@@ -218,6 +221,12 @@ public sealed class Startup : StartupBase
         // Once per tenant, after the profile tables exist: turns on Orchard Core AI Agent on a site upgraded while it used
         // AI tools that now need it.
         services.AddDataMigration<AIAgentUpgradeMigrations>();
+
+        // The ways callers who are not signed in reach a profile, and the warning the editors show when such a profile
+        // has tools that are not safe for them.
+        services
+            .AddAIProfileReachProviders()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileReachWarningHandler>();
 
         // AI Profile Template services.
         services
@@ -376,6 +385,14 @@ public sealed class WorkflowToolInstancesStartup : StartupBase
             entry.DisplayName = S["Workflow"];
             entry.Description = S["Runs a workflow that starts with the 'AI Tool Called' event, and answers with the workflow's output."];
             entry.Category = S["Automation"];
+
+            // A workflow can do anything an activity can, so its tools change data at least and are never open to
+            // anyone: a caller needs the instance's permission, signed-in users or the permissions an administrator chose.
+            entry.Access = new AIToolInstanceSourceAccess
+            {
+                MinimumKind = AIToolKind.Write,
+                AllowsAnyone = false,
+            };
             entry.Parameters = new AIToolInstanceParameterCapabilities
             {
                 Bindings =
@@ -658,6 +675,7 @@ public sealed class ToolInstancesStartup : StartupBase
             .AddDisplayDriver<AIToolInstance, SearchIndexDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, AlgoliaDocumentationToolInstanceDisplayDriver>()
             .AddDisplayDriver<AIToolInstance, WebsiteSearchToolInstanceDisplayDriver>()
+            .AddDisplayDriver<AIToolInstance, AIToolInstanceAccessDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileToolInstancesDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateToolInstancesDisplayDriver>()
             .AddNavigationProvider<AIToolInstanceAdminMenu>()
@@ -754,5 +772,117 @@ public sealed class ChatInteractionsPersonasWorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigPersonaDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Holds each chat API caller to a generous number of calls a minute to the chat completion and AG-UI endpoints, when
+/// Orchard Core's Rate Limits feature is enabled. The limiter runs before the endpoint's own authentication, so a client
+/// that sends an API key or an access token is counted by its IP address; a signed-in browser user is counted by user.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class ChatApiRateLimitsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AIConstants.RateLimitGroups.ChatApi,
+            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
+                policyName: AIConstants.RateLimitGroups.ChatApi,
+                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
+                window: TimeSpan.FromMinutes(1),
+                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
+    }
+}
+
+/// <summary>
+/// Registers the driver that remembers what a profile does first, before every other driver of the profile, so the
+/// check that runs last can tell whether the editors changed it.
+/// </summary>
+public sealed class ProfileRoleReachSnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkSnapshotDisplayDriver>();
+}
+
+/// <summary>
+/// Registers last the driver that refuses a change of what a profile does while work that runs as a role the editor may
+/// not choose reaches it: workflow AI tasks, and the post-session tasks that are offered always-available agents.
+/// </summary>
+public sealed class ProfileRoleReachCheckStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkCheckDisplayDriver>();
+}
+
+/// <summary>
+/// Registers the drivers that remember a workflow AI task's settings first, before every other driver of the task.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowToolIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionFromProfileTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionFromProfileTask>>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run AI tools as" editor of the profile task last, so it sees every change the other drivers made.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowToolIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileToolIdentityDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Registers the driver that remembers the direct-config task's settings first.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.ChatInteractions, OrchardCoreFeatureIds.Workflows)]
+public sealed class ChatInteractionsWorkflowToolIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionWithConfigTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionWithConfigTask>>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run AI tools as" editor of the direct-config task last, after the drivers other modules add to it.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.ChatInteractions, OrchardCoreFeatureIds.Workflows)]
+public sealed class ChatInteractionsWorkflowToolIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigToolIdentityDisplayDriver>();
     }
 }

@@ -289,6 +289,24 @@ public sealed class AIConfigurationGuardTests
     }
 
     [Fact]
+    public async Task SetAIProfileCapabilities_OnAProfileAnotherFeatureOpensUp_RefusesAPowerfulTool()
+    {
+        // Arrange: a feature of its own, such as a phone number answered by the profile, reports the way in.
+        var harness = new AIConfigurationToolHarness();
+        harness.AddProfile("bot", "bot");
+        harness.OtherReach["bot"] = "the contact center entry point 'Main line' answers callers with it";
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetAIProfileCapabilitiesTool(), services, new() { ["profileId"] = "bot", ["toolNames"] = new[] { AIConfigurationToolHarness.PowerfulToolName } });
+
+        // Assert
+        Assert.DoesNotContain("\"updated\":true", result);
+        Assert.Contains("Main line", result);
+    }
+
+    [Fact]
     public async Task SetAIProfileCapabilities_OnAProfileAPublishedWidgetShows_RefusesAToolRunningAgent()
     {
         // Arrange

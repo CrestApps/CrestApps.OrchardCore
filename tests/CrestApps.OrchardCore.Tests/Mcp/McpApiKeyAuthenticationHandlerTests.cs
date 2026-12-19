@@ -1,6 +1,10 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
+using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -230,6 +234,92 @@ public sealed class McpApiKeyAuthenticationHandlerTests
     // Helpers
     // ───────────────────────────────────────────────────────────────
 
+    [Fact]
+    public async Task ApiKeyMode_StoredHash_CorrectKey_Succeeds()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer {ValidApiKey}",
+            new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(ValidApiKey) });
+
+        Assert.True(result.Succeeded);
+        AssertValidTicket(result);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_StoredHash_WrongKey_ReturnsFail()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            "Bearer wrong-key",
+            new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(ValidApiKey) });
+
+        Assert.False(result.Succeeded);
+        Assert.NotNull(result.Failure);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_StoredHash_ThePresentedHashIsNotTheKey()
+    {
+        // Someone who read the stored hash can't sign in with it.
+        var hash = AIApiKeys.Hash(ValidApiKey);
+
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer {hash}",
+            new McpServerSettings { ApiKeyHash = hash });
+
+        Assert.False(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyAnOlderVersionStoredInPlainText_StillSignsIn()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer {ValidApiKey}",
+            new McpServerSettings { ApiKey = ValidApiKey });
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyFromTheShellConfiguration_WinsOverTheStoredHash()
+    {
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey, ApiKey = "configured-key" },
+            $"Bearer {ValidApiKey}",
+            new McpServerSettings { ApiKeyHash = AIApiKeys.Hash(ValidApiKey) });
+
+        Assert.False(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyAnOlderVersionStoredWithSpaces_SignsInWithTheTrimmedKey()
+    {
+        // The site trims a key before hashing it, and the handler trims the presented key, so both sides agree.
+        var settings = new McpServerSettings { ApiKey = $" {ValidApiKey} " };
+        McpServerApiKeys.Protect(settings);
+
+        var result = await AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey },
+            $"Bearer  {ValidApiKey}  ",
+            settings);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public void Protect_ReplacesAPlainKeyWithItsHash()
+    {
+        var settings = new McpServerSettings { ApiKey = $" {ValidApiKey} " };
+
+        Assert.True(McpServerApiKeys.Protect(settings));
+        Assert.Null(settings.ApiKey);
+        Assert.Equal(AIApiKeys.Hash(ValidApiKey), settings.ApiKeyHash);
+        Assert.False(McpServerApiKeys.Protect(settings));
+    }
+
     private static void AssertValidTicket(AuthenticateResult result)
     {
         Assert.NotNull(result.Ticket);
@@ -240,7 +330,8 @@ public sealed class McpApiKeyAuthenticationHandlerTests
 
     private static async Task<AuthenticateResult> AuthenticateAsync(
         McpServerOptions serverOptions,
-        string authorizationHeader)
+        string authorizationHeader,
+        McpServerSettings storedSettings = null)
     {
         var httpContext = new DefaultHttpContext();
 
@@ -260,6 +351,7 @@ public sealed class McpApiKeyAuthenticationHandlerTests
         var handler = new McpApiKeyAuthenticationHandler(
             authOptionsMonitor,
             serverOptionsMonitor,
+            SiteServiceFactory.Create(storedSettings ?? new McpServerSettings()),
             NullLoggerFactory.Instance,
             System.Text.Encodings.Web.UrlEncoder.Default);
 

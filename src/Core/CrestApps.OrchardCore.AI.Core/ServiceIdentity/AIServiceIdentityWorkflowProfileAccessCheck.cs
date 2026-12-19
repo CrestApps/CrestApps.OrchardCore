@@ -1,0 +1,197 @@
+using System.Security.Claims;
+using System.Text.Json.Nodes;
+using CrestApps.Core;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Core.Services;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Workflows.Services;
+
+namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+
+/// <summary>
+/// Work that runs as a role runs more than its own settings: a workflow's <c>AICompletionFromProfileTask</c> runs a
+/// profile's tools, instructions and deployments and the agents the profile invokes, and every AI run, a post-session
+/// task's included, is offered the always-available agents. Someone who may edit such a profile or agent but may not
+/// choose the role could otherwise rewrite what runs as the stronger role, so a save that changes what it does is refused
+/// while such work reaches it.
+/// </summary>
+public sealed class AIServiceIdentityWorkflowProfileAccessCheck : IAIProfileCapabilityAccessCheck
+{
+    /// <summary>
+    /// The key of the error this check adds.
+    /// </summary>
+    public const string ErrorKey = "workflowRole";
+
+    /// <summary>
+    /// The name of the workflow task that runs a profile.
+    /// </summary>
+    public const string ProfileTaskName = "AICompletionFromProfileTask";
+
+    /// <summary>
+    /// The name of the workflow task that runs a configuration of its own.
+    /// </summary>
+    public const string ConfigTaskName = "AICompletionWithConfigTask";
+
+    private const string ProfileIdProperty = "ProfileId";
+
+    private readonly IServiceProvider _services;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIServiceIdentityWorkflowProfileAccessCheck"/> class.
+    /// </summary>
+    /// <param name="services">The services, for the workflow store when the Workflows feature is on.</param>
+    public AIServiceIdentityWorkflowProfileAccessCheck(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask CheckAsync(AIProfileCapabilityAccessContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (context.Current is null ||
+            string.Equals(AIServiceIdentityWork.GetProfileWork(context.Current), AIServiceIdentityWork.GetProfileWork(context.Changed), StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var locking = await GetLockingWorkAsync(context.Current, IsAlwaysAvailable(context.Current) || IsAlwaysAvailable(context.Changed), context.User, cancellationToken);
+
+        if (locking.Count > 0)
+        {
+            context.Errors[ErrorKey] = [GetMessage(locking)];
+        }
+    }
+
+    /// <summary>
+    /// Gets the work that runs a profile as a role the person may not choose: workflow AI tasks that run the profile, or
+    /// that run a profile invoking it as an agent; and, for an always-available agent, every workflow AI task and
+    /// post-session task that runs as such a role.
+    /// </summary>
+    /// <param name="profile">The profile as it is saved now.</param>
+    /// <param name="alwaysAvailable">Whether the profile is, or becomes, an always-available agent.</param>
+    /// <param name="person">The person changing the profile.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Each piece of work with its role, such as "workflow 'Escalate' (Support)".</returns>
+    public async Task<IReadOnlyList<string>> GetLockingWorkAsync(AIProfile profile, bool alwaysAvailable, ClaimsPrincipal person, CancellationToken cancellationToken = default)
+    {
+        var roles = _services.GetService<AIServiceIdentityRoles>();
+
+        if (profile is null || roles is null)
+        {
+            return [];
+        }
+
+        var isAgent = profile.Type == AIProfileType.Agent && !string.IsNullOrEmpty(profile.Name);
+        var locked = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var invokers = new Dictionary<string, AIProfile>(StringComparer.Ordinal);
+        var profileManager = _services.GetService<IAIProfileManager>();
+        var locking = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        async Task<bool> IsLockedAsync(string roleName)
+        {
+            if (string.IsNullOrEmpty(roleName))
+            {
+                return false;
+            }
+
+            if (!locked.TryGetValue(roleName, out var isLocked))
+            {
+                isLocked = await roles.IsUsableAsync(roleName) && !await roles.CanChooseAsync(person, roleName);
+                locked[roleName] = isLocked;
+            }
+
+            return isLocked;
+        }
+
+        var store = _services.GetService<IWorkflowTypeStore>();
+        var workflowTypes = store is null ? null : await store.ListAsync();
+
+        foreach (var workflowType in workflowTypes ?? [])
+        {
+            foreach (var activity in workflowType.Activities ?? [])
+            {
+                var isProfileTask = string.Equals(activity?.Name, ProfileTaskName, StringComparison.Ordinal);
+
+                if (!isProfileTask && !string.Equals(activity?.Name, ConfigTaskName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var roleName = Read(activity.Properties, AIServiceIdentityWorkflows.RoleNameProperty);
+
+                if (!await IsLockedAsync(roleName))
+                {
+                    continue;
+                }
+
+                var profileId = isProfileTask ? Read(activity.Properties, ProfileIdProperty) : null;
+                var reaches = string.Equals(profileId, profile.ItemId, StringComparison.Ordinal) ||
+                    isAgent && alwaysAvailable ||
+                    isAgent && profileId is not null && await InvokesAsync(profileId);
+
+                if (reaches)
+                {
+                    locking.Add($"workflow '{workflowType.Name}' ({roleName})");
+                }
+            }
+        }
+
+        // Post-session tasks are offered the always-available agents too.
+        if (isAgent && alwaysAvailable && profileManager is not null)
+        {
+            foreach (var other in await profileManager.GetAllAsync(cancellationToken) ?? [])
+            {
+                var roleName = other.GetSettings<AIServiceIdentitySettings>()?.RoleName;
+
+                if (other.GetSettings<AIProfilePostSessionSettings>()?.EnablePostSessionProcessing == true && await IsLockedAsync(roleName))
+                {
+                    locking.Add($"the post-session tasks of '{other.DisplayText ?? other.Name}' ({roleName})");
+                }
+            }
+        }
+
+        return [.. locking];
+
+        async Task<bool> InvokesAsync(string profileId)
+        {
+            if (profileManager is null)
+            {
+                return false;
+            }
+
+            if (!invokers.TryGetValue(profileId, out var invoker))
+            {
+                invoker = await profileManager.FindByIdAsync(profileId, cancellationToken);
+                invokers[profileId] = invoker;
+            }
+
+            return invoker?.GetOrCreate<AgentInvocationMetadata>().Names?.Contains(profile.Name, StringComparer.OrdinalIgnoreCase) == true;
+        }
+    }
+
+    /// <summary>
+    /// Determines whether a profile is an always-available agent, which every AI run is offered.
+    /// </summary>
+    /// <param name="profile">The profile.</param>
+    /// <returns><see langword="true"/> when it is.</returns>
+    public static bool IsAlwaysAvailable(AIProfile profile)
+        => profile?.Type == AIProfileType.Agent &&
+            profile.TryGet<AgentMetadata>(out var agent) &&
+            agent.Availability == AgentAvailability.AlwaysAvailable;
+
+    /// <summary>
+    /// Gets the refusal for a change of a profile that work runs as a role the person may not choose.
+    /// </summary>
+    /// <param name="locking">The work, with its role.</param>
+    /// <returns>The message.</returns>
+    public static string GetMessage(IEnumerable<string> locking)
+        => $"Work that runs as a role you may not choose uses this profile: {string.Join(", ", locking)}. You can't change its tools, agents, connections, instructions or deployments until that work runs as a visitor or as a role you may choose.";
+
+    private static string Read(JsonObject properties, string name)
+        => properties?[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
+            ? text.Trim()
+            : null;
+}

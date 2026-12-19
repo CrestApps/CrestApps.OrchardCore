@@ -180,8 +180,10 @@ internal sealed class WebMcpPartDisplayDriver : ContentPartDisplayDriver<WebMcpP
             part.Tools,
             accessibleTools.Keys,
             accessibleInstances.Select(instance => instance.Name),
+            await _toolSelection.GetKnownNamesAsync(),
             toolsModel,
-            instancesModel);
+            instancesModel,
+            _toolSelection.ToolDefinitions);
 
         return await EditAsync(part, context);
     }

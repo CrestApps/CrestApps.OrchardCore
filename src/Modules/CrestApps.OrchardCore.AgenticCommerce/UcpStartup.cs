@@ -24,6 +24,7 @@ public sealed class AgentProtocolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<AgentPlatformAuthenticator>();
+        services.AddScoped<AgentSignatureReplayGuard>();
         services.AddScoped<AgentOrderViewBuilder>();
         services.AddScoped<AgentOrderUpdates>();
         services.AddScoped<IOrderEventHandler, AgentOrderEventHandler>();
@@ -55,6 +56,7 @@ public sealed class UcpStartup : StartupBase
     {
         services.AddEgressGuardedHttpClient(UcpProfileClient.HttpClientName);
         services.AddScoped<UcpProfileClient>();
+        services.AddSingleton<UcpProfileFetchLimiter>();
         services.AddScoped<UcpProfileBuilder>();
         services.AddScoped<UcpNegotiator>();
         services.AddScoped<UcpCheckoutMapper>();

@@ -1,8 +1,12 @@
-﻿using A2A;
+﻿using System.Security.Claims;
+using A2A;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.A2A;
+using CrestApps.OrchardCore.AI.A2A.Handlers;
+using CrestApps.OrchardCore.AI.A2A.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -16,6 +20,9 @@ namespace CrestApps.Core.AI.A2A.Services;
 /// </summary>
 internal static class A2AWellKnownEndpointHandler
 {
+    // The schemes of the A2A host policy: the settings key, then OpenID access tokens.
+    private static readonly string[] A2AHostSchemes = [A2AApiKeyAuthenticationDefaults.AuthenticationScheme, "Api"];
+
     /// <summary>
     /// Handles the async.
     /// </summary>
@@ -23,10 +30,14 @@ internal static class A2AWellKnownEndpointHandler
     public static async Task HandleAsync(HttpContext context)
     {
         var options = context.RequestServices.GetRequiredService<IOptions<A2AHostOptions>>().Value;
-        var profileManager = context.RequestServices.GetRequiredService<IAIProfileManager>();
-        var profiles = await profileManager.GetAsync(AIProfileType.Agent);
 
-        var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}";
+        // Only the agents the host exposes and the caller may chat with are listed. The caller is read with the A2A
+        // host's own schemes, so a client that sends its key or token sees what it may use; without either, the card is
+        // the anonymous view.
+        var caller = await GetCallerAsync(context);
+        var profiles = await A2AExposedAgents.GetAsync(context.RequestServices, caller, context.RequestAborted);
+
+        var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}";
 
         context.Response.ContentType = "application/json";
 
@@ -41,6 +52,24 @@ internal static class A2AWellKnownEndpointHandler
             var cards = BuildAgentCards(profiles, baseUrl, options);
             await context.Response.WriteAsJsonAsync(cards, A2AJsonOptions.Default, context.RequestAborted);
         }
+    }
+
+    internal static async Task<ClaimsPrincipal> GetCallerAsync(HttpContext context)
+    {
+        if (!string.IsNullOrEmpty(context.Request.Headers.Authorization))
+        {
+            foreach (var scheme in A2AHostSchemes)
+            {
+                var result = await context.AuthenticateAsync(scheme);
+
+                if (result.Succeeded && result.Principal?.Identity?.IsAuthenticated == true)
+                {
+                    return result.Principal;
+                }
+            }
+        }
+
+        return context.User;
     }
 
     private static List<AgentCard> BuildAgentCards(IEnumerable<AIProfile> profiles, string baseUrl, A2AHostOptions options)

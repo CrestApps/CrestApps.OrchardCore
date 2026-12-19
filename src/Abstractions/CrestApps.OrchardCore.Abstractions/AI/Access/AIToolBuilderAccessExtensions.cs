@@ -40,12 +40,14 @@ public static class AIToolBuilderAccessExtensions
     }
 
     /// <summary>
-    /// Declares that any signed-in user may call the tool, because it only works on that user's own data. An API key or
-    /// another application is signed in too, but it is not a user, so it is refused.
+    /// Declares that any signed-in user may call the tool. Obsolete: CrestApps.Core's own
+    /// <c>AIToolBuilder.RequireSignedInUser()</c> hides this extension, and Orchard Core's access gate refuses an API key,
+    /// an OpenID application and an AI service identity for it, because they are services, not people.
     /// </summary>
     /// <typeparam name="TTool">The tool type.</typeparam>
     /// <param name="builder">The builder of the tool.</param>
     /// <returns>The builder.</returns>
+    [Obsolete("Call CrestApps.Core's AIToolBuilder.RequireSignedInUser(). Orchard Core's access gate refuses API keys, OpenID applications and AI service identities for it.")]
     public static AIToolBuilder<TTool> RequireSignedInUser<TTool>(this AIToolBuilder<TTool> builder)
         where TTool : AITool
     {

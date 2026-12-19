@@ -1,0 +1,361 @@
+using System.Linq.Expressions;
+using System.Reflection;
+using CrestApps.Core;
+using CrestApps.Core.AI.A2A.Models;
+using CrestApps.Core.AI.Mcp;
+using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.A2A.Drivers;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ViewModels;
+using CrestApps.OrchardCore.AI.Mcp.Drivers;
+using CrestApps.OrchardCore.AI.Mcp.ViewModels;
+using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Moq;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
+
+namespace CrestApps.OrchardCore.Tests.AI.Access;
+
+/// <summary>
+/// The "Who may use it" cards of remote MCP and A2A connections store a connection rule (External when not set) and,
+/// for MCP, a rule per remote tool, and refuse what CrestApps.Core's catalog validation refuses.
+/// </summary>
+public sealed class ConnectionAccessDisplayDriverTests
+{
+    [Fact]
+    public async Task A2A_Edit_ShowsExternalAndTheConnectionsOwnPermission()
+    {
+        // Arrange
+        var connection = new A2AConnection { ItemId = "a2a1", DisplayText = "Partner" };
+
+        // Act
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<AIToolAccessRuleViewModel>(CreateA2ADriver().Edit(connection, null)));
+
+        // Assert
+        Assert.Equal(AIToolKind.External, model.Kind);
+        Assert.Equal("AccessA2AConnection_a2a1", model.DefaultPermissionName);
+        Assert.True(model.ShowKind);
+    }
+
+    [Fact]
+    public async Task A2A_UpdateAsync_SavesTheRule()
+    {
+        // Arrange
+        var connection = new A2AConnection { ItemId = "a2a1", DisplayText = "Partner" };
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.SignedInUsers, Kind = AIToolKind.Read, RequiresApproval = true });
+
+        // Act
+        await CreateA2ADriver().UpdateAsync(connection, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.True(connection.TryGet<A2AConnectionAccessMetadata>(out var access));
+        Assert.Equal(AIToolCallers.SignedInUsers, access.Callers);
+        Assert.Equal(AIToolKind.Read, access.Kind);
+        Assert.True(access.RequiresApproval);
+    }
+
+    [Fact]
+    public async Task A2A_UpdateAsync_AnyoneOnADestructiveConnection_IsRefused()
+    {
+        // Arrange
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone, Kind = AIToolKind.Destructive });
+
+        // Act
+        await CreateA2ADriver().UpdateAsync(new A2AConnection { ItemId = "a2a1" }, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+    }
+
+    [Fact]
+    public async Task Mcp_UpdateAsync_StoresOnlyTheToolsThatOverrideTheConnection()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "mcp1", DisplayText = "GitHub" };
+        var posted = new PostedRule
+        {
+            Callers = AIToolCallers.SignedInUsers,
+            Kind = AIToolKind.External,
+            Tools =
+            [
+                new McpToolAccessRowViewModel { Name = "search", Callers = AIToolCallers.Anyone, Kind = AIToolKind.Read },
+                new McpToolAccessRowViewModel { Name = "list", Callers = AIToolCallers.Default, Kind = AIToolKind.Unspecified },
+                new McpToolAccessRowViewModel { Name = "delete_repo", Kind = AIToolKind.Destructive, RequiresApproval = true },
+            ],
+        };
+
+        // Act
+        var context = await UpdateMcpAsync(connection, posted);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.True(connection.TryGet<McpConnectionAccessMetadata>(out var access));
+        Assert.Equal(AIToolCallers.SignedInUsers, access.Callers);
+        Assert.Equal(["delete_repo", "search"], access.Tools.Keys.Order());
+        Assert.Equal(AIToolCallers.Anyone, access.Tools["search"].Callers);
+        Assert.Equal(AIToolKind.Destructive, access.Tools["delete_repo"].Kind);
+    }
+
+    [Fact]
+    public async Task Mcp_UpdateAsync_AnyoneOnAToolThatTakesADestructiveConnectionKind_IsRefused()
+    {
+        // Arrange
+        var posted = new PostedRule
+        {
+            Callers = AIToolCallers.SignedInUsers,
+            Kind = AIToolKind.Destructive,
+            Tools = [new McpToolAccessRowViewModel { Name = "drop", Callers = AIToolCallers.Anyone, Kind = AIToolKind.Unspecified }],
+        };
+
+        // Act
+        var context = await UpdateMcpAsync(new McpConnection { ItemId = "mcp1" }, posted);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+    }
+
+    [Fact]
+    public async Task Mcp_Edit_ListsAcceptedToolsAndOverrides()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "mcp1", DisplayText = "GitHub" };
+        connection.Put(new McpConnectionToolPins { Tools = new Dictionary<string, string>(StringComparer.Ordinal) { ["search"] = "h1" } });
+        connection.Put(new McpConnectionAccessMetadata
+        {
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["old_tool"] = new() { Callers = AIToolCallers.SignedInUsers },
+            },
+        });
+
+        // Act
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver().Edit(connection, null)));
+
+        // Assert
+        Assert.Equal(["old_tool", "search"], model.Tools.Select(tool => tool.Name));
+        Assert.Equal(AIToolCallers.SignedInUsers, model.Tools[0].Callers);
+        Assert.Equal(AIToolCallers.Default, model.Tools[1].Callers);
+    }
+
+    [Fact]
+    public async Task Mcp_Edit_ListsTheFirstListingKeptInMemory_WhenNoPinsAreStored()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "mcp1", DisplayText = "GitHub" };
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, null)).Returns([new McpToolPinChange("search", McpToolPinState.Removed, null, null)]);
+
+        // Act
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver(pins.Object).Edit(connection, null)));
+
+        // Assert
+        Assert.Equal(["search"], model.Tools.Select(tool => tool.Name));
+    }
+
+    [Fact]
+    public async Task Mcp_Edit_EachToolRowKeepsItsSavedPermissionsTheSiteNoLongerKnows()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "mcp1" };
+        connection.Put(new McpConnectionAccessMetadata
+        {
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["search"] = new() { Callers = AIToolCallers.Permissions, Permissions = ["RemovedFeaturePermission"] },
+            },
+        });
+
+        // Act
+        var model = Assert.Single(await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver().Edit(connection, null)));
+
+        // Assert
+        var option = Assert.Single(model.Tools[0].PermissionOptions, option => option.Value == "RemovedFeaturePermission");
+        Assert.True(option.Selected);
+        Assert.Contains(model.Tools[0].PermissionOptions, option => option.Value == AIToolAccessRuleEditorTestFactory.ManageOrders.Name);
+    }
+
+    [Fact]
+    public async Task A2A_UpdateAsync_TurningApprovalOffOrMoreCallers_NeedsAccessAnyA2AConnection()
+    {
+        // Arrange
+        var refused = CreateA2AConnection();
+        var allowed = CreateA2AConnection();
+        var refusedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone, Kind = AIToolKind.Read, RequiresApproval = false });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone, Kind = AIToolKind.Read, RequiresApproval = false });
+
+        // Act
+        await CreateA2ADriver(AIToolAccessRuleEditorTestFactory.ManageOrders.Name).UpdateAsync(refused, refusedContext);
+        await CreateA2ADriver(AIToolAccessPermissions.AccessAnyA2AConnection.Name).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        var kept = refused.GetOrCreate<A2AConnectionAccessMetadata>();
+        Assert.Equal(AIToolCallers.Default, kept.Callers);
+        Assert.Equal(AIToolKind.Write, kept.Kind);
+        Assert.True(kept.RequiresApproval);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        var saved = allowed.GetOrCreate<A2AConnectionAccessMetadata>();
+        Assert.Equal(AIToolCallers.Anyone, saved.Callers);
+        Assert.Equal(AIToolKind.Read, saved.Kind);
+        Assert.False(saved.RequiresApproval);
+    }
+
+    [Fact]
+    public async Task Mcp_UpdateAsync_LooseningTheConnectionOrATool_NeedsAccessAnyMcpConnection()
+    {
+        // Arrange
+        var posted = new PostedRule
+        {
+            Callers = AIToolCallers.Anyone,
+            Kind = AIToolKind.Read,
+            Tools = [new McpToolAccessRowViewModel { Name = "search", Callers = AIToolCallers.Anyone, Kind = AIToolKind.Read }],
+        };
+
+        // Act
+        var refused = CreateMcpConnection();
+        var refusedContext = await UpdateMcpAsync(refused, posted, AIToolAccessRuleEditorTestFactory.ManageOrders.Name);
+        var allowed = CreateMcpConnection();
+        var allowedContext = await UpdateMcpAsync(allowed, posted, AIToolAccessPermissions.AccessAnyMcpConnection.Name);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        var kept = refused.GetOrCreate<McpConnectionAccessMetadata>();
+        Assert.Equal(AIToolCallers.Default, kept.Callers);
+        Assert.Equal(AIToolKind.Write, kept.Kind);
+        Assert.Equal(AIToolKind.Destructive, kept.Tools["search"].Kind);
+        Assert.Equal(AIToolCallers.Default, kept.Tools["search"].Callers);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        var saved = allowed.GetOrCreate<McpConnectionAccessMetadata>();
+        Assert.Equal(AIToolCallers.Anyone, saved.Callers);
+        Assert.Equal(AIToolKind.Read, saved.Tools["search"].Kind);
+    }
+
+    [Fact]
+    public async Task Mcp_UpdateAsync_AToolRowThatTurnsItsApprovalOff_NeedsAccessAnyMcpConnection()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "mcp1" };
+        connection.Put(new McpConnectionAccessMetadata
+        {
+            Kind = AIToolKind.Read,
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["search"] = new() { RequiresApproval = true },
+            },
+        });
+
+        var posted = new PostedRule
+        {
+            Kind = AIToolKind.Read,
+            Tools = [new McpToolAccessRowViewModel { Name = "search", Kind = AIToolKind.Unspecified, RequiresApproval = false }],
+        };
+
+        // Act
+        var context = await UpdateMcpAsync(connection, posted, AIToolAccessRuleEditorTestFactory.ManageOrders.Name);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.True(connection.GetOrCreate<McpConnectionAccessMetadata>().Tools["search"].RequiresApproval);
+    }
+
+    private static A2AConnection CreateA2AConnection()
+    {
+        var connection = new A2AConnection { ItemId = "a2a1" };
+        connection.Put(new A2AConnectionAccessMetadata { Kind = AIToolKind.Write, RequiresApproval = true });
+
+        return connection;
+    }
+
+    private static McpConnection CreateMcpConnection()
+    {
+        var connection = new McpConnection { ItemId = "mcp1" };
+        connection.Put(new McpConnectionAccessMetadata
+        {
+            Kind = AIToolKind.Write,
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["search"] = new() { Kind = AIToolKind.Destructive },
+            },
+        });
+
+        return connection;
+    }
+
+    private static async Task<UpdateEditorContext> UpdateMcpAsync(McpConnection connection, PostedRule posted, string held = "*")
+    {
+        var context = new UpdateEditorContext(Mock.Of<IShape>(), string.Empty, false, string.Empty, Mock.Of<IShapeFactory>(), null, new NameMatchingUpdateModel(posted));
+
+        await CreateMcpDriver(held).UpdateAsync(connection, context);
+
+        return context;
+    }
+
+    private static A2AConnectionAccessDisplayDriver CreateA2ADriver(string held = "*")
+        => new(AIToolAccessRuleEditorTestFactory.Create(held), new PassThroughStringLocalizer<A2AConnectionAccessDisplayDriver>());
+
+    private static McpConnectionAccessDisplayDriver CreateMcpDriver(string held = "*")
+        => CreateMcpDriver(Mock.Of<IMcpToolPinService>(), held);
+
+    private static McpConnectionAccessDisplayDriver CreateMcpDriver(IMcpToolPinService pinService, string held = "*")
+        => new(AIToolAccessRuleEditorTestFactory.Create(held), pinService, new PassThroughStringLocalizer<McpConnectionAccessDisplayDriver>());
+
+    /// <summary>
+    /// The form the MCP connection editor posts: the connection's rule and the rows of its tools, which bind to two
+    /// view models under the same prefix.
+    /// </summary>
+    private sealed class PostedRule : AIToolAccessRuleViewModel
+    {
+        public List<McpToolAccessRowViewModel> Tools { get; set; } = [];
+    }
+
+    /// <summary>
+    /// Fills any view model a driver binds with the posted values of the properties of the same name, as model binding
+    /// does from one form whose fields several view models share.
+    /// </summary>
+    private sealed class NameMatchingUpdateModel : IUpdateModel
+    {
+        private readonly object _posted;
+
+        public NameMatchingUpdateModel(object posted)
+        {
+            _posted = posted;
+        }
+
+        public ModelStateDictionary ModelState { get; } = new();
+
+        public Task<bool> TryUpdateModelAsync<TModel>(TModel model)
+            where TModel : class
+            => TryUpdateModelAsync(model, string.Empty);
+
+        public Task<bool> TryUpdateModelAsync<TModel>(TModel model, string prefix)
+            where TModel : class
+        {
+            foreach (var property in typeof(TModel).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                var posted = _posted.GetType().GetProperty(property.Name);
+
+                if (property.CanWrite && posted is not null && property.PropertyType.IsAssignableFrom(posted.PropertyType))
+                {
+                    property.SetValue(model, posted.GetValue(_posted));
+                }
+            }
+
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> TryUpdateModelAsync<TModel>(TModel model, string prefix, params Expression<Func<TModel, object>>[] includeExpressions)
+            where TModel : class
+            => TryUpdateModelAsync(model, prefix);
+
+        public bool TryValidateModel(object model)
+            => true;
+
+        public bool TryValidateModel(object model, string prefix)
+            => true;
+    }
+}
