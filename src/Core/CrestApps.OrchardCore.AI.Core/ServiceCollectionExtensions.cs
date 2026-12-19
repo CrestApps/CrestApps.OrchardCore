@@ -71,6 +71,7 @@ public static class ServiceCollectionExtensions
             .AddCatalogManagers()
             .AddScoped<ISearchIndexProfileStore, OrchardCoreSearchIndexProfileStore>()
             .AddScoped<DefaultSpeechVoicePresenter>()
+            .AddScoped<AIToolAccessRuleEditor>()
             .AddScoped<TextToSpeechVoiceSelector>()
             .AddScoped<AIModelParameterViewService>();
 

@@ -46,6 +46,7 @@ public sealed class Startup : StartupBase
 
         services
             .AddPermissionProvider<WebMcpPermissionsProvider>()
+            .AddDataMigration<WebMcpToolInstanceExposureMigrations>()
             .AddTransient<IConfigureOptions<WebMcpOptions>, WebMcpOptionsConfiguration>()
             .AddTransient<IConfigureOptions<WebMcpPageOptions>, WebMcpOptionsConfiguration>()
             .AddScoped<WebMcpToolSelectionService>()

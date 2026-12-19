@@ -1,0 +1,126 @@
+@using CrestApps.Core.AI.Tooling
+@using CrestApps.OrchardCore.AI.Core.ViewModels
+
+@model AIToolAccessRuleViewModel
+
+@{
+    var callersId = Html.IdFor(m => m.Callers);
+    var callersLabelId = callersId + "_Label";
+    var kindLabels = new Dictionary<AIToolKind, string>
+    {
+        [AIToolKind.Read] = T["Reads data"].Value,
+        [AIToolKind.Write] = T["Changes data"].Value,
+        [AIToolKind.External] = T["Reaches outside the site"].Value,
+        [AIToolKind.Destructive] = T["Deletes data"].Value,
+        [AIToolKind.Security] = T["Changes security settings"].Value,
+    };
+    var effectiveKind = Model.Kind == AIToolKind.Unspecified ? Model.DefaultKind : Model.Kind;
+}
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="ocat-wrapper" role="radiogroup" aria-labelledby="@callersLabelId" asp-validation-class-for="Callers">
+    <span class="ocat-label" id="@callersLabelId">@T["Who may call it"]</span>
+    <div class="ocat-end">
+        <div class="form-check">
+            <input type="radio" class="form-check-input" asp-for="Callers" value="@AIToolCallers.Default" id="@(callersId)_Default" />
+            <label class="form-check-label" for="@(callersId)_Default">@T["Holders of its own permission"]</label>
+            @if (!string.IsNullOrEmpty(Model.DefaultPermissionName))
+            {
+                <span class="hint dashed">@T["Grant \"{0}\" to the roles that may call it, or the \"any\" permission that implies it.", Model.DefaultPermissionDescription ?? Model.DefaultPermissionName] <span class="font-monospace">@Model.DefaultPermissionName</span></span>
+            }
+            else
+            {
+                <span class="hint dashed">@T["Only the roles you grant its permission may call it."]</span>
+            }
+        </div>
+        @if (Model.AllowsAnyone || Model.Callers == AIToolCallers.Anyone)
+        {
+            <div class="form-check">
+                <input type="radio" class="form-check-input" asp-for="Callers" value="@AIToolCallers.Anyone" id="@(callersId)_Anyone" disabled="@(!Model.AllowsAnyone)" />
+                <label class="form-check-label" for="@(callersId)_Anyone">@T["Anyone"]</label>
+                <span class="hint dashed">@T["Visitors included: anyone who can chat with a profile that offers it."]</span>
+            </div>
+        }
+        <div class="form-check">
+            <input type="radio" class="form-check-input" asp-for="Callers" value="@AIToolCallers.SignedInUsers" id="@(callersId)_SignedIn" />
+            <label class="form-check-label" for="@(callersId)_SignedIn">@T["Signed-in users"]</label>
+            <span class="hint dashed">@T["Any person signed in to the site."]</span>
+        </div>
+        <div class="form-check">
+            <input type="radio" class="form-check-input" asp-for="Callers" value="@AIToolCallers.Permissions" id="@(callersId)_Permissions" />
+            <label class="form-check-label" for="@(callersId)_Permissions">@T["Holders of specific permissions"]</label>
+            <span class="hint dashed">@T["Anyone who holds at least one of the permissions you choose below."]</span>
+        </div>
+        <span asp-validation-for="Callers" class="text-danger"></span>
+        @if (!string.IsNullOrEmpty(Model.Hint))
+        {
+            <span class="hint">@Model.Hint</span>
+        }
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Permissions">
+    <label asp-for="Permissions" class="ocat-label">@T["Permissions"]</label>
+    <div class="ocat-end">
+        <select asp-for="Permissions" asp-items="Model.PermissionOptions" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Choose permissions"]"></select>
+        <span asp-validation-for="Permissions" class="text-danger"></span>
+        <span class="hint">@T["Used when \"Holders of specific permissions\" is chosen. You can only add permissions you hold."]</span>
+    </div>
+</div>
+
+@if (Model.ShowKind)
+{
+    <div class="ocat-limited-wrapper" asp-validation-class-for="Kind">
+        <label asp-for="Kind" class="ocat-label">@T["What it does"]</label>
+        <div class="ocat-limited">
+            <select asp-for="Kind" class="form-select">
+                @foreach (var kind in Model.KindOptions)
+                {
+                    <option value="@kind" selected="@(kind == effectiveKind)">@kindLabels[kind]</option>
+                }
+            </select>
+            <span asp-validation-for="Kind" class="text-danger"></span>
+            @if (Model.MinimumKind != AIToolKind.Unspecified && Model.MinimumKind != AIToolKind.Read)
+            {
+                <span class="hint">@T["Its source makes it at least \"{0}\". Deletes data and Changes security settings tools are never open to anyone.", kindLabels.GetValueOrDefault(Model.MinimumKind, Model.MinimumKind.ToString())]</span>
+            }
+            else
+            {
+                <span class="hint">@T["Deletes data and Changes security settings tools are never open to anyone."]</span>
+            }
+        </div>
+    </div>
+}
+
+@if (Model.ShowApproval)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="RequiresApproval" />
+                <label class="form-check-label" asp-for="RequiresApproval">@T["Requires approval"]</label>
+                <span class="hint dashed">@T["A person approves each call before it runs. Tools that reach outside the site, delete data or change security settings always need an approval, whatever you choose here."]</span>
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.ShowExposure)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="ExposeToMcp" />
+                <label class="form-check-label" asp-for="ExposeToMcp">@T["Expose to MCP"]</label>
+                <span class="hint dashed">@T["The site's MCP server may offer it, when its settings list it too, to MCP clients that may call it. Tools that need an approval are never offered over MCP."]</span>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" asp-for="ExposeToWebMcp" />
+                <label class="form-check-label" asp-for="ExposeToWebMcp">@T["Expose to WebMCP"]</label>
+                <span class="hint dashed">@T["WebMCP may offer it to the browser, when its settings list it too, for users who may call it."]</span>
+            </div>
+        </div>
+    </div>
+}

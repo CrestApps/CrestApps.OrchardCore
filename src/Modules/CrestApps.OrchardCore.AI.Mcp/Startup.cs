@@ -153,7 +153,8 @@ public sealed class McpServerStartup : StartupBase
         services.AddCoreAIMcpServer()
            .AddCoreAIMcpServerStoresYesSql()
            .AddDataMigration<McpConnectionServerMigrations>()
-           .AddDataMigration<McpServerApiKeyMigrations>();
+           .AddDataMigration<McpServerApiKeyMigrations>()
+           .AddDataMigration<McpServerToolInstanceExposureMigrations>();
 
         services.AddOrchardCoreAgentSkillServices(_ => { });
 
