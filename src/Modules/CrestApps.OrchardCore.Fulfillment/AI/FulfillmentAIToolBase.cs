@@ -48,7 +48,7 @@ internal abstract class FulfillmentAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var caller = AIToolCaller.GetSignedIn(services);
+        var caller = AIToolCallerPrincipal.GetSignedIn(services);
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
 

@@ -103,7 +103,7 @@ public abstract class DataConnectorAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return AIToolCaller.GetSignedIn(services);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

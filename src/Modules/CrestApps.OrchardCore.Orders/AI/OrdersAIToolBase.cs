@@ -137,7 +137,7 @@ internal abstract class OrdersAIToolBase : AIFunction
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     protected static ClaimsPrincipal GetCaller(IServiceProvider services)
     {
-        return AIToolCaller.GetSignedIn(services);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

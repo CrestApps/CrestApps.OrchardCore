@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Handlers;
@@ -20,6 +21,7 @@ public sealed class SignedInUserAuthorizationHandlerTests
         { "host key", false },
         { "application", false },
         { "user token", true },
+        { "service identity", false },
     };
 
     [Theory]
@@ -35,6 +37,7 @@ public sealed class SignedInUserAuthorizationHandlerTests
             "host key" => CreateUser(new Claim(ClaimTypes.NameIdentifier, "mcp-api-key-user"), new Claim(AIApiKeys.HostKeyClaimType, "mcp-api-key-user")),
             "application" => CreateUser(new Claim("oc:entyp", "application")),
             "user token" => CreateUser(new Claim("oc:entyp", "user")),
+            "service identity" => AIServiceIdentity.CreatePrincipal("post-session", [new Claim(ClaimTypes.Role, "Editor")]),
             _ => throw new ArgumentOutOfRangeException(nameof(caller)),
         };
         var context = new AuthorizationHandlerContext([SignedInUserRequirement.Instance], user, resource: null);

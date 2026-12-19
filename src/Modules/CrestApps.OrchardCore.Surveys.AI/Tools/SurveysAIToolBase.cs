@@ -29,7 +29,7 @@ public abstract class SurveysAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services is null ? null : AIToolCaller.GetSignedIn(services);
+        var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
         return await InvokeAsync(arguments, services, user, cancellationToken);
     }

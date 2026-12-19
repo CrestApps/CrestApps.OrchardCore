@@ -42,7 +42,7 @@ public abstract class TicketAITool : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services is null ? null : AIToolCaller.GetSignedIn(arguments.Services);
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, user, cancellationToken);
     }

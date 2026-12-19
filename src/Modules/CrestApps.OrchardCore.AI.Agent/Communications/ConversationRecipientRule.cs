@@ -97,10 +97,10 @@ internal abstract class ConversationRecipientRule
         return ConversationRecipientDecision.Only(conversation.CustomerAddress.Trim());
     }
 
-    // The caller the invocation runs as (AIToolCaller trusts a visitor the phone or SMS channel published). A visitor is a
+    // The caller the invocation runs as (AIToolCallerPrincipal trusts a visitor the phone or SMS channel published). A visitor is a
     // principal who is not signed in, which holds the permissions of the Anonymous role.
     private static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => AIToolCaller.Get(services) ?? new ClaimsPrincipal(new ClaimsIdentity());
+        => AIToolCallerPrincipal.Get(services) ?? new ClaimsPrincipal(new ClaimsIdentity());
 }
 
 /// <summary>

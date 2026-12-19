@@ -130,7 +130,7 @@ public sealed class AIToolAccessRuleListTests
 
         // Assert
         Assert.True(tools.Count == 0,
-            "These AI tools do not say who may call them, so they do not run. Declare RequirePermission(...), RequirePolicy<T>(), RequirePermission(SignedInUserRequirement.Instance) or AnonymousSafe() where the tool is registered: "
+            "These AI tools do not say who may call them, so they do not run. Declare RequirePermission(...), RequirePolicy<T>(), RequireSignedInUser() or AnonymousSafe() where the tool is registered: "
             + string.Join(", ", tools));
     }
 
@@ -237,7 +237,7 @@ public sealed class AIToolAccessRuleListTests
             { Requirement: PermissionRequirement requirement } => $"Permission `{requirement.Permission.Name}`",
             { Requirement: SignedInUserRequirement } => "Any signed-in user",
             { Requirement: { } requirement } => requirement.GetType().Name,
-            { RequiresSignedInUser: true } => "Any signed-in principal (CrestApps.Core rule, an API key passes)",
+            { RequiresSignedInUser: true } => "Any signed-in user",
             _ => $"Policy `{rule.PolicyType.Name}`",
         };
     }

@@ -2883,7 +2883,7 @@ A tool declares one rule where it is registered:
 | --- | --- |
 | `.RequirePermission(permission)` | The people who hold the Orchard Core permission, which is the permission of the admin action the tool does. See [Visitors and MCP clients](#visitors-and-mcp-clients) for callers who are not signed in as a person. |
 | `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
-| `.RequirePermission(SignedInUserRequirement.Instance)` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. CrestApps.Core's own `.RequireSignedInUser()` lets an API key or an OpenID application through, so Orchard Core modules use this requirement instead. |
+| `.RequireSignedInUser()` | A person who signed in, for a tool that only works on their own data. An API key, an OpenID application that signed in without a user and an AI service identity are services, not people, so they are refused. |
 | `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
 
 ```csharp
@@ -2923,7 +2923,7 @@ public sealed class EditInvoicePolicy : AIToolRecordPolicy<Invoice>
 
 - The answer is the same for a record that does not exist and one the caller may not use, so a refusal never tells which records exist.
 - A tool that also works without a record, such as one that lists the menus when the call names none, overrides `CanRunWithoutRecordAsync` and checks there what the caller needs for that. The default is no.
-- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCaller.Get(services)` to act in their name or to find their own records.
+- The check runs once, before the tool, and the tool does not check again. So a tool that lists records needs a permission that covers every record it can return. A tool reads the caller with `AIToolCallerPrincipal.Get(services)` to act in their name or to find their own records.
 - A call nobody makes, such as one from a workflow, a background task or a post-session task, can only use the tools anyone may call.
 - The customer on a phone call or in a text conversation is a visitor, whatever started the call or the reply, so they hold only what every visitor of the site may do.
 - See CrestApps.Core's [access rules](https://core.crestapps.com/docs/core/tools#access-rules-who-may-call-a-tool) for how the check behaves.

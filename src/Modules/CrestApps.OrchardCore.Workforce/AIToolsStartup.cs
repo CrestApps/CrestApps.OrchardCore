@@ -41,7 +41,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Lists the user's own shifts."])
             .WithCategory(S["Workforce"])
             .AsRead()
-            .RequirePermission(SignedInUserRequirement.Instance)
+            .RequireSignedInUser()
             .Selectable();
     }
 }
@@ -111,7 +111,7 @@ public sealed class TimeOffAIToolsStartup : StartupBase
             .WithDescription(S["Gives the user's own time-off balances."])
             .WithCategory(S["Workforce"])
             .AsRead()
-            .RequirePermission(SignedInUserRequirement.Instance)
+            .RequireSignedInUser()
             .Selectable();
 
         services.AddCoreAITool<RequestTimeOffTool>(RequestTimeOffTool.ToolName)

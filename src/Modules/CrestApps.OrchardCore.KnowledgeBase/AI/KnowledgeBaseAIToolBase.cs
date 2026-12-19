@@ -58,7 +58,7 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
 
         // The caller the chat hubs and channels publish through IUserAccessor, or the request's user. Nobody signed in is a
         // visitor, who reads the articles for everyone.
-        var caller = AIToolCaller.Get(arguments.Services) ?? new ClaimsPrincipal(new ClaimsIdentity());
+        var caller = AIToolCallerPrincipal.Get(arguments.Services) ?? new ClaimsPrincipal(new ClaimsIdentity());
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {

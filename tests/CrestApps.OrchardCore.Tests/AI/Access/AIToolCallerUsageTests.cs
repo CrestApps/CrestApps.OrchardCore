@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Tests.AI.Access;
 
 /// <summary>
-/// Every AI tool reads its caller through <c>AIToolCaller</c>: a phone or SMS channel publishes the customer as a visitor,
+/// Every AI tool reads its caller through <c>AIToolCallerPrincipal</c>: a phone or SMS channel publishes the customer as a visitor,
 /// and a tool that fell back to the request's user when the published caller was not signed in acted as the staff member
 /// whose request started the turn.
 /// </summary>
@@ -62,7 +62,7 @@ public sealed partial class AIToolCallerUsageTests
     }
 
     [Fact]
-    public void AITools_ReadTheCallerOnlyThroughAIToolCaller()
+    public void AITools_ReadTheCallerOnlyThroughAIToolCallerPrincipal()
     {
         // Arrange
         var repositoryRoot = ProjectReferenceRulesTests.FindRepositoryRoot();
@@ -91,7 +91,7 @@ public sealed partial class AIToolCallerUsageTests
         // Assert
         Assert.True(scanned > 50, $"Only {scanned} AI tool files were scanned; the scan no longer matches the repository layout.");
         Assert.True(offending.Count == 0,
-            "These AI tools read the caller from IUserAccessor or the request themselves. Use AIToolCaller.Get or AIToolCaller.GetSignedIn:"
+            "These AI tools read the caller from IUserAccessor or the request themselves. Use AIToolCallerPrincipal.Get or AIToolCallerPrincipal.GetSignedIn:"
             + Environment.NewLine + string.Join(Environment.NewLine, offending.Order(StringComparer.Ordinal).Select(entry => "    " + entry)));
     }
 

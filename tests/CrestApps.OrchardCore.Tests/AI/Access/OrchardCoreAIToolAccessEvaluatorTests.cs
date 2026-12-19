@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OrchardCore.Security.Permissions;
 
@@ -38,6 +39,7 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
     [InlineData("safe_with_approval", null, false)]
     [InlineData("safe_with_approval", "AccessAITool", true)]
     [InlineData("safe_with_approval", "AccessAnyAITool", true)]
+    [InlineData("signed_in", null, true)]
     public async Task AUser_MayPickATool_TheyMayCall(string toolName, string held, bool expected)
     {
         // Act
@@ -52,10 +54,23 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
     [InlineData("safe_with_approval", false)]
     [InlineData("permission", false)]
     [InlineData("policy", false)]
+    [InlineData("signed_in", false)]
     public async Task Nobody_MayOnlyPickAToolAnyoneMayCall(string toolName, bool expected)
     {
         // Act & Assert
         Assert.Equal(expected, await CreateEvaluator("AccessAnyAITool").IsAuthorizedAsync(user: null, toolName));
+    }
+
+    [Theory]
+    [InlineData("signed_in", false)]
+    [InlineData("permission", true)]
+    public async Task AnApiKey_MayPickOnlyWhatItsPermissionsAllow_NotWhatIsForPeople(string toolName, bool expected)
+    {
+        // Arrange: an API key is authenticated, but it is a service, not a signed-in person.
+        var key = new ClaimsPrincipal(new ClaimsIdentity([new Claim("crestapps_api_key", "key-1")], "AIApiKey"));
+
+        // Act & Assert
+        Assert.Equal(expected, await CreateEvaluator("ManageTestOrders").IsAuthorizedAsync(key, toolName));
     }
 
     private static OrchardCoreAIToolAccessEvaluator CreateEvaluator(string held)
@@ -67,13 +82,14 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
         services.AddCoreAITool<TestTool>("permission").RequirePermission(_manageOrders);
         services.AddCoreAITool<TestTool>("policy").RequirePolicy<OrderPolicy>();
         services.AddCoreAITool<TestTool>("unnamed_policy").RequirePolicy<UnnamedPolicy>();
+        services.AddCoreAITool<TestTool>("signed_in").RequireSignedInUser();
         services.AddCoreAITool<TestTool>("none");
 
         var provider = services.BuildServiceProvider();
 
         return new OrchardCoreAIToolAccessEvaluator(
             provider.GetRequiredService<IAuthorizationService>(),
-            provider,
+            new OrchardCoreAIToolAccessGate(provider, NullLogger<DefaultAIToolAccessGate>.Instance),
             provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>());
     }
 

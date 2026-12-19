@@ -35,7 +35,7 @@ public abstract class CalendarAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
-        var user = arguments.Services is null ? null : AIToolCaller.GetSignedIn(arguments.Services);
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         // Calendars belong to people and are shared with people, so the tools need someone signed in to work on.
         if (user?.Identity?.IsAuthenticated != true)

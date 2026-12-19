@@ -25,7 +25,7 @@ internal abstract class DispatchAdminToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
-        var user = arguments.Services is null ? null : AIToolCaller.GetSignedIn(arguments.Services);
+        var user = arguments.Services is null ? null : AIToolCallerPrincipal.GetSignedIn(arguments.Services);
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);
     }

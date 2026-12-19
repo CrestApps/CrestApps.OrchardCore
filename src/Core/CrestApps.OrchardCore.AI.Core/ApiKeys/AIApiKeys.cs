@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using OrchardCore;
@@ -62,11 +63,6 @@ public static class AIApiKeys
 
     // OpenIddict keeps the scopes of a validated token in its own claim type.
     private const string OpenIddictScopeClaimType = "oi_scp";
-
-    // Orchard Core's OpenID Connect server marks the token of an application, as opposed to a user, with this claim.
-    private const string OpenIdEntityTypeClaimType = "oc:entyp";
-
-    private const string OpenIdApplicationEntityType = "application";
 
     private const int PrefixLength = 12;
 
@@ -154,8 +150,7 @@ public static class AIApiKeys
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        return user.HasClaim(claim => claim.Type is KeyClaimType or HostKeyClaimType ||
-            (claim.Type == OpenIdEntityTypeClaimType && claim.Value == OpenIdApplicationEntityType));
+        return AIToolCallerPrincipal.IsApplication(user);
     }
 
     /// <summary>

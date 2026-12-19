@@ -32,12 +32,12 @@ public abstract class AgentCommerceToolBase : AIFunction
 
     /// <summary>
     /// Returns the signed-in caller's user id, or <see langword="null"/> for a visitor. The caller is the one
-    /// <see cref="AIToolCaller"/> gives: a phone or SMS customer stays a visitor even when a staff member's request starts
+    /// <see cref="AIToolCallerPrincipal"/> gives: a phone or SMS customer stays a visitor even when a staff member's request starts
     /// the turn, so the staff member is never taken for the buyer.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     protected static string GetCallerUserId(IServiceProvider services)
-        => AIToolCaller.GetSignedIn(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
+        => AIToolCallerPrincipal.GetSignedIn(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
 
     /// <summary>
     /// Returns the request whose cart the cart tools use, or <see langword="null"/> when there is no request or the tool's
@@ -49,7 +49,7 @@ public abstract class AgentCommerceToolBase : AIFunction
     {
         var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
 
-        return httpContext is not null && IsSameUser(AIToolCaller.Get(services), httpContext.User)
+        return httpContext is not null && IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User)
             ? httpContext
             : null;
     }

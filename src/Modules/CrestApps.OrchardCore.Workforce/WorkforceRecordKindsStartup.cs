@@ -406,7 +406,7 @@ internal static class WorkforceRecordKinds
     private static async Task<WorkforceScope> ScopeAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         // The caller the chat hubs and channels publish through IUserAccessor, or the request's user.
-        var user = AIToolCaller.GetSignedIn(services);
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
 
         if (user?.Identity?.IsAuthenticated != true)
         {

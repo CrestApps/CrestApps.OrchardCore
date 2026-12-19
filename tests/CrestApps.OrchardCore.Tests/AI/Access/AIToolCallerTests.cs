@@ -24,8 +24,8 @@ public sealed class AIToolCallerTests
         services.GetRequiredService<IUserAccessor>().User = visitor;
 
         // Act and Assert
-        Assert.Same(visitor, AIToolCaller.Get(services));
-        Assert.Null(AIToolCaller.GetSignedIn(services));
+        Assert.Same(visitor, AIToolCallerPrincipal.Get(services));
+        Assert.Null(AIToolCallerPrincipal.GetSignedIn(services));
     }
 
     [Fact]
@@ -36,8 +36,8 @@ public sealed class AIToolCallerTests
         await using var withoutAccessor = Services(withAccessor: false);
 
         // Act and Assert
-        Assert.Same(_staff, AIToolCaller.GetSignedIn(withAccessor));
-        Assert.Same(_staff, AIToolCaller.GetSignedIn(withoutAccessor));
+        Assert.Same(_staff, AIToolCallerPrincipal.GetSignedIn(withAccessor));
+        Assert.Same(_staff, AIToolCallerPrincipal.GetSignedIn(withoutAccessor));
     }
 
     private static ServiceProvider Services(bool withAccessor)

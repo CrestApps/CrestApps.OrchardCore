@@ -71,7 +71,7 @@ internal abstract class ContactCenterSetupToolBase : AIFunction
     /// <returns>The caller, or <see langword="null"/> when nobody is signed in.</returns>
     internal static ClaimsPrincipal GetCaller(IServiceProvider services)
     {
-        return AIToolCaller.GetSignedIn(services);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

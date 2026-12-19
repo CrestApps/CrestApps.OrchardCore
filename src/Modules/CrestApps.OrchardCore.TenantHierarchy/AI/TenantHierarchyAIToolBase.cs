@@ -102,7 +102,7 @@ internal abstract class TenantHierarchyAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return AIToolCaller.GetSignedIn(services);
+        return AIToolCallerPrincipal.GetSignedIn(services);
     }
 
     /// <summary>

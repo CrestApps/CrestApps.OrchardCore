@@ -47,6 +47,9 @@ public static class ServiceCollectionExtensions
         // that provide IShellConfiguration (the tenant configuration) instead.
         services.ReplaceConfigurationServices();
 
+        // The gate tells an API key, a host key or an OpenID application from a signed-in person before it decides.
+        services.Replace(ServiceDescriptor.Scoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>());
+
         services
             .AddCatalogManagers()
             .AddScoped<ISearchIndexProfileStore, OrchardCoreSearchIndexProfileStore>()

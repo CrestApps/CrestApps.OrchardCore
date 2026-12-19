@@ -130,7 +130,7 @@ public sealed class WhereIsMyTechnicianTool : AIFunction
     private static async Task<bool> IsDispatcherAsync(IServiceProvider services)
     {
         // A visitor the phone or SMS channel published stays a visitor, even when a staff member's request started the turn.
-        var user = AIToolCaller.GetSignedIn(services);
+        var user = AIToolCallerPrincipal.GetSignedIn(services);
 
         return user is not null &&
             await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, DispatchPermissions.ViewDispatch);

@@ -41,7 +41,7 @@ public abstract class LearningAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services is null ? null : AIToolCaller.GetSignedIn(services);
+        var user = services is null ? null : AIToolCallerPrincipal.GetSignedIn(services);
 
         if (user?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
