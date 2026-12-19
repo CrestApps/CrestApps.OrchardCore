@@ -1,9 +1,8 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Permissions;
@@ -98,13 +97,10 @@ internal abstract class ConversationRecipientRule
         return ConversationRecipientDecision.Only(conversation.CustomerAddress.Trim());
     }
 
-    // The caller the invocation runs as: the chat hubs and the phone and SMS channels publish it through IUserAccessor, which
-    // falls back to the request's user. A visitor is a principal who is not signed in, which holds the permissions of the
-    // Anonymous role.
+    // The caller the invocation runs as (AIToolCaller trusts a visitor the phone or SMS channel published). A visitor is a
+    // principal who is not signed in, which holds the permissions of the Anonymous role.
     private static ClaimsPrincipal GetCaller(IServiceProvider services)
-        => services.GetService<IUserAccessor>()?.User
-            ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User
-            ?? new ClaimsPrincipal(new ClaimsIdentity());
+        => AIToolCaller.Get(services) ?? new ClaimsPrincipal(new ClaimsIdentity());
 }
 
 /// <summary>

@@ -1,12 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Scheduling.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
 using CrestApps.OrchardCore.Scheduling.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Settings;
@@ -82,13 +81,10 @@ public abstract class SchedulingAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // The chat hubs publish the caller through IUserAccessor for the whole invocation; the request's user is the fallback.
-        var published = services.GetService<IUserAccessor>()?.User;
-        var user = published?.Identity?.IsAuthenticated == true
-            ? published
-            : services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        // A visitor the phone or SMS channel published stays a visitor, even when a staff member's request started the turn.
+        var user = AIToolCaller.GetSignedIn(services);
 
-        return user?.Identity?.IsAuthenticated == true &&
+        return user is not null &&
             await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, SchedulingPermissions.ManageAppointments);
     }
 

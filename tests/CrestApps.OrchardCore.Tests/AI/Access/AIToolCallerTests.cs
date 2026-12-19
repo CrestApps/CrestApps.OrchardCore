@@ -1,0 +1,57 @@
+using System.Security.Claims;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CrestApps.OrchardCore.Tests.AI.Access;
+
+/// <summary>
+/// A phone or SMS channel publishes the customer as a visitor on purpose, even when a staff member's request starts the
+/// turn, so the tools see the visitor and never the staff member.
+/// </summary>
+public sealed class AIToolCallerTests
+{
+    private static readonly ClaimsPrincipal _staff = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "staff")], "Test"));
+
+    [Fact]
+    public async Task Get_TrustsTheVisitorTheChannelPublished_OverTheRequestsUser()
+    {
+        // Arrange
+        await using var services = Services(withAccessor: true);
+        var visitor = new ClaimsPrincipal(new ClaimsIdentity());
+        services.GetRequiredService<IUserAccessor>().User = visitor;
+
+        // Act and Assert
+        Assert.Same(visitor, AIToolCaller.Get(services));
+        Assert.Null(AIToolCaller.GetSignedIn(services));
+    }
+
+    [Fact]
+    public async Task Get_WithoutAPublishedCaller_IsTheRequestsUser()
+    {
+        // Arrange
+        await using var withAccessor = Services(withAccessor: true);
+        await using var withoutAccessor = Services(withAccessor: false);
+
+        // Act and Assert
+        Assert.Same(_staff, AIToolCaller.GetSignedIn(withAccessor));
+        Assert.Same(_staff, AIToolCaller.GetSignedIn(withoutAccessor));
+    }
+
+    private static ServiceProvider Services(bool withAccessor)
+    {
+        var services = new ServiceCollection();
+        var httpContextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = _staff } };
+
+        services.AddSingleton<IHttpContextAccessor>(httpContextAccessor);
+
+        if (withAccessor)
+        {
+            services.AddSingleton<IUserAccessor>(new UserAccessor(httpContextAccessor));
+        }
+
+        return services.BuildServiceProvider();
+    }
+}

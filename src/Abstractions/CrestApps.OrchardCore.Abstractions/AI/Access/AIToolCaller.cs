@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.Security;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Access;
@@ -12,7 +13,10 @@ namespace CrestApps.OrchardCore.AI.Access;
 public static class AIToolCaller
 {
     /// <summary>
-    /// Gets the caller, signed in or not.
+    /// Gets the caller, signed in or not. The caller <see cref="IUserAccessor"/> holds is always trusted, also a visitor who
+    /// is not signed in: a phone or SMS channel publishes the customer as a visitor on purpose, even when a staff member's
+    /// request starts the turn, so the request's user must not take the customer's place. The request's user counts only
+    /// when no accessor is registered.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     /// <returns>
@@ -22,7 +26,11 @@ public static class AIToolCaller
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.GetService<IUserAccessor>()?.User;
+        var accessor = services.GetService<IUserAccessor>();
+
+        return accessor is not null
+            ? accessor.User
+            : services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
     }
 
     /// <summary>

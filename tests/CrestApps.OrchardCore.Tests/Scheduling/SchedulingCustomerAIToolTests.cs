@@ -61,6 +61,22 @@ public sealed class SchedulingCustomerAIToolTests
     }
 
     [Fact]
+    public async Task ListAppointmentTypes_ForAVisitorTheChannelPublished_IgnoresTheStaffRequestThatStartedTheTurn()
+    {
+        // Arrange: a phone or SMS channel publishes the customer as a visitor while a staff member's request runs the turn.
+        await using var harness = await CreateAsync();
+        var resource = await AddResourceAsync(harness, "Dr. Lee");
+        await AddTypeAsync(harness, [resource.ItemId], type => { type.Name = "Online"; type.AllowSelfService = true; });
+        await AddTypeAsync(harness, [resource.ItemId], type => { type.Name = "Internal"; type.AllowSelfService = false; });
+
+        // Act
+        var customer = Names(await InvokeAsync(harness, _visitor, new ListAppointmentTypesTool(), [], requestUser: _staff));
+
+        // Assert
+        Assert.Equal(["Online"], customer);
+    }
+
+    [Fact]
     public async Task BookAppointment_ForACustomer_KeepsToTheLimitOfUpcomingAppointments()
     {
         // Arrange
@@ -164,11 +180,11 @@ public sealed class SchedulingCustomerAIToolTests
         });
     }
 
-    private static Task<object> InvokeAsync(CalendarTestHarness harness, ClaimsPrincipal user, AIFunction tool, Dictionary<string, object> arguments)
+    private static Task<object> InvokeAsync(CalendarTestHarness harness, ClaimsPrincipal user, AIFunction tool, Dictionary<string, object> arguments, ClaimsPrincipal requestUser = null)
     {
         return harness.RunAsync(async services =>
         {
-            services.GetRequiredService<TestHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = user, RequestServices = services };
+            services.GetRequiredService<TestHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = requestUser ?? user, RequestServices = services };
             services.GetRequiredService<TestUserAccessor>().User = user;
 
             return await tool.InvokeAsync(new AIFunctionArguments(arguments) { Services = services }, TestContext.Current.CancellationToken);

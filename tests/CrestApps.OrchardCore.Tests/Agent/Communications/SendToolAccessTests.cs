@@ -1,7 +1,10 @@
+using System.Security.Claims;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Agent.Communications;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.AI.Agents;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore;
@@ -36,6 +39,25 @@ public sealed class SendToolAccessTests
         Assert.Equal("The SMS message was sent successfully.", unnamed);
         Assert.Equal(ConversationRecipientRule.Refusal, stranger);
         Assert.Equal([Customer, Customer], sms.Texts.Select(message => message.To));
+    }
+
+    [Fact]
+    public async Task SendSmsMessage_VisitorTheChannelPublished_GetsNoPermissionFromTheStaffRequestThatStartedTheTurn()
+    {
+        // Arrange: staff who may text anyone make the request; the SMS channel publishes the customer as a visitor.
+        var sent = new SentMessages();
+        var collection = AgentToolTestContext.CreateServices(signedIn: true);
+        AddSenders(collection, sent);
+        collection.AddSingleton(TestSecurity.Granting(CommunicationToolPermissions.SendSms));
+        await using var services = collection.BuildServiceProvider();
+        services.GetRequiredService<IUserAccessor>().User = new ClaimsPrincipal(new ClaimsIdentity());
+
+        // Act
+        var stranger = await SendSmsAsync(services, AIConversationChannels.Sms, new() { ["phone"] = "+15550001111", ["body"] = "Hi" });
+
+        // Assert
+        Assert.Equal(ConversationRecipientRule.Refusal, stranger);
+        Assert.Empty(sent.Texts);
     }
 
     [Fact]
@@ -148,6 +170,13 @@ public sealed class SendToolAccessTests
     {
         var services = AgentToolTestContext.CreateServices(signedIn, (permission, _) => permission.Name == grant);
 
+        AddSenders(services, sent);
+
+        return services.BuildServiceProvider();
+    }
+
+    private static void AddSenders(IServiceCollection services, SentMessages sent)
+    {
         var sms = new Mock<ISmsService>();
         sms.Setup(service => service.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
             .Callback((SmsMessage message, CancellationToken _) => sent.Texts.Add(message))
@@ -165,8 +194,6 @@ public sealed class SendToolAccessTests
         services.AddSingleton(sms.Object);
         services.AddSingleton(email.Object);
         services.AddSingleton(validator.Object);
-
-        return services.BuildServiceProvider();
     }
 
     private static async Task<string> SendSmsAsync(IServiceProvider services, string channel, Dictionary<string, object> arguments)
