@@ -62,6 +62,8 @@ X-Api-Key: cak_1a2b3c4d_...
 | `ai.chat` | `api/ai/completion/chat`, `api/ai/completion/utility`, `api/ai/chat/session` | **Query any AI profile** |
 | `ai.recordings` | `recordings` | **Listen to anyone's call recordings** |
 
+A template prompt profile sent to `api/ai/completion/chat` runs in the chat of the profile named by `sessionProfileId`, so the caller needs **Query any AI profile** for both profiles; with a browser key, both must be among the key's profiles. The chat hub applies the same rule.
+
 ## Profiles
 
 | Method and path | What it does |

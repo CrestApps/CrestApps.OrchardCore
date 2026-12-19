@@ -128,6 +128,13 @@ internal static class ApiAICompletionEndpoint
                 return TypedResults.NotFound();
             }
 
+            // The template prompt runs in the session profile's chat, with its tools and data: the caller must be allowed to
+            // chat with that profile too, not only to use the template.
+            if (!await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, parentProfile))
+            {
+                return TypedResults.Forbid();
+            }
+
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, parentProfile, completionService, userPrompt: profile.Name, completionContextBuilder, aiTemplateService, deploymentManager);
 
             userPrompt = await liquidTemplateManager.RenderStringAsync(profile.PromptTemplate, NullEncoder.Default,

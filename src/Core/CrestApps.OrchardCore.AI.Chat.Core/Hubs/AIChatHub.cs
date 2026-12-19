@@ -532,7 +532,8 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
                         return;
                     }
 
-                    if (!await AuthorizeProfileAsync(services, parentProfile))
+                    // The caller must be allowed to use the template prompt itself, as well as the chat it runs in.
+                    if (!await AuthorizeProfileAsync(services, profile) || !await AuthorizeProfileAsync(services, parentProfile))
                     {
                         await Clients.Caller.ReceiveError(GetNotAuthorizedMessage());
 
