@@ -1,94 +1,141 @@
-using CrestApps.Core.AI;
-using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Communications;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Tests.AI.Access;
-using Microsoft.Extensions.AI;
+using CrestApps.OrchardCore.Tests.AI.Agents;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore;
+using OrchardCore.Email;
 using OrchardCore.Infrastructure;
 using OrchardCore.Sms;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Communications;
 
 /// <summary>
-/// The tools that send a message are not open relays: a caller without their permission sends only to the customer of
-/// the conversation, read from the channel, and a visitor sends nothing.
+/// The tools that send a message are not open relays: a caller without their permission, a visitor on a phone call, a
+/// text or an e-mail conversation included, sends only to the customer of the conversation, read from the conversation.
 /// </summary>
 public sealed class SendToolAccessTests
 {
     private const string Customer = "+17025550100";
 
     [Fact]
-    public async Task SendSmsMessage_Visitor_IsRefused()
+    public async Task SendSmsMessage_VisitorOnATextConversation_TextsOnlyTheirOwnNumber()
     {
-        // Arrange: a texter on a public profile.
-        var services = AgentToolTestContext.CreateServices(signedIn: false, authorize: (_, _) => false).BuildServiceProvider();
+        // Arrange: a texter, who is not signed in.
+        var sms = new SentMessages();
+        await using var services = CreateServices(signedIn: false, grant: null, sms);
 
         // Act
-        var decision = await DecideInConversationAsync(SendSmsTool.TheName, services, AIConversationChannels.Sms, new() { ["phone"] = "+15550001111", ["body"] = "Hi" });
+        var own = await SendSmsAsync(services, AIConversationChannels.Sms, new() { ["phone"] = "+1 (702) 555-0100", ["body"] = "Your link" });
+        var unnamed = await SendSmsAsync(services, AIConversationChannels.Phone, new() { ["body"] = "Your link" });
+        var stranger = await SendSmsAsync(services, AIConversationChannels.Sms, new() { ["phone"] = "+15550001111", ["body"] = "Hi" });
 
         // Assert
-        Assert.False(decision.IsAllowed);
+        Assert.Equal("The SMS message was sent successfully.", own);
+        Assert.Equal("The SMS message was sent successfully.", unnamed);
+        Assert.Equal(ConversationRecipientRule.Refusal, stranger);
+        Assert.Equal([Customer, Customer], sms.Texts.Select(message => message.To));
     }
 
     [Fact]
-    public async Task SendSmsMessage_WithoutPermission_TextsOnlyTheCustomerOfTheConversation()
+    public async Task SendSmsMessage_VisitorInAWebChat_IsRefused()
     {
         // Arrange
-        var services = AgentToolTestContext.CreateServices(authorize: (_, _) => false).BuildServiceProvider();
+        var sms = new SentMessages();
+        await using var services = CreateServices(signedIn: false, grant: null, sms);
 
         // Act
-        var stranger = await DecideInConversationAsync(SendSmsTool.TheName, services, AIConversationChannels.Sms, new() { ["phone"] = "+15550001111", ["body"] = "Hi" });
-        var customer = await DecideInConversationAsync(SendSmsTool.TheName, services, AIConversationChannels.Sms, new() { ["phone"] = "+1 (702) 555-0100", ["body"] = "Hi" });
-        var unnamed = await DecideInConversationAsync(SendSmsTool.TheName, services, AIConversationChannels.Phone, new() { ["body"] = "Hi" });
-        var chat = await DecideInConversationAsync(SendSmsTool.TheName, services, AIConversationChannels.Chat, new() { ["phone"] = Customer, ["body"] = "Hi" });
-        var outside = await AIToolAccessTestServices.DecideAsync(SendSmsTool.TheName, services, new() { ["phone"] = Customer, ["body"] = "Hi" });
+        var chat = await SendSmsAsync(services, AIConversationChannels.Chat, new() { ["phone"] = Customer, ["body"] = "Hi" });
+        var outside = await AgentToolTestContext.InvokeAsync(new SendSmsTool(), services, new() { ["phone"] = Customer, ["body"] = "Hi" });
 
         // Assert
-        Assert.False(stranger.IsAllowed);
-        Assert.True(customer.IsAllowed);
-        Assert.Equal(Customer, Assert.IsType<AIConversationRecipient>(customer.Record).Address);
-        Assert.True(unnamed.IsAllowed);
-        Assert.False(chat.IsAllowed);
-        Assert.False(outside.IsAllowed);
-        Assert.Equal(stranger.Reason, outside.Reason);
+        Assert.Equal(ConversationRecipientRule.Refusal, chat);
+        Assert.Equal(ConversationRecipientRule.Refusal, outside);
+        Assert.Empty(sms.Texts);
+    }
+
+    [Fact]
+    public async Task SendSmsMessage_SignedInWithoutPermission_TextsOnlyTheCustomerOfTheConversation()
+    {
+        // Arrange
+        var sms = new SentMessages();
+        await using var services = CreateServices(signedIn: true, grant: null, sms);
+
+        // Act
+        var stranger = await SendSmsAsync(services, AIConversationChannels.Sms, new() { ["phone"] = "+15550001111", ["body"] = "Hi" });
+        var customer = await SendSmsAsync(services, AIConversationChannels.Sms, new() { ["phone"] = "1 702 555 0100", ["body"] = "Hi" });
+
+        // Assert
+        Assert.Equal(ConversationRecipientRule.Refusal, stranger);
+        Assert.Equal("The SMS message was sent successfully.", customer);
+        Assert.Equal(Customer, Assert.Single(sms.Texts).To);
     }
 
     [Fact]
     public async Task SendSmsMessage_WithPermission_TextsAnyNumber()
     {
         // Arrange
-        var services = AgentToolTestContext.CreateServices(authorize: (permission, _) => permission.Name == "SendSmsWithAITools").BuildServiceProvider();
+        var sms = new SentMessages();
+        await using var services = CreateServices(signedIn: true, grant: "SendSmsWithAITools", sms);
 
         // Act
-        var decision = await AIToolAccessTestServices.DecideAsync(SendSmsTool.TheName, services, new() { ["phone"] = "+15550001111", ["body"] = "Hi" });
+        var result = await AgentToolTestContext.InvokeAsync(new SendSmsTool(), services, new() { ["phone"] = "+15550001111", ["body"] = "Hi" });
 
         // Assert
-        Assert.True(decision.IsAllowed);
-        Assert.Null(decision.Record);
+        Assert.Equal("The SMS message was sent successfully.", result);
+        Assert.Equal("+15550001111", Assert.Single(sms.Texts).To);
     }
 
     [Fact]
-    public async Task SendEmail_WithoutPermission_WritesOnlyToTheCustomer_AndSendsNoCopies()
+    public async Task SendEmail_VisitorInAnEmailConversation_WritesOnlyToTheCustomer_AndSendsNoCopies()
     {
         // Arrange
-        var services = AgentToolTestContext.CreateServices(authorize: (_, _) => false).BuildServiceProvider();
+        var sent = new SentMessages();
+        await using var services = CreateServices(signedIn: false, grant: null, sent);
 
         // Act
-        var stranger = await DecideInConversationAsync(SendEmailTool.TheName, services, AIConversationChannels.Email, new() { ["to"] = "someone@example.com", ["subject"] = "S", ["body"] = "B" }, "ann@example.com");
-        var copy = await DecideInConversationAsync(SendEmailTool.TheName, services, AIConversationChannels.Email, new() { ["to"] = "ANN@example.com", ["bcc"] = "someone@example.com", ["subject"] = "S", ["body"] = "B" }, "ann@example.com");
-        var customer = await DecideInConversationAsync(SendEmailTool.TheName, services, AIConversationChannels.Email, new() { ["to"] = "ANN@example.com", ["subject"] = "S", ["body"] = "B" }, "ann@example.com");
-        var noEmailChannel = await DecideInConversationAsync(SendEmailTool.TheName, services, AIConversationChannels.Sms, new() { ["to"] = "ann@example.com", ["subject"] = "S", ["body"] = "B" }, "ann@example.com");
+        var stranger = await SendEmailAsync(services, AIConversationChannels.Email, new() { ["to"] = "someone@example.com", ["subject"] = "S", ["body"] = "B" });
+        var copy = await SendEmailAsync(services, AIConversationChannels.Email, new() { ["to"] = "ANN@example.com", ["bcc"] = "someone@example.com", ["subject"] = "S", ["body"] = "B" });
+        var customer = await SendEmailAsync(services, AIConversationChannels.Email, new() { ["to"] = "ANN@example.com", ["subject"] = "S", ["body"] = "B" });
+        var noEmailChannel = await SendEmailAsync(services, AIConversationChannels.Sms, new() { ["to"] = "ann@example.com", ["subject"] = "S", ["body"] = "B" });
 
         // Assert
-        Assert.False(stranger.IsAllowed);
-        Assert.False(copy.IsAllowed);
-        Assert.True(customer.IsAllowed);
-        Assert.Equal("ann@example.com", Assert.IsType<AIConversationRecipient>(customer.Record).Address);
-        Assert.False(noEmailChannel.IsAllowed);
+        Assert.Equal(ConversationRecipientRule.Refusal, stranger);
+        Assert.Equal(ConversationRecipientRule.Refusal, copy);
+        Assert.Equal("The email was sent successfully.", customer);
+        Assert.Equal(ConversationRecipientRule.Refusal, noEmailChannel);
+
+        var mail = Assert.Single(sent.Mails);
+        Assert.Equal("ann@example.com", mail.To);
+        Assert.Null(mail.Bcc);
+    }
+
+    [Fact]
+    public async Task SendEmail_WithPermission_WritesToAnyAddress()
+    {
+        // Arrange
+        var sent = new SentMessages();
+        await using var services = CreateServices(signedIn: true, grant: "SendEmailWithAITools", sent);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SendEmailTool(), services, new() { ["to"] = "someone@example.com", ["cc"] = "other@example.com", ["subject"] = "S", ["body"] = "B" });
+
+        // Assert
+        Assert.Equal("The email was sent successfully.", result);
+        Assert.Equal("other@example.com", Assert.Single(sent.Mails).Cc);
+    }
+
+    [Fact]
+    public void SendSmsAndSendEmail_LetAnyoneCall_AndCheckTheRecipientThemselves()
+    {
+        // Core refuses a visitor before a policy runs, so the tools are open to anyone and decide whom they send to.
+        var tools = AIAgentRosterTests.RegisteredTools.Tools;
+
+        Assert.True(tools[SendSmsTool.TheName].AccessRule.IsAnonymousSafe);
+        Assert.True(tools[SendEmailTool.TheName].AccessRule.IsAnonymousSafe);
+        Assert.True(tools[SendSmsTool.TheName].RequiresApproval);
+        Assert.True(tools[SendEmailTool.TheName].RequiresApproval);
     }
 
     [Fact]
@@ -97,42 +144,49 @@ public sealed class SendToolAccessTests
         AIToolAccessTestServices.AssertNeeds(CommunicationToolPermissions.SendNotifications, SendNotificationTool.TheName);
     }
 
-    [Fact]
-    public async Task SendSmsMessage_WithoutPermission_TextsTheCustomerNumber_AsTheConversationHasIt()
+    private static ServiceProvider CreateServices(bool signedIn, string grant, SentMessages sent)
     {
-        // Arrange
-        var sent = new List<SmsMessage>();
+        var services = AgentToolTestContext.CreateServices(signedIn, (permission, _) => permission.Name == grant);
+
         var sms = new Mock<ISmsService>();
         sms.Setup(service => service.SendAsync(It.IsAny<SmsMessage>(), It.IsAny<CancellationToken>()))
-            .Callback((SmsMessage message, CancellationToken _) => sent.Add(message))
+            .Callback((SmsMessage message, CancellationToken _) => sent.Texts.Add(message))
             .ReturnsAsync(Result.Success());
+
+        var email = new Mock<IEmailService>();
+        email.Setup(service => service.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((MailMessage message, string _, CancellationToken _) => sent.Mails.Add(message))
+            .ReturnsAsync(Result.Success());
+
         var validator = new Mock<IPhoneFormatValidator>();
         validator.Setup(item => item.IsValid(It.IsAny<string>())).Returns(true);
 
-        var serviceCollection = AgentToolTestContext.CreateServices(authorize: (_, _) => false);
-        serviceCollection.AddLogging();
-        serviceCollection.AddSingleton(sms.Object);
-        serviceCollection.AddSingleton(validator.Object);
-        serviceCollection.AddCoreAITool<SendSmsTool>(SendSmsTool.TheName).AsExternal().RequirePolicy<SendSmsToolPolicy>();
+        services.AddLogging();
+        services.AddSingleton(sms.Object);
+        services.AddSingleton(email.Object);
+        services.AddSingleton(validator.Object);
 
-        await using var services = serviceCollection.BuildServiceProvider();
-        var tool = Assert.IsAssignableFrom<AIFunction>(services.GetRequiredKeyedService<AITool>(SendSmsTool.TheName));
-
-        // Act
-        using (AIConversationScope.Begin(new AIConversationContext { Channel = AIConversationChannels.Sms, CustomerAddress = Customer }))
-        {
-            await tool.InvokeAsync(new AIFunctionArguments(new Dictionary<string, object> { ["phone"] = "1 702 555 0100", ["body"] = "Your link" }) { Services = services }, TestContext.Current.CancellationToken);
-        }
-
-        // Assert
-        var message = Assert.Single(sent);
-        Assert.Equal(Customer, message.To);
+        return services.BuildServiceProvider();
     }
 
-    private static async Task<AIToolAccessDecision> DecideInConversationAsync(string toolName, IServiceProvider services, string channel, Dictionary<string, object> arguments, string customerAddress = Customer)
+    private static async Task<string> SendSmsAsync(IServiceProvider services, string channel, Dictionary<string, object> arguments)
     {
-        using var scope = AIConversationScope.Begin(new AIConversationContext { Channel = channel, CustomerAddress = customerAddress });
+        using var conversation = AIConversationScope.Begin(new AIConversationContext { Channel = channel, CustomerAddress = Customer });
 
-        return await AIToolAccessTestServices.DecideAsync(toolName, services, arguments);
+        return await AgentToolTestContext.InvokeAsync(new SendSmsTool(), services, arguments);
+    }
+
+    private static async Task<string> SendEmailAsync(IServiceProvider services, string channel, Dictionary<string, object> arguments)
+    {
+        using var conversation = AIConversationScope.Begin(new AIConversationContext { Channel = channel, CustomerAddress = "ann@example.com" });
+
+        return await AgentToolTestContext.InvokeAsync(new SendEmailTool(), services, arguments);
+    }
+
+    private sealed class SentMessages
+    {
+        public List<SmsMessage> Texts { get; } = [];
+
+        public List<MailMessage> Mails { get; } = [];
     }
 }

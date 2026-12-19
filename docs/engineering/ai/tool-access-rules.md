@@ -766,7 +766,7 @@
 | `search_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
 | `search_user_memories` | CrestApps.Core.AI | - | Anyone |
 | `search_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
-| `sendEmail` | AI.Agent | External | Policy `SendEmailToolPolicy` |
+| `sendEmail` | AI.Agent | External | Anyone |
 | `sendEstimate` | Invoicing | External | Permission `ManageEstimates` |
 | `sendInvoiceReminder` | Invoicing | External | Permission `ManageInvoices` |
 | `sendInvoiceStatement` | Invoicing | External | Permission `ManageInvoices` |
@@ -780,7 +780,7 @@
 | `sendOrderInvoice` | Orders | External | Permission `ManageOrders` |
 | `sendOrderToFulfillmentPartners` | Fulfillment | External | Permission `FulfillOrders` |
 | `sendReportSubscription` | Reports | External | Policy `ReportSubscriptionPolicy` |
-| `sendSmsMessage` | AI.Agent | External | Policy `SendSmsToolPolicy` |
+| `sendSmsMessage` | AI.Agent | External | Anyone |
 | `sendTestEmail` | AI.Agent | External | Permission `ManageEmailSettings` |
 | `sendTestSms` | AI.Agent | External | Permission `ManageSmsSettings` |
 | `sendTransactionNotice` | Transactions | External | Permission `ManageTransactions` |

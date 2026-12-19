@@ -48,6 +48,17 @@ public sealed class AIToolAccessRuleListTests
     ];
 
     /// <summary>
+    /// The tools of this repository that send something outside the site (External) and that anyone may call, visitors
+    /// included, each with the reason it is safe. Approval is no protection here, because a visitor approves their own call.
+    /// Review what the tool can send, and to whom, for someone nobody knows before you add one.
+    /// </summary>
+    private static readonly Dictionary<string, string> _externalOpenToAnyone = new(StringComparer.Ordinal)
+    {
+        ["sendEmail"] = "It checks whom it sends to itself: a caller with Send e-mail with AI tools writes to any address; anyone else, a visitor in an e-mail conversation included, only to that conversation's customer, read from the conversation, with no copies. A policy can't do this yet, because CrestApps.Core refuses a visitor before a policy runs.",
+        ["sendSmsMessage"] = "It checks whom it sends to itself: a caller with Send SMS with AI tools texts any number; anyone else, a visitor on a phone call or a text conversation included, only that conversation's customer, at the number the conversation has. A policy can't do this yet, because CrestApps.Core refuses a visitor before a policy runs.",
+    };
+
+    /// <summary>
     /// Tools of CrestApps.Core that let anyone call them and that nobody can select. They show that the list of tools
     /// that count as safe for visitors is made with the framework's tools registered.
     /// </summary>
@@ -152,6 +163,20 @@ public sealed class AIToolAccessRuleListTests
         Assert.All(_frameworkTools, name => Assert.True(tools.Tools.TryGetValue(name, out var tool) && tool.AccessRule?.IsAnonymousSafe == true, name));
         Assert.True(safe.SequenceEqual(_safeForVisitors),
             $"These tools count as safe for visitors: {string.Join(", ", safe)}. Change {nameof(_safeForVisitors)} after checking what each new one does for a visitor.");
+    }
+
+    [Fact]
+    public void AnExternalToolAnyoneMayCall_WasReviewed()
+    {
+        // Act
+        var open = GetOwnTools()
+            .Where(tool => tool.Kind == AIToolKind.External && tool.AccessRule?.IsAnonymousSafe == true)
+            .Select(tool => tool.Name)
+            .ToArray();
+
+        // Assert
+        Assert.True(open.SequenceEqual(_externalOpenToAnyone.Keys.Order(StringComparer.Ordinal)),
+            $"These tools send something outside the site and anyone may call them: {string.Join(", ", open)}. A visitor approves their own call, so give such a tool a permission or a policy, or add it to {nameof(_externalOpenToAnyone)} with the reason it can't be misused.");
     }
 
     private static IEnumerable<AIToolDefinitionEntry> GetOwnTools()

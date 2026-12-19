@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.Core.AI.Tooling;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -88,7 +87,16 @@ public sealed class SendEmailTool : AIFunction
             return "No EmailService is registered. Can't send emails using this tool.";
         }
 
-        if (!arguments.TryGetFirstString("to", out var to))
+        // A caller without the permission, a visitor in an e-mail conversation included, writes only to the customer of this
+        // conversation, and sends no copies.
+        var recipients = await SendEmailRecipientRule.Instance.DecideAsync(arguments.Services, arguments);
+
+        if (!recipients.IsAllowed)
+        {
+            return ConversationRecipientRule.Refusal;
+        }
+
+        if (!arguments.TryGetFirstString("to", out var to) && recipients.OnlyTo is null)
         {
             logger.LogWarning("AI tool '{ToolName}' missing required argument '{ArgumentName}'.", Name, "to");
 
@@ -115,11 +123,9 @@ public sealed class SendEmailTool : AIFunction
             HtmlBody = body,
         };
 
-        // A caller who may write only to the customer of this conversation gets that address from the access rule, and
-        // sends no copies.
-        if (arguments.GetAuthorizedRecord<AIConversationRecipient>() is { } recipient)
+        if (recipients.OnlyTo is not null)
         {
-            message.To = recipient.Address;
+            message.To = recipients.OnlyTo;
         }
         else
         {

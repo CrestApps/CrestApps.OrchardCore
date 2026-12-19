@@ -418,11 +418,11 @@ Who may send, and to whom:
 
 | Function | With the permission | Without it |
 | --- | --- | --- |
-| `sendEmail` | **Send e-mail to any address with AI tools**: any address, with copies. | A signed-in caller writes only to the customer of the e-mail conversation the call runs in, without copies. |
-| `sendSmsMessage` | **Send SMS to any phone number with AI tools**: any number. | A signed-in caller texts only the customer of the phone call or text conversation the call runs in. |
+| `sendEmail` | **Send e-mail to any address with AI tools**: any address, with copies. | Anyone, a visitor included, writes only to the customer of the e-mail conversation the call runs in, without copies. Elsewhere, such as in a web chat, it sends nothing. |
+| `sendSmsMessage` | **Send SMS to any phone number with AI tools**: any number. | Anyone, a visitor included, texts only the customer of the phone call or text conversation the call runs in. Elsewhere, such as in a web chat, it sends nothing. |
 | `sendNotification` | **Send notifications to users with AI tools**: any user of the site. | Not run. |
 
-The customer's address comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. A visitor who is not signed in, such as a customer who calls or texts the site, sends nothing with these tools: any tool whose rule is a policy refuses a caller who is not signed in. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking one on a profile, a template or a chat interaction needs its permission, or **Access any AI tool**.
+The customer's address comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. So a customer who calls or texts the site can still be sent a link, but only to their own number. `sendEmail` and `sendSmsMessage` let anyone call them and check whom they send to themselves; `sendNotification` needs its permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
 
 ### User and role tools
 

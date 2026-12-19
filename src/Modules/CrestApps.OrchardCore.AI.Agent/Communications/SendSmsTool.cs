@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,9 +69,16 @@ public sealed class SendSmsTool : AIFunction
         var smsService = arguments.Services.GetRequiredService<ISmsService>();
         var phoneFormatValidator = arguments.Services.GetRequiredService<IPhoneFormatValidator>();
 
-        // A caller who may text only the customer of this conversation gets that number from the access rule, whatever
-        // the call names.
-        var phone = arguments.GetAuthorizedRecord<AIConversationRecipient>()?.Address;
+        // A caller without the permission, a visitor on a phone call or a text conversation included, texts only the
+        // customer of this conversation, at the number the conversation has, whatever the call names.
+        var recipients = await SendSmsRecipientRule.Instance.DecideAsync(arguments.Services, arguments);
+
+        if (!recipients.IsAllowed)
+        {
+            return ConversationRecipientRule.Refusal;
+        }
+
+        var phone = recipients.OnlyTo;
 
         // On a phone call or a text thread the customer's own number is the one to text when the model names none.
         if (phone is null &&

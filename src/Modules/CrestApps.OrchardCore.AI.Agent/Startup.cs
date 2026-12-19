@@ -613,12 +613,17 @@ public sealed class EmailStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Anyone may call it, visitors on a phone call, a text or an e-mail conversation included, and the tool checks whom
+        // it may send to itself (ConversationRecipientRule): the permission sends anywhere, anyone else only to the customer
+        // of the conversation. CrestApps.Core refuses a caller who is not signed in before a RequirePolicy policy runs, so a
+        // policy would shut out the customers this tool serves; Phase 1 of the AI tool security work moves the rule to a
+        // policy that can decide for visitors. The tool is External, so it still asks for approval.
         services.AddCoreAITool<SendEmailTool>(SendEmailTool.TheName)
             .WithTitle(S["Send emails"])
             .WithDescription(S["Sends an email using the configured email provider."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .RequirePolicy<SendEmailToolPolicy>()
+            .AnonymousSafe()
             .Selectable();
 
         services.AddPermissionProvider<SendEmailToolPermissionProvider>();
@@ -644,12 +649,17 @@ public sealed class SmsStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Anyone may call it, visitors on a phone call, a text or an e-mail conversation included, and the tool checks whom
+        // it may send to itself (ConversationRecipientRule): the permission sends anywhere, anyone else only to the customer
+        // of the conversation. CrestApps.Core refuses a caller who is not signed in before a RequirePolicy policy runs, so a
+        // policy would shut out the customers this tool serves; Phase 1 of the AI tool security work moves the rule to a
+        // policy that can decide for visitors. The tool is External, so it still asks for approval.
         services.AddCoreAITool<SendSmsTool>(SendSmsTool.TheName)
             .WithTitle(S["Send SMS message"])
             .WithDescription(S["Sends a SMS message to a user."])
             .WithCategory(S["Communications"])
             .AsExternal()
-            .RequirePolicy<SendSmsToolPolicy>()
+            .AnonymousSafe()
             .Selectable();
 
         services.AddPermissionProvider<SendSmsToolPermissionProvider>();
