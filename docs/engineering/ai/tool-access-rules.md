@@ -829,6 +829,15 @@
 | `startAIActivity` | Omnichannel.Managements | External | Permission `EditActivity` |
 | `startStoreCheckout` | AgenticCommerce | Write | Anyone |
 | `submitToIndexNow` | Seo | External | Permission `ManageAdvancedSeoSettings` |
+| `suggestArticleFromTicket` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<KnowledgeArticleFromTicketKind>` |
+| `suggestProjectPlan` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<ProjectPlanDraftKind>` |
+| `suggestPsaInsightExplanation` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<PsaInsightExplanationKind>` |
+| `suggestReceiptExtraction` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<ReceiptExtractionKind>` |
+| `suggestTicketDraftReply` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<TicketDraftReplyKind>` |
+| `suggestTicketResolution` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<TicketResolutionKind>` |
+| `suggestTicketSummary` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<TicketSummaryKind>` |
+| `suggestTicketTriage` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<TicketTriageKind>` |
+| `suggestTimeEntries` | AI.Suggestions.Core | Write | Policy `AISuggestionToolPolicy<TimeEntrySuggestionKind>` |
 | `summarizeAIQuality` | AI.Agent | Read | Permission `ManageAIQuality` |
 | `summarizeReceivables` | Invoicing | Read | Permission `ViewInvoices` |
 | `summarize_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
