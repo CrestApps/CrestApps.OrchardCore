@@ -27,7 +27,7 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
         "appointmentTypeId": { "type": "string" },
         "startUtc": { "type": "string", "description": "The startUtc findAppointmentSlots returned." },
         "customerName": { "type": "string" },
-        "customerEmail": { "type": "string" },
+        "customerEmail": { "type": "string", "description": "Required when a customer books for themselves, as on the public booking page." },
         "customerPhone": { "type": "string" },
         "notes": { "type": "string" }
       },

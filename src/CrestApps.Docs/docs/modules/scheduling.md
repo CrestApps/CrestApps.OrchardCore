@@ -105,6 +105,7 @@ An appointment type can hold customers who book for themselves to stricter rules
 
 | Property | Self-service rule | Error |
 | --- | --- | --- |
+| `CustomerEmail` | A customer who books for themselves gives an email address. Staff may book with only a phone number. | "Your email address is required." |
 | `MaxUpcomingPerCustomer` | A customer can hold at most this many held, requested or confirmed appointments of the type that haven't started yet. Customers are matched by user id, email (in any case) or phone number. The check runs under a lock on the customer (`SCHEDULING_CUSTOMER_{typeId}_{identifier}`), so two bookings at once can't both slip under the limit. | Not a conflict; the message says how many the customer already has. |
 | `CancelNoticeMinutes` | A customer can't cancel within this many minutes of the start. | The message says how much notice is needed. |
 | `RescheduleNoticeMinutes` | A customer can't move the appointment once it is within this many minutes of its start. The new time still has to be open. | The message says how much notice is needed. |
@@ -114,7 +115,7 @@ Who counts as self-service:
 | Caller | Self-service |
 | --- | --- |
 | Public booking page and manage link | Always |
-| AI tools | Never: the tools do not mark their calls as self-service |
+| AI tools | For a caller without **Manage appointments**, such as a visitor; never for staff with it |
 | Admin screens, HTTP API (which needs **Manage appointments**) and workflows | Never: staff and automations aren't held to these rules |
 
 `AppointmentTypeExtensions.CustomerCanCancel` and `CustomerCanReschedule` tell a page whether to offer those actions; the manage page hides them, with a note, once the notice has passed.
@@ -294,7 +295,7 @@ The video shows the Scheduling tools in an AI profile:
 
 <YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools and an assistant booking in a chat" start={122} end={210} />
 
-With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code or the customer's email or phone number on the appointment.
+With `CrestApps.OrchardCore.AI` enabled, Scheduling registers these tools in the **Scheduling** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They are meant for customer-facing assistants. Anyone may call them, visitors included, and a customer gets what the public booking pages allow: only the appointment types that customers may book themselves (**Allow self-service**), the per-customer limit of upcoming appointments, a booking only with the customer's email address, and a cancel or move only with the manage code the booking gave, inside the type's cancel and reschedule notice. A caller with **Manage appointments** works as the admin pages do: every enabled type, no self-service limits, and a change with the manage code or the customer's email or phone number on the appointment.
 
 | Function | Title | Description |
 | --- | --- | --- |

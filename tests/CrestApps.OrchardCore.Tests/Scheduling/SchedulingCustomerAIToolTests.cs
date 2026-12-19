@@ -78,6 +78,26 @@ public sealed class SchedulingCustomerAIToolTests
     }
 
     [Fact]
+    public async Task BookAppointment_ForACustomer_NeedsAnEmailAddress_AsThePublicPageDoes()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var resource = await AddResourceAsync(harness, "Dr. Lee");
+        var type = await AddTypeAsync(harness, [resource.ItemId], type => type.AllowSelfService = true);
+        var phoneOnly = Booking(type, Day.AddHours(10));
+        phoneOnly.Remove("customerEmail");
+        phoneOnly["customerPhone"] = "+17025550100";
+
+        // Act
+        var customer = await InvokeAsync(harness, _visitor, new BookAppointmentTool(), phoneOnly);
+        var staff = await InvokeAsync(harness, _staff, new BookAppointmentTool(), phoneOnly);
+
+        // Assert
+        Assert.Equal("Not booked: Your email address is required.", customer);
+        Assert.StartsWith("{", Assert.IsType<string>(staff), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ChangeAppointment_ForACustomer_NeedsTheManageCode()
     {
         // Arrange

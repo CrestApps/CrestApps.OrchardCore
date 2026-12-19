@@ -86,11 +86,8 @@ public sealed class BookingPagesController : Controller
             return NotFound();
         }
 
-        if (string.IsNullOrWhiteSpace(model.CustomerEmail))
-        {
-            model.Errors.Add(S["Your email address is required."]);
-        }
-        else if (DateTimeOffset.TryParse(model.Start, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var start))
+        // The booking service checks the customer's details as for every self-service booking, an email address included.
+        if (DateTimeOffset.TryParse(model.Start, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var start))
         {
             var result = await _appointmentService.BookAsync(new AppointmentRequest
             {
