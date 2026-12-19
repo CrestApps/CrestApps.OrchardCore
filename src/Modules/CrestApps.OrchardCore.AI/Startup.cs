@@ -796,6 +796,34 @@ public sealed class ChatApiRateLimitsStartup : StartupBase
 }
 
 /// <summary>
+/// Registers the driver that remembers what a profile does first, before every other driver of the profile, so the
+/// check that runs last can tell whether the editors changed it.
+/// </summary>
+public sealed class ProfileRoleReachSnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkSnapshotDisplayDriver>();
+}
+
+/// <summary>
+/// Registers last the driver that refuses a change of what a profile does while work that runs as a role the editor may
+/// not choose reaches it: workflow AI tasks, and the post-session tasks that are offered always-available agents.
+/// </summary>
+public sealed class ProfileRoleReachCheckStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkCheckDisplayDriver>();
+}
+
+/// <summary>
 /// Registers the drivers that remember a workflow AI task's settings first, before every other driver of the task.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Workflows)]
@@ -808,7 +836,6 @@ public sealed class WorkflowToolIdentitySnapshotStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionFromProfileTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionFromProfileTask>>();
-        services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkSnapshotDisplayDriver>();
     }
 }
 
@@ -825,7 +852,6 @@ public sealed class WorkflowToolIdentityEditorStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileToolIdentityDisplayDriver>();
-        services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkCheckDisplayDriver>();
     }
 }
 

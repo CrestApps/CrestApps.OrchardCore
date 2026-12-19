@@ -71,7 +71,9 @@ public static class AIServiceIdentityWork
     /// <returns>A text that changes when the work changes.</returns>
     public static string GetProfileWork(AIProfile profile)
     {
-        if (profile is null || JsonSerializer.SerializeToNode(profile) is not JsonObject node)
+        // Serialized as the store and the editors' metadata are, so a value an editor put back unchanged as a typed object
+        // reads the same as the one loaded from the store: enums as names, no null members.
+        if (profile is null || JsonSerializer.SerializeToNode(profile, ExtensibleEntityExtensions.JsonSerializerOptions) is not JsonObject node)
         {
             return string.Empty;
         }
@@ -89,7 +91,8 @@ public static class AIServiceIdentityWork
             }
         }
 
-        // A typed value and the same value read back as JSON may list their properties in another order.
+        // A typed value and the same value read back as JSON may list their properties in another order, and a stored
+        // document may still carry null members.
         return Canonical(node).ToJsonString();
     }
 
@@ -97,6 +100,7 @@ public static class AIServiceIdentityWork
         => node switch
         {
             JsonObject obj => new JsonObject(obj
+                .Where(property => property.Value is not null)
                 .OrderBy(property => property.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(property => KeyValuePair.Create(property.Key, Canonical(property.Value)))),
             JsonArray array => new JsonArray([.. array.Select(Canonical)]),
@@ -151,6 +155,19 @@ public sealed class AIServiceIdentityWorkSnapshots
 
         kinds.TryAdd(kind ?? string.Empty, work ?? string.Empty);
     }
+
+    /// <summary>
+    /// Gets what was remembered of a record.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <param name="kind">Which work of the record.</param>
+    /// <returns>What was remembered, or <see langword="null"/> when nothing was.</returns>
+    public string GetRemembered(object record, string kind = null)
+        => record is not null &&
+            _before.TryGetValue(record, out var kinds) &&
+            kinds.TryGetValue(kind ?? string.Empty, out var before)
+            ? before
+            : null;
 
     /// <summary>
     /// Determines whether the work of a record changed since it was remembered.

@@ -412,20 +412,43 @@ public sealed class McpServerAuthorizationHandlerTests
     }
 
     [Theory]
-    [InlineData("example.com", "https://example.com/")]
-    [InlineData("api.example.com", "https://api.example.com/")]
-    [InlineData("localhost:5001", "https://localhost:5001/")]
-    [InlineData("evil.example.net", null)]
-    public void TheRequestsHost_IsTrusted_OnlyWhenItIsAnAllowedHostOrLoopback(string host, string expected)
+    [InlineData("example.com", "203.0.113.7", "https://example.com/")]
+    [InlineData("api.example.com", "203.0.113.7", "https://api.example.com/")]
+    [InlineData("localhost:5001", "127.0.0.1", "https://localhost:5001/")]
+    [InlineData("[::1]:5001", "::1", "https://[::1]:5001/")]
+    [InlineData("localhost:5001", "203.0.113.7", null)]
+    [InlineData("127.0.0.1:5001", "203.0.113.7", null)]
+    [InlineData("dev.localhost", "203.0.113.7", null)]
+    [InlineData("evil.example.net", "203.0.113.7", null)]
+    public void TheRequestsHost_IsTrusted_OnlyWhenItIsAnAllowedHost_OrLoopbackFromThisMachine(string host, string remoteAddress, string expected)
     {
-        // A request may name any host; only one the server answers to may become the resource a token must name.
-        var request = new DefaultHttpContext().Request;
+        // A request may name any host; only one the server answers to may become the resource a token must name. A remote
+        // request naming localhost would otherwise make a token for a developer's local MCP server valid here.
+        var httpContext = new DefaultHttpContext();
+        httpContext.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(remoteAddress);
+        var request = httpContext.Request;
         request.Scheme = "https";
         request.Host = new HostString(host);
         var settings = new McpServerSettings { AllowedHosts = ["example.com", "*.example.com"] };
 
         Assert.Equal(expected, McpProtectedResource.GetTrustedBaseUrl(null, settings, request));
         Assert.Equal(expected is null ? null : expected + ".well-known/oauth-protected-resource/mcp", McpProtectedResource.GetMetadataUrl(null, settings, request));
+    }
+
+    [Fact]
+    public void TheHostsThatHostFilteringAllows_AreTrustedToo()
+    {
+        using var services = new ServiceCollection()
+            .Configure<Microsoft.AspNetCore.HostFiltering.HostFilteringOptions>(options => options.AllowedHosts = ["filtered.example.com"])
+            .BuildServiceProvider();
+        var httpContext = new DefaultHttpContext { RequestServices = services };
+        httpContext.Request.Scheme = "https";
+        httpContext.Request.Host = new HostString("filtered.example.com");
+
+        Assert.Equal("https://filtered.example.com/", McpProtectedResource.GetTrustedBaseUrl(null, new McpServerSettings(), httpContext.Request));
+
+        httpContext.Request.Host = new HostString("other.example.com");
+        Assert.Null(McpProtectedResource.GetTrustedBaseUrl(null, new McpServerSettings(), httpContext.Request));
     }
 
     [Fact]

@@ -18,6 +18,11 @@ public sealed class AIProfileWorkflowWorkSnapshotDisplayDriver : DisplayDriver<A
     /// </summary>
     public const string WorkKind = "workflow";
 
+    /// <summary>
+    /// The kind under which this driver remembers whether the profile was an always-available agent.
+    /// </summary>
+    public const string AlwaysAvailableKind = "workflow-always-available";
+
     private readonly AIServiceIdentityWorkSnapshots _snapshots;
 
     /// <summary>
@@ -35,6 +40,7 @@ public sealed class AIProfileWorkflowWorkSnapshotDisplayDriver : DisplayDriver<A
         if (!context.IsNew)
         {
             _snapshots.Remember(profile, AIServiceIdentityWork.GetProfileWork(profile), WorkKind);
+            _snapshots.Remember(profile, AIServiceIdentityWorkflowProfileAccessCheck.IsAlwaysAvailable(profile) ? bool.TrueString : bool.FalseString, AlwaysAvailableKind);
         }
 
         return Task.FromResult<IDisplayResult>(null);
@@ -42,8 +48,9 @@ public sealed class AIProfileWorkflowWorkSnapshotDisplayDriver : DisplayDriver<A
 }
 
 /// <summary>
-/// Refuses, after the other editors of a profile ran, a change of what the profile does while a workflow runs it as a
-/// role the editor may not choose.
+/// Refuses, after the other editors of a profile ran, a change of what the profile does while work that runs as a role
+/// the editor may not choose reaches it: a workflow AI task that runs it or invokes it as an agent, or, for an
+/// always-available agent, any workflow or post-session task that runs as such a role.
 /// </summary>
 public sealed class AIProfileWorkflowWorkCheckDisplayDriver : DisplayDriver<AIProfile>
 {
@@ -80,11 +87,15 @@ public sealed class AIProfileWorkflowWorkCheckDisplayDriver : DisplayDriver<AIPr
             return null;
         }
 
-        var locking = await new AIServiceIdentityWorkflowProfileAccessCheck(_services).GetLockingWorkflowsAsync(profile.ItemId, _httpContextAccessor.HttpContext?.User);
+        var wasAlwaysAvailable = _snapshots.GetRemembered(profile, AIProfileWorkflowWorkSnapshotDisplayDriver.AlwaysAvailableKind) == bool.TrueString;
+        var locking = await new AIServiceIdentityWorkflowProfileAccessCheck(_services).GetLockingWorkAsync(
+            profile,
+            wasAlwaysAvailable || AIServiceIdentityWorkflowProfileAccessCheck.IsAlwaysAvailable(profile),
+            _httpContextAccessor.HttpContext?.User);
 
         if (locking.Count > 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, string.Empty, S["Workflows run this profile as a role you may not choose: {0}. You can't change its tools, agents, connections, instructions or deployments until their AI tasks run as a visitor or as a role you may choose.", string.Join(", ", locking)]);
+            context.Updater.ModelState.AddModelError(Prefix, string.Empty, S["Work that runs as a role you may not choose uses this profile: {0}. You can't change its tools, agents, connections, instructions or deployments until that work runs as a visitor or as a role you may choose.", string.Join(", ", locking)]);
         }
 
         return null;

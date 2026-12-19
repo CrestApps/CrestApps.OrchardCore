@@ -18,8 +18,9 @@ public sealed class AIServiceIdentityRoles
 {
     private const string SiteOwnerPermissionName = "SiteOwner";
 
-    // Permissions that are not marked security-critical but run the site: tenants, features, site and e-mail settings,
-    // the OpenID server, secrets, remote deployment, exports, HTTPS and reverse proxy settings, and AI API keys. Work
+    // Permissions that are not marked security-critical but run the site: tenants, features, site, e-mail and SMS
+    // settings, the OpenID server and client, external sign-in (Google, Microsoft, GitHub, Twitter, Facebook), secrets,
+    // remote deployment, exports, HTTPS and reverse proxy settings, and AI API keys. Work
     // nobody watches never acts as a role that holds one. Named here because most live in modules this project can't
     // reference.
     internal static readonly HashSet<string> RefusedPermissionNames = new(StringComparer.Ordinal)
@@ -40,6 +41,13 @@ public sealed class AIServiceIdentityRoles
         "ManageHttps",
         "ManageReverseProxySettings",
         AIPermissions.ManageAIApiKeys.Name,
+        "ManageClientSettings",
+        "ManageGoogleAuthentication",
+        "ManageMicrosoftAuthentication",
+        "ManageGitHubAuthentication",
+        "ManageTwitterSignin",
+        "ManageFacebookApp",
+        "ManageSmsSettings",
     };
 
     private readonly IRoleService _roleService;

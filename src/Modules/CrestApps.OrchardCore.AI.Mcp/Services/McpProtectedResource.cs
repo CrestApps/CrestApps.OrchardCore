@@ -1,7 +1,11 @@
+using System.Net;
 using System.Security.Claims;
-using CrestApps.Core.AI.Mcp;
 using CrestApps.OrchardCore.AI.Mcp.Models;
+using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Services;
 
@@ -33,8 +37,10 @@ public static class McpProtectedResource
 
     /// <summary>
     /// Gets the base URL of the server that a token may name: the site's base URL (Settings → General) when it is set,
-    /// otherwise the request's when its host is one of the allowed hosts or a loopback name, matched as the MCP origin
-    /// check matches them. Without either, any host could be named, so there is none.
+    /// otherwise the request's when its host is one of the allowed hosts (the MCP server's, and ASP.NET Core host
+    /// filtering's unless it is <c>*</c>), or a loopback name on a request that comes from this machine. Without either, any
+    /// host could be named, so there is none: a remote request naming <c>localhost</c> must not make a token issued for a
+    /// developer's local server valid here.
     /// </summary>
     /// <param name="siteBaseUrl">The site's base URL.</param>
     /// <param name="settings">The MCP server settings.</param>
@@ -47,11 +53,7 @@ public static class McpProtectedResource
             return siteBaseUrl.Trim().TrimEnd('/') + "/";
         }
 
-        var allowedHosts = (settings?.AllowedHosts ?? [])
-            .Where(host => !string.IsNullOrWhiteSpace(host) && host.Trim() != "*")
-            .ToList();
-
-        return request is not null && allowedHosts.Count > 0 && McpOriginCheck.IsAllowed(request, settings.AllowedOrigins, allowedHosts)
+        return request is not null && IsTrustedHost(request, settings)
             ? GetRequestBaseUrl(request)
             : null;
     }
@@ -184,6 +186,45 @@ public static class McpProtectedResource
         return string.Equals(trimmed, "Bearer", StringComparison.OrdinalIgnoreCase)
             ? "Bearer " + parameter
             : trimmed + ", " + parameter;
+    }
+
+    private static bool IsTrustedHost(HttpRequest request, McpServerSettings settings)
+    {
+        var hostFiltering = request.HttpContext?.RequestServices?.GetService<IOptions<HostFilteringOptions>>()?.Value;
+        var patterns = (settings?.AllowedHosts ?? []).Concat(hostFiltering?.AllowedHosts ?? [])
+            .Where(host => !string.IsNullOrWhiteSpace(host) && host.Trim() != "*")
+            .Select(host => new StringSegment(host.Trim()))
+            .ToList();
+
+        var host = request.Host.HasValue ? request.Host.Host : null;
+
+        if (patterns.Count == 0 || string.IsNullOrEmpty(host))
+        {
+            return false;
+        }
+
+        if (IsLoopbackName(host))
+        {
+            // Anyone can send "Host: localhost"; only a request from this machine is really for the local server.
+            var remote = request.HttpContext?.Connection?.RemoteIpAddress;
+
+            return remote is not null && IPAddress.IsLoopback(remote);
+        }
+
+        return HostString.MatchesAny(new StringSegment(host), patterns);
+    }
+
+    private static bool IsLoopbackName(string host)
+    {
+        if (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var address = host.StartsWith('[') && host.EndsWith(']') ? host[1..^1] : host;
+
+        return IPAddress.TryParse(address, out var ip) && IPAddress.IsLoopback(ip);
     }
 
     private static string GetRequestBaseUrl(HttpRequest request)

@@ -27,6 +27,7 @@ public sealed class AIServiceIdentityDriverOrderTests
     {
         AssertBrackets(new AIModule.WorkflowToolIdentitySnapshotStartup(), new AIModule.Startup(), new AIModule.WorkflowToolIdentityEditorStartup());
         AssertBrackets(new AIModule.ChatInteractionsWorkflowToolIdentitySnapshotStartup(), new AIModule.Startup(), new AIModule.ChatInteractionsWorkflowToolIdentityEditorStartup());
+        AssertBrackets(new AIModule.ProfileRoleReachSnapshotStartup(), new AIModule.Startup(), new AIModule.ProfileRoleReachCheckStartup());
     }
 
     [Fact]

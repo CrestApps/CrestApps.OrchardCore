@@ -176,6 +176,9 @@ public sealed class AIServiceIdentityTests
         profileManager
             .Setup(manager => manager.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(profiles.FirstOrDefault(profile => profile.ItemId == id)));
+        profileManager
+            .Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult<IEnumerable<AIProfile>>(profiles));
 
         var services = new ServiceCollection();
         services.AddLogging();
