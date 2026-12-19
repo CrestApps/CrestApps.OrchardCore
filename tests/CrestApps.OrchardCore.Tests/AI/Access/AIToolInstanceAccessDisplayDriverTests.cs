@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Tools.Drivers;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
@@ -44,7 +45,7 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone, Kind = AIToolKind.Read, ExposeToMcp = true });
 
         // Act
-        await CreateDriver().UpdateAsync(instance, context);
+        await CreateDriver(held: AIPermissions.AccessAnyAITool.Name).UpdateAsync(instance, context);
 
         // Assert
         Assert.True(context.Updater.ModelState.IsValid);
@@ -73,7 +74,7 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
     {
         // Arrange
         var instance = new AIToolInstance { ItemId = "i1", Name = "orders", Source = _httpSource };
-        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.SignedInUsers, Kind = AIToolKind.Read });
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Default, Kind = AIToolKind.Read });
 
         // Act
         await CreateDriver().UpdateAsync(instance, context);
@@ -159,6 +160,94 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         Assert.False(model.AllowsAnyone);
         Assert.Equal(AIToolCallers.Default, model.Callers);
         Assert.Equal("AccessAITool_tool_instance_orders", model.DefaultPermissionName);
+    }
+
+    [Theory]
+    [InlineData(AIToolCallers.Anyone)]
+    [InlineData(AIToolCallers.SignedInUsers)]
+    public async Task UpdateAsync_MoreCallers_NeedsAccessAnyAITool(AIToolCallers callers)
+    {
+        // Arrange
+        var refused = CreateSearchInstance(AIToolCallers.Default, AIToolKind.Read, false);
+        var allowed = CreateSearchInstance(AIToolCallers.Default, AIToolKind.Read, false);
+        var refusedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = callers, Kind = AIToolKind.Read });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = callers, Kind = AIToolKind.Read });
+
+        // Act
+        await CreateDriver(held: _manageOrders.Name).UpdateAsync(refused, refusedContext);
+        await CreateDriver(held: AIPermissions.AccessAnyAITool.Name).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolCallers.Default, refused.GetOrCreate<AIToolInstanceAccessMetadata>().Callers);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.Equal(callers, allowed.GetOrCreate<AIToolInstanceAccessMetadata>().Callers);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ALowerKind_NeedsAccessAnyAITool()
+    {
+        // Arrange
+        var refused = CreateSearchInstance(AIToolCallers.Default, AIToolKind.Write, false);
+        var allowed = CreateSearchInstance(AIToolCallers.Default, AIToolKind.Write, false);
+        var refusedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Default, Kind = AIToolKind.Read });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Default, Kind = AIToolKind.Read });
+
+        // Act
+        await CreateDriver(held: _manageOrders.Name).UpdateAsync(refused, refusedContext);
+        await CreateDriver(held: AIPermissions.AccessAnyAITool.Name).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolKind.Write, refused.GetOrCreate<AIToolInstanceAccessMetadata>().Kind);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolKind.Read, allowed.GetOrCreate<AIToolInstanceAccessMetadata>().Kind);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_TurningApprovalOff_NeedsAccessAnyAITool()
+    {
+        // Arrange
+        var refused = CreateSearchInstance(AIToolCallers.Default, AIToolKind.Read, true);
+        var allowed = CreateSearchInstance(AIToolCallers.Default, AIToolKind.Read, true);
+        var refusedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Default, Kind = AIToolKind.Read, RequiresApproval = false });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Default, Kind = AIToolKind.Read, RequiresApproval = false });
+
+        // Act
+        await CreateDriver(held: _manageOrders.Name).UpdateAsync(refused, refusedContext);
+        await CreateDriver(held: AIPermissions.AccessAnyAITool.Name).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.True(refused.GetOrCreate<AIToolInstanceAccessMetadata>().RequiresApproval);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.False(allowed.GetOrCreate<AIToolInstanceAccessMetadata>().RequiresApproval);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_FewerCallersOrMoreApproval_NeedsNoAnyPermission()
+    {
+        // Arrange
+        var instance = CreateSearchInstance(AIToolCallers.Anyone, AIToolKind.Read, false);
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.SignedInUsers, Kind = AIToolKind.Write, RequiresApproval = true });
+
+        // Act
+        await CreateDriver(held: _manageOrders.Name).UpdateAsync(instance, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        var access = instance.GetOrCreate<AIToolInstanceAccessMetadata>();
+        Assert.Equal(AIToolCallers.SignedInUsers, access.Callers);
+        Assert.Equal(AIToolKind.Write, access.Kind);
+        Assert.True(access.RequiresApproval);
+    }
+
+    private static AIToolInstance CreateSearchInstance(AIToolCallers callers, AIToolKind kind, bool requiresApproval)
+    {
+        var instance = new AIToolInstance { ItemId = "i1", Name = "docs", Source = _searchSource };
+        instance.Put(new AIToolInstanceAccessMetadata { Callers = callers, Kind = kind, RequiresApproval = requiresApproval });
+
+        return instance;
     }
 
     private static AIToolInstanceAccessDisplayDriver CreateDriver(string held = null)

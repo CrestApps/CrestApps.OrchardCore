@@ -70,6 +70,15 @@ internal sealed class AIProfileAgentAccessDisplayDriver : DisplayDriver<AIProfil
             ? stored
             : new AIAgentAccessMetadata();
 
+        var refused = await _ruleEditor.ValidateLooseningAsync(
+            AIToolAccessResourceType.AgentProfile,
+            new AIToolAccessLevel(access.Callers, AIToolKind.Unspecified, false),
+            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false),
+            context.Updater.ModelState,
+            Prefix);
+
+        AIToolAccessRuleEditor.KeepStored(model, refused, access, AIToolKind.Unspecified, false);
+
         await _ruleEditor.ValidateAsync(model, access, AIToolAccessRuleEditor.IsAnyoneAllowed(AIToolKind.External), context.Updater.ModelState, Prefix);
 
         AIToolAccessRuleEditor.Apply(model, access);

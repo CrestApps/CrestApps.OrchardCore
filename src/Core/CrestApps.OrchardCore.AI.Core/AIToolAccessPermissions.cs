@@ -76,6 +76,24 @@ public static class AIToolAccessPermissions
         => Create(_accessMcpResourceTemplate, resourceId, displayText);
 
     /// <summary>
+    /// Gets the permission that grants every record of a type, which is also what an editor needs to open a record's
+    /// rule to more callers, lower what it says the record does, or turn its approval off.
+    /// </summary>
+    /// <param name="type">The type of record.</param>
+    /// <returns>The permission, or <see langword="null"/> for a type that has none.</returns>
+    public static Permission GetAnyPermission(AIToolAccessResourceType type)
+        => type switch
+        {
+            AIToolAccessResourceType.ToolInstance => AIPermissions.AccessAnyAITool,
+            AIToolAccessResourceType.AgentProfile => AIPermissions.AccessAnyAIAgent,
+            AIToolAccessResourceType.McpConnection => AccessAnyMcpConnection,
+            AIToolAccessResourceType.A2AConnection => AccessAnyA2AConnection,
+            AIToolAccessResourceType.McpPrompt => AccessAnyMcpPrompt,
+            AIToolAccessResourceType.McpResource => AccessAnyMcpResource,
+            _ => null,
+        };
+
+    /// <summary>
     /// Creates the default permission of a record whose access rule is left on <see cref="AIToolCallers.Default"/>.
     /// </summary>
     /// <param name="resource">The record.</param>

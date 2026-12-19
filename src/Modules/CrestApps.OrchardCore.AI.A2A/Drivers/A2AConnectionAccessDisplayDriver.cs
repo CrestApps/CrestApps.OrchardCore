@@ -57,7 +57,7 @@ internal sealed class A2AConnectionAccessDisplayDriver : DisplayDriver<A2AConnec
             ? stored
             : new A2AConnectionAccessMetadata();
 
-        await _ruleEditor.UpdateConnectionAsync(model, access, context.Updater.ModelState, Prefix);
+        await _ruleEditor.UpdateConnectionAsync(model, access, context.Updater.ModelState, Prefix, AIToolAccessResourceType.A2AConnection);
 
         connection.Put(access);
 

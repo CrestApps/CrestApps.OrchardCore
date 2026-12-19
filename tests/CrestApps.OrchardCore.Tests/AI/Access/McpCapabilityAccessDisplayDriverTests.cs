@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
@@ -84,6 +85,42 @@ public sealed class McpCapabilityAccessDisplayDriverTests
         Assert.Equal("kept", resource.Properties["FtpConnectionMetadata"]);
     }
 
-    private static McpPromptAccessDisplayDriver CreatePromptDriver()
-        => new(AIToolAccessRuleEditorTestFactory.Create("*"), new PassThroughStringLocalizer<McpPromptAccessDisplayDriver>());
+    [Fact]
+    public async Task PromptUpdate_Anyone_NeedsAccessAnyMcpPrompt()
+    {
+        // Arrange
+        var refused = new McpPrompt { ItemId = "p1", Name = "summarize" };
+        var allowed = new McpPrompt { ItemId = "p2", Name = "translate" };
+        var refusedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone });
+
+        // Act
+        await CreatePromptDriver(AIToolAccessRuleEditorTestFactory.ManageOrders.Name).UpdateAsync(refused, refusedContext);
+        await CreatePromptDriver(AIToolAccessPermissions.AccessAnyMcpPrompt.Name).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolCallers.Default, refused.GetOrCreate<McpCapabilityAccessMetadata>().Callers);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolCallers.Anyone, allowed.GetOrCreate<McpCapabilityAccessMetadata>().Callers);
+    }
+
+    [Fact]
+    public async Task ResourceUpdate_SignedInUsers_NeedsAccessAnyMcpResource()
+    {
+        // Arrange
+        var resource = new McpResource { ItemId = "r1" };
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.SignedInUsers });
+
+        // Act
+        await new McpResourceAccessDisplayDriver(AIToolAccessRuleEditorTestFactory.Create(AIToolAccessPermissions.AccessAnyMcpPrompt.Name), new PassThroughStringLocalizer<McpResourceAccessDisplayDriver>())
+            .UpdateAsync(resource, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolCallers.Default, resource.GetOrCreate<McpCapabilityAccessMetadata>().Callers);
+    }
+
+    private static McpPromptAccessDisplayDriver CreatePromptDriver(string held = "*")
+        => new(AIToolAccessRuleEditorTestFactory.Create(held), new PassThroughStringLocalizer<McpPromptAccessDisplayDriver>());
 }

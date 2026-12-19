@@ -53,15 +53,21 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             }).Location(l => l.Zone("Content", "5").Card(AIToolAccessRuleEditor.CardName, "50")),
             Initialize<McpConnectionToolAccessViewModel>("McpConnectionToolAccess_Edit", async model =>
             {
-                var rules = new AIToolAccessRuleViewModel();
-
-                await _ruleEditor.PopulateOptionsAsync(rules);
-
-                model.PermissionOptions = rules.PermissionOptions;
                 model.ConnectionId = context is { IsNew: true } ? null : connection.ItemId;
                 model.Tools = GetToolNames(connection, access)
                     .Select(name => ToRow(name, access?.Tools?.GetValueOrDefault(name)))
                     .ToList();
+
+                // Each row lists the site's permissions plus its own saved ones that are not known any more, so saving
+                // the editor does not drop them without anyone noticing.
+                foreach (var row in model.Tools)
+                {
+                    var rules = new AIToolAccessRuleViewModel { Permissions = row.Permissions };
+
+                    await _ruleEditor.PopulateOptionsAsync(rules);
+
+                    row.PermissionOptions = rules.PermissionOptions;
+                }
             }).Location(l => l.Zone("Content", "5").Card(_toolRulesCard, "55")));
     }
 
@@ -80,7 +86,16 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
 
         var storedTools = access.Tools ?? new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal);
 
-        await _ruleEditor.UpdateConnectionAsync(model, access, context.Updater.ModelState, Prefix);
+        // What was stored, before the posted values are copied over it, to find what a save loosens.
+        var storedConnection = Snapshot(access);
+        var storedRows = storedTools.ToDictionary(pair => pair.Key, pair => Snapshot(pair.Value), StringComparer.Ordinal);
+
+        await _ruleEditor.UpdateConnectionAsync(model, access, context.Updater.ModelState, Prefix, AIToolAccessResourceType.McpConnection);
+
+        // A tool that inherits the connection's choice is loosened by the connection's own change, checked above.
+        var connectionLoosening = AIToolAccessRuleEditor.GetLoosening(
+            AIToolAccessRuleEditor.GetConnectionLevel(storedConnection),
+            AIToolAccessRuleEditor.GetConnectionLevel(access));
 
         var tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal);
 
@@ -111,15 +126,29 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             {
                 Callers = row.Callers,
                 Permissions = row.Permissions ?? [],
+                Kind = row.Kind,
+                RequiresApproval = row.RequiresApproval,
             };
 
-            var kind = row.Kind == AIToolKind.Unspecified ? access.Kind : row.Kind;
+            var storedRow = storedRows.GetValueOrDefault(name);
+
+            var refused = await _ruleEditor.ValidateLooseningAsync(
+                AIToolAccessResourceType.McpConnection,
+                GetToolLevel(storedConnection, storedRow),
+                GetToolLevel(access, new AIToolConnectionAccessSettings { Callers = rule.Callers, Kind = rule.Kind, RequiresApproval = rule.RequiresApproval }),
+                context.Updater.ModelState,
+                prefix,
+                connectionLoosening);
+
+            AIToolAccessRuleEditor.KeepStored(rule, refused, storedRow, storedRow?.Kind ?? AIToolKind.Unspecified, storedRow?.RequiresApproval ?? false);
+
+            var kind = rule.Kind == AIToolKind.Unspecified ? access.Kind : rule.Kind;
 
             await _ruleEditor.ValidateAsync(rule, settings, AIToolAccessRuleEditor.IsAnyoneAllowed(kind), context.Updater.ModelState, prefix);
 
             AIToolAccessRuleEditor.Apply(rule, settings);
-            settings.Kind = row.Kind;
-            settings.RequiresApproval = row.RequiresApproval;
+            settings.Kind = rule.Kind;
+            settings.RequiresApproval = rule.RequiresApproval;
 
             // A row that keeps every choice of the connection is not stored.
             if (settings.Callers != AIToolCallers.Default || settings.Kind != AIToolKind.Unspecified || settings.RequiresApproval)
@@ -132,6 +161,32 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
         connection.Put(access);
 
         return Edit(connection, context);
+    }
+
+    private static AIToolConnectionAccessSettings Snapshot(AIToolConnectionAccessSettings settings)
+        => new()
+        {
+            Callers = settings.Callers,
+            Permissions = [.. settings.GetPermissionNames()],
+            Kind = settings.Kind,
+            RequiresApproval = settings.RequiresApproval,
+        };
+
+    private static AIToolAccessLevel GetToolLevel(AIToolConnectionAccessSettings connection, AIToolConnectionAccessSettings tool)
+    {
+        var level = AIToolAccessRuleEditor.GetConnectionLevel(connection);
+
+        if (tool is null)
+        {
+            return level;
+        }
+
+        var kind = tool.Kind != AIToolKind.Unspecified && Enum.IsDefined(tool.Kind) ? tool.Kind : level.Kind;
+
+        return new AIToolAccessLevel(
+            tool.Callers != AIToolCallers.Default ? tool.Callers : level.Callers,
+            kind,
+            level.RequiresApproval || tool.RequiresApproval || kind.RequiresApproval());
     }
 
     private static IEnumerable<string> GetToolNames(McpConnection connection, McpConnectionAccessMetadata access)

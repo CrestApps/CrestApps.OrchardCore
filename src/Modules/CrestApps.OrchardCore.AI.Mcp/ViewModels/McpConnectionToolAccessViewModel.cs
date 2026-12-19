@@ -16,12 +16,6 @@ public class McpConnectionToolAccessViewModel
     public List<McpToolAccessRowViewModel> Tools { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the permissions to pick from. Not posted back.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> PermissionOptions { get; set; } = [];
-
-    /// <summary>
     /// Gets or sets the identifier of the connection, empty while it is created.
     /// </summary>
     [BindNever]
@@ -59,4 +53,10 @@ public class McpToolAccessRowViewModel
     /// Gets or sets whether a person approves each call of this tool, on top of the connection's choice.
     /// </summary>
     public bool RequiresApproval { get; set; }
+
+    /// <summary>
+    /// Gets or sets the permissions to pick from, with the row's saved ones that are not known any more. Not posted back.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> PermissionOptions { get; set; } = [];
 }

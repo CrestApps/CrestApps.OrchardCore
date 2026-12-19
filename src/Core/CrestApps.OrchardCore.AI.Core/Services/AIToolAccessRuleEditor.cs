@@ -203,6 +203,129 @@ public sealed class AIToolAccessRuleEditor
     }
 
     /// <summary>
+    /// Finds how a posted rule loosens a stored one: more callers (signed-in users over a permission, anyone over
+    /// signed-in users), a kind that does less, or an approval turned off.
+    /// </summary>
+    /// <param name="stored">The effective stored rule.</param>
+    /// <param name="posted">The effective posted rule.</param>
+    /// <returns>What is loosened.</returns>
+    public static AIToolAccessLoosening GetLoosening(AIToolAccessLevel stored, AIToolAccessLevel posted)
+    {
+        var loosening = AIToolAccessLoosening.None;
+
+        if (GetCallersRank(posted.Callers) > GetCallersRank(stored.Callers))
+        {
+            loosening |= AIToolAccessLoosening.Callers;
+        }
+
+        if (stored.Kind != AIToolKind.Unspecified && posted.Kind != AIToolKind.Unspecified && posted.Kind.GetRank() < stored.Kind.GetRank())
+        {
+            loosening |= AIToolAccessLoosening.Kind;
+        }
+
+        if (stored.RequiresApproval && !posted.RequiresApproval)
+        {
+            loosening |= AIToolAccessLoosening.Approval;
+        }
+
+        return loosening;
+    }
+
+    /// <summary>
+    /// Refuses a posted rule that loosens the stored one unless the person saving it holds the permission that grants
+    /// every record of the type (such as <c>AccessAnyAITool</c> for tool instances): holding the permission to manage
+    /// records is not enough to open one to more callers, lower what it does or turn its approval off.
+    /// </summary>
+    /// <param name="type">The type of record.</param>
+    /// <param name="stored">The effective stored rule.</param>
+    /// <param name="posted">The effective posted rule.</param>
+    /// <param name="modelState">The model state, which receives an error for each refused change.</param>
+    /// <param name="prefix">The prefix of the editor's fields.</param>
+    /// <param name="ignore">Changes already checked, such as the connection's own when checking one of its tools.</param>
+    /// <returns>The changes refused; <see cref="AIToolAccessLoosening.None"/> when the rule may be saved as posted.</returns>
+    public async Task<AIToolAccessLoosening> ValidateLooseningAsync(
+        AIToolAccessResourceType type,
+        AIToolAccessLevel stored,
+        AIToolAccessLevel posted,
+        ModelStateDictionary modelState,
+        string prefix,
+        AIToolAccessLoosening ignore = AIToolAccessLoosening.None)
+    {
+        ArgumentNullException.ThrowIfNull(modelState);
+
+        var loosening = GetLoosening(stored, posted) & ~ignore;
+
+        if (loosening == AIToolAccessLoosening.None)
+        {
+            return AIToolAccessLoosening.None;
+        }
+
+        var anyPermission = AIToolAccessPermissions.GetAnyPermission(type);
+        var user = _httpContextAccessor.HttpContext?.User;
+
+        if (anyPermission is not null && user is not null && await _authorizationService.AuthorizeAsync(user, anyPermission))
+        {
+            return AIToolAccessLoosening.None;
+        }
+
+        var name = anyPermission?.Description?.Value ?? anyPermission?.Name ?? string.Empty;
+
+        if (loosening.HasFlag(AIToolAccessLoosening.Callers))
+        {
+            modelState.AddModelError(prefix, nameof(AIToolAccessRuleViewModel.Callers), S["Only someone who holds '{0}' can let more callers in.", name]);
+        }
+
+        if (loosening.HasFlag(AIToolAccessLoosening.Kind))
+        {
+            modelState.AddModelError(prefix, nameof(AIToolAccessRuleViewModel.Kind), S["Only someone who holds '{0}' can say it does less than before.", name]);
+        }
+
+        if (loosening.HasFlag(AIToolAccessLoosening.Approval))
+        {
+            modelState.AddModelError(prefix, nameof(AIToolAccessRuleViewModel.RequiresApproval), S["Only someone who holds '{0}' can turn the approval off.", name]);
+        }
+
+        return loosening;
+    }
+
+    /// <summary>
+    /// Puts the stored values back on a posted editor for each change <see cref="ValidateLooseningAsync"/> refused.
+    /// </summary>
+    /// <param name="model">The posted editor.</param>
+    /// <param name="refused">The refused changes.</param>
+    /// <param name="storedSettings">The stored rule, for its callers and permissions.</param>
+    /// <param name="storedKind">The stored kind.</param>
+    /// <param name="storedApproval">Whether the stored rule requires an approval.</param>
+    public static void KeepStored(AIToolAccessRuleViewModel model, AIToolAccessLoosening refused, AIToolCallerSettings storedSettings, AIToolKind storedKind, bool storedApproval)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (refused.HasFlag(AIToolAccessLoosening.Callers))
+        {
+            model.Callers = storedSettings is not null && Enum.IsDefined(storedSettings.Callers) ? storedSettings.Callers : AIToolCallers.Default;
+            model.Permissions = storedSettings is null ? [] : [.. storedSettings.GetPermissionNames()];
+        }
+
+        if (refused.HasFlag(AIToolAccessLoosening.Kind))
+        {
+            model.Kind = storedKind;
+        }
+
+        if (refused.HasFlag(AIToolAccessLoosening.Approval))
+        {
+            model.RequiresApproval = storedApproval;
+        }
+    }
+
+    private static int GetCallersRank(AIToolCallers callers)
+        => callers switch
+        {
+            AIToolCallers.Anyone => 2,
+            AIToolCallers.SignedInUsers => 1,
+            _ => 0,
+        };
+
+    /// <summary>
     /// Fills the editor of a remote connection's rule (an MCP or A2A connection): who may call its tools, what they do
     /// (External when not set) and whether each call needs an approval.
     /// </summary>
@@ -233,8 +356,9 @@ public sealed class AIToolAccessRuleEditor
     /// <param name="settings">The stored rule to change; it holds the permissions saved before.</param>
     /// <param name="modelState">The model state.</param>
     /// <param name="prefix">The prefix of the editor's fields.</param>
+    /// <param name="type">The type of connection, for the permission that lets an editor loosen its rule.</param>
     /// <returns><see langword="true"/> when the rule is valid.</returns>
-    public async Task<bool> UpdateConnectionAsync(AIToolAccessRuleViewModel model, AIToolConnectionAccessSettings settings, ModelStateDictionary modelState, string prefix)
+    public async Task<bool> UpdateConnectionAsync(AIToolAccessRuleViewModel model, AIToolConnectionAccessSettings settings, ModelStateDictionary modelState, string prefix, AIToolAccessResourceType type)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(settings);
@@ -249,6 +373,21 @@ public sealed class AIToolAccessRuleEditor
         }
 
         var kind = GetConnectionKind(model.Kind);
+        var storedKind = GetConnectionKind(settings.Kind);
+
+        var refused = await ValidateLooseningAsync(
+            type,
+            GetConnectionLevel(settings),
+            new AIToolAccessLevel(model.Callers, kind, model.RequiresApproval || kind.RequiresApproval()),
+            modelState,
+            prefix);
+
+        if (refused != AIToolAccessLoosening.None)
+        {
+            KeepStored(model, refused, settings, storedKind, settings.RequiresApproval);
+            kind = GetConnectionKind(model.Kind);
+            valid = false;
+        }
 
         valid &= await ValidateAsync(model, settings, IsAnyoneAllowed(kind), modelState, prefix);
 
@@ -266,6 +405,21 @@ public sealed class AIToolAccessRuleEditor
     /// <returns><see langword="true"/> when anyone may call it.</returns>
     public static bool IsAnyoneAllowed(AIToolKind kind)
         => kind is not (AIToolKind.Destructive or AIToolKind.Security);
+
+    /// <summary>
+    /// Gets how open a stored connection rule is, with a kind that is not set taken as reaching outside the site.
+    /// </summary>
+    /// <param name="settings">The stored rule, or <see langword="null"/>.</param>
+    /// <returns>The level.</returns>
+    public static AIToolAccessLevel GetConnectionLevel(AIToolConnectionAccessSettings settings)
+    {
+        var kind = GetConnectionKind(settings?.Kind ?? AIToolKind.Unspecified);
+
+        return new AIToolAccessLevel(
+            settings?.Callers ?? AIToolCallers.Default,
+            kind,
+            (settings?.RequiresApproval ?? false) || kind.RequiresApproval());
+    }
 
     private static AIToolKind GetConnectionKind(AIToolKind kind)
         => kind == AIToolKind.Unspecified || !Enum.IsDefined(kind) ? AIToolKind.External : kind;
