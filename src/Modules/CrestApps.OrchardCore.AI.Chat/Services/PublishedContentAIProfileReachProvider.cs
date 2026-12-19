@@ -51,7 +51,7 @@ internal sealed class PublishedContentAIProfileReachProvider : IAIProfileReachPr
         }
 
         var typeNames = partNamesByType.Keys.ToArray();
-        var items = await _session.Query<ContentItem, ContentItemIndex>(index => index.Published && index.ContentType.IsIn(typeNames)).ListAsync();
+        var items = await _session.Query<ContentItem, ContentItemIndex>(index => index.Published && index.ContentType.IsIn(typeNames)).ListAsync(cancellationToken);
 
         return items.Any(item => partNamesByType.TryGetValue(item.ContentType, out var partNames) &&
             partNames.Any(partName => string.Equals(item.Get<AIProfilePart>(partName)?.ProfileId, profile.ItemId, StringComparison.Ordinal)))

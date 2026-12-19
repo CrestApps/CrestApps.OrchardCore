@@ -340,7 +340,7 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
             }
         }
 
-        return targetProfile ?? profiles?.FirstOrDefault();
+        return targetProfile ?? (profiles.Count > 0 ? profiles[0] : null);
     }
 
     private IServiceProvider GetRequestServices()

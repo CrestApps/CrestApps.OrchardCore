@@ -640,7 +640,7 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
             var conversationContext = _conversationContextFactory is null || turn.Activity is null
                 ? null
                 : await _conversationContextFactory.CreateAsync(turn.Activity, turn.ChatSession, turn.Profile, generationToken);
-            using var conversationScope = conversationContext is null ? null : AIConversationScope.Begin(conversationContext);
+            using var conversationScope = conversationContext is null ? (IDisposable)null : AIConversationScope.Begin(conversationContext);
 
             // The tools run for the customer who wrote, whatever started this reply.
             _userAccessor?.SetVisitor();
