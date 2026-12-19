@@ -1,10 +1,13 @@
 using System.Security.Claims;
+using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.A2A.Drivers;
 using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
@@ -18,8 +21,8 @@ namespace CrestApps.OrchardCore.Tests.AI.A2A;
 
 public sealed class A2AExposedAgentsTests
 {
-    private static readonly AIProfile _billing = new() { ItemId = "billing", Name = "billing", Type = AIProfileType.Agent };
-    private static readonly AIProfile _research = new() { ItemId = "research", Name = "research", Type = AIProfileType.Agent };
+    private static readonly AIProfile _billing = CreateAgent("billing");
+    private static readonly AIProfile _research = CreateAgent("research");
 
     private static ClaimsPrincipal Caller { get; } = new(new ClaimsIdentity("Test"));
 
@@ -84,15 +87,15 @@ public sealed class A2AExposedAgentsTests
     }
 
     [Fact]
-    public void ARequestForAnAgentTheCallerMayNotUse_IsAnError_NotAnotherAgent()
+    public void ARequestForAnAgentTheCallerMayNotUse_IsNotFound_NotAnotherAgent()
     {
-        var (profile, error) = global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([_billing], "research");
+        var (profile, error) = A2AExposedAgents.SelectAgent([_billing], "research");
 
         Assert.Null(profile);
-        Assert.Contains("research", error, StringComparison.Ordinal);
-        Assert.Same(_billing, global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([_billing], "billing").Profile);
-        Assert.Same(_billing, global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([_billing, _research], null).Profile);
-        Assert.Null(global::CrestApps.Core.AI.A2A.Services.OrchardCoreA2ARequestHandler.SelectAgent([], null).Profile);
+        Assert.Equal(A2AExposedAgents.NotFoundMessage, error);
+        Assert.Same(_billing, A2AExposedAgents.SelectAgent([_billing], "billing").Profile);
+        Assert.Same(_billing, A2AExposedAgents.SelectAgent([_billing, _research], null).Profile);
+        Assert.Null(A2AExposedAgents.SelectAgent([], null).Profile);
     }
 
     private static ServiceProvider CreateServices(A2AHostSettings settings, Func<global::OrchardCore.Security.Permissions.Permission, object, bool> authorize)
@@ -105,11 +108,22 @@ public sealed class A2AExposedAgentsTests
         var profiles = new Mock<IAIProfileManager>();
         profiles.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync([_billing, _research]);
 
+        // The agents let anyone use them, so only the exposure and the query permission decide here.
         return new ServiceCollection()
+            .AddLogging()
             .AddSingleton(siteService.Object)
             .AddSingleton(profiles.Object)
             .AddSingleton<IAuthorizationService>(new FakeAuthorizationService(authorize))
+            .AddScoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>()
             .BuildServiceProvider();
+    }
+
+    private static AIProfile CreateAgent(string name)
+    {
+        var agent = new AIProfile { ItemId = name, Name = name, Type = AIProfileType.Agent };
+        agent.Put(new AIAgentAccessMetadata { Callers = AIToolCallers.Anyone });
+
+        return agent;
     }
 
     private static A2AHostSettingsDisplayDriver CreateDriver(Func<global::OrchardCore.Security.Permissions.Permission, bool> authorize)
