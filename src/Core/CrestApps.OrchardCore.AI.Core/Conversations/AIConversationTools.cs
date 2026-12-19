@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
@@ -42,6 +43,58 @@ public static class AIConversationTools
         if (toolRegistry is not null && !context.DisableTools)
         {
             entries.AddRange(await toolRegistry.GetAllAsync(context, cancellationToken) ?? []);
+        }
+
+        foreach (var systemTool in systemTools ?? [])
+        {
+            if (systemTool is not null && !entries.Exists(entry => string.Equals(entry.Name, systemTool.Name, StringComparison.Ordinal)))
+            {
+                entries.Add(systemTool);
+            }
+        }
+
+        context.AdditionalProperties[FunctionInvocationAICompletionServiceHandler.ScopedEntriesKey] = entries;
+
+        return entries;
+    }
+
+    /// <summary>
+    /// Sets the completion's tools for a conversation anyone may start, such as a text message or a messaging channel:
+    /// the profile's tools that a caller who is not signed in may call, plus <paramref name="systemTools"/>. A tool is
+    /// kept when <paramref name="toolAccessEvaluator"/> lets such a caller pick it: a tool marked safe for anonymous
+    /// callers, or one whose permission the Anonymous role holds. Tool instances, MCP tools and agents need their own
+    /// permission for the Anonymous role. Without an evaluator only the system tools are offered.
+    /// </summary>
+    /// <param name="toolRegistry">The tool registry.</param>
+    /// <param name="toolAccessEvaluator">Decides which tools a caller may pick.</param>
+    /// <param name="context">The completion context built for the profile.</param>
+    /// <param name="systemTools">The channel's system tools, such as transferring to a live agent.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The entries offered to the model.</returns>
+    public static async Task<IReadOnlyList<ToolRegistryEntry>> AttachForVisitorAsync(
+        IToolRegistry toolRegistry,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        AICompletionContext context,
+        IEnumerable<ToolRegistryEntry> systemTools,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var entries = new List<ToolRegistryEntry>();
+
+        if (toolRegistry is not null && toolAccessEvaluator is not null && !context.DisableTools)
+        {
+            var visitor = new ClaimsPrincipal(new ClaimsIdentity());
+
+            foreach (var entry in await toolRegistry.GetAllAsync(context, cancellationToken) ?? [])
+            {
+                if (entry is not null &&
+                    !string.IsNullOrEmpty(entry.Name) &&
+                    await toolAccessEvaluator.IsAuthorizedAsync(visitor, entry.Name))
+                {
+                    entries.Add(entry);
+                }
+            }
         }
 
         foreach (var systemTool in systemTools ?? [])

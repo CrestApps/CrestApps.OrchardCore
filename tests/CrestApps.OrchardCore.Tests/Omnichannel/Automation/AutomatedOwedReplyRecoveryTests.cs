@@ -335,6 +335,10 @@ public sealed class AutomatedOwedReplyRecoveryTests
                 session,
                 clock,
                 Options.Create(new DocumentJsonSerializerOptions()),
+                Mock.Of<global::CrestApps.Core.AI.Tooling.IToolRegistry>(),
+                Mock.Of<global::CrestApps.Core.AI.Tooling.IAIToolAccessEvaluator>(),
+                Mock.Of<IOmnichannelConversationContextFactory>(),
+                Mock.Of<global::CrestApps.Core.Security.IUserAccessor>(),
                 NullLogger<AutomatedConversationHandler>.Instance,
                 Mock.Of<IStringLocalizer<AutomatedConversationHandler>>());
 

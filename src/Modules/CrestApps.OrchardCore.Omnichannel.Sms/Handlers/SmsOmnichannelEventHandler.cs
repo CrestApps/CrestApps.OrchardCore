@@ -95,6 +95,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
     private readonly IEnumerable<IOmnichannelHandoffService> _handoffServices;
     private readonly ILocalLock _localLock;
     private readonly IToolRegistry _toolRegistry;
+    private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IOmnichannelConversationContextFactory _conversationContextFactory;
     private readonly IAIConversationTurnNotifier _turnNotifier;
     private readonly IUserAccessor _userAccessor;
@@ -127,6 +128,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
     /// <param name="aiConversationStarters">Start an AI conversation for a text to a number routed to an AI agent.</param>
     /// <param name="redactorProvider">The redactor provider used to redact sensitive values before logging.</param>
     /// <param name="toolRegistry">The tool registry, which supplies the profile's tools for each reply.</param>
+    /// <param name="toolAccessEvaluator">Decides which of the profile's tools a texter, who is not signed in, is offered.</param>
     /// <param name="conversationContextFactory">Describes the thread as a conversation for the system message, tools and workflows.</param>
     /// <param name="turnNotifier">Tells the conversation turn handlers about each saved turn.</param>
     /// <param name="userAccessor">Holds who the tools are called for.</param>
@@ -156,6 +158,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         IOptions<DocumentJsonSerializerOptions> jsonSerializerOptions,
         IRedactorProvider redactorProvider,
         IToolRegistry toolRegistry,
+        IAIToolAccessEvaluator toolAccessEvaluator,
         IOmnichannelConversationContextFactory conversationContextFactory,
         IAIConversationTurnNotifier turnNotifier,
         IUserAccessor userAccessor,
@@ -184,6 +187,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         _localLock = localLock;
         _aiConversationStarters = aiConversationStarters;
         _toolRegistry = toolRegistry;
+        _toolAccessEvaluator = toolAccessEvaluator;
         _guardrails = guardrails;
         _conversationContextFactory = conversationContextFactory;
         _turnNotifier = turnNotifier;
@@ -529,11 +533,14 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             context.AdditionalProperties["Session"] = chatSession;
                             invocationScope.Context.CompletionContext = context;
 
-                            // The profile's tools, plus the transfer tool when a live agent is available. The completion
+                            // The profile's tools a texter may call, plus the transfer tool when a live agent is
+                            // available. Anyone can text the number, so only tools marked safe for callers who are not
+                            // signed in, or whose permission the Anonymous role holds, are offered. The completion
                             // service is called directly rather than through the orchestrator, so they must be attached
                             // here or the model sees no tools at all.
-                            await AIConversationTools.AttachAsync(
+                            await AIConversationTools.AttachForVisitorAsync(
                                 _toolRegistry,
+                                _toolAccessEvaluator,
                                 context,
                                 handoffAvailable
                                     ? [AIConversationTools.SystemTool(OmnichannelHandoffHelper.TransferToAgentToolName, "Transfers the current conversation to a live human agent.")]
