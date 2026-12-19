@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using OrchardCore.AuditTrail.Services;
@@ -17,6 +18,7 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
     private readonly IAuditTrailManager _auditTrailManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IOptionsMonitor<AIToolAuditOptions> _options;
+    private readonly IServiceProvider _services;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AuditTrailAIToolAuditSink"/> class.
@@ -25,22 +27,29 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
     /// <param name="auditTrailManager">The Audit Trail manager.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="options">The audit options.</param>
+    /// <param name="services">The services of the scope, to read the caller as Orchard Core sees it.</param>
     public AuditTrailAIToolAuditSink(
         LoggingAIToolAuditSink loggingSink,
         IAuditTrailManager auditTrailManager,
         IHttpContextAccessor httpContextAccessor,
-        IOptionsMonitor<AIToolAuditOptions> options)
+        IOptionsMonitor<AIToolAuditOptions> options,
+        IServiceProvider services)
     {
         _loggingSink = loggingSink;
         _auditTrailManager = auditTrailManager;
         _httpContextAccessor = httpContextAccessor;
         _options = options;
+        _services = services;
     }
 
     /// <inheritdoc/>
     public async Task RecordAsync(AIToolAuditRecord record, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(record);
+
+        // CrestApps.Core reads the caller from the user accessor without Orchard Core's view of it, so an API key or an
+        // OpenID application would be recorded as a person.
+        record.CallerTrust = GetCallerTrust(record, AIToolCallerPrincipal.Get(_services));
 
         await _loggingSink.RecordAsync(record, cancellationToken);
 
@@ -81,6 +90,27 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
                 : null,
             DeniedTools = record.DeniedTools?.ToList() ?? [],
         };
+
+    /// <summary>
+    /// Gets the trust of a record's caller as Orchard Core sees it: a caller recorded as a user that is an API key, a host
+    /// key or an OpenID application without a user (<see cref="AIToolCallerPrincipal.IsApplication"/>) is a service.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <param name="caller">The caller of the scope, or <see langword="null"/>.</param>
+    /// <returns>The trust to record.</returns>
+    internal static AIToolCallerTrust GetCallerTrust(AIToolAuditRecord record, ClaimsPrincipal caller)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        if (record.CallerTrust != AIToolCallerTrust.User ||
+            caller?.Identity?.IsAuthenticated != true ||
+            !string.Equals(caller.Identity.Name, record.CallerName, StringComparison.Ordinal))
+        {
+            return record.CallerTrust;
+        }
+
+        return AIToolCallerPrincipal.GetCaller(caller).Trust;
+    }
 
     /// <summary>
     /// Gets the id of the user the gate checked, only when the record's caller is a user and is the person of the request:

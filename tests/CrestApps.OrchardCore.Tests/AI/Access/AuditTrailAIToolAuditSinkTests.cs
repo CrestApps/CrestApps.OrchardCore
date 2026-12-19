@@ -65,6 +65,47 @@ public sealed class AuditTrailAIToolAuditSinkTests
         Assert.Equal(trust.ToString(), AuditTrailAIToolAuditSink.CreateData(record, withArgumentValues: false).CallerTrust);
     }
 
+    [Theory]
+    [InlineData("crestapps_api_key", "k1")]
+    [InlineData("crestapps_host_api_key", "k1")]
+    [InlineData("oc:entyp", "application")]
+    public async Task AKeyOrAnApplication_IsRecordedAsAServiceCaller(string claimType, string claimValue)
+    {
+        // Arrange: CrestApps.Core recorded the caller the user accessor holds as a user.
+        AuditTrailContext<AIToolAuditData> recorded = null;
+        var manager = new Mock<IAuditTrailManager>();
+        manager.Setup(m => m.RecordEventAsync(It.IsAny<AuditTrailContext<AIToolAuditData>>()))
+            .Callback((AuditTrailContext<AIToolAuditData> context) => recorded = context)
+            .Returns(Task.CompletedTask);
+        var caller = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "crm-sync"), new Claim(ClaimTypes.NameIdentifier, "u1"), new Claim(claimType, claimValue)],
+            "test"));
+        var record = new AIToolAuditRecord { ToolName = "refundOrder", CallerTrust = AIToolCallerTrust.User, CallerName = "crm-sync" };
+        var sink = CreateSink(manager.Object, logArgumentValues: false, caller);
+
+        // Act
+        await sink.RecordAsync(record, TestContext.Current.CancellationToken);
+
+        // Assert: a service, so no user id is linked to the event either.
+        Assert.Equal(AIToolCallerTrust.Service, record.CallerTrust);
+        Assert.Equal(nameof(AIToolCallerTrust.Service), recorded.AuditTrailEventItem.CallerTrust);
+        Assert.Null(recorded.UserId);
+    }
+
+    [Fact]
+    public void APerson_StaysAUserCaller_AndAnotherPrincipalIsNotReadAsTheCaller()
+    {
+        // Arrange
+        var person = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "alice")], "test"));
+        var key = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "bob"), new Claim("crestapps_api_key", "k1")], "test"));
+        var record = new AIToolAuditRecord { ToolName = "refundOrder", CallerTrust = AIToolCallerTrust.User, CallerName = "alice" };
+
+        // Act & Assert
+        Assert.Equal(AIToolCallerTrust.User, AuditTrailAIToolAuditSink.GetCallerTrust(record, person));
+        Assert.Equal(AIToolCallerTrust.User, AuditTrailAIToolAuditSink.GetCallerTrust(record, key));
+        Assert.Equal(AIToolCallerTrust.User, AuditTrailAIToolAuditSink.GetCallerTrust(record, null));
+    }
+
     [Fact]
     public void ArgumentValues_AreKeptOnlyWhenLogged()
     {
@@ -103,15 +144,23 @@ public sealed class AuditTrailAIToolAuditSinkTests
         Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AuditTrailOptions>) && descriptor.ImplementationType == typeof(AIToolsAuditTrailEvents));
     }
 
-    private static AuditTrailAIToolAuditSink CreateSink(IAuditTrailManager manager, bool logArgumentValues)
+    private static AuditTrailAIToolAuditSink CreateSink(IAuditTrailManager manager, bool logArgumentValues, ClaimsPrincipal caller = null)
     {
         var options = new Mock<IOptionsMonitor<AIToolAuditOptions>>();
         options.Setup(o => o.CurrentValue).Returns(new AIToolAuditOptions { LogArgumentValues = logArgumentValues });
+        var httpContextAccessor = new HttpContextAccessor
+        {
+            HttpContext = caller is null ? null : new DefaultHttpContext { User = caller },
+        };
+        var services = new ServiceCollection()
+            .AddSingleton<IHttpContextAccessor>(httpContextAccessor)
+            .BuildServiceProvider();
 
         return new AuditTrailAIToolAuditSink(
             new LoggingAIToolAuditSink(NullLogger<LoggingAIToolAuditSink>.Instance, options.Object),
             manager,
-            new HttpContextAccessor(),
-            options.Object);
+            httpContextAccessor,
+            options.Object,
+            services);
     }
 }
