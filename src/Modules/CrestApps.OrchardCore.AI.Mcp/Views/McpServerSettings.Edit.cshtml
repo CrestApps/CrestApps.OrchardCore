@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.AI.Mcp.Services
 @using CrestApps.OrchardCore.AI.Mcp.ViewModels
 
 @model McpServerSettingsViewModel
@@ -18,12 +19,12 @@
             <div class="form-text mb-1"><i class="fa-solid fa-key" aria-hidden="true"></i> @T["An API key is set. The site keeps only its hash, so it can't be shown again."]</div>
         }
         <div class="input-group">
-            <input asp-for="ApiKey" type="password" class="form-control" autocomplete="new-password" minlength="32" placeholder="@(Model.HasApiKey ? T["Enter a new API key to replace the current one."] : T["Enter an API key."])" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+            <input asp-for="ApiKey" type="password" class="form-control" autocomplete="new-password" minlength="@McpServerApiKeys.MinimumLength" placeholder="@(Model.HasApiKey ? T["Enter a new API key to replace the current one."] : T["Enter an API key."])" data-1p-ignore data-lpignore="true" data-bwignore="true" />
             <button type="button" class="btn btn-outline-secondary" data-mcp-generate-api-key>@T["Generate"]</button>
         </div>
         <span asp-validation-for="ApiKey" class="text-danger"></span>
         <div class="form-text text-warning d-none" data-mcp-generated-api-key-note>@T["Copy this key now and give it to your MCP clients. After you save, it can't be shown again."]</div>
-        <span class="hint">@T["The API key MCP clients must send in the Authorization header, at least 32 characters. Required when the API key authentication type is selected. Copy it before you save: the site keeps only its hash."]</span>
+        <span class="hint">@T["The API key MCP clients must send in the Authorization header, at least {0} characters. Required when the API key authentication type is selected. Copy it before you save: the site keeps only its hash.", McpServerApiKeys.MinimumLength]</span>
     </div>
 </div>
 

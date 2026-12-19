@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.ViewModels;
 using CrestApps.OrchardCore.AI.Core.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -24,6 +25,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAIToolInstanceAccessor _instanceAccessor;
+    private readonly IAuthorizationService _authorizationService;
 
     internal readonly IStringLocalizer S;
 
@@ -34,26 +36,31 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
     /// <param name="toolAccessEvaluator">The evaluator used to check tool access permissions.</param>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="instanceAccessor">The accessor used to resolve the tool instances the current user may assign.</param>
+    /// <param name="authorizationService">The authorization service, to tell who may remove unavailable tools.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIProfilePostSessionDisplayDriver(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
         IAIToolAccessEvaluator toolAccessEvaluator,
         IHttpContextAccessor httpContextAccessor,
         IAIToolInstanceAccessor instanceAccessor,
+        IAuthorizationService authorizationService,
         IStringLocalizer<AIProfilePostSessionDisplayDriver> stringLocalizer)
     {
         _toolDefinitions = toolDefinitions.Value;
         _toolAccessEvaluator = toolAccessEvaluator;
         _httpContextAccessor = httpContextAccessor;
         _instanceAccessor = instanceAccessor;
+        _authorizationService = authorizationService;
         S = stringLocalizer;
     }
 
     public override async Task<IDisplayResult> EditAsync(AIProfile profile, BuildEditorContext context)
     {
-        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
+        var user = _httpContextAccessor.HttpContext?.User;
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
         var instanceNames = await _instanceAccessor.GetInstanceNamesAsync();
+        var canRemoveUnavailable = await _authorizationService.MayRemoveUnavailableToolsAsync(user);
 
         return Initialize<AIProfilePostSessionViewModel>("AIProfilePostSession_Edit", model =>
         {
@@ -79,7 +86,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
 
             if (accessibleTools.Count > 0)
             {
-                var selectedToolNames = settings.ToolNames ?? [];
+                var selectedToolNames = AIToolPickerSelection.GetTicked(settings.ToolNames, _toolDefinitions);
 
                 model.PostSessionTools = accessibleTools
                     .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])
@@ -118,6 +125,8 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
                 settings.ToolInstanceNames,
                 accessibleInstances.Select(instance => instance.Name),
                 instanceNames);
+            model.UnavailableToolNames = AIToolPickerSelection.GetUnavailableTools(settings.ToolNames, _toolDefinitions);
+            model.CanRemoveUnavailableTools = canRemoveUnavailable;
         }).Location(l => l.Zone("Content", "10").Tab(_dataProcessingAndMetricsSource, "10").Card(_postSessionProcessingSource, "10"));
     }
 
@@ -183,12 +192,13 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
         // A user changes only the tools they may pick: a tampered post adds nothing, and the tools someone with more
         // access chose stay.
         var savedSettings = profile.GetSettings<AIProfilePostSessionSettings>();
-        var toolNames = AIToolPickerSelection.Merge(
+        var user = _httpContextAccessor.HttpContext?.User;
+        var toolNames = AIToolPickerSelection.MergeTools(
             model.GetSelectedPostSessionToolNames(),
             savedSettings.ToolNames,
-            (await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions)).Keys,
-            _toolDefinitions.GetSelectableToolNames(),
-            _toolDefinitions);
+            (await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions)).Keys,
+            _toolDefinitions,
+            await _authorizationService.MayRemoveUnavailableToolsAsync(user));
         var toolInstanceNames = await GetSelectedInstanceNamesAsync(model, savedSettings.ToolInstanceNames);
 
         profile.AlterSettings<AIProfilePostSessionSettings>(settings =>

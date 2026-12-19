@@ -3,7 +3,7 @@
 
 @model EditProfileToolsViewModel
 
-@if ((Model.Tools is null || Model.Tools.Count == 0) && (Model.KeptTools is null || Model.KeptTools.Length == 0))
+@if ((Model.Tools is null || Model.Tools.Count == 0) && (Model.KeptTools is null || Model.KeptTools.Length == 0) && (Model.UnavailableToolNames is null || Model.UnavailableToolNames.Length == 0))
 {
     return;
 }
@@ -94,6 +94,39 @@
                         <input type="checkbox" class="form-check-input" id="@keptId" checked disabled />
                         <label class="form-check-label" for="@keptId">@kept.DisplayText</label>
                         <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.UnavailableToolNames?.Length > 0)
+        {
+            <div class="tool-unavailable mt-3">
+                @for (var i = 0; i < Model.UnavailableToolNames.Length; i++)
+                {
+                    var unavailable = Model.UnavailableToolNames[i];
+                    var unavailableId = $"{Html.IdFor(m => m.UnavailableToolNames)}_{i}";
+
+                    <div class="form-check">
+                        @if (Model.CanRemoveUnavailableTools)
+                        {
+                            @* Posted while ticked: untick it to remove the tool. *@
+                            <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.SelectedToolNames)" value="@unavailable" id="@unavailableId" checked />
+                        }
+                        else
+                        {
+                            @* Not posted: the tool stays chosen whatever the form says. *@
+                            <input type="checkbox" class="form-check-input" id="@unavailableId" checked disabled />
+                        }
+                        <label class="form-check-label" for="@unavailableId">@unavailable <span class="badge text-bg-secondary">@T["Unavailable"]</span></label>
+                        @if (Model.CanRemoveUnavailableTools)
+                        {
+                            <span class="hint dashed">@T["This tool isn't available now: its feature is off or it was removed. It comes back with its feature; untick it to remove it."]</span>
+                        }
+                        else
+                        {
+                            <span class="hint dashed">@T["This tool isn't available now: its feature is off or it was removed. It stays and comes back with its feature."]</span>
+                        }
                     </div>
                 }
             </div>

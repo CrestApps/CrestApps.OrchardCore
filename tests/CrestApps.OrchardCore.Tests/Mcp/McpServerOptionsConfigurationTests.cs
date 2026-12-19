@@ -1,8 +1,10 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Tests.Banking;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Configuration;
 
 namespace CrestApps.OrchardCore.Tests.Mcp;
@@ -107,7 +109,23 @@ public sealed class McpServerOptionsConfigurationTests
         Assert.Equal(McpServerAuthenticationType.ApiKey, options.AuthenticationType);
     }
 
-    private static McpServerOptions Configure(McpServerSettings settings, Dictionary<string, string> configurationValues)
+    [Fact]
+    public void Configure_WarnsAboutAShortKeyInTheShellConfiguration_AndStillUsesIt()
+    {
+        // Arrange
+        var logger = new RecordingLogger<McpServerOptionsConfiguration>();
+        var longKey = new string('k', McpServerApiKeys.MinimumLength);
+
+        // Act
+        var options = Configure(new McpServerSettings(), new Dictionary<string, string> { ["CrestApps:AI:McpServer:ApiKey"] = "short-key" }, logger);
+        Configure(new McpServerSettings(), new Dictionary<string, string> { ["CrestApps:AI:McpServer:ApiKey"] = longKey }, logger);
+
+        // Assert
+        Assert.Equal("short-key", options.ApiKey);
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+    }
+
+    private static McpServerOptions Configure(McpServerSettings settings, Dictionary<string, string> configurationValues, ILogger<McpServerOptionsConfiguration> logger = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(configurationValues)
@@ -117,7 +135,8 @@ public sealed class McpServerOptionsConfigurationTests
 
         new McpServerOptionsConfiguration(
             SiteServiceFactory.Create(settings),
-            new MockShellConfiguration(configuration)).Configure(options);
+            new MockShellConfiguration(configuration),
+            logger ?? new RecordingLogger<McpServerOptionsConfiguration>()).Configure(options);
 
         return options;
     }

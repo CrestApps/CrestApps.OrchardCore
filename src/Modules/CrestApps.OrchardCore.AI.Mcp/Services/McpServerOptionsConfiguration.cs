@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Settings;
@@ -11,18 +12,22 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
 {
     private readonly ISiteService _siteService;
     private readonly IShellConfiguration _shellConfiguration;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="McpServerOptionsConfiguration"/> class.
     /// </summary>
     /// <param name="siteService">The site service.</param>
     /// <param name="shellConfiguration">The shell configuration.</param>
+    /// <param name="logger">The logger, to warn about a short key in the shell configuration.</param>
     public McpServerOptionsConfiguration(
         ISiteService siteService,
-        IShellConfiguration shellConfiguration)
+        IShellConfiguration shellConfiguration,
+        ILogger<McpServerOptionsConfiguration> logger)
     {
         _siteService = siteService;
         _shellConfiguration = shellConfiguration;
+        _logger = logger;
     }
 
     /// <summary>
@@ -49,5 +54,11 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
 
         deprecatedSection.Bind(options);
         section.Bind(options);
+
+        // The editor refuses a short key; one from the shell configuration is still used, so the site says it is weak.
+        if (McpServerApiKeys.IsTooShort(options.ApiKey))
+        {
+            _logger.LogWarning("The MCP server API key in the shell configuration has fewer than {MinimumLength} characters. Use a longer, random key.", McpServerApiKeys.MinimumLength);
+        }
     }
 }

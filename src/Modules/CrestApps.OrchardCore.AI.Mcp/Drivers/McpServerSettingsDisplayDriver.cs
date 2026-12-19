@@ -116,7 +116,8 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         {
             results.Add(Initialize<EditProfileToolsViewModel>("EditProfileTools_Edit", model =>
             {
-                var selected = settings.Tools ?? [];
+                // A tool saved under an old alias or in other casing is ticked under its current name.
+                var selected = AIToolPickerSelection.GetTicked(settings.Tools, _toolDefinitions);
 
                 model.KeptTools = keptTools;
                 model.Tools = accessibleTools

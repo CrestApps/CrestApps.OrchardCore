@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CrestApps.OrchardCore.AI.Core.Services;
 
@@ -9,7 +10,10 @@ namespace CrestApps.OrchardCore.AI.Core.Services;
 /// pick. What they post is kept only for the items they may pick, and an item that someone with more access chose stays,
 /// whatever the post says, so a tampered form adds nothing and an editor who sees less removes nothing:
 /// saved = (posted ∩ pickable) ∪ (saved before ∩ known ∖ pickable), where known are the names that can be picked at all, so a
-/// removed tool, an old alias (read as the tool's current name) or a deleted instance is dropped on save.
+/// deleted instance or an old alias (read as the tool's current name) is dropped on save. A tool that can't be picked at
+/// all, such as the tool of a feature that is off, is different: it stays (<see cref="MergeTools"/>), because it comes back
+/// when its feature does and every call is checked again; only a user with <see cref="AIPermissions.AccessAnyAITool"/> may
+/// remove it.
 /// </summary>
 public static class AIToolPickerSelection
 {
@@ -116,6 +120,82 @@ public static class AIToolPickerSelection
                 IsSelected = true,
             })
             .OrderBy(entry => entry.DisplayText, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Merges the tools a user posted with the ones saved before, for an editor that picks tools only. It is
+    /// <see cref="Merge"/>, except that a saved tool that can't be picked at all, such as the tool of a feature that is
+    /// off, stays: it comes back with its feature. A user who may remove such tools
+    /// (<see cref="MayRemoveUnavailableToolsAsync"/>) sees them ticked, and the ones they untick are removed.
+    /// </summary>
+    /// <param name="posted">The names the user ticked.</param>
+    /// <param name="saved">The names saved before.</param>
+    /// <param name="pickable">The names the user may pick.</param>
+    /// <param name="toolDefinitions">The registered tools: their selectable tools are the ones that can be picked at all.</param>
+    /// <param name="mayRemoveUnavailable">Whether the user may remove a saved tool that can't be picked at all.</param>
+    /// <returns>The names to save.</returns>
+    public static string[] MergeTools(
+        IEnumerable<string> posted,
+        IEnumerable<string> saved,
+        IEnumerable<string> pickable,
+        AIToolDefinitionOptions toolDefinitions,
+        bool mayRemoveUnavailable)
+    {
+        ArgumentNullException.ThrowIfNull(toolDefinitions);
+
+        var merged = Merge(posted, saved, pickable, toolDefinitions.GetSelectableToolNames(), toolDefinitions);
+        var unavailable = GetUnavailableTools(saved, toolDefinitions);
+
+        if (mayRemoveUnavailable)
+        {
+            var postedNames = new HashSet<string>(Resolve(posted, toolDefinitions), StringComparer.OrdinalIgnoreCase);
+
+            unavailable = [.. unavailable.Where(postedNames.Contains)];
+        }
+
+        return [.. merged.Concat(unavailable).Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Gets the saved tools that can't be picked at all, such as the tool of a feature that is off or a removed tool. The
+    /// editors show them as unavailable, and <see cref="MergeTools"/> keeps them.
+    /// </summary>
+    /// <param name="saved">The names saved before.</param>
+    /// <param name="toolDefinitions">The registered tools.</param>
+    /// <returns>The saved names that are not a selectable tool, under an old alias's current name.</returns>
+    public static string[] GetUnavailableTools(IEnumerable<string> saved, AIToolDefinitionOptions toolDefinitions)
+    {
+        ArgumentNullException.ThrowIfNull(toolDefinitions);
+
+        var selectable = new HashSet<string>(toolDefinitions.GetSelectableToolNames(), StringComparer.OrdinalIgnoreCase);
+
+        return [.. Resolve(saved, toolDefinitions)
+            .Where(name => !selectable.Contains(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Gets the saved names to show ticked: each read as its tool's current name when it is an old alias, compared without
+    /// case, so a tool saved under an alias or in other casing is ticked in the editor.
+    /// </summary>
+    /// <param name="saved">The names saved before.</param>
+    /// <param name="toolDefinitions">The registered tools, to read an old alias as the tool's current name.</param>
+    /// <returns>The ticked names.</returns>
+    public static HashSet<string> GetTicked(IEnumerable<string> saved, AIToolDefinitionOptions toolDefinitions = null)
+        => new(Resolve(saved, toolDefinitions), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether a user may remove the saved tools that can't be picked at all: only a user who may pick every tool.
+    /// </summary>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="user">The editing user.</param>
+    /// <returns><see langword="true"/> when the user holds <see cref="AIPermissions.AccessAnyAITool"/>.</returns>
+    public static async Task<bool> MayRemoveUnavailableToolsAsync(this IAuthorizationService authorizationService, ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(authorizationService);
+
+        return user is not null && await authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool);
     }
 
     /// <summary>

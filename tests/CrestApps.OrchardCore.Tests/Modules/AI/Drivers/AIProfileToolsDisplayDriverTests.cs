@@ -72,17 +72,34 @@ public sealed class AIProfileToolsDisplayDriverTests
     }
 
     [Fact]
-    public async Task UpdateAsync_DropsARemovedToolAndReadsAnOldAliasAsTheToolsName()
+    public async Task UpdateAsync_KeepsAnUnavailableTool_AndReadsAnOldAliasAsTheToolsName()
     {
-        // Arrange: "gone" is no longer registered and "oldWire" is an old name of wire; the user may pick every tool.
+        // Arrange: "gone" is no longer registered, as when its feature is off, and "oldWire" is an old name of wire.
         var profile = Profile(saved: ["gone", "oldWire", "lookup"]);
         var driver = CreateDriver(pickable: ["lookup", "notes", "wire", "secret"]);
 
         // Act
         await driver.UpdateAsync(profile, Post("lookup", "wire"));
 
+        // Assert: the tool comes back with its feature, so it stays.
+        Assert.Equal(["lookup", "wire", "gone"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ForAUserWhoMayPickEveryTool_RemovesTheUnavailableToolsTheyUnticked()
+    {
+        // Arrange
+        var unticked = Profile(saved: ["gone", "lookup"]);
+        var kept = Profile(saved: ["gone", "lookup"]);
+        var driver = CreateDriver(pickable: ["lookup"], mayPickEveryTool: true);
+
+        // Act
+        await driver.UpdateAsync(unticked, Post("lookup"));
+        await driver.UpdateAsync(kept, Post("lookup", "GONE"));
+
         // Assert
-        Assert.Equal(["lookup", "wire"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+        Assert.Equal(["lookup"], unticked.GetOrCreate<FunctionInvocationMetadata>().Names);
+        Assert.Equal(["lookup", "gone"], kept.GetOrCreate<FunctionInvocationMetadata>().Names);
     }
 
     [Fact]
@@ -96,7 +113,38 @@ public sealed class AIProfileToolsDisplayDriverTests
         await driver.UpdateAsync(profile, Post());
 
         // Assert
-        Assert.Equal(["wire"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+        Assert.Equal(["wire", "gone"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+    }
+
+    [Fact]
+    public async Task EditAsync_TicksAToolSavedUnderAnOldAliasOrInOtherCasing()
+    {
+        // Arrange
+        var profile = Profile(saved: ["oldWire", "LOOKUP"]);
+        var driver = CreateDriver(pickable: ["lookup", "wire", "notes"]);
+
+        // Act
+        var model = (await DisplayResultModels.BuildAsync<EditProfileToolsViewModel>(await driver.EditAsync(profile, null)))[0];
+        var ticked = model.Tools.Values.SelectMany(entries => entries).Where(entry => entry.IsSelected).Select(entry => entry.ItemId).Order();
+
+        // Assert
+        Assert.Equal(["lookup", "wire"], ticked);
+    }
+
+    [Fact]
+    public async Task EditAsync_ShowsTheUnavailableTools_RemovableOnlyByAUserWhoMayPickEveryTool()
+    {
+        // Arrange
+        var profile = Profile(saved: ["gone", "lookup"]);
+
+        // Act
+        var editor = (await DisplayResultModels.BuildAsync<EditProfileToolsViewModel>(await CreateDriver(pickable: ["lookup"]).EditAsync(profile, null)))[0];
+        var admin = (await DisplayResultModels.BuildAsync<EditProfileToolsViewModel>(await CreateDriver(pickable: ["lookup"], mayPickEveryTool: true).EditAsync(profile, null)))[0];
+
+        // Assert
+        Assert.Equal(["gone"], editor.UnavailableToolNames);
+        Assert.False(editor.CanRemoveUnavailableTools);
+        Assert.True(admin.CanRemoveUnavailableTools);
     }
 
     [Fact]
@@ -138,18 +186,21 @@ public sealed class AIProfileToolsDisplayDriverTests
     }
 
     [Fact]
-    public async Task ProfilesApi_LetsTheCallerRemoveAToolThatIsNoLongerRegistered()
+    public async Task ProfilesApi_LetsOnlyACallerWhoMayPickEveryToolRemoveAToolThatIsNoLongerRegistered()
     {
         // Arrange
         var current = Profile(saved: ["gone", "lookup"]);
         var changed = Profile(saved: ["lookup"]);
         var httpContext = new DefaultHttpContext { User = TestSecurity.User("ana") };
+        var mayPickEveryTool = new FakeAuthorizationService((permission, _) => permission.Name == AIPermissions.AccessAnyAITool.Name);
 
         // Act
-        var result = await CheckAsync(current, changed, httpContext, Evaluator(["lookup"]), Options());
+        var refused = await CheckAsync(current, changed, httpContext, Evaluator(["lookup"]), Options());
+        var allowed = await CheckAsync(current, changed, httpContext, Evaluator(["lookup"]), Options(), mayPickEveryTool);
 
         // Assert
-        Assert.Null(result);
+        Assert.Contains("gone", refused.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
+        Assert.Null(allowed);
     }
 
     [Fact]
@@ -214,11 +265,12 @@ public sealed class AIProfileToolsDisplayDriverTests
         return profile;
     }
 
-    private static AIProfileToolsDisplayDriver CreateDriver(string[] pickable)
+    private static AIProfileToolsDisplayDriver CreateDriver(string[] pickable, bool mayPickEveryTool = false)
         => new(
             Microsoft.Extensions.Options.Options.Create(Options()),
             Evaluator(pickable),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            new FakeAuthorizationService((permission, _) => mayPickEveryTool && permission.Name == AIPermissions.AccessAnyAITool.Name),
             new PassThroughStringLocalizer<AIProfileToolsDisplayDriver>());
 
     private static AIToolDefinitionOptions Options()

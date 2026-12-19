@@ -77,7 +77,8 @@ internal sealed class WebMcpToolSelectionService
     /// <param name="selected">The selected tool names.</param>
     public void PopulateTools(EditProfileToolsViewModel model, Dictionary<string, AIToolDefinitionEntry> accessibleTools, IEnumerable<string> selected)
     {
-        var selectedNames = new HashSet<string>(selected ?? [], StringComparer.OrdinalIgnoreCase);
+        // A tool saved under an old alias is ticked under its current name.
+        var selectedNames = AIToolPickerSelection.GetTicked(selected, _toolDefinitions);
 
         model.Tools = accessibleTools
             .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"])

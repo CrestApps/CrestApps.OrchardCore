@@ -278,7 +278,8 @@ internal static class AIProfilesApiEndpoints
 
     // The API applies the rule of the profile editors: a caller changes only the tools, tool instances and agents they may
     // pick. It refuses a change to any other one instead of dropping it without a word, and leaves the ones it does not
-    // change. Removing a name that can't be picked at all, such as a removed tool or a deleted instance, is allowed.
+    // change. Removing a deleted instance or agent is allowed; removing a tool that can't be picked at all, such as the tool
+    // of a feature that is off, is allowed only to a caller who may pick every tool, as in the editors.
     internal static async Task<ValidationProblem> CheckToolsAsync(
         AIProfile current,
         AIProfile changed,
@@ -299,7 +300,8 @@ internal static class AIProfilesApiEndpoints
             Resolve(current?.GetOrCreate<FunctionInvocationMetadata>().Names, toolDefinitions),
             Resolve(changed.GetOrCreate<FunctionInvocationMetadata>().Names, toolDefinitions),
             pickableTools,
-            toolDefinitions.GetSelectableToolNames());
+            toolDefinitions.GetSelectableToolNames(),
+            await authorizationService.MayRemoveUnavailableToolsAsync(user));
 
         if (tools.Length > 0)
         {
@@ -310,7 +312,8 @@ internal static class AIProfilesApiEndpoints
             current?.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames,
             changed.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames,
             pickableInstances,
-            instanceNames);
+            instanceNames,
+            mayRemoveUnknown: true);
 
         if (instances.Length > 0)
         {
@@ -338,7 +341,8 @@ internal static class AIProfilesApiEndpoints
             current?.GetOrCreate<AgentInvocationMetadata>().Names,
             changed.GetOrCreate<AgentInvocationMetadata>().Names,
             usableAgents,
-            agents);
+            agents,
+            mayRemoveUnknown: true);
 
         if (refusedAgents.Length > 0)
         {
@@ -349,8 +353,8 @@ internal static class AIProfilesApiEndpoints
     }
 
     // A name is refused when it is added and the caller may not pick it, or when it is removed and it can be picked, but not
-    // by the caller.
-    private static string[] Unpickable(IEnumerable<string> before, IEnumerable<string> after, IEnumerable<string> pickable, IEnumerable<string> known)
+    // by the caller. A removed name that can't be picked at all is refused unless the caller may remove such names.
+    private static string[] Unpickable(IEnumerable<string> before, IEnumerable<string> after, IEnumerable<string> pickable, IEnumerable<string> known, bool mayRemoveUnknown)
     {
         var beforeNames = new HashSet<string>(before ?? [], StringComparer.OrdinalIgnoreCase);
         var afterNames = new HashSet<string>(after ?? [], StringComparer.OrdinalIgnoreCase);
@@ -358,7 +362,7 @@ internal static class AIProfilesApiEndpoints
         var knownNames = new HashSet<string>(known ?? [], StringComparer.OrdinalIgnoreCase);
 
         var added = afterNames.Where(name => !beforeNames.Contains(name) && !pickableNames.Contains(name));
-        var removed = beforeNames.Where(name => !afterNames.Contains(name) && knownNames.Contains(name) && !pickableNames.Contains(name));
+        var removed = beforeNames.Where(name => !afterNames.Contains(name) && !pickableNames.Contains(name) && (knownNames.Contains(name) || !mayRemoveUnknown));
 
         return [.. added.Concat(removed).Order(StringComparer.OrdinalIgnoreCase)];
     }

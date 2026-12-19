@@ -50,10 +50,13 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
 
         // The editor lists the tools the user may pick, and shows the ones someone with more access chose without letting
         // the user change them.
-        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
+        var user = _httpContextAccessor.HttpContext?.User;
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
+        var ticked = AIToolPickerSelection.GetTicked(interaction.ToolNames, _toolDefinitions);
         var keptTools = AIToolPickerSelection.GetKeptEntries(interaction.ToolNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
+        var unavailableTools = AIToolPickerSelection.GetUnavailableTools(interaction.ToolNames, _toolDefinitions);
 
-        if (accessibleTools.Count == 0 && keptTools.Length == 0)
+        if (accessibleTools.Count == 0 && keptTools.Length == 0 && unavailableTools.Length == 0)
         {
             return null;
         }
@@ -61,6 +64,9 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
         return Initialize<EditChatInteractionToolsViewModel>("ChatInteractionTools_Edit", model =>
         {
             model.KeptTools = keptTools;
+            // The chat interaction saves through its hub, which posts only the ticked tools it lists, so the tools that
+            // can't be picked at all are shown and always kept.
+            model.UnavailableToolNames = unavailableTools;
             model.Tools = accessibleTools
             .GroupBy(tool => tool.Value.Category ?? S["Miscellaneous"].Value)
             .OrderBy(group => group.Key)
@@ -69,7 +75,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
                 ItemId = entry.Key,
                 DisplayText = entry.Value.Title,
                 Description = entry.Value.Description,
-                IsSelected = interaction.ToolNames?.Contains(entry.Key) ?? false,
+                IsSelected = ticked.Contains(entry.Key),
             }).OrderBy(entry => entry.DisplayText).ToArray());
         }).Location(l => l.Zone("Parameters", "7").Tab(_capabilitiesSource, "3").Card(_agentsAndToolsSource, "10"));
     }
@@ -86,9 +92,15 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         // A user changes only the tools they may pick; the ones someone with more access chose stay.
-        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
+        var user = _httpContextAccessor.HttpContext?.User;
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
 
-        interaction.ToolNames = [.. AIToolPickerSelection.Merge(model.GetSelectedToolNames(), interaction.ToolNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions)];
+        interaction.ToolNames = [.. AIToolPickerSelection.MergeTools(
+            model.GetSelectedToolNames(),
+            interaction.ToolNames,
+            accessibleTools.Keys,
+            _toolDefinitions,
+            mayRemoveUnavailable: false)];
 
         return Edit(interaction, context);
     }

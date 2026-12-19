@@ -18,6 +18,15 @@ internal static class McpServerApiKeys
     public const int MinimumLength = 32;
 
     /// <summary>
+    /// Whether a key given in plain text is shorter than <see cref="MinimumLength"/>. The editor refuses such a key; a key
+    /// from a recipe or the shell configuration is still used, and the site logs a warning.
+    /// </summary>
+    /// <param name="apiKey">The key in plain text.</param>
+    /// <returns><see langword="true"/> when a key is given and it is too short.</returns>
+    public static bool IsTooShort(string apiKey)
+        => !string.IsNullOrWhiteSpace(apiKey) && apiKey.Trim().Length < MinimumLength;
+
+    /// <summary>
     /// Gets the hash of the stored key, also when the key is still in plain text.
     /// </summary>
     /// <param name="settings">The MCP server settings.</param>
