@@ -1,0 +1,99 @@
+using System.Security.Claims;
+using CrestApps.Core.AI.Tooling;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+using OrchardCore.AuditTrail.Services;
+using OrchardCore.AuditTrail.Services.Models;
+
+namespace CrestApps.OrchardCore.AI.AuditTrail;
+
+/// <summary>
+/// Writes each AI tool audit record to the log, as CrestApps.Core's default sink does, and to the Audit Trail under the
+/// "AI tools" category, where each event can be turned off.
+/// </summary>
+internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
+{
+    private readonly LoggingAIToolAuditSink _loggingSink;
+    private readonly IAuditTrailManager _auditTrailManager;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IOptionsMonitor<AIToolAuditOptions> _options;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AuditTrailAIToolAuditSink"/> class.
+    /// </summary>
+    /// <param name="loggingSink">The sink that writes to the log.</param>
+    /// <param name="auditTrailManager">The Audit Trail manager.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    /// <param name="options">The audit options.</param>
+    public AuditTrailAIToolAuditSink(
+        LoggingAIToolAuditSink loggingSink,
+        IAuditTrailManager auditTrailManager,
+        IHttpContextAccessor httpContextAccessor,
+        IOptionsMonitor<AIToolAuditOptions> options)
+    {
+        _loggingSink = loggingSink;
+        _auditTrailManager = auditTrailManager;
+        _httpContextAccessor = httpContextAccessor;
+        _options = options;
+    }
+
+    /// <inheritdoc/>
+    public async Task RecordAsync(AIToolAuditRecord record, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        await _loggingSink.RecordAsync(record, cancellationToken);
+
+        var user = _httpContextAccessor.HttpContext?.User;
+        var userId = user?.Identity?.IsAuthenticated == true ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+
+        await _auditTrailManager.RecordEventAsync(new AuditTrailContext<AIToolAuditData>(
+            GetEventName(record.Outcome),
+            AIToolsAuditTrailEvents.CategoryName,
+            record.Outcome == AIToolAuditOutcome.NotOffered ? record.ProfileId ?? record.Path : record.ToolName,
+            userId,
+            record.CallerName,
+            CreateData(record, _options.CurrentValue.LogArgumentValues)));
+    }
+
+    /// <summary>
+    /// Creates the data an event keeps.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <param name="withArgumentValues">Whether the (redacted) argument values are kept.</param>
+    /// <returns>The data.</returns>
+    internal static AIToolAuditData CreateData(AIToolAuditRecord record, bool withArgumentValues)
+        => new()
+        {
+            ToolName = record.ToolName,
+            SubjectType = record.SubjectType.ToString(),
+            Kind = record.Kind.ToString(),
+            Outcome = record.Outcome.ToString(),
+            Reason = record.Reason,
+            CallerTrust = record.CallerTrust.ToString(),
+            CallerName = record.CallerName,
+            Path = record.Path,
+            ProfileId = record.ProfileId,
+            InteractionId = record.InteractionId,
+            SessionId = record.SessionId,
+            ArgumentNames = record.Arguments?.Keys.ToList() ?? [],
+            Arguments = withArgumentValues && record.Arguments is { Count: > 0 }
+                ? new Dictionary<string, string>(record.Arguments)
+                : null,
+            DeniedTools = record.DeniedTools?.ToList() ?? [],
+        };
+
+    /// <summary>
+    /// Gets the Audit Trail event of an outcome.
+    /// </summary>
+    /// <param name="outcome">The outcome.</param>
+    /// <returns>The name of the event.</returns>
+    internal static string GetEventName(AIToolAuditOutcome outcome)
+        => outcome switch
+        {
+            AIToolAuditOutcome.Failed => AIToolsAuditTrailEvents.Failed,
+            AIToolAuditOutcome.Denied => AIToolsAuditTrailEvents.Refused,
+            AIToolAuditOutcome.NotOffered => AIToolsAuditTrailEvents.NotOffered,
+            _ => AIToolsAuditTrailEvents.Called,
+        };
+}

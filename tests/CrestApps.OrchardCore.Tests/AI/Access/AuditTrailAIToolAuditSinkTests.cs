@@ -1,0 +1,95 @@
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI;
+using CrestApps.OrchardCore.AI.AuditTrail;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.AuditTrail.Services;
+using OrchardCore.AuditTrail.Services.Models;
+
+namespace CrestApps.OrchardCore.Tests.AI.Access;
+
+/// <summary>
+/// With the Audit Trail on, AI tool calls, refusals and the tools not offered are written to it under "AI tools", and
+/// argument values only when they are logged.
+/// </summary>
+public sealed class AuditTrailAIToolAuditSinkTests
+{
+    [Theory]
+    [InlineData(AIToolAuditOutcome.Succeeded, AIToolsAuditTrailEvents.Called)]
+    [InlineData(AIToolAuditOutcome.Failed, AIToolsAuditTrailEvents.Failed)]
+    [InlineData(AIToolAuditOutcome.Denied, AIToolsAuditTrailEvents.Refused)]
+    [InlineData(AIToolAuditOutcome.NotOffered, AIToolsAuditTrailEvents.NotOffered)]
+    public async Task EachOutcome_IsItsOwnEvent(AIToolAuditOutcome outcome, string expectedEvent)
+    {
+        // Arrange
+        AuditTrailContext<AIToolAuditData> recorded = null;
+        var manager = new Mock<IAuditTrailManager>();
+        manager.Setup(m => m.RecordEventAsync(It.IsAny<AuditTrailContext<AIToolAuditData>>()))
+            .Callback((AuditTrailContext<AIToolAuditData> context) => recorded = context)
+            .Returns(Task.CompletedTask);
+
+        var sink = CreateSink(manager.Object, logArgumentValues: false);
+
+        // Act
+        await sink.RecordAsync(new AIToolAuditRecord { ToolName = "refundOrder", Outcome = outcome, CallerName = "alice", ProfileId = "p1" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(recorded);
+        Assert.Equal(expectedEvent, recorded.Name);
+        Assert.Equal(AIToolsAuditTrailEvents.CategoryName, recorded.Category);
+        Assert.Equal("alice", recorded.UserName);
+    }
+
+    [Fact]
+    public void ArgumentValues_AreKeptOnlyWhenLogged()
+    {
+        // Arrange
+        var record = new AIToolAuditRecord
+        {
+            ToolName = "refundOrder",
+            Arguments = new Dictionary<string, string> { ["orderId"] = "42", ["apiKey"] = "[redacted]" },
+        };
+
+        // Act
+        var withoutValues = AuditTrailAIToolAuditSink.CreateData(record, withArgumentValues: false);
+        var withValues = AuditTrailAIToolAuditSink.CreateData(record, withArgumentValues: true);
+
+        // Assert
+        Assert.Equal(["orderId", "apiKey"], withoutValues.ArgumentNames);
+        Assert.Null(withoutValues.Arguments);
+        Assert.Equal("42", withValues.Arguments["orderId"]);
+    }
+
+    [Fact]
+    public void TheStartup_ReplacesTheSink_AndKeepsTheLoggingSink()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddSingleton<IAIToolAuditSink, LoggingAIToolAuditSink>();
+
+        // Act
+        new AIToolsAuditTrailStartup().ConfigureServices(services);
+
+        // Assert
+        var sink = Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IAIToolAuditSink));
+        Assert.Equal(typeof(AuditTrailAIToolAuditSink), sink.ImplementationType);
+        Assert.Equal(ServiceLifetime.Scoped, sink.Lifetime);
+        Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(LoggingAIToolAuditSink));
+        Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AuditTrailOptions>) && descriptor.ImplementationType == typeof(AIToolsAuditTrailEvents));
+    }
+
+    private static AuditTrailAIToolAuditSink CreateSink(IAuditTrailManager manager, bool logArgumentValues)
+    {
+        var options = new Mock<IOptionsMonitor<AIToolAuditOptions>>();
+        options.Setup(o => o.CurrentValue).Returns(new AIToolAuditOptions { LogArgumentValues = logArgumentValues });
+
+        return new AuditTrailAIToolAuditSink(
+            new LoggingAIToolAuditSink(NullLogger<LoggingAIToolAuditSink>.Instance, options.Object),
+            manager,
+            new HttpContextAccessor(),
+            options.Object);
+    }
+}
