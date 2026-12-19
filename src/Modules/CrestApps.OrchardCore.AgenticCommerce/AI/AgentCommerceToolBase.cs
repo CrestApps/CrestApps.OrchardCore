@@ -55,8 +55,9 @@ public abstract class AgentCommerceToolBase : AIFunction
     }
 
     /// <summary>
-    /// Returns whether the tool's caller and the request's user are the same person: both visitors, or both signed in as
-    /// the same user.
+    /// Returns whether the tool's caller and the request's user are the same person: the same principal, or both signed
+    /// in as the same user. Two visitors are never taken for one: a phone or SMS customer whose turn a provider's webhook
+    /// started is a visitor, and so is the webhook's request, whose cookies are the provider's.
     /// </summary>
     /// <param name="caller">The tool's caller.</param>
     /// <param name="requestUser">The request's user.</param>
@@ -72,15 +73,15 @@ public abstract class AgentCommerceToolBase : AIFunction
             return true;
         }
 
-        var callerSignedIn = caller.Identity?.IsAuthenticated == true;
-
-        if (callerSignedIn != (requestUser?.Identity?.IsAuthenticated == true))
+        if (caller.Identity?.IsAuthenticated != true || requestUser?.Identity?.IsAuthenticated != true)
         {
             return false;
         }
 
-        return !callerSignedIn ||
-            string.Equals(caller.FindFirstValue(ClaimTypes.NameIdentifier), requestUser.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal);
+        var userId = caller.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        return !string.IsNullOrEmpty(userId) &&
+            string.Equals(userId, requestUser.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal);
     }
 
     /// <summary>

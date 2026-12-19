@@ -223,13 +223,38 @@ public sealed class StoreAIToolsTests
     }
 
     [Theory]
-    [InlineData(false, null, false, null, true)]
+    [InlineData(false, null, false, null, false)]
     [InlineData(true, "user-1", true, "user-1", true)]
     [InlineData(true, "user-1", true, "user-2", false)]
     [InlineData(false, null, true, "user-1", false)]
     [InlineData(true, "user-1", false, null, false)]
     public void IsSameUser_MatchesVisitorsOrTheSameSignedInUser(bool callerSignedIn, string callerId, bool requestSignedIn, string requestId, bool expected)
         => Assert.Equal(expected, AgentCommerceToolBase.IsSameUser(Principal(callerSignedIn, callerId), Principal(requestSignedIn, requestId)));
+
+    [Fact]
+    public void IsSameUser_AVisitorIsOnlyTheSamePrincipal()
+    {
+        // Arrange
+        var visitor = new ClaimsPrincipal(new ClaimsIdentity());
+
+        // Act and Assert
+        Assert.True(AgentCommerceToolBase.IsSameUser(visitor, visitor));
+        Assert.False(AgentCommerceToolBase.IsSameUser(visitor, new ClaimsPrincipal(new ClaimsIdentity())));
+    }
+
+    [Fact]
+    public async Task CartTools_RefuseWhenAVisitorsTurnRunsOnAnotherVisitorsRequest()
+    {
+        // Arrange: a provider's webhook (a visitor's request) runs the turn of a phone customer, another visitor.
+        var harness = new CartHarness { PublishedCaller = new ClaimsPrincipal(new ClaimsIdentity()) };
+
+        // Act
+        var view = await harness.InvokeAsync(new GetStoreCartTool());
+
+        // Assert
+        Assert.DoesNotContain("{", view, StringComparison.Ordinal);
+        harness.Carts.VerifyNoOtherCalls();
+    }
 
     private static ClaimsPrincipal Principal(bool signedIn, string userId)
         => signedIn
