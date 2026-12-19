@@ -7,7 +7,6 @@ using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
-using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Resilience;
 using CrestApps.Core.AI.Tooling;
@@ -15,7 +14,6 @@ using CrestApps.Core.Security;
 using CrestApps.Core.Support;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore.AI.Core;
-using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -636,34 +634,9 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
 
         try
         {
-            // The conversation this reply belongs to, current while the request is built and while the profile's tools run.
-            var conversationContext = _conversationContextFactory is null || turn.Activity is null
-                ? null
-                : await _conversationContextFactory.CreateAsync(turn.Activity, turn.ChatSession, turn.Profile, generationToken);
-            using var conversationScope = conversationContext is null ? (IDisposable)null : AIConversationScope.Begin(conversationContext);
-
-            // The tools run for the customer who wrote, whatever started this reply.
-            _userAccessor?.SetVisitor();
-
-            using var invocationScope = AIInvocationScope.Begin();
-            invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(turn.Profile);
-            invocationScope.Context.ChatSession = turn.ChatSession;
-
-            var context = await _completionContextBuilder.BuildAsync(turn.Profile, cancellationToken: generationToken);
-            context.AdditionalProperties["Session"] = turn.ChatSession;
-            invocationScope.Context.CompletionContext = context;
-
-            // Anyone can write to the address, so the customer's message is untrusted input: like a text message, the reply
-            // is offered only the profile's tools a caller who is not signed in may call (marked safe for anonymous callers,
-            // or whose permission the Anonymous role holds), plus the transfer tool when a person is available.
-            await AIConversationTools.AttachForVisitorAsync(
-                _toolRegistry,
-                _toolAccessEvaluator,
-                context,
-                handoffAvailable
-                    ? [AIConversationTools.SystemTool(OmnichannelHandoffHelper.TransferToAgentToolName, "Transfers the current conversation to a live human agent.")]
-                    : [],
-                generationToken);
+            // The customer's message is untrusted input, so the reply is offered only the tools a visitor may call.
+            var (context, replyScope) = await BuildReplyContextAsync(turn, handoffAvailable, generationToken);
+            using var scope = replyScope;
 
             // The subject the customer wrote under says what the conversation is about, on a channel that has one. It is the
             // customer's own words, so it goes in their turn, never in an instruction to the model.
@@ -800,8 +773,6 @@ public sealed partial class AutomatedConversationHandler : IOmnichannelEventHand
         }
     }
 
-    // The transfer tool is attached to this one completion as a scoped system tool, because the automated conversation
-    // calls the completion service directly and the profile's tool list skips system tools.
     // A conversation an entry point's AI agent started can have no subject, and a message from an unknown sender no contact.
     private static async Task<ContentItem> GetSubjectAsync(IContentManager contentManager, OmnichannelActivity activity)
         => activity.Subject ?? (string.IsNullOrWhiteSpace(activity.SubjectContentType)

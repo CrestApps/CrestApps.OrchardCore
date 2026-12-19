@@ -652,7 +652,7 @@
 | `resolveRefund` | Transactions | External | Permission `ManageRefunds` |
 | `resolveSiteProvisioningJob` | Subscriptions | Write | Permission `ManageSubscriptions` |
 | `respondToCalendarEvent` | Calendars | Write | Permission `AccessCalendars` |
-| `restoreAIProfileVersion` | AI.Agent | Security | Permission `ManageAIProfiles` |
+| `restoreAIProfileVersion` | AI.Agent | Security | Policy `RestoreAIProfileVersionPolicy` |
 | `restoreChildTenant` | TenantHierarchy | Security | Permission `RemoveChildTenants` |
 | `restoreContentItemVersion` | AI.Agent | Write | Policy `RestoreContentItemVersionPolicy` |
 | `restoreReportDesignVersion` | Reports | Write | Policy `ChangeReportDesignPolicy` |
@@ -679,7 +679,7 @@
 | `saveAIDeployment` | AI.Agent | External | Permission `ManageAIDeployments` |
 | `saveAIFileSource` | AI.FileSources | Write | Permission `ManageFileSources` |
 | `saveAIPersona` | AI.Agent | Write | Permission `ManageAIPersonas` |
-| `saveAIProfile` | AI.Agent | Write | Permission `ManageAIProfiles` |
+| `saveAIProfile` | AI.Agent | Write | Policy `SaveAIProfilePolicy` |
 | `saveAIProfileTemplate` | AI.Agent | Write | Permission `ManageAIProfileTemplates` |
 | `saveAIToolInstance` | AI.Agent | External | Policy `ManageAIToolInstancePolicy` |
 | `saveAIWebCrawler` | AI.WebCrawlers | External | Permission `ManageWebCrawlers` |

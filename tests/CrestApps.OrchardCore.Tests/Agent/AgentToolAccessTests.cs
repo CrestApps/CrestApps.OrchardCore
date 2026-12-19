@@ -458,6 +458,50 @@ public sealed class AgentToolAccessTests
         Assert.False(addsAgent.IsAllowed);
     }
 
+    [Fact]
+    public async Task RestoringAProfileVersion_RefusesAVersionThatDropsWhatTheCallerMayNotPick()
+    {
+        // Arrange: otherTool was added after version 1 by someone with more access.
+        var profiles = new AIConfiguration.InMemoryProfileManager();
+        var profile = new AIProfile { ItemId = "profile-1", Name = "support" };
+        profile.Put(new FunctionInvocationMetadata { Names = ["otherTool", "allowedTool"] });
+        profiles.Add(profile);
+        var older = new AIProfile { ItemId = "profile-1", Name = "support" };
+        older.Put(new FunctionInvocationMetadata { Names = ["allowedTool"] });
+        var same = new AIProfile { ItemId = "profile-1", Name = "support" };
+        same.Put(new FunctionInvocationMetadata { Names = ["otherTool", "allowedTool"] });
+        var versions = new List<AIProfileVersion>
+        {
+            new() { ItemId = "version-1", ProfileId = "profile-1", Version = 1, Snapshot = older },
+            new() { ItemId = "version-2", ProfileId = "profile-1", Version = 2, Snapshot = same },
+        };
+        var versionStore = new Mock<global::CrestApps.Core.AI.Profiles.IAIProfileVersionStore>();
+        versionStore.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => versions.FirstOrDefault(version => version.ItemId == id));
+        var instances = new Mock<global::CrestApps.OrchardCore.AI.Core.Services.IAIToolInstanceAccessor>();
+        instances.Setup(accessor => accessor.GetAllInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var evaluator = new Mock<IAIToolAccessEvaluator>();
+        evaluator.Setup(access => access.IsAuthorizedAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), "allowedTool")).ReturnsAsync(true);
+        using var services = CreateServices(permission => permission.Name is not ("AccessAnyAITool" or "AccessAIAgent"), collection =>
+        {
+            collection
+                .AddSingleton<global::CrestApps.Core.AI.Profiles.IAIProfileManager>(profiles)
+                .AddSingleton(versionStore.Object)
+                .AddSingleton(instances.Object)
+                .AddSingleton(evaluator.Object);
+            collection.AddCoreAITool<NamedStubTool>("allowedTool").WithTitle("Allowed").AnonymousSafe().Selectable();
+            collection.AddCoreAITool<NamedStubTool>("otherTool").WithTitle("Other").AnonymousSafe().Selectable();
+        });
+
+        // Act
+        var dropsOther = await AIToolAccessTestServices.DecideAsync(RestoreAIProfileVersionTool.TheName, services, new() { ["profileId"] = "profile-1", ["versionId"] = "version-1" });
+        var keepsOther = await AIToolAccessTestServices.DecideAsync(RestoreAIProfileVersionTool.TheName, services, new() { ["profileId"] = "profile-1", ["versionId"] = "version-2" });
+
+        // Assert
+        Assert.False(dropsOther.IsAllowed);
+        Assert.True(keepsOther.IsAllowed);
+    }
+
     [Theory]
     [InlineData("a.svg ")]
     [InlineData("a.svg/")]

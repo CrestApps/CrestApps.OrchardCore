@@ -36,7 +36,7 @@ public sealed class AnonymousConversationToolsTests
 
     [Theory]
     [InlineData("src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.cs")]
-    [InlineData("src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.cs")]
+    [InlineData("src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.Tools.cs")]
     public void TextAndMessagingReplies_OfferTheSameVisitorTools(string path)
     {
         // Arrange
