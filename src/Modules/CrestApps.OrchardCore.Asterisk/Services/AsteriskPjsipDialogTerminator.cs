@@ -48,7 +48,7 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
             return;
         }
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
 
         if (!AsteriskSettingsUtilities.HasRequiredConfiguration(settings))
         {
@@ -94,9 +94,9 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
         }
     }
 
-    private AsteriskResolvedSettings ResolveSettings()
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync()
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
         if (tenantSettings.IsEnabled)
         {
@@ -105,7 +105,7 @@ internal sealed class AsteriskPjsipDialogTerminator : IAsteriskPjsipDialogTermin
                 IsEnabled = tenantSettings.IsEnabled,
                 BaseUrl = tenantSettings.BaseUrl,
                 UserName = tenantSettings.UserName,
-                Password = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
+                Password = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
                 ApplicationName = tenantSettings.ApplicationName,
             };
 

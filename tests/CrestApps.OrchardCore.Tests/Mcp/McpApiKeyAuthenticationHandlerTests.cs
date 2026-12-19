@@ -1,10 +1,17 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
+using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.SigningKeys;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Mcp;
 
@@ -227,8 +234,66 @@ public sealed class McpApiKeyAuthenticationHandlerTests
     }
 
     // ───────────────────────────────────────────────────────────────
+    // ApiKey mode — the key is kept in an Orchard Core secret
+    // ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task ApiKeyMode_KeyInASecret_FollowsTheSecret()
+    {
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "first-key" });
+
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "first-key"));
+
+        // Changed: the old key stops working at once, without saving the settings again.
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "second-key" });
+
+        Assert.False((await AuthenticateWithSecretAsync(secrets, "first-key")).Succeeded);
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "second-key"));
+
+        // Deleted: nothing signs in, not even with the key the settings held before the secret.
+        await secrets.RemoveSecretAsync("McpServer.ApiKey");
+
+        Assert.Contains("not configured", (await AuthenticateWithSecretAsync(secrets, "second-key")).Failure.Message, StringComparison.Ordinal);
+        Assert.Contains("not configured", (await AuthenticateWithSecretAsync(secrets, "old-key")).Failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyInASecretWhileSecretsIsOff_SignsNobodyIn()
+    {
+        var result = await AuthenticateWithSecretAsync(secrets: null, "old-key");
+
+        Assert.Contains("not configured", result.Failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ApiKeyMode_KeyFromTheConfiguration_WinsOverTheSecret()
+    {
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "secret-key" });
+
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "configured-key", configuredKey: "configured-key"));
+        Assert.False((await AuthenticateWithSecretAsync(secrets, "secret-key", configuredKey: "configured-key")).Succeeded);
+    }
+
+    // ───────────────────────────────────────────────────────────────
     // Helpers
     // ───────────────────────────────────────────────────────────────
+
+    private static Task<AuthenticateResult> AuthenticateWithSecretAsync(ISecretManager secrets, string presentedKey, string configuredKey = null)
+    {
+        var dataProtectionProvider = new EphemeralDataProtectionProvider();
+
+        return AuthenticateAsync(
+            new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey, ApiKey = configuredKey },
+            $"Bearer {presentedKey}",
+            new McpServerSettings
+            {
+                ApiKey = dataProtectionProvider.ProtectSetting(McpServerSettings.ProtectionPurpose, "old-key"),
+                ApiKeySecretName = "McpServer.ApiKey",
+            },
+            SecretServices.Create(dataProtectionProvider, secrets));
+    }
 
     private static void AssertValidTicket(AuthenticateResult result)
     {
@@ -240,9 +305,11 @@ public sealed class McpApiKeyAuthenticationHandlerTests
 
     private static async Task<AuthenticateResult> AuthenticateAsync(
         McpServerOptions serverOptions,
-        string authorizationHeader)
+        string authorizationHeader,
+        McpServerSettings settings = null,
+        IServiceProvider services = null)
     {
-        var httpContext = new DefaultHttpContext();
+        var httpContext = new DefaultHttpContext { RequestServices = services };
 
         if (authorizationHeader != null)
         {
@@ -260,6 +327,7 @@ public sealed class McpApiKeyAuthenticationHandlerTests
         var handler = new McpApiKeyAuthenticationHandler(
             authOptionsMonitor,
             serverOptionsMonitor,
+            SiteServiceFactory.Create(settings ?? new McpServerSettings()),
             NullLoggerFactory.Instance,
             System.Text.Encodings.Web.UrlEncoder.Default);
 

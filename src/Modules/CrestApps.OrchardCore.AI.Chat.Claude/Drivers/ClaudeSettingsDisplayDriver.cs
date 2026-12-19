@@ -80,7 +80,7 @@ public sealed class ClaudeSettingsDisplayDriver : SiteDisplayDriver<ClaudeSettin
             if (settings.AuthenticationType == ClaudeAuthenticationType.ApiKey &&
                 model.HasApiKey)
             {
-                var models = await _claudeClientService.ListModelsAsync();
+                var models = await _claudeClientService.ListModelsForEditorAsync();
                 model.AvailableModels = ClaudeModelSelectListFactory.Build(models, settings.DefaultModel);
             }
             else

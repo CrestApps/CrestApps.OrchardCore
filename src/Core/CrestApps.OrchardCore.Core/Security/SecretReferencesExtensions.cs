@@ -21,7 +21,7 @@ public static class SecretReferencesExtensions
 
         return new StoredSecret(
             protectedValue,
-            entity.TryGet<SecretReferences>(out var references) ? references.Names?.GetValueOrDefault(credential) : null);
+            entity.TryGet<SecretReferences>(out var references) ? references.Names.GetValueOrDefault(credential) : null);
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public static class SecretReferencesExtensions
         ArgumentNullException.ThrowIfNull(entity);
         ArgumentException.ThrowIfNullOrEmpty(credential);
 
-        var names = entity.TryGet<SecretReferences>(out var references) && references.Names is not null
+        var names = entity.TryGet<SecretReferences>(out var references)
             ? new Dictionary<string, string>(references.Names, StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -69,7 +69,6 @@ public static class SecretReferencesExtensions
         ArgumentNullException.ThrowIfNull(entity);
 
         return entity.TryGet<SecretReferences>(out var references) &&
-            references.Names is not null &&
             references.Names.Any(reference => !string.IsNullOrWhiteSpace(reference.Value) &&
                 !string.Equals(reference.Value.Trim(), stored?.GetStoredSecret(reference.Key, protectedValue: null).SecretName, StringComparison.OrdinalIgnoreCase));
     }

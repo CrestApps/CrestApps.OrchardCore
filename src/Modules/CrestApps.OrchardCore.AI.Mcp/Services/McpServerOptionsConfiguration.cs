@@ -1,10 +1,8 @@
-using CrestApps.Core;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Environment.Shell.Configuration;
@@ -16,7 +14,7 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
 {
     private readonly ISiteService _siteService;
     private readonly IShellConfiguration _shellConfiguration;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -24,17 +22,17 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
     /// </summary>
     /// <param name="siteService">The site service.</param>
     /// <param name="shellConfiguration">The shell configuration.</param>
-    /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="dataProtectionProvider">The provider the stored API key is protected with.</param>
     /// <param name="logger">The logger.</param>
     public McpServerOptionsConfiguration(
         ISiteService siteService,
         IShellConfiguration shellConfiguration,
-        IServiceProvider serviceProvider,
+        IDataProtectionProvider dataProtectionProvider,
         ILogger<McpServerOptionsConfiguration> logger)
     {
         _siteService = siteService;
         _shellConfiguration = shellConfiguration;
-        _serviceProvider = serviceProvider;
+        _dataProtectionProvider = dataProtectionProvider;
         _logger = logger;
     }
 
@@ -65,16 +63,26 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
 
     private string ReadApiKey(McpServerSettings settings)
     {
+        // A key kept in a secret is read for each call instead, by McpApiKeyAuthenticationHandler: these options are kept
+        // until the settings are saved, and a key that was replaced must stop working at once.
         if (!string.IsNullOrWhiteSpace(settings.ApiKeySecretName))
         {
-            return _serviceProvider.ReadSecret(McpServerSettings.ProtectionPurpose, settings.StoredApiKey, _logger);
+            return null;
+        }
+
+        // The encrypted key is never the key: it is stored where others may read it. When it can't be decrypted, because
+        // the settings were copied or the tenant's keys were lost, the server has no key until it is entered again.
+        if (ProtectedSettingExtensions.IsProtectedValue(settings.ApiKey))
+        {
+            return _dataProtectionProvider.UnprotectSettingOrDefault(McpServerSettings.ProtectionPurpose, settings.ApiKey, _logger, "MCP server API key");
         }
 
         // A key saved before keys were encrypted, or set by a recipe, is in clear text and is used as it is.
-        return DataProtectionHelper.Unprotect(
-            _serviceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector(McpServerSettings.ProtectionPurpose),
-            settings.ApiKey,
-            _logger,
-            "The stored MCP server API key is not encrypted with this tenant's data protection keys, so it is used as it is. Enter it again in the AI settings to encrypt it.");
+        if (!string.IsNullOrWhiteSpace(settings.ApiKey))
+        {
+            _logger.LogWarning("The stored MCP server API key is not encrypted, so it is used as it is. Enter it again in the AI settings to encrypt it.");
+        }
+
+        return settings.ApiKey;
     }
 }

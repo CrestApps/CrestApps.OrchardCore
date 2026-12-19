@@ -10,7 +10,18 @@ When a setting references a secret, its protected value is removed and the secre
 
 Choosing a secret takes the **View secrets** permission, which **Manage secrets** includes. The picker offers every text secret of the site, so without it someone who may edit a connection's address could send any of them to another server. A person without the permission can still save the page with the secret it already uses, or type a value. The AI knowledge API (`api/ai/v1/data-sources` and `api/ai/v1/file-sources`) asks for the same permission when a call names a secret the record does not use yet.
 
-A secret that is deleted or can't be read is never replaced by the value the record stored before: a connection or a tool goes on without the credential, an AI deployment does not run, and the log says which secret is missing.
+A secret that is deleted or can't be read is never replaced by the value the settings or the record stored before: a connection or a tool goes on without the credential, an AI deployment does not run, a Mailgun webhook call is refused because its signature can't be checked, and the log says which secret is missing.
+
+## When a secret changes
+
+Most credentials are read each time they are used, so a changed secret is used from the next call. That includes the MCP server's API key: the old key stops working as soon as the secret changes.
+
+Some providers keep the credential in memory after its first use:
+
+| Provider | To use the changed secret |
+| --- | --- |
+| Stripe, TaxJar, Telnyx (voice and SMS), GitHub Copilot | Open its settings page and save it |
+| Asterisk | Nothing for calls. The listener for call events keeps the password it connected with until the site restarts |
 
 ## Fields that can use a secret
 
@@ -103,11 +114,13 @@ In the view, after `@addTagHelper *, OrchardCore.Secrets.Abstractions` in `_View
 
 ```html
 <secret-input asp-for="ApiKey" secret-name="MyService.ApiKey" />
+<span asp-validation-for="ApiKey" class="text-danger"></span>
 ```
 
 - Apply a credential only while its field is on screen. A hidden field whose secret was deleted would otherwise stop the page from saving.
-- Always save through `ApplySecretAsync`, not Orchard Core's `UpdateAsync`: it checks the **View secrets** permission.
-- `ReadSecret` is for an `IConfigureOptions<T>`, which can't wait asynchronously. `ReadRequiredSecretAsync` throws when there is no credential.
+- Always save through `ApplySecretAsync`, not Orchard Core's `UpdateAsync`: it checks the **View secrets** permission, and it reports an error on the field itself, so the view needs the `asp-validation-for`.
+- `ReadSecretAsync` returns nothing both when no credential is stored and when it can't be read. Code that checks something with the credential, such as the signature of a webhook call, must refuse when `StoredSecret.IsSet` is true and nothing is returned. `ReadRequiredSecretAsync` throws instead.
+- `ReadSecret` is for an `IConfigureOptions<T>`, which can't wait asynchronously. Options keep the credential until they are refreshed, so request the update on every save of a page that references a secret, also when nothing on it changed. Don't keep a credential that lets others in, such as the key of an API, in options: read it for each call.
 - For a record whose metadata type belongs to CrestApps.Core, keep the name with `SetSecretName` and read it with `GetStoredSecret`. CrestApps.Core asks `SecretCredentialReader` for the credentials it reads itself, which looks the name up under the credential's own name, such as `ApiKey`. Register `ImportedCredentialHandler<T>` for the record, so a recipe can replace a secret with a value.
 - A tool or an API that changes an address must count a referenced secret as a stored credential, and `ReferencesOtherSecretsThan` tells whether posted data names a secret that takes the permission.
 - Describe the property to recipes with `SecretName("…")` of `SiteSettingsSchemaBase`.

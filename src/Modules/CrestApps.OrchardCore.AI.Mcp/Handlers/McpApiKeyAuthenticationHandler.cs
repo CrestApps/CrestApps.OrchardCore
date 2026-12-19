@@ -1,9 +1,12 @@
 ﻿using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 
@@ -14,28 +17,48 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 internal sealed class McpApiKeyAuthenticationHandler : ConfiguredApiKeyAuthenticationHandler<McpApiKeyAuthenticationOptions>
 {
     private readonly IOptionsMonitor<McpServerOptions> _mcpServerOptionsMonitor;
+    private readonly ISiteService _siteService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="McpApiKeyAuthenticationHandler"/> class.
     /// </summary>
     /// <param name="options">The options.</param>
     /// <param name="mcpServerOptionsMonitor">The MCP server options monitor.</param>
+    /// <param name="siteService">The site service, which holds the name of the secret the key is kept in.</param>
     /// <param name="loggerFactory">The logger factory.</param>
     /// <param name="encoder">The encoder.</param>
     public McpApiKeyAuthenticationHandler(
         IOptionsMonitor<McpApiKeyAuthenticationOptions> options,
         IOptionsMonitor<McpServerOptions> mcpServerOptionsMonitor,
+        ISiteService siteService,
         ILoggerFactory loggerFactory,
         UrlEncoder encoder)
         : base(options, loggerFactory, encoder)
     {
         _mcpServerOptionsMonitor = mcpServerOptionsMonitor;
+        _siteService = siteService;
     }
 
     protected override bool IsApiKeyAuthenticationEnabled
         => _mcpServerOptionsMonitor.CurrentValue.AuthenticationType == McpServerAuthenticationType.ApiKey;
 
     protected override string ConfiguredApiKey => _mcpServerOptionsMonitor.CurrentValue.ApiKey;
+
+    // A key from the application configuration or the settings is in the options. One kept in an Orchard Core secret is read
+    // for each call, so the old key stops working as soon as the secret is changed or deleted.
+    protected override async ValueTask<string> ReadConfiguredApiKeyAsync()
+    {
+        if (!string.IsNullOrEmpty(ConfiguredApiKey))
+        {
+            return ConfiguredApiKey;
+        }
+
+        var settings = await _siteService.GetSettingsAsync<McpServerSettings>();
+
+        return string.IsNullOrWhiteSpace(settings.ApiKeySecretName)
+            ? null
+            : await Context.RequestServices.ReadSecretAsync(McpServerSettings.ProtectionPurpose, settings.StoredApiKey, Logger);
+    }
 
     protected override string CallerId => "mcp-api-key-user";
 

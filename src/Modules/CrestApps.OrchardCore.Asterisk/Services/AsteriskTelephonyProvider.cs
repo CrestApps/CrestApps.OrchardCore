@@ -77,16 +77,16 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
     protected override string ProviderName
         => AsteriskConstants.ProviderTechnicalName;
 
-    protected override ValueTask<AsteriskResolvedSettings> GetResolvedSettingsAsync(CancellationToken cancellationToken)
+    protected override async ValueTask<AsteriskResolvedSettings> GetResolvedSettingsAsync(CancellationToken cancellationToken)
     {
-        var settings = _siteService.GetSettings<AsteriskSettings>();
+        var settings = await _siteService.GetSettingsAsync<AsteriskSettings>();
         var resolved = new AsteriskResolvedSettings
         {
             IsEnabled = settings.IsEnabled,
             ProviderName = ProviderName,
             BaseUrl = settings.BaseUrl,
             UserName = settings.UserName,
-            Password = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredPassword, _logger),
+            Password = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, settings.StoredPassword, _logger),
             ApplicationName = settings.ApplicationName,
             EndpointTemplate = settings.EndpointTemplate,
             OutboundCallerId = settings.OutboundCallerId,
@@ -97,13 +97,13 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
             WebSocketUrl = settings.WebSocketUrl,
             SipDomain = settings.SipDomain,
             TurnUrls = settings.TurnUrls,
-            TurnSharedSecret = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, _logger),
+            TurnSharedSecret = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, _logger),
             IceTransportPolicy = settings.IceTransportPolicy,
             WebRtcCodecs = settings.WebRtcCodecs,
             PjsipCredentialLifetimeMinutes = settings.PjsipCredentialLifetimeMinutes,
             PjsipContactExpirationSeconds = settings.PjsipContactExpirationSeconds,
             PjsipRealtimeProviderInvariantName = settings.PjsipRealtimeProviderInvariantName,
-            PjsipRealtimeConnectionString = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, _logger),
+            PjsipRealtimeConnectionString = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, _logger),
             PjsipRealtimeTablePrefix = settings.PjsipRealtimeTablePrefix,
         };
 
@@ -117,7 +117,7 @@ internal sealed class AsteriskTelephonyProvider : AsteriskTelephonyProviderBase
             resolved.IsEnabled = false;
         }
 
-        return ValueTask.FromResult(resolved);
+        return resolved;
     }
 
     private sealed class AsteriskConnectionSettingsAdapter : AsteriskConnectionSettings

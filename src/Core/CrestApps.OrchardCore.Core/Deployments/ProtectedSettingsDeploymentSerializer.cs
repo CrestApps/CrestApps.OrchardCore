@@ -85,6 +85,16 @@ public static class ProtectedSettingsDeploymentSerializer
 
         foreach (var (member, purpose) in protectorPurposes)
         {
+            // A plan that names a secret makes the settings use it, so the value they held before goes, as it does when the
+            // secret is chosen on the settings screen. A value next to the name would never be used either.
+            if (plain.ContainsKey(member + SecretNameSuffix) &&
+                type.GetProperty(member + SecretNameSuffix, BindingFlags.Public | BindingFlags.Instance) is not null)
+            {
+                type.GetProperty(member, BindingFlags.Public | BindingFlags.Instance)?.SetValue(settings, null);
+
+                continue;
+            }
+
             var value = data[member] is JsonValue jsonValue && jsonValue.TryGetValue<string>(out var text)
                 ? text?.Trim()
                 : null;
@@ -105,10 +115,7 @@ public static class ProtectedSettingsDeploymentSerializer
             property.SetValue(settings, dataProtectionProvider.ProtectSetting(purpose, value));
 
             // A value the plan brings is the one to use, not the secret the settings referenced before.
-            if (!plain.ContainsKey(member + SecretNameSuffix))
-            {
-                type.GetProperty(member + SecretNameSuffix, BindingFlags.Public | BindingFlags.Instance)?.SetValue(settings, null);
-            }
+            type.GetProperty(member + SecretNameSuffix, BindingFlags.Public | BindingFlags.Instance)?.SetValue(settings, null);
         }
     }
 

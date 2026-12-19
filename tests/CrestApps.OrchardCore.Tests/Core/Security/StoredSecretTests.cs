@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.Core.Deployments;
@@ -7,6 +9,7 @@ using CrestApps.OrchardCore.Tests.SigningKeys;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Core.Security;
@@ -96,7 +99,7 @@ public sealed class StoredSecretTests
         var stored = await SecretServices.Create(_protection, _secrets).ApplySecretAsync(Purpose, existing, input, _modelState, Field);
 
         Assert.Equal(existing, stored);
-        Assert.Contains(_modelState, entry => entry.Key.StartsWith(Field, StringComparison.Ordinal) && entry.Value.Errors.Count > 0);
+        Assert.Single(_modelState[Field].Errors);
     }
 
     // Someone who may edit an address must not be able to send any secret of the site to it.
@@ -113,7 +116,7 @@ public sealed class StoredSecretTests
         var stored = await SecretServices.Create(_protection, _secrets, canViewSecrets).ApplySecretAsync(Purpose, existing, input, _modelState, Field);
 
         Assert.Equal(existing, stored);
-        Assert.Single(_modelState[$"{Field}.{nameof(SecretInputViewModel.SecretName)}"].Errors);
+        Assert.Single(_modelState[Field].Errors);
     }
 
     [Fact]
@@ -147,6 +150,64 @@ public sealed class StoredSecretTests
         var foreign = new EphemeralDataProtectionProvider().CreateProtector(Purpose).Protect("key");
 
         Assert.Null(await SecretServices.Create(_protection).ReadSecretAsync(Purpose, new StoredSecret(foreign, null), NullLogger.Instance));
+    }
+
+    // The secret box hides the choice that isn't stored, and the error with it.
+    [Fact]
+    public async Task ApplySecretAsync_BlankSecret_ReportsTheErrorOnceOnTheFieldItself()
+    {
+        await SecretServices.Create(_protection, _secrets).ApplySecretAsync(Purpose, new StoredSecret(Protect("key"), null), new SecretInputViewModel { Source = SecretInputSource.Secret }, _modelState, Field);
+
+        Assert.Equal(1, _modelState.ErrorCount);
+        Assert.Single(_modelState[Field].Errors);
+    }
+
+    // A plan or a recipe can leave both behind. The key a secret replaced must not come back when the secret is gone.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadSecretAsync_SecretThatCannotBeRead_DoesNotUseTheValueStoredNextToIt(bool secretsEnabled)
+    {
+        var services = SecretServices.Create(_protection, secretsEnabled ? _secrets : null);
+        var stored = new StoredSecret(Protect("old-key"), "Service.ApiKey");
+
+        Assert.Null(await services.ReadSecretAsync(Purpose, stored, NullLogger.Instance));
+        await Assert.ThrowsAsync<CryptographicException>(() => services.ReadRequiredSecretAsync(Purpose, stored, NullLogger.Instance));
+    }
+
+    [Theory]
+    [InlineData(typeof(HttpRequestException))]
+    [InlineData(typeof(TaskCanceledException))]
+    public async Task ReadSecretAsync_StoreThatDoesNotAnswer_IsTreatedAsNotEntered(Type failure)
+    {
+        var unreachable = new Mock<ISecretManager>();
+        unreachable.Setup(manager => manager.GetSecretAsync(It.IsAny<string>())).ThrowsAsync((Exception)Activator.CreateInstance(failure));
+
+        var services = SecretServices.Create(_protection, unreachable.Object);
+        var stored = new StoredSecret(null, "Service.ApiKey");
+
+        Assert.Null(await services.ReadSecretAsync(Purpose, stored, NullLogger.Instance));
+
+        var exception = await Assert.ThrowsAsync<CryptographicException>(() => services.ReadRequiredSecretAsync(Purpose, stored, NullLogger.Instance));
+        Assert.IsType(failure, exception.InnerException);
+    }
+
+    [Fact]
+    public void ToString_LeavesTheProtectedValueOut()
+    {
+        var text = new StoredSecret("protected-value", "Service.ApiKey").ToString();
+
+        Assert.DoesNotContain("protected-value", text, StringComparison.Ordinal);
+        Assert.Contains("Service.ApiKey", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SecretReferences_ReadFromJson_IgnoreTheCaseOfTheCredential()
+    {
+        var references = JsonSerializer.Deserialize<SecretReferences>("""{ "Names": { "apikey": "OpenAI.ApiKey" } }""");
+
+        Assert.Equal("OpenAI.ApiKey", references.Names["ApiKey"]);
+        Assert.Empty(JsonSerializer.Deserialize<SecretReferences>("""{ "Names": null }""").Names);
     }
 
     [Fact]
@@ -195,6 +256,24 @@ public sealed class StoredSecretTests
 
         Assert.Null(settings.ApiKeySecretName);
         Assert.Equal("new-key", _protection.CreateProtector(Purpose).Unprotect(settings.ApiKey));
+    }
+
+    // The site keeps no old key next to the secret the plan names, also when the plan carries a value too.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("new-key")]
+    public void Populate_PlanThatNamesASecret_ClearsTheStoredValue(string value)
+    {
+        var settings = new ServiceSettings { ApiKey = Protect("old-key") };
+
+        Populate(settings, new JsonObject
+        {
+            [nameof(ServiceSettings.ApiKey)] = value,
+            [nameof(ServiceSettings.ApiKeySecretName)] = "Service.ApiKey",
+        });
+
+        Assert.Null(settings.ApiKey);
+        Assert.Equal("Service.ApiKey", settings.ApiKeySecretName);
     }
 
     private void Populate(ServiceSettings settings, JsonObject data)

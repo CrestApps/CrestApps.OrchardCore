@@ -2,6 +2,8 @@ using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
+using CrestApps.OrchardCore.AI.Mcp.Models;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -71,6 +73,7 @@ public sealed class ConfiguredApiKeyAuthenticationHandlerTests
         var handler = new McpApiKeyAuthenticationHandler(
             new TestOptionsMonitor<McpApiKeyAuthenticationOptions>(new McpApiKeyAuthenticationOptions()),
             new TestOptionsMonitor<McpServerOptions>(new McpServerOptions { AuthenticationType = authenticationType, ApiKey = serverApiKey }),
+            SiteServiceFactory.Create(new McpServerSettings()),
             NullLoggerFactory.Instance,
             UrlEncoder.Default);
 

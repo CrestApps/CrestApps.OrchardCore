@@ -244,7 +244,9 @@ public sealed class TelnyxSettingsDisplayDriver : SiteDisplayDriver<TelnyxSettin
             hasChanges = true;
         }
 
-        if (hasChanges)
+        // TelnyxOptions keeps the credentials it was built with, so saving the page is also how a secret that was changed
+        // since is picked up.
+        if (hasChanges || !string.IsNullOrEmpty(settings.ApiKeySecretName) || !string.IsNullOrEmpty(settings.TurnCredentialSecretName))
         {
             _optionsUpdateNotifier
                 .RequestUpdate<TelnyxOptions>()

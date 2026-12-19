@@ -21,4 +21,10 @@ public readonly record struct StoredSecret(string ProtectedValue, string SecretN
     /// </summary>
     public SecretInputViewModel ToInput()
         => SecretInputViewModel.Create(ProtectedValue, SecretName);
+
+    /// <summary>
+    /// Describes the credential without its protected value, so it can't end up in a log or an error message.
+    /// </summary>
+    public override string ToString()
+        => $"{nameof(StoredSecret)} {{ {nameof(IsSet)} = {IsSet}, {nameof(SecretName)} = {SecretName} }}";
 }

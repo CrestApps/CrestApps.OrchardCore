@@ -86,7 +86,7 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
                 $"Asterisk RTP media requires the '{AsteriskConstants.ExternalMediaHostMetadataKey}' metadata value that Asterisk can reach.");
         }
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
 
         if (!AsteriskSettingsUtilities.HasRequiredConfiguration(settings))
         {
@@ -181,9 +181,9 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
         }
     }
 
-    private AsteriskResolvedSettings ResolveSettings()
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync()
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
         if (tenantSettings?.IsEnabled == true)
         {
@@ -193,7 +193,7 @@ internal sealed class AsteriskContactCenterVoiceMediaProvider : IContactCenterVo
                 ProviderName = AsteriskConstants.ProviderTechnicalName,
                 BaseUrl = tenantSettings.BaseUrl,
                 UserName = tenantSettings.UserName,
-                Password = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
+                Password = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger),
                 ApplicationName = tenantSettings.ApplicationName,
                 TimeoutSeconds = tenantSettings.TimeoutSeconds,
             };

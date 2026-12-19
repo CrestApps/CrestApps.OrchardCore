@@ -13,7 +13,7 @@
         <div class="ocat-end">
             <select asp-for="AuthenticationType" asp-items="Model.AuthenticationTypes" class="form-select"></select>
             <span asp-validation-for="AuthenticationType" class="text-danger"></span>
-            <span class="hint">@T["Credentials are stored encrypted with the site's data protection keys and are never shown again."]</span>
+            <span class="hint">@T["Credentials are never shown again once they are saved."]</span>
         </div>
     </div>
 

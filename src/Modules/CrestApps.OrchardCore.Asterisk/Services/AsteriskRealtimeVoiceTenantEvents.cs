@@ -36,16 +36,16 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
         _logger = logger;
     }
 
-    public override Task ActivatingAsync()
+    public override async Task ActivatingAsync()
     {
-        var listeners = ResolveListeners();
+        var listeners = await ResolveListenersAsync();
 
         if (listeners.Count == 0)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        _listener.StartAsync(listeners);
+        await _listener.StartAsync(listeners);
 
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -54,8 +54,6 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
                 listeners.Count,
                 _shellSettings.Name);
         }
-
-        return Task.CompletedTask;
     }
 
     public override async Task TerminatingAsync()
@@ -72,11 +70,11 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
         _applicationGate.ReleaseGeneration();
     }
 
-    private List<AsteriskResolvedSettings> ResolveListeners()
+    private async Task<List<AsteriskResolvedSettings>> ResolveListenersAsync()
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
-        // Mirror AsteriskAriClient.ResolveSettings: exactly one active Asterisk endpoint per tenant
+        // Mirror AsteriskAriClient.ResolveSettingsAsync: exactly one active Asterisk endpoint per tenant
         // (tenant-if-enabled, otherwise the host default). Every ARI operation runs through that single
         // resolved endpoint, so starting a single matching listener keeps the real-time event source
         // consistent with the client and avoids a second listener reconciling channels against a
@@ -86,7 +84,7 @@ internal sealed class AsteriskRealtimeVoiceTenantEvents : ModularTenantEvents
 
         if (tenantSettings?.IsEnabled == true)
         {
-            var password = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger);
+            var password = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, tenantSettings.StoredPassword, _logger);
 
             resolved = new AsteriskResolvedSettings
             {

@@ -28,7 +28,7 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
     {
         ArgumentNullException.ThrowIfNull(credential);
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
         await using var connection = CreateConnection(settings);
         await connection.OpenAsync(cancellationToken);
         await DeleteAsync(connection, settings, credential.AuthorizationUser, cancellationToken);
@@ -81,7 +81,7 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
             return;
         }
 
-        var settings = ResolveSettings();
+        var settings = await ResolveSettingsAsync();
         await using var connection = CreateConnection(settings);
         await connection.OpenAsync(cancellationToken);
         await DeleteAsync(connection, settings, authorizationUser.Trim(), cancellationToken);
@@ -102,16 +102,23 @@ internal sealed class AsteriskPjsipRealtimeCredentialStore : IAsteriskPjsipRealt
         }
     }
 
-    private AsteriskResolvedSettings ResolveSettings()
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync()
     {
-        var tenantSettings = _siteService.GetSettings<AsteriskSettings>();
+        var tenantSettings = await _siteService.GetSettingsAsync<AsteriskSettings>();
 
         if (tenantSettings.StoredPjsipRealtimeConnectionString.IsSet)
         {
+            var stored = tenantSettings.StoredPjsipRealtimeConnectionString;
+
+            // A connection string stored before it was encrypted is in clear text and is used as it is.
+            var connectionString = string.IsNullOrWhiteSpace(stored.SecretName) && !ProtectedSettingExtensions.IsProtectedValue(stored.ProtectedValue)
+                ? stored.ProtectedValue
+                : await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, stored, logger: null);
+
             return new AsteriskResolvedSettings
             {
                 PjsipRealtimeProviderInvariantName = tenantSettings.PjsipRealtimeProviderInvariantName,
-                PjsipRealtimeConnectionString = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, tenantSettings.StoredPjsipRealtimeConnectionString, null) ?? tenantSettings.PjsipRealtimeConnectionString,
+                PjsipRealtimeConnectionString = connectionString,
                 PjsipRealtimeTablePrefix = tenantSettings.PjsipRealtimeTablePrefix,
             };
         }

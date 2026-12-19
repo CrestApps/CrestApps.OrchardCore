@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Modules;
 using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Core.Security;
@@ -24,8 +25,8 @@ public static class StoredSecretExtensions
     /// <summary>
     /// Applies what a form posted for a credential and returns what to store. A new value is protected, a blank value
     /// keeps the stored one, a chosen secret replaces the stored value with its name, and <paramref name="remove"/>
-    /// clears both. When the post is not valid, the error is added to <paramref name="modelState"/> and the stored
-    /// credential is returned unchanged.
+    /// clears both. When the post is not valid, the error is added to <paramref name="modelState"/> for the field itself,
+    /// so the view needs an <c>asp-validation-for</c> of the credential, and the stored credential is returned unchanged.
     /// </summary>
     /// <remarks>
     /// Choosing a secret other than the stored one takes the <b>View secrets</b> permission. The picker offers every text
@@ -70,7 +71,7 @@ public static class StoredSecretExtensions
         {
             var S = services.GetRequiredService<IStringLocalizer<StoredSecret>>();
 
-            modelState.AddModelError($"{htmlFieldName}.{nameof(SecretInputViewModel.SecretName)}", S["You need the 'View secrets' permission to choose a secret."]);
+            modelState.AddModelError(htmlFieldName, S["You need the 'View secrets' permission to choose a secret."]);
 
             return stored;
         }
@@ -87,15 +88,25 @@ public static class StoredSecretExtensions
             SecretName = stored.SecretName,
         });
 
-        return result.Succeeded
-            ? new StoredSecret(result.ProtectedValue, result.SecretName)
-            : stored;
+        if (result.Succeeded)
+        {
+            return new StoredSecret(result.ProtectedValue, result.SecretName);
+        }
+
+        ReportOnField(modelState, htmlFieldName);
+
+        return stored;
     }
 
     /// <summary>
-    /// Reads a credential in clear text: the referenced secret, or else the protected value. A credential that is
-    /// missing or can't be read is logged, without its value, and treated as not entered.
+    /// Reads a credential in clear text: the referenced secret, or the protected value when no secret is referenced. A
+    /// credential that is missing or can't be read is logged, without its value, and treated as not entered.
     /// </summary>
+    /// <remarks>
+    /// The result does not tell "none is stored" from "can't be read". A caller that checks something with the credential,
+    /// such as the signature of a webhook call, must refuse when <see cref="StoredSecret.IsSet"/> is
+    /// <see langword="true"/> and nothing is returned.
+    /// </remarks>
     /// <param name="services">The tenant's services.</param>
     /// <param name="purpose">The data protection purpose of the protected value.</param>
     /// <param name="stored">The stored credential.</param>
@@ -136,7 +147,7 @@ public static class StoredSecretExtensions
     /// <param name="logger">The logger that is told why a referenced secret can't be read, if any.</param>
     /// <returns>The credential in clear text.</returns>
     /// <exception cref="CryptographicException">
-    /// The credential is missing, or can't be read with the tenant's data protection keys.
+    /// The credential is missing, can't be read with the tenant's data protection keys, or its store doesn't answer.
     /// </exception>
     public static async Task<string> ReadRequiredSecretAsync(
         this IServiceProvider services,
@@ -147,16 +158,11 @@ public static class StoredSecretExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrEmpty(purpose);
 
-        // Orchard Core logs why a referenced secret can't be read. The protected value is read here, so the reason it
-        // can't be read reaches the caller.
+        // A protected value stored next to the name of a secret, as an import can leave behind, is never used in its place:
+        // a key that was replaced by a secret must not come back when the secret is deleted or can't be read.
         var value = string.IsNullOrWhiteSpace(stored.SecretName)
-            ? null
-            : await services.GetSecretValueAsync(stored.SecretName, protectedValue: null, protector: null, logger);
-
-        if (string.IsNullOrEmpty(value))
-        {
-            value = services.GetRequiredService<IDataProtectionProvider>().UnprotectSetting(purpose, stored.ProtectedValue);
-        }
+            ? services.GetRequiredService<IDataProtectionProvider>().UnprotectSetting(purpose, stored.ProtectedValue)
+            : await ReadReferencedSecretAsync(services, stored.SecretName, logger);
 
         return string.IsNullOrEmpty(value)
             ? throw new CryptographicException("The credential is not stored, or the secret that holds it is missing or empty.")
@@ -177,6 +183,44 @@ public static class StoredSecretExtensions
         StoredSecret stored,
         ILogger logger)
         => services.ReadSecretAsync(purpose, stored, logger).GetAwaiter().GetResult();
+
+    // Orchard Core logs why a secret is missing or empty. A store that can't be reached, such as a key vault that is down,
+    // throws whatever its client throws, a timeout included, which callers see as a credential that can't be read.
+    private static async Task<string> ReadReferencedSecretAsync(IServiceProvider services, string secretName, ILogger logger)
+    {
+        try
+        {
+            return await services.GetSecretValueAsync(secretName, protectedValue: null, protector: null, logger);
+        }
+        catch (Exception exception) when (exception is not CryptographicException && !exception.IsFatal())
+        {
+            throw new CryptographicException($"The secret '{secretName}' couldn't be read from its store.", exception);
+        }
+    }
+
+    // The secret box shows an error inside the choice it belongs to, and the page comes back with the stored choice open and
+    // the other one hidden, error included. On the field itself the error is always visible.
+    private static void ReportOnField(ModelStateDictionary modelState, string htmlFieldName)
+    {
+        foreach (var member in new[] { nameof(SecretInputViewModel.SecretName), nameof(SecretInputViewModel.Value) })
+        {
+            var key = $"{htmlFieldName}.{member}";
+
+            if (!modelState.TryGetValue(key, out var entry) || entry.Errors.Count == 0)
+            {
+                continue;
+            }
+
+            var messages = entry.Errors.Select(error => error.ErrorMessage).ToArray();
+
+            modelState.Remove(key);
+
+            foreach (var message in messages)
+            {
+                modelState.AddModelError(htmlFieldName, message);
+            }
+        }
+    }
 
     // Without the Secrets feature there is nothing to choose: the posted source is ignored.
     private static bool ChoosesAnotherSecret(IServiceProvider services, StoredSecret stored, SecretInputViewModel posted)

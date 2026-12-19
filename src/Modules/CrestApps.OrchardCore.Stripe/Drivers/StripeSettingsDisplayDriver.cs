@@ -162,10 +162,17 @@ public sealed class StripeSettingsDisplayDriver : SiteDisplayDriver<StripeSettin
             settings.IsLive = model.IsLive;
         }
 
-        changed |= await UpdateEnvironmentAsync(settings, model, context, isLive: true);
-        changed |= await UpdateEnvironmentAsync(settings, model, context, isLive: false);
+        // The page shows the card of one environment and hides the other. What the hidden card posts is left alone: a secret
+        // of it that was deleted since would stop the page from saving with an error on a field nobody can see.
+        var isLive = _configurationOptions.IsLive ?? model.IsLive;
 
-        if (changed)
+        changed |= await UpdateEnvironmentAsync(settings, model, context, isLive);
+
+        // StripeOptions keeps the keys it was built with, so saving the page is also how a secret that was changed since is
+        // picked up.
+        if (changed ||
+            !string.IsNullOrEmpty(settings.GetPrivateSecret(isLive).SecretName) ||
+            !string.IsNullOrEmpty(settings.GetWebhookSecret(isLive).SecretName))
         {
             _optionsUpdateNotifier.RequestUpdate<StripeOptions>();
         }

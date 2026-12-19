@@ -9,7 +9,20 @@ namespace CrestApps.OrchardCore.Core.Security;
 public sealed class SecretReferences
 {
     /// <summary>
-    /// Gets or sets the secret names by credential, such as <c>ApiKey</c>.
+    /// Gets or sets the secret names by credential, such as <c>ApiKey</c>. The names of the credentials ignore case, also
+    /// when they were read from JSON, which a recipe or an API call may have written in another case.
     /// </summary>
-    public Dictionary<string, string> Names { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, string> Names
+    {
+        get;
+        set
+        {
+            field = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var (credential, secretName) in value ?? [])
+            {
+                field[credential] = secretName;
+            }
+        }
+    } = new(StringComparer.OrdinalIgnoreCase);
 }

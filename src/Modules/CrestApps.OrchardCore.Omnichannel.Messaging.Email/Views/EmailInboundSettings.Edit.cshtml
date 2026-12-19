@@ -64,6 +64,7 @@ else
     <label asp-for="MailgunSigningKey" class="ocat-label">@T["Mailgun HTTP webhook signing key"]</label>
     <div class="ocat-end">
         <secret-input asp-for="MailgunSigningKey" secret-name="Mailgun.SigningKey" />
+        <span asp-validation-for="MailgunSigningKey" class="text-danger"></span>
         <span class="hint">@T["When set, a Mailgun call must also carry a valid signature. Find it in Mailgun under 'Sending' > 'Webhooks'."]</span>
         @if (!Model.HasMailgunSigningKey)
         {

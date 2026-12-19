@@ -48,7 +48,7 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var settings = ResolveSettings(context.ProviderName);
+        var settings = await ResolveSettingsAsync(context.ProviderName);
 
         if (!AsteriskSettingsUtilities.HasRequiredWebRtcConfiguration(settings))
         {
@@ -105,7 +105,7 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
         };
     }
 
-    private AsteriskResolvedSettings ResolveSettings(string providerName)
+    private async Task<AsteriskResolvedSettings> ResolveSettingsAsync(string providerName)
     {
         if (string.Equals(providerName, AsteriskConstants.DefaultProviderTechnicalName, StringComparison.Ordinal))
         {
@@ -127,7 +127,7 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
             };
         }
 
-        var settings = _siteService.GetSettings<AsteriskSettings>();
+        var settings = await _siteService.GetSettingsAsync<AsteriskSettings>();
         var resolved = new AsteriskResolvedSettings
         {
             IsEnabled = settings.IsEnabled,
@@ -135,13 +135,13 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
             WebSocketUrl = settings.WebSocketUrl,
             SipDomain = settings.SipDomain,
             TurnUrls = settings.TurnUrls,
-            TurnSharedSecret = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, _logger),
+            TurnSharedSecret = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, _logger),
             IceTransportPolicy = settings.IceTransportPolicy,
             WebRtcCodecs = settings.WebRtcCodecs,
             PjsipCredentialLifetimeMinutes = settings.PjsipCredentialLifetimeMinutes,
             PjsipContactExpirationSeconds = settings.PjsipContactExpirationSeconds,
             PjsipRealtimeProviderInvariantName = settings.PjsipRealtimeProviderInvariantName,
-            PjsipRealtimeConnectionString = _serviceProvider.ReadSecret(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, _logger),
+            PjsipRealtimeConnectionString = await _serviceProvider.ReadSecretAsync(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, _logger),
             PjsipRealtimeTablePrefix = settings.PjsipRealtimeTablePrefix,
         };
 

@@ -133,6 +133,9 @@ internal sealed class DataConnectionSecretManager : IDataConnectionSecretManager
 
         connection.SecretNames ??= new(StringComparer.OrdinalIgnoreCase);
         connection.SecretNames[name] = secretName.Trim();
+
+        // The secret replaces the value the connection held before.
+        connection.Secrets?.Remove(name);
     }
 
     public StoredSecret GetStored(DataConnection connection, string name)

@@ -21,7 +21,7 @@ public sealed class ImportedCredentialHandler<T> : CatalogEntryHandlerBase<T>
         ArgumentNullException.ThrowIfNull(context);
 
         // An editor passes no data: it has applied the credentials itself.
-        if (context.Data is JsonObject data && context.Model.TryGet<SecretReferences>(out var references) && references.Names is not null)
+        if (context.Data is JsonObject data && context.Model.TryGet<SecretReferences>(out var references))
         {
             var properties = Find(data, nameof(ExtensibleEntity.Properties)) as JsonObject;
             var named = Find(Find(properties, nameof(SecretReferences)) as JsonObject, nameof(SecretReferences.Names)) as JsonObject;

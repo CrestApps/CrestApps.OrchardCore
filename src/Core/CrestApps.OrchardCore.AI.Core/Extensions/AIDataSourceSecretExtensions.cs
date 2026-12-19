@@ -14,8 +14,8 @@ namespace CrestApps.OrchardCore.AI.Core.Extensions;
 public static class AIDataSourceSecretExtensions
 {
     /// <summary>
-    /// Returns a credential of a data source in clear text: the Orchard Core secret the data source references, or else
-    /// the value its metadata holds. A value a recipe stored unprotected is returned as it is.
+    /// Returns a credential of a data source in clear text: the Orchard Core secret the data source references, or the
+    /// value its metadata holds when it references none. A value a recipe stored unprotected is returned as it is.
     /// </summary>
     /// <param name="dataSource">The data source.</param>
     /// <param name="services">The tenant's services.</param>
@@ -34,14 +34,10 @@ public static class AIDataSourceSecretExtensions
 
         var stored = dataSource.GetStoredSecret(credential, storedValue);
 
+        // A secret that can't be read is never replaced by the value the data source held before.
         if (!string.IsNullOrWhiteSpace(stored.SecretName))
         {
-            var secret = await services.ReadSecretAsync(AIDataSourceProtectionConstants.SourceSecretPurpose, stored with { ProtectedValue = null }, logger);
-
-            if (!string.IsNullOrEmpty(secret))
-            {
-                return secret;
-            }
+            return await services.ReadSecretAsync(AIDataSourceProtectionConstants.SourceSecretPurpose, stored, logger);
         }
 
         return DataProtectionHelper.Unprotect(

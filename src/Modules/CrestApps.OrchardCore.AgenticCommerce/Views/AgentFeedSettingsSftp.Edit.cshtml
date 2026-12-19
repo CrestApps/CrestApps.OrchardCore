@@ -40,6 +40,7 @@
     <label asp-for="SftpPassword" class="ocat-label">@T["Password"]</label>
     <div class="ocat-end">
         <secret-input asp-for="SftpPassword" secret-name="AgentFeeds.SftpPassword" />
+        <span asp-validation-for="SftpPassword" class="text-danger"></span>
         @if (Model.HasSftpPassword)
         {
             <div class="form-check mt-1">
@@ -69,6 +70,7 @@
     <label asp-for="SftpPrivateKeyPassphrase" class="ocat-label">@T["Key passphrase"]</label>
     <div class="ocat-end">
         <secret-input asp-for="SftpPrivateKeyPassphrase" secret-name="AgentFeeds.SftpPrivateKeyPassphrase" />
+        <span asp-validation-for="SftpPrivateKeyPassphrase" class="text-danger"></span>
     </div>
 </div>
 
