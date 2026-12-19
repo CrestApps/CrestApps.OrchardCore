@@ -219,7 +219,7 @@ Each connection editor has a **Who may use it** card. Its rule (`McpConnectionAc
 
 The connection's own permission is only the fallback. It is listed on the **Roles** page while a rule falls back to it: the connection's rule is left on its default or is set to specific permissions but names none, or the rule of one of its single tools falls back to it, such as a tool that deletes data or changes security settings, which is never open to anyone. When every rule names other permissions or opens the tools to signed-in users or anyone, the connection's own permission isn't listed. **Access the tools of any MCP connection** is always listed.
 
-The **Rules of single tools** card lists the tools you accepted. A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
+The **Rules of single tools** card lists the tools you accepted (for a connection without stored pins, the listing kept in memory, described below). A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
 
 ```json
 "Properties": {
@@ -244,6 +244,8 @@ A remote server can add a tool or change what one does at any time, so a tool is
 - Select tools and choose **Accept** to pin each one as the page showed it. A tool the server changed after the page loaded stays hidden until you review it again. Accepting a removed tool forgets it. **Revoke** stops offering the selected tools until they are accepted again.
 
 The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.
+
+A connection saved before tools had to be accepted has no stored pins. It offers the tools its server lists the first time the site fetches them after each start of the tenant. That listing is kept in memory only, and the page shows its tools as **Accepted**. A tool the server adds or changes later is held back until you accept it. No chat or other request ever stores pins: accepting or revoking tools on this page stores them, starting from the listing kept in memory, and from then on the stored pins decide.
 
 ---
 

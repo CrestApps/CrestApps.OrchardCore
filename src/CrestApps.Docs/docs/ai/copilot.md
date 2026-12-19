@@ -199,6 +199,8 @@ The orchestrator resolves GitHub credentials in this order:
 1. **Profile-level credentials** — Encrypted tokens stored on the AI Profile via `CopilotSessionMetadata`
 2. **User-level credentials** — The current HTTP user's stored GitHub OAuth tokens
 
+When neither is found, the run is refused; it never runs without a GitHub token. A run with no person behind it, such as a workflow or a background task, uses only the profile-level credentials, never a person's token.
+
 ## Security
 
 - OAuth tokens are stored encrypted at rest using ASP.NET Core Data Protection
