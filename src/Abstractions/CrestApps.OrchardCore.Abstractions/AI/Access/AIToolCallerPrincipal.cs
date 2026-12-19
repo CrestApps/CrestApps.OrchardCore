@@ -39,7 +39,8 @@ public static class AIToolCallerPrincipal
     /// Gets the caller, signed in or not. The caller <see cref="IUserAccessor"/> holds is always trusted, also a visitor who
     /// is not signed in: a phone or SMS channel publishes the customer as a visitor on purpose, even when a staff member's
     /// request starts the turn, so the request's user must not take the customer's place. The request's user counts only
-    /// when no accessor is registered.
+    /// when no accessor is registered or the accessor holds nobody, as CrestApps.Core's own accessor does on an ordinary
+    /// request.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     /// <returns>
@@ -51,9 +52,7 @@ public static class AIToolCallerPrincipal
 
         var accessor = services.GetService<IUserAccessor>();
 
-        return accessor is not null
-            ? accessor.User
-            : services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        return accessor?.User ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
     }
 
     /// <summary>

@@ -40,6 +40,19 @@ public sealed class AIToolCallerTests
         Assert.Same(_staff, AIToolCallerPrincipal.GetSignedIn(withoutAccessor));
     }
 
+    [Fact]
+    public async Task Get_WithAnAccessorThatHoldsNobody_IsTheRequestsUser()
+    {
+        // Arrange: an accessor that, unlike CrestApps.Core's, does not fall back to the request's user.
+        var services = new ServiceCollection();
+        services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = _staff } });
+        services.AddSingleton<IUserAccessor>(new EmptyUserAccessor());
+        await using var provider = services.BuildServiceProvider();
+
+        // Act and Assert
+        Assert.Same(_staff, AIToolCallerPrincipal.GetSignedIn(provider));
+    }
+
     private static ServiceProvider Services(bool withAccessor)
     {
         var services = new ServiceCollection();
@@ -53,5 +66,10 @@ public sealed class AIToolCallerTests
         }
 
         return services.BuildServiceProvider();
+    }
+
+    private sealed class EmptyUserAccessor : IUserAccessor
+    {
+        public ClaimsPrincipal User { get; set; }
     }
 }
