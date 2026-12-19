@@ -69,6 +69,35 @@ public sealed class OrchardCoreAIToolAccessGateTests
     }
 
     [Fact]
+    public async Task ASecurityTool_IsNeverOfferedOrRunForAnAIServiceIdentity_WhateverItsRoleHolds()
+    {
+        // Arrange
+        using var provider = CreateProvider(holdsPermission: true);
+        var gate = new OrchardCoreAIToolAccessGate(provider, NullLogger<DefaultAIToolAccessGate>.Instance);
+        var subject = Subject(provider, "security");
+        var service = AIToolCaller.FromPrincipal(CrestApps.OrchardCore.AI.Core.ServiceIdentity.AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.PostSession, "Support"));
+        var key = AIToolCaller.FromPrincipal(Principal("managed key"));
+        var arguments = new AIFunctionArguments { Services = provider };
+
+        // Act & Assert
+        Assert.False(await gate.CanOfferAsync(subject, service, TestContext.Current.CancellationToken));
+        Assert.False((await gate.CanCallAsync(subject, service, arguments, TestContext.Current.CancellationToken)).IsAllowed);
+        Assert.True(await gate.CanOfferAsync(subject, key, TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("client-1", "client-1", AIToolCallerTrust.Service)]
+    [InlineData("user-1", "client-1", AIToolCallerTrust.User)]
+    public void AClientCredentialsToken_FromAnotherServer_IsAService(string subject, string clientId, AIToolCallerTrust expected)
+    {
+        // A client credentials token from an authorization server that does not mark applications names the client as
+        // its subject (RFC 9068).
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", subject), new Claim("client_id", clientId)], "Bearer"));
+
+        Assert.Equal(expected, AIToolCallerPrincipal.GetCaller(principal).Trust);
+    }
+
+    [Fact]
     public void GetCaller_ReadsAKeyAsAService_AndAPersonAsAUser()
     {
         // Act & Assert
@@ -84,6 +113,7 @@ public sealed class OrchardCoreAIToolAccessGateTests
 
         services.AddCoreAITool<TestTool>("signed_in").RequireSignedInUser();
         services.AddCoreAITool<TestTool>("policy").RequirePolicy<OrderPolicy>();
+        services.AddCoreAITool<TestTool>("security").WithKind(AIToolKind.Security).RequirePolicy<OrderPolicy>();
 
         return services.BuildServiceProvider();
     }

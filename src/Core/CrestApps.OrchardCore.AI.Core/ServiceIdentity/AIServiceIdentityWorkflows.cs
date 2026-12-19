@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
 using OrchardCore.Workflows.Models;
 
@@ -10,6 +11,11 @@ namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 /// </summary>
 public static class AIServiceIdentityWorkflows
 {
+    /// <summary>
+    /// The property of a workflow AI task that holds the role its AI tools run as.
+    /// </summary>
+    public const string RoleNameProperty = "RunToolsAsRoleName";
+
     /// <summary>
     /// Gets the principal the AI tools of a workflow task run as. Pass it to
     /// <see cref="AIServiceIdentityExtensions.BeginAIServiceIdentityScope"/> in the task's own method.
@@ -44,5 +50,37 @@ public static class AIServiceIdentityWorkflows
         context.Properties[AIServiceIdentityPrincipals.RoleNameProperty] = roleName;
 
         return await services.ResolveAIServiceIdentityAsync(context, cancellationToken);
+    }
+
+    /// <summary>
+    /// Gets the activities of a new workflow, or a new copy of one, whose AI tools run as a role the caller may not
+    /// choose. The AI tools that write workflows refuse such a role, and the copy tool clears it.
+    /// </summary>
+    /// <param name="roles">The roles.</param>
+    /// <param name="caller">The caller of the AI tool.</param>
+    /// <param name="activities">The activities of the workflow.</param>
+    /// <returns>Each such activity with its role.</returns>
+    public static async Task<IReadOnlyList<(ActivityRecord Activity, string RoleName)>> FindUnchoosableRolesAsync(
+        AIServiceIdentityRoles roles,
+        ClaimsPrincipal caller,
+        IEnumerable<ActivityRecord> activities)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+
+        var found = new List<(ActivityRecord, string)>();
+
+        foreach (var activity in activities ?? [])
+        {
+            var roleName = activity?.Properties?[RoleNameProperty] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
+                ? text.Trim()
+                : null;
+
+            if (roleName is not null && !await roles.CanChooseAsync(caller, roleName))
+            {
+                found.Add((activity, roleName));
+            }
+        }
+
+        return found;
     }
 }

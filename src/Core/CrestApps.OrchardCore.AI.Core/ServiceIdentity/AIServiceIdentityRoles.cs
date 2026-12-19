@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore;
 using OrchardCore.Security;
@@ -9,7 +11,7 @@ namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 
 /// <summary>
 /// Decides which roles an AI service identity may act as, and who may choose them. The Administrator role and any role
-/// that holds the site owner permission are never used. Someone may choose a role only when they hold every permission
+/// that holds the site owner permission or another security-critical permission are never used. Someone may choose a role only when they hold every permission
 /// of it themselves, so the setting can't hand out more than its editor has.
 /// </summary>
 public sealed class AIServiceIdentityRoles
@@ -82,6 +84,8 @@ public sealed class AIServiceIdentityRoles
 
     /// <summary>
     /// Determines whether a person may choose a role for a service identity. Nobody needs anything to choose a visitor.
+    /// Work that already runs as a service identity, or an application without a user, never chooses a role: only a
+    /// signed-in person does.
     /// </summary>
     /// <param name="editor">The person.</param>
     /// <param name="roleName">The role, or <see langword="null"/> for a visitor.</param>
@@ -93,12 +97,18 @@ public sealed class AIServiceIdentityRoles
             return true;
         }
 
+        if (AIToolCallerPrincipal.GetCaller(editor).Trust != AIToolCallerTrust.User)
+        {
+            return false;
+        }
+
         return await IsUsableAsync(roleName) && await HoldsEveryPermissionAsync(editor, roleName);
     }
 
     /// <summary>
     /// Determines whether a service identity may act as a role: the role exists, it is not the Anonymous role (that is
-    /// the visitor), and it is neither the Administrator role nor a role that holds the site owner permission.
+    /// the visitor), and it is neither the Administrator role nor a role that holds the site owner permission or another
+    /// security-critical permission.
     /// </summary>
     /// <param name="roleName">The role.</param>
     /// <returns><see langword="true"/> when the role may be used.</returns>
@@ -120,8 +130,13 @@ public sealed class AIServiceIdentityRoles
         }
 
         var claims = await _roleService.GetRoleClaimsAsync(roleName);
+        var known = await GetKnownPermissionsAsync();
 
-        return !claims.Any(claim => claim.Type == Permission.ClaimType && string.Equals(claim.Value, SiteOwnerPermissionName, StringComparison.Ordinal));
+        // A role that may change who has access, or that holds any other security-critical permission, is as strong
+        // as an administrator for work nobody watches.
+        return !claims.Any(claim => claim.Type == Permission.ClaimType &&
+            (string.Equals(claim.Value, SiteOwnerPermissionName, StringComparison.Ordinal) ||
+            known.TryGetValue(claim.Value ?? string.Empty, out var permission) && permission.IsSecurityCritical));
     }
 
     private async Task<bool> HoldsEveryPermissionAsync(ClaimsPrincipal editor, string roleName)
@@ -131,9 +146,7 @@ public sealed class AIServiceIdentityRoles
             return false;
         }
 
-        var known = _permissionService is null
-            ? new Dictionary<string, Permission>(StringComparer.Ordinal)
-            : (await _permissionService.GetPermissionsAsync()).GroupBy(permission => permission.Name, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        var known = await GetKnownPermissionsAsync();
 
         foreach (var claim in await _roleService.GetRoleClaimsAsync(roleName))
         {
@@ -152,4 +165,11 @@ public sealed class AIServiceIdentityRoles
 
         return true;
     }
+
+    private async Task<Dictionary<string, Permission>> GetKnownPermissionsAsync()
+        => _permissionService is null
+            ? new Dictionary<string, Permission>(StringComparer.Ordinal)
+            : (await _permissionService.GetPermissionsAsync())
+                .GroupBy(permission => permission.Name, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 }

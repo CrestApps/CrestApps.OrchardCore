@@ -37,11 +37,20 @@ public sealed class OrchardCoreAIToolAccessGate : IAIToolAccessGate
 
     /// <inheritdoc/>
     public ValueTask<bool> CanOfferAsync(AIToolAccessSubject tool, AIToolCaller caller, CancellationToken cancellationToken = default)
-        => _gate.CanOfferAsync(tool, Classify(caller), cancellationToken);
+        => IsSecurityToolForServiceIdentity(tool, caller)
+            ? ValueTask.FromResult(false)
+            : _gate.CanOfferAsync(tool, Classify(caller), cancellationToken);
 
     /// <inheritdoc/>
     public ValueTask<AIToolAccessDecision> CanCallAsync(AIToolAccessSubject tool, AIToolCaller caller, AIFunctionArguments arguments, CancellationToken cancellationToken = default)
-        => _gate.CanCallAsync(tool, Classify(caller), arguments, cancellationToken);
+        => IsSecurityToolForServiceIdentity(tool, caller)
+            ? ValueTask.FromResult(AIToolAccessDecision.Refuse("Work that runs without a person, such as a post-session task, a workflow or an MCP or A2A client with the settings key, can't use tools that change security: tenants, features, roles, users or recipes."))
+            : _gate.CanCallAsync(tool, Classify(caller), arguments, cancellationToken);
+
+    // A role chosen for unattended work never runs a security tool, whatever permissions it holds: nobody watches the
+    // call, and a prompt or a key the role answers to may come from outside.
+    private static bool IsSecurityToolForServiceIdentity(AIToolAccessSubject tool, AIToolCaller caller)
+        => tool?.Kind == AIToolKind.Security && AIServiceIdentity.IsServicePrincipal(caller?.Principal);
 
     /// <summary>
     /// Gets the caller the gate decides for: a key or an application that CrestApps.Core reads as a signed-in person is a

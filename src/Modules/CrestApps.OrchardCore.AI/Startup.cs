@@ -325,7 +325,6 @@ public sealed class WorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileTaskDisplayDriver>();
-        services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileToolIdentityDisplayDriver>();
         services.AddActivity<AIChatSessionFieldExtractedEvent, AIChatSessionFieldExtractedEventDisplayDriver>();
         services.AddActivity<AIChatSessionAllFieldsExtractedEvent, AIChatSessionAllFieldsExtractedEventDisplayDriver>();
         services.AddActivity<AIChatSessionClosedEvent, AIChatSessionClosedEventDisplayDriver>();
@@ -418,7 +417,6 @@ public sealed class ChatInteractionsWorkflowsStartup : StartupBase
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigConnectionDisplayDriver>();
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigParametersDisplayDriver>();
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigToolsDisplayDriver>();
-        services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigToolIdentityDisplayDriver>();
     }
 }
 
@@ -784,5 +782,69 @@ public sealed class ChatApiRateLimitsStartup : StartupBase
                 permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
                 window: TimeSpan.FromMinutes(1),
                 partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
+    }
+}
+
+/// <summary>
+/// Registers the drivers that remember a workflow AI task's settings first, before every other driver of the task.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowToolIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionFromProfileTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionFromProfileTask>>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run AI tools as" editor of the profile task last, so it sees every change the other drivers made.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowToolIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileToolIdentityDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Registers the driver that remembers the direct-config task's settings first.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.ChatInteractions, OrchardCoreFeatureIds.Workflows)]
+public sealed class ChatInteractionsWorkflowToolIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionWithConfigTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionWithConfigTask>>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run AI tools as" editor of the direct-config task last, after the drivers other modules add to it.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.ChatInteractions, OrchardCoreFeatureIds.Workflows)]
+public sealed class ChatInteractionsWorkflowToolIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigToolIdentityDisplayDriver>();
     }
 }

@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Models;
@@ -110,7 +111,40 @@ public sealed class McpServerSettingsDisplayDriverTests
         Assert.Null(settings.ApiKey);
     }
 
+    [Theory]
+    [InlineData("Support", false)]
+    [InlineData("", true)]
+    public async Task ReplacingTheKey_UnderARoleTheEditorMayNotChoose_IsRefused_UnlessTheKeyStepsDownToTheVisitor(string postedRole, bool valid)
+    {
+        // Arrange: someone with more access mapped the key to Support; the editor may manage the MCP server settings,
+        // but does not hold every permission of Support.
+        var settings = new McpServerSettings { AuthenticationType = McpServerAuthenticationType.OpenId, KeyRoleName = "Support" };
+        McpServerApiKeys.SetKey(settings, "an-older-key-that-someone-else-set-0001");
+        var identityServices = CrestApps.OrchardCore.Tests.AI.ServiceIdentity.AIServiceIdentityTests.CreateServices();
+        var snapshots = new AIServiceIdentityWorkSnapshots();
+        var driver = CreateDriver(pickable: [], snapshots, McpServerPermissionsProvider.ManageMcpServerSettings);
+        var keyDriver = new McpServerKeyIdentityDisplayDriver(
+            identityServices.GetRequiredService<AIServiceIdentityRoles>(),
+            snapshots,
+            TestSecurity.Granting(McpServerPermissionsProvider.ManageMcpServerSettings),
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = CrestApps.OrchardCore.Tests.AI.ServiceIdentity.AIServiceIdentityTests.Editor() } },
+            Mock.Of<IOptionsUpdateNotifier>(),
+            new PassThroughStringLocalizer<McpServerKeyIdentityDisplayDriver>());
+        var context = PostWithKey(exposeAllTools: false, apiKey: _strongKey, roleName: postedRole);
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+        await keyDriver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.Equal(valid, context.Updater.ModelState.IsValid);
+        Assert.Equal(valid ? null : "Support", settings.KeyRoleName);
+    }
+
     private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, params Permission[] grants)
+        => CreateDriver(pickable, snapshots: null, grants);
+
+    private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, AIServiceIdentityWorkSnapshots snapshots, params Permission[] grants)
     {
         var services = new ServiceCollection();
 
@@ -136,13 +170,17 @@ public sealed class McpServerSettingsDisplayDriverTests
             evaluator.Object,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
             Mock.Of<IOptionsUpdateNotifier>(),
-            new PassThroughStringLocalizer<McpServerSettingsDisplayDriver>());
+            new PassThroughStringLocalizer<McpServerSettingsDisplayDriver>(),
+            snapshots);
     }
 
     private static UpdateEditorContext Post(bool exposeAllTools, params string[] ticked)
         => PostWithKey(exposeAllTools, apiKey: null, ticked);
 
     private static UpdateEditorContext PostWithKey(bool exposeAllTools, string apiKey, params string[] ticked)
+        => PostWithKey(exposeAllTools, apiKey, roleName: null, ticked);
+
+    private static UpdateEditorContext PostWithKey(bool exposeAllTools, string apiKey, string roleName, params string[] ticked)
         => new(
             Mock.Of<IShape>(),
             groupId: string.Empty,
@@ -155,6 +193,7 @@ public sealed class McpServerSettingsDisplayDriverTests
                 AuthenticationType = McpServerAuthenticationType.OpenId,
                 ExposeAllTools = exposeAllTools,
                 ApiKey = apiKey,
+                RoleName = roleName,
                 SelectedToolNames = ticked,
             }));
 
@@ -166,6 +205,8 @@ public sealed class McpServerSettingsDisplayDriverTests
         public bool ExposeAllTools { get; set; }
 
         public string ApiKey { get; set; }
+
+        public string RoleName { get; set; }
 
         public string[] SelectedToolNames { get; set; }
     }

@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Resilience;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.Extensions.AI;
 using OrchardCore.Modules;
 
@@ -146,7 +147,8 @@ public sealed class AIConversationSimulator
         }
 
         // The profile's tools run as its post-session identity (a visitor unless the profile names a role), never as the
-        // staff member who runs the simulation.
+        // staff member who runs the simulation. The person types the customer's side, so the role is used only when they
+        // may choose it themselves; otherwise the simulation runs as a visitor.
         var principal = await _services.ResolveAIServiceIdentityAsync(
             new AIServiceIdentityContext(AIServiceIdentityKind.PostSession, _services)
             {
@@ -154,6 +156,8 @@ public sealed class AIConversationSimulator
                 ProfileName = request.Profile.Name,
             },
             cancellationToken);
+
+        principal = await AIServiceIdentitySimulations.KeepIfChoosableAsync(_services, principal);
         using var identityScope = _services.BeginAIServiceIdentityScope(principal);
         using var conversationScope = AIConversationScope.Begin(conversation);
         using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Workflow, purpose: AIUsageFeaturePurposes.ConversationSimulation);

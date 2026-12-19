@@ -41,16 +41,24 @@ public class AIServiceIdentityRoleViewModel
     public bool IsLocked { get; set; }
 
     /// <summary>
-    /// Fills the choices for an editor.
+    /// Fills the roles the editor may choose. A saved role the editor may not choose is listed too, as chosen by someone
+    /// with more access; the editor may keep it or change it to a role they may choose. On a new record, such a role (from
+    /// a template) is not offered and the record starts on the visitor.
     /// </summary>
-    /// <param name="roles">Decides which roles the editor may choose.</param>
-    /// <param name="editor">The editor.</param>
-    /// <param name="savedRoleName">The saved role, or <see langword="null"/> for a visitor.</param>
-    /// <param name="visitorText">The text of the visitor choice.</param>
+    /// <param name="roles">The roles.</param>
+    /// <param name="editor">The person editing.</param>
+    /// <param name="savedRoleName">The saved role, or <see langword="null"/> for the visitor.</param>
+    /// <param name="visitorText">The text of the visitor entry.</param>
+    /// <param name="isNew">Whether the record is new.</param>
     /// <returns>A task.</returns>
-    public async Task InitializeAsync(AIServiceIdentityRoles roles, ClaimsPrincipal editor, string savedRoleName, string visitorText)
+    public async Task InitializeAsync(AIServiceIdentityRoles roles, ClaimsPrincipal editor, string savedRoleName, string visitorText, bool isNew = false)
     {
         ArgumentNullException.ThrowIfNull(roles);
+
+        if (isNew && !await roles.CanChooseAsync(editor, savedRoleName))
+        {
+            savedRoleName = null;
+        }
 
         RoleName = savedRoleName;
         Roles = [new SelectListItem(visitorText, string.Empty, string.IsNullOrEmpty(savedRoleName))];
@@ -62,41 +70,20 @@ public class AIServiceIdentityRoleViewModel
 
         if (!string.IsNullOrEmpty(savedRoleName) && !Roles.Any(item => string.Equals(item.Value, savedRoleName, StringComparison.OrdinalIgnoreCase)))
         {
-            // Set by someone with more access: shown, kept, and not changeable here.
+            // Set by someone with more access: kept unless the editor picks another entry.
             Roles.Add(new SelectListItem(savedRoleName, savedRoleName, selected: true));
             IsLocked = true;
         }
     }
 
     /// <summary>
-    /// Gets the role to save from what was posted: the posted role when the editor may choose it, the saved role when
-    /// nothing changed, otherwise nothing (the caller reports the error and keeps the saved role).
+    /// Gets the role to save, by <see cref="AIServiceIdentityRoleRules"/>.
     /// </summary>
-    /// <param name="roles">Decides which roles the editor may choose.</param>
-    /// <param name="editor">The editor.</param>
-    /// <param name="savedRoleName">The saved role.</param>
-    /// <returns>Whether the posted role is allowed, and the role to save.</returns>
-    public async Task<(bool Allowed, string RoleName)> GetRoleToSaveAsync(AIServiceIdentityRoles roles, ClaimsPrincipal editor, string savedRoleName)
-    {
-        ArgumentNullException.ThrowIfNull(roles);
-
-        var posted = string.IsNullOrWhiteSpace(RoleName) ? null : RoleName.Trim();
-
-        if (string.Equals(posted, savedRoleName, StringComparison.OrdinalIgnoreCase))
-        {
-            return (true, savedRoleName);
-        }
-
-        // Changing a role the editor may not choose is refused too: only someone who holds its permissions changes it,
-        // unless the role can't be used any more.
-        var mayLeave = !string.IsNullOrEmpty(savedRoleName) && !await roles.IsUsableAsync(savedRoleName) ||
-            await roles.CanChooseAsync(editor, savedRoleName);
-
-        if (!mayLeave || !await roles.CanChooseAsync(editor, posted))
-        {
-            return (false, savedRoleName);
-        }
-
-        return (true, posted);
-    }
+    /// <param name="roles">The roles.</param>
+    /// <param name="editor">The person editing.</param>
+    /// <param name="savedRoleName">The saved role; <see langword="null"/> for a new record.</param>
+    /// <param name="workChanged">Whether the editor changed the work that runs as the role.</param>
+    /// <returns>The decision.</returns>
+    public Task<AIServiceIdentityRoleDecision> GetRoleToSaveAsync(AIServiceIdentityRoles roles, ClaimsPrincipal editor, string savedRoleName, bool workChanged = false)
+        => AIServiceIdentityRoleRules.DecideAsync(roles, editor, savedRoleName, RoleName, workChanged);
 }

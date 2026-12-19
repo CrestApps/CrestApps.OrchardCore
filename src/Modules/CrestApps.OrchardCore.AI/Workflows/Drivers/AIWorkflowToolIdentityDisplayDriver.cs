@@ -18,6 +18,7 @@ public sealed class AICompletionFromProfileToolIdentityDisplayDriver : DisplayDr
     private static readonly LocalizationSource _profileSource = LocalizationSource.Create<AICompletionFromProfileToolIdentityDisplayDriver>("Profile");
 
     private readonly AIServiceIdentityRoles _roles;
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
@@ -30,10 +31,12 @@ public sealed class AICompletionFromProfileToolIdentityDisplayDriver : DisplayDr
     /// <param name="stringLocalizer">The string localizer.</param>
     public AICompletionFromProfileToolIdentityDisplayDriver(
         AIServiceIdentityRoles roles,
+        AIServiceIdentityWorkSnapshots snapshots,
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<AICompletionFromProfileToolIdentityDisplayDriver> stringLocalizer)
     {
         _roles = roles;
+        _snapshots = snapshots;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
@@ -46,7 +49,8 @@ public sealed class AICompletionFromProfileToolIdentityDisplayDriver : DisplayDr
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(AICompletionFromProfileTask activity, UpdateEditorContext context)
     {
-        activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S);
+        var workChanged = _snapshots.HasChanged(activity, AIServiceIdentityWork.GetTaskWork(activity.Properties, nameof(activity.RunToolsAsRoleName)));
+        activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S, workChanged);
 
         return Edit(activity, context);
     }
@@ -61,6 +65,7 @@ public sealed class AICompletionWithConfigToolIdentityDisplayDriver : DisplayDri
     private static readonly LocalizationSource _promptSource = LocalizationSource.Create<AICompletionWithConfigToolIdentityDisplayDriver>("Prompt");
 
     private readonly AIServiceIdentityRoles _roles;
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
@@ -73,10 +78,12 @@ public sealed class AICompletionWithConfigToolIdentityDisplayDriver : DisplayDri
     /// <param name="stringLocalizer">The string localizer.</param>
     public AICompletionWithConfigToolIdentityDisplayDriver(
         AIServiceIdentityRoles roles,
+        AIServiceIdentityWorkSnapshots snapshots,
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<AICompletionWithConfigToolIdentityDisplayDriver> stringLocalizer)
     {
         _roles = roles;
+        _snapshots = snapshots;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
@@ -89,9 +96,38 @@ public sealed class AICompletionWithConfigToolIdentityDisplayDriver : DisplayDri
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)
     {
-        activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S);
+        var workChanged = _snapshots.HasChanged(activity, AIServiceIdentityWork.GetTaskWork(activity.Properties, nameof(activity.RunToolsAsRoleName)));
+        activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S, workChanged);
 
         return Edit(activity, context);
+    }
+}
+
+/// <summary>
+/// Remembers a workflow AI task's settings before the editors change them. It is registered before every other driver of
+/// the task, and the "Run AI tools as" editor after them, so the editor sees what changed.
+/// </summary>
+/// <typeparam name="TActivity">The task.</typeparam>
+public sealed class AIWorkflowTaskWorkSnapshotDisplayDriver<TActivity> : DisplayDriver<IActivity, TActivity>
+    where TActivity : TaskActivity
+{
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIWorkflowTaskWorkSnapshotDisplayDriver{TActivity}"/> class.
+    /// </summary>
+    /// <param name="snapshots">The work remembered in this request.</param>
+    public AIWorkflowTaskWorkSnapshotDisplayDriver(AIServiceIdentityWorkSnapshots snapshots)
+    {
+        _snapshots = snapshots;
+    }
+
+    /// <inheritdoc/>
+    public override Task<IDisplayResult> UpdateAsync(TActivity activity, UpdateEditorContext context)
+    {
+        _snapshots.Remember(activity, AIServiceIdentityWork.GetTaskWork(activity.Properties, AIServiceIdentityWorkflows.RoleNameProperty));
+
+        return Task.FromResult<IDisplayResult>(null);
     }
 }
 

@@ -82,8 +82,6 @@ public sealed class Startup : StartupBase
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateDataExtractionDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfilePostSessionDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionDisplayDriver>()
-            .AddDisplayDriver<AIProfile, AIProfilePostSessionIdentityDisplayDriver>()
-            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionIdentityDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileChatModeDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateChatModeDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfilePromptSecurityDisplayDriver>()
@@ -313,5 +311,39 @@ public sealed class SiteSettingsRecipesSchemaStartup : StartupBase
     {
         services.AddScoped<ISiteSettingsSchemaDefinition, PromptSecurityOptionsSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, AIVisitorIdentityOptionsSchema>();
+    }
+}
+
+/// <summary>
+/// Registers the drivers that remember the post-session work first, before every other profile and template driver.
+/// </summary>
+public sealed class PostSessionIdentitySnapshotStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MinValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddDisplayDriver<AIProfile, AIProfilePostSessionWorkSnapshotDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionWorkSnapshotDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Registers the "Run post-session tasks as" editors last, so they see every change the other drivers made.
+/// </summary>
+public sealed class PostSessionIdentityEditorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override int Order => int.MaxValue / 2;
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddDisplayDriver<AIProfile, AIProfilePostSessionIdentityDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionIdentityDisplayDriver>();
     }
 }

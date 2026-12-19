@@ -5,15 +5,10 @@
 <div class="ocat-wrapper">
     <label asp-for="RoleName" class="ocat-label">@Model.Label</label>
     <div class="ocat-end">
+        <select asp-for="RoleName" asp-items="Model.Roles" class="form-select"></select>
         @if (Model.IsLocked)
         {
-            <input type="hidden" asp-for="RoleName" />
-            <select class="form-select" asp-items="Model.Roles" disabled></select>
-            <span class="hint">@T["Set by someone with more access. Only someone who holds every permission of this role can change it."]</span>
-        }
-        else
-        {
-            <select asp-for="RoleName" asp-items="Model.Roles" class="form-select"></select>
+            <span class="hint">@T["The role '{0}' was chosen by someone with more access. You may keep it, or change it to the visitor or a role you may choose, but while it stays you can't change the work that runs as it.", Model.RoleName]</span>
         }
         <span asp-validation-for="RoleName" class="text-danger"></span>
         <span class="hint">@Model.Hint</span>

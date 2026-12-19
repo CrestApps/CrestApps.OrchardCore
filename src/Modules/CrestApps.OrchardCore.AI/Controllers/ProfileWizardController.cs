@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
@@ -156,6 +157,8 @@ public sealed class ProfileWizardController : Controller
 
             return RedirectToAction(nameof(ProfilesController.Index), "Profiles");
         }
+
+        await AIServiceIdentityTemplates.KeepOnlyChoosableRoleAsync(HttpContext.RequestServices, profile, User);
 
         profile.Name = model.Name?.Trim();
         profile.DisplayText = model.DisplayText?.Trim();

@@ -9,6 +9,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -331,6 +332,8 @@ public sealed class SaveAIProfileTool : AIFunction
         {
             return "Nothing was saved: a new profile could not be made from the template.";
         }
+
+        await AIServiceIdentityTemplates.KeepOnlyChoosableRoleAsync(services, profile, AIModuleTools.GetCaller(services));
 
         profile.Name = name?.Trim();
         profile.DisplayText = title?.Trim();

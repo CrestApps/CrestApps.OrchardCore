@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +57,13 @@ internal sealed class SaveAIProfilePolicy : AIProfileCapabilityChangePolicy
             return (null, null);
         }
 
-        return (null, await factory.NewFromTemplateAsync(template));
+        var profile = await factory.NewFromTemplateAsync(template);
+
+        if (profile is not null)
+        {
+            await AIServiceIdentityTemplates.KeepOnlyChoosableRoleAsync(_serviceProvider, profile, context.User);
+        }
+
+        return (null, profile);
     }
 }

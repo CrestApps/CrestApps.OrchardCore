@@ -19,6 +19,7 @@ public sealed class AIProfilePostSessionIdentityDisplayDriver : DisplayDriver<AI
     private static readonly LocalizationSource _postSessionProcessingSource = LocalizationSource.Create<AIProfilePostSessionIdentityDisplayDriver>("Post-session processing");
 
     private readonly AIServiceIdentityRoles _roles;
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
@@ -31,10 +32,12 @@ public sealed class AIProfilePostSessionIdentityDisplayDriver : DisplayDriver<AI
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIProfilePostSessionIdentityDisplayDriver(
         AIServiceIdentityRoles roles,
+        AIServiceIdentityWorkSnapshots snapshots,
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<AIProfilePostSessionIdentityDisplayDriver> stringLocalizer)
     {
         _roles = roles;
+        _snapshots = snapshots;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
@@ -49,15 +52,18 @@ public sealed class AIProfilePostSessionIdentityDisplayDriver : DisplayDriver<AI
             profile.GetSettings<AIServiceIdentitySettings>()?.RoleName,
             S["Run post-session tasks as"],
             S["Post-session tasks read what the customer wrote, so they run as a visitor unless you choose a role. Give the role only what the tasks need, such as sending notifications or e-mails with AI tools. You can choose only a role whose every permission you hold; the Administrator role is never offered."],
-            S["Visitor (default)"]))
+            S["Visitor (default)"],
+            context.IsNew))
             .Location(l => l.Zone("Content", "10.5").Tab(_dataProcessingAndMetricsSource, "10").Card(_postSessionProcessingSource, "10"));
     }
 
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)
     {
-        var saved = profile.GetSettings<AIServiceIdentitySettings>()?.RoleName;
-        var roleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, saved, S);
+        // A new profile's role may come from its template: it counts as the editor's own choice.
+        var saved = context.IsNew ? null : profile.GetSettings<AIServiceIdentitySettings>()?.RoleName;
+        var workChanged = _snapshots.HasChanged(profile, AIServiceIdentityWork.GetPostSessionWork(profile));
+        var roleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, saved, S, workChanged);
 
         profile.AlterSettings<AIServiceIdentitySettings>(settings => settings.RoleName = roleName);
 
@@ -74,6 +80,7 @@ public sealed class AIProfileTemplatePostSessionIdentityDisplayDriver : DisplayD
     private static readonly LocalizationSource _postSessionProcessingSource = LocalizationSource.Create<AIProfileTemplatePostSessionIdentityDisplayDriver>("Post-session processing");
 
     private readonly AIServiceIdentityRoles _roles;
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
@@ -86,10 +93,12 @@ public sealed class AIProfileTemplatePostSessionIdentityDisplayDriver : DisplayD
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIProfileTemplatePostSessionIdentityDisplayDriver(
         AIServiceIdentityRoles roles,
+        AIServiceIdentityWorkSnapshots snapshots,
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<AIProfileTemplatePostSessionIdentityDisplayDriver> stringLocalizer)
     {
         _roles = roles;
+        _snapshots = snapshots;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
@@ -104,7 +113,8 @@ public sealed class AIProfileTemplatePostSessionIdentityDisplayDriver : DisplayD
             template.GetOrCreate<AIServiceIdentitySettings>().RoleName,
             S["Run post-session tasks as"],
             S["Post-session tasks read what the customer wrote, so they run as a visitor unless you choose a role. Give the role only what the tasks need, such as sending notifications or e-mails with AI tools. You can choose only a role whose every permission you hold; the Administrator role is never offered."],
-            S["Visitor (default)"]))
+            S["Visitor (default)"],
+            context.IsNew))
             .Location(l => l.Zone("Content", "10.5").Tab(_dataProcessingAndMetricsSource, "10").Card(_postSessionProcessingSource, "10"))
             .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
     }
@@ -117,11 +127,63 @@ public sealed class AIProfileTemplatePostSessionIdentityDisplayDriver : DisplayD
             return null;
         }
 
-        var saved = template.GetOrCreate<AIServiceIdentitySettings>().RoleName;
-        var roleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, saved, S);
+        var saved = context.IsNew ? null : template.GetOrCreate<AIServiceIdentitySettings>().RoleName;
+        var workChanged = _snapshots.HasChanged(template, AIServiceIdentityWork.GetPostSessionWork(template));
+        var roleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, saved, S, workChanged);
 
         template.Put(new AIServiceIdentitySettings { RoleName = roleName });
 
         return Edit(template, context);
+    }
+}
+
+/// <summary>
+/// Remembers a profile's post-session work before the editors change it. It is registered before every other profile
+/// driver, so <see cref="AIProfilePostSessionIdentityDisplayDriver"/>, registered after them, sees what changed.
+/// </summary>
+public sealed class AIProfilePostSessionWorkSnapshotDisplayDriver : DisplayDriver<AIProfile>
+{
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIProfilePostSessionWorkSnapshotDisplayDriver"/> class.
+    /// </summary>
+    /// <param name="snapshots">The work remembered in this request.</param>
+    public AIProfilePostSessionWorkSnapshotDisplayDriver(AIServiceIdentityWorkSnapshots snapshots)
+    {
+        _snapshots = snapshots;
+    }
+
+    /// <inheritdoc/>
+    public override Task<IDisplayResult> UpdateAsync(AIProfile profile, UpdateEditorContext context)
+    {
+        _snapshots.Remember(profile, AIServiceIdentityWork.GetPostSessionWork(profile));
+
+        return Task.FromResult<IDisplayResult>(null);
+    }
+}
+
+/// <summary>
+/// Remembers a template's post-session work before the editors change it.
+/// </summary>
+public sealed class AIProfileTemplatePostSessionWorkSnapshotDisplayDriver : DisplayDriver<AIProfileTemplate>
+{
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIProfileTemplatePostSessionWorkSnapshotDisplayDriver"/> class.
+    /// </summary>
+    /// <param name="snapshots">The work remembered in this request.</param>
+    public AIProfileTemplatePostSessionWorkSnapshotDisplayDriver(AIServiceIdentityWorkSnapshots snapshots)
+    {
+        _snapshots = snapshots;
+    }
+
+    /// <inheritdoc/>
+    public override Task<IDisplayResult> UpdateAsync(AIProfileTemplate template, UpdateEditorContext context)
+    {
+        _snapshots.Remember(template, AIServiceIdentityWork.GetPostSessionWork(template));
+
+        return Task.FromResult<IDisplayResult>(null);
     }
 }

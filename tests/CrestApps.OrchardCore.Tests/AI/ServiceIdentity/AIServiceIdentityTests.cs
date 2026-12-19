@@ -28,6 +28,7 @@ public sealed class AIServiceIdentityTests
     internal static readonly Permission SendNotifications = new("SendNotifications", LocalizationSource.Create("Send notifications"));
     internal static readonly Permission ViewOrders = new("ViewOrders", LocalizationSource.Create("View orders"));
     internal static readonly Permission ManageSettings = new("ManageSettings", LocalizationSource.Create("Manage settings"));
+    internal static readonly Permission ManageUsers = new("ManageUsers", LocalizationSource.Create("Manage users"), isSecurityCritical: true);
 
     [Fact]
     public async Task ARoleIdentity_HoldsExactlyTheRolesPermissions_NotTheAuthenticatedRoles()
@@ -141,16 +142,18 @@ public sealed class AIServiceIdentityTests
     {
         var roles = CreateServices().GetRequiredService<AIServiceIdentityRoles>();
 
-        Assert.Equal((false, (string)null), await new AIServiceIdentityRoleViewModel { RoleName = "Support" }.GetRoleToSaveAsync(roles, Editor(), null));
-        Assert.Equal((false, (string)null), await new AIServiceIdentityRoleViewModel { RoleName = "Administrator" }.GetRoleToSaveAsync(roles, Editor(), null));
-        Assert.Equal((true, "Notifier"), await new AIServiceIdentityRoleViewModel { RoleName = "Notifier" }.GetRoleToSaveAsync(roles, Editor(), null));
+        Assert.Equal(new AIServiceIdentityRoleDecision(null, AIServiceIdentityRoleRefusal.RoleNotChoosable), await new AIServiceIdentityRoleViewModel { RoleName = "Support" }.GetRoleToSaveAsync(roles, Editor(), null));
+        Assert.Equal(new AIServiceIdentityRoleDecision(null, AIServiceIdentityRoleRefusal.RoleNotChoosable), await new AIServiceIdentityRoleViewModel { RoleName = "Administrator" }.GetRoleToSaveAsync(roles, Editor(), null));
+        Assert.Equal(new AIServiceIdentityRoleDecision("Notifier", AIServiceIdentityRoleRefusal.None), await new AIServiceIdentityRoleViewModel { RoleName = "Notifier" }.GetRoleToSaveAsync(roles, Editor(), null));
 
-        // Support was set by someone with more access: the editor can't swap it or clear it, but saving as is keeps it.
-        Assert.Equal((false, "Support"), await new AIServiceIdentityRoleViewModel { RoleName = string.Empty }.GetRoleToSaveAsync(roles, Editor(), "Support"));
-        Assert.Equal((true, "Support"), await new AIServiceIdentityRoleViewModel { RoleName = "Support" }.GetRoleToSaveAsync(roles, Editor(), "Support"));
+        // Support was set by someone with more access: saving as is keeps it, and the editor may always step down to the
+        // visitor, but may not change the work that runs as it.
+        Assert.Equal(new AIServiceIdentityRoleDecision("Support", AIServiceIdentityRoleRefusal.None), await new AIServiceIdentityRoleViewModel { RoleName = "Support" }.GetRoleToSaveAsync(roles, Editor(), "Support"));
+        Assert.Equal(new AIServiceIdentityRoleDecision(null, AIServiceIdentityRoleRefusal.None), await new AIServiceIdentityRoleViewModel { RoleName = string.Empty }.GetRoleToSaveAsync(roles, Editor(), "Support"));
+        Assert.Equal(new AIServiceIdentityRoleDecision("Support", AIServiceIdentityRoleRefusal.WorkChangedUnderRole), await new AIServiceIdentityRoleViewModel { RoleName = "Support" }.GetRoleToSaveAsync(roles, Editor(), "Support", workChanged: true));
 
         // A saved role that may no longer be used can be cleared by anyone.
-        Assert.Equal((true, (string)null), await new AIServiceIdentityRoleViewModel { RoleName = string.Empty }.GetRoleToSaveAsync(roles, Editor(), "Owners"));
+        Assert.Equal(new AIServiceIdentityRoleDecision(null, AIServiceIdentityRoleRefusal.None), await new AIServiceIdentityRoleViewModel { RoleName = string.Empty }.GetRoleToSaveAsync(roles, Editor(), "Owners"));
     }
 
     [Fact]
@@ -182,6 +185,7 @@ public sealed class AIServiceIdentityTests
         services.AddScoped<IAuthorizationHandler, AuthenticatedRoleHandler>();
         services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
         services.AddSingleton(CreateRoleService());
+        services.AddSingleton(CreatePermissionService());
         services.AddSingleton(profileManager.Object);
         services.AddScoped<AIServiceIdentityRoles>();
         services.AddScoped<IAIServiceIdentityRoleSource, AIProfilePostSessionRoleSource>();
@@ -196,7 +200,7 @@ public sealed class AIServiceIdentityTests
     private static ClaimsPrincipal SignedInUser()
         => new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "u1")], "Identity.Application"));
 
-    private static ClaimsPrincipal Editor()
+    internal static ClaimsPrincipal Editor()
         => new(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, "editor"),
@@ -215,6 +219,7 @@ public sealed class AIServiceIdentityTests
             ["Notifier"] = [new Claim(Permission.ClaimType, SendNotifications.Name)],
             ["Support"] = [new Claim(Permission.ClaimType, SendNotifications.Name), new Claim(Permission.ClaimType, ManageSettings.Name)],
             ["Owners"] = [new Claim(Permission.ClaimType, "SiteOwner")],
+            ["UserAdmins"] = [new Claim(Permission.ClaimType, ManageUsers.Name)],
         };
 
         var roleService = new Mock<IRoleService>();
@@ -229,6 +234,16 @@ public sealed class AIServiceIdentityTests
             .Returns((string name) => new ValueTask<bool>(string.Equals(name, "Administrator", StringComparison.OrdinalIgnoreCase)));
 
         return roleService.Object;
+    }
+
+    private static IPermissionService CreatePermissionService()
+    {
+        var permissionService = new Mock<IPermissionService>();
+        permissionService
+            .Setup(service => service.GetPermissionsAsync())
+            .Returns(() => ValueTask.FromResult<IEnumerable<Permission>>([SendNotifications, ViewOrders, ManageSettings, ManageUsers]));
+
+        return permissionService.Object;
     }
 
     /// <summary>

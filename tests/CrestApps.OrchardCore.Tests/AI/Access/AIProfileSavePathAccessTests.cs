@@ -1,0 +1,109 @@
+using System.Security.Claims;
+using CrestApps.Core;
+using CrestApps.Core.AI;
+using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.AI.A2A.Services;
+using CrestApps.OrchardCore.AI.A2A.Handlers;
+using CrestApps.OrchardCore.AI.Chat.Interactions.Controllers;
+using CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.Tests.Agent;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Moq;
+
+namespace CrestApps.OrchardCore.Tests.AI.Access;
+
+/// <summary>
+/// The save paths a review found unchecked: the Profile Builder save, the chat interaction hub's agents, and the agent
+/// card's view of the caller.
+/// </summary>
+public sealed class AIProfileSavePathAccessTests
+{
+    private static readonly ClaimsPrincipal _editor = new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "editor")], "Test"));
+
+    [Fact]
+    public async Task TheProfileBuilderSave_RefusesAConnectionTheUserMayNotAdd()
+    {
+        // Arrange
+        await using var services = CreateServices(mayManage: false);
+        var before = new AIProfile();
+        var after = new AIProfile();
+        after.Put(new AIProfileMcpMetadata { ConnectionIds = ["crm"] });
+
+        // Act
+        var refused = await ProfileBuilderController.CheckCapabilitiesAsync(services, before, after, _editor, TestContext.Current.CancellationToken);
+        var unchanged = await ProfileBuilderController.CheckCapabilitiesAsync(services, before, before, _editor, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("crm", refused, StringComparison.Ordinal);
+        Assert.Null(unchanged);
+    }
+
+    [Fact]
+    public async Task TheChatInteractionHub_ChangesOnlyTheAgentsTheUserMayUse_AndKeepsTheOthers()
+    {
+        // Arrange
+        var agents = new[]
+        {
+            new AIProfile { Name = "public", Type = AIProfileType.Agent, Description = "Answers questions." },
+            new AIProfile { Name = "secret", Type = AIProfileType.Agent, Description = "Moves money." },
+        };
+        var profileManager = new Mock<IAIProfileManager>();
+        profileManager.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync(agents);
+        await using var services = new ServiceCollection()
+            .AddSingleton(profileManager.Object)
+            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, resource) => resource is string name && name == "public"))
+            .BuildServiceProvider();
+
+        // Act
+        var added = await ChatInteractionHub.MergeAgentsAsync(services, _editor, ["public", "secret"], []);
+        var kept = await ChatInteractionHub.MergeAgentsAsync(services, _editor, [], ["secret", "public"]);
+
+        // Assert
+        Assert.Equal(["public"], added);
+        Assert.Equal(["secret"], kept);
+    }
+
+    [Fact]
+    public async Task TheAgentCard_ReadsTheCallerWithTheA2ASchemes_WhenItSendsCredentials()
+    {
+        // Arrange
+        var keyClient = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "key")], A2AApiKeyAuthenticationDefaults.AuthenticationScheme));
+        var authentication = new Mock<IAuthenticationService>();
+        authentication
+            .Setup(service => service.AuthenticateAsync(It.IsAny<HttpContext>(), A2AApiKeyAuthenticationDefaults.AuthenticationScheme))
+            .ReturnsAsync(AuthenticateResult.Success(new AuthenticationTicket(keyClient, A2AApiKeyAuthenticationDefaults.AuthenticationScheme)));
+        var requestServices = new ServiceCollection().AddSingleton(authentication.Object).BuildServiceProvider();
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+        var withKey = new DefaultHttpContext { RequestServices = requestServices, User = anonymous };
+        withKey.Request.Headers.Authorization = "Bearer the-key";
+        var withoutKey = new DefaultHttpContext { RequestServices = requestServices, User = anonymous };
+
+        // Act & Assert
+        Assert.Same(keyClient, await A2AWellKnownEndpointHandler.GetCallerAsync(withKey));
+        Assert.Same(anonymous, await A2AWellKnownEndpointHandler.GetCallerAsync(withoutKey));
+    }
+
+    private static ServiceProvider CreateServices(bool mayManage)
+    {
+        var profileManager = new Mock<IAIProfileManager>();
+        profileManager.Setup(manager => manager.GetAsync(It.IsAny<AIProfileType>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        return new ServiceCollection()
+            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => mayManage))
+            .AddSingleton(Mock.Of<IAIToolAccessEvaluator>())
+            .AddSingleton(Options.Create(new AIToolDefinitionOptions()))
+            .AddSingleton(profileManager.Object)
+            .AddScoped<IAIProfileCapabilityAccessCheck, McpConnectionProfileAccessCheck>()
+            .BuildServiceProvider();
+    }
+}

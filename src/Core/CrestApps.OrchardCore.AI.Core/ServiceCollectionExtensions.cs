@@ -56,6 +56,8 @@ public static class ServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Scoped<IAIServiceIdentityProvider, OrchardCoreAIServiceIdentityProvider>());
         services
             .AddScoped<AIServiceIdentityRoles>()
+            .AddScoped<AIServiceIdentityWorkSnapshots>()
+            .AddScoped<IAIProfileCapabilityAccessCheck, AIServiceIdentityProfileAccessCheck>()
             .AddScoped<IAIServiceIdentityRoleSource, AIProfilePostSessionRoleSource>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIServiceIdentityProfileHandler>()
             .AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();

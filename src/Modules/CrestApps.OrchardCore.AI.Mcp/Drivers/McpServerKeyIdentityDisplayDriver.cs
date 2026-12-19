@@ -24,6 +24,7 @@ public sealed class McpServerKeyIdentityDisplayDriver : SiteDisplayDriver<McpSer
     private static readonly LocalizationSource _authenticationSource = LocalizationSource.Create<McpServerKeyIdentityDisplayDriver>("Authentication");
 
     private readonly AIServiceIdentityRoles _roles;
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
@@ -43,12 +44,14 @@ public sealed class McpServerKeyIdentityDisplayDriver : SiteDisplayDriver<McpSer
     /// <param name="stringLocalizer">The string localizer.</param>
     public McpServerKeyIdentityDisplayDriver(
         AIServiceIdentityRoles roles,
+        AIServiceIdentityWorkSnapshots snapshots,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IStringLocalizer<McpServerKeyIdentityDisplayDriver> stringLocalizer)
     {
         _roles = roles;
+        _snapshots = snapshots;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         _optionsUpdateNotifier = optionsUpdateNotifier;
@@ -87,10 +90,19 @@ public sealed class McpServerKeyIdentityDisplayDriver : SiteDisplayDriver<McpSer
             return null;
         }
 
-        settings.KeyRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, user, settings.KeyRoleName, S);
+        var keyChanged = _snapshots.HasChanged(settings, GetKeyWork(settings));
+        settings.KeyRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, user, settings.KeyRoleName, S, keyChanged);
 
         _optionsUpdateNotifier.RequestUpdate<McpServerOptions>();
 
         return await EditAsync(site, settings, context);
     }
+
+    /// <summary>
+    /// Gets what lets a client in as the key's role: the authentication type and the key.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <returns>A text that changes when either changes.</returns>
+    internal static string GetKeyWork(McpServerSettings settings)
+        => settings is null ? string.Empty : $"{settings.AuthenticationType}|{McpServerApiKeys.GetHash(settings)}";
 }

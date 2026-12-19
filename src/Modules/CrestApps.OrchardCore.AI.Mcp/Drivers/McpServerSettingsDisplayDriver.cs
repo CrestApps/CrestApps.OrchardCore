@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Models;
@@ -37,6 +38,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
+    private readonly AIServiceIdentityWorkSnapshots _snapshots;
 
     internal readonly IStringLocalizer S;
 
@@ -59,8 +61,10 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         IAIToolAccessEvaluator toolAccessEvaluator,
         IHttpContextAccessor httpContextAccessor,
         IOptionsUpdateNotifier optionsUpdateNotifier,
-        IStringLocalizer<McpServerSettingsDisplayDriver> stringLocalizer)
+        IStringLocalizer<McpServerSettingsDisplayDriver> stringLocalizer,
+        AIServiceIdentityWorkSnapshots snapshots = null)
     {
+        _snapshots = snapshots;
         _toolDefinitions = toolDefinitions.Value;
         _instanceAccessor = instanceAccessor;
         _authorizationService = authorizationService;
@@ -162,6 +166,10 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         {
             return null;
         }
+
+        // The key editor, which runs after this one, refuses a new key or authentication for a role the user may not
+        // choose: the stronger role would answer to a key the user set.
+        _snapshots?.Remember(settings, McpServerKeyIdentityDisplayDriver.GetKeyWork(settings));
 
         var model = new McpServerSettingsViewModel();
 

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI;
@@ -224,7 +225,7 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
 
         // Agents follow the same rule: the user adds or removes only the agents they may use, and the ones someone with
         // more access chose stay.
-        interaction.AgentNames = [.. await MergeAgentsAsync(services, interaction.AgentNames, savedAgentNames)];
+        interaction.AgentNames = [.. await MergeAgentsAsync(services, Context.User, interaction.AgentNames, savedAgentNames)];
 
         // The chat interaction saves its editor through this hub (there is no form POST), so the
         // metadata-driven model parameters are collected as namespaced "setting-input" values and persisted
@@ -237,7 +238,16 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
         });
     }
 
-    private async Task<string[]> MergeAgentsAsync(IServiceProvider services, IEnumerable<string> posted, IEnumerable<string> saved)
+    /// <summary>
+    /// Merges the agents a user posted with the saved ones: a user adds or removes only agents they may use, and the
+    /// ones someone with more access chose stay.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="user">The user saving the interaction.</param>
+    /// <param name="posted">The posted agent names.</param>
+    /// <param name="saved">The saved agent names.</param>
+    /// <returns>The agent names to save.</returns>
+    internal static async Task<string[]> MergeAgentsAsync(IServiceProvider services, ClaimsPrincipal user, IEnumerable<string> posted, IEnumerable<string> saved)
     {
         var agents = (await services.GetRequiredService<IAIProfileManager>().GetAsync(AIProfileType.Agent) ?? [])
             .Where(agent => agent.IsUserSelectableAgent() && !string.IsNullOrWhiteSpace(agent.Name))
@@ -249,7 +259,7 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
 
         foreach (var agent in agents)
         {
-            if (await authorizationService.AuthorizeAsync(Context.User, AIPermissions.AccessAIAgent, (object)agent))
+            if (await authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent))
             {
                 usable.Add(agent);
             }

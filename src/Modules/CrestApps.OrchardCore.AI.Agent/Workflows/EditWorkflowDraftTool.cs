@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.Recipes.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -196,6 +198,21 @@ public sealed class EditWorkflowDraftTool : AIFunction
                 activity = (string)null,
                 message = $"Another workflow is already named '{workflowType.Name}'. Give this one another name so people can tell them apart.",
             });
+        }
+
+        // A new workflow's AI tasks may run their tools only as a role the caller may choose.
+        var roles = services.GetService<AIServiceIdentityRoles>();
+
+        if (roles is not null)
+        {
+            foreach (var (activity, roleName) in await AIServiceIdentityWorkflows.FindUnchoosableRolesAsync(roles, AIModuleTools.GetCaller(services), workflowType.Activities))
+            {
+                builder.Errors.Add(new
+                {
+                    activity = builder.Activities.FirstOrDefault(entry => ReferenceEquals(entry.Record, activity)).Alias,
+                    message = $"{AIServiceIdentityWorkflows.RoleNameProperty} names the role '{roleName}', which the user may not choose. Leave it empty to run the AI tools as a visitor, or name a role whose every permission the user holds.",
+                });
+            }
         }
 
         var checks = new

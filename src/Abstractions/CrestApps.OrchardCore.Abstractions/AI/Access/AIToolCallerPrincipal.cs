@@ -29,6 +29,12 @@ public static class AIToolCallerPrincipal
 
     private const string OpenIdApplicationEntityType = "application";
 
+    private const string ClientIdClaimType = "client_id";
+
+    private const string AuthorizedPartyClaimType = "azp";
+
+    private const string SubjectClaimType = "sub";
+
     /// <summary>
     /// Gets the caller, signed in or not. The caller <see cref="IUserAccessor"/> holds is always trusted, also a visitor who
     /// is not signed in: a phone or SMS channel publishes the customer as a visitor on purpose, even when a staff member's
@@ -101,6 +107,8 @@ public static class AIToolCallerPrincipal
 
     /// <summary>
     /// Determines whether a principal is an API key, a host key or an OpenID application that signed in without a user.
+    /// An OpenID token is an application's when Orchard Core marks it so (<c>oc:entyp</c>), or, from another
+    /// authorization server, when its subject is its client ID (the client credentials grant, RFC 9068 section 2.2).
     /// </summary>
     /// <param name="principal">The principal.</param>
     /// <returns><see langword="true"/> when the principal is an application, not a person.</returns>
@@ -111,7 +119,15 @@ public static class AIToolCallerPrincipal
             return false;
         }
 
-        return principal.HasClaim(claim => claim.Type is ApiKeyClaimType or HostKeyClaimType ||
-            (claim.Type == OpenIdEntityTypeClaimType && claim.Value == OpenIdApplicationEntityType));
+        if (principal.HasClaim(claim => claim.Type is ApiKeyClaimType or HostKeyClaimType ||
+            (claim.Type == OpenIdEntityTypeClaimType && claim.Value == OpenIdApplicationEntityType)))
+        {
+            return true;
+        }
+
+        var clientId = principal.FindFirst(ClientIdClaimType)?.Value ?? principal.FindFirst(AuthorizedPartyClaimType)?.Value;
+        var subject = principal.FindFirst(SubjectClaimType)?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        return !string.IsNullOrEmpty(clientId) && string.Equals(subject, clientId, StringComparison.Ordinal);
     }
 }
