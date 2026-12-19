@@ -1,11 +1,14 @@
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Security;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Acp;
 
 /// <summary>
 /// Applies a platform's request signing settings to an ACP request: a platform that requires signed requests must sign
-/// every one; any other platform with a public key may sign, and a request it signs must verify.
+/// every one; any other platform with a public key may sign, and a request it signs must verify. A verified signature is
+/// accepted only with the request it first came with (<see cref="AcpSignatureReplayGuard"/>).
 /// </summary>
 public static class AcpSignatureCheck
 {
@@ -52,6 +55,41 @@ public static class AcpSignatureCheck
             AcpSignatureVerification.StaleTimestamp => "The Timestamp is too far from the store's clock.",
             _ => "The signature doesn't match the request.",
         };
+    }
+
+    /// <summary>
+    /// The message of a verified signature that already came with another request.
+    /// </summary>
+    public const string ReplayedMessage = "The signature was already used with another request: sign each request.";
+
+    /// <summary>
+    /// Returns why a request's signature isn't accepted, or <see langword="null"/> when it is (or isn't needed). A verified
+    /// signature must not have come with another request: another operation, checkout session or idempotency key.
+    /// </summary>
+    /// <param name="httpContext">The HTTP context.</param>
+    /// <param name="platform">The signed-in platform.</param>
+    /// <param name="input">The signed bytes, or <see langword="null"/> when the body isn't JSON.</param>
+    /// <param name="signature">The <c>Signature</c> header or <c>meta.signature</c>.</param>
+    /// <param name="timestamp">The <c>Timestamp</c> header or <c>meta.timestamp</c>.</param>
+    /// <param name="target">The request, from <see cref="AcpSignatureReplayGuard.GetTarget(string, string, string)"/>.</param>
+    public static async Task<string> CheckAsync(HttpContext httpContext, AgentPlatform platform, byte[] input, string signature, string timestamp, string target)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        ArgumentNullException.ThrowIfNull(platform);
+
+        var error = Check(platform, input, signature, timestamp, AcpRequestFilter.GetNow(httpContext));
+
+        // Only a signature that was verified is kept; one the store ignores (no key) binds nothing.
+        if (error is not null || string.IsNullOrWhiteSpace(signature) || string.IsNullOrWhiteSpace(platform.AcpSignaturePublicKey))
+        {
+            return error;
+        }
+
+        var guard = httpContext.RequestServices.GetRequiredService<AcpSignatureReplayGuard>();
+
+        return await guard.TryUseAsync(platform.ItemId, input, signature, target, httpContext.RequestAborted)
+            ? null
+            : ReplayedMessage;
     }
 
     /// <summary>

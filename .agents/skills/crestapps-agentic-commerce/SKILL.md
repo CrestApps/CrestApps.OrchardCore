@@ -65,7 +65,9 @@ UCP REST (UcpEndpoints)  UCP A2A (UcpA2aEndpoints)  UCP MCP (UcpMcpEndpoints)  A
 - **ACP request signatures** (`AcpRequestSignature` in Core, `AcpSignatureCheck` in the module): ES256 over the RFC
   8785 canonical JSON of the body (MCP: of `payload`), `Timestamp` checked against the platform's skew. The timestamp
   isn't signed (no ACP source defines that). .NET 10 has no Ed25519, so don't add it without a vetted library. The
-  public key is configuration: it is exported, and validated in `AgentPlatformHandler.ValidatingAsync`.
+  public key is configuration: it is exported, and validated in `AgentPlatformHandler.ValidatingAsync`. Because only the
+  body is signed, call `AcpSignatureCheck.CheckAsync` with `AcpSignatureReplayGuard.GetTarget(...)` (operation named
+  as the MCP tool, checkout id, idempotency key): it binds each verified signature to its first request for 24 hours.
 
 A new binding is a new endpoint plus a mapper over `IAgentCheckoutService`. Never call carts, orders or
 providers from an endpoint. A new UCP binding calls `UcpOperations` (create, get, update, complete with the checkout

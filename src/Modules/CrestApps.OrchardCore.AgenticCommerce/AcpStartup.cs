@@ -19,6 +19,7 @@ public sealed class AcpStartup : StartupBase
     {
         services.AddScoped<AcpCheckoutMapper>();
         services.AddScoped<AcpCheckoutOperations>();
+        services.AddScoped<AcpSignatureReplayGuard>();
         services.AddScoped<IAgentOrderPublisher, AcpOrderPublisher>();
         services.AddScoped<IWebhookDeliveryFormatter, AcpOrderWebhookFormatter>();
     }

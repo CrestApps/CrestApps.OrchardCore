@@ -162,13 +162,15 @@ public static class AcpMcpEndpoints
             return AcpError(id, versionError);
         }
 
-        // The payload is signed as the REST body is, so one signature serves both bindings.
-        var signatureError = AcpSignatureCheck.Check(
+        // The payload is signed as the REST body is, so one signature serves both bindings. ACP signs only the payload,
+        // so the signature is bound to the tool, the checkout session and the idempotency key it first came with.
+        var signatureError = await AcpSignatureCheck.CheckAsync(
+            httpContext,
             request.Platform,
             AcpRequestSignature.GetSigningInput(call.Payload),
             call.Signature,
             call.Timestamp,
-            AcpRequestFilter.GetNow(httpContext));
+            AcpSignatureReplayGuard.GetTarget(call.Tool, call.Id, call.IdempotencyKey));
 
         if (signatureError is not null)
         {
