@@ -74,6 +74,29 @@ public sealed class AIToolAccessRuleListTests
         "search_documents",
     ];
 
+    /// <summary>
+    /// Tools whose kind was corrected: the calendar tools e-mail the attendees, the data connection tools call the
+    /// connected system, and the tenant and feature tools change what the site or a tenant can do.
+    /// </summary>
+    [Theory]
+    [InlineData("createCalendarEvent", AIToolKind.External)]
+    [InlineData("updateCalendarEvent", AIToolKind.External)]
+    [InlineData("moveCalendarEvent", AIToolKind.External)]
+    [InlineData("cancelCalendarEvent", AIToolKind.External)]
+    [InlineData("testDataConnection", AIToolKind.External)]
+    [InlineData("refreshConnectedDataSet", AIToolKind.External)]
+    [InlineData("createTenant", AIToolKind.Security)]
+    [InlineData("enableTenant", AIToolKind.Security)]
+    [InlineData("enableSiteFeature", AIToolKind.Security)]
+    public void TheTool_HasTheKindOfWhatItDoes(string toolName, AIToolKind kind)
+    {
+        // Act
+        Assert.True(AIAgentRosterTests.RegisteredTools.Tools.TryGetValue(toolName, out var tool), toolName);
+
+        // Assert
+        Assert.Equal(kind, tool.Kind);
+    }
+
     [Fact]
     public void TheList_MatchesTheRegisteredTools()
     {

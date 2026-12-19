@@ -203,7 +203,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Create tenant"])
             .WithDescription(S["Creates a new tenant in the Orchard Core application."])
             .WithCategory(S["Tenants management"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
@@ -227,7 +227,7 @@ public sealed class TenantsStartup : StartupBase
             .WithTitle(S["Enable tenant"])
             .WithDescription(S["Enables a tenant that is currently disabled."])
             .WithCategory(S["Tenants management"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageTenants)
             .Selectable();
 
@@ -533,7 +533,7 @@ public sealed class FeaturesStartup : StartupBase
             .WithTitle(S["Enable site feature"])
             .WithDescription(S["Enable site features."])
             .WithCategory(S["Features management"])
-            .AsWrite()
+            .AsSecurity()
             .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
