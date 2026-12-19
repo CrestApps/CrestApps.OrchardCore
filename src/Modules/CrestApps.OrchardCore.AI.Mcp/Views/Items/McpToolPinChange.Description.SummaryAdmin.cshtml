@@ -1,0 +1,35 @@
+@using System.Text.Json
+@using CrestApps.Core.AI.Mcp.Models
+@using OrchardCore.DisplayManagement.Views
+
+@model ShapeViewModel<McpToolPinChange>
+
+@{
+    var tool = Model.Value.Tool;
+    var parameters = new List<string>();
+
+    if (tool?.InputSchema is JsonElement schema
+        && schema.ValueKind == JsonValueKind.Object
+        && schema.TryGetProperty("properties", out var properties)
+        && properties.ValueKind == JsonValueKind.Object)
+    {
+        parameters.AddRange(properties.EnumerateObject().Select(property => property.Name));
+    }
+}
+
+<div class="admin-list-secondary">
+    @if (Model.Value.State == McpToolPinState.Changed)
+    {
+        <div class="text-warning-emphasis">@T["The server changed this tool's description or input since it was accepted. Read them again before you accept it."]</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(tool?.Description))
+    {
+        <div>@tool.Description</div>
+    }
+
+    @if (parameters.Count > 0)
+    {
+        <div>@T["Input:"] <span class="font-monospace">@string.Join(", ", parameters)</span></div>
+    }
+</div>

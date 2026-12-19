@@ -20,6 +20,12 @@ public class McpConnectionToolAccessViewModel
     /// </summary>
     [BindNever]
     public IList<SelectListItem> PermissionOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the identifier of the connection, empty while it is created.
+    /// </summary>
+    [BindNever]
+    public string ConnectionId { get; set; }
 }
 
 /// <summary>

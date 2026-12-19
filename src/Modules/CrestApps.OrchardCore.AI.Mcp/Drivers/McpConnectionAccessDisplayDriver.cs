@@ -58,6 +58,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
                 await _ruleEditor.PopulateOptionsAsync(rules);
 
                 model.PermissionOptions = rules.PermissionOptions;
+                model.ConnectionId = context is { IsNew: true } ? null : connection.ItemId;
                 model.Tools = GetToolNames(connection, access)
                     .Select(name => ToRow(name, access?.Tools?.GetValueOrDefault(name)))
                     .ToList();

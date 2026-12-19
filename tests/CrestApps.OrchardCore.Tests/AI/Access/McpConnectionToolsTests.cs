@@ -1,0 +1,180 @@
+using System.Security.Claims;
+using CrestApps.Core;
+using CrestApps.Core.AI.Mcp;
+using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Mcp.Controllers;
+using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.AI.Mcp.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.Localization;
+using Moq;
+using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.Tests.AI.Access;
+
+/// <summary>
+/// The tools page of a remote MCP connection pins the tools as the administrator saw them, and revokes them.
+/// </summary>
+public sealed class McpConnectionToolsTests
+{
+    private static readonly string _hash = new('a', 64);
+
+    [Fact]
+    public void Selection_RoundTripsTheReviewedHash_AndRemovedTools()
+    {
+        // Arrange
+        var values = new[]
+        {
+            McpToolReviewSelection.Create(new McpToolPinChange("search", McpToolPinState.New, new McpServerCapability { Name = "search" }, _hash)),
+            McpToolReviewSelection.Create(new McpToolPinChange("old", McpToolPinState.Removed, null, null)),
+        };
+
+        // Act
+        var changes = McpToolReviewSelection.Parse(values);
+
+        // Assert
+        Assert.Equal(2, changes.Count);
+        Assert.Equal("search", changes[0].Name);
+        Assert.Equal(_hash, changes[0].Hash);
+        Assert.Equal("old", changes[1].Name);
+        Assert.Equal(McpToolPinState.Removed, changes[1].State);
+        Assert.Null(changes[1].Hash);
+    }
+
+    [Theory]
+    [InlineData("search")]
+    [InlineData("nothex:search")]
+    [InlineData("ABCDEF:search")]
+    [InlineData(":")]
+    public void Selection_IgnoresValuesThisPageDidNotWrite(string value)
+    {
+        // Act
+        var changes = McpToolReviewSelection.Parse([value]);
+
+        // Assert
+        Assert.Empty(changes);
+    }
+
+    [Fact]
+    public async Task Accept_PinsTheHashesTheAdministratorWasShown()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "c1", DisplayText = "GitHub" };
+        var pins = new Mock<IMcpToolPinService>();
+        IEnumerable<McpToolPinChange> accepted = null;
+        pins.Setup(service => service.AcceptChangesAsync(connection, It.IsAny<IEnumerable<McpToolPinChange>>(), It.IsAny<CancellationToken>()))
+            .Callback((McpConnection _, IEnumerable<McpToolPinChange> changes, CancellationToken _) => accepted = changes.ToList())
+            .Returns(Task.CompletedTask);
+
+        var controller = CreateController(connection, pins.Object, allowed: true);
+
+        // Act
+        var result = await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Accept }, [_hash + ":search"]);
+
+        // Assert
+        Assert.IsType<RedirectToActionResult>(result);
+        var change = Assert.Single(accepted);
+        Assert.Equal("search", change.Name);
+        Assert.Equal(_hash, change.Hash);
+        pins.Verify(service => service.RevokeToolsAsync(It.IsAny<McpConnection>(), It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Revoke_RemovesThePinsOfTheSelectedTools()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "c1" };
+        var pins = new Mock<IMcpToolPinService>();
+
+        var controller = CreateController(connection, pins.Object, allowed: true);
+
+        // Act
+        await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Revoke }, [_hash + ":search"]);
+
+        // Assert
+        pins.Verify(service => service.RevokeToolsAsync(connection, It.Is<IEnumerable<string>>(names => names.Single() == "search"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task APersonWhoCannotManageConnections_IsForbidden()
+    {
+        // Arrange
+        var pins = new Mock<IMcpToolPinService>();
+        var controller = CreateController(new McpConnection { ItemId = "c1" }, pins.Object, allowed: false);
+
+        // Act
+        var result = await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Accept }, [_hash + ":search"]);
+
+        // Assert
+        Assert.IsType<ForbidResult>(result);
+        pins.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Index_ListsWhatTheServerListsNow_AgainstTheAcceptedTools()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "c1", DisplayText = "GitHub" };
+        connection.Put(new McpConnectionToolPins { AcceptedUtc = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc) });
+        var capabilities = new McpServerCapabilities { IsHealthy = true, Tools = [new McpServerCapability { Name = "search" }] };
+        var metadata = new Mock<IMcpServerMetadataCacheProvider>();
+        metadata.Setup(provider => provider.GetCapabilitiesAsync(connection)).ReturnsAsync(capabilities);
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, capabilities)).Returns(
+        [
+            new McpToolPinChange("search", McpToolPinState.Accepted, capabilities.Tools[0], _hash),
+            new McpToolPinChange("delete", McpToolPinState.New, new McpServerCapability { Name = "delete" }, _hash),
+        ]);
+
+        var controller = CreateController(connection, pins.Object, allowed: true, metadata.Object);
+
+        // Act
+        var result = Assert.IsType<ViewResult>(await controller.Index("c1"));
+
+        // Assert
+        var model = Assert.IsType<McpConnectionToolsViewModel>(result.Model);
+        Assert.Equal(1, model.PendingCount);
+        Assert.True(model.IsHealthy);
+        Assert.NotNull(model.AcceptedLocal);
+        metadata.Verify(provider => provider.InvalidateAsync("c1"), Times.Once);
+    }
+
+    private static McpConnectionToolsController CreateController(McpConnection connection, IMcpToolPinService pins, bool allowed, IMcpServerMetadataCacheProvider metadata = null)
+    {
+        var manager = new Mock<ISourceCatalogManager<McpConnection>>();
+        manager.Setup(m => m.FindByIdAsync(connection.ItemId)).ReturnsAsync(connection);
+
+        var authorization = new Mock<IAuthorizationService>();
+        authorization
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync(allowed ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+
+        var clock = new Mock<ILocalClock>();
+        clock.Setup(c => c.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset value) => value);
+
+        var htmlLocalizer = new Mock<IHtmlLocalizer<McpConnectionToolsController>>();
+        htmlLocalizer.Setup(l => l[It.IsAny<string>()]).Returns((string name) => new LocalizedHtmlString(name, name));
+        htmlLocalizer.Setup(l => l[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string name, object[] _) => new LocalizedHtmlString(name, name));
+
+        var stringLocalizer = new Mock<IStringLocalizer<McpConnectionToolsController>>();
+        stringLocalizer.Setup(l => l[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
+
+        return new McpConnectionToolsController(
+            manager.Object,
+            metadata ?? Mock.Of<IMcpServerMetadataCacheProvider>(),
+            pins,
+            authorization.Object,
+            clock.Object,
+            Mock.Of<INotifier>(),
+            htmlLocalizer.Object,
+            stringLocalizer.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity("test")) } },
+        };
+    }
+}

@@ -25,6 +25,11 @@
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
+@if (!string.IsNullOrEmpty(Model.ConnectionId))
+{
+    <p><a asp-controller="McpConnectionTools" asp-action="Index" asp-route-id="@Model.ConnectionId">@T["Review the tools the server lists"]</a></p>
+}
+
 @if (Model.Tools.Count == 0)
 {
     <p class="hint">@T["No tool of this connection is accepted yet. Accept its tools on its Tools page; then you can give a single tool its own rule here."]</p>

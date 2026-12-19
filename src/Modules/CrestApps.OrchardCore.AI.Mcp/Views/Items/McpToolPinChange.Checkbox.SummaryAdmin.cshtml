@@ -1,0 +1,14 @@
+@using CrestApps.Core.AI.Mcp.Models
+@using CrestApps.OrchardCore.AI.Mcp.Services
+@using OrchardCore.DisplayManagement.Views
+
+@model ShapeViewModel<McpToolPinChange>
+
+@{
+    var checkboxId = "itemIds-" + Model.Value.Name;
+}
+
+<div class="form-check">
+    <input type="checkbox" class="form-check-input" value="@McpToolReviewSelection.Create(Model.Value)" name="itemIds" id="@checkboxId">
+    <label class="form-check-label" for="@checkboxId">&nbsp;</label>
+</div>
