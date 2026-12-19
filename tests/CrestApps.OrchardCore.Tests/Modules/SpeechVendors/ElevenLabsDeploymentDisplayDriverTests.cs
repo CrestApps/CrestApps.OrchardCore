@@ -75,7 +75,7 @@ public sealed class ElevenLabsDeploymentDisplayDriverTests
         Assert.False(deployment.Properties.ContainsKey("ApiKey"));
 
         var reader = new SecretCredentialReader(services, _dataProtectionProvider, NullLogger<SecretCredentialReader>.Instance);
-        Assert.Equal("from-secret", (await AIDeploymentConnectionEntryFactory.CreateAsync(deployment, reader)).GetApiKey());
+        Assert.Equal("from-secret", (await AIDeploymentConnectionEntryFactory.CreateAsync(deployment, reader, TestContext.Current.CancellationToken)).GetApiKey());
     }
 
     [Fact]
