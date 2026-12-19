@@ -255,7 +255,7 @@ internal static class AIProfileRecipeSchemaBuilder
             .Description("Known Copilot orchestrator overrides when the AI Copilot Orchestrator feature is enabled.")
             .Properties(
                 ("CopilotModel", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("Copilot model override for this profile.")),
-                ("IsAllowAll", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether Copilot should run with the allow-all flag.")),
+                ("AllowAllPermissions", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether Copilot approves every permission request of the session without asking.")),
                 ("ReasoningEffort", new JsonSchemaBuilder()
                     .Type(SchemaValueType.String)
                     .Enum("Default", "Low", "Medium", "High")

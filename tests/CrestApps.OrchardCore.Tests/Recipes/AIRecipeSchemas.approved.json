@@ -1272,9 +1272,9 @@
                       "type": "string",
                       "description": "Copilot model override for this profile."
                     },
-                    "IsAllowAll": {
+                    "AllowAllPermissions": {
                       "type": "boolean",
-                      "description": "Whether Copilot should run with the allow-all flag."
+                      "description": "Whether Copilot approves every permission request of the session without asking."
                     },
                     "ReasoningEffort": {
                       "type": "string",
@@ -2411,9 +2411,9 @@
                       "type": "string",
                       "description": "Copilot model override for this profile."
                     },
-                    "IsAllowAll": {
+                    "AllowAllPermissions": {
                       "type": "boolean",
-                      "description": "Whether Copilot should run with the allow-all flag."
+                      "description": "Whether Copilot approves every permission request of the session without asking."
                     },
                     "ReasoningEffort": {
                       "type": "string",
@@ -4315,9 +4315,9 @@
                       "type": "string",
                       "description": "Copilot model override for this profile."
                     },
-                    "IsAllowAll": {
+                    "AllowAllPermissions": {
                       "type": "boolean",
-                      "description": "Whether Copilot should run with the allow-all flag."
+                      "description": "Whether Copilot approves every permission request of the session without asking."
                     },
                     "ReasoningEffort": {
                       "type": "string",

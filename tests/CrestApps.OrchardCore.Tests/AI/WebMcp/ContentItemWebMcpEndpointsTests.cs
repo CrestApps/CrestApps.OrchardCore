@@ -252,16 +252,9 @@ public sealed class ContentItemWebMcpEndpointsTests
                 .Setup(service => service.IsRequestValidAsync(It.IsAny<HttpContext>()))
                 .ReturnsAsync(AntiforgeryValid);
 
-            var toolAccessEvaluator = new Mock<IAIToolAccessEvaluator>();
-
-            toolAccessEvaluator
-                .Setup(evaluator => evaluator.IsAuthorizedAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<string>()))
-                .ReturnsAsync(true);
-
             var factory = new ContentItemWebMcpToolServiceFactory(
                 new ServiceCollection().BuildServiceProvider(),
                 Options.Create(new AIToolDefinitionOptions()),
-                toolAccessEvaluator.Object,
                 NullLogger<DefaultWebMcpToolService>.Instance);
 
             return (httpContext, accessEvaluator.Object, contentManager.Object, authorizationService.Object, antiforgery.Object, factory);
