@@ -36,7 +36,7 @@ What a caller can reach also depends on the profile:
 - **Who can use the profile, agent or MCP server:** the profile's query permission (`QueryAnyAIProfile` or `QueryAIProfile_{profileName}`), the authentication and API keys of the MCP server, the browser API keys and widgets that name a profile.
 - **Which tools the admin ticks:** the tools of a profile, agent, chat interaction or MCP server. The tools editors still list only the tools the editing user may use (see [Tool permissions](#tool-permissions)).
 
-Tool instances, the tools of a remote MCP server, remote A2A agents and agent profiles are configured as data, so their rule is set in their editors, on a **Who may use it** card: see [Who may use an instance](tool-instances.md#who-may-use-an-instance), [MCP connections](mcp/client.md#who-may-use-a-connections-tools), [A2A connections](a2a/client.md#who-may-use-a-connection) and [agents](agent.md#who-may-call-an-agent). Without one, each needs its own permission.
+Tool instances, the tools of a remote MCP server, remote A2A agents and agent profiles are configured as data, so their rule is set in their editors, on a **Who may use it** card: see [Who may use an instance](tool-instances.md#who-may-use-an-instance), [MCP connections](mcp/client.md#who-may-use-a-connections-tools), [A2A connections](a2a/client.md#who-may-use-a-connection) and [agents](agent.md#who-may-call-an-agent). Without one, each needs its own permission. That permission is only the fallback, so the **Roles** page lists it only while the item's rule falls back to it.
 
 Good to know:
 
@@ -2995,7 +2995,7 @@ A tool that declares no rule is refused, and the refusal is logged with the name
 | `QueryAnyAIProfile` (or `QueryAIProfile_{profileName}`) | Allows the identity to query the AI profile, which offers the model every tool the profile is configured with. |
 | `AccessAnyAITool` | Allows the identity to pick every registered AI function. This permission is security critical and is granted only to the `Administrator` role by default. It does not let anyone call a tool whose own rule refuses them. |
 | The permission the tool needs | Allows the identity to pick the tool as well as call it. A tool anyone may call can be picked by anyone. |
-| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists for a tool instance, and for a tool that declares no rule, which is refused when it is called. |
+| `AccessAITool_{toolName}` | Allows the identity to pick one specific AI function. It exists for a tool that declares no rule, which is refused when it is called, and for a tool instance. An instance is picked by whoever its [Who may use it](tool-instances.md#who-may-use-an-instance) rule lets in; its own permission is only the fallback, listed on the **Roles** page while the rule is left on its default or names no permission. |
 
 The permission to pick is checked in two places:
 

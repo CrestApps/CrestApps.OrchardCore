@@ -1,3 +1,5 @@
+using CrestApps.Core;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Tooling;
@@ -6,8 +8,10 @@ using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.AI.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
@@ -119,5 +123,67 @@ public sealed class OrchardCoreAIToolPermissionResolverTests
         // Assert
         Assert.Equal(["AccessAnyMcpConnection", "AccessMcpConnection_mcp1"], mcpPermissions.Select(permission => permission.Name));
         Assert.Equal(["AccessAnyA2AConnection", "AccessA2AConnection_a2a1"], a2aPermissions.Select(permission => permission.Name));
+    }
+
+    [Fact]
+    public async Task ConnectionPermissionProviders_ListAConnectionsOwnPermission_OnlyWhileItsRuleUsesIt()
+    {
+        // Arrange: "named" names a permission, "open" lets signed-in users in, and "guarded" names a permission but opens
+        // a tool that deletes data to anyone, which falls back to the connection's own permission.
+        var named = new McpConnection { ItemId = "named", DisplayText = "Named" };
+        named.Put(new McpConnectionAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["ManageTestOrders"] });
+        var open = new McpConnection { ItemId = "open", DisplayText = "Open" };
+        open.Put(new McpConnectionAccessMetadata { Callers = AIToolCallers.SignedInUsers });
+        var guarded = new McpConnection { ItemId = "guarded", DisplayText = "Guarded" };
+        guarded.Put(new McpConnectionAccessMetadata
+        {
+            Callers = AIToolCallers.Permissions,
+            Permissions = ["ManageTestOrders"],
+            Tools = new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["purge"] = new AIToolConnectionAccessSettings { Callers = AIToolCallers.Anyone, Kind = AIToolKind.Destructive },
+            },
+        });
+        var mcp = new Mock<ICatalog<McpConnection>>();
+        mcp.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync((IReadOnlyCollection<McpConnection>)[named, open, guarded]);
+        var partner = new A2AConnection { ItemId = "a2a1", DisplayText = "Partner" };
+        partner.Put(new A2AConnectionAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["ManageTestOrders"] });
+        var a2a = new Mock<ICatalog<A2AConnection>>();
+        a2a.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync((IReadOnlyCollection<A2AConnection>)[partner]);
+
+        // Act
+        var mcpPermissions = await new McpConnectionAccessPermissionsProvider(mcp.Object, NullLogger<McpConnectionAccessPermissionsProvider>.Instance).GetPermissionsAsync();
+        var a2aPermissions = await new A2AConnectionAccessPermissionsProvider(a2a.Object, NullLogger<A2AConnectionAccessPermissionsProvider>.Instance).GetPermissionsAsync();
+
+        // Assert
+        Assert.Equal(["AccessAnyMcpConnection", "AccessMcpConnection_guarded"], mcpPermissions.Select(permission => permission.Name));
+        Assert.Equal(["AccessAnyA2AConnection"], a2aPermissions.Select(permission => permission.Name));
+    }
+
+    [Fact]
+    public async Task ToolInstancePermissionProvider_ListsAnInstancesOwnPermission_OnlyAsTheFallbackOfItsRule()
+    {
+        // Arrange
+        var fallback = new AIToolInstance { ItemId = "i1", Name = "fallback", Source = "docs-source" };
+        var named = new AIToolInstance { ItemId = "i2", Name = "named", Source = "docs-source" };
+        named.Put(new AIToolInstanceAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["ManageTestOrders"] });
+        var emptyNames = new AIToolInstance { ItemId = "i3", Name = "empty_names", Source = "docs-source" };
+        emptyNames.Put(new AIToolInstanceAccessMetadata { Callers = AIToolCallers.Permissions });
+        var signedIn = new AIToolInstance { ItemId = "i4", Name = "signed_in", Source = "docs-source" };
+        signedIn.Put(new AIToolInstanceAccessMetadata { Callers = AIToolCallers.SignedInUsers });
+        var catalog = new Mock<ISourceCatalog<AIToolInstance>>();
+        catalog.Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new[] { fallback, named, emptyNames, signedIn });
+        var options = new AIOptions();
+        options.AddToolInstanceSource("docs-source", entry => entry.Access = new AIToolInstanceSourceAccess { MinimumKind = AIToolKind.Read });
+
+        // Act
+        var permissions = await new AIToolInstancePermissionsProvider(catalog.Object, Options.Create(options), NullLogger<AIToolInstancePermissionsProvider>.Instance).GetPermissionsAsync();
+
+        // Assert: a rule that names no permission still falls back to the instance's own.
+        var names = permissions.Select(permission => permission.Name).ToArray();
+        Assert.Contains(AIPermissions.CreateAIToolPermission(fallback.GetFunctionName()).Name, names);
+        Assert.Contains(AIPermissions.CreateAIToolPermission(emptyNames.GetFunctionName()).Name, names);
+        Assert.DoesNotContain(AIPermissions.CreateAIToolPermission(named.GetFunctionName()).Name, names);
+        Assert.DoesNotContain(AIPermissions.CreateAIToolPermission(signedIn.GetFunctionName()).Name, names);
     }
 }

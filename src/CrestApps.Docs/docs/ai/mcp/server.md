@@ -40,12 +40,12 @@ Tool exposure is **opt-in**. Nothing is listed or callable by default: the serve
 
 You configure the exposed tools from the **Settings** → **Artificial intelligence** page, on the **MCP server** card. The card has two ways to control exposure:
 
-- **Expose all tools** — when enabled, every *selectable* tool and every configured tool instance is exposed and the selection below is ignored. System tools and hidden tools are never exposed, even in this mode. Enabling it hides the **Tools** and **Tool instances** selectors, because the selection no longer applies. Use this only when you trust every client of the server. Only a user with **Access any AI tool** (`AccessAnyAITool`) can turn it on or off; for anyone else the checkbox is disabled and saving keeps its value.
-- **Tools** and **Tool instances** selectors — when **Expose all tools** is disabled (the default), only the tools and tool instances you select are exposed. The selectors list only the tools and instances the current user is allowed to access, exactly like the AI Profile editor. A tool someone with more access selected stays selected: it is shown greyed out, and saving neither removes it nor adds a tool the user may not pick.
+- **Expose all tools except destructive and security ones** — when enabled, every *selectable* tool and every configured tool instance is exposed, except **Destructive** and **Security** ones, and the selection below is ignored. System tools and hidden tools are never exposed, even in this mode. Enabling it hides the **Tools** and **Tool instances** selectors, because the selection no longer applies. Use this only when you trust every client of the server. Only a user with **Access any AI tool** (`AccessAnyAITool`) can turn it on or off; for anyone else the checkbox is disabled and saving keeps its value.
+- **Tools** and **Tool instances** selectors — when the switch is disabled (the default), only the tools and tool instances you select are exposed. The selectors list only the tools and instances the current user is allowed to pick, exactly like the AI Profile editor. A tool someone with more access selected stays selected: it is shown greyed out, and saving neither removes it nor adds a tool the user may not pick.
 
-Both code-registered tools and stored tool instances participate in the same allow-list, so you can, for example, expose a documentation search instance without exposing any content-editing tools.
+Both code-registered tools and stored tool instances participate in the same allow-list, so you can, for example, expose a documentation search instance without exposing any content-editing tools. A tool instance is treated exactly like a code tool: these settings decide whether it is exposed, and its own [Who may use it](../tool-instances.md#who-may-use-an-instance) rule decides which clients see it in the list and may call it, checked for each caller on both.
 
-A tool instance must also say it may be exposed: the **Expose to MCP** box on its [Who may use it](../tool-instances.md#who-may-use-an-instance) card, off for a new instance. Neither the selection nor **Expose all tools** offers an instance with the box off, or an instance that requires approval, since nobody can approve a call an MCP client makes directly.
+A tool or tool instance that requires approval is never exposed, whatever the settings say, and the selectors don't list it, because nobody can approve a call an MCP client makes directly. **Destructive**, **External** and **Security** tools require approval by default, and so do **HTTP API request** instances.
 
 The settings are stored as site settings, so a change takes effect after the tenant reloads — the settings page shows a reload warning when you save.
 
@@ -68,8 +68,10 @@ The following steps expose three documentation sites — [core.crestapps.com](ht
    - **Name** `crestapps-core-docs`, **Description** "Search the CrestApps Core documentation.", **Base URL** `https://core.crestapps.com`.
    - **Name** `crestapps-orchardcore-docs`, **Description** "Search the CrestApps OrchardCore documentation.", **Base URL** `https://orchardcore.crestapps.com`.
    - **Name** `orchardcore-docs`, **Description** "Search the Orchard Core framework documentation.", **Base URL** `https://docs.orchardcore.net`.
+
+   On each instance's **Who may use it** card, choose who may call it: **Anyone** suits a public documentation site, or keep **Holders of its own permission** and grant that permission to the roles your MCP clients sign in with.
 3. Enable the **MCP server** feature and configure its authentication.
-4. Navigate to **Settings** → **Artificial intelligence**, open the **MCP server** card, leave **Expose all tools** disabled, and select the three documentation instances under **Tool instances**. Save.
+4. Navigate to **Settings** → **Artificial intelligence**, open the **MCP server** card, leave **Expose all tools except destructive and security ones** disabled, and select the three documentation instances under **Tool instances**. Save.
 
 MCP clients now discover exactly three tools — one per documentation site — and can search each site on demand, while every other tool and instance stays private.
 
@@ -135,7 +137,7 @@ For deployment scenarios, the same options can be set in `appsettings.json`, whi
 | `AuthenticationType` | `string` | `OpenId` | Authentication type: `OpenId`, `ApiKey`, or `None` |
 | `ApiKey` | `string` | `null` | API key for `ApiKey` authentication. A key set here is compared as given and wins over the key set on the settings page. |
 | `RequireAccessPermission` | `bool` | `true` | Whether to require the `AccessMcpServer` permission in `OpenId` mode |
-| `ExposeAllTools` | `bool` | `false` | When `true`, every non-hidden tool and tool instance is exposed and the `Tools` allow-list is ignored |
+| `ExposeAllTools` | `bool` | `false` | When `true`, every non-hidden tool and tool instance is exposed except destructive and security ones, which `Tools` must still name. A tool or instance that requires approval is never exposed |
 | `Tools` | `string[]` | `[]` | The allow-list of tool and tool instance names exposed when `ExposeAllTools` is `false`. Matching is case-insensitive |
 | `SessionMode` | `string` | `StatefulForInitializeClients` | How the Streamable HTTP transport tracks sessions: `StatefulForInitializeClients`, `Stateful`, or `Stateless`. Read from `appsettings.json` only, when the tenant starts. See [Sessions](#sessions) |
 
@@ -206,7 +208,7 @@ Use only for local development and testing.
 1. Enable **Model Context Protocol (MCP) Server** under **Tools** → **Features**.
 2. Choose and configure an authentication mode.
 3. Grant the `AccessMcpServer` permission when you use `OpenId` with access checks enabled.
-4. Opt in the tools and tool instances to expose from **Settings** → **Artificial intelligence** on the **MCP server** card. Nothing is exposed until you select it (or enable **Expose all tools**).
+4. Opt in the tools and tool instances to expose from **Settings** → **Artificial intelligence** on the **MCP server** card. Nothing is exposed until you select it (or enable **Expose all tools except destructive and security ones**).
 5. Connect an MCP client to the server endpoint.
 
 ## MCP endpoint
@@ -466,7 +468,7 @@ The video below shows a chat interaction calling a tool of this site through an 
 
 ### Who may list and read a prompt or a resource
 
-The prompt and resource editors have a **Who may use it** card. Its rule (`McpCapabilityAccessMetadata`) decides which MCP clients see the prompt or resource in their list and may read it: holders of its own permission (the default, `AccessMcpPrompt_{id}` or `AccessMcpResource_{id}`, implied by **Access any MCP server prompt** or **Access any MCP server resource**), anyone, signed-in users, or holders of specific permissions. The MCP server's settings must expose the prompt or resource too. Recipes and deployments carry the rule in `Properties.McpCapabilityAccessMetadata`.
+The prompt and resource editors have a **Who may use it** card. Its rule (`McpCapabilityAccessMetadata`) decides which MCP clients see the prompt or resource in their list and may read it: holders of its own permission (the default, `AccessMcpPrompt_{id}` or `AccessMcpResource_{id}`, implied by **Access any MCP server prompt** or **Access any MCP server resource**), anyone, signed-in users, or holders of specific permissions. The prompt's or resource's own permission is only the fallback: it is listed on the **Roles** page while the rule is left on its default, or is set to specific permissions but names none, and not while the rule names other permissions or opens the prompt or resource to signed-in users or anyone. The "any" permissions are always listed. The MCP server's settings must expose the prompt or resource too. Recipes and deployments carry the rule in `Properties.McpCapabilityAccessMetadata`.
 
 ## Security considerations
 
@@ -474,7 +476,7 @@ The prompt and resource editors have a **Who may use it** card. Its rule (`McpCa
 - Treat API keys as secrets and rotate them periodically.
 - Do not use `None` outside local development.
 - Keep `RequireAccessPermission` enabled in `OpenId` mode when you want an extra authorization layer.
-- Every tool [declares who may call it](../tools.md#who-may-call-a-tool), and that is checked for the user the client calls as. What a client may call depends on how it signs in: see [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients). Tool instances have no such rule. Control access to the server through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools its clients need. Tenant boundaries still apply.
+- Every tool [declares who may call it](../tools.md#who-may-call-a-tool), and that is checked for the user the client calls as. What a client may call depends on how it signs in: see [Visitors and MCP clients](../tools.md#visitors-and-mcp-clients). A tool instance's [Who may use it](../tool-instances.md#who-may-use-an-instance) rule is checked the same way. Control access to the server through the authentication mode, the API key or `AccessMcpServer`, and expose only the tools its clients need. Tenant boundaries still apply.
 
 ## Troubleshooting
 
@@ -489,7 +491,9 @@ The prompt and resource editors have a **Who may use it** card. Its rule (`McpCa
 
 - Verify the required Orchard Core and CrestApps features are enabled.
 - Check that the expected AI tools, prompts, or resources are registered.
-- Confirm the tool or tool instance is opted in on the **MCP server** card under **Settings** → **Artificial intelligence** (or that **Expose all tools** is enabled). Tools are not exposed until you select them.
+- Confirm the tool or tool instance is opted in on the **MCP server** card under **Settings** → **Artificial intelligence** (or that **Expose all tools except destructive and security ones** is enabled; it leaves out **Destructive** and **Security** tools). Tools are not exposed until you select them.
+- A tool or tool instance that requires approval is never exposed, and the selectors don't list it. An instance that reads or changes data can have **Requires approval** turned off on its **Who may use it** card; one that reaches outside the site, deletes data or changes security settings always requires it.
+- Check that the client's user, or its roles, may use the tool or instance: a tool's rule and an instance's **Who may use it** rule hide it from clients that may not call it.
 
 ### Configuration does not apply
 

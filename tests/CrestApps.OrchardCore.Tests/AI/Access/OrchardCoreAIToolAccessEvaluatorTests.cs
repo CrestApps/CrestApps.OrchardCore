@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -10,6 +12,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
@@ -73,9 +76,46 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
         Assert.Equal(expected, await CreateEvaluator("ManageTestOrders").IsAuthorizedAsync(key, toolName));
     }
 
-    private static OrchardCoreAIToolAccessEvaluator CreateEvaluator(string held)
+    [Theory]
+    [InlineData(AIToolCallers.Default, "AccessAITool_docs", true)]
+    [InlineData(AIToolCallers.Default, "ManageTestOrders", false)]
+    [InlineData(AIToolCallers.Permissions, "ManageTestOrders", true)]
+    [InlineData(AIToolCallers.Permissions, "AccessAITool_docs", false)]
+    [InlineData(AIToolCallers.Permissions, "AccessAnyAITool", true)]
+    [InlineData(AIToolCallers.SignedInUsers, null, true)]
+    public async Task AUser_MayPickAToolInstance_ByItsOwnRule(AIToolCallers callers, string held, bool expected)
+    {
+        // Arrange: the instance's own permission is only the fallback of its rule; a rule that names a permission uses that one.
+        var instance = new AIToolInstance { ItemId = "i1", Name = "docs", Source = "docs-source" };
+        instance.Put(new AIToolInstanceAccessMetadata
+        {
+            Callers = callers,
+            Permissions = callers == AIToolCallers.Permissions ? [_manageOrders.Name] : [],
+        });
+
+        // Act
+        var actual = await CreateEvaluator(held, instance).IsAuthorizedAsync(new ClaimsPrincipal(new ClaimsIdentity("test")), instance.GetFunctionName());
+
+        // Assert
+        Assert.Equal(expected, actual);
+    }
+
+    private static OrchardCoreAIToolAccessEvaluator CreateEvaluator(string held, params AIToolInstance[] instances)
     {
         var services = AgentToolTestContext.CreateServices(authorize: (permission, _) => permission.Name == held);
+
+        var permissionService = new Mock<IPermissionService>();
+        permissionService.Setup(service => service.FindByNameAsync(_manageOrders.Name)).ReturnsAsync(_manageOrders);
+        services.AddSingleton(permissionService.Object);
+        services.AddSingleton<IAIToolPermissionResolver, OrchardCoreAIToolPermissionResolver>();
+        services.Configure<AIOptions>(options => options.AddToolInstanceSource("docs-source", entry => entry.Access = new AIToolInstanceSourceAccess
+        {
+            MinimumKind = AIToolKind.Read,
+            AllowsAnyone = true,
+        }));
+
+        var catalog = new Mock<ISourceCatalog<AIToolInstance>>();
+        catalog.Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(instances);
 
         services.AddCoreAITool<TestTool>("safe").AnonymousSafe();
         services.AddCoreAITool<TestTool>("safe_with_approval").AsExternal().AnonymousSafe();
@@ -90,7 +130,9 @@ public sealed class OrchardCoreAIToolAccessEvaluatorTests
         return new OrchardCoreAIToolAccessEvaluator(
             provider.GetRequiredService<IAuthorizationService>(),
             new OrchardCoreAIToolAccessGate(provider, NullLogger<DefaultAIToolAccessGate>.Instance),
-            provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>());
+            provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
+            [catalog.Object],
+            provider.GetRequiredService<IOptions<AIOptions>>());
     }
 
     private sealed class OrderPolicy : AIToolPermissionPolicy

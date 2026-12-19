@@ -88,8 +88,6 @@ internal sealed class AIToolInstanceAccessDisplayDriver : DisplayDriver<AIToolIn
         AIToolAccessRuleEditor.Apply(model, access);
         access.Kind = kind;
         access.RequiresApproval = model.RequiresApproval;
-        access.ExposeToMcp = model.ExposeToMcp;
-        access.ExposeToWebMcp = model.ExposeToWebMcp;
 
         instance.Put(access);
 
@@ -108,15 +106,12 @@ internal sealed class AIToolInstanceAccessDisplayDriver : DisplayDriver<AIToolIn
 
         model.ShowKind = true;
         model.ShowApproval = true;
-        model.ShowExposure = true;
         model.MinimumKind = minimumKind;
         model.DefaultKind = minimumKind;
         model.Kind = minimumKind.Max(access.Kind);
         model.KindOptions = AIToolAccessRuleEditor.GetKindOptions(minimumKind);
         model.AllowsAnyone = sourceAccess.IsAnyoneAllowed(model.Kind);
         model.RequiresApproval = access.RequiresApproval;
-        model.ExposeToMcp = access.ExposeToMcp;
-        model.ExposeToWebMcp = access.ExposeToWebMcp;
         model.Hint = S["The rule decides who is offered this instance and who may call it, on every path: chats, agents, voice, the MCP server and WebMCP."];
     }
 }

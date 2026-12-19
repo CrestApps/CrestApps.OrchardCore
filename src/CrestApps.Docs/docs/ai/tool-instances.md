@@ -117,7 +117,8 @@ Each instance editor has a **Who may use it** card. Its rule is stored in the in
 - **Who may call it**: holders of the instance's own permission (the default, `AccessAITool_{functionName}`, implied by **Access any AI tool**), anyone, signed-in users, or holders of specific permissions picked from the site's permissions. You can pick only permissions you hold, and a permission name the site doesn't know is refused. Opening an instance to more callers (signed-in users over a permission, anyone over signed-in users), saying it does less than before, or turning its approval off also needs **Access any AI tool**; the same goes for connections, agents, prompts and resources with their own "any" permission.
 - **What it does**: reads data, changes data, reaches outside the site, deletes data or changes security settings. The card lists only the kinds at or above the floor of the instance's source and says what that floor is: an HTTP API request reaches outside the site, a workflow changes data at least, a documentation search reads data.
 - **Requires approval**: a person approves each call. It is always on for instances that reach outside the site, delete data or change security settings.
-- **Expose to MCP** and **Expose to WebMCP**: whether the MCP server and WebMCP may offer the instance at all. Both are off for a new instance. An instance that requires approval is never offered to their clients, because nobody can approve a call they make directly.
+
+The MCP server and WebMCP treat an instance like any other tool: their settings decide whether it is exposed (picked by name, or **Expose all tools except destructive and security ones**), and this rule decides which clients see and call it. An instance that requires approval is never exposed to their clients, and isn't listed in their pickers, because nobody can approve a call they make directly. HTTP API request instances reach outside the site, so they always require approval.
 
 **Anyone** is shown only when the instance's source allows it (the documentation and data source searches do; HTTP API requests and workflows don't), and it is refused for instances that delete data or change security settings. The editor refuses what CrestApps.Core's catalog validation refuses, so a saved rule always passes it.
 
@@ -132,7 +133,9 @@ The feature adds two permissions:
 
 Only `ManageAIToolInstances` is ever checked to decide whether the user may reach the management surface. The ownership check is applied afterwards, so a user who does not hold `ManageAIToolInstancesCreatedByOthers` may still manage their own instances.
 
-In addition, every configured instance produces a dynamic `AccessAITool_{functionName}` permission, exactly like a regular AI tool. It is the default of the instance's **Who may call it**, so grant it to the roles that should use the instance. The feature replaces the default tool instance registry with a permission-aware one, so an instance is only surfaced to the AI model when the current user is authorized for that instance.
+In addition, an instance has its own permission, `AccessAITool_{functionName}`, implied by **Access any AI tool**. It is only the fallback of the instance's **Who may call it**: it is listed on the **Roles** page while the rule is left on **Holders of its own permission**, or is set to **Holders of specific permissions** but names none. When the rule names other permissions, or opens the instance to signed-in users or anyone, the instance's own permission isn't listed. **Access any AI tool** is always listed. A role that was granted the instance's permission keeps that grant stored, and it applies again if the rule is set back to its default.
+
+Picking an instance follows the same rule. The **Tool instances** pickers of AI profiles, profile templates, chat interactions and the MCP server and WebMCP settings list an instance for a user its rule lets in (its own permission only as the fallback), and **Access any AI tool** can always pick every instance. The feature replaces the default tool instance registry with a permission-aware one, so an instance is only surfaced to the AI model when the current user is authorized for that instance.
 
 ## Importing and exporting
 
@@ -166,9 +169,7 @@ The deployment step emits an `AIToolInstances` recipe step, which is also the st
               "Callers": "Permissions",
               "Permissions": ["ViewOrders"],
               "Kind": "External",
-              "RequiresApproval": true,
-              "ExposeToMcp": false,
-              "ExposeToWebMcp": false
+              "RequiresApproval": true
             }
           }
         }
@@ -178,7 +179,7 @@ The deployment step emits an `AIToolInstances` recipe step, which is also the st
 }
 ```
 
-`AIToolInstanceAccessMetadata` carries the [Who may use it](#who-may-use-an-instance) card. `Callers` is `Default` (the instance's own permission), `Anyone`, `SignedInUsers` or `Permissions`; `Kind` is `Read`, `Write`, `External`, `Destructive` or `Security`. The step applies CrestApps.Core's catalog validation (the source's floor, no anyone for instances that delete data or change security settings), but not the editor's checks of the person saving: it accepts permission names the site doesn't know (they let nobody in) and permissions nobody running the recipe holds, and it may open an instance to more callers. Review recipes from others before you run them. An instance without it needs its own permission and is not exposed to MCP or WebMCP.
+`AIToolInstanceAccessMetadata` carries the [Who may use it](#who-may-use-an-instance) card. `Callers` is `Default` (the instance's own permission), `Anyone`, `SignedInUsers` or `Permissions`; `Kind` is `Read`, `Write`, `External`, `Destructive` or `Security`. The step applies CrestApps.Core's catalog validation (the source's floor, no anyone for instances that delete data or change security settings), but not the editor's checks of the person saving: it accepts permission names the site doesn't know (they let nobody in) and permissions nobody running the recipe holds, and it may open an instance to more callers. Review recipes from others before you run them. An instance without it needs its own permission.
 
 ## Registering a custom source
 

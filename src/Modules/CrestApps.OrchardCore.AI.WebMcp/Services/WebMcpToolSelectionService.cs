@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -17,6 +18,7 @@ internal sealed class WebMcpToolSelectionService
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IAIToolInstanceAccessor _instanceAccessor;
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
+    private readonly AIOptions _aiOptions;
 
     internal readonly IStringLocalizer S;
 
@@ -31,8 +33,10 @@ internal sealed class WebMcpToolSelectionService
         IOptions<AIToolDefinitionOptions> toolDefinitions,
         IAIToolInstanceAccessor instanceAccessor,
         IAIToolAccessEvaluator toolAccessEvaluator,
+        IOptions<AIOptions> aiOptions,
         IStringLocalizer<WebMcpToolSelectionService> stringLocalizer)
     {
+        _aiOptions = aiOptions.Value;
         _toolDefinitions = toolDefinitions.Value;
         _instanceAccessor = instanceAccessor;
         _toolAccessEvaluator = toolAccessEvaluator;
@@ -49,8 +53,13 @@ internal sealed class WebMcpToolSelectionService
     /// </summary>
     /// <param name="user">The user.</param>
     /// <returns>The tools.</returns>
-    public Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync(ClaimsPrincipal user)
-        => _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
+    public async Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync(ClaimsPrincipal user)
+    {
+        // A tool that needs an approval is never given to the browser, because nobody can approve its call, so it isn't listed.
+        return (await _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions))
+            .Where(tool => !tool.Value.RequiresApproval)
+            .ToDictionary(tool => tool.Key, tool => tool.Value, StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Gets the names that can be picked at all: the selectable tools and every stored tool instance. A stored name that
@@ -66,8 +75,9 @@ internal sealed class WebMcpToolSelectionService
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The tool instances.</returns>
-    public Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(CancellationToken cancellationToken = default)
-        => _instanceAccessor.GetAccessibleInstancesAsync(cancellationToken);
+    public async Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(CancellationToken cancellationToken = default)
+        => [.. (await _instanceAccessor.GetAccessibleInstancesAsync(cancellationToken))
+            .Where(instance => !_aiOptions.GetEffectiveAccess(instance).RequiresApproval)];
 
     /// <summary>
     /// Fills the tool picker with the accessible tools, grouped by category, and marks the selected ones.

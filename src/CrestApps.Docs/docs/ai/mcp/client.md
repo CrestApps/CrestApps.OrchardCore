@@ -217,6 +217,8 @@ Each connection editor has a **Who may use it** card. Its rule (`McpConnectionAc
 - **What it does**: reaches outside the site unless you choose otherwise. Anyone is refused for connections that delete data or change security settings.
 - **Requires approval**: a person approves each call. It is always on for tools that reach outside the site, delete data or change security settings.
 
+The connection's own permission is only the fallback. It is listed on the **Roles** page while a rule falls back to it: the connection's rule is left on its default or is set to specific permissions but names none, or the rule of one of its single tools falls back to it, such as a tool that deletes data or changes security settings, which is never open to anyone. When every rule names other permissions or opens the tools to signed-in users or anyone, the connection's own permission isn't listed. **Access the tools of any MCP connection** is always listed.
+
 The **Rules of single tools** card lists the tools you accepted. A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
 
 ```json

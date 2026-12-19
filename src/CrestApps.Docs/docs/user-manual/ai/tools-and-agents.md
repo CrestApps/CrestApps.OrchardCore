@@ -65,13 +65,13 @@ Who can use a tool depends on where it is ticked.
 <YouTube video="ai-tools-and-tool-instances" title="Video of who can use a tool, and granting the permissions" start={120} end={200} />
 
 - **On an AI profile** (and on the agents it calls), the profile decides which tools the assistant has, and each tool checks the person who is chatting. A tool needs the same permission as the page it works for: someone who may not manage orders can't list orders by asking. A few tools are for everyone, such as searching the knowledge base or booking an appointment. Visitors who are not signed in can use only those, and the ones for what every visitor may do on the site. A tool instance calls another system, which does not know who is chatting, so only tick the ones that are safe for everyone the profile serves.
-- **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only pick a tool when their role has the permission the tool needs, or **Access any AI tool**. A tool instance has a permission of its own, **Access AI tool - *tool name***. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
+- **In a chat interaction**, the person chooses the tools, so each one needs a permission. A person can only pick a tool when their role has the permission the tool needs, or **Access any AI tool**. A tool instance follows its own **Who may use it** card: left on its default, it needs its own permission, **Access AI tool - *tool name***, which the role list shows only while the card is left that way. A tool the person may not use is quietly left out, and the assistant answers without it. That often looks like a vague answer or "I can't do that".
 
 When a chat interaction works for an administrator but not for someone else, check that person's role under **Access control** → **Roles**. **Access any AI tool** is a powerful permission and is given only to administrators by default; prefer granting the permissions the tools need. It lets a person pick every tool, but a tool still refuses someone who lacks its own permission.
 
 ## Tool instances
 
-A tool instance is a tool that you set up yourself, from a ready-made kind, without code. For example, an *Order lookup* that calls your order system's web service, or a *Product docs search* that searches your public documentation site. Each instance becomes its own tool, with its own permission.
+A tool instance is a tool that you set up yourself, from a ready-made kind, without code. For example, an *Order lookup* that calls your order system's web service, or a *Product docs search* that searches your public documentation site. Each instance becomes its own tool, and its **Who may use it** card says who may use it.
 
 <YouTube video="ai-tools-and-tool-instances" title="Video of creating an HTTP API Request tool instance" start={200} end={290} />
 
@@ -218,7 +218,7 @@ When you tick an agent on the **Capabilities** tab, the tools it already has lea
 
 <YouTube video="ai-agents" title="Video of who can use an agent" start={181} end={226} />
 
-Being allowed to chat with an assistant does not give a person its agents. Each agent has its own permission, **Access AI agent - *agent name***, under **Access Control** → **Roles**, and **Access any AI agent** gives all of them.
+Being allowed to chat with an assistant does not give a person its agents. Each agent's **Who may use it** card says who may use it. Left on its default, the agent needs its own permission, **Access AI agent - *agent name***, under **Access Control** → **Roles**; that permission is listed only while the card is left that way. **Access any AI agent** gives all of them.
 
 - When someone chats, the assistant only offers the agents ticked on it that the person's role may use. A role that may only ask the assistant questions, for example about knowledge base articles, gets no agent until you grant its permission.
 - Visitors who are not signed in get the agents allowed for the **Anonymous** role, such as **Visitor Help** or **Shop**. So do callers and texters who reach an assistant by phone or SMS: grant those agents to **Anonymous** too.
@@ -259,7 +259,7 @@ With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the
 
 1. Open **Settings** → **Artificial intelligence** and find the **Authentication** and **Exposed tools** cards.
 2. Choose the **Authentication type** your technical team asks for: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
-3. Tick the tools and tool instances to share under **Tools** and **Tool instances**. Nothing is shared until you pick it. **Expose all tools** shares every tool; use it only when you trust every app that connects. Only a user with **Access any AI tool** can change it.
+3. Tick the tools and tool instances to share under **Tools** and **Tool instances**. Nothing is shared until you pick it. **Expose all tools except destructive and security ones** shares every tool and tool instance except the ones that delete data or change security settings; use it only when you trust every app that connects. Only a user with **Access any AI tool** can change it. A tool that needs an approval is never shared and isn't in the lists, because nobody can approve an outside app's call.
 4. Click **Save**. The site reloads its settings.
 
 You need the **Manage the MCP Server settings** permission. How outside apps connect is described in the [Technical Manual](../../ai/mcp/server.md).

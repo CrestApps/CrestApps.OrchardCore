@@ -15,9 +15,9 @@
                 <input type="checkbox" class="form-check-input" id="mcpServerExposeAllTools" checked="@Model.ExposeAllTools" disabled />
             }
             <label class="form-check-label" for="mcpServerExposeAllTools">
-                @T["Expose all tools"]
+                @T["Expose all tools except destructive and security ones"]
             </label>
-            <span class="hint dashed">@T["When enabled, every non-hidden tool and configured tool instance is exposed to MCP clients and the selection below is ignored. Leave disabled to expose only the tools you select."]</span>
+            <span class="hint dashed">@T["When enabled, every non-hidden tool and tool instance is exposed to MCP clients, except destructive and security ones, and the selection below is ignored. Tools that need an approval are never exposed and aren't listed, because nobody can approve an MCP client's call. Leave disabled to expose only the tools you select."]</span>
             @if (!Model.CanExposeAllTools)
             {
                 <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>

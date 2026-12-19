@@ -42,7 +42,7 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
     {
         // Arrange
         var instance = new AIToolInstance { ItemId = "i1", Name = "docs", Source = _searchSource };
-        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone, Kind = AIToolKind.Read, ExposeToMcp = true });
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Anyone, Kind = AIToolKind.Read });
 
         // Act
         await CreateDriver(held: AIPermissions.AccessAnyAITool.Name).UpdateAsync(instance, context);
@@ -51,8 +51,6 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         Assert.True(context.Updater.ModelState.IsValid);
         var access = instance.GetOrCreate<AIToolInstanceAccessMetadata>();
         Assert.Equal(AIToolCallers.Anyone, access.Callers);
-        Assert.True(access.ExposeToMcp);
-        Assert.False(access.ExposeToWebMcp);
     }
 
     [Fact]

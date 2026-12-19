@@ -3795,7 +3795,7 @@
                 },
                 "AIToolInstanceAccessMetadata": {
                   "type": "object",
-                  "description": "Who may call the instance, what it does, whether each call needs an approval, and whether the MCP server and WebMCP may offer it. An instance without it needs its own permission (AccessAITool_{name}) and has its source\u0027s minimum kind.",
+                  "description": "Who may call the instance, what it does and whether each call needs an approval. An instance without it needs its own permission (AccessAITool_{name}) and has its source\u0027s minimum kind.",
                   "properties": {
                     "Callers": {
                       "type": "string",
@@ -3829,14 +3829,6 @@
                     "RequiresApproval": {
                       "type": "boolean",
                       "description": "Whether a person approves each call, on top of what the kind needs."
-                    },
-                    "ExposeToMcp": {
-                      "type": "boolean",
-                      "description": "Whether the site\u0027s MCP server may offer the instance, when its settings list it too. Default false."
-                    },
-                    "ExposeToWebMcp": {
-                      "type": "boolean",
-                      "description": "Whether WebMCP may offer the instance, when its settings list it too. Default false."
                     }
                   },
                   "additionalProperties": true

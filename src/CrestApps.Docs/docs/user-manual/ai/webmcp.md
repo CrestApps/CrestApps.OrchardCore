@@ -36,7 +36,7 @@ This part of the video turns on WebMCP and goes through the **Availability** car
    - **Offer tools on front-end pages** is off at first. Turn it on to offer tools on the site's public pages too.
    - **Offer storefront tools to visitors** is off at first. See [Let shoppers' assistants use your store](#let-shoppers-assistants-use-your-store).
 3. Leave **Add page tools** on to also offer the page tools described below, or turn it off.
-4. In the **Exposed tools** card, pick the tools. Tick the tools and tool instances an assistant may use, or turn on **Expose all tools** to offer every one of them; the tool lists are hidden while it is on. At first, none is offered.
+4. In the **Exposed tools** card, pick the tools. Tick the tools and tool instances an assistant may use, or turn on **Expose all tools except destructive and security ones** to offer all of them except the ones that delete data or change security settings; the tool lists are hidden while it is on. At first, none is offered.
 5. Click **Save**.
 
 | Field | What it does |
@@ -45,8 +45,8 @@ This part of the video turns on WebMCP and goes through the **Availability** car
 | **Offer tools on front-end pages** | The site's public pages also offer tools to signed-in users who have the permission. |
 | **Offer storefront tools to visitors** | The site's public pages offer visitors who are not signed in, and signed-in users without the permission, the ticked tools that are safe for anyone. Off at first. |
 | **Add page tools** | The pages that offer tools also offer the page tools. On at first. |
-| **Expose all tools** | Every tool and tool instance in the lists is offered, and the selection is ignored. Only a user with **Access any AI tool** can change it. |
-| Tool and tool instance lists | The tools an assistant may use. The lists show only the tools you are allowed to use yourself. |
+| **Expose all tools except destructive and security ones** | Every tool and tool instance in the lists is offered, except the ones that delete data or change security settings, and the selection is ignored. Only a user with **Access any AI tool** can change it. |
+| Tool and tool instance lists | The tools an assistant may use. The lists show only the tools you are allowed to use yourself. A tool that needs an approval is never offered and isn't listed, because nobody can approve a browser assistant's call. |
 
 Even when a tool is offered, each person can only use the tools their role allows: a tool needs the same permission as the page it works for. An assistant can never do more than the person using it.
 
@@ -133,7 +133,7 @@ This part of the video shows the two WebMCP permissions on a role, and the permi
 
 <YouTube video="ai-webmcp" title="Video of who can use WebMCP: the two WebMCP permissions and each tool's own permission" start={340} end={376} />
 
-Open **Access control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. The role also needs the permission of each tool its users should use, such as **Manage orders** to list orders. A tool instance has its own permission, **Access AI tool -** *tool name*.
+Open **Access control** → **Roles**, edit a role and search for `WebMCP`. **Use WebMCP tools in the browser** lets the role's users use tools through WebMCP, and **Manage the WebMCP settings** lets them change the settings cards. Both are marked security critical. The role also needs the permission of each tool its users should use, such as **Manage orders** to list orders. A tool instance follows its **Who may use it** card; left on its default, it needs its own permission, **Access AI tool -** *tool name*.
 
 ## Tips
 

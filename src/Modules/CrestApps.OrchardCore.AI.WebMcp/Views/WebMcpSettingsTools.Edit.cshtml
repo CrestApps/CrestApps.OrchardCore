@@ -13,9 +13,9 @@
                 <input type="checkbox" class="form-check-input" id="@Html.IdFor(m => m.ExposeAllTools)" checked="@Model.ExposeAllTools" data-webmcp-expose-all-tools="true" disabled />
             }
             <label class="form-check-label" for="@Html.IdFor(m => m.ExposeAllTools)">
-                @T["Expose all tools"]
+                @T["Expose all tools except destructive and security ones"]
             </label>
-            <span class="hint dashed">@T["When enabled, every selectable tool and tool instance is offered, and the selection below is ignored. Leave disabled to offer only the tools you select."]</span>
+            <span class="hint dashed">@T["When enabled, every selectable tool and tool instance is offered, except destructive and security ones, and the selection below is ignored. Tools that need an approval are never offered and aren't listed, because nobody can approve a call the browser makes. Leave disabled to offer only the tools you select."]</span>
             @if (!Model.CanExposeAllTools)
             {
                 <span class="hint dashed">@T["Only a user with the Access any AI tool permission can change this."]</span>

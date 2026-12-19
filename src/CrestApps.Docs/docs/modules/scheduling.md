@@ -289,7 +289,7 @@ A time that was taken, or a booking the customer already has, returns `409 Confl
 
 <YouTube video="ai-agents-calendars-and-appointments" title="Video of the Visitor Help Agent letting a visitor book" start={282} end={311} />
 
-The **Calendar agent** works with appointments for staff; the **Visitor help agent** lets a visitor who is not signed in find a time and book, so give the **Anonymous** role **Access AI agent - Visitor Help Agent**.
+The **Calendar agent** works with appointments for staff; the **Visitor help agent** lets a visitor who is not signed in find a time and book. It is open to anyone, so it needs no permission of its own.
 
 The video shows the Scheduling tools in an AI profile:
 

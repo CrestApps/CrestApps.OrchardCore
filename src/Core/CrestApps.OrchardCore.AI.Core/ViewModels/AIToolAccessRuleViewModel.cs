@@ -33,16 +33,6 @@ public class AIToolAccessRuleViewModel
     public bool RequiresApproval { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the site's MCP server may offer the tool.
-    /// </summary>
-    public bool ExposeToMcp { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether WebMCP may offer the tool to the browser.
-    /// </summary>
-    public bool ExposeToWebMcp { get; set; }
-
-    /// <summary>
     /// Gets or sets whether the editor shows the kind. Not posted back.
     /// </summary>
     [BindNever]
@@ -53,12 +43,6 @@ public class AIToolAccessRuleViewModel
     /// </summary>
     [BindNever]
     public bool ShowApproval { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether the editor shows "Expose to MCP" and "Expose to WebMCP". Not posted back.
-    /// </summary>
-    [BindNever]
-    public bool ShowExposure { get; set; }
 
     /// <summary>
     /// Gets or sets whether "Anyone" may be chosen. Not posted back.

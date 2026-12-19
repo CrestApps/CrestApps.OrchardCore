@@ -113,21 +113,3 @@
         </div>
     </div>
 }
-
-@if (Model.ShowExposure)
-{
-    <div class="ocat-wrapper">
-        <div class="ocat-end-offset">
-            <div class="form-check">
-                <input type="checkbox" class="form-check-input" asp-for="ExposeToMcp" />
-                <label class="form-check-label" asp-for="ExposeToMcp">@T["Expose to MCP"]</label>
-                <span class="hint dashed">@T["The site's MCP server may offer it, when its settings list it too, to MCP clients that may call it. Tools that need an approval are never offered over MCP."]</span>
-            </div>
-            <div class="form-check">
-                <input type="checkbox" class="form-check-input" asp-for="ExposeToWebMcp" />
-                <label class="form-check-label" asp-for="ExposeToWebMcp">@T["Expose to WebMCP"]</label>
-                <span class="hint dashed">@T["WebMCP may offer it to the browser, when its settings list it too, for users who may call it. Tools that need an approval are never offered to the browser."]</span>
-            </div>
-        </div>
-    </div>
-}

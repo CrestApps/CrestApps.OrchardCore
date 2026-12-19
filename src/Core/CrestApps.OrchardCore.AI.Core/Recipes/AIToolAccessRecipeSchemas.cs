@@ -34,14 +34,12 @@ public static class AIToolAccessRecipeSchemas
     public static JsonSchemaBuilder BuildToolInstanceAccessSchema()
         => new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
-            .Description("Who may call the instance, what it does, whether each call needs an approval, and whether the MCP server and WebMCP may offer it. An instance without it needs its own permission (AccessAITool_{name}) and has its source's minimum kind.")
+            .Description("Who may call the instance, what it does and whether each call needs an approval. An instance without it needs its own permission (AccessAITool_{name}) and has its source's minimum kind.")
             .Properties(
             [
                 .. CallerProperties(),
                 ("Kind", KindSchema("What the instance does. Raised to its source's minimum, never lowered.")),
                 ("RequiresApproval", RecipeStepSchemaBuilders.Boolean().Description("Whether a person approves each call, on top of what the kind needs.")),
-                ("ExposeToMcp", RecipeStepSchemaBuilders.Boolean().Description("Whether the site's MCP server may offer the instance, when its settings list it too. Default false.")),
-                ("ExposeToWebMcp", RecipeStepSchemaBuilders.Boolean().Description("Whether WebMCP may offer the instance, when its settings list it too. Default false.")),
             ])
             .AdditionalProperties(true);
 

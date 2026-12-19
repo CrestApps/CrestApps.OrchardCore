@@ -141,6 +141,16 @@ public static class AIToolAccessPermissions
         }
     }
 
+    /// <summary>
+    /// Determines whether a record's rule falls back to the record's own permission: it is left on
+    /// <see cref="AIToolCallers.Default"/>, names no permission, or opens a record to anyone that may never be. Only then
+    /// does the record need its own permission, so it is listed for roles only then.
+    /// </summary>
+    /// <param name="subject">The access subject of the record.</param>
+    /// <returns><see langword="true"/> when the rule uses the record's own permission.</returns>
+    public static bool UsesDefaultPermission(AIToolAccessSubject subject)
+        => subject?.Rule?.DefaultPermissionResource is not null;
+
     private static Permission Create(Permission template, string id, string displayText)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);

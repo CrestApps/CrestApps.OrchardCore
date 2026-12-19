@@ -458,7 +458,7 @@ The tools use the same catalog and agent checkout as UCP. `startStoreCheckout` k
 
 The cart tools take no cart id. `ICartService` finds the cart from the request: the signed-in user's cart, or the guest's cart from their cart cookie. They need the caller's own request, so they answer with a message when they run elsewhere or when the request belongs to someone other than the caller (such as a staff member's request, or a provider's webhook, that runs a phone customer's turn; a visitor's request is the caller's only when it is the same request the turn came from), and they don't start a guest's cart over a chat connection, which can't set the cookie.
 
-The five tools belong to the **Shop agent**. Tick it on a profile that serves shoppers, and give the **Anonymous** role **Access AI agent - Shop Agent** so visitors who are not signed in can use it. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
+The five tools belong to the **Shop agent**. Tick it on a profile that serves shoppers. The agent is open to anyone, so visitors who are not signed in can use it without a permission of its own. <YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Shop Agent helping a shopper" start={255} end={304} />
 
 All five tools declare that anyone may call them (`AnonymousSafe()`). With WebMCP's **Offer storefront tools to visitors** on, visitors who aren't signed in can use the ones selected on the **WebMCP** card. See [WebMCP storefront tools](../ai/mcp/webmcp.md#storefront-tools) and [AI Tools](../ai/tools.md#commerce-tools).
 

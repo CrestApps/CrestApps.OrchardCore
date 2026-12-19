@@ -78,6 +78,8 @@ Each connection editor has a **Who may use it** card. Its rule (`A2AConnectionAc
 - **What it does**: reaches outside the site unless you choose otherwise. Anyone is refused for connections that delete data or change security settings.
 - **Requires approval**: a person approves each call. It is always on for connections that reach outside the site, delete data or change security settings.
 
+The connection's own permission is only the fallback: it is listed on the **Roles** page while the rule is left on its default, or is set to specific permissions but names none. When the rule names other permissions or opens the connection to signed-in users or anyone, it isn't listed. **Access the agents of any A2A connection** is always listed.
+
 In a recipe, set it in the connection's `Properties`:
 
 ```json

@@ -1,3 +1,5 @@
+using CrestApps.Core;
+using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
@@ -40,6 +42,7 @@ internal sealed class McpConnectionAccessPermissionsProvider : IPermissionProvid
         {
             foreach (var connection in (await _connections.GetAllAsync())
                 .Where(connection => !string.IsNullOrEmpty(connection.ItemId))
+                .Where(UsesDefaultPermission)
                 .OrderBy(connection => connection.DisplayText, StringComparer.OrdinalIgnoreCase))
             {
                 permissions.Add(AIToolAccessPermissions.CreateMcpConnectionPermission(connection.ItemId, connection.DisplayText));
@@ -55,4 +58,19 @@ internal sealed class McpConnectionAccessPermissionsProvider : IPermissionProvid
 
     /// <inheritdoc/>
     public IEnumerable<PermissionStereotype> GetDefaultStereotypes() => [];
+
+    // The connection's own permission is needed while its rule, or the rule of one of its tools, falls back to it: a tool
+    // that names its own callers overrides the connection's, and a tool that deletes data is never open to anyone.
+    private static bool UsesDefaultPermission(McpConnection connection)
+    {
+        if (AIToolAccessPermissions.UsesDefaultPermission(connection.CreateConnectionAccessSubject()))
+        {
+            return true;
+        }
+
+        return connection.TryGet<McpConnectionAccessMetadata>(out var access) &&
+            access.Tools is { Count: > 0 } tools &&
+            tools.Keys.Any(toolName => !string.IsNullOrEmpty(toolName) &&
+                AIToolAccessPermissions.UsesDefaultPermission(connection.CreateToolAccessSubject(toolName)));
+    }
 }

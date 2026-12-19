@@ -1,3 +1,4 @@
+using CrestApps.Core.AI.A2A;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
@@ -40,6 +41,8 @@ internal sealed class A2AConnectionAccessPermissionsProvider : IPermissionProvid
         {
             foreach (var connection in (await _connections.GetAllAsync())
                 .Where(connection => !string.IsNullOrEmpty(connection.ItemId))
+                // A connection whose rule names other permissions, or opens it to more callers, needs none of its own.
+                .Where(connection => AIToolAccessPermissions.UsesDefaultPermission(connection.CreateAccessSubject(connection.DisplayText ?? connection.ItemId)))
                 .OrderBy(connection => connection.DisplayText, StringComparer.OrdinalIgnoreCase))
             {
                 permissions.Add(AIToolAccessPermissions.CreateA2AConnectionPermission(connection.ItemId, connection.DisplayText));

@@ -1,3 +1,4 @@
+using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
@@ -43,12 +44,15 @@ internal sealed class McpCapabilityAccessPermissionsProvider : IPermissionProvid
 
         try
         {
-            foreach (var prompt in (await _prompts.GetAllAsync()).Where(prompt => !string.IsNullOrEmpty(prompt.ItemId)))
+            // A prompt or resource whose rule names other permissions, or opens it to more callers, needs none of its own.
+            foreach (var prompt in (await _prompts.GetAllAsync()).Where(prompt => !string.IsNullOrEmpty(prompt.ItemId) &&
+                AIToolAccessPermissions.UsesDefaultPermission(prompt.CreateAccessSubject())))
             {
                 permissions.Add(AIToolAccessPermissions.CreateMcpPromptPermission(prompt.ItemId, prompt.Prompt?.Name ?? prompt.Name));
             }
 
-            foreach (var resource in (await _resources.GetAllAsync()).Where(resource => !string.IsNullOrEmpty(resource.ItemId)))
+            foreach (var resource in (await _resources.GetAllAsync()).Where(resource => !string.IsNullOrEmpty(resource.ItemId) &&
+                AIToolAccessPermissions.UsesDefaultPermission(resource.CreateAccessSubject())))
             {
                 permissions.Add(AIToolAccessPermissions.CreateMcpResourcePermission(resource.ItemId, resource.Resource?.Name ?? resource.DisplayText));
             }

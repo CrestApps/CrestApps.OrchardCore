@@ -38,7 +38,6 @@ public sealed class ConnectionAccessDisplayDriverTests
         Assert.Equal(AIToolKind.External, model.Kind);
         Assert.Equal("AccessA2AConnection_a2a1", model.DefaultPermissionName);
         Assert.True(model.ShowKind);
-        Assert.False(model.ShowExposure);
     }
 
     [Fact]

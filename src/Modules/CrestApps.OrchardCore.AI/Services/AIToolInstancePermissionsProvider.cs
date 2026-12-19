@@ -1,7 +1,9 @@
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Security.Permissions;
 
@@ -20,24 +22,28 @@ internal sealed class AIToolInstancePermissionsProvider : IPermissionProvider
     ];
 
     private readonly ISourceCatalog<AIToolInstance> _instancesCatalog;
+    private readonly AIOptions _aiOptions;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIToolInstancePermissionsProvider"/> class.
     /// </summary>
     /// <param name="instancesCatalog">The tool instances catalog.</param>
+    /// <param name="aiOptions">The AI options, which hold what each instance source requires.</param>
     /// <param name="logger">The logger.</param>
     public AIToolInstancePermissionsProvider(
         ISourceCatalog<AIToolInstance> instancesCatalog,
+        IOptions<AIOptions> aiOptions,
         ILogger<AIToolInstancePermissionsProvider> logger)
     {
         _instancesCatalog = instancesCatalog;
+        _aiOptions = aiOptions.Value;
         _logger = logger;
     }
 
     /// <summary>
-    /// Retrieves the permissions, including a dynamic access permission for every configured instance so
-    /// each instance can be granted to the AI model on a per-role basis.
+    /// Retrieves the permissions, including the access permission of every instance whose rule falls back to it. An
+    /// instance whose rule names other permissions, or opens it to signed-in users or anyone, needs none of its own.
     /// </summary>
     public async Task<IEnumerable<Permission>> GetPermissionsAsync()
     {
@@ -47,7 +53,10 @@ internal sealed class AIToolInstancePermissionsProvider : IPermissionProvider
         {
             foreach (var instance in await _instancesCatalog.GetAllAsync())
             {
-                permissions.Add(AIPermissions.CreateAIToolPermission(instance.GetFunctionName()));
+                if (_aiOptions.GetEffectiveAccess(instance).Rule.DefaultPermissionResource is not null)
+                {
+                    permissions.Add(AIPermissions.CreateAIToolPermission(instance.GetFunctionName()));
+                }
             }
         }
         catch (Exception ex)

@@ -1,3 +1,4 @@
+using CrestApps.Core.AI;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
@@ -39,6 +40,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
     private readonly AIServiceIdentityWorkSnapshots _snapshots;
+    private readonly AIOptions _aiOptions;
 
     internal readonly IStringLocalizer S;
 
@@ -54,6 +56,8 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="optionsUpdateNotifier">The options update notifier.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="snapshots">The snapshots of the work a service identity runs.</param>
+    /// <param name="aiOptions">The AI options, which hold what each tool instance source requires.</param>
     public McpServerSettingsDisplayDriver(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
         IAIToolInstanceAccessor instanceAccessor,
@@ -62,9 +66,11 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         IHttpContextAccessor httpContextAccessor,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IStringLocalizer<McpServerSettingsDisplayDriver> stringLocalizer,
-        AIServiceIdentityWorkSnapshots snapshots = null)
+        AIServiceIdentityWorkSnapshots snapshots = null,
+        IOptions<AIOptions> aiOptions = null)
     {
         _snapshots = snapshots;
+        _aiOptions = aiOptions?.Value ?? new AIOptions();
         _toolDefinitions = toolDefinitions.Value;
         _instanceAccessor = instanceAccessor;
         _authorizationService = authorizationService;
@@ -82,7 +88,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         }
 
         var accessibleTools = await GetAccessibleToolsAsync();
-        var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
+        var accessibleInstances = await GetAccessibleInstancesAsync();
         var canExposeAllTools = await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, AIPermissions.AccessAnyAITool);
 
         // The tools and instances someone with more access chose are shown, and the user can't change them.
@@ -197,7 +203,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         }
 
         var accessibleTools = await GetAccessibleToolsAsync();
-        var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
+        var accessibleInstances = await GetAccessibleInstancesAsync();
 
         var selectedToolKeys = toolsModel.GetSelectedToolNames();
 
@@ -241,6 +247,13 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         return await EditAsync(site, settings, context);
     }
 
+    private async Task<List<AIToolInstance>> GetAccessibleInstancesAsync()
+    {
+        // An instance that needs an approval is never exposed, so it isn't listed either.
+        return [.. (await _instanceAccessor.GetAccessibleInstancesAsync())
+            .Where(instance => !_aiOptions.GetEffectiveAccess(instance).RequiresApproval)];
+    }
+
     private async Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync()
     {
         var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>();
@@ -252,7 +265,8 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
 
         var user = _httpContextAccessor.HttpContext.User;
 
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
+        // A tool that needs an approval is never exposed, because nobody can approve an MCP client's call, so it isn't listed.
+        foreach (var tool in _toolDefinitions.GetSelectableTools().Where(tool => !tool.Value.RequiresApproval))
         {
             if (await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
             {
