@@ -219,6 +219,12 @@ public sealed class Startup : StartupBase
         // AI tools that now need it.
         services.AddDataMigration<AIAgentUpgradeMigrations>();
 
+        // The ways callers who are not signed in reach a profile, and the warning the editors show when such a profile
+        // has tools that are not safe for them.
+        services
+            .AddAIProfileReachProviders()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileReachWarningHandler>();
+
         // AI Profile Template services.
         services
             .AddCoreAIProfileTemplateStoresYesSql()

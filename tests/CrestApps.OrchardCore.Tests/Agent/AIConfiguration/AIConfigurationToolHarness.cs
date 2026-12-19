@@ -76,6 +76,11 @@ internal sealed class AIConfigurationToolHarness
 
     public Dictionary<string, int> PublishedWidgets { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets the ways in other features report, such as a phone number, by profile ID.
+    /// </summary>
+    public Dictionary<string, string> OtherReach { get; } = new(StringComparer.Ordinal);
+
     public string AdminWidgetProfileId { get; set; }
 
     public List<JsonNode> InstanceUpdates { get; } = [];
@@ -115,7 +120,8 @@ internal sealed class AIConfigurationToolHarness
         services.AddSingleton(CreateInstanceCatalog());
         services.AddSingleton(CreateVersionStore());
         services.AddSingleton(CreateApiKeyStore());
-        services.AddSingleton<IPublishedChatWidgetFinder>(new FakeWidgetFinder(PublishedWidgets));
+        services.AddAIProfileReachProviders();
+        services.AddSingleton<IAIProfileReachProvider>(new FakeReachProvider(PublishedWidgets, OtherReach));
         services.AddSingleton(CreateSiteService());
         services.AddSingleton<IAIToolAccessEvaluator>(new FakeToolAccessEvaluator(DeniedTools));
         services.AddSingleton<IAIToolInstanceAccessor>(new HarnessInstanceAccessor(Instances));
@@ -505,17 +511,33 @@ internal sealed class AIConfigurationToolHarness
             => Task.FromResult(user?.Identity?.IsAuthenticated == true && !_denied.Contains(toolName));
     }
 
-    private sealed class FakeWidgetFinder : IPublishedChatWidgetFinder
+    private sealed class FakeReachProvider : IAIProfileReachProvider
     {
         private readonly Dictionary<string, int> _widgets;
+        private readonly Dictionary<string, string> _otherReach;
 
-        public FakeWidgetFinder(Dictionary<string, int> widgets)
+        public FakeReachProvider(Dictionary<string, int> widgets, Dictionary<string, string> otherReach)
         {
             _widgets = widgets;
+            _otherReach = otherReach;
         }
 
-        public Task<int> CountAsync(string profileId)
-            => Task.FromResult(_widgets.GetValueOrDefault(profileId));
+        public Task<IReadOnlyList<string>> GetReachAsync(AIProfile profile, CancellationToken cancellationToken = default)
+        {
+            var reasons = new List<string>();
+
+            if (!string.IsNullOrEmpty(profile.ItemId) && _widgets.GetValueOrDefault(profile.ItemId) > 0)
+            {
+                reasons.Add("a published content item, such as a chat widget, shows it to visitors");
+            }
+
+            if (!string.IsNullOrEmpty(profile.ItemId) && _otherReach.TryGetValue(profile.ItemId, out var reason))
+            {
+                reasons.Add(reason);
+            }
+
+            return Task.FromResult<IReadOnlyList<string>>(reasons);
+        }
     }
 
     private sealed class HarnessInstanceAccessor : IAIToolInstanceAccessor

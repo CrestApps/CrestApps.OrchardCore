@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Core;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -164,6 +165,7 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
         services.AddSingleton<IContentDefinitionEventHandler>(sp => sp.GetRequiredService<OmnichannelContentTypeProvider>());
 
         services.AddScoped<ISubjectFlowSettingsService, SubjectFlowSettingsService>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIProfileReachProvider, SubjectFlowAIProfileReachProvider>());
 
         // The conversation an activity's AI is having, as the system message, tools and workflows see it.
         services.AddScoped<IOmnichannelConversationContextFactory, OmnichannelConversationContextFactory>();

@@ -1,12 +1,17 @@
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Calendars;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
@@ -26,8 +31,11 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     private readonly IRoleService _roleService;
     private readonly IAIProfileManager _profileManager;
     private readonly ILocalClock _localClock;
+    private readonly INotifier _notifier;
+    private readonly AIToolDefinitionOptions _toolDefinitions;
 
     internal readonly IStringLocalizer S;
+    internal readonly IHtmlLocalizer H;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIApiKeyDisplayDriver"/> class.
@@ -35,17 +43,26 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     /// <param name="roleService">Lists the roles a server key may act with.</param>
     /// <param name="profileManager">Lists the profiles a browser key may chat with.</param>
     /// <param name="localClock">Shows and reads the expiry in the site's time zone.</param>
+    /// <param name="notifier">Warns when a browser key opens a profile with tools not safe for visitors.</param>
+    /// <param name="toolDefinitions">The registered tools.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="htmlLocalizer">The HTML localizer.</param>
     public AIApiKeyDisplayDriver(
         IRoleService roleService,
         IAIProfileManager profileManager,
         ILocalClock localClock,
-        IStringLocalizer<AIApiKeyDisplayDriver> stringLocalizer)
+        INotifier notifier,
+        IOptions<AIToolDefinitionOptions> toolDefinitions,
+        IStringLocalizer<AIApiKeyDisplayDriver> stringLocalizer,
+        IHtmlLocalizer<AIApiKeyDisplayDriver> htmlLocalizer)
     {
         _roleService = roleService;
         _profileManager = profileManager;
         _localClock = localClock;
+        _notifier = notifier;
+        _toolDefinitions = toolDefinitions.Value;
         S = stringLocalizer;
+        H = htmlLocalizer;
     }
 
     /// <inheritdoc/>
@@ -113,6 +130,23 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         foreach (var error in errors)
         {
             context.Updater.ModelState.AddModelError(Prefix, error.MemberNames.First(), error.ErrorMessage);
+        }
+
+        // A browser key is public: whoever opens the page that carries it can chat with its profiles.
+        if (context.Updater.ModelState.IsValid && key.Kind == AIApiKeyKind.Browser && key.Enabled)
+        {
+            foreach (var profileId in key.AllowedProfileIds ?? [])
+            {
+                var profile = await _profileManager.FindByIdAsync(profileId);
+                var notSafe = profile is null ? [] : AIProfileReach.GetNotSafeForVisitors(profile, _toolDefinitions);
+
+                if (notSafe.Count > 0)
+                {
+                    await _notifier.WarningAsync(H["This browser API key, which is public, lets anyone chat with the AI profile '{0}', and it has {1}, which are not marked safe for callers who are not signed in. Remove them from the profile, or use a profile made for visitors.",
+                        profile.DisplayText ?? profile.Name,
+                        string.Join(", ", notSafe)]);
+                }
+            }
         }
 
         return Edit(key, context);

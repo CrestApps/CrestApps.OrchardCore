@@ -38,6 +38,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
+using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
 using OrchardCore.DisplayManagement.Handlers;
@@ -135,6 +136,10 @@ public sealed class WidgetsStartup : StartupBase
         services
             .AddContentPart<AIProfilePart>()
             .UseDisplayDriver<AIChatProfilePartDisplayDriver>();
+
+        // A published widget puts its profile in front of site visitors.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIProfileReachProvider, PublishedContentAIProfileReachProvider>());
+        services.AddScoped<IContentHandler, AIProfilePartReachWarningHandler>();
 
         services.AddDataMigration<AIChatMigrations>();
     }

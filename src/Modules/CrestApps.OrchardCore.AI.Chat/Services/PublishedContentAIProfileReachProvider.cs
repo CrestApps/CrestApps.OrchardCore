@@ -1,51 +1,40 @@
+using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Services;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
 using YesSql;
 using YesSql.Services;
 
-namespace CrestApps.OrchardCore.AI.Agent.Profiles;
+namespace CrestApps.OrchardCore.AI.Chat.Services;
 
 /// <summary>
-/// Counts the published content items, such as an AI chat widget, that put an AI profile in front of site visitors.
+/// A published content item with an <see cref="AIProfilePart"/>, such as an AI chat widget, puts its profile in front of
+/// site visitors. Reads every published item of the content types that carry the part.
 /// </summary>
-internal interface IPublishedChatWidgetFinder
-{
-    /// <summary>
-    /// Counts the published content items whose AI profile part points at a profile.
-    /// </summary>
-    /// <param name="profileId">The ID of the profile.</param>
-    /// <returns>The number of published content items.</returns>
-    Task<int> CountAsync(string profileId);
-}
-
-/// <summary>
-/// Finds the published content items with an <see cref="AIProfilePart"/> that names a profile, by reading every
-/// published item of the content types that carry the part.
-/// </summary>
-internal sealed class PublishedChatWidgetFinder : IPublishedChatWidgetFinder
+internal sealed class PublishedContentAIProfileReachProvider : IAIProfileReachProvider
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly ISession _session;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="PublishedChatWidgetFinder"/> class.
+    /// Initializes a new instance of the <see cref="PublishedContentAIProfileReachProvider"/> class.
     /// </summary>
     /// <param name="contentDefinitionManager">The content definition manager.</param>
     /// <param name="session">The YesSql session.</param>
-    public PublishedChatWidgetFinder(IContentDefinitionManager contentDefinitionManager, ISession session)
+    public PublishedContentAIProfileReachProvider(IContentDefinitionManager contentDefinitionManager, ISession session)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _session = session;
     }
 
     /// <inheritdoc/>
-    public async Task<int> CountAsync(string profileId)
+    public async Task<IReadOnlyList<string>> GetReachAsync(AIProfile profile, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(profileId))
+        if (string.IsNullOrEmpty(profile?.ItemId))
         {
-            return 0;
+            return [];
         }
 
         var partNamesByType = (await _contentDefinitionManager.ListTypeDefinitionsAsync())
@@ -58,13 +47,15 @@ internal sealed class PublishedChatWidgetFinder : IPublishedChatWidgetFinder
 
         if (partNamesByType.Count == 0)
         {
-            return 0;
+            return [];
         }
 
         var typeNames = partNamesByType.Keys.ToArray();
         var items = await _session.Query<ContentItem, ContentItemIndex>(index => index.Published && index.ContentType.IsIn(typeNames)).ListAsync();
 
-        return items.Count(item => partNamesByType.TryGetValue(item.ContentType, out var partNames) &&
-            partNames.Any(partName => string.Equals(item.Get<AIProfilePart>(partName)?.ProfileId, profileId, StringComparison.Ordinal)));
+        return items.Any(item => partNamesByType.TryGetValue(item.ContentType, out var partNames) &&
+            partNames.Any(partName => string.Equals(item.Get<AIProfilePart>(partName)?.ProfileId, profile.ItemId, StringComparison.Ordinal)))
+            ? ["a published content item, such as a chat widget, shows it to visitors"]
+            : [];
     }
 }

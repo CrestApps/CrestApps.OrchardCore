@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
 using CrestApps.OrchardCore.AI.Agent.Profiles.Access;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -33,7 +34,7 @@ public sealed class AIProfilesToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.TryAddScoped<IPublishedChatWidgetFinder, PublishedChatWidgetFinder>();
+        services.AddAIProfileReachProviders();
 
         services.AddCoreAITool<ListAIToolsTool>(ListAIToolsTool.TheName)
             .WithTitle(S["List AI tools"])
