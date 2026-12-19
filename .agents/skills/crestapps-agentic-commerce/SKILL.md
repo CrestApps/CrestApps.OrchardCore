@@ -164,6 +164,9 @@ body; ACP: SHA-256 of the RFC 8785 canonical JSON), `Conflict` (UCP 409, ACP 422
 - **Profiles and webhooks go through the egress guard.** Fetch platform profiles with `UcpProfileClient` (named client
   `AgenticCommerce.Profiles`, `AddEgressGuardedHttpClient`, no redirects, 256 KB, 10 s) and send webhooks through the
   outbox. Never use a plain `HttpClient` on an address a platform gave.
+- **Sign in before fetching.** `UcpRequestFilter` signs the request in (API key, token, or for a signature alone the
+  platform found by its profile address and passed through `AgentPlatformAuthenticator.Check`) and checks the profile
+  is the platform's before `UcpProfileClient` reads it. Never fetch an address from a request that hasn't signed in.
 - **Minor units.** Protocol money is integers in the currency's minor units: `AgentJson.ToMinor` /
   `CurrencyScale.ToMinorUnits`. Never multiply by 100.
 - **Totals must add up.** subtotal - discount + fulfillment + tax + fee = total (`AgentCheckoutService.BuildTotals`),
