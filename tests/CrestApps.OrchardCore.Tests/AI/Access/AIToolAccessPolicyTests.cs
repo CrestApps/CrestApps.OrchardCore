@@ -32,8 +32,8 @@ public sealed class AIToolAccessPolicyTests
     [Fact]
     public void RequireSignedInUser_AsksForASignedInUser()
     {
-        // Act
-        var rule = Register(builder => builder.RequireSignedInUser()).AccessRule;
+        // Act: CrestApps.Core's own AIToolBuilder.RequireSignedInUser() hides the extension, so call it by name.
+        var rule = Register(builder => AIToolBuilderAccessExtensions.RequireSignedInUser(builder)).AccessRule;
 
         // Assert
         Assert.Same(SignedInUserRequirement.Instance, rule.Requirement);

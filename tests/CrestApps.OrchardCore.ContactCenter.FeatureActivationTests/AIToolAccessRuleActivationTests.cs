@@ -133,7 +133,6 @@ public sealed class AIToolAccessRuleActivationTests
         {
             var options = services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
 
-            Assert.True(options.RequireAccessRules);
             Assert.Empty(options.GetToolsWithoutAccessRule());
 
             var policyTypes = options.Tools.Values

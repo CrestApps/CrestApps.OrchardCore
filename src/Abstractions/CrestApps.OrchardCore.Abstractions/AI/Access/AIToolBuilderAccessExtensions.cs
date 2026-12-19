@@ -43,6 +43,10 @@ public static class AIToolBuilderAccessExtensions
     /// Declares that any signed-in user may call the tool, because it only works on that user's own data. An API key or
     /// another application is signed in too, but it is not a user, so it is refused.
     /// </summary>
+    /// <remarks>
+    /// CrestApps.Core's own <c>AIToolBuilder.RequireSignedInUser()</c> hides this extension, and it lets an API key or an
+    /// OpenID application through. Declare <c>RequirePermission(SignedInUserRequirement.Instance)</c> on a tool instead.
+    /// </remarks>
     /// <typeparam name="TTool">The tool type.</typeparam>
     /// <param name="builder">The builder of the tool.</param>
     /// <returns>The builder.</returns>

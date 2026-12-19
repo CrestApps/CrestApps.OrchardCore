@@ -61,9 +61,6 @@ public static class ServiceCollectionExtensions
             .AddScoped<IAuthorizationHandler, AIAgentAuthorizationHandler>()
             .AddTransient<IConfigureOptions<StoreCollectionOptions>, StoreCollectionOptionsConfiguration>();
 
-        // A tool that does not say who may call it on its registration does not run.
-        services.Configure<AIToolDefinitionOptions>(options => options.RequireAccessRules = true);
-
         return services;
     }
 

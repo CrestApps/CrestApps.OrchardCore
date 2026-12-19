@@ -123,7 +123,7 @@
 | `create_survey_draft` | Surveys.AI | Write | Permission `ManageOwnSurveys` |
 | `create_word_document` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `cross_reference_pdfs` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `current_date_time` | CrestApps.Core.AI | - | Anyone |
+| `current_date_time` | CrestApps.Core.AI | Read | Anyone |
 | `decideApprovalRequest` | Approvals | Destructive | Policy `ApprovalRequestPolicy` |
 | `decideAttendanceException` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
 | `decideInvoiceApproval` | Invoicing | Destructive | Permission `ApproveInvoices` |

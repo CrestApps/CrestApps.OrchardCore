@@ -55,6 +55,7 @@ internal static class AgentToolTestContext
 
         var services = new ServiceCollection();
 
+        services.AddLogging();
         services.AddSingleton(httpContextAccessor.Object);
         services.AddSingleton<IUserAccessor>(provider => new UserAccessor(provider.GetRequiredService<IHttpContextAccessor>()));
         services.AddSingleton(new FakeAuthorizationService(authorize ?? ((_, _) => true)));

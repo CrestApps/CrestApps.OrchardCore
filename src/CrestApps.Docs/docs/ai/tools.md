@@ -2883,7 +2883,7 @@ A tool declares one rule where it is registered:
 | --- | --- |
 | `.RequirePermission(permission)` | The people who hold the Orchard Core permission, which is the permission of the admin action the tool does. See [Visitors and MCP clients](#visitors-and-mcp-clients) for callers who are not signed in as a person. |
 | `.RequirePolicy<TPolicy>()` | A signed-in caller the policy allows, when the answer depends on the record. |
-| `.RequireSignedInUser()` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. |
+| `.RequirePermission(SignedInUserRequirement.Instance)` | A user who signed in, for a tool that only works on their own data. An API key or another application is not a user. CrestApps.Core's own `.RequireSignedInUser()` lets an API key or an OpenID application through, so Orchard Core modules use this requirement instead. |
 | `.AnonymousSafe()` | Anyone. For a tool that only reads public data or acts on the caller's own session, such as their own cart. |
 
 ```csharp
