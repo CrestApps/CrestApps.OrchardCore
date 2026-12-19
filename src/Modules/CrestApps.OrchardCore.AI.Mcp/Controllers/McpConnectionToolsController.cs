@@ -141,7 +141,19 @@ public sealed class McpConnectionToolsController : Controller
             return NotFound();
         }
 
-        var selected = McpToolReviewSelection.Parse(itemIds);
+        // Only tools this connection lists now (or has pinned) can be accepted, and only pinned ones revoked: a posted
+        // name the page could not have shown is ignored.
+        var pinned = connection.TryGet<McpConnectionToolPins>(out var pins) && pins.Tools is not null
+            ? new HashSet<string>(pins.Tools.Keys, StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+
+        var listed = options?.BulkAction == McpConnectionToolsAction.Accept
+            ? new HashSet<string>((_pinService.GetChanges(connection, await _metadataProvider.GetCapabilitiesAsync(connection)) ?? []).Select(change => change.Name), StringComparer.Ordinal)
+            : pinned;
+
+        var selected = McpToolReviewSelection.Parse(itemIds)
+            .Where(change => listed.Contains(change.Name) && (change.State != McpToolPinState.Removed || pinned.Contains(change.Name)))
+            .ToList();
 
         if (selected.Count == 0)
         {

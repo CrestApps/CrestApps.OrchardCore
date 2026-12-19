@@ -11,6 +11,16 @@ internal static class McpToolReviewSelection
     private const char _separator = ':';
 
     /// <summary>
+    /// The most tools one post reviews; more are ignored.
+    /// </summary>
+    internal const int MaxSelected = 500;
+
+    /// <summary>
+    /// The longest tool name a post may name.
+    /// </summary>
+    internal const int MaxNameLength = 256;
+
+    /// <summary>
     /// Creates the value of the checkbox of a tool.
     /// </summary>
     /// <param name="change">The tool as it was shown.</param>
@@ -33,7 +43,7 @@ internal static class McpToolReviewSelection
     {
         var changes = new List<McpToolPinChange>();
 
-        foreach (var value in values ?? [])
+        foreach (var value in (values ?? []).Take(MaxSelected))
         {
             var index = value?.IndexOf(_separator) ?? -1;
 
@@ -44,6 +54,11 @@ internal static class McpToolReviewSelection
 
             var hash = value[..index];
             var name = value[(index + 1)..];
+
+            if (name.Length > MaxNameLength)
+            {
+                continue;
+            }
 
             // A hash is the lower-case hexadecimal SHA-256 of the tool; anything else was not shown by this page.
             if (hash.Length > 0 && (hash.Length != 64 || !hash.All(char.IsAsciiHexDigitLower)))

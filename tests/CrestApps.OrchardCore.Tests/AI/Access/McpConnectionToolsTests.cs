@@ -61,17 +61,65 @@ public sealed class McpConnectionToolsTests
     }
 
     [Fact]
+    public void Selection_CapsTheNumberAndLengthOfNames()
+    {
+        // Arrange
+        var values = Enumerable.Range(0, McpToolReviewSelection.MaxSelected + 10).Select(i => _hash + ":tool" + i)
+            .Prepend(_hash + ":" + new string('x', McpToolReviewSelection.MaxNameLength + 1));
+
+        // Act
+        var changes = McpToolReviewSelection.Parse(values);
+
+        // Assert
+        Assert.Equal(McpToolReviewSelection.MaxSelected - 1, changes.Count);
+        Assert.All(changes, change => Assert.True(change.Name.Length <= McpToolReviewSelection.MaxNameLength));
+    }
+
+    [Fact]
+    public async Task Accept_IgnoresToolsTheServerDoesNotListNow()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "c1" };
+        var pins = CreateListingPins(connection, out var metadata, "search");
+
+        var controller = CreateController(connection, pins.Object, allowed: true, metadata.Object);
+
+        // Act
+        await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Accept }, [_hash + ":invented"]);
+
+        // Assert
+        pins.Verify(service => service.AcceptChangesAsync(It.IsAny<McpConnection>(), It.IsAny<IEnumerable<McpToolPinChange>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Revoke_IgnoresToolsThatAreNotPinned()
+    {
+        // Arrange
+        var connection = new McpConnection { ItemId = "c1" };
+        connection.Put(new McpConnectionToolPins { Tools = new Dictionary<string, string>(StringComparer.Ordinal) { ["search"] = _hash } });
+        var pins = new Mock<IMcpToolPinService>();
+
+        var controller = CreateController(connection, pins.Object, allowed: true);
+
+        // Act
+        await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Revoke }, [_hash + ":search", _hash + ":invented"]);
+
+        // Assert
+        pins.Verify(service => service.RevokeToolsAsync(connection, It.Is<IEnumerable<string>>(names => names.Single() == "search"), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task Accept_PinsTheHashesTheAdministratorWasShown()
     {
         // Arrange
         var connection = new McpConnection { ItemId = "c1", DisplayText = "GitHub" };
-        var pins = new Mock<IMcpToolPinService>();
+        var pins = CreateListingPins(connection, out var metadata, "search");
         IEnumerable<McpToolPinChange> accepted = null;
         pins.Setup(service => service.AcceptChangesAsync(connection, It.IsAny<IEnumerable<McpToolPinChange>>(), It.IsAny<CancellationToken>()))
             .Callback((McpConnection _, IEnumerable<McpToolPinChange> changes, CancellationToken _) => accepted = changes.ToList())
             .Returns(Task.CompletedTask);
 
-        var controller = CreateController(connection, pins.Object, allowed: true);
+        var controller = CreateController(connection, pins.Object, allowed: true, metadata.Object);
 
         // Act
         var result = await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Accept }, [_hash + ":search"]);
@@ -89,6 +137,7 @@ public sealed class McpConnectionToolsTests
     {
         // Arrange
         var connection = new McpConnection { ItemId = "c1" };
+        connection.Put(new McpConnectionToolPins { Tools = new Dictionary<string, string>(StringComparer.Ordinal) { ["search"] = _hash } });
         var pins = new Mock<IMcpToolPinService>();
 
         var controller = CreateController(connection, pins.Object, allowed: true);
@@ -142,6 +191,19 @@ public sealed class McpConnectionToolsTests
         Assert.True(model.IsHealthy);
         Assert.NotNull(model.AcceptedLocal);
         metadata.Verify(provider => provider.InvalidateAsync("c1"), Times.Once);
+    }
+
+    private static Mock<IMcpToolPinService> CreateListingPins(McpConnection connection, out Mock<IMcpServerMetadataCacheProvider> metadata, params string[] listed)
+    {
+        var capabilities = new McpServerCapabilities { IsHealthy = true, Tools = [.. listed.Select(name => new McpServerCapability { Name = name })] };
+        metadata = new Mock<IMcpServerMetadataCacheProvider>();
+        metadata.Setup(provider => provider.GetCapabilitiesAsync(connection)).ReturnsAsync(capabilities);
+
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, capabilities))
+            .Returns([.. capabilities.Tools.Select(tool => new McpToolPinChange(tool.Name, McpToolPinState.New, tool, _hash))]);
+
+        return pins;
     }
 
     private static McpConnectionToolsController CreateController(McpConnection connection, IMcpToolPinService pins, bool allowed, IMcpServerMetadataCacheProvider metadata = null)
