@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.Tests.AI.Access;
 public sealed class OrchardCoreAIToolPermissionResolverTests
 {
     [Theory]
-    [InlineData(AIToolAccessResourceType.ToolInstance, "inst1", "orders", "AccessAITool_orders", "AccessAnyAITool")]
+    [InlineData(AIToolAccessResourceType.ToolInstance, "inst1", "orders", "AccessAITool_tool_instance_orders", "AccessAnyAITool")]
     [InlineData(AIToolAccessResourceType.AgentProfile, "agent1", "billing", "AccessAIAgent_billing", "AccessAnyAIAgent")]
     [InlineData(AIToolAccessResourceType.McpConnection, "mcp1", "GitHub", "AccessMcpConnection_mcp1", "AccessAnyMcpConnection")]
     [InlineData(AIToolAccessResourceType.A2AConnection, "a2a1", "Partner", "AccessA2AConnection_a2a1", "AccessAnyA2AConnection")]

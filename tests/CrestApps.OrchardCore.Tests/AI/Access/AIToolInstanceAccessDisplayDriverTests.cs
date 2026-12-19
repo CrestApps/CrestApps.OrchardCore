@@ -158,7 +158,7 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         Assert.DoesNotContain(AIToolKind.Write, model.KindOptions);
         Assert.False(model.AllowsAnyone);
         Assert.Equal(AIToolCallers.Default, model.Callers);
-        Assert.Equal("AccessAITool_orders", model.DefaultPermissionName);
+        Assert.Equal("AccessAITool_tool_instance_orders", model.DefaultPermissionName);
     }
 
     private static AIToolInstanceAccessDisplayDriver CreateDriver(string held = null)

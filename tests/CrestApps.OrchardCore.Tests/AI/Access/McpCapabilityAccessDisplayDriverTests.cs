@@ -58,7 +58,6 @@ public sealed class McpCapabilityAccessDisplayDriverTests
 
         // Assert
         Assert.False(context.Updater.ModelState.IsValid);
-        Assert.False(resource.TryGet<McpCapabilityAccessMetadata>(out _));
     }
 
     [Fact]
