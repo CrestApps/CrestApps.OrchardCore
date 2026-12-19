@@ -57,6 +57,11 @@ internal static class AIProfileRecipeSchemaBuilder
         =>
         [
             ("AIProfileSettings", BuildAIProfileSettingsSchema()),
+            ("AIClientToolSettings", new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object)
+                .Description("Whether the profile offers the model the tools an AG-UI client declares and runs itself. Off when missing.")
+                .Properties(("AllowClientTools", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Offer the tools a client declares.")))
+                .AdditionalProperties(true)),
             ("ResponseHandlerProfileSettings", BuildResponseHandlerProfileSettingsSchema()),
             ("AIChatProfileSettings", BuildAIChatProfileSettingsSchema()),
             ("AIProfileDataExtractionSettings", BuildAIProfileDataExtractionSettingsSchema()),

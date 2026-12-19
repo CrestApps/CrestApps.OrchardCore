@@ -193,6 +193,14 @@ public sealed class AGUIEndpointStartup : StartupBase
     /// </summary>
     public const string RoutePattern = "api/ai/v1/agui";
 
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        // Tools an AG-UI client declares are offered only by the profiles that allow them.
+        services
+            .AddDisplayDriver<AIProfile, AIProfileClientToolsDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateClientToolsDisplayDriver>();
+    }
+
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
         // The hub authorizes the profile and the session; the endpoint only needs an authenticated API caller (an AI API

@@ -44,6 +44,8 @@ public sealed class SftpResourceDisplayDriver : SftpConnectionDisplayDriverBase<
         return Combine(
             Initialize<SftpConnectionFieldsViewModel>("SftpResourceServer_Edit", model => Populate(resource, model))
                 .Location(l => l.Zone("Content", "5").Card(_serverSource, "40")),
+            Initialize<RemoteResourceFolderViewModel>("SftpResourceFolder_Edit", model => model.RootPath = resource.GetOrCreate<SftpConnectionMetadata>().RootPath)
+                .Location(l => l.Zone("Content", "5.01").Card(_serverSource, "40")),
             Initialize<SftpConnectionFieldsViewModel>("SftpResourceAuthentication_Edit", model => Populate(resource, model))
                 .Location(l => l.Zone("Content", "5.05").Card(_authenticationSource, "45")),
             Initialize<SftpConnectionFieldsViewModel>("SftpResourceConnectionOptions_Edit", model => Populate(resource, model))
@@ -68,7 +70,13 @@ public sealed class SftpResourceDisplayDriver : SftpConnectionDisplayDriverBase<
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        resource.Put(ApplyConnectionFields(context, model, resource.GetOrCreate<SftpConnectionMetadata>()));
+        var folder = new RemoteResourceFolderViewModel();
+
+        await context.Updater.TryUpdateModelAsync(folder, Prefix);
+
+        var metadata = ApplyConnectionFields(context, model, resource.GetOrCreate<SftpConnectionMetadata>());
+        metadata.RootPath = RemoteResourceFolder.Apply(context, folder, Prefix, S);
+        resource.Put(metadata);
 
         return Edit(resource, context);
     }

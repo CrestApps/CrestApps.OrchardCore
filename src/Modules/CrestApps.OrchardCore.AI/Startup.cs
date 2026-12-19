@@ -385,6 +385,14 @@ public sealed class WorkflowToolInstancesStartup : StartupBase
             entry.DisplayName = S["Workflow"];
             entry.Description = S["Runs a workflow that starts with the 'AI Tool Called' event, and answers with the workflow's output."];
             entry.Category = S["Automation"];
+
+            // A workflow can do anything an activity can, so its tools change data at least and are never open to
+            // anyone: a caller needs the instance's permission, signed-in users or the permissions an administrator chose.
+            entry.Access = new AIToolInstanceSourceAccess
+            {
+                MinimumKind = AIToolKind.Write,
+                AllowsAnyone = false,
+            };
             entry.Parameters = new AIToolInstanceParameterCapabilities
             {
                 Bindings =
