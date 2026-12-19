@@ -10,9 +10,13 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
@@ -1804,7 +1808,11 @@ public sealed partial class ActivityReservationServiceTests
             sessionManager.Object,
             interactionManager.Object,
             Options.Create(new AgentAvailabilityOptions()),
-            clock.Object);
+            clock.Object,
+            new AgentPhoneStatusService([]),
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+            new ShellSettings { Name = "Default" },
+            NullLogger<AgentAvailabilityService>.Instance);
         var availabilityService = new Mock<IAgentAvailabilityService>();
         availabilityService
             .Setup(service => service.GetAsync(

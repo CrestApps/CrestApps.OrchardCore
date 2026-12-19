@@ -1,8 +1,13 @@
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter;
@@ -308,11 +313,176 @@ public sealed class AgentAvailabilityServiceTests
         return interaction;
     }
 
+    // Regression: an agent set to Available whose soft phone never registered (a dismissed microphone prompt, a tab
+    // whose sign-in lapsed) was still handed answered dialer calls. The agent leg had nowhere to ring and the customer
+    // was hung up on, so routing must pass over an agent a voice provider says has no phone open.
+    [Fact]
+    public async Task GetForQueueAsync_WhenProviderSaysNoPhoneOpen_PassesTheAgentOver()
+    {
+        // Arrange
+        var agent = CreateSignedInAgent();
+        var session = CreateSession(isOnline: true, connectionCount: 1, _now);
+        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(false));
+
+        // Act
+        var availability = await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(availability);
+    }
+
+    [Fact]
+    public async Task GetForQueueAsync_WhenProviderSaysPhoneIsOpen_RoutesTheAgent()
+    {
+        // Arrange
+        var agent = CreateSignedInAgent();
+        var session = CreateSession(isOnline: true, connectionCount: 1, _now);
+        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(true));
+
+        // Act
+        var availability = await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Single(availability);
+    }
+
+    // A tenant whose voice provider cannot tell where phones are (not configured, or a provider without the check) must
+    // route exactly as before the check existed.
+    [Fact]
+    public async Task GetForQueueAsync_WhenNoProviderCanTell_RoutesTheAgentAsBefore()
+    {
+        // Arrange
+        var agent = CreateSignedInAgent();
+        var session = CreateSession(isOnline: true, connectionCount: 1, _now);
+        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(null));
+
+        // Act
+        var availability = await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Single(availability);
+    }
+
+    [Fact]
+    public async Task GetAsync_WhenProviderSaysNoPhoneOpen_ReturnsNoAvailability()
+    {
+        // Arrange
+        var agent = CreateSignedInAgent();
+        var session = CreateSession(isOnline: true, connectionCount: 1, _now);
+        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(false));
+
+        // Act
+        var availability = await service.GetAsync("a1", "q1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(availability);
+    }
+
+    // A direct call or a transfer to an agent with no phone open would ring nowhere as well.
+    [Fact]
+    public async Task GetForDirectAsync_WhenProviderSaysNoPhoneOpen_ReturnsNoAvailability()
+    {
+        // Arrange
+        var agent = CreateSignedInAgent();
+        var session = CreateSession(isOnline: true, connectionCount: 1, _now);
+        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(false));
+
+        // Act
+        var availability = await service.GetForDirectAsync("a1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(availability);
+    }
+
+    // The provider is asked only for agents who pass every other check, since routing asks several times a second.
+    [Fact]
+    public async Task GetForQueueAsync_WhenAgentFailsAnotherCheck_DoesNotAskThePhoneStatus()
+    {
+        // Arrange
+        var agent = CreateSignedInAgent();
+        var session = CreateSession(isOnline: false, connectionCount: 0, _now);
+        var phoneStatus = new FixedPhoneStatus(false);
+        var service = CreateService([agent], [session], phoneStatus: phoneStatus);
+
+        // Act
+        await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(0, phoneStatus.Calls);
+    }
+
+    // The warning names the agent so the log explains why they get no calls, but routing asks on every pass, so it is
+    // said once per interval rather than several times a second.
+    [Fact]
+    public async Task GetForQueueAsync_WhenNoPhoneOpenOnEveryPass_WarnsOnce()
+    {
+        // Arrange
+        var agent = CreateSignedInAgent();
+        var session = CreateSession(isOnline: true, connectionCount: 1, _now);
+        var logger = new CapturingLogger();
+        var service = CreateService([agent], [session], phoneStatus: new FixedPhoneStatus(false), logger: logger);
+
+        // Act
+        await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
+        await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
+        await service.GetForQueueAsync("q1", TestContext.Current.CancellationToken);
+
+        // Assert
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Contains("'a1'", warning.Message, StringComparison.Ordinal);
+        Assert.Contains("no phone", warning.Message, StringComparison.Ordinal);
+    }
+
+    private static AgentProfile CreateSignedInAgent()
+    {
+        var agent = CreateAgent();
+        agent.AllowedQueueIds = ["q1"];
+        agent.QueueIds = ["q1"];
+
+        return agent;
+    }
+
+    private sealed class FixedPhoneStatus : IAgentPhoneStatusService
+    {
+        private readonly bool? _open;
+
+        public FixedPhoneStatus(bool? open)
+        {
+            _open = open;
+        }
+
+        public int Calls { get; private set; }
+
+        public Task<bool?> HasOpenPhoneAsync(string userId, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+
+            return Task.FromResult(_open);
+        }
+    }
+
+    private sealed class CapturingLogger : ILogger<AgentAvailabilityService>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state)
+            where TState : notnull
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel)
+            => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
+    }
+
     private static AgentAvailabilityService CreateService(
         IReadOnlyCollection<AgentProfile> agents,
         IReadOnlyCollection<AgentSession> sessions,
         Dictionary<string, int> activeCounts = null,
-        IReadOnlyCollection<Interaction> activeInteractions = null)
+        IReadOnlyCollection<Interaction> activeInteractions = null,
+        IAgentPhoneStatusService phoneStatus = null,
+        ILogger<AgentAvailabilityService> logger = null)
     {
         var agentManager = new Mock<IAgentProfileManager>();
         agentManager
@@ -353,7 +523,11 @@ public sealed class AgentAvailabilityServiceTests
             sessionManager.Object,
             interactionManager.Object,
             Options.Create(new AgentAvailabilityOptions()),
-            clock.Object);
+            clock.Object,
+            phoneStatus ?? new AgentPhoneStatusService([]),
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+            new ShellSettings { Name = "Default" },
+            logger ?? NullLogger<AgentAvailabilityService>.Instance);
     }
 
     private static AgentProfile CreateAgent()
