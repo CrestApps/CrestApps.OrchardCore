@@ -140,12 +140,14 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
         var promptNames = (await GetPromptsAsync()).Select(entry => entry.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var resourceIds = (await GetResourcesAsync()).Select(entry => entry.Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        settings.Prompts = KeepSelection(capabilitiesModel.SelectedPrompts, settings.Prompts, promptNames);
-        settings.Resources = KeepSelection(capabilitiesModel.SelectedResources, settings.Resources, resourceIds);
+        var mayPickAll = await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool);
+
+        settings.Prompts = KeepSelection(capabilitiesModel.SelectedPrompts, settings.Prompts, promptNames, mayPickAll);
+        settings.Resources = KeepSelection(capabilitiesModel.SelectedResources, settings.Resources, resourceIds, mayPickAll);
 
         // Exposing every prompt or resource, including the ones added later, is not limited to what the user picked,
         // so only a user who may pick every AI tool can change it; for anyone else the saved value stays.
-        if (await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAnyAITool))
+        if (mayPickAll)
         {
             settings.ExposeAllPrompts = capabilitiesModel.ExposeAllPrompts;
             settings.ExposeAllResources = capabilitiesModel.ExposeAllResources;
@@ -207,16 +209,23 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
 
     /// <summary>
     /// Keeps the ticked names that are in the catalog, and the saved names that are not: those were set by code or a
-    /// recipe, the editor shows them as unavailable, and a save must not drop them.
+    /// recipe and the editor shows them as unavailable. A user who may pick every AI tool may untick them, as on the tool
+    /// pickers; for anyone else a save keeps them.
     /// </summary>
     /// <param name="posted">The ticked names.</param>
     /// <param name="saved">The saved names.</param>
     /// <param name="known">The names in the catalog.</param>
+    /// <param name="mayRemoveUnknown">Whether the user may untick a saved name the catalog does not list.</param>
     /// <returns>The names to save.</returns>
-    internal static List<string> KeepSelection(IEnumerable<string> posted, IEnumerable<string> saved, ISet<string> known)
-        => [.. (posted ?? []).Where(known.Contains)
-            .Concat((saved ?? []).Where(name => !string.IsNullOrWhiteSpace(name) && !known.Contains(name)))
+    internal static List<string> KeepSelection(IEnumerable<string> posted, IEnumerable<string> saved, ISet<string> known, bool mayRemoveUnknown = false)
+    {
+        var postedNames = new HashSet<string>(posted ?? [], StringComparer.OrdinalIgnoreCase);
+        var unknown = (saved ?? []).Where(name => !string.IsNullOrWhiteSpace(name) && !known.Contains(name));
+
+        return [.. postedNames.Where(known.Contains)
+            .Concat(mayRemoveUnknown ? unknown.Where(postedNames.Contains) : unknown)
             .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
 
     private static IEnumerable<McpServerCapabilityEntry> Unavailable(IEnumerable<string> saved, IEnumerable<McpServerCapabilityEntry> known)
     {

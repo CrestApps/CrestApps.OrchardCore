@@ -50,7 +50,8 @@ internal sealed class McpAuthorizationResultHandler : IAuthorizationMiddlewareRe
                 return;
             }
 
-            if (authorizeResult.Challenged)
+            // Without a trusted URL for the server there is no metadata to point to.
+            if (authorizeResult.Challenged && metadataUrl is not null)
             {
                 context.Response.OnStarting(() =>
                 {

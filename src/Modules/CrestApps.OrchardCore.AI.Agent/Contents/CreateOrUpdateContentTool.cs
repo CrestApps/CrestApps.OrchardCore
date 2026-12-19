@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
@@ -15,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Contents;
 using Usr = OrchardCore.Users;
 using YSession = YesSql.ISession;
 
@@ -337,7 +339,8 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     {
         var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();
         var principal = httpContextAccessor.HttpContext?.User;
-        var callerIsTheRequestsPerson = IsTheRequestsPerson(AIToolCallerPrincipal.GetCaller(AIModuleTools.GetCaller(arguments.Services)), principal);
+        var callerPrincipal = AIModuleTools.GetCaller(arguments.Services);
+        var callerIsTheRequestsPerson = IsTheRequestsPerson(AIToolCallerPrincipal.GetCaller(callerPrincipal), principal);
 
         if (callerIsTheRequestsPerson)
         {
@@ -350,6 +353,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             // empty value keeps them out.
             contentItem.Owner = string.Empty;
             contentItem.Author = string.Empty;
+        }
+
+        // The model may name an owner only for a caller who may change the owner of this item, as the owner editor of
+        // the edit page requires; otherwise a prompt could hand the item to anyone.
+        if (!await MayChangeOwnerAsync(arguments.Services, callerPrincipal, contentItem))
+        {
+            return;
         }
 
         var userManager = arguments.Services.GetRequiredService<UserManager<Usr.IUser>>();
@@ -376,6 +386,27 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             contentItem.Owner = await userManager.GetUserIdAsync(user);
             contentItem.Author = user.UserName;
         }
+    }
+
+    /// <summary>
+    /// Determines whether the caller of the tool may change the owner of a content item: it may edit the item and edit its
+    /// owner.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="caller">The caller of the tool.</param>
+    /// <param name="contentItem">The content item.</param>
+    /// <returns><see langword="true"/> when the caller may change the owner.</returns>
+    internal static async Task<bool> MayChangeOwnerAsync(IServiceProvider services, ClaimsPrincipal caller, ContentItem contentItem)
+    {
+        if (caller is null)
+        {
+            return false;
+        }
+
+        var authorizationService = services.GetRequiredService<IAuthorizationService>();
+
+        return await authorizationService.AuthorizeAsync(caller, CommonPermissions.EditContentOwner, contentItem) &&
+            await authorizationService.AuthorizeAsync(caller, CommonPermissions.EditContent, contentItem);
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.AI.Mcp;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using Microsoft.AspNetCore.Http;
 
@@ -32,8 +33,8 @@ public static class McpProtectedResource
 
     /// <summary>
     /// Gets the base URL of the server that a token may name: the site's base URL (Settings → General) when it is set,
-    /// otherwise the request's when the allowed hosts limit which host a request may name. Without either, any host could
-    /// be named, so there is none.
+    /// otherwise the request's when its host is one of the allowed hosts or a loopback name, matched as the MCP origin
+    /// check matches them. Without either, any host could be named, so there is none.
     /// </summary>
     /// <param name="siteBaseUrl">The site's base URL.</param>
     /// <param name="settings">The MCP server settings.</param>
@@ -46,7 +47,11 @@ public static class McpProtectedResource
             return siteBaseUrl.Trim().TrimEnd('/') + "/";
         }
 
-        return request is not null && settings?.AllowedHosts?.Any(host => !string.IsNullOrWhiteSpace(host)) == true
+        var allowedHosts = (settings?.AllowedHosts ?? [])
+            .Where(host => !string.IsNullOrWhiteSpace(host) && host.Trim() != "*")
+            .ToList();
+
+        return request is not null && allowedHosts.Count > 0 && McpOriginCheck.IsAllowed(request, settings.AllowedOrigins, allowedHosts)
             ? GetRequestBaseUrl(request)
             : null;
     }
@@ -67,9 +72,9 @@ public static class McpProtectedResource
     /// <param name="siteBaseUrl">The site's base URL.</param>
     /// <param name="settings">The MCP server settings.</param>
     /// <param name="request">The request.</param>
-    /// <returns>The URL.</returns>
+    /// <returns>The URL, or <see langword="null"/> when the server's URL can't be trusted.</returns>
     public static string GetMetadataUrl(string siteBaseUrl, McpServerSettings settings, HttpRequest request)
-        => (GetTrustedBaseUrl(siteBaseUrl, settings, request) ?? GetRequestBaseUrl(request)) + MetadataPath;
+        => GetTrustedBaseUrl(siteBaseUrl, settings, request) is { } baseUrl ? baseUrl + MetadataPath : null;
 
     /// <summary>
     /// Gets the audiences a token for this server may carry: the MCP endpoint's URL, and the token audience set on the
@@ -150,7 +155,8 @@ public static class McpProtectedResource
     /// <param name="metadataUrl">The URL of the protected resource metadata.</param>
     /// <returns>The header value.</returns>
     public static string GetInvalidTokenChallenge(string metadataUrl)
-        => $"Bearer error=\"invalid_token\", error_description=\"The access token was not issued for this MCP server.\", resource_metadata=\"{metadataUrl}\"";
+        => "Bearer error=\"invalid_token\", error_description=\"The access token was not issued for this MCP server.\"" +
+            (string.IsNullOrEmpty(metadataUrl) ? string.Empty : $", resource_metadata=\"{metadataUrl}\"");
 
     /// <summary>
     /// Builds the <c>WWW-Authenticate</c> value of a refused request: the scheme's own value with the

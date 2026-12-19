@@ -68,21 +68,30 @@ public sealed class OrchardCoreAIToolAccessGateTests
         Assert.Equal(expected, offered);
     }
 
-    [Fact]
-    public async Task ASecurityTool_IsNeverOfferedOrRunForAnAIServiceIdentity_WhateverItsRoleHolds()
+    [Theory]
+    [InlineData("role identity", false)]
+    [InlineData("managed key", false)]
+    [InlineData("application", false)]
+    [InlineData("user", true)]
+    public async Task ASecurityTool_IsNeverOfferedOrRunForAService_WhateverItHolds(string caller, bool expected)
     {
-        // Arrange
+        // Arrange: every caller holds the tool's permission; keys and applications are read as services before the
+        // security rule is applied, as the AI service identity is.
         using var provider = CreateProvider(holdsPermission: true);
         var gate = new OrchardCoreAIToolAccessGate(provider, NullLogger<DefaultAIToolAccessGate>.Instance);
         var subject = Subject(provider, "security");
-        var service = AIToolCaller.FromPrincipal(CrestApps.OrchardCore.AI.Core.ServiceIdentity.AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.PostSession, "Support"));
-        var key = AIToolCaller.FromPrincipal(Principal("managed key"));
+        var principal = caller == "role identity"
+            ? CrestApps.OrchardCore.AI.Core.ServiceIdentity.AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.PostSession, "Support")
+            : Principal(caller);
         var arguments = new AIFunctionArguments { Services = provider };
 
-        // Act & Assert
-        Assert.False(await gate.CanOfferAsync(subject, service, TestContext.Current.CancellationToken));
-        Assert.False((await gate.CanCallAsync(subject, service, arguments, TestContext.Current.CancellationToken)).IsAllowed);
-        Assert.True(await gate.CanOfferAsync(subject, key, TestContext.Current.CancellationToken));
+        // Act
+        var offered = await gate.CanOfferAsync(subject, AIToolCaller.FromPrincipal(principal), TestContext.Current.CancellationToken);
+        var called = await gate.CanCallAsync(subject, AIToolCaller.FromPrincipal(principal), arguments, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, offered);
+        Assert.Equal(expected, called.IsAllowed);
     }
 
     [Theory]

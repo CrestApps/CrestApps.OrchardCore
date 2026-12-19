@@ -42,7 +42,7 @@
             var id = Html.IdFor(m => m.SelectedPrompts) + "_" + i;
 
             <div class="form-check">
-                @if (entry.IsUnavailable)
+                @if (entry.IsUnavailable && !Model.CanExposeAll)
                 {
                     @* Not posted: the name was set by code or a recipe and is kept as it is. *@
                     <input type="checkbox" class="form-check-input" id="@id" checked disabled />
@@ -54,7 +54,7 @@
                 <label class="form-check-label" for="@id">@entry.Title</label>
                 @if (entry.IsUnavailable)
                 {
-                    <span class="hint dashed">@T["Set by code or a recipe and not listed here, so it is kept as it is."]</span>
+                    <span class="hint dashed">@(Model.CanExposeAll ? T["Set by code or a recipe and not listed here. Untick it to stop exposing it."] : T["Set by code or a recipe and not listed here, so it is kept as it is."])</span>
                 }
                 else if (!string.IsNullOrEmpty(entry.Description))
                 {
@@ -100,7 +100,7 @@
             var id = Html.IdFor(m => m.SelectedResources) + "_" + i;
 
             <div class="form-check">
-                @if (entry.IsUnavailable)
+                @if (entry.IsUnavailable && !Model.CanExposeAll)
                 {
                     @* Not posted: the name was set by code or a recipe and is kept as it is. *@
                     <input type="checkbox" class="form-check-input" id="@id" checked disabled />
@@ -112,7 +112,7 @@
                 <label class="form-check-label" for="@id">@entry.Title</label>
                 @if (entry.IsUnavailable)
                 {
-                    <span class="hint dashed">@T["Set by code or a recipe and not listed here, so it is kept as it is."]</span>
+                    <span class="hint dashed">@(Model.CanExposeAll ? T["Set by code or a recipe and not listed here. Untick it to stop exposing it."] : T["Set by code or a recipe and not listed here, so it is kept as it is."])</span>
                 }
                 else if (!string.IsNullOrEmpty(entry.Description))
                 {

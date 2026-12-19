@@ -37,7 +37,14 @@
     <label asp-for="OpenIdAuthorizationServer" class="ocat-label">@T["Authorization server"]</label>
     <div class="ocat-end">
         <input asp-for="OpenIdAuthorizationServer" class="form-control" />
-        <span class="hint">@T["The issuer of the tokens, published to MCP clients at {0}. Leave empty when this site issues them.", Model.MetadataUrl]</span>
+        @if (string.IsNullOrEmpty(Model.MetadataUrl))
+        {
+            <span class="hint">@T["The issuer of the tokens, published to MCP clients in the protected resource metadata once the server's URL is known. Leave empty when this site issues them."]</span>
+        }
+        else
+        {
+            <span class="hint">@T["The issuer of the tokens, published to MCP clients at {0}. Leave empty when this site issues them.", Model.MetadataUrl]</span>
+        }
     </div>
 </div>
 

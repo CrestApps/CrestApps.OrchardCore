@@ -1564,6 +1564,17 @@
                   },
                   "additionalProperties": true
                 },
+                "AIServiceIdentitySettings": {
+                  "type": "object",
+                  "description": "Who the post-session tasks run as.",
+                  "properties": {
+                    "RoleName": {
+                      "type": "string",
+                      "description": "The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import."
+                    }
+                  },
+                  "additionalProperties": true
+                },
                 "ChatModeProfileSettings": {
                   "type": "object",
                   "description": "Known chat interaction mode settings.",
@@ -2839,6 +2850,17 @@
                         "additionalProperties": true
                       },
                       "description": "Tasks executed after the chat session closes."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIServiceIdentitySettings": {
+                  "type": "object",
+                  "description": "Who the post-session tasks run as.",
+                  "properties": {
+                    "RoleName": {
+                      "type": "string",
+                      "description": "The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import."
                     }
                   },
                   "additionalProperties": true
@@ -4589,6 +4611,17 @@
                         "additionalProperties": true
                       },
                       "description": "Tasks executed after the chat session closes."
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "AIServiceIdentitySettings": {
+                  "type": "object",
+                  "description": "Who the post-session tasks run as.",
+                  "properties": {
+                    "RoleName": {
+                      "type": "string",
+                      "description": "The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import."
                     }
                   },
                   "additionalProperties": true

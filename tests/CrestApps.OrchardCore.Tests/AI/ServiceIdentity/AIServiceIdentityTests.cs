@@ -27,7 +27,8 @@ public sealed class AIServiceIdentityTests
 {
     internal static readonly Permission SendNotifications = new("SendNotifications", LocalizationSource.Create("Send notifications"));
     internal static readonly Permission ViewOrders = new("ViewOrders", LocalizationSource.Create("View orders"));
-    internal static readonly Permission ManageSettings = new("ManageSettings", LocalizationSource.Create("Manage settings"));
+    internal static readonly Permission ManageOrders = new("ManageOrders", LocalizationSource.Create("Manage orders"));
+    internal static readonly Permission ExportData = new("Export", LocalizationSource.Create("Export data"));
     internal static readonly Permission ManageUsers = new("ManageUsers", LocalizationSource.Create("Manage users"), isSecurityCritical: true);
 
     [Fact]
@@ -37,7 +38,7 @@ public sealed class AIServiceIdentityTests
         var notifier = AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.PostSession, "Notifier");
 
         Assert.True(await authorization.AuthorizeAsync(notifier, SendNotifications));
-        Assert.False(await authorization.AuthorizeAsync(notifier, ManageSettings));
+        Assert.False(await authorization.AuthorizeAsync(notifier, ManageOrders));
 
         // The Authenticated role grants view orders to every signed-in principal; the service identity is refused it.
         Assert.False(await authorization.AuthorizeAsync(notifier, ViewOrders));
@@ -209,7 +210,7 @@ public sealed class AIServiceIdentityTests
             ],
             "Identity.Application"));
 
-    private static IRoleService CreateRoleService()
+    internal static IRoleService CreateRoleService()
     {
         var claims = new Dictionary<string, Claim[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -217,9 +218,11 @@ public sealed class AIServiceIdentityTests
             ["Anonymous"] = [],
             ["Authenticated"] = [new Claim(Permission.ClaimType, ViewOrders.Name)],
             ["Notifier"] = [new Claim(Permission.ClaimType, SendNotifications.Name)],
-            ["Support"] = [new Claim(Permission.ClaimType, SendNotifications.Name), new Claim(Permission.ClaimType, ManageSettings.Name)],
+            ["Support"] = [new Claim(Permission.ClaimType, SendNotifications.Name), new Claim(Permission.ClaimType, ManageOrders.Name)],
             ["Owners"] = [new Claim(Permission.ClaimType, "SiteOwner")],
             ["UserAdmins"] = [new Claim(Permission.ClaimType, ManageUsers.Name)],
+            ["Exporters"] = [new Claim(Permission.ClaimType, ExportData.Name)],
+            ["KeyKeepers"] = [new Claim(Permission.ClaimType, "ManageAIApiKeys")],
         };
 
         var roleService = new Mock<IRoleService>();
@@ -236,12 +239,12 @@ public sealed class AIServiceIdentityTests
         return roleService.Object;
     }
 
-    private static IPermissionService CreatePermissionService()
+    internal static IPermissionService CreatePermissionService()
     {
         var permissionService = new Mock<IPermissionService>();
         permissionService
             .Setup(service => service.GetPermissionsAsync())
-            .Returns(() => ValueTask.FromResult<IEnumerable<Permission>>([SendNotifications, ViewOrders, ManageSettings, ManageUsers]));
+            .Returns(() => ValueTask.FromResult<IEnumerable<Permission>>([SendNotifications, ViewOrders, ManageOrders, ManageUsers, ExportData]));
 
         return permissionService.Object;
     }

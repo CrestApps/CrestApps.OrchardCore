@@ -11,21 +11,98 @@ namespace CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 /// </summary>
 public static class AIServiceIdentityWork
 {
+    // What a profile save may change without changing what the profile does: its names, texts for people, timestamps,
+    // owner and version history.
+    private static readonly HashSet<string> _notProfileWork = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(AIProfile.Name),
+        nameof(AIProfile.DisplayText),
+        nameof(AIProfile.Description),
+        nameof(AIProfile.WelcomeMessage),
+        nameof(AIProfile.TitleType),
+        nameof(AIProfile.CreatedUtc),
+        nameof(AIProfile.ModifiedUtc),
+        nameof(AIProfile.OwnerId),
+        nameof(AIProfile.Author),
+    };
+
     /// <summary>
-    /// Gets the post-session work of a profile.
+    /// Gets the post-session work of a profile: its post-session tasks and tools, and the deployments they run on.
     /// </summary>
     /// <param name="profile">The profile.</param>
     /// <returns>A text that changes when the work changes.</returns>
     public static string GetPostSessionWork(AIProfile profile)
-        => profile is null ? string.Empty : JsonSerializer.Serialize(profile.GetSettings<AIProfilePostSessionSettings>() ?? new());
+        => profile is null
+            ? string.Empty
+            : JsonSerializer.Serialize(new
+            {
+                Settings = profile.GetSettings<AIProfilePostSessionSettings>() ?? new(),
+                profile.ChatDeploymentName,
+                profile.UtilityDeploymentName,
+            });
 
     /// <summary>
-    /// Gets the post-session work of a template.
+    /// Gets the post-session work of a template: its post-session tasks and tools, and the deployments they run on.
     /// </summary>
     /// <param name="template">The template.</param>
     /// <returns>A text that changes when the work changes.</returns>
     public static string GetPostSessionWork(AIProfileTemplate template)
-        => template is null ? string.Empty : JsonSerializer.Serialize(template.GetOrCreate<AIProfilePostSessionSettings>());
+    {
+        if (template is null)
+        {
+            return string.Empty;
+        }
+
+        var metadata = template.GetOrCreate<ProfileTemplateMetadata>();
+
+        return JsonSerializer.Serialize(new
+        {
+            Settings = template.GetOrCreate<AIProfilePostSessionSettings>(),
+            metadata.ChatDeploymentName,
+            metadata.UtilityDeploymentName,
+        });
+    }
+
+    /// <summary>
+    /// Gets everything a workflow AI task runs when it runs a profile: its tools, tool instances, agents, connections,
+    /// instructions, deployments and settings; not its names, texts for people, owner or version history.
+    /// </summary>
+    /// <param name="profile">The profile.</param>
+    /// <returns>A text that changes when the work changes.</returns>
+    public static string GetProfileWork(AIProfile profile)
+    {
+        if (profile is null || JsonSerializer.SerializeToNode(profile) is not JsonObject node)
+        {
+            return string.Empty;
+        }
+
+        foreach (var key in node.Select(property => property.Key).Where(_notProfileWork.Contains).ToList())
+        {
+            node.Remove(key);
+        }
+
+        if (node[nameof(AIProfile.Properties)] is JsonObject properties)
+        {
+            foreach (var key in properties.Select(property => property.Key).Where(key => string.Equals(key, nameof(AIProfileVersionMetadata), StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                properties.Remove(key);
+            }
+        }
+
+        // A typed value and the same value read back as JSON may list their properties in another order.
+        return Canonical(node).ToJsonString();
+    }
+
+    private static JsonNode Canonical(JsonNode node)
+        => node switch
+        {
+            JsonObject obj => new JsonObject(obj
+                .OrderBy(property => property.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(property => KeyValuePair.Create(property.Key, Canonical(property.Value)))),
+            JsonArray array => new JsonArray([.. array.Select(Canonical)]),
+            null => null,
+            _ => node.DeepClone(),
+        };
 
     /// <summary>
     /// Gets the work of a workflow AI task: every setting but the role it runs as.
@@ -53,18 +130,26 @@ public static class AIServiceIdentityWork
 /// </summary>
 public sealed class AIServiceIdentityWorkSnapshots
 {
-    private readonly Dictionary<object, string> _before = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<object, Dictionary<string, string>> _before = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// Remembers the work of a record before the editors change it.
     /// </summary>
     /// <param name="record">The record.</param>
     /// <param name="work">Its work.</param>
-    public void Remember(object record, string work)
+    /// <param name="kind">Which work of the record, when one record has several kinds, such as a profile's post-session
+    /// work and the work workflows run.</param>
+    public void Remember(object record, string work, string kind = null)
     {
         ArgumentNullException.ThrowIfNull(record);
 
-        _before.TryAdd(record, work ?? string.Empty);
+        if (!_before.TryGetValue(record, out var kinds))
+        {
+            kinds = new Dictionary<string, string>(StringComparer.Ordinal);
+            _before[record] = kinds;
+        }
+
+        kinds.TryAdd(kind ?? string.Empty, work ?? string.Empty);
     }
 
     /// <summary>
@@ -72,9 +157,11 @@ public sealed class AIServiceIdentityWorkSnapshots
     /// </summary>
     /// <param name="record">The record.</param>
     /// <param name="work">Its work now.</param>
+    /// <param name="kind">Which work of the record.</param>
     /// <returns><see langword="true"/> when it changed; <see langword="false"/> when it didn't or was not remembered.</returns>
-    public bool HasChanged(object record, string work)
+    public bool HasChanged(object record, string work, string kind = null)
         => record is not null &&
-            _before.TryGetValue(record, out var before) &&
+            _before.TryGetValue(record, out var kinds) &&
+            kinds.TryGetValue(kind ?? string.Empty, out var before) &&
             !string.Equals(before, work ?? string.Empty, StringComparison.Ordinal);
 }

@@ -808,6 +808,7 @@ public sealed class WorkflowToolIdentitySnapshotStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionFromProfileTask, AIWorkflowTaskWorkSnapshotDisplayDriver<AICompletionFromProfileTask>>();
+        services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkSnapshotDisplayDriver>();
     }
 }
 
@@ -824,6 +825,7 @@ public sealed class WorkflowToolIdentityEditorStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileToolIdentityDisplayDriver>();
+        services.AddDisplayDriver<AIProfile, AIProfileWorkflowWorkCheckDisplayDriver>();
     }
 }
 

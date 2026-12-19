@@ -411,6 +411,30 @@ public sealed class McpServerAuthorizationHandlerTests
         Assert.Equal("https://site.example.org/mcp", McpProtectedResource.GetResourceUrl("https://site.example.org/", new McpServerSettings(), request));
     }
 
+    [Theory]
+    [InlineData("example.com", "https://example.com/")]
+    [InlineData("api.example.com", "https://api.example.com/")]
+    [InlineData("localhost:5001", "https://localhost:5001/")]
+    [InlineData("evil.example.net", null)]
+    public void TheRequestsHost_IsTrusted_OnlyWhenItIsAnAllowedHostOrLoopback(string host, string expected)
+    {
+        // A request may name any host; only one the server answers to may become the resource a token must name.
+        var request = new DefaultHttpContext().Request;
+        request.Scheme = "https";
+        request.Host = new HostString(host);
+        var settings = new McpServerSettings { AllowedHosts = ["example.com", "*.example.com"] };
+
+        Assert.Equal(expected, McpProtectedResource.GetTrustedBaseUrl(null, settings, request));
+        Assert.Equal(expected is null ? null : expected + ".well-known/oauth-protected-resource/mcp", McpProtectedResource.GetMetadataUrl(null, settings, request));
+    }
+
+    [Fact]
+    public void WithoutATrustedUrl_TheInvalidTokenChallengeLeavesOutTheMetadata()
+    {
+        Assert.Null(McpProtectedResource.GetMetadataUrl(null, new McpServerSettings(), CreateHttpContext().Request));
+        Assert.DoesNotContain("resource_metadata", McpProtectedResource.GetInvalidTokenChallenge(null), StringComparison.Ordinal);
+    }
+
     private static McpServerAuthorizationHandler CreateHandler(
         McpServerOptions options,
         bool authorizeResult = false,

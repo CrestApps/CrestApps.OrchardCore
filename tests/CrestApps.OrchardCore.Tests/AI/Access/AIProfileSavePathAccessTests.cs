@@ -9,6 +9,7 @@ using CrestApps.Core.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Controllers;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
+using CrestApps.OrchardCore.AI.Controllers;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Services;
@@ -42,6 +43,24 @@ public sealed class AIProfileSavePathAccessTests
         // Act
         var refused = await ProfileBuilderController.CheckCapabilitiesAsync(services, before, after, _editor, TestContext.Current.CancellationToken);
         var unchanged = await ProfileBuilderController.CheckCapabilitiesAsync(services, before, before, _editor, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("crm", refused, StringComparison.Ordinal);
+        Assert.Null(unchanged);
+    }
+
+    [Fact]
+    public async Task TheAdminVersionRestore_RefusesAConnectionTheUserMayNotAdd()
+    {
+        // Arrange
+        await using var services = CreateServices(mayManage: false);
+        var profile = new AIProfile { ItemId = "p1", Name = "support" };
+        var withConnection = profile.Clone();
+        withConnection.Put(new AIProfileMcpMetadata { ConnectionIds = ["crm"] });
+
+        // Act
+        var refused = await AIProfileVersionsController.CheckRestoreAsync(services, profile, withConnection, _editor, TestContext.Current.CancellationToken);
+        var unchanged = await AIProfileVersionsController.CheckRestoreAsync(services, profile, profile.Clone(), _editor, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("crm", refused, StringComparison.Ordinal);

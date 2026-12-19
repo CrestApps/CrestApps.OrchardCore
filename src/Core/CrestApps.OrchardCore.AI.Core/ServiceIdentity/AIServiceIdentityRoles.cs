@@ -18,6 +18,30 @@ public sealed class AIServiceIdentityRoles
 {
     private const string SiteOwnerPermissionName = "SiteOwner";
 
+    // Permissions that are not marked security-critical but run the site: tenants, features, site and e-mail settings,
+    // the OpenID server, secrets, remote deployment, exports, HTTPS and reverse proxy settings, and AI API keys. Work
+    // nobody watches never acts as a role that holds one. Named here because most live in modules this project can't
+    // reference.
+    internal static readonly HashSet<string> RefusedPermissionNames = new(StringComparer.Ordinal)
+    {
+        "ManageTenants",
+        "ManageFeatures",
+        "ManageSettings",
+        "ManageResourceSettings",
+        "ManageApplications",
+        "ManageScopes",
+        "ManageServerSettings",
+        "ManageValidationSettings",
+        "ManageSecrets",
+        "ManageRemoteClients",
+        "ManageRemoteInstances",
+        "Export",
+        "ManageEmailSettings",
+        "ManageHttps",
+        "ManageReverseProxySettings",
+        AIPermissions.ManageAIApiKeys.Name,
+    };
+
     private readonly IRoleService _roleService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IPermissionService _permissionService;
@@ -107,8 +131,9 @@ public sealed class AIServiceIdentityRoles
 
     /// <summary>
     /// Determines whether a service identity may act as a role: the role exists, it is not the Anonymous role (that is
-    /// the visitor), and it is neither the Administrator role nor a role that holds the site owner permission or another
-    /// security-critical permission.
+    /// the visitor), and it is neither the Administrator role nor a role that holds the site owner permission, another
+    /// security-critical permission, or one of the permissions that run the site, such as managing tenants, features,
+    /// settings, the OpenID server, secrets or AI API keys.
     /// </summary>
     /// <param name="roleName">The role.</param>
     /// <returns><see langword="true"/> when the role may be used.</returns>
@@ -136,6 +161,7 @@ public sealed class AIServiceIdentityRoles
         // as an administrator for work nobody watches.
         return !claims.Any(claim => claim.Type == Permission.ClaimType &&
             (string.Equals(claim.Value, SiteOwnerPermissionName, StringComparison.Ordinal) ||
+            RefusedPermissionNames.Contains(claim.Value ?? string.Empty) ||
             known.TryGetValue(claim.Value ?? string.Empty, out var permission) && permission.IsSecurityCritical));
     }
 

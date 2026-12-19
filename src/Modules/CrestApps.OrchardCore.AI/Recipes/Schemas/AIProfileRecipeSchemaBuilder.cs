@@ -387,7 +387,7 @@ internal static class AIProfileRecipeSchemaBuilder
             .Type(SchemaValueType.Object)
             .Description("Who the post-session tasks run as.")
             .Properties(
-                ("RoleName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission, and a role that does not exist are cleared on import.")))
+                ("RoleName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission or a permission that runs the site (tenants, features, settings, the OpenID server, secrets, AI API keys), and a role that does not exist are cleared on import.")))
             .AdditionalProperties(true);
 
     private static JsonSchemaBuilder BuildAIProfilePostSessionSettingsSchema()
