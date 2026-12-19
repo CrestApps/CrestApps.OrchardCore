@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.AI.AuditTrail;
@@ -41,6 +42,27 @@ public sealed class AuditTrailAIToolAuditSinkTests
         Assert.Equal(expectedEvent, recorded.Name);
         Assert.Equal(AIToolsAuditTrailEvents.CategoryName, recorded.Category);
         Assert.Equal("alice", recorded.UserName);
+    }
+
+    [Theory]
+    [InlineData(AIToolCallerTrust.User, "alice", "alice", "u1")]
+    [InlineData(AIToolCallerTrust.User, "bob", "alice", null)]
+    [InlineData(AIToolCallerTrust.Service, "alice", "alice", null)]
+    [InlineData(AIToolCallerTrust.Visitor, null, "alice", null)]
+    public void TheUserId_IsTheRequestsUserOnlyWhenTheGatedCallerIsThatUser(AIToolCallerTrust trust, string callerName, string requestUserName, string expectedUserId)
+    {
+        // Arrange
+        var requestUser = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, requestUserName), new Claim(ClaimTypes.NameIdentifier, "u1")],
+            "test"));
+        var record = new AIToolAuditRecord { ToolName = "refundOrder", CallerTrust = trust, CallerName = callerName };
+
+        // Act
+        var userId = AuditTrailAIToolAuditSink.GetUserId(record, requestUser);
+
+        // Assert
+        Assert.Equal(expectedUserId, userId);
+        Assert.Equal(trust.ToString(), AuditTrailAIToolAuditSink.CreateData(record, withArgumentValues: false).CallerTrust);
     }
 
     [Fact]

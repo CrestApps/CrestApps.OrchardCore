@@ -44,8 +44,7 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
 
         await _loggingSink.RecordAsync(record, cancellationToken);
 
-        var user = _httpContextAccessor.HttpContext?.User;
-        var userId = user?.Identity?.IsAuthenticated == true ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        var userId = GetUserId(record, _httpContextAccessor.HttpContext?.User);
 
         await _auditTrailManager.RecordEventAsync(new AuditTrailContext<AIToolAuditData>(
             GetEventName(record.Outcome),
@@ -82,6 +81,27 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
                 : null,
             DeniedTools = record.DeniedTools?.ToList() ?? [],
         };
+
+    /// <summary>
+    /// Gets the id of the user the gate checked, only when the record's caller is a user and is the person of the request:
+    /// a call made under the site's service identity, by an MCP key or by a background job is not the request's user. The
+    /// caller's trust and name are kept in the event's data either way.
+    /// </summary>
+    /// <param name="record">The record.</param>
+    /// <param name="requestUser">The user of the request, or <see langword="null"/>.</param>
+    /// <returns>The user id, or <see langword="null"/>.</returns>
+    internal static string GetUserId(AIToolAuditRecord record, ClaimsPrincipal requestUser)
+    {
+        if (record.CallerTrust != AIToolCallerTrust.User ||
+            string.IsNullOrEmpty(record.CallerName) ||
+            requestUser?.Identity?.IsAuthenticated != true ||
+            !string.Equals(requestUser.Identity.Name, record.CallerName, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return requestUser.FindFirstValue(ClaimTypes.NameIdentifier);
+    }
 
     /// <summary>
     /// Gets the Audit Trail event of an outcome.
