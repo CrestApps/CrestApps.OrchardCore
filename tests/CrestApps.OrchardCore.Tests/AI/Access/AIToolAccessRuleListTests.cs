@@ -54,7 +54,7 @@ public sealed class AIToolAccessRuleListTests
     /// </summary>
     private static readonly Dictionary<string, string> _externalOpenToAnyone = new(StringComparer.Ordinal)
     {
-        ["sendEmail"] = "It checks whom it sends to itself: a caller with Send e-mail with AI tools writes to any address; anyone else, a visitor in an e-mail conversation included, only to that conversation's customer, read from the conversation, with no copies. A policy can't do this yet, because CrestApps.Core refuses a visitor before a policy runs.",
+        ["sendEmail"] = "It checks whom it sends to itself: a caller with Send e-mail with AI tools writes to any address; anyone else sends nothing, because no conversation runs with an e-mail channel yet (the tool would write only to such a conversation's customer, with no copies). A policy can't do this yet, because CrestApps.Core refuses a visitor before a policy runs.",
         ["sendSmsMessage"] = "It checks whom it sends to itself: a caller with Send SMS with AI tools texts any number; anyone else, a visitor on a phone call or a text conversation included, only that conversation's customer, at the number the conversation has. A policy can't do this yet, because CrestApps.Core refuses a visitor before a policy runs.",
     };
 
@@ -172,6 +172,7 @@ public sealed class AIToolAccessRuleListTests
         var open = GetOwnTools()
             .Where(tool => tool.Kind == AIToolKind.External && tool.AccessRule?.IsAnonymousSafe == true)
             .Select(tool => tool.Name)
+            .Order(StringComparer.Ordinal)
             .ToArray();
 
         // Assert

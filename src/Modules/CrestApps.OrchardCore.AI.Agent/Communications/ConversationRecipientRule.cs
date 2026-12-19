@@ -160,7 +160,7 @@ internal sealed class SendSmsRecipientRule : ConversationRecipientRule
 
 /// <summary>
 /// The rule of <c>sendEmail</c>: <see cref="CommunicationToolPermissions.SendEmail"/> sends to any address; without it,
-/// only to the customer of the current e-mail conversation, with no copies.
+/// only to the customer of the current e-mail conversation, with no copies. No channel opens an e-mail conversation yet.
 /// </summary>
 internal sealed class SendEmailRecipientRule : ConversationRecipientRule
 {

@@ -421,7 +421,7 @@ For data extraction entries on the same **Data processing and metrics** tab, ent
 
 ### Tool Capabilities
 
-When AI tools are registered in the system, a **Capabilities** tab appears alongside the Tasks tab in the post-session processing configuration. Tools selected here are made available to the AI model during post-session analysis, enabling it to perform actions beyond text generation — such as querying external systems, sending notifications, or updating records.
+When AI tools are registered in the system, a **Capabilities** tab appears alongside the Tasks tab in the post-session processing configuration. Tools selected here are made available to the AI model during post-session analysis, enabling it to perform actions beyond text generation — such as querying external systems or updating records. Post-session processing runs with no signed-in user and no conversation, so tools that need a permission, such as `sendNotification`, `sendEmail` and `sendSmsMessage`, don't run there. To send something after a chat, start a workflow with **AI Chat Session Post-Processed** instead.
 
 Only tools the current user has permission to access are shown. Tools are organized by category with search and bulk-selection controls.
 

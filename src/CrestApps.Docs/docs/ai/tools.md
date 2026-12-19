@@ -418,11 +418,13 @@ Who may send, and to whom:
 
 | Function | With the permission | Without it |
 | --- | --- | --- |
-| `sendEmail` | **Send e-mail to any address with AI tools**: any address, with copies. | Anyone, a visitor included, writes only to the customer of the e-mail conversation the call runs in, without copies. Elsewhere, such as in a web chat, it sends nothing. |
+| `sendEmail` | **Send e-mail to any address with AI tools**: any address, with copies. | Not sent. No conversation runs with an e-mail channel yet, so there is no customer address to write to. |
 | `sendSmsMessage` | **Send SMS to any phone number with AI tools**: any number. | Anyone, a visitor included, texts only the customer of the phone call or text conversation the call runs in. Elsewhere, such as in a web chat, it sends nothing. |
 | `sendNotification` | **Send notifications to users with AI tools**: any user of the site. | Not run. |
 
-The customer's address comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. So a customer who calls or texts the site can still be sent a link, but only to their own number. `sendEmail` and `sendSmsMessage` let anyone call them and check whom they send to themselves; `sendNotification` needs its permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
+The customer's number comes from the conversation, never from the call, so a prompt cannot point the message somewhere else. So a customer who calls or texts the site can still be sent a link, but only to their own number. That number is the caller ID the phone channel reports, and a caller ID can be spoofed: someone who fakes another person's number can make the site text that number. The rule is only as strong as the channel's caller identification.
+
+Post-session tasks, workflows and MCP clients that sign in with an API key run without a conversation, so they can send with these tools only when they run as a signed-in user who holds the permission. A post-session task reads a transcript the customer wrote, so don't give it a way to choose recipients; a service identity for post-session tasks and workflows is planned. `sendEmail` and `sendSmsMessage` let anyone call them and check whom they send to themselves; `sendNotification` needs its permission. The Administrator role gets the three permissions. Each tool still asks for approval, but approval does not give access: the person in the chat approves their own calls. Ticking `sendNotification` on a profile, a template or a chat interaction needs its permission; ticking `sendEmail` or `sendSmsMessage` needs **Access any AI tool** or the tool's own **Access AI tool** permission, like every tool anyone may call that asks for approval.
 
 ### User and role tools
 

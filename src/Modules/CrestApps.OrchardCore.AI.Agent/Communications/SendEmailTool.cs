@@ -87,8 +87,8 @@ public sealed class SendEmailTool : AIFunction
             return "No EmailService is registered. Can't send emails using this tool.";
         }
 
-        // A caller without the permission, a visitor in an e-mail conversation included, writes only to the customer of this
-        // conversation, and sends no copies.
+        // A caller without the permission writes only to the customer of an e-mail conversation (none opens one yet), and
+        // sends no copies.
         var recipients = await SendEmailRecipientRule.Instance.DecideAsync(arguments.Services, arguments);
 
         if (!recipients.IsAllowed)
