@@ -57,20 +57,13 @@ public sealed class UcpProfileClient
             return (null, "invalid_profile_url");
         }
 
-        var cacheKey = "ucp-profile:" + uri.AbsoluteUri;
-
-        if (_cache.TryGetValue(cacheKey, out JsonObject cached))
+        if (TryGetCached(uri, out var cached, out var failure))
         {
-            return (cached, null);
+            return (cached, failure);
         }
 
-        var failureKey = "ucp-profile-failure:" + uri.AbsoluteUri;
-
-        if (_cache.TryGetValue(failureKey, out string failure))
-        {
-            return (null, failure);
-        }
-
+        var cacheKey = GetCacheKey(uri);
+        var failureKey = GetFailureKey(uri);
         var (profile, error) = await FetchAsync(uri, cacheKey, cancellationToken);
 
         if (error is not null && !cancellationToken.IsCancellationRequested)
@@ -79,6 +72,40 @@ public sealed class UcpProfileClient
         }
 
         return (profile, error);
+    }
+
+    /// <summary>
+    /// Returns a profile, or why it couldn't be read, when the store has it from an earlier fetch, without fetching it.
+    /// </summary>
+    /// <param name="profileUrl">The profile's address.</param>
+    /// <param name="profile">The profile, or <see langword="null"/>.</param>
+    /// <param name="error">Why it couldn't be read, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the store has an answer for the address.</returns>
+    public bool TryGetCached(string profileUrl, out JsonObject profile, out string error)
+    {
+        profile = null;
+        error = null;
+
+        return Uri.TryCreate(profileUrl, UriKind.Absolute, out var uri) && TryGetCached(uri, out profile, out error);
+    }
+
+    // The address's canonical form, so variants (case, default port, fragment) share one entry.
+    private static string GetCacheKey(Uri uri)
+        => "ucp-profile:" + uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped);
+
+    private static string GetFailureKey(Uri uri)
+        => "ucp-profile-failure:" + uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped);
+
+    private bool TryGetCached(Uri uri, out JsonObject profile, out string error)
+    {
+        error = null;
+
+        if (_cache.TryGetValue(GetCacheKey(uri), out profile))
+        {
+            return true;
+        }
+
+        return _cache.TryGetValue(GetFailureKey(uri), out error);
     }
 
     private async Task<(JsonObject Profile, string Error)> FetchAsync(Uri uri, string cacheKey, CancellationToken cancellationToken)
@@ -120,7 +147,7 @@ public sealed class UcpProfileClient
         {
             return (null, "profile_malformed");
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException && !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException or IOException && !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning(exception, "The UCP profile at '{Host}' couldn't be read.", uri.Host);
 

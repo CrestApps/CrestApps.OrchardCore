@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Security;
+using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Handlers;
 using CrestApps.OrchardCore.AgenticCommerce.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -115,7 +116,7 @@ internal sealed class AgentPlatformDisplayDriver : DisplayDriver<AgentPlatform>
             .Distinct(StringComparer.Ordinal)
             .ToList();
         platform.OAuthClientId = Clean(model.OAuthClientId);
-        platform.ProfileUrl = Clean(model.ProfileUrl);
+        platform.ProfileUrl = AgentProfileUrls.Canonicalize(Clean(model.ProfileUrl)) ?? Clean(model.ProfileUrl);
         platform.WebhookUrl = Clean(model.WebhookUrl);
         platform.AllowedPaymentHandlers = Lines(model.AllowedPaymentHandlers);
         platform.AllowedIpRanges = Lines(model.AllowedIpRanges);

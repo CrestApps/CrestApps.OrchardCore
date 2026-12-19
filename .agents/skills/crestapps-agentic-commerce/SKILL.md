@@ -170,6 +170,10 @@ body; ACP: SHA-256 of the RFC 8785 canonical JSON), `Conflict` (UCP 409, ACP 422
 - **Sign in before fetching.** `UcpRequestFilter` signs the request in (API key, token, or for a signature alone the
   platform found by its profile address and passed through `AgentPlatformAuthenticator.Check`) and checks the profile
   is the platform's before `UcpProfileClient` reads it. Never fetch an address from a request that hasn't signed in.
+  For a signature alone, answer every refusal before it verifies with the same 401, compare profile addresses with
+  `AgentProfileUrls` (never as raw strings), count unknown platforms' fetches with `UcpProfileFetchLimiter`, verify with
+  `HttpSignatureRequirements` (`HttpMessageSignatures.RequiredRequestComponents`) and record the signature in
+  `AgentSignatureReplayGuard`.
 - **Minor units.** Protocol money is integers in the currency's minor units: `AgentJson.ToMinor` /
   `CurrencyScale.ToMinorUnits`. Never multiply by 100.
 - **Totals must add up.** subtotal - discount + fulfillment + tax + fee = total (`AgentCheckoutService.BuildTotals`),

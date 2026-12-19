@@ -208,6 +208,75 @@ public sealed class HttpMessageSignaturesTests
         };
     }
 
+    [Fact]
+    public void Verify_WithRequirements_RefusesASignatureThatDoesNotCoverWhatUcpRequires()
+    {
+        // Arrange
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var jwk = EcJsonWebKey.FromECDsa(ecdsa, "platform-2026", includePrivateKey: false);
+        var message = CreateRequest();
+        var required = HttpMessageSignatures.RequiredRequestComponents(message, hasBody: true);
+        var full = HttpMessageSignatures.Sign(message, HttpMessageSignatures.DefaultRequestComponents(true, true, true, true), "platform-2026", ecdsa);
+        var partial = HttpMessageSignatures.Sign(message, ["@method", "@authority", "@path"], "platform-2026", ecdsa);
+
+        // Act
+        var accepted = HttpMessageSignatures.Verify(message, full.SignatureInput, full.Signature, _ => jwk, new HttpSignatureRequirements { RequiredComponents = required });
+        var refused = HttpMessageSignatures.Verify(message, partial.SignatureInput, partial.Signature, _ => jwk, new HttpSignatureRequirements { RequiredComponents = required });
+
+        // Assert
+        Assert.Equal(["@method", "@authority", "@path", "@query", "ucp-agent", "idempotency-key", "content-digest", "content-type"], required);
+        Assert.True(accepted.Succeeded, accepted.ErrorMessage);
+        Assert.False(refused.Succeeded);
+        Assert.Equal(HttpSignatureErrorCodes.SignatureInvalid, refused.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-240, true)]
+    [InlineData(-3600, false)]
+    [InlineData(3600, false)]
+    public void Verify_WithRequirements_ChecksTheCreatedTime(int secondsFromNow, bool expected)
+    {
+        // Arrange
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var jwk = EcJsonWebKey.FromECDsa(ecdsa, "platform-2026", includePrivateKey: false);
+        var message = CreateRequest();
+        var now = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
+        var signature = HttpMessageSignatures.Sign(message, ["@method", "@authority", "@path"], "platform-2026", ecdsa, created: now.AddSeconds(secondsFromNow).ToUnixTimeSeconds());
+
+        // Act
+        var result = HttpMessageSignatures.Verify(message, signature.SignatureInput, signature.Signature, _ => jwk, new HttpSignatureRequirements { Now = now });
+
+        // Assert
+        Assert.Equal(expected, result.Succeeded);
+
+        if (!expected)
+        {
+            Assert.Equal(HttpSignatureErrorCodes.SignatureExpired, result.ErrorCode);
+        }
+    }
+
+    [Fact]
+    public void Verify_WithRequirements_RefusesAnExpiredSignature()
+    {
+        // Arrange
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var jwk = EcJsonWebKey.FromECDsa(ecdsa, "platform-2026", includePrivateKey: false);
+        var message = CreateRequest();
+        var now = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
+        var expires = now.AddMinutes(-1).ToUnixTimeSeconds();
+        var signatureParams = $"(\"@method\" \"@authority\" \"@path\");keyid=\"platform-2026\";expires={expires}";
+        var signatureBase = HttpMessageSignatures.BuildSignatureBase(message, ["@method", "@authority", "@path"], signatureParams);
+        var signature = Convert.ToBase64String(ecdsa.SignData(Encoding.UTF8.GetBytes(signatureBase), HashAlgorithmName.SHA256));
+
+        // Act
+        var result = HttpMessageSignatures.Verify(message, "sig1=" + signatureParams, $"sig1=:{signature}:", _ => jwk, new HttpSignatureRequirements { Now = now });
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(HttpSignatureErrorCodes.SignatureExpired, result.ErrorCode);
+    }
+
     private static HttpSignatureMessage CreateRequest()
     {
         var body = Encoding.UTF8.GetBytes("{\"line_items\":[]}");

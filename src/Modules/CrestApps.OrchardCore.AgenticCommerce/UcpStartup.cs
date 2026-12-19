@@ -56,6 +56,7 @@ public sealed class UcpStartup : StartupBase
     {
         services.AddEgressGuardedHttpClient(UcpProfileClient.HttpClientName);
         services.AddScoped<UcpProfileClient>();
+        services.AddSingleton<UcpProfileFetchLimiter>();
         services.AddScoped<UcpProfileBuilder>();
         services.AddScoped<UcpNegotiator>();
         services.AddScoped<UcpCheckoutMapper>();
