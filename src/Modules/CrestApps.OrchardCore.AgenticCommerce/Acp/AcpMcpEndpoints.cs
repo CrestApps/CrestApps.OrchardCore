@@ -170,11 +170,13 @@ public static class AcpMcpEndpoints
             AcpRequestSignature.GetSigningInput(call.Payload),
             call.Signature,
             call.Timestamp,
-            AcpSignatureReplayGuard.GetTarget(call.Tool, call.Id, call.IdempotencyKey));
+            call.Tool,
+            call.Id,
+            call.IdempotencyKey);
 
         if (signatureError is not null)
         {
-            return AcpError(id, AcpResults.ErrorBody(StatusCodes.Status401Unauthorized, AcpSignatureCheck.ErrorCode, signatureError));
+            return AcpError(id, AcpResults.ErrorBody(signatureError.StatusCode, signatureError.Code, signatureError.Message));
         }
 
         var version = call.ApiVersion.Trim();

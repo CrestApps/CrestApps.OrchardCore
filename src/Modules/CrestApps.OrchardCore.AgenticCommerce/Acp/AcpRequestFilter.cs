@@ -55,11 +55,13 @@ public sealed class AcpRequestFilter : IEndpointFilter
             AcpRequestSignature.TryGetSigningInput(body, out var input) ? input : null,
             request.Headers[AcpRequestSignature.SignatureHeader].ToString(),
             request.Headers[AcpRequestSignature.TimestampHeader].ToString(),
-            AcpSignatureReplayGuard.GetTarget(httpContext));
+            AcpSignatureReplayGuard.GetOperation(httpContext),
+            AcpSignatureReplayGuard.GetCheckoutId(httpContext),
+            request.Headers[AcpEndpoints.Idempotency.KeyHeader].ToString());
 
         if (signatureError is not null)
         {
-            return AcpResults.Error(StatusCodes.Status401Unauthorized, AcpSignatureCheck.ErrorCode, signatureError);
+            return AcpResults.Error(signatureError.StatusCode, signatureError.Code, signatureError.Message);
         }
 
         agentRequest.Set(httpContext);
@@ -127,7 +129,7 @@ public sealed class AcpRequestFilter : IEndpointFilter
         {
             Platform = platform,
             Scopes = authentication.Scopes ?? [],
-            LinkedUserId = authentication.UserId,
+            LinkedUserId = authentication.CheckoutUserId,
             Body = body ?? [],
             Json = AgentRequestBody.Parse(body),
             Version = version,

@@ -19,6 +19,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
@@ -42,6 +43,11 @@ public sealed class AcpSignatureReplayTests : IDisposable
     private readonly AgentPlatform _platform;
 
     public AcpSignatureReplayTests()
+        : this(lockAcquired: true)
+    {
+    }
+
+    private AcpSignatureReplayTests(bool lockAcquired)
     {
         _platform = new AgentPlatform
         {
@@ -64,10 +70,11 @@ public sealed class AcpSignatureReplayTests : IDisposable
 
         services.AddSingleton(clock.Object);
         services.AddSingleton(new AgentPlatformAuthenticator(platforms.Object, NullLogger<AgentPlatformAuthenticator>.Instance));
-        services.AddSingleton(new AcpSignatureReplayGuard(
+        services.AddSingleton(new AgentSignatureReplayGuard(
             new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
-            new LocalLock(NullLogger<LocalLock>.Instance),
+            lockAcquired ? new LocalLock(NullLogger<LocalLock>.Instance) : BusyLock(),
             shellSettings: null));
+        services.AddSingleton<AcpSignatureReplayGuard>();
 
         _services = services.BuildServiceProvider();
     }
@@ -121,8 +128,8 @@ public sealed class AcpSignatureReplayTests : IDisposable
 
         // Assert
         Assert.Null(first);
-        Assert.Equal(AcpSignatureCheck.ReplayedMessage, otherTool);
-        Assert.Equal(AcpSignatureCheck.ReplayedMessage, otherKey);
+        Assert.Equal(AcpSignatureCheck.ReplayedMessage, otherTool?.Message);
+        Assert.Equal(AcpSignatureCheck.ReplayedMessage, otherKey?.Message);
     }
 
     [Fact]
@@ -171,8 +178,39 @@ public sealed class AcpSignatureReplayTests : IDisposable
 
         // Assert
         Assert.Null(first);
-        Assert.Equal(AcpSignatureCheck.ReplayedMessage, asDer);
-        Assert.Equal(AcpSignatureCheck.ReplayedMessage, asMirror);
+        Assert.Equal(AcpSignatureCheck.ReplayedMessage, asDer?.Message);
+        Assert.Equal(AcpSignatureCheck.ReplayedMessage, asMirror?.Message);
+    }
+
+    [Fact]
+    public async Task ReadingACheckout_WithTheSameSignatureForAnotherCheckout_IsAccepted()
+    {
+        // Arrange: a read signs an empty body, and a deterministic (RFC 6979) signer sends the same signature every time.
+        var signature = Sign(null);
+
+        // Act
+        var readA = await CheckAsync(signature, AcpMcpEndpoints.Tools.Get, "cs_A", null, payload: null);
+        var readB = await CheckAsync(signature, AcpMcpEndpoints.Tools.Get, "cs_B", null, payload: null);
+        var restRead = await InvokeRestAsync(AcpEndpoints.Names.Get, "cs_C", null, signature, body: null);
+
+        // Assert
+        Assert.Null(readA);
+        Assert.Null(readB);
+        Assert.Equal(StatusCodes.Status200OK, StatusCode(restRead));
+    }
+
+    [Fact]
+    public async Task ASignatureWhoseCheckCantTakeTheLock_IsBusy_NotReplayed()
+    {
+        // Arrange
+        using var busy = new AcpSignatureReplayTests(lockAcquired: false);
+
+        // Act
+        var error = await busy.CheckAsync(busy.Sign(Body), AcpMcpEndpoints.Tools.Complete, "cs_A", "key-1");
+
+        // Assert
+        Assert.Equal(StatusCodes.Status409Conflict, error?.StatusCode);
+        Assert.Equal(AcpSignatureCheck.BusyMessage, error?.Message);
     }
 
     [Fact]
@@ -193,15 +231,15 @@ public sealed class AcpSignatureReplayTests : IDisposable
         Assert.NotEqual(p1363, another);
     }
 
-    private async Task<object> InvokeRestAsync(string endpointName, string checkoutId, string idempotencyKey, string signature)
+    private async Task<object> InvokeRestAsync(string endpointName, string checkoutId, string idempotencyKey, string signature, string body = Body)
     {
-        var body = Encoding.UTF8.GetBytes(Body);
+        var bytes = body is null ? [] : Encoding.UTF8.GetBytes(body);
         var httpContext = new DefaultHttpContext { RequestServices = _services };
 
-        httpContext.Request.Method = HttpMethods.Post;
+        httpContext.Request.Method = body is null ? HttpMethods.Get : HttpMethods.Post;
         httpContext.Request.Path = $"/acp/checkout_sessions/{checkoutId}/complete";
-        httpContext.Request.Body = new MemoryStream(body);
-        httpContext.Request.ContentLength = body.Length;
+        httpContext.Request.Body = new MemoryStream(bytes);
+        httpContext.Request.ContentLength = bytes.Length;
         httpContext.Request.RouteValues["id"] = checkoutId;
         httpContext.Request.Headers[AcpConstants.VersionHeader] = AcpConstants.Versions[^1];
         httpContext.Request.Headers["X-API-Key"] = "agk_test";
@@ -213,9 +251,12 @@ public sealed class AcpSignatureReplayTests : IDisposable
         return await new AcpRequestFilter().InvokeAsync(new DefaultEndpointFilterInvocationContext(httpContext), _ => ValueTask.FromResult<object>(Results.Ok()));
     }
 
-    private Task<string> CheckAsync(string signature, string tool, string checkoutId, string idempotencyKey, string payload = Body)
+    private Task<AcpSignatureError> CheckAsync(string signature, string tool, string checkoutId, string idempotencyKey, string payload = Body)
+        => CheckAsync(_services, signature, tool, checkoutId, idempotencyKey, payload);
+
+    private Task<AcpSignatureError> CheckAsync(IServiceProvider services, string signature, string tool, string checkoutId, string idempotencyKey, string payload = Body)
     {
-        var httpContext = new DefaultHttpContext { RequestServices = _services };
+        var httpContext = new DefaultHttpContext { RequestServices = services };
 
         return AcpSignatureCheck.CheckAsync(
             httpContext,
@@ -223,7 +264,19 @@ public sealed class AcpSignatureReplayTests : IDisposable
             AcpRequestSignature.GetSigningInput(payload is null ? null : JsonNode.Parse(payload)),
             signature,
             Timestamp,
-            AcpSignatureReplayGuard.GetTarget(tool, checkoutId, idempotencyKey));
+            tool,
+            checkoutId,
+            idempotencyKey);
+    }
+
+    private static IDistributedLock BusyLock()
+    {
+        var locks = new Mock<IDistributedLock>();
+        locks
+            .Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
+            .ReturnsAsync((null, false));
+
+        return locks.Object;
     }
 
     private string Sign(string body)

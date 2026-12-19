@@ -24,6 +24,7 @@ public sealed class AgentProtocolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<AgentPlatformAuthenticator>();
+        services.AddScoped<AgentSignatureReplayGuard>();
         services.AddScoped<AgentOrderViewBuilder>();
         services.AddScoped<AgentOrderUpdates>();
         services.AddScoped<IOrderEventHandler, AgentOrderEventHandler>();

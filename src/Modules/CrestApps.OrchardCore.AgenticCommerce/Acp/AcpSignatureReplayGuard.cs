@@ -1,10 +1,8 @@
 using System.Security.Cryptography;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Security;
+using CrestApps.OrchardCore.AgenticCommerce.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Caching.Distributed;
-using OrchardCore.Environment.Shell;
-using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Acp;
 
@@ -17,69 +15,51 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Acp;
 /// the signature, and a signed body could otherwise be sent again to another checkout, another operation or with a new
 /// idempotency key. The store remembers every verified signature (by its <c>r</c> value, see
 /// <see cref="AcpRequestSignature.TryGetSignatureId"/>, and the signed bytes) for the idempotency lifetime, and refuses it
-/// with any other request. The same request sent again (a retry) is let through, and the idempotency key gives it the
-/// first answer.
+/// with any other request. Because the timestamp isn't signed, a window shorter than the idempotency lifetime would let a
+/// replay through with a fresh timestamp, so the signature is kept as long as a retry could still be answered. The same
+/// request sent again (a retry) is let through, and the idempotency key gives it the first answer. Reading a checkout
+/// isn't bound: its body is empty, so a signer that signs deterministically (RFC 6979) sends the same signature for every
+/// read.
 /// </remarks>
 public sealed class AcpSignatureReplayGuard
 {
-    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(10);
-
-    private readonly IDistributedCache _cache;
-    private readonly IDistributedLock _distributedLock;
-    private readonly ShellSettings _shellSettings;
+    private readonly AgentSignatureReplayGuard _guard;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AcpSignatureReplayGuard"/> class.
     /// </summary>
-    /// <param name="cache">The distributed cache the signatures are kept in.</param>
-    /// <param name="distributedLock">The lock that keeps two requests with one signature apart.</param>
-    /// <param name="shellSettings">The tenant.</param>
-    public AcpSignatureReplayGuard(IDistributedCache cache, IDistributedLock distributedLock, ShellSettings shellSettings)
+    /// <param name="guard">The store of verified signatures.</param>
+    public AcpSignatureReplayGuard(AgentSignatureReplayGuard guard)
     {
-        _cache = cache;
-        _distributedLock = distributedLock;
-        _shellSettings = shellSettings;
+        _guard = guard;
     }
 
     /// <summary>
-    /// Records a verified signature with the request it came with, or returns <see langword="false"/> when it already came
-    /// with another request.
+    /// Records a verified signature with the request it came with, or tells that it already came with another request.
     /// </summary>
     /// <param name="platformId">The signed-in platform.</param>
     /// <param name="input">The signed bytes.</param>
     /// <param name="signature">The verified signature.</param>
-    /// <param name="target">The request, from <see cref="GetTarget"/>.</param>
+    /// <param name="target">The request, from <see cref="GetTarget(string, string, string)"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<bool> TryUseAsync(string platformId, byte[] input, string signature, string target, CancellationToken cancellationToken = default)
+    public Task<AgentSignatureUse> TryUseAsync(string platformId, byte[] input, string signature, string target, CancellationToken cancellationToken = default)
     {
         AcpRequestSignature.TryGetSignatureId(signature, out var signatureId);
 
-        var key = $"acp-signature|{_shellSettings?.Name}|{platformId}|{Convert.ToHexStringLower(SHA256.HashData(input ?? []))}|{signatureId}";
-        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(key, _lockTimeout, _lockExpiration);
-
-        if (!locked)
-        {
-            return false;
-        }
-
-        await using (locker)
-        {
-            var first = await _cache.GetStringAsync(key, cancellationToken);
-
-            if (first is not null)
-            {
-                return string.Equals(first, target, StringComparison.Ordinal);
-            }
-
-            await _cache.SetStringAsync(key, target, new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = AcpEndpoints.Idempotency.Lifetime,
-            }, cancellationToken);
-
-            return true;
-        }
+        return _guard.TryUseAsync(
+            $"acp|{platformId}|{Convert.ToHexStringLower(SHA256.HashData(input ?? []))}|{signatureId}",
+            target,
+            AcpEndpoints.Idempotency.Lifetime,
+            cancellationToken);
     }
+
+    /// <summary>
+    /// Returns whether an operation's signatures are bound to their first request: every operation but reading a
+    /// checkout.
+    /// </summary>
+    /// <param name="operation">The operation, named as the MCP tool is.</param>
+    public static bool IsBound(string operation)
+        => !string.Equals(operation, AcpMcpEndpoints.Tools.Get, StringComparison.Ordinal);
 
     /// <summary>
     /// Returns what a signature is bound to: the operation, the checkout session's id and the idempotency key.
@@ -91,16 +71,17 @@ public sealed class AcpSignatureReplayGuard
         => string.Join('\n', operation ?? string.Empty, checkoutId ?? string.Empty, idempotencyKey ?? string.Empty);
 
     /// <summary>
-    /// Returns what a REST request's signature is bound to, with the operation named as the MCP binding's tool is, so a
-    /// request signed once may be sent over either binding.
+    /// Returns a REST request's operation, named as the MCP binding's tool is, so a request signed once may be sent over
+    /// either binding.
     /// </summary>
     /// <param name="httpContext">The HTTP context.</param>
-    public static string GetTarget(HttpContext httpContext)
+    public static string GetOperation(HttpContext httpContext)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
 
         var request = httpContext.Request;
-        var operation = httpContext.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName switch
+
+        return httpContext.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName switch
         {
             AcpEndpoints.Names.Create => AcpMcpEndpoints.Tools.Create,
             AcpEndpoints.Names.Get => AcpMcpEndpoints.Tools.Get,
@@ -109,9 +90,16 @@ public sealed class AcpSignatureReplayGuard
             AcpEndpoints.Names.Cancel => AcpMcpEndpoints.Tools.Cancel,
             _ => $"{request.Method} {request.PathBase}{request.Path}",
         };
+    }
 
-        var checkoutId = request.RouteValues.TryGetValue("id", out var id) ? id?.ToString() : null;
+    /// <summary>
+    /// Returns a REST request's checkout session id, from the route.
+    /// </summary>
+    /// <param name="httpContext">The HTTP context.</param>
+    public static string GetCheckoutId(HttpContext httpContext)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
 
-        return GetTarget(operation, checkoutId, request.Headers[AcpEndpoints.Idempotency.KeyHeader].ToString());
+        return httpContext.Request.RouteValues.TryGetValue("id", out var id) ? id?.ToString() : null;
     }
 }

@@ -33,7 +33,7 @@ public sealed class AcpBuyerLinkingScopeTests
         // Assert
         Assert.Null(error);
         Assert.Null(request.Context.UserId);
-        Assert.Equal("buyer-1", request.LinkedUserId);
+        Assert.Null(request.LinkedUserId);
     }
 
     [Fact]
