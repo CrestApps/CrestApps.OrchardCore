@@ -20,6 +20,13 @@
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
+@if (Model.Callers == AIToolCallers.Anyone && !Model.AllowsAnyone)
+{
+    @* A rule saved as Anyone that what the tool does or its source no longer allows: the disabled choice is not posted,
+       so saving would quietly switch it to its own permission. Say so before it happens. *@
+    <div class="alert alert-warning" role="alert">@T["This is open to anyone, which is no longer allowed for what it does or where it comes from. Saving switches it to holders of its own permission unless you choose signed-in users or specific permissions."]</div>
+}
+
 <div class="ocat-wrapper" role="radiogroup" aria-labelledby="@callersLabelId" asp-validation-class-for="Callers">
     <span class="ocat-label" id="@callersLabelId">@T["Who may call it"]</span>
     <div class="ocat-end">
