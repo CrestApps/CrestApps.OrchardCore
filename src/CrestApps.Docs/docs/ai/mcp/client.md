@@ -238,6 +238,7 @@ A remote server can add a tool or change what one does at any time, so a tool is
 
 - **New** tools were never accepted, and **Changed** tools have a different description or input than when they were accepted. Neither is offered until you accept it.
 - **Removed** tools were accepted and the server no longer lists them.
+- Each tool shows its description, its inputs and, under **Full input schema**, the whole schema the pin covers: descriptions, enums and defaults in it can carry instructions to the AI too.
 - Select tools and choose **Accept** to pin each one as the page showed it. A tool the server changed after the page loaded stays hidden until you review it again. Accepting a removed tool forgets it. **Revoke** stops offering the selected tools until they are accepted again.
 
 The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.

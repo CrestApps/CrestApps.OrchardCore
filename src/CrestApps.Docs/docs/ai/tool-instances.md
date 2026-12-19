@@ -114,7 +114,7 @@ This selection is stored separately from the **Capabilities** selection, so an i
 
 Each instance editor has a **Who may use it** card. Its rule is stored in the instance's `AIToolInstanceAccessMetadata` and checked right before every call, whichever profile, agent, MCP client or workflow makes it:
 
-- **Who may call it**: holders of the instance's own permission (the default, `AccessAITool_{functionName}`, implied by **Access any AI tool**), anyone, signed-in users, or holders of specific permissions picked from the site's permissions. You can pick only permissions you hold, and a permission name the site doesn't know is refused.
+- **Who may call it**: holders of the instance's own permission (the default, `AccessAITool_{functionName}`, implied by **Access any AI tool**), anyone, signed-in users, or holders of specific permissions picked from the site's permissions. You can pick only permissions you hold, and a permission name the site doesn't know is refused. Opening an instance to more callers (signed-in users over a permission, anyone over signed-in users), saying it does less than before, or turning its approval off also needs **Access any AI tool**; the same goes for connections, agents, prompts and resources with their own "any" permission.
 - **What it does**: reads data, changes data, reaches outside the site, deletes data or changes security settings. The card lists only the kinds at or above the floor of the instance's source and says what that floor is: an HTTP API request reaches outside the site, a workflow changes data at least, a documentation search reads data.
 - **Requires approval**: a person approves each call. It is always on for instances that reach outside the site, delete data or change security settings.
 - **Expose to MCP** and **Expose to WebMCP**: whether the MCP server and WebMCP may offer the instance at all. Both are off for a new instance. An instance that requires approval is never offered to their clients, because nobody can approve a call they make directly.
@@ -178,7 +178,7 @@ The deployment step emits an `AIToolInstances` recipe step, which is also the st
 }
 ```
 
-`AIToolInstanceAccessMetadata` carries the [Who may use it](#who-may-use-an-instance) card. `Callers` is `Default` (the instance's own permission), `Anyone`, `SignedInUsers` or `Permissions`; `Kind` is `Read`, `Write`, `External`, `Destructive` or `Security`. The step validates it as the editor does, and an instance without it needs its own permission and is not exposed to MCP or WebMCP.
+`AIToolInstanceAccessMetadata` carries the [Who may use it](#who-may-use-an-instance) card. `Callers` is `Default` (the instance's own permission), `Anyone`, `SignedInUsers` or `Permissions`; `Kind` is `Read`, `Write`, `External`, `Destructive` or `Security`. The step applies CrestApps.Core's catalog validation (the source's floor, no anyone for instances that delete data or change security settings), but not the editor's checks of the person saving: it accepts permission names the site doesn't know (they let nobody in) and permissions nobody running the recipe holds, and it may open an instance to more callers. Review recipes from others before you run them. An instance without it needs its own permission and is not exposed to MCP or WebMCP.
 
 ## Registering a custom source
 

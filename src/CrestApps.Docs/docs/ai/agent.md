@@ -76,7 +76,7 @@ The permission to use a tool is checked per user only in chat interactions, wher
 
 An agent profile's editor has a **Who may use it** card. Its rule (`AIAgentAccessMetadata`) decides who is offered the agent and who may call it, in chats, over the MCP server and the A2A host: holders of the agent's own permission (the default, `AccessAIAgent_{name}`, implied by **Access any AI agent**), anyone, signed-in users, or holders of specific permissions. Each tool the agent runs is still checked for the same caller. Every agent except system agents has its own permission on the roles page, including **Always available** agents.
 
-Agents defined in code set the same rule with `Callers` and `Permissions` on their `AIAgentDefinition`. The **Shop agent** (Agentic Commerce) and the **Visitor help agent** (Scheduling), built for visitors who are not signed in, are open to anyone; every other agent a feature defines needs its own permission.
+Agents defined in code set the same rule with `Callers` and `Permissions` on their `AIAgentDefinition`. The **Shop agent** (Agentic Commerce) and the **Visitor help agent** (Scheduling), built for visitors who are not signed in, are open to anyone, and the **Learning tutor agent** (Learning) and the **My work agent** (Workforce), which serve only the signed-in person's own data, are open to signed-in users; every other agent a feature defines needs its own permission.
 
 In a recipe, set it in the profile's `Properties`:
 

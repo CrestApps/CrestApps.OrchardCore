@@ -48,12 +48,12 @@ Where this page names a permission for a tool, the caller of the tool needs it. 
 
 ## Audit trail of tool calls
 
-Every tool call, refused call and tool left out of what the AI was offered is written to the log by CrestApps.Core. With the **Audit Trail** feature on, they are recorded in the Audit Trail too, under the **AI tools** category:
+CrestApps.Core writes to the log every call of a tool that changes data, deletes data, reaches outside the site or changes security settings (calls of tools that only read data are not audited), every refused call whatever the tool does, and the tools left out of what the AI was offered. With the **Audit Trail** feature on, they are recorded in the Audit Trail too, under the **AI tools** category:
 
 | Event | Recorded when | On by default |
 | --- | --- | --- |
-| AI tool called | A tool, a remote MCP tool, an A2A agent or an agent ran. | Yes |
-| AI tool call failed | A tool ran and failed. | Yes |
+| AI tool called | A tool, a remote MCP tool, an A2A agent or an agent that changes data, deletes data, reaches outside the site or changes security settings ran. | Yes |
+| AI tool call failed | Such a tool ran and failed. | Yes |
 | AI tool call refused | A tool's rule refused the caller. | Yes |
 | AI tools not offered | Tools were left out of what the AI was offered because the caller may not use them. It is recorded on every turn that leaves tools out. | No |
 
