@@ -26,11 +26,11 @@ public static class AIToolInstanceExposureMigration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(expose);
 
-        var names = (instanceNames ?? [])
-            .Where(name => !string.IsNullOrWhiteSpace(name))
-            .Select(name => name.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var names = new HashSet<string>(
+            (instanceNames ?? [])
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim()),
+            StringComparer.OrdinalIgnoreCase);
 
         // Without the tool instances feature there is nothing to open.
         var catalog = services.GetService<INamedCatalog<AIToolInstance>>();
@@ -42,11 +42,12 @@ public static class AIToolInstanceExposureMigration
 
         var changed = 0;
 
-        foreach (var name in names)
+        // The settings lists name an instance by its own name or by its function name, as the MCP server and WebMCP
+        // match them.
+        foreach (var instance in await catalog.GetAllAsync())
         {
-            var instance = await catalog.FindByNameAsync(name);
-
-            if (instance is null)
+            if (instance is null ||
+                !(names.Contains(instance.Name ?? string.Empty) || names.Contains(instance.GetFunctionName() ?? string.Empty)))
             {
                 continue;
             }
