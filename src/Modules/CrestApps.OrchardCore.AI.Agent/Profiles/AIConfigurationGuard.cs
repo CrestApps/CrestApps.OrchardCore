@@ -9,10 +9,12 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances.DataSources;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -164,8 +166,10 @@ internal static class AIConfigurationGuard
     }
 
     /// <summary>
-    /// Checks the tools a change gives a profile: on a profile untrusted callers can reach, directly or as an agent of
-    /// a profile they can reach, only tools marked safe for them may be added (rule B).
+    /// Checks the tools a change gives a profile. First the rule of the profile editors: the caller adds or removes only
+    /// the tools, tool instances and agents they may pick (<see cref="AIProfileCapabilityAccess"/>). Then, on a profile
+    /// untrusted callers can reach, directly or as an agent of a profile they can reach, only tools marked safe for them
+    /// may be added (rule B).
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="before">The profile before the change, or <see langword="null"/> for a new profile.</param>
@@ -176,6 +180,14 @@ internal static class AIConfigurationGuard
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(after);
+
+        var notPickable = AIProfileCapabilityAccess.ToRefusal(
+            await AIProfileCapabilityAccess.CheckAsync(services, before, after, AIToolCaller.Get(services), cancellationToken));
+
+        if (notPickable is not null)
+        {
+            return notPickable;
+        }
 
         var current = AIProfileCapabilities.Read(before);
         var next = AIProfileCapabilities.Read(after);

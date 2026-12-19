@@ -118,6 +118,7 @@ internal sealed class AIConfigurationToolHarness
         services.AddSingleton<IPublishedChatWidgetFinder>(new FakeWidgetFinder(PublishedWidgets));
         services.AddSingleton(CreateSiteService());
         services.AddSingleton<IAIToolAccessEvaluator>(new FakeToolAccessEvaluator(DeniedTools));
+        services.AddSingleton<IAIToolInstanceAccessor>(new HarnessInstanceAccessor(Instances));
 
         services.AddLogging();
         services.AddSingleton<AIProfileTemplateProfileFactory>();
@@ -515,6 +516,22 @@ internal sealed class AIConfigurationToolHarness
 
         public Task<int> CountAsync(string profileId)
             => Task.FromResult(_widgets.GetValueOrDefault(profileId));
+    }
+
+    private sealed class HarnessInstanceAccessor : IAIToolInstanceAccessor
+    {
+        private readonly List<AIToolInstance> _instances;
+
+        public HarnessInstanceAccessor(List<AIToolInstance> instances)
+        {
+            _instances = instances;
+        }
+
+        public Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IList<AIToolInstance>>([.. _instances]);
+
+        public Task<IList<AIToolInstance>> GetAllInstancesAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IList<AIToolInstance>>([.. _instances]);
     }
 
     private sealed class FakeTool : AIFunction

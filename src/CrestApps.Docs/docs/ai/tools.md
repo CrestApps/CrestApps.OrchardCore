@@ -948,8 +948,9 @@ A link's URL holds a token that is only emailed to its recipients and never stor
 
 Every change is saved as a profile version whose note says the AI assistant made it, and for whom.
 
-Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply two rules themselves:
+Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply three rules themselves:
 
+- **Only what the caller may pick.** `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` with a template add or remove only the tools, tool instances and agents the person chatting may pick or use, as in the profile editor and the AI profiles API. `setAIProfileCapabilities` replaces each list it is given, so a list that leaves out a tool someone with more access chose is refused, not saved without it.
 - **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
 - **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
 

@@ -235,13 +235,16 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<Ok<AIProfile>, ProblemHttpResult>> RestoreAsync(
+    private static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> RestoreAsync(
         string profileId,
         string versionId,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
         IAIProfileManager profileManager,
-        IAIProfileVersionStore versionStore)
+        IAIProfileVersionStore versionStore,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor toolInstanceAccessor,
+        IOptions<AIToolDefinitionOptions> toolDefinitions)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -254,6 +257,15 @@ internal static class AIProfilesApiEndpoints
         if (profile is null || version.Snapshot is null)
         {
             return NotFound();
+        }
+
+        // A version can bring back tools, tool instances and agents, so it is checked like any other change of them.
+        var copy = profile.Clone();
+        AIProfileVersionRestorer.Restore(copy, version.Snapshot);
+
+        if (await CheckToolsAsync(profile, copy, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        {
+            return refusedTools;
         }
 
         AIProfileVersionRestorer.Restore(profile, version.Snapshot);
@@ -276,10 +288,8 @@ internal static class AIProfilesApiEndpoints
             profile.TryGet<AIProfileVersionMetadata>(out var version) ? version.Version : null,
             profile.CreatedUtc);
 
-    // The API applies the rule of the profile editors: a caller changes only the tools, tool instances and agents they may
-    // pick. It refuses a change to any other one instead of dropping it without a word, and leaves the ones it does not
-    // change. Removing a deleted instance or agent is allowed; removing a tool that can't be picked at all, such as the tool
-    // of a feature that is off, is allowed only to a caller who may pick every tool, as in the editors.
+    // The API applies the rule of the profile editors, shared with the AI tools that change a profile's capabilities: a
+    // caller changes only the tools, tool instances and agents they may pick, and a change to any other one is refused.
     internal static async Task<ValidationProblem> CheckToolsAsync(
         AIProfile current,
         AIProfile changed,
@@ -290,85 +300,19 @@ internal static class AIProfilesApiEndpoints
         IAIProfileManager profileManager,
         IAuthorizationService authorizationService)
     {
-        var user = httpContext.User;
-        var pickableTools = (await toolAccessEvaluator.GetPickableToolsAsync(user, toolDefinitions)).Keys;
-        var pickableInstances = (await toolInstanceAccessor.GetAccessibleInstancesAsync(httpContext.RequestAborted)).Select(instance => instance.Name);
-        var instanceNames = await toolInstanceAccessor.GetInstanceNamesAsync(httpContext.RequestAborted);
-        var errors = new Dictionary<string, string[]>();
-
-        var tools = Unpickable(
-            Resolve(current?.GetOrCreate<FunctionInvocationMetadata>().Names, toolDefinitions),
-            Resolve(changed.GetOrCreate<FunctionInvocationMetadata>().Names, toolDefinitions),
-            pickableTools,
-            toolDefinitions.GetSelectableToolNames(),
-            await authorizationService.MayRemoveUnavailableToolsAsync(user));
-
-        if (tools.Length > 0)
-        {
-            errors["tools"] = [$"These tools can't be added or removed with your access: {string.Join(", ", tools)}."];
-        }
-
-        var instances = Unpickable(
-            current?.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames,
-            changed.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames,
-            pickableInstances,
-            instanceNames,
-            mayRemoveUnknown: true);
-
-        if (instances.Length > 0)
-        {
-            errors["toolInstances"] = [$"These tool instances can't be added or removed with your access: {string.Join(", ", instances)}."];
-        }
-
-        // The rule of the agent checkboxes: an on-demand agent other than the profile itself, which the caller may use.
-        var agents = (await profileManager.GetAsync(AIProfileType.Agent, httpContext.RequestAborted) ?? [])
-            .Where(agent => !string.Equals(agent.Name, changed.Name, StringComparison.OrdinalIgnoreCase))
-            .Where(agent => agent.GetOrCreate<AgentMetadata>()?.Availability != AgentAvailability.AlwaysAvailable)
-            .Select(agent => agent.Name)
-            .ToArray();
-
-        var usableAgents = new List<string>();
-
-        foreach (var agent in agents)
-        {
-            if (user is not null && await authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent))
-            {
-                usableAgents.Add(agent);
-            }
-        }
-
-        var refusedAgents = Unpickable(
-            current?.GetOrCreate<AgentInvocationMetadata>().Names,
-            changed.GetOrCreate<AgentInvocationMetadata>().Names,
-            usableAgents,
-            agents,
-            mayRemoveUnknown: true);
-
-        if (refusedAgents.Length > 0)
-        {
-            errors["agents"] = [$"These agents can't be added or removed with your access: {string.Join(", ", refusedAgents)}."];
-        }
+        var errors = await AIProfileCapabilityAccess.CheckAsync(
+            current,
+            changed,
+            httpContext.User,
+            toolAccessEvaluator,
+            toolInstanceAccessor,
+            toolDefinitions,
+            profileManager,
+            authorizationService,
+            httpContext.RequestAborted);
 
         return errors.Count == 0 ? null : TypedResults.ValidationProblem(errors);
     }
-
-    // A name is refused when it is added and the caller may not pick it, or when it is removed and it can be picked, but not
-    // by the caller. A removed name that can't be picked at all is refused unless the caller may remove such names.
-    private static string[] Unpickable(IEnumerable<string> before, IEnumerable<string> after, IEnumerable<string> pickable, IEnumerable<string> known, bool mayRemoveUnknown)
-    {
-        var beforeNames = new HashSet<string>(before ?? [], StringComparer.OrdinalIgnoreCase);
-        var afterNames = new HashSet<string>(after ?? [], StringComparer.OrdinalIgnoreCase);
-        var pickableNames = new HashSet<string>(pickable ?? [], StringComparer.OrdinalIgnoreCase);
-        var knownNames = new HashSet<string>(known ?? [], StringComparer.OrdinalIgnoreCase);
-
-        var added = afterNames.Where(name => !beforeNames.Contains(name) && !pickableNames.Contains(name));
-        var removed = beforeNames.Where(name => !afterNames.Contains(name) && !pickableNames.Contains(name) && (knownNames.Contains(name) || !mayRemoveUnknown));
-
-        return [.. added.Concat(removed).Order(StringComparer.OrdinalIgnoreCase)];
-    }
-
-    private static IEnumerable<string> Resolve(IEnumerable<string> names, AIToolDefinitionOptions toolDefinitions)
-        => (names ?? []).Where(name => !string.IsNullOrEmpty(name)).Select(toolDefinitions.ResolveToolName);
 
     private static ProblemHttpResult Forbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");
