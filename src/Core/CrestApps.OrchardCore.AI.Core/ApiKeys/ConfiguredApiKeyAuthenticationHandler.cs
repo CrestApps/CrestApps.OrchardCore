@@ -2,6 +2,8 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -125,6 +127,18 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
     /// only the hash of its key overrides it.
     /// </summary>
     /// <returns><see langword="true"/> when a key is configured; otherwise <see langword="false"/>.</returns>
+    /// <summary>
+    /// Gets what the key's client is to CrestApps.Core's service identity provider.
+    /// </summary>
+    protected virtual AIServiceIdentityKind ServiceIdentityKind => AIServiceIdentityKind.Other;
+
+    /// <summary>
+    /// Gets the role the settings map the key to.
+    /// </summary>
+    /// <returns>The role, or <see langword="null"/> when the key acts as a visitor.</returns>
+    protected virtual ValueTask<string> GetKeyRoleNameAsync()
+        => ValueTask.FromResult<string>(null);
+
     protected virtual ValueTask<bool> HasConfiguredApiKeyAsync()
         => ValueTask.FromResult(!string.IsNullOrEmpty(ConfiguredApiKey));
 
@@ -138,6 +152,26 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
         => ValueTask.FromResult(KeysMatch(presented, ConfiguredApiKey));
 
     /// <inheritdoc/>
+    private async Task<IEnumerable<ClaimsIdentity>> GetServiceIdentitiesAsync()
+    {
+        var roleName = await GetKeyRoleNameAsync();
+
+        if (!string.IsNullOrWhiteSpace(roleName) && Context.RequestServices is not null)
+        {
+            var context = new AIServiceIdentityContext(ServiceIdentityKind, Context.RequestServices);
+            context.Properties[AIServiceIdentityPrincipals.RoleNameProperty] = roleName;
+
+            var service = await Context.RequestServices.ResolveAIServiceIdentityAsync(context, Context.RequestAborted);
+
+            if (AIServiceIdentityPrincipals.GetGrantingRole(service) is not null)
+            {
+                return service.Identities;
+            }
+        }
+
+        return [AIServiceIdentityPrincipals.CreateVisitorIdentity(CallerName)];
+    }
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!IsApiKeyAuthenticationEnabled)
@@ -176,6 +210,10 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
         };
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
+
+        // The key lets its client in; what the client may do is the role the settings map the key to, or what a visitor
+        // may do. Never the Authenticated role's permissions, which the key's identity would otherwise get.
+        principal.AddIdentities(await GetServiceIdentitiesAsync());
 
         return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
     }

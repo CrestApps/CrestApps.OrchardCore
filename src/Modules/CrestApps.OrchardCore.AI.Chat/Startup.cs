@@ -82,6 +82,8 @@ public sealed class Startup : StartupBase
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateDataExtractionDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfilePostSessionDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionDisplayDriver>()
+            .AddDisplayDriver<AIProfile, AIProfilePostSessionIdentityDisplayDriver>()
+            .AddDisplayDriver<AIProfileTemplate, AIProfileTemplatePostSessionIdentityDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfileChatModeDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateChatModeDisplayDriver>()
             .AddDisplayDriver<AIProfile, AIProfilePromptSecurityDisplayDriver>()

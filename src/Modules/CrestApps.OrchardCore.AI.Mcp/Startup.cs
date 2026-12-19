@@ -160,6 +160,7 @@ public sealed class McpServerStartup : StartupBase
         // Register the MCP server site settings editor so operators can configure authentication and
         // opt in the tools and tool instances exposed to MCP clients.
         services.AddSiteDisplayDriver<McpServerSettingsDisplayDriver>()
+            .AddSiteDisplayDriver<McpServerKeyIdentityDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, McpServerPermissionsProvider.ManageMcpServerSettings);
 

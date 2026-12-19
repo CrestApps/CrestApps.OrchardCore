@@ -83,6 +83,7 @@ public sealed class A2AHostStartup : StartupBase
 
         // The agents the host exposes: none until an administrator picks them on the AI settings page.
         services.AddSiteDisplayDriver<A2AHostSettingsDisplayDriver>()
+            .AddSiteDisplayDriver<A2AHostKeyIdentityDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, A2APermissions.ManageA2AHostSettings);
 

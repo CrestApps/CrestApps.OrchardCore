@@ -325,6 +325,7 @@ public sealed class WorkflowsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileTaskDisplayDriver>();
+        services.AddActivity<AICompletionFromProfileTask, AICompletionFromProfileToolIdentityDisplayDriver>();
         services.AddActivity<AIChatSessionFieldExtractedEvent, AIChatSessionFieldExtractedEventDisplayDriver>();
         services.AddActivity<AIChatSessionAllFieldsExtractedEvent, AIChatSessionAllFieldsExtractedEventDisplayDriver>();
         services.AddActivity<AIChatSessionClosedEvent, AIChatSessionClosedEventDisplayDriver>();
@@ -417,6 +418,7 @@ public sealed class ChatInteractionsWorkflowsStartup : StartupBase
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigConnectionDisplayDriver>();
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigParametersDisplayDriver>();
         services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigToolsDisplayDriver>();
+        services.AddActivity<AICompletionWithConfigTask, AICompletionWithConfigToolIdentityDisplayDriver>();
     }
 }
 

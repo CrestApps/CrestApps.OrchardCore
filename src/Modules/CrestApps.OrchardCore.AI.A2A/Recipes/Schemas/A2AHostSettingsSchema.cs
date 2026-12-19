@@ -25,6 +25,9 @@ public sealed class A2AHostSettingsSchema : SiteSettingsSchemaBase
                 (nameof(A2AHostSettings.Agents), new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
-                    .Description("The technical names of the agent profiles exposed when ExposeAllAgents is false.")))
+                    .Description("The technical names of the agent profiles exposed when ExposeAllAgents is false.")),
+                (nameof(A2AHostSettings.KeyRoleName), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.String)
+                    .Description("The role a client that signs in with the settings key acts as. Leave it out for a visitor. The Administrator role and a role that holds the site owner permission are ignored.")))
             .AdditionalProperties(true);
 }

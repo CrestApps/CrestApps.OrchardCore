@@ -91,6 +91,7 @@ public sealed class AIConversationSimulator
     private readonly IAIClientFactory _clientFactory;
     private readonly IToolRegistry _toolRegistry;
     private readonly IClock _clock;
+    private readonly IServiceProvider _services;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AIConversationSimulator"/> class.
@@ -101,13 +102,15 @@ public sealed class AIConversationSimulator
     /// <param name="clientFactory">The AI client factory.</param>
     /// <param name="toolRegistry">The tool registry, which gives the profile's tools.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="services">The services, which resolve who the profile's tools run as.</param>
     public AIConversationSimulator(
         IAICompletionContextBuilder contextBuilder,
         IAICompletionService completionService,
         IAIDeploymentManager deploymentManager,
         IAIClientFactory clientFactory,
         IToolRegistry toolRegistry,
-        IClock clock)
+        IClock clock,
+        IServiceProvider services)
     {
         _contextBuilder = contextBuilder;
         _completionService = completionService;
@@ -115,6 +118,7 @@ public sealed class AIConversationSimulator
         _clientFactory = clientFactory;
         _toolRegistry = toolRegistry;
         _clock = clock;
+        _services = services;
     }
 
     /// <summary>
@@ -141,6 +145,16 @@ public sealed class AIConversationSimulator
             conversation.InitialVariables[name] = value;
         }
 
+        // The profile's tools run as its post-session identity (a visitor unless the profile names a role), never as the
+        // staff member who runs the simulation.
+        var principal = await _services.ResolveAIServiceIdentityAsync(
+            new AIServiceIdentityContext(AIServiceIdentityKind.PostSession, _services)
+            {
+                ProfileId = request.Profile.ItemId,
+                ProfileName = request.Profile.Name,
+            },
+            cancellationToken);
+        using var identityScope = _services.BeginAIServiceIdentityScope(principal);
         using var conversationScope = AIConversationScope.Begin(conversation);
         using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Workflow, purpose: AIUsageFeaturePurposes.ConversationSimulation);
         using var invocationScope = AIInvocationScope.Begin();

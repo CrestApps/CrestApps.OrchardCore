@@ -10,6 +10,7 @@ using CrestApps.Core.Infrastructure.Indexing;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.Core.AI.Realtime;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Fluid;
 using Microsoft.AspNetCore.Authorization;
@@ -49,6 +50,15 @@ public static class ServiceCollectionExtensions
 
         // The gate tells an API key, a host key or an OpenID application from a signed-in person before it decides.
         services.Replace(ServiceDescriptor.Scoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>());
+
+        // Work without a person (post-session tasks, workflow AI tasks, the MCP and A2A settings keys) acts as the role
+        // its settings name, with exactly that role's permissions, or as a visitor.
+        services.Replace(ServiceDescriptor.Scoped<IAIServiceIdentityProvider, OrchardCoreAIServiceIdentityProvider>());
+        services
+            .AddScoped<AIServiceIdentityRoles>()
+            .AddScoped<IAIServiceIdentityRoleSource, AIProfilePostSessionRoleSource>()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, AIServiceIdentityProfileHandler>()
+            .AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
 
         services
             .AddCatalogManagers()

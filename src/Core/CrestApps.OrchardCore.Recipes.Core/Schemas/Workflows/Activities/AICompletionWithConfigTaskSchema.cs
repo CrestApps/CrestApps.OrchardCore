@@ -31,6 +31,7 @@ public sealed class AICompletionWithConfigTaskSchema : WorkflowActivitySchemaDef
         yield return ("Interaction", BuildInteractionSchema());
         yield return ("PromptTemplate", WorkflowActivitySchemaBuilders.String("The template used to generate the prompt for the AI model. Supports Liquid syntax."));
         yield return ("ResultPropertyName", WorkflowActivitySchemaBuilders.String("The workflow output property name where the AI response will be stored. Prefix with 'AI-' to avoid conflicts with other workflow properties."));
+        yield return ("RunToolsAsRoleName", WorkflowActivitySchemaBuilders.String("The role the AI tools of the task run as. Leave it out to run them as a visitor. The Administrator role, and a role that holds the site owner permission, are ignored."));
     }
 
     private static JsonSchemaBuilder BuildInteractionSchema()

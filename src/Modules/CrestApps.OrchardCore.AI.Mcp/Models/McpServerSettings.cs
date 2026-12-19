@@ -45,4 +45,9 @@ public sealed class McpServerSettings
     /// <see cref="ExposeAllTools"/> is <c>false</c>.
     /// </summary>
     public IList<string> Tools { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the role the settings key acts as, or <see langword="null"/> for a visitor, the default.
+    /// </summary>
+    public string KeyRoleName { get; set; }
 }

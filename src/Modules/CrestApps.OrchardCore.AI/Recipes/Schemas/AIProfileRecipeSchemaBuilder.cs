@@ -59,6 +59,7 @@ internal static class AIProfileRecipeSchemaBuilder
             ("AIChatProfileSettings", BuildAIChatProfileSettingsSchema()),
             ("AIProfileDataExtractionSettings", BuildAIProfileDataExtractionSettingsSchema()),
             ("AIProfilePostSessionSettings", BuildAIProfilePostSessionSettingsSchema()),
+            ("AIServiceIdentitySettings", BuildServiceIdentitySettingsSchema()),
             ("ChatModeProfileSettings", BuildChatModeProfileSettingsSchema()),
             ("AIProfileGuardrailSettings", BuildGuardrailSettingsSchema()),
             ("AIProfileDataPrivacySettings", BuildDataPrivacySettingsSchema()),
@@ -372,6 +373,14 @@ internal static class AIProfileRecipeSchemaBuilder
                             ("AllowedValues", BuildStringArraySchema("The values an Enum or List field may take.")))
                         .AdditionalProperties(true))
                     .Description("Structured extraction definitions.")))
+            .AdditionalProperties(true);
+
+    private static JsonSchemaBuilder BuildServiceIdentitySettingsSchema()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Description("Who the post-session tasks run as.")
+            .Properties(
+                ("RoleName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The role the post-session tasks act as. Leave it out to run them as a visitor. The Administrator role, a role that holds the site owner permission, and a role that does not exist are cleared on import.")))
             .AdditionalProperties(true);
 
     private static JsonSchemaBuilder BuildAIProfilePostSessionSettingsSchema()

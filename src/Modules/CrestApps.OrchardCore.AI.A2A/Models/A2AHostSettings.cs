@@ -15,4 +15,9 @@ public sealed class A2AHostSettings
     /// Gets or sets the technical names of the agent profiles exposed when <see cref="ExposeAllAgents"/> is off.
     /// </summary>
     public IList<string> Agents { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the role the settings key acts as, or <see langword="null"/> for a visitor, the default.
+    /// </summary>
+    public string KeyRoleName { get; set; }
 }

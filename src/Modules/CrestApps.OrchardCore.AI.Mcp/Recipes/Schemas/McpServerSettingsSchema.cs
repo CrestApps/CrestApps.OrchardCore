@@ -40,6 +40,9 @@ public sealed class McpServerSettingsSchema : SiteSettingsSchemaBase
                 (nameof(McpServerSettings.Tools), new JsonSchemaBuilder()
                     .Type(SchemaValueType.Array)
                     .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
-                    .Description("The names of the tools and tool instances exposed when ExposeAllTools is false.")))
+                    .Description("The names of the tools and tool instances exposed when ExposeAllTools is false.")),
+                (nameof(McpServerSettings.KeyRoleName), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.String)
+                    .Description("The role a client that signs in with the settings key acts as. Leave it out for a visitor. The Administrator role and a role that holds the site owner permission are ignored.")))
             .AdditionalProperties(true);
 }

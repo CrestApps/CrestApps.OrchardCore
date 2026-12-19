@@ -1,5 +1,6 @@
 ﻿using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
@@ -60,6 +61,12 @@ internal sealed class McpApiKeyAuthenticationHandler : ConfiguredApiKeyAuthentic
 
         return HashMatches(presented, await GetStoredHashAsync());
     }
+
+    protected override AIServiceIdentityKind ServiceIdentityKind => AIServiceIdentityKind.McpKey;
+
+    // The settings key acts as a visitor unless the settings map it to a role.
+    protected override async ValueTask<string> GetKeyRoleNameAsync()
+        => (await _siteService.GetSettingsAsync<McpServerSettings>()).KeyRoleName;
 
     private async Task<string> GetStoredHashAsync()
         => McpServerApiKeys.GetHash(await _siteService.GetSettingsAsync<McpServerSettings>());
