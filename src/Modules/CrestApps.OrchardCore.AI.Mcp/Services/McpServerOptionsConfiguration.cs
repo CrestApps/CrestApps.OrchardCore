@@ -48,6 +48,14 @@ internal sealed class McpServerOptionsConfiguration : IConfigureOptions<McpServe
             ? []
             : [.. settings.Tools];
 
+        // Prompts and resources are exposed only when picked, like tools.
+        options.ExposeAllPrompts = settings.ExposeAllPrompts;
+        options.Prompts = settings.Prompts is null ? [] : [.. settings.Prompts];
+        options.ExposeAllResources = settings.ExposeAllResources;
+        options.Resources = settings.Resources is null ? [] : [.. settings.Resources];
+        options.AllowedHosts = settings.AllowedHosts is null ? [] : [.. settings.AllowedHosts];
+        options.AllowedOrigins = settings.AllowedOrigins is null ? [] : [.. settings.AllowedOrigins];
+
         // Preserve backward compatibility by allowing the shell configuration to override the settings.
         var deprecatedSection = _shellConfiguration.GetSection("CrestApps:McpServer");
         var section = _shellConfiguration.GetSection("CrestApps:AI:McpServer");

@@ -50,4 +50,48 @@ public sealed class McpServerSettings
     /// Gets or sets the role the settings key acts as, or <see langword="null"/> for a visitor, the default.
     /// </summary>
     public string KeyRoleName { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether every prompt is exposed to MCP clients. Off by default.
+    /// </summary>
+    public bool ExposeAllPrompts { get; set; }
+
+    /// <summary>
+    /// Gets or sets the names of the prompts exposed when <see cref="ExposeAllPrompts"/> is off. None by default.
+    /// </summary>
+    public IList<string> Prompts { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether every resource is exposed to MCP clients. Off by default.
+    /// </summary>
+    public bool ExposeAllResources { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ids of the resources exposed when <see cref="ExposeAllResources"/> is off. None by default.
+    /// </summary>
+    public IList<string> Resources { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the host names the MCP server answers to, besides loopback names. Once one is listed, a request
+    /// under another host is refused, which stops DNS rebinding.
+    /// </summary>
+    public IList<string> AllowedHosts { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the origins a browser may call the MCP server from. A request from any other origin is refused; a
+    /// client that is not a browser sends no origin and is let through.
+    /// </summary>
+    public IList<string> AllowedOrigins { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the audience an OpenID access token must carry to be used on the MCP server (RFC 8707). Empty means
+    /// the MCP server's own URL, such as <c>https://example.com/mcp</c>.
+    /// </summary>
+    public string OpenIdAudience { get; set; }
+
+    /// <summary>
+    /// Gets or sets the issuer of the authorization server that issues tokens for the MCP server, published in its
+    /// protected resource metadata (RFC 9728). Empty means this site.
+    /// </summary>
+    public string OpenIdAuthorizationServer { get; set; }
 }

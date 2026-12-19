@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.AI.Mcp.Deployments.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Sources;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Steps;
 using CrestApps.OrchardCore.AI.Mcp.Drivers;
+using CrestApps.OrchardCore.AI.Mcp.Endpoints;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.AI.Mcp.Migrations;
 using CrestApps.OrchardCore.AI.Mcp.Recipes;
@@ -22,6 +23,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.AspNetCore;
@@ -161,6 +163,7 @@ public sealed class McpServerStartup : StartupBase
         // opt in the tools and tool instances exposed to MCP clients.
         services.AddSiteDisplayDriver<McpServerSettingsDisplayDriver>()
             .AddSiteDisplayDriver<McpServerKeyIdentityDisplayDriver>()
+            .AddSiteDisplayDriver<McpServerHostSettingsDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, McpServerPermissionsProvider.ManageMcpServerSettings);
 
@@ -169,6 +172,9 @@ public sealed class McpServerStartup : StartupBase
 
         // Register the authorization handler for MCP server.
         services.AddScoped<IAuthorizationHandler, McpServerAuthorizationHandler>();
+
+        // In OpenID mode, a refused request points the client to the protected resource metadata (RFC 9728).
+        services.Replace(ServiceDescriptor.Singleton<IAuthorizationMiddlewareResultHandler, McpAuthorizationResultHandler>());
 
         // Register API key authentication scheme.
         services.AddAuthentication()
@@ -232,9 +238,14 @@ public sealed class McpServerStartup : StartupBase
         // Always apply the authorization policy. The McpServerAuthorizationHandler dynamically
         // checks McpServerOptions.AuthenticationType on every request, allowing the "None" mode
         // to pass through without credentials.
-        routes.MapMcp("mcp")
+        // The origin check refuses web pages from origins that are not allowed and hosts that are not listed, which
+        // stops DNS rebinding.
+        routes.MapMcp(McpProtectedResource.EndpointPath)
+            .RequireMcpOriginCheck()
             .RequireAuthorization(McpServerPolicyName)
             .WithRateLimitGroup(AIConstants.RateLimitGroups.McpServer);
+
+        routes.MapMcpProtectedResourceMetadata();
     }
 }
 

@@ -43,6 +43,36 @@ public sealed class McpServerSettingsSchema : SiteSettingsSchemaBase
                     .Description("The names of the tools and tool instances exposed when ExposeAllTools is false.")),
                 (nameof(McpServerSettings.KeyRoleName), new JsonSchemaBuilder()
                     .Type(SchemaValueType.String)
-                    .Description("The role a client that signs in with the settings key acts as. Leave it out for a visitor. The Administrator role and a role that holds the site owner permission are ignored.")))
+                    .Description("The role a client that signs in with the settings key acts as. Leave it out for a visitor. The Administrator role and a role that holds the site owner permission are ignored.")),
+                (nameof(McpServerSettings.ExposeAllPrompts), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Boolean)
+                    .Default(false)
+                    .Description("Whether every prompt, including the ones added later, is exposed. When true, Prompts is ignored.")),
+                (nameof(McpServerSettings.Prompts), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Array)
+                    .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
+                    .Description("The names of the prompts exposed when ExposeAllPrompts is false. None by default.")),
+                (nameof(McpServerSettings.ExposeAllResources), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Boolean)
+                    .Default(false)
+                    .Description("Whether every resource, including the ones added later, is exposed. When true, Resources is ignored.")),
+                (nameof(McpServerSettings.Resources), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Array)
+                    .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
+                    .Description("The ids of the resources exposed when ExposeAllResources is false. None by default.")),
+                (nameof(McpServerSettings.AllowedHosts), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Array)
+                    .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
+                    .Description("The host names the MCP server answers to besides loopback names, such as example.com or *.example.com. Once one is listed, other hosts are refused.")),
+                (nameof(McpServerSettings.AllowedOrigins), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Array)
+                    .Items(new JsonSchemaBuilder().Type(SchemaValueType.String))
+                    .Description("The origins a browser may call the MCP server from, such as https://app.example.com.")),
+                (nameof(McpServerSettings.OpenIdAudience), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.String)
+                    .Description("The audience an OpenID access token must carry. Leave it out to use the MCP server URL.")),
+                (nameof(McpServerSettings.OpenIdAuthorizationServer), new JsonSchemaBuilder()
+                    .Type(SchemaValueType.String)
+                    .Description("The issuer published in the protected resource metadata. Leave it out when this site issues the tokens.")))
             .AdditionalProperties(true);
 }

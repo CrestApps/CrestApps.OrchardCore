@@ -44,6 +44,40 @@ public sealed class McpServerOptionsConfigurationTests
     }
 
     [Fact]
+    public void Configure_AppliesThePickedPromptsResourcesHostsAndOrigins()
+    {
+        var settings = new McpServerSettings
+        {
+            ExposeAllPrompts = true,
+            Prompts = ["summarize"],
+            ExposeAllResources = false,
+            Resources = ["resource-1"],
+            AllowedHosts = ["example.com"],
+            AllowedOrigins = ["https://app.example.com"],
+        };
+
+        var options = Configure(settings, []);
+
+        Assert.True(options.ExposeAllPrompts);
+        Assert.Equal(["summarize"], options.Prompts);
+        Assert.False(options.ExposeAllResources);
+        Assert.Equal(["resource-1"], options.Resources);
+        Assert.Equal(["example.com"], options.AllowedHosts);
+        Assert.Equal(["https://app.example.com"], options.AllowedOrigins);
+    }
+
+    [Fact]
+    public void Configure_ExposesNoPromptsOrResourcesByDefault()
+    {
+        var options = Configure(new McpServerSettings(), []);
+
+        Assert.False(options.ExposeAllPrompts);
+        Assert.Empty(options.Prompts);
+        Assert.False(options.ExposeAllResources);
+        Assert.Empty(options.Resources);
+    }
+
+    [Fact]
     public void Configure_AppliesExposeAllToolsFromSettings()
     {
         var settings = new McpServerSettings
