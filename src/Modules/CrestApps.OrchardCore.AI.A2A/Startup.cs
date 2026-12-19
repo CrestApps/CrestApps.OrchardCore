@@ -50,6 +50,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ChatInteraction, ChatInteractionA2AConnectionsDisplayDriver>();
         services.AddNavigationProvider<A2AAdminMenu>();
         services.AddPermissionProvider<A2APermissionsProvider>();
+        services.AddPermissionProvider<A2AConnectionAccessPermissionsProvider>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionHandler>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionSettingsHandler>();
         services.AddDisplayDriver<A2AConnection, A2AConnectionDisplayDriver>();

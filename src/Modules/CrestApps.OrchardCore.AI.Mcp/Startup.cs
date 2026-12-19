@@ -71,6 +71,7 @@ public sealed class Startup : StartupBase
             .AddDisplayDriver<ChatInteraction, ChatInteractionMcpConnectionsDisplayDriver>()
             .AddNavigationProvider<McpAdminMenu>()
             .AddPermissionProvider<McpPermissionsProvider>()
+            .AddPermissionProvider<McpConnectionAccessPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>();
@@ -188,6 +189,9 @@ public sealed class McpServerStartup : StartupBase
         services.AddAuthentication()
             .AddScheme<McpApiKeyAuthenticationOptions, McpApiKeyAuthenticationHandler>(
                 McpApiKeyAuthenticationDefaults.AuthenticationScheme, options => { });
+
+        // Each prompt and resource has a permission of its own, the default of its access rule.
+        services.AddPermissionProvider<McpCapabilityAccessPermissionsProvider>();
 
         // Register MCP Prompt services.
         services.AddNavigationProvider<McpPromptsAdminMenu>()
