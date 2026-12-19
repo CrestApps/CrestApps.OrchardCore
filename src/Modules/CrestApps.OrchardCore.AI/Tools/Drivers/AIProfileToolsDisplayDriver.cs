@@ -58,7 +58,7 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
         // the user change them.
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
         var selectedNames = GetSelectedToolNames(profile);
-        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions);
+        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
 
         if (accessibleTools.Count == 0 && keptTools.Length == 0)
         {
@@ -98,7 +98,12 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
 
         var metadata = new FunctionInvocationMetadata
         {
-            Names = AIToolPickerSelection.Merge(model.GetSelectedToolNames(), GetSelectedToolNames(profile), accessibleTools.Keys),
+            Names = AIToolPickerSelection.Merge(
+                model.GetSelectedToolNames(),
+                GetSelectedToolNames(profile),
+                accessibleTools.Keys,
+                _toolDefinitions.GetSelectableToolNames(),
+                _toolDefinitions),
         };
 
         profile.Put(metadata);

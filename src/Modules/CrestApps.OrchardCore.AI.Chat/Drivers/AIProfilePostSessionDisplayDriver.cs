@@ -51,8 +51,9 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
 
     public override async Task<IDisplayResult> EditAsync(AIProfile profile, BuildEditorContext context)
     {
-        var accessibleTools = await GetAccessibleToolsAsync();
+        var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
+        var instanceNames = await _instanceAccessor.GetInstanceNamesAsync();
 
         return Initialize<AIProfilePostSessionViewModel>("AIProfilePostSession_Edit", model =>
         {
@@ -106,6 +107,17 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
                     .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
             }
+
+            // The tools and instances someone with more access chose are shown, and the user can't change them.
+            model.KeptTools = AIToolPickerSelection.GetKeptEntries(
+                settings.ToolNames,
+                accessibleTools.Keys,
+                _toolDefinitions.GetSelectableToolNames(),
+                _toolDefinitions);
+            model.KeptToolInstanceNames = AIToolPickerSelection.GetKept(
+                settings.ToolInstanceNames,
+                accessibleInstances.Select(instance => instance.Name),
+                instanceNames);
         }).Location(l => l.Zone("Content", "10").Tab(_dataProcessingAndMetricsSource, "10").Card(_postSessionProcessingSource, "10"));
     }
 
@@ -171,7 +183,12 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
         // A user changes only the tools they may pick: a tampered post adds nothing, and the tools someone with more
         // access chose stay.
         var savedSettings = profile.GetSettings<AIProfilePostSessionSettings>();
-        var toolNames = AIToolPickerSelection.Merge(model.GetSelectedPostSessionToolNames(), savedSettings.ToolNames, (await GetAccessibleToolsAsync()).Keys);
+        var toolNames = AIToolPickerSelection.Merge(
+            model.GetSelectedPostSessionToolNames(),
+            savedSettings.ToolNames,
+            (await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions)).Keys,
+            _toolDefinitions.GetSelectableToolNames(),
+            _toolDefinitions);
         var toolInstanceNames = await GetSelectedInstanceNamesAsync(model, savedSettings.ToolInstanceNames);
 
         profile.AlterSettings<AIProfilePostSessionSettings>(settings =>
@@ -207,24 +224,13 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
 
-        return AIToolPickerSelection.Merge(selectedNames, saved, accessibleInstances.Select(instance => instance.Name));
+        return AIToolPickerSelection.Merge(
+            selectedNames,
+            saved,
+            accessibleInstances.Select(instance => instance.Name),
+            await _instanceAccessor.GetInstanceNamesAsync());
     }
 
-    private async Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync()
-    {
-        var user = _httpContextAccessor.HttpContext?.User;
-        var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>();
-
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
-        {
-            if (user is not null && await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
-            {
-                accessibleTools[tool.Key] = tool.Value;
-            }
-        }
-
-        return accessibleTools;
-    }
 
     private static bool IsValidKey(string name)
     {

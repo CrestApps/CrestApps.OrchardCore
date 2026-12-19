@@ -8,7 +8,8 @@ namespace CrestApps.OrchardCore.AI.Core.Services;
 /// The one rule of every editor that picks AI tools, tool instances or MCP server tools: a user changes only what they may
 /// pick. What they post is kept only for the items they may pick, and an item that someone with more access chose stays,
 /// whatever the post says, so a tampered form adds nothing and an editor who sees less removes nothing:
-/// saved = (posted ∩ pickable) ∪ (saved before ∖ pickable).
+/// saved = (posted ∩ pickable) ∪ (saved before ∩ known ∖ pickable), where known are the names that can be picked at all, so a
+/// removed tool, an old alias (read as the tool's current name) or a deleted instance is dropped on save.
 /// </summary>
 public static class AIToolPickerSelection
 {
@@ -46,24 +47,26 @@ public static class AIToolPickerSelection
     /// <param name="posted">The names the user ticked.</param>
     /// <param name="saved">The names saved before.</param>
     /// <param name="pickable">The names the user may pick.</param>
+    /// <param name="known">
+    /// The names that can be picked at all: the selectable tools, and the tool instances when the picker lists them. A saved
+    /// name that is none of them, such as a removed tool or a deleted instance, is dropped.
+    /// </param>
+    /// <param name="toolDefinitions">The registered tools, to read an old alias as the tool's current name.</param>
     /// <returns>The names to save: the ticked ones the user may pick, and the saved ones they may not.</returns>
-    public static string[] Merge(IEnumerable<string> posted, IEnumerable<string> saved, IEnumerable<string> pickable)
+    public static string[] Merge(
+        IEnumerable<string> posted,
+        IEnumerable<string> saved,
+        IEnumerable<string> pickable,
+        IEnumerable<string> known,
+        AIToolDefinitionOptions toolDefinitions = null)
     {
-        var pickableNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var pickableNames = ToLookup(pickable);
 
-        foreach (var name in pickable ?? [])
-        {
-            if (!string.IsNullOrEmpty(name))
-            {
-                pickableNames.TryAdd(name, name);
-            }
-        }
-
-        var chosen = (posted ?? [])
-            .Where(name => name is not null && pickableNames.ContainsKey(name))
+        var chosen = Resolve(posted, toolDefinitions)
+            .Where(pickableNames.ContainsKey)
             .Select(name => pickableNames[name]);
 
-        return [.. GetKept(saved, pickableNames.Keys).Concat(chosen).Distinct(StringComparer.OrdinalIgnoreCase)];
+        return [.. GetKept(saved, pickableNames.Keys, known, toolDefinitions).Concat(chosen).Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
@@ -71,13 +74,21 @@ public static class AIToolPickerSelection
     /// </summary>
     /// <param name="saved">The names saved before.</param>
     /// <param name="pickable">The names the user may pick.</param>
+    /// <param name="known">The names that can be picked at all; a saved name that is none of them is not kept.</param>
+    /// <param name="toolDefinitions">The registered tools, to read an old alias as the tool's current name.</param>
     /// <returns>The names the user may not change.</returns>
-    public static string[] GetKept(IEnumerable<string> saved, IEnumerable<string> pickable)
+    public static string[] GetKept(
+        IEnumerable<string> saved,
+        IEnumerable<string> pickable,
+        IEnumerable<string> known,
+        AIToolDefinitionOptions toolDefinitions = null)
     {
         var pickableNames = new HashSet<string>(pickable ?? [], StringComparer.OrdinalIgnoreCase);
+        var knownNames = ToLookup(known);
 
-        return [.. (saved ?? [])
-            .Where(name => !string.IsNullOrEmpty(name) && !pickableNames.Contains(name))
+        return [.. Resolve(saved, toolDefinitions)
+            .Where(name => knownNames.ContainsKey(name) && !pickableNames.Contains(name))
+            .Select(name => knownNames[name])
             .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
@@ -86,11 +97,16 @@ public static class AIToolPickerSelection
     /// </summary>
     /// <param name="saved">The names saved before.</param>
     /// <param name="pickable">The names the user may pick.</param>
-    /// <param name="toolDefinitions">The registered tools, for their titles.</param>
+    /// <param name="known">The names that can be picked at all; a saved name that is none of them is not shown.</param>
+    /// <param name="toolDefinitions">The registered tools, for their titles and aliases.</param>
     /// <returns>An entry for each kept tool, ticked.</returns>
-    public static ToolEntry[] GetKeptEntries(IEnumerable<string> saved, IEnumerable<string> pickable, AIToolDefinitionOptions toolDefinitions)
+    public static ToolEntry[] GetKeptEntries(
+        IEnumerable<string> saved,
+        IEnumerable<string> pickable,
+        IEnumerable<string> known,
+        AIToolDefinitionOptions toolDefinitions)
     {
-        return [.. GetKept(saved, pickable)
+        return [.. GetKept(saved, pickable, known, toolDefinitions)
             .Select(name => new ToolEntry
             {
                 ItemId = name,
@@ -100,5 +116,54 @@ public static class AIToolPickerSelection
                 IsSelected = true,
             })
             .OrderBy(entry => entry.DisplayText, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Gets the names of the tools that can be picked at all, whoever picks them.
+    /// </summary>
+    /// <param name="toolDefinitions">The registered tools.</param>
+    /// <returns>The names of the selectable tools.</returns>
+    public static IEnumerable<string> GetSelectableToolNames(this AIToolDefinitionOptions toolDefinitions)
+    {
+        ArgumentNullException.ThrowIfNull(toolDefinitions);
+
+        return toolDefinitions.GetSelectableTools().Keys;
+    }
+
+    /// <summary>
+    /// Gets the names of every stored tool instance, whoever may pick them.
+    /// </summary>
+    /// <param name="instanceAccessor">The tool instance accessor.</param>
+    /// <param name="cancellationToken">The token used to cancel the operation.</param>
+    /// <returns>The names of the stored tool instances.</returns>
+    public static async Task<string[]> GetInstanceNamesAsync(this IAIToolInstanceAccessor instanceAccessor, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(instanceAccessor);
+
+        var instances = await instanceAccessor.GetAllInstancesAsync(cancellationToken);
+
+        return [.. (instances ?? []).Select(instance => instance.Name)];
+    }
+
+    private static IEnumerable<string> Resolve(IEnumerable<string> names, AIToolDefinitionOptions toolDefinitions)
+    {
+        return (names ?? [])
+            .Where(name => !string.IsNullOrEmpty(name))
+            .Select(name => toolDefinitions?.ResolveToolName(name) ?? name);
+    }
+
+    private static Dictionary<string, string> ToLookup(IEnumerable<string> names)
+    {
+        var lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in names ?? [])
+        {
+            if (!string.IsNullOrEmpty(name))
+            {
+                lookup.TryAdd(name, name);
+            }
+        }
+
+        return lookup;
     }
 }

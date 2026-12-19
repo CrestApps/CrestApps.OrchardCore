@@ -2,13 +2,17 @@ using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Endpoints.Api;
 using CrestApps.OrchardCore.AI.Tools.Drivers;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.AI;
@@ -68,6 +72,34 @@ public sealed class AIProfileToolsDisplayDriverTests
     }
 
     [Fact]
+    public async Task UpdateAsync_DropsARemovedToolAndReadsAnOldAliasAsTheToolsName()
+    {
+        // Arrange: "gone" is no longer registered and "oldWire" is an old name of wire; the user may pick every tool.
+        var profile = Profile(saved: ["gone", "oldWire", "lookup"]);
+        var driver = CreateDriver(pickable: ["lookup", "notes", "wire", "secret"]);
+
+        // Act
+        await driver.UpdateAsync(profile, Post("lookup", "wire"));
+
+        // Assert
+        Assert.Equal(["lookup", "wire"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_KeepsAnOldAliasOfAToolTheUserMayNotPick_UnderTheToolsName()
+    {
+        // Arrange
+        var profile = Profile(saved: ["gone", "oldWire"]);
+        var driver = CreateDriver(pickable: ["lookup"]);
+
+        // Act
+        await driver.UpdateAsync(profile, Post());
+
+        // Assert
+        Assert.Equal(["wire"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
+    }
+
+    [Fact]
     public async Task EditAsync_ShowsTheKeptToolsWithoutLettingTheUserChangeThem()
     {
         // Arrange
@@ -92,20 +124,87 @@ public sealed class AIProfileToolsDisplayDriverTests
         var forged = Profile(saved: ["wire", "secret"]);
         var options = Options();
         var evaluator = Evaluator(["lookup", "notes"]);
-        var instances = new Mock<IAIToolInstanceAccessor>();
-        instances.Setup(accessor => accessor.GetAccessibleInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var httpContext = new DefaultHttpContext { User = TestSecurity.User("ana") };
 
         // Act
-        var addedResult = await AIProfilesApiEndpoints.CheckToolsAsync(current, added, httpContext, evaluator, instances.Object, options);
-        var removedResult = await AIProfilesApiEndpoints.CheckToolsAsync(current, removed, httpContext, evaluator, instances.Object, options);
-        var forgedResult = await AIProfilesApiEndpoints.CheckToolsAsync(null, forged, httpContext, evaluator, instances.Object, options);
+        var addedResult = await CheckAsync(current, added, httpContext, evaluator, options);
+        var removedResult = await CheckAsync(current, removed, httpContext, evaluator, options);
+        var forgedResult = await CheckAsync(null, forged, httpContext, evaluator, options);
 
         // Assert
         Assert.Null(addedResult);
         Assert.Contains("wire", Assert.IsType<ValidationProblem>(removedResult).ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
         Assert.Contains("secret", forgedResult.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task ProfilesApi_LetsTheCallerRemoveAToolThatIsNoLongerRegistered()
+    {
+        // Arrange
+        var current = Profile(saved: ["gone", "lookup"]);
+        var changed = Profile(saved: ["lookup"]);
+        var httpContext = new DefaultHttpContext { User = TestSecurity.User("ana") };
+
+        // Act
+        var result = await CheckAsync(current, changed, httpContext, Evaluator(["lookup"]), Options());
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task ProfilesApi_RefusesAddingOrRemovingAnAgentTheCallerMayNotUse()
+    {
+        // Arrange: ana may use the helper agent only.
+        var current = Profile(saved: []);
+        current.Put(new AgentInvocationMetadata { Names = ["billing"] });
+        var added = Profile(saved: []);
+        added.Put(new AgentInvocationMetadata { Names = ["billing", "helper", "admin-agent"] });
+        var removed = Profile(saved: []);
+        removed.Put(new AgentInvocationMetadata { Names = ["helper"] });
+        var httpContext = new DefaultHttpContext { User = TestSecurity.User("ana") };
+        var authorization = new FakeAuthorizationService((permission, resource) => permission.Name == AIPermissions.AccessAIAgent.Name && Equals(resource, "helper"));
+
+        // Act
+        var addedResult = await CheckAsync(current, added, httpContext, Evaluator([]), Options(), authorization);
+        var removedResult = await CheckAsync(current, removed, httpContext, Evaluator([]), Options(), authorization);
+
+        // Assert
+        Assert.Contains("admin-agent", addedResult.ProblemDetails.Errors["agents"][0], StringComparison.Ordinal);
+        Assert.DoesNotContain("helper", addedResult.ProblemDetails.Errors["agents"][0], StringComparison.Ordinal);
+        Assert.Contains("billing", removedResult.ProblemDetails.Errors["agents"][0], StringComparison.Ordinal);
+    }
+
+    private static Task<ValidationProblem> CheckAsync(
+        AIProfile current,
+        AIProfile changed,
+        HttpContext httpContext,
+        IAIToolAccessEvaluator evaluator,
+        AIToolDefinitionOptions options,
+        IAuthorizationService authorization = null)
+    {
+        var instances = new Mock<IAIToolInstanceAccessor>();
+        instances.Setup(accessor => accessor.GetAccessibleInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        instances.Setup(accessor => accessor.GetAllInstancesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        var profileManager = new Mock<IAIProfileManager>();
+        profileManager
+            .Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { Agent("helper"), Agent("billing"), Agent("admin-agent") });
+
+        return AIProfilesApiEndpoints.CheckToolsAsync(
+            current,
+            changed,
+            httpContext,
+            evaluator,
+            instances.Object,
+            options,
+            profileManager.Object,
+            authorization ?? new FakeAuthorizationService((_, _) => false));
+    }
+
+    private static AIProfile Agent(string name)
+        => new() { ItemId = name + "-id", Name = name, Type = AIProfileType.Agent };
 
     private static AIProfile Profile(string[] saved)
     {
@@ -128,7 +227,7 @@ public sealed class AIProfileToolsDisplayDriverTests
 
         services.AddCoreAITool<LookupTool>("lookup").WithTitle("Lookup").AsRead().AnonymousSafe().Selectable();
         services.AddCoreAITool<NotesTool>("notes").WithTitle("Notes").AsRead().AnonymousSafe().Selectable();
-        services.AddCoreAITool<WireTool>("wire").WithTitle("Wire").AsRead().AnonymousSafe().Selectable();
+        services.AddCoreAITool<WireTool>("wire").WithTitle("Wire").WithAlias("oldWire").AsRead().AnonymousSafe().Selectable();
         services.AddCoreAITool<SecretTool>("secret").WithTitle("Secret").AsRead().AnonymousSafe().Selectable();
 
         var provider = services.BuildServiceProvider();

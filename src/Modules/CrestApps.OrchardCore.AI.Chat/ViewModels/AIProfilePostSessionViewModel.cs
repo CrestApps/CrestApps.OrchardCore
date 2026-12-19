@@ -1,3 +1,6 @@
+using CrestApps.Core.AI.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 namespace CrestApps.OrchardCore.AI.Chat.ViewModels;
 
 /// <summary>
@@ -40,6 +43,19 @@ public class AIProfilePostSessionViewModel
     /// Gets or sets the post session tool instances.
     /// </summary>
     public PostSessionToolInstanceEntry[] PostSessionToolInstances { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the tools someone with more access chose. They stay when the user saves, and the editor shows them
+    /// without letting the user change them.
+    /// </summary>
+    [BindNever]
+    public ToolEntry[] KeptTools { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the names of the tool instances someone with more access chose. They stay when the user saves.
+    /// </summary>
+    [BindNever]
+    public string[] KeptToolInstanceNames { get; set; } = [];
 }
 
 /// <summary>

@@ -53,7 +53,7 @@ internal sealed class AIProfileTemplateToolsDisplayDriver : DisplayDriver<AIProf
 
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
         var selectedNames = template.GetOrCreate<ProfileTemplateMetadata>().ToolNames ?? [];
-        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions);
+        var keptTools = AIToolPickerSelection.GetKeptEntries(selectedNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
 
         if (accessibleTools.Count == 0 && keptTools.Length == 0)
         {
@@ -93,7 +93,12 @@ internal sealed class AIProfileTemplateToolsDisplayDriver : DisplayDriver<AIProf
         // A user changes only the tools they may pick; the ones someone with more access chose stay.
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
 
-        metadata.ToolNames = AIToolPickerSelection.Merge(model.GetSelectedToolNames(), metadata.ToolNames, accessibleTools.Keys);
+        metadata.ToolNames = AIToolPickerSelection.Merge(
+            model.GetSelectedToolNames(),
+            metadata.ToolNames,
+            accessibleTools.Keys,
+            _toolDefinitions.GetSelectableToolNames(),
+            _toolDefinitions);
 
         template.Put(metadata);
 

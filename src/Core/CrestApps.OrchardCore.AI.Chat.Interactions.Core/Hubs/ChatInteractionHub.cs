@@ -208,10 +208,16 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
 
         // A user changes only the tools they may pick: a tampered payload adds nothing, and the tools someone with more
         // access chose stay.
+        var toolDefinitions = services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
         var pickableTools = await services.GetRequiredService<IAIToolAccessEvaluator>()
-            .GetPickableToolsAsync(Context.User, services.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value);
+            .GetPickableToolsAsync(Context.User, toolDefinitions);
 
-        interaction.ToolNames = [.. AIToolPickerSelection.Merge(interaction.ToolNames, savedToolNames, pickableTools.Keys)];
+        interaction.ToolNames = [.. AIToolPickerSelection.Merge(
+            interaction.ToolNames,
+            savedToolNames,
+            pickableTools.Keys,
+            toolDefinitions.GetSelectableToolNames(),
+            toolDefinitions)];
 
         // The chat interaction saves its editor through this hub (there is no form POST), so the
         // metadata-driven model parameters are collected as namespaced "setting-input" values and persisted

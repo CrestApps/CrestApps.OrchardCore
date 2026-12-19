@@ -51,7 +51,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
         // The editor lists the tools the user may pick, and shows the ones someone with more access chose without letting
         // the user change them.
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
-        var keptTools = AIToolPickerSelection.GetKeptEntries(interaction.ToolNames, accessibleTools.Keys, _toolDefinitions);
+        var keptTools = AIToolPickerSelection.GetKeptEntries(interaction.ToolNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions);
 
         if (accessibleTools.Count == 0 && keptTools.Length == 0)
         {
@@ -88,7 +88,7 @@ internal sealed class ChatInteractionToolsDisplayDriver : DisplayDriver<ChatInte
         // A user changes only the tools they may pick; the ones someone with more access chose stay.
         var accessibleTools = await _toolAccessEvaluator.GetPickableToolsAsync(_httpContextAccessor.HttpContext?.User, _toolDefinitions);
 
-        interaction.ToolNames = [.. AIToolPickerSelection.Merge(model.GetSelectedToolNames(), interaction.ToolNames, accessibleTools.Keys)];
+        interaction.ToolNames = [.. AIToolPickerSelection.Merge(model.GetSelectedToolNames(), interaction.ToolNames, accessibleTools.Keys, _toolDefinitions.GetSelectableToolNames(), _toolDefinitions)];
 
         return Edit(interaction, context);
     }

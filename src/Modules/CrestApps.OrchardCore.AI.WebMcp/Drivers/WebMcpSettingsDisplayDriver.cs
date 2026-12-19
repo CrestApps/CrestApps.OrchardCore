@@ -74,6 +74,7 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
         var keptTools = AIToolPickerSelection.GetKeptEntries(
             selected,
             accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
+            await _toolSelection.GetKnownNamesAsync(),
             _toolSelection.ToolDefinitions);
 
         var results = new List<IDisplayResult>
@@ -141,8 +142,10 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             settings.Tools,
             accessibleTools.Keys,
             accessibleInstances.Select(instance => instance.Name),
+            await _toolSelection.GetKnownNamesAsync(),
             toolsModel,
-            instancesModel);
+            instancesModel,
+            _toolSelection.ToolDefinitions);
 
         // Exposing every tool offers browser agents tools the user may not pick, so only a user who may pick every tool
         // can change it; for anyone else the saved value stays.

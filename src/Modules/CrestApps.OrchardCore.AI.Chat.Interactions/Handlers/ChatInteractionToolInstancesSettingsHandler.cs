@@ -52,12 +52,14 @@ internal sealed class ChatInteractionToolInstancesSettingsHandler : IChatInterac
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync(cancellationToken);
+        var instanceNames = await _instanceAccessor.GetInstanceNamesAsync(cancellationToken);
 
-        // The instances someone with more access chose stay.
+        // The instances someone with more access chose stay; deleted ones are dropped.
         interaction.Alter<AIToolInstanceMetadata>(metadata => metadata.ToolInstanceNames = AIToolPickerSelection.Merge(
             selectedNames,
             metadata.ToolInstanceNames,
-            accessibleInstances.Select(instance => instance.Name)));
+            accessibleInstances.Select(instance => instance.Name),
+            instanceNames));
     }
 
     /// <summary>

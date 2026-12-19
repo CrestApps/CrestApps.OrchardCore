@@ -85,6 +85,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         var keptTools = AIToolPickerSelection.GetKeptEntries(
             settings.Tools,
             accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
+            _toolDefinitions.GetSelectableToolNames().Concat(await _instanceAccessor.GetInstanceNamesAsync()),
             _toolDefinitions);
 
         var results = new List<IDisplayResult>
@@ -195,7 +196,9 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         var tools = AIToolPickerSelection.Merge(
             selectedToolKeys.Concat(selectedInstanceNames),
             settings.Tools,
-            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)));
+            accessibleTools.Keys.Concat(accessibleInstances.Select(instance => instance.Name)),
+            _toolDefinitions.GetSelectableToolNames().Concat(await _instanceAccessor.GetInstanceNamesAsync()),
+            _toolDefinitions);
 
         // The site keeps only the hash of the key: a new key replaces it, and a key an older version kept in plain text
         // is replaced with its hash.

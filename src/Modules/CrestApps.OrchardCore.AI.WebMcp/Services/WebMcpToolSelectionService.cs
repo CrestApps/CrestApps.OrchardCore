@@ -40,29 +40,26 @@ internal sealed class WebMcpToolSelectionService
     }
 
     /// <summary>
-    /// Gets the selectable tools the user may use, by tool key.
-    /// </summary>
-    /// <param name="user">The user.</param>
-    /// <returns>The tools.</returns>
-    /// <summary>
     /// Gets the registered tools, for the titles of the tools the editor shows.
     /// </summary>
     public AIToolDefinitionOptions ToolDefinitions => _toolDefinitions;
 
-    public async Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync(ClaimsPrincipal user)
-    {
-        var accessibleTools = new Dictionary<string, AIToolDefinitionEntry>(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// Gets the selectable tools the user may use, by tool key.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <returns>The tools.</returns>
+    public Task<Dictionary<string, AIToolDefinitionEntry>> GetAccessibleToolsAsync(ClaimsPrincipal user)
+        => _toolAccessEvaluator.GetPickableToolsAsync(user, _toolDefinitions);
 
-        foreach (var tool in _toolDefinitions.GetSelectableTools())
-        {
-            if (await _toolAccessEvaluator.IsAuthorizedAsync(user, tool.Key))
-            {
-                accessibleTools[tool.Key] = tool.Value;
-            }
-        }
-
-        return accessibleTools;
-    }
+    /// <summary>
+    /// Gets the names that can be picked at all: the selectable tools and every stored tool instance. A stored name that
+    /// is none of them, such as a removed tool or a deleted instance, is dropped on save.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The names.</returns>
+    public async Task<string[]> GetKnownNamesAsync(CancellationToken cancellationToken = default)
+        => [.. _toolDefinitions.GetSelectableToolNames().Concat(await _instanceAccessor.GetInstanceNamesAsync(cancellationToken))];
 
     /// <summary>
     /// Gets the tool instances the current user may assign.
@@ -116,40 +113,38 @@ internal sealed class WebMcpToolSelectionService
     }
 
     /// <summary>
-    /// Merges what the user picked into the stored selection. A user only changes the tools they may assign; the
-    /// tools they may not see stay as they were.
+    /// Merges what the user picked into the stored selection with the rule every tool picker uses
+    /// (<see cref="AIToolPickerSelection"/>): a user only changes the tools they may assign, the tools they may not see stay
+    /// as they were, and names that can't be picked at all are dropped.
     /// </summary>
     /// <param name="current">The stored selection.</param>
     /// <param name="accessibleToolKeys">The keys of the tools the user may use.</param>
     /// <param name="accessibleInstanceNames">The names of the tool instances the user may assign.</param>
+    /// <param name="knownNames">The names that can be picked at all, from <see cref="GetKnownNamesAsync"/>.</param>
     /// <param name="toolsModel">The posted tool picker.</param>
     /// <param name="instancesModel">The posted tool instance picker.</param>
+    /// <param name="toolDefinitions">The registered tools, to read an old alias as the tool's current name.</param>
     /// <returns>The new selection.</returns>
     public static List<string> Merge(
         IEnumerable<string> current,
         IEnumerable<string> accessibleToolKeys,
         IEnumerable<string> accessibleInstanceNames,
+        IEnumerable<string> knownNames,
         EditProfileToolsViewModel toolsModel,
-        EditToolInstancesViewModel instancesModel)
+        EditToolInstancesViewModel instancesModel,
+        AIToolDefinitionOptions toolDefinitions = null)
     {
-        var accessibleTools = new HashSet<string>(accessibleToolKeys ?? [], StringComparer.OrdinalIgnoreCase);
-        var accessibleInstances = new HashSet<string>(accessibleInstanceNames ?? [], StringComparer.OrdinalIgnoreCase);
-
         var selectedToolKeys = toolsModel?.GetSelectedToolNames() ?? [];
 
         var selectedInstanceNames = instancesModel?.Instances?
             .Where(entry => entry.IsSelected)
             .Select(entry => entry.Name) ?? [];
 
-        var tools = (current ?? [])
-            .Where(name => !accessibleTools.Contains(name) && !accessibleInstances.Contains(name))
-            .ToList();
-
-        tools.AddRange(accessibleTools.Intersect(selectedToolKeys, StringComparer.OrdinalIgnoreCase));
-        tools.AddRange(accessibleInstances.Intersect(selectedInstanceNames, StringComparer.OrdinalIgnoreCase));
-
-        return tools
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return [.. AIToolPickerSelection.Merge(
+            selectedToolKeys.Concat(selectedInstanceNames),
+            current,
+            (accessibleToolKeys ?? []).Concat(accessibleInstanceNames ?? []),
+            knownNames,
+            toolDefinitions)];
     }
 }

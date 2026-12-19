@@ -83,7 +83,10 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
         var selectedNames = GetSelectedInstanceNames(model) ?? [];
 
         // The instances someone with more access chose are shown, and the user can't change them.
-        var keptNames = AIToolPickerSelection.GetKept(selectedNames, accessibleInstances.Select(instance => instance.Name));
+        var keptNames = AIToolPickerSelection.GetKept(
+            selectedNames,
+            accessibleInstances.Select(instance => instance.Name),
+            await _instanceAccessor.GetInstanceNamesAsync());
 
         if (accessibleInstances.Count == 0 && keptNames.Length == 0)
         {
@@ -125,7 +128,8 @@ public abstract class AIToolInstancesDisplayDriverBase<TModel> : DisplayDriver<T
         SetSelectedInstanceNames(model, AIToolPickerSelection.Merge(
             selectedNames,
             GetSelectedInstanceNames(model),
-            accessibleInstances.Select(instance => instance.Name)));
+            accessibleInstances.Select(instance => instance.Name),
+            await _instanceAccessor.GetInstanceNamesAsync()));
 
         return await EditAsync(model, context);
     }

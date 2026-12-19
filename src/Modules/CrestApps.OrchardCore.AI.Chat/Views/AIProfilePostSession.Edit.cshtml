@@ -4,8 +4,8 @@
 @model AIProfilePostSessionViewModel
 
 @{
-    var hasTools = Model.PostSessionTools is not null && Model.PostSessionTools.Count > 0;
-    var hasToolInstances = Model.PostSessionToolInstances is not null && Model.PostSessionToolInstances.Length > 0;
+    var hasTools = (Model.PostSessionTools is not null && Model.PostSessionTools.Count > 0) || Model.KeptTools?.Length > 0;
+    var hasToolInstances = (Model.PostSessionToolInstances is not null && Model.PostSessionToolInstances.Length > 0) || Model.KeptToolInstanceNames?.Length > 0;
     var hasCapabilities = hasTools || hasToolInstances;
     var postSessionSettingsId = Html.IdFor(m => m.EnablePostSessionProcessing) + "_settings";
     var tasksContainerId = Html.IdFor(m => m.Tasks) + "_container";
@@ -169,7 +169,7 @@
                         </div>
 
                         <div class="ps-tool-groups-container">
-                            @foreach (var tools in Model.PostSessionTools)
+                            @foreach (var tools in Model.PostSessionTools ?? [])
                             {
                                 var groupKey = tools.Key;
                                 var groupId = Html.IdFor(m => m.PostSessionTools) + "_" + groupKey.Replace(" ", "-");
@@ -216,6 +216,19 @@
                         </div>
 
                         <div class="ps-tool-no-results text-muted small d-none">@T["No tools match your search."]</div>
+
+                        @for (var i = 0; i < (Model.KeptTools?.Length ?? 0); i++)
+                        {
+                            var kept = Model.KeptTools[i];
+                            var keptId = $"{Html.IdFor(m => m.KeptTools)}_{i}";
+
+                            @* Not posted: the tool stays chosen whatever the form says. *@
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="@keptId" checked disabled />
+                                <label class="form-check-label" for="@keptId">@kept.DisplayText</label>
+                                <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
+                            </div>
+                        }
                     </div>
                 </div>
                 }
@@ -227,7 +240,7 @@
                         <h5>@T["Tool instances"]</h5>
                         <span class="hint dashed d-block mb-3">@T["Configured tool instances the AI model may call while post-session processing runs. Each selected instance is exposed as its own function."]</span>
 
-                        @for (var i = 0; i < Model.PostSessionToolInstances.Length; i++)
+                        @for (var i = 0; i < (Model.PostSessionToolInstances?.Length ?? 0); i++)
                         {
                             <div class="form-check">
                                 <input type="hidden" asp-for="@Model.PostSessionToolInstances[i].Name" />
@@ -240,6 +253,18 @@
                                     @Model.PostSessionToolInstances[i].Name
                                 </label>
                                 <span class="hint dashed">@Model.PostSessionToolInstances[i].Description</span>
+                            </div>
+                        }
+
+                        @for (var i = 0; i < (Model.KeptToolInstanceNames?.Length ?? 0); i++)
+                        {
+                            var keptId = $"{Html.IdFor(m => m.KeptToolInstanceNames)}_{i}";
+
+                            @* Not posted: the instance stays chosen whatever the form says. *@
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="@keptId" checked disabled />
+                                <label class="form-check-label" for="@keptId">@Model.KeptToolInstanceNames[i]</label>
+                                <span class="hint dashed">@T["Chosen by someone with more access; you can't change it."]</span>
                             </div>
                         }
                     </div>
