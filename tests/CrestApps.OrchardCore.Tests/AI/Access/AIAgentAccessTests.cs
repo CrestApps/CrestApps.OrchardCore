@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Agents;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Drivers;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
@@ -11,6 +12,8 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Modules;
 using ShopAgentStartup = CrestApps.OrchardCore.AgenticCommerce.AIAgentStartup;
 using VisitorHelpAgentStartup = CrestApps.OrchardCore.Scheduling.AIAgentStartup;
+using LearningAgentStartup = CrestApps.OrchardCore.Learning.AI.AIAgentStartup;
+using WorkforceAgentStartup = CrestApps.OrchardCore.Workforce.AIAgentStartup;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
 
@@ -93,6 +96,46 @@ public sealed class AIAgentAccessTests
         Assert.Equal(AIToolCallers.Anyone, options.Agents[agentName].Callers);
     }
 
-    private static AIProfileAgentAccessDisplayDriver CreateDriver()
-        => new(AIToolAccessRuleEditorTestFactory.Create("*"), new PassThroughStringLocalizer<AIProfileAgentAccessDisplayDriver>());
+    [Fact]
+    public async Task UpdateAsync_MoreCallers_NeedsAccessAnyAIAgent()
+    {
+        // Arrange
+        var refused = new AIProfile { ItemId = "p1", Name = "billing", Type = AIProfileType.Agent };
+        var allowed = new AIProfile { ItemId = "p2", Name = "billing2", Type = AIProfileType.Agent };
+        var refusedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.SignedInUsers });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.SignedInUsers });
+
+        // Act
+        await CreateDriver(AIToolAccessRuleEditorTestFactory.ManageOrders.Name).UpdateAsync(refused, refusedContext);
+        await CreateDriver(AIPermissions.AccessAnyAIAgent.Name).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolCallers.Default, refused.GetOrCreate<AIAgentAccessMetadata>().Callers);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.Equal(AIToolCallers.SignedInUsers, allowed.GetOrCreate<AIAgentAccessMetadata>().Callers);
+    }
+
+    [Theory]
+    [InlineData(typeof(LearningAgentStartup), LearningAgentStartup.AgentName)]
+    [InlineData(typeof(WorkforceAgentStartup), WorkforceAgentStartup.MyWorkAgentName)]
+    public void TheAgentsThatServeOnlyTheCallersOwnData_AreOpenToSignedInUsers(Type startupType, string agentName)
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        var constructor = startupType.GetConstructors().Single();
+        var arguments = constructor.GetParameters()
+            .Select(parameter => Activator.CreateInstance(typeof(PassThroughStringLocalizer<>).MakeGenericType(parameter.ParameterType.GetGenericArguments()[0])))
+            .ToArray();
+
+        // Act
+        ((StartupBase)constructor.Invoke(arguments)).ConfigureServices(services);
+
+        // Assert
+        var options = services.BuildServiceProvider().GetRequiredService<IOptions<AIAgentOptions>>().Value;
+        Assert.Equal(AIToolCallers.SignedInUsers, options.Agents[agentName].Callers);
+    }
+
+    private static AIProfileAgentAccessDisplayDriver CreateDriver(string held = "*")
+        => new(AIToolAccessRuleEditorTestFactory.Create(held), new PassThroughStringLocalizer<AIProfileAgentAccessDisplayDriver>());
 }
