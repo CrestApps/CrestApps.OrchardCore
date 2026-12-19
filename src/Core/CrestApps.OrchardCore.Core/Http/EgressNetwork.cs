@@ -108,13 +108,15 @@ public static class EgressNetwork
 
     /// <summary>
     /// Returns a handler that follows no redirects and refuses connections to the site's own network, except to this
-    /// machine when <paramref name="allowLoopback"/> is set (while developing).
+    /// machine when <paramref name="allowLoopback"/> is set (while developing). It never goes through a proxy: through a
+    /// proxy the handler would only see the proxy's address, and the proxy could reach the site's own network for it.
     /// </summary>
     /// <param name="allowLoopback">Whether connections to this machine are allowed.</param>
     public static SocketsHttpHandler CreateHandler(bool allowLoopback)
         => new()
         {
             AllowAutoRedirect = false,
+            UseProxy = false,
             ConnectCallback = (context, cancellationToken) => ConnectAsync(context, allowLoopback, cancellationToken),
         };
 

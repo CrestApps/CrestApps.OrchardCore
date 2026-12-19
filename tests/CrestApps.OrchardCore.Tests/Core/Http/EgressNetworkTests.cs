@@ -73,6 +73,19 @@ public sealed class EgressNetworkTests
         Assert.Contains(EgressNetwork.RefusedMessage, exception.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheGuardedHandler_NeverGoesThroughAProxy(bool allowLoopback)
+    {
+        // Arrange and Act: through a proxy, the guard would check the proxy's address, not the host's.
+        using var handler = EgressNetwork.CreateHandler(allowLoopback);
+
+        // Assert
+        Assert.False(handler.UseProxy);
+        Assert.False(handler.AllowAutoRedirect);
+    }
+
     private sealed class TestHostEnvironment : IHostEnvironment
     {
         public TestHostEnvironment(string environmentName)
