@@ -198,12 +198,14 @@ public sealed class McpServerStartup : StartupBase
         // Register MCP Prompt services.
         services.AddNavigationProvider<McpPromptsAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpPrompt>, McpPromptHandler>()
-            .AddDisplayDriver<McpPrompt, McpPromptDisplayDriver>();
+            .AddDisplayDriver<McpPrompt, McpPromptDisplayDriver>()
+            .AddDisplayDriver<McpPrompt, McpPromptAccessDisplayDriver>();
 
         // Register MCP Resource services.
         services.AddNavigationProvider<McpResourcesAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceHandler>()
-            .AddDisplayDriver<McpResource, McpResourceDisplayDriver>();
+            .AddDisplayDriver<McpResource, McpResourceDisplayDriver>()
+            .AddDisplayDriver<McpResource, McpResourceAccessDisplayDriver>();
 
         // Register the file provider resolver.
         services.AddScoped<IMcpFileProviderResolver, DefaultMcpFileProviderResolver>();
