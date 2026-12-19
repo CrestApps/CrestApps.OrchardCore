@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
+using CrestApps.OrchardCore.AgenticCommerce.Ucp;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Services;
 
@@ -21,6 +22,16 @@ public sealed class AgentAuthentication
     /// Gets the OAuth scopes the bearer token grants, when the platform signed in with one.
     /// </summary>
     public IReadOnlyCollection<string> Scopes { get; init; } = [];
+
+    /// <summary>
+    /// Gets the linked buyer a checkout may be made for: <see cref="UserId"/> when the token grants the
+    /// <c>dev.ucp.shopping.checkout:manage</c> scope the buyer consented to, else <see langword="null"/>. Every protocol
+    /// checks out as the buyer only with this scope.
+    /// </summary>
+    public string CheckoutUserId
+        => UserId is not null && Scopes?.Contains(UcpIdentityScopes.CheckoutManage, StringComparer.Ordinal) == true
+            ? UserId
+            : null;
 
     /// <summary>
     /// Gets the HTTP status of a refusal.

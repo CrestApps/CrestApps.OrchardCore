@@ -126,6 +126,8 @@ public sealed class AcpRequestFilter : IEndpointFilter
         var request = new AgentRequest
         {
             Platform = platform,
+            Scopes = authentication.Scopes ?? [],
+            LinkedUserId = authentication.UserId,
             Body = body ?? [],
             Json = AgentRequestBody.Parse(body),
             Version = version,
@@ -136,7 +138,8 @@ public sealed class AcpRequestFilter : IEndpointFilter
                 ProtocolVersion = version,
                 TestMode = platform.TestMode,
                 AllowedPaymentHandlers = platform.AllowedPaymentHandlers ?? [],
-                UserId = authentication.UserId,
+                // A buyer's token checks out as the buyer only with the scope they consented to, as UCP requires.
+                UserId = authentication.CheckoutUserId,
                 ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
             },
         };

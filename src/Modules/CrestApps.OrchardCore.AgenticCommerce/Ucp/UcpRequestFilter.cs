@@ -184,7 +184,7 @@ public sealed class UcpRequestFilter : IEndpointFilter
                 ProtocolVersion = negotiation.Version,
                 TestMode = signedIn.TestMode,
                 AllowedPaymentHandlers = signedIn.AllowedPaymentHandlers ?? [],
-                UserId = linkedUserId is not null && scopes.Contains(UcpIdentityScopes.CheckoutManage) ? linkedUserId : null,
+                UserId = authentication.CheckoutUserId,
                 ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
             },
         };
