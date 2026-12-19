@@ -203,6 +203,74 @@ public sealed class AIToolAccessRuleEditor
     }
 
     /// <summary>
+    /// Fills the editor of a remote connection's rule (an MCP or A2A connection): who may call its tools, what they do
+    /// (External when not set) and whether each call needs an approval.
+    /// </summary>
+    /// <param name="model">The editor.</param>
+    /// <param name="settings">The stored rule, or <see langword="null"/> for a connection saved without one.</param>
+    /// <param name="resource">The connection, for its default permission.</param>
+    /// <returns>A task that completes when the editor is filled.</returns>
+    public async Task PopulateConnectionAsync(AIToolAccessRuleViewModel model, AIToolConnectionAccessSettings settings, AIToolAccessResource resource)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        await PopulateAsync(model, settings, resource);
+
+        model.ShowKind = true;
+        model.ShowApproval = true;
+        model.MinimumKind = AIToolKind.Unspecified;
+        model.DefaultKind = AIToolKind.External;
+        model.Kind = GetConnectionKind(settings?.Kind ?? AIToolKind.Unspecified);
+        model.KindOptions = GetKindOptions(AIToolKind.Unspecified);
+        model.RequiresApproval = settings?.RequiresApproval ?? false;
+        model.AllowsAnyone = IsAnyoneAllowed(model.Kind);
+    }
+
+    /// <summary>
+    /// Checks a posted connection rule and, when it is valid, copies it to the stored one.
+    /// </summary>
+    /// <param name="model">The posted editor.</param>
+    /// <param name="settings">The stored rule to change; it holds the permissions saved before.</param>
+    /// <param name="modelState">The model state.</param>
+    /// <param name="prefix">The prefix of the editor's fields.</param>
+    /// <returns><see langword="true"/> when the rule is valid.</returns>
+    public async Task<bool> UpdateConnectionAsync(AIToolAccessRuleViewModel model, AIToolConnectionAccessSettings settings, ModelStateDictionary modelState, string prefix)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(modelState);
+
+        var valid = true;
+
+        if (!Enum.IsDefined(model.Kind))
+        {
+            modelState.AddModelError(prefix, nameof(model.Kind), S["Choose what the tool does."]);
+            valid = false;
+        }
+
+        var kind = GetConnectionKind(model.Kind);
+
+        valid &= await ValidateAsync(model, settings, IsAnyoneAllowed(kind), modelState, prefix);
+
+        Apply(model, settings);
+        settings.Kind = kind;
+        settings.RequiresApproval = model.RequiresApproval;
+
+        return valid;
+    }
+
+    /// <summary>
+    /// Determines whether anyone may call a tool of a kind: never one that deletes data or changes security settings.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <returns><see langword="true"/> when anyone may call it.</returns>
+    public static bool IsAnyoneAllowed(AIToolKind kind)
+        => kind is not (AIToolKind.Destructive or AIToolKind.Security);
+
+    private static AIToolKind GetConnectionKind(AIToolKind kind)
+        => kind == AIToolKind.Unspecified || !Enum.IsDefined(kind) ? AIToolKind.External : kind;
+
+    /// <summary>
     /// Copies who may call the tool from a posted editor to a stored rule.
     /// </summary>
     /// <param name="model">The posted editor.</param>

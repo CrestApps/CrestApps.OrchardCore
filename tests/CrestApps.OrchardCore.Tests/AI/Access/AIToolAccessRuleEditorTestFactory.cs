@@ -1,0 +1,48 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Moq;
+using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
+
+namespace CrestApps.OrchardCore.Tests.AI.Access;
+
+/// <summary>
+/// Builds the "Who may use it" editor service for the tests of the editors of tools configured as data, with the
+/// permissions of a test site and an editor who holds one of them (or all, with <c>*</c>).
+/// </summary>
+internal static class AIToolAccessRuleEditorTestFactory
+{
+    public static readonly Permission ManageOrders = new("ManageTestOrders", "Manage orders");
+
+    public static readonly Permission ManageRefunds = new("ManageTestRefunds", "Manage refunds");
+
+    public static AIToolAccessRuleEditor Create(string held = null)
+    {
+        var permissionService = new Mock<IPermissionService>();
+        permissionService.Setup(service => service.GetPermissionsAsync()).ReturnsAsync([ManageOrders, ManageRefunds]);
+        permissionService.Setup(service => service.FindByNameAsync(ManageOrders.Name)).ReturnsAsync(ManageOrders);
+        permissionService.Setup(service => service.FindByNameAsync(ManageRefunds.Name)).ReturnsAsync(ManageRefunds);
+
+        var authorizationService = new Mock<IAuthorizationService>();
+        authorizationService
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
+                requirements.OfType<PermissionRequirement>().Any(requirement => held == "*" || requirement.Permission.Name == held)
+                    ? AuthorizationResult.Success()
+                    : AuthorizationResult.Failed());
+
+        var httpContextAccessor = new HttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity("test")) },
+        };
+
+        return new AIToolAccessRuleEditor(
+            permissionService.Object,
+            authorizationService.Object,
+            httpContextAccessor,
+            new PassThroughStringLocalizer<AIToolAccessRuleEditor>());
+    }
+}

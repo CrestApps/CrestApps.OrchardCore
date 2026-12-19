@@ -54,6 +54,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionHandler>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionSettingsHandler>();
         services.AddDisplayDriver<A2AConnection, A2AConnectionDisplayDriver>();
+        services.AddDisplayDriver<A2AConnection, A2AConnectionAccessDisplayDriver>();
     }
 }
 

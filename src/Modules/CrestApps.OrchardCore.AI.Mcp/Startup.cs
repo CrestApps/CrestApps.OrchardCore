@@ -74,7 +74,8 @@ public sealed class Startup : StartupBase
             .AddPermissionProvider<McpConnectionAccessPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
-            .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>();
+            .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>()
+            .AddDisplayDriver<McpConnection, McpConnectionAccessDisplayDriver>();
     }
 }
 

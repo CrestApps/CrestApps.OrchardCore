@@ -1,17 +1,11 @@
-using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Tools.Drivers;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
-using Moq;
-using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
@@ -25,8 +19,8 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
     private const string _httpSource = "http-test";
     private const string _searchSource = "search-test";
 
-    private static readonly Permission _manageOrders = new("ManageTestOrders", "Manage orders");
-    private static readonly Permission _manageRefunds = new("ManageTestRefunds", "Manage refunds");
+    private static readonly Permission _manageOrders = AIToolAccessRuleEditorTestFactory.ManageOrders;
+    private static readonly Permission _manageRefunds = AIToolAccessRuleEditorTestFactory.ManageRefunds;
 
     [Fact]
     public async Task UpdateAsync_Anyone_OnASourceThatDoesNotAllowIt_IsRefused()
@@ -173,29 +167,7 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         options.AddToolInstanceSource(_httpSource, entry => entry.Access = new AIToolInstanceSourceAccess { MinimumKind = AIToolKind.External });
         options.AddToolInstanceSource(_searchSource, entry => entry.Access = new AIToolInstanceSourceAccess { MinimumKind = AIToolKind.Read, AllowsAnyone = true });
 
-        var permissionService = new Mock<IPermissionService>();
-        permissionService.Setup(service => service.GetPermissionsAsync()).ReturnsAsync([_manageOrders, _manageRefunds]);
-        permissionService.Setup(service => service.FindByNameAsync(_manageOrders.Name)).ReturnsAsync(_manageOrders);
-        permissionService.Setup(service => service.FindByNameAsync(_manageRefunds.Name)).ReturnsAsync(_manageRefunds);
-
-        var authorizationService = new Mock<IAuthorizationService>();
-        authorizationService
-            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
-            .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
-                requirements.OfType<PermissionRequirement>().Any(requirement => held == "*" || requirement.Permission.Name == held)
-                    ? AuthorizationResult.Success()
-                    : AuthorizationResult.Failed());
-
-        var httpContextAccessor = new HttpContextAccessor
-        {
-            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity("test")) },
-        };
-
-        var ruleEditor = new AIToolAccessRuleEditor(
-            permissionService.Object,
-            authorizationService.Object,
-            httpContextAccessor,
-            new PassThroughStringLocalizer<AIToolAccessRuleEditor>());
+        var ruleEditor = AIToolAccessRuleEditorTestFactory.Create(held);
 
         return new AIToolInstanceAccessDisplayDriver(
             ruleEditor,
