@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -204,8 +205,7 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
     {
         var services = GetRequestServices();
         var options = services.GetRequiredService<IOptions<A2AHostOptions>>().Value;
-        var profileManager = services.GetRequiredService<IAIProfileManager>();
-        var profiles = await profileManager.GetAsync(AIProfileType.Agent, cancellationToken);
+        var profiles = await A2AExposedAgents.GetAsync(services, _httpContextAccessor.HttpContext?.User, cancellationToken);
         var agentUrl = BuildAgentUrl();
 
         if (options.ExposeAgentsAsSkill)
@@ -312,8 +312,8 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
         Message message,
         CancellationToken cancellationToken)
     {
-        var profileManager = services.GetRequiredService<IAIProfileManager>();
-        var profiles = await profileManager.GetAsync(AIProfileType.Agent, cancellationToken);
+        // Only the agents the host exposes and the caller may chat with can run.
+        var profiles = await A2AExposedAgents.GetAsync(services, _httpContextAccessor.HttpContext?.User, cancellationToken);
 
         AIProfile targetProfile = null;
 

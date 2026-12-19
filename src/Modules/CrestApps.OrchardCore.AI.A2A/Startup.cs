@@ -11,6 +11,8 @@ using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.A2A.Migrations;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
 using CrestApps.OrchardCore.AI.A2A.Services;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -23,6 +25,7 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Settings;
 using OrchardCore.Workflows.Helpers;
 
 namespace CrestApps.OrchardCore.AI.A2A;
@@ -74,6 +77,11 @@ public sealed class A2AHostStartup : StartupBase
         services.AddTransient<IConfigureOptions<A2AHostOptions>, A2AHostOptionsConfiguration>();
 
         services.AddPermissionProvider<A2AHostPermissionsProvider>();
+
+        // The agents the host exposes: none until an administrator picks them on the AI settings page.
+        services.AddSiteDisplayDriver<A2AHostSettingsDisplayDriver>()
+            .AddNavigationProvider<AISiteSettingsAdminMenu>();
+        services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, A2APermissions.ManageA2AHostSettings);
 
         services.AddScoped<IAuthorizationHandler, A2AHostAuthorizationHandler>();
 

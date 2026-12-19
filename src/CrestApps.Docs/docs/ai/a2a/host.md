@@ -15,7 +15,23 @@ user_manual:
 | **Feature Name** | Agent-to-Agent (A2A) Host |
 | **Feature ID** | `CrestApps.OrchardCore.AI.A2A.Host` |
 
-The A2A Host feature exposes all AI Profiles of type **Agent** as discoverable agents via the Agent-to-Agent protocol. External A2A clients can discover available agents and send messages to them.
+The A2A Host feature exposes the AI profiles of type **Agent** that you pick as discoverable agents via the Agent-to-Agent protocol. External A2A clients can discover those agents and send messages to them.
+
+## Exposed agents
+
+No agent is exposed until you pick it. Go to **Settings** → **Artificial Intelligence** and, on the **A2A host** card, tick the agents A2A clients may use. **Expose all agents** exposes every agent profile, including the ones added later; only a user with **Access any AI tool** can turn it on or off. Editing the card needs the **Manage the agents the A2A host exposes** permission.
+
+A caller also has to be allowed to chat with an agent (**Query any AI profile**, or the profile's own query permission). The agent cards, the well-known card and every run list or run only the exposed agents the caller may use. A caller signed in with the host's API key acts as an authenticated user, so the **Authenticated** role needs that permission; a host set to no authentication acts as the **Anonymous** role, which makes those agents public (the profile editor warns when such an agent has tools not marked safe for visitors). A recipe sets the same values with the `Settings` step:
+
+```json
+{
+  "name": "Settings",
+  "A2AHostSettings": {
+    "ExposeAllAgents": false,
+    "Agents": ["support-agent"]
+  }
+}
+```
 
 ---
 
@@ -100,3 +116,4 @@ Authentication is configured via shell configuration (e.g., `appsettings.json`):
 | Permission | Description |
 |-----------|-------------|
 | Access A2A Host | Required when `RequireAccessPermission` is enabled in host options |
+| Manage the agents the A2A host exposes | Edits the **A2A host** card under **Settings** → **Artificial Intelligence** |

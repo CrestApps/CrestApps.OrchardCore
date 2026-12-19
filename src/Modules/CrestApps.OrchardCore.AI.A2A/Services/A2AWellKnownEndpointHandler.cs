@@ -3,6 +3,7 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.A2A;
+using CrestApps.OrchardCore.AI.A2A.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -23,8 +24,8 @@ internal static class A2AWellKnownEndpointHandler
     public static async Task HandleAsync(HttpContext context)
     {
         var options = context.RequestServices.GetRequiredService<IOptions<A2AHostOptions>>().Value;
-        var profileManager = context.RequestServices.GetRequiredService<IAIProfileManager>();
-        var profiles = await profileManager.GetAsync(AIProfileType.Agent);
+        // Only the agents the host exposes and the caller may chat with are listed.
+        var profiles = await A2AExposedAgents.GetAsync(context.RequestServices, context.User, context.RequestAborted);
 
         var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}";
 
