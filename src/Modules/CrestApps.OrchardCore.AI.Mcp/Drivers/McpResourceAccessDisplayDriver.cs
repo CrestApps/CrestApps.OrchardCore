@@ -59,8 +59,8 @@ internal sealed class McpResourceAccessDisplayDriver : DisplayDriver<McpResource
 
         var refused = await _ruleEditor.ValidateLooseningAsync(
             AIToolAccessResourceType.McpResource,
-            new AIToolAccessLevel(access.Callers, AIToolKind.Unspecified, false),
-            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false),
+            new AIToolAccessLevel(access.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(access, GetResource(entry))),
+            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(model, GetResource(entry))),
             context.Updater.ModelState,
             Prefix);
 

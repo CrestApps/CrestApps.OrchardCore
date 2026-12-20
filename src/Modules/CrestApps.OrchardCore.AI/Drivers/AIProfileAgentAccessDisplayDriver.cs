@@ -72,8 +72,8 @@ internal sealed class AIProfileAgentAccessDisplayDriver : DisplayDriver<AIProfil
 
         var refused = await _ruleEditor.ValidateLooseningAsync(
             AIToolAccessResourceType.AgentProfile,
-            new AIToolAccessLevel(access.Callers, AIToolKind.Unspecified, false),
-            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false),
+            new AIToolAccessLevel(access.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(access, GetResource(profile))),
+            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(model, GetResource(profile))),
             context.Updater.ModelState,
             Prefix);
 

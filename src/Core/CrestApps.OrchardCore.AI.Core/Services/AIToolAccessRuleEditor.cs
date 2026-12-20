@@ -204,7 +204,8 @@ public sealed class AIToolAccessRuleEditor
 
     /// <summary>
     /// Finds how a posted rule loosens a stored one: more callers (signed-in users over a permission, anyone over
-    /// signed-in users), a kind that does less, or an approval turned off.
+    /// signed-in users, or a permission the stored rule did not let in), a kind that does less, or an approval turned
+    /// off.
     /// </summary>
     /// <param name="stored">The effective stored rule.</param>
     /// <param name="posted">The effective posted rule.</param>
@@ -213,7 +214,13 @@ public sealed class AIToolAccessRuleEditor
     {
         var loosening = AIToolAccessLoosening.None;
 
-        if (GetCallersRank(posted.Callers) > GetCallersRank(stored.Callers))
+        var storedRank = GetCallersRank(stored.Callers);
+        var postedRank = GetCallersRank(posted.Callers);
+
+        // Both rules admit callers by permission (the record's own when left on the default): another permission hands
+        // the record to every role that holds it, so only a set within the stored one is not a loosening.
+        if (postedRank > storedRank ||
+            (postedRank == 0 && storedRank == 0 && !IsSubsetOf(posted.Permissions, stored.Permissions)))
         {
             loosening |= AIToolAccessLoosening.Callers;
         }
@@ -326,6 +333,75 @@ public sealed class AIToolAccessRuleEditor
         };
 
     /// <summary>
+    /// Gets the names of the permissions that let a caller in by a rule: the chosen ones for
+    /// <see cref="AIToolCallers.Permissions"/>, and the record's own permission for <see cref="AIToolCallers.Default"/>
+    /// or a permission rule that names none, as the access evaluator falls back to it.
+    /// </summary>
+    /// <param name="callers">Who may call the record.</param>
+    /// <param name="permissions">The chosen permission names.</param>
+    /// <param name="resource">The record, for its own permission; <see langword="null"/> when it has none.</param>
+    /// <returns>The names; empty for a rule that does not admit callers by permission.</returns>
+    public static IReadOnlyCollection<string> GetCallerPermissions(AIToolCallers callers, IEnumerable<string> permissions, AIToolAccessResource resource)
+    {
+        if (callers is AIToolCallers.Anyone or AIToolCallers.SignedInUsers)
+        {
+            return [];
+        }
+
+        if (callers == AIToolCallers.Permissions)
+        {
+            var names = (permissions ?? [])
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (names.Length > 0)
+            {
+                return names;
+            }
+        }
+
+        var defaultPermission = resource is null ? null : AIToolAccessPermissions.CreateDefaultPermission(resource);
+
+        return defaultPermission is null ? [] : [defaultPermission.Name];
+    }
+
+    /// <summary>
+    /// Gets the names of the permissions that let a caller in by a stored rule.
+    /// </summary>
+    /// <param name="settings">The stored rule, or <see langword="null"/> for a record saved without one.</param>
+    /// <param name="resource">The record, for its own permission.</param>
+    /// <returns>The names.</returns>
+    public static IReadOnlyCollection<string> GetCallerPermissions(AIToolCallerSettings settings, AIToolAccessResource resource)
+        => GetCallerPermissions(settings?.Callers ?? AIToolCallers.Default, settings?.GetPermissionNames(), resource);
+
+    /// <summary>
+    /// Gets the names of the permissions that let a caller in by a posted rule.
+    /// </summary>
+    /// <param name="model">The posted editor.</param>
+    /// <param name="resource">The record, for its own permission.</param>
+    /// <returns>The names.</returns>
+    public static IReadOnlyCollection<string> GetCallerPermissions(AIToolAccessRuleViewModel model, AIToolAccessResource resource)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        return GetCallerPermissions(model.Callers, model.Permissions, resource);
+    }
+
+    private static bool IsSubsetOf(IReadOnlyCollection<string> posted, IReadOnlyCollection<string> stored)
+    {
+        if (posted is null || posted.Count == 0)
+        {
+            return true;
+        }
+
+        var storedNames = new HashSet<string>(stored ?? [], StringComparer.OrdinalIgnoreCase);
+
+        return posted.All(storedNames.Contains);
+    }
+
+    /// <summary>
     /// Fills the editor of a remote connection's rule (an MCP or A2A connection): who may call its tools, what they do
     /// (External when not set) and whether each call needs an approval.
     /// </summary>
@@ -356,13 +432,17 @@ public sealed class AIToolAccessRuleEditor
     /// <param name="settings">The stored rule to change; it holds the permissions saved before.</param>
     /// <param name="modelState">The model state.</param>
     /// <param name="prefix">The prefix of the editor's fields.</param>
-    /// <param name="type">The type of connection, for the permission that lets an editor loosen its rule.</param>
+    /// <param name="resource">
+    /// The connection, for its own permission and its type, which names the permission that lets an editor loosen its
+    /// rule.
+    /// </param>
     /// <returns><see langword="true"/> when the rule is valid.</returns>
-    public async Task<bool> UpdateConnectionAsync(AIToolAccessRuleViewModel model, AIToolConnectionAccessSettings settings, ModelStateDictionary modelState, string prefix, AIToolAccessResourceType type)
+    public async Task<bool> UpdateConnectionAsync(AIToolAccessRuleViewModel model, AIToolConnectionAccessSettings settings, ModelStateDictionary modelState, string prefix, AIToolAccessResource resource)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(modelState);
+        ArgumentNullException.ThrowIfNull(resource);
 
         var valid = true;
 
@@ -376,9 +456,9 @@ public sealed class AIToolAccessRuleEditor
         var storedKind = GetConnectionKind(settings.Kind);
 
         var refused = await ValidateLooseningAsync(
-            type,
-            GetConnectionLevel(settings),
-            new AIToolAccessLevel(model.Callers, kind, model.RequiresApproval || kind.RequiresApproval()),
+            resource.Type,
+            GetConnectionLevel(settings, resource),
+            new AIToolAccessLevel(model.Callers, kind, model.RequiresApproval || kind.RequiresApproval(), GetCallerPermissions(model, resource)),
             modelState,
             prefix);
 
@@ -410,15 +490,17 @@ public sealed class AIToolAccessRuleEditor
     /// Gets how open a stored connection rule is, with a kind that is not set taken as reaching outside the site.
     /// </summary>
     /// <param name="settings">The stored rule, or <see langword="null"/>.</param>
+    /// <param name="resource">The connection, for its own permission.</param>
     /// <returns>The level.</returns>
-    public static AIToolAccessLevel GetConnectionLevel(AIToolConnectionAccessSettings settings)
+    public static AIToolAccessLevel GetConnectionLevel(AIToolConnectionAccessSettings settings, AIToolAccessResource resource)
     {
         var kind = GetConnectionKind(settings?.Kind ?? AIToolKind.Unspecified);
 
         return new AIToolAccessLevel(
             settings?.Callers ?? AIToolCallers.Default,
             kind,
-            (settings?.RequiresApproval ?? false) || kind.RequiresApproval());
+            (settings?.RequiresApproval ?? false) || kind.RequiresApproval(),
+            GetCallerPermissions(settings, resource));
     }
 
     private static AIToolKind GetConnectionKind(AIToolKind kind)

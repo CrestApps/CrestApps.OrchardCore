@@ -26,6 +26,11 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
 {
     private const string NoResponseMessage = "The agent did not produce a response.";
 
+    /// <summary>
+    /// The most chunks of a streamed answer held while the client reads them.
+    /// </summary>
+    private const int StreamedChunkCapacity = 256;
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
 
@@ -119,10 +124,13 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
 
         // The agent runs in its own task, behind the same access check and audit as the non-streaming path, and hands
         // each chunk over as it comes. The task starts here so it carries the caller and the call path it is named for.
-        var chunks = Channel.CreateUnbounded<string>(new UnboundedChannelOptions
+        // The channel holds a bounded number of chunks: a client that reads slowly slows the run down instead of letting
+        // the server buffer the whole answer in memory.
+        var chunks = Channel.CreateBounded<string>(new BoundedChannelOptions(StreamedChunkCapacity)
         {
             SingleReader = true,
             SingleWriter = true,
+            FullMode = BoundedChannelFullMode.Wait,
         });
 
         // A client that stops reading the stream ends the run with it: the run is cancelled and awaited before the

@@ -59,8 +59,8 @@ internal sealed class McpPromptAccessDisplayDriver : DisplayDriver<McpPrompt>
 
         var refused = await _ruleEditor.ValidateLooseningAsync(
             AIToolAccessResourceType.McpPrompt,
-            new AIToolAccessLevel(access.Callers, AIToolKind.Unspecified, false),
-            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false),
+            new AIToolAccessLevel(access.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(access, GetResource(entry))),
+            new AIToolAccessLevel(model.Callers, AIToolKind.Unspecified, false, AIToolAccessRuleEditor.GetCallerPermissions(model, GetResource(entry))),
             context.Updater.ModelState,
             Prefix);
 

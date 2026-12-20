@@ -112,7 +112,7 @@ Authentication is configured via shell configuration (e.g., `appsettings.json`):
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
 | `AuthenticationType` | `None` \| `ApiKey` \| `OpenId` | `OpenId` | The authentication method for the A2A endpoint |
-| `ApiKey` | `string` | | The API key value (required when using `ApiKey` authentication). It is read only from the shell configuration, never stored in the site's database, and compared in constant time. |
+| `ApiKey` | `string` | | The API key value (required when using `ApiKey` authentication). It is read only from the shell configuration, never stored in the site's database, and compared in constant time. Use at least 32 characters, as the MCP server's key needs: a shorter key still works, and the site logs a warning each time it reads one. |
 | `RequireAccessPermission` | `bool` | `true` | When `true`, authenticated users must also have the `AccessA2AHost` permission |
 | `ExposeAgentsAsSkill` | `bool` | `false` | When `true`, all agents are combined into a single card with skills instead of individual cards |
 

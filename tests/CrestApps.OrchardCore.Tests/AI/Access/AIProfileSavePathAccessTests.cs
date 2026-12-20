@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.Core.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Controllers;
@@ -66,6 +67,26 @@ public sealed class AIProfileSavePathAccessTests
         // Assert
         Assert.Contains("crm", refused, StringComparison.Ordinal);
         Assert.Null(unchanged);
+    }
+
+    [Fact]
+    public async Task TheProfileWizard_RefusesATemplateConnectionTheUserMayNotAdd()
+    {
+        // Arrange: a template that attaches an MCP connection is created as a new profile, with nothing stored before.
+        await using var refusedServices = CreateServices(mayManage: false);
+        await using var allowedServices = CreateServices(mayManage: true);
+        var fromTemplate = new AIProfile { Name = "support" };
+        fromTemplate.Put(new AIProfileMcpMetadata { ConnectionIds = ["crm"] });
+
+        // Act
+        var refused = await ProfileWizardController.CheckTemplateCapabilitiesAsync(refusedServices, fromTemplate, _editor, TestContext.Current.CancellationToken);
+        var allowed = await ProfileWizardController.CheckTemplateCapabilitiesAsync(allowedServices, fromTemplate, _editor, TestContext.Current.CancellationToken);
+        var plain = await ProfileWizardController.CheckTemplateCapabilitiesAsync(refusedServices, new AIProfile { Name = "plain" }, _editor, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("crm", refused, StringComparison.Ordinal);
+        Assert.Null(allowed);
+        Assert.Null(plain);
     }
 
     [Fact]
@@ -149,6 +170,7 @@ public sealed class AIProfileSavePathAccessTests
             .AddSingleton(Mock.Of<IAIToolAccessEvaluator>())
             .AddSingleton(Options.Create(new AIToolDefinitionOptions()))
             .AddSingleton(profileManager.Object)
+            .AddSingleton(Mock.Of<ICatalog<McpConnection>>())
             .AddScoped<IAIProfileCapabilityAccessCheck, McpConnectionProfileAccessCheck>()
             .BuildServiceProvider();
     }

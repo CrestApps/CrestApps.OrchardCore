@@ -63,6 +63,14 @@ public static class ServiceCollectionExtensions
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIServiceIdentityProfileHandler>()
             .AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
 
+        // Checked for a tool, an agent or a profile by handlers that grant them only for the record's own permission.
+        services.Configure<AIServiceIdentityOptions>(options =>
+        {
+            options.RecordPermissions.Add(AIPermissions.AccessAITool.Name);
+            options.RecordPermissions.Add(AIPermissions.AccessAIAgent.Name);
+            options.RecordPermissions.Add(AIPermissions.QueryAnyAIProfile.Name);
+        });
+
         // Permission names an access rule of a tool instance, a connection, an agent, a prompt or a resource names,
         // and each record's default permission (AccessAITool_{name}, AccessMcpConnection_{id}...), are Orchard
         // Core permissions. CrestApps.Core's resolver reads them as policy names, which Orchard Core does not have.

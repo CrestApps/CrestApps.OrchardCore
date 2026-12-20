@@ -59,12 +59,27 @@ public static class AIApiKeys
     /// </summary>
     public const string HostKeyClaimType = "crestapps_host_api_key";
 
+    /// <summary>
+    /// The fewest characters the key of the MCP server or the A2A host may have, so that the key can't be guessed and its
+    /// hash, which leaves the site in a settings export, can't be guessed back.
+    /// </summary>
+    public const int MinimumHostKeyLength = 32;
+
     private const string ScopePrefix = "ai.";
 
     // OpenIddict keeps the scopes of a validated token in its own claim type.
     private const string OpenIddictScopeClaimType = "oi_scp";
 
     private const int PrefixLength = 12;
+
+    /// <summary>
+    /// Determines whether the key of the MCP server or the A2A host, given in plain text, is shorter than
+    /// <see cref="MinimumHostKeyLength"/>.
+    /// </summary>
+    /// <param name="apiKey">The key in plain text.</param>
+    /// <returns><see langword="true"/> when a key is given and it is too short.</returns>
+    public static bool IsHostKeyTooShort(string apiKey)
+        => !string.IsNullOrWhiteSpace(apiKey) && apiKey.Trim().Length < MinimumHostKeyLength;
 
     /// <summary>
     /// Makes a new key.

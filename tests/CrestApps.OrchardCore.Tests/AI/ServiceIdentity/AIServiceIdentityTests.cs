@@ -45,6 +45,56 @@ public sealed class AIServiceIdentityTests
         Assert.True(await authorization.AuthorizeAsync(SignedInUser(), ViewOrders));
     }
 
+    /// <summary>
+    /// Verifies that the handler of a record can grant a role identity a record permission named in the options when
+    /// the role holds the record's own permission: a permission over all profiles is granted for a profile the role may
+    /// query. Every other permission a handler would grant is refused: one granted to anyone signed in, one the
+    /// Authenticated role grants, and any for a key client acting as a visitor.
+    /// </summary>
+    [Fact]
+    public async Task ARoleIdentity_GetsAResourcesPermission_ThroughTheHandlerForThatResource()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAuthorizationCore();
+        services.AddSingleton<IPermissionGrantingService, DefaultPermissionGrantingService>();
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddScoped<IAuthorizationHandler, AuthenticatedRoleHandler>();
+        services.AddScoped<IAuthorizationHandler, ProfileResourceHandler>();
+        services.AddScoped<IAuthorizationHandler, SignedInHandler>();
+        services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
+        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions.Add(ProfileResourceHandler.QueryAnyProfile.Name));
+
+        var roleClaims = new Dictionary<string, Claim[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Anonymous"] = [],
+            ["Authenticated"] = [new Claim(Permission.ClaimType, ViewOrders.Name)],
+            ["SalesQueriers"] = [new Claim(Permission.ClaimType, ProfileResourceHandler.QueryProfile("sales").Name)],
+        };
+        var roleService = new Mock<IRoleService>();
+        roleService
+            .Setup(service => service.GetRoleClaimsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string name, CancellationToken _) => roleClaims.TryGetValue(name, out var claims) ? claims : []);
+        services.AddSingleton(roleService.Object);
+
+        var authorization = services.BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<IAuthorizationService>();
+        var querier = AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.Workflow, "SalesQueriers");
+
+        Assert.True((await authorization.AuthorizeAsync(querier, "sales", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
+        Assert.False((await authorization.AuthorizeAsync(querier, "billing", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
+        Assert.False(await authorization.AuthorizeAsync(querier, ViewOrders));
+
+        // A handler that grants a permission to anyone signed in, with or without a record, grants a service identity
+        // nothing: the permission is not one a record's handler decides by the record's own permission.
+        Assert.False(await authorization.AuthorizeAsync(querier, SignedInHandler.OpenToSignedIn));
+        Assert.False((await authorization.AuthorizeAsync(querier, "sales", new PermissionRequirement(SignedInHandler.OpenToSignedIn))).Succeeded);
+
+        var keyClient = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "key-client")], "McpApiKey"));
+        keyClient.AddIdentity(AIServiceIdentityPrincipals.CreateVisitorIdentity("Key client"));
+
+        Assert.False((await authorization.AuthorizeAsync(keyClient, "sales", new PermissionRequirement(ProfileResourceHandler.QueryAnyProfile))).Succeeded);
+    }
+
     [Fact]
     public async Task AKeyClientActingAsAVisitor_HoldsOnlyTheAnonymousRolesPermissions()
     {
@@ -188,6 +238,7 @@ public sealed class AIServiceIdentityTests
         services.AddScoped<IAuthorizationHandler, PermissionHandler>();
         services.AddScoped<IAuthorizationHandler, AuthenticatedRoleHandler>();
         services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
+        services.AddOptions<AIServiceIdentityOptions>();
         services.AddSingleton(CreateRoleService());
         services.AddSingleton(CreatePermissionService());
         services.AddSingleton(profileManager.Object);
@@ -250,6 +301,56 @@ public sealed class AIServiceIdentityTests
             .Returns(() => ValueTask.FromResult<IEnumerable<Permission>>([SendNotifications, ViewOrders, ManageOrders, ManageUsers, ExportData]));
 
         return permissionService.Object;
+    }
+
+    /// <summary>
+    /// Grants a permission to any authenticated principal, as a page handler that opens a page to every customer does.
+    /// </summary>
+    private sealed class SignedInHandler : AuthorizationHandler<PermissionRequirement>
+    {
+        public static readonly Permission OpenToSignedIn = new("OpenToSignedIn", LocalizationSource.Create("Open to signed-in users"));
+
+        protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
+        {
+            if (requirement.Permission.Name == OpenToSignedIn.Name && context.User.Identity?.IsAuthenticated == true)
+            {
+                context.Succeed(requirement);
+            }
+
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Grants the permission over all profiles for a profile when the principal holds that profile's own permission, as
+    /// the AI profile handler does: it asks the authorization service again for the profile's permission.
+    /// </summary>
+    private sealed class ProfileResourceHandler : AuthorizationHandler<PermissionRequirement, string>
+    {
+        public static readonly Permission QueryAnyProfile = new("QueryAnyProfile", LocalizationSource.Create("Query any profile"));
+
+        private readonly IServiceProvider _services;
+
+        public ProfileResourceHandler(IServiceProvider services)
+        {
+            _services = services;
+        }
+
+        public static Permission QueryProfile(string name)
+            => new($"QueryProfile_{name}", LocalizationSource.Create("Query a profile"), [QueryAnyProfile]);
+
+        protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement, string resource)
+        {
+            if (requirement.Permission.Name != QueryAnyProfile.Name)
+            {
+                return;
+            }
+
+            if (await _services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(context.User, QueryProfile(resource)))
+            {
+                context.Succeed(requirement);
+            }
+        }
     }
 
     /// <summary>

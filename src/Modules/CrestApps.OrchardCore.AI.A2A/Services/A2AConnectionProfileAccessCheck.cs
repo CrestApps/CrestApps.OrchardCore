@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace CrestApps.OrchardCore.AI.A2A.Services;
@@ -15,10 +16,12 @@ internal sealed class A2AConnectionProfileAccessCheck : IAIProfileCapabilityAcce
     public const string ConnectionsKey = "a2aConnections";
 
     private readonly IAuthorizationService _authorizationService;
+    private readonly ICatalog<A2AConnection> _connections;
 
-    public A2AConnectionProfileAccessCheck(IAuthorizationService authorizationService)
+    public A2AConnectionProfileAccessCheck(IAuthorizationService authorizationService, ICatalog<A2AConnection> connections)
     {
         _authorizationService = authorizationService;
+        _connections = connections;
     }
 
     public async ValueTask CheckAsync(AIProfileCapabilityAccessContext context, CancellationToken cancellationToken = default)
@@ -32,7 +35,15 @@ internal sealed class A2AConnectionProfileAccessCheck : IAIProfileCapabilityAcce
 
         if (refused.Length > 0)
         {
-            context.Errors[ConnectionsKey] = [$"These A2A connections can't be added or removed with your access: {string.Join(", ", refused)}."];
+            // A connection already on the profile is named by its title, with the ID an API caller sends; any other ID
+            // is echoed as sent, so a caller who may not manage connections learns nothing of one they guessed.
+            var onProfile = new HashSet<string>(before ?? [], StringComparer.OrdinalIgnoreCase);
+            var titles = (await _connections.GetAsync(refused.Where(onProfile.Contains), cancellationToken) ?? [])
+                .Where(connection => connection is not null)
+                .ToDictionary(connection => connection.ItemId, connection => connection.DisplayText, StringComparer.OrdinalIgnoreCase);
+            var names = refused.Select(id => AIProfileCapabilityAccessContext.Describe(id, titles.GetValueOrDefault(id)));
+
+            context.Errors[ConnectionsKey] = [$"These A2A connections can't be added or removed with your access: {string.Join(", ", names)}."];
         }
     }
 }

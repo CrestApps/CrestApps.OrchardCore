@@ -261,6 +261,67 @@ public sealed class ConnectionAccessDisplayDriverTests
         Assert.True(connection.GetOrCreate<McpConnectionAccessMetadata>().Tools["search"].RequiresApproval);
     }
 
+    [Fact]
+    public async Task Mcp_UpdateAsync_AStoredOverrideWhoseRowIsNotPosted_IsKept()
+    {
+        // Arrange: a crafted post that leaves the row out would otherwise drop the stricter rule of the tool.
+        var connection = new McpConnection { ItemId = "mcp1" };
+        connection.Put(new McpConnectionAccessMetadata
+        {
+            Kind = AIToolKind.Read,
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["delete_repo"] = new() { Kind = AIToolKind.Destructive, RequiresApproval = true },
+                ["search"] = new() { Callers = AIToolCallers.SignedInUsers },
+            },
+        });
+
+        var posted = new PostedRule
+        {
+            Kind = AIToolKind.Read,
+            Tools = [new McpToolAccessRowViewModel { Name = "search", Callers = AIToolCallers.Default, Kind = AIToolKind.Unspecified }],
+        };
+
+        // Act
+        var context = await UpdateMcpAsync(connection, posted, AIToolAccessRuleEditorTestFactory.ManageOrders.Name);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        var access = connection.GetOrCreate<McpConnectionAccessMetadata>();
+        var kept = access.Tools["delete_repo"];
+        Assert.Equal(AIToolKind.Destructive, kept.Kind);
+        Assert.True(kept.RequiresApproval);
+        Assert.False(access.Tools.ContainsKey("search"));
+    }
+
+    [Fact]
+    public async Task Mcp_UpdateAsync_AToolRowThatSwapsItsPermission_NeedsAccessAnyMcpConnection()
+    {
+        // Arrange: the editor holds the new permission, which would hand the tool to every role that holds it.
+        var connection = new McpConnection { ItemId = "mcp1" };
+        connection.Put(new McpConnectionAccessMetadata
+        {
+            Kind = AIToolKind.Read,
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["search"] = new() { Callers = AIToolCallers.Permissions, Permissions = [AIToolAccessRuleEditorTestFactory.ManageRefunds.Name] },
+            },
+        });
+
+        var posted = new PostedRule
+        {
+            Kind = AIToolKind.Read,
+            Tools = [new McpToolAccessRowViewModel { Name = "search", Callers = AIToolCallers.Permissions, Permissions = [AIToolAccessRuleEditorTestFactory.ManageOrders.Name], Kind = AIToolKind.Unspecified }],
+        };
+
+        // Act
+        var context = await UpdateMcpAsync(connection, posted, AIToolAccessRuleEditorTestFactory.ManageOrders.Name);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Equal([AIToolAccessRuleEditorTestFactory.ManageRefunds.Name], connection.GetOrCreate<McpConnectionAccessMetadata>().Tools["search"].Permissions);
+    }
+
     private static A2AConnection CreateA2AConnection()
     {
         var connection = new A2AConnection { ItemId = "a2a1" };

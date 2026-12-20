@@ -15,7 +15,7 @@ internal static class McpServerApiKeys
     /// The fewest characters an entered key may have, so that its hash, which leaves the site in a settings export, can't
     /// be guessed back.
     /// </summary>
-    public const int MinimumLength = 32;
+    public const int MinimumLength = AIApiKeys.MinimumHostKeyLength;
 
     /// <summary>
     /// Whether a key given in plain text is shorter than <see cref="MinimumLength"/>. The editor refuses such a key; a key
@@ -24,7 +24,7 @@ internal static class McpServerApiKeys
     /// <param name="apiKey">The key in plain text.</param>
     /// <returns><see langword="true"/> when a key is given and it is too short.</returns>
     public static bool IsTooShort(string apiKey)
-        => !string.IsNullOrWhiteSpace(apiKey) && apiKey.Trim().Length < MinimumLength;
+        => AIApiKeys.IsHostKeyTooShort(apiKey);
 
     /// <summary>
     /// Gets the hash of the stored key, also when the key is still in plain text.

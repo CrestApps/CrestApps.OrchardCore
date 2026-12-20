@@ -114,6 +114,17 @@ public sealed class OrchardCoreAIToolAccessGateTests
         { "Azure AD B2C user, sub is oid", [new Claim("sub", "6f1c0d4e-0000-4000-8000-000000000001"), new Claim("oid", "6f1c0d4e-0000-4000-8000-000000000001"), new Claim("azp", "client-1")], AIToolCallerTrust.User },
         { "Entra user", [new Claim("sub", "pairwise-user"), new Claim("oid", "user-object"), new Claim("azp", "client-1"), new Claim("idtyp", "user")], AIToolCallerTrust.User },
 
+        // Without idtyp, an Entra ID app-only token carries app roles and no delegated scopes; a delegated token always has scp.
+        { "Entra app v2, no idtyp", [new Claim("sub", "sp-object"), new Claim("oid", "sp-object"), new Claim("azp", "client-1"), new Claim("tid", "tenant-1"), new Claim("roles", "Orders.Read.All")], AIToolCallerTrust.Service },
+        { "Entra app v1, no idtyp", [new Claim("sub", "sp-object"), new Claim("appid", "client-1"), new Claim("tid", "tenant-1"), new Claim("roles", "Orders.Read.All")], AIToolCallerTrust.Service },
+        { "Entra app, mapped claims", [new Claim(ClaimTypes.NameIdentifier, "sp-object"), new Claim("appid", "client-1"), new Claim("http://schemas.microsoft.com/identity/claims/tenantid", "tenant-1"), new Claim(ClaimTypes.Role, "Orders.Read.All")], AIToolCallerTrust.Service },
+        { "Entra delegated user with app roles", [new Claim("sub", "pairwise-user"), new Claim("oid", "user-object"), new Claim("azp", "client-1"), new Claim("tid", "tenant-1"), new Claim("roles", "Orders.Admin"), new Claim("scp", "Orders.Read")], AIToolCallerTrust.User },
+        { "Entra delegated user, mapped scope", [new Claim("sub", "pairwise-user"), new Claim("azp", "client-1"), new Claim("tid", "tenant-1"), new Claim(ClaimTypes.Role, "Orders.Admin"), new Claim("http://schemas.microsoft.com/identity/claims/scope", "Orders.Read")], AIToolCallerTrust.User },
+
+        // Keycloak: a client credentials token signs in the client's service account, "service-account-<client_id>".
+        { "Keycloak service account", [new Claim("sub", "0b7c6f1e-0000-4000-8000-000000000002"), new Claim("azp", "client-1"), new Claim("preferred_username", "service-account-client-1")], AIToolCallerTrust.Service },
+        { "Keycloak user", [new Claim("sub", "0b7c6f1e-0000-4000-8000-000000000003"), new Claim("azp", "client-1"), new Claim("preferred_username", "alice")], AIToolCallerTrust.User },
+
         // Auth0: a client credentials token says gty=client-credentials, and its subject is "<client_id>@clients".
         { "Auth0 app, gty", [new Claim("sub", "client-1@clients"), new Claim("gty", "client-credentials")], AIToolCallerTrust.Service },
         { "Auth0 app, sub", [new Claim("sub", "client-1@clients"), new Claim("azp", "client-1")], AIToolCallerTrust.Service },
@@ -123,7 +134,7 @@ public sealed class OrchardCoreAIToolAccessGateTests
 
     [Theory]
     [MemberData(nameof(ProviderTokens))]
-    public void AnAppOnlyToken_FromEntraIdOrAuth0_IsAService(string token, Claim[] claims, AIToolCallerTrust expected)
+    public void AnAppOnlyToken_FromEntraIdKeycloakOrAuth0_IsAService(string token, Claim[] claims, AIToolCallerTrust expected)
     {
         // Arrange
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer"));

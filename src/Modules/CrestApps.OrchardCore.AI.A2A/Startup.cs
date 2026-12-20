@@ -45,7 +45,8 @@ public sealed class Startup : StartupBase
             .AddDataMigration<A2AConnectionMigrations>();
 
         services.AddDisplayDriver<AIProfile, AIProfileA2AConnectionsDisplayDriver>();
-        services.AddScoped<IAIProfileCapabilityAccessCheck, A2AConnectionProfileAccessCheck>();
+        services.AddScoped<A2AConnectionProfileAccessCheck>();
+        services.AddScoped<IAIProfileCapabilityAccessCheck>(serviceProvider => serviceProvider.GetRequiredService<A2AConnectionProfileAccessCheck>());
         services.AddDisplayDriver<AIProfileTemplate, AIProfileTemplateA2AConnectionsDisplayDriver>();
         services.AddDisplayDriver<ChatInteraction, ChatInteractionA2AConnectionsDisplayDriver>();
         services.AddNavigationProvider<A2AAdminMenu>();

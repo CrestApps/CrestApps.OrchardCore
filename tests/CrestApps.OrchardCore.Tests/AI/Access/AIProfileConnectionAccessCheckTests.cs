@@ -3,12 +3,22 @@ using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.Models;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.A2A.Drivers;
 using CrestApps.OrchardCore.AI.A2A.Services;
+using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Services;
+using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
 
@@ -36,8 +46,10 @@ public sealed class AIProfileConnectionAccessCheckTests
         await AIProfileCapabilityAccess.CheckOwnedCapabilitiesAsync(services, before, after, _editor, errors, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Contains("crm", Assert.Single(errors[McpConnectionProfileAccessCheck.ConnectionsKey]), StringComparison.Ordinal);
-        Assert.Contains("partner", Assert.Single(errors[A2AConnectionProfileAccessCheck.ConnectionsKey]), StringComparison.Ordinal);
+        // A connection on the profile is named by title, with its ID; one that is not is echoed as sent, so a guessed ID
+        // tells the caller nothing.
+        Assert.EndsWith(": crm.", Assert.Single(errors[McpConnectionProfileAccessCheck.ConnectionsKey]), StringComparison.Ordinal);
+        Assert.EndsWith(": Partner (partner).", Assert.Single(errors[A2AConnectionProfileAccessCheck.ConnectionsKey]), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -60,10 +72,124 @@ public sealed class AIProfileConnectionAccessCheckTests
         Assert.Empty(managerErrors);
     }
 
+    [Fact]
+    public async Task TheAdminProfileEditor_RefusesAnMcpConnectionTheUserMayNotAdd_AndKeepsTheStoredOnes()
+    {
+        // Arrange
+        var refused = ProfileWith(new AIProfileMcpMetadata { ConnectionIds = ["crm"] });
+        var allowed = ProfileWith(new AIProfileMcpMetadata { ConnectionIds = ["crm"] });
+        var refusedContext = PostedFormUpdateModel.CreateContext(McpPost("crm", "erp"));
+        var allowedContext = PostedFormUpdateModel.CreateContext(McpPost("crm", "erp"));
+
+        // Act
+        await CreateMcpDriver(mayManage: false).UpdateAsync(refused, refusedContext);
+        await CreateMcpDriver(mayManage: true).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.Equal(["crm"], refused.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.Equal(["crm", "erp"], allowed.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds.Order());
+    }
+
+    [Fact]
+    public async Task TheAdminProfileEditor_KeepingTheMcpConnections_NeedsNoPermission()
+    {
+        // Arrange
+        var profile = ProfileWith(new AIProfileMcpMetadata { ConnectionIds = ["crm"] });
+        var context = PostedFormUpdateModel.CreateContext(McpPost("crm"));
+
+        // Act
+        await CreateMcpDriver(mayManage: false).UpdateAsync(profile, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal(["crm"], profile.GetOrCreate<AIProfileMcpMetadata>().ConnectionIds);
+    }
+
+    [Fact]
+    public async Task TheAdminProfileEditor_RefusesRemovingAnA2AConnectionTheUserMayNotRemove()
+    {
+        // Arrange
+        var refused = ProfileWith(new AIProfileA2AMetadata { ConnectionIds = ["partner"] });
+        var allowed = ProfileWith(new AIProfileA2AMetadata { ConnectionIds = ["partner"] });
+        var refusedContext = PostedFormUpdateModel.CreateContext(new EditProfileA2AConnectionsViewModel { A2AConnections = [new ToolEntry { ItemId = "partner", IsSelected = false }] });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new EditProfileA2AConnectionsViewModel { A2AConnections = [new ToolEntry { ItemId = "partner", IsSelected = false }] });
+
+        // Act
+        await CreateA2ADriver(mayManage: false).UpdateAsync(refused, refusedContext);
+        await CreateA2ADriver(mayManage: true).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.Equal(["partner"], refused.GetOrCreate<AIProfileA2AMetadata>().ConnectionIds);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.Empty(allowed.GetOrCreate<AIProfileA2AMetadata>().ConnectionIds);
+    }
+
+    private static AIProfile ProfileWith<TMetadata>(TMetadata metadata)
+        where TMetadata : class, new()
+    {
+        var profile = new AIProfile { ItemId = "p1", Name = "support" };
+        profile.Put(metadata);
+
+        return profile;
+    }
+
+    private static EditProfileMcpConnectionsViewModel McpPost(params string[] selected)
+        => new()
+        {
+            Connections = [.. new[] { "crm", "erp" }.Select(id => new ToolEntry { ItemId = id, IsSelected = selected.Contains(id) })],
+        };
+
+    private static AIProfileMcpConnectionsDisplayDriver CreateMcpDriver(bool mayManage)
+    {
+        var store = new Mock<ICatalog<McpConnection>>();
+        store
+            .Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new McpConnection { ItemId = "crm", DisplayText = "CRM" }, new McpConnection { ItemId = "erp", DisplayText = "ERP" }]);
+
+        return new AIProfileMcpConnectionsDisplayDriver(
+            store.Object,
+            new McpConnectionProfileAccessCheck(new FakeAuthorizationService((_, _) => mayManage), store.Object),
+            EditorHttpContext(),
+            new PassThroughStringLocalizer<AIProfileMcpConnectionsDisplayDriver>());
+    }
+
+    private static AIProfileA2AConnectionsDisplayDriver CreateA2ADriver(bool mayManage)
+    {
+        var store = new Mock<ICatalog<A2AConnection>>();
+        store
+            .Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new A2AConnection { ItemId = "partner", DisplayText = "Partner" }]);
+
+        return new AIProfileA2AConnectionsDisplayDriver(
+            store.Object,
+            new A2AConnectionProfileAccessCheck(new FakeAuthorizationService((_, _) => mayManage), store.Object),
+            EditorHttpContext(),
+            new PassThroughStringLocalizer<AIProfileA2AConnectionsDisplayDriver>());
+    }
+
+    private static HttpContextAccessor EditorHttpContext()
+        => new() { HttpContext = new DefaultHttpContext { User = _editor } };
+
     private static ServiceProvider CreateServices(bool mayManage)
         => new ServiceCollection()
             .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => mayManage))
+            .AddSingleton(Connections(new McpConnection { ItemId = "crm", DisplayText = "CRM" }))
+            .AddSingleton(Connections(new A2AConnection { ItemId = "partner", DisplayText = "Partner" }))
             .AddScoped<IAIProfileCapabilityAccessCheck, McpConnectionProfileAccessCheck>()
             .AddScoped<IAIProfileCapabilityAccessCheck, A2AConnectionProfileAccessCheck>()
             .BuildServiceProvider();
+
+    private static ICatalog<T> Connections<T>(params T[] connections)
+        where T : CatalogItem
+    {
+        var catalog = new Mock<ICatalog<T>>();
+        catalog
+            .Setup(store => store.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IEnumerable<string> ids, CancellationToken _) => connections.Where(connection => ids.Contains(connection.ItemId)).ToArray());
+
+        return catalog.Object;
+    }
 }

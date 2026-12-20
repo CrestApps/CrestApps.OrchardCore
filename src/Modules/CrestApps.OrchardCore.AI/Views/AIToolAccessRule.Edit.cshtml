@@ -35,7 +35,7 @@
             <label class="form-check-label" for="@(callersId)_Default">@T["Holders of its own permission"]</label>
             @if (!string.IsNullOrEmpty(Model.DefaultPermissionName))
             {
-                <span class="hint dashed">@T["Grant \"{0}\" to the roles that may call it, or the \"any\" permission that implies it.", Model.DefaultPermissionDescription ?? Model.DefaultPermissionName] <span class="font-monospace">@Model.DefaultPermissionName</span></span>
+                <span class="hint dashed">@T["Grant '{0}' to the roles that may call it, or the 'any' permission that implies it.", Model.DefaultPermissionDescription ?? Model.DefaultPermissionName] <span class="font-monospace">@Model.DefaultPermissionName</span></span>
             }
             else
             {
@@ -73,7 +73,7 @@
     <div class="ocat-end">
         <select asp-for="Permissions" asp-items="Model.PermissionOptions" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" title="@T["Choose permissions"]"></select>
         <span asp-validation-for="Permissions" class="text-danger"></span>
-        <span class="hint">@T["Used when \"Holders of specific permissions\" is chosen. You can only add permissions you hold."]</span>
+        <span class="hint">@T["Used when 'Holders of specific permissions' is chosen. You can only add permissions you hold."]</span>
     </div>
 </div>
 
@@ -91,7 +91,7 @@
             <span asp-validation-for="Kind" class="text-danger"></span>
             @if (Model.MinimumKind != AIToolKind.Unspecified && Model.MinimumKind != AIToolKind.Read)
             {
-                <span class="hint">@T["Its source makes it at least \"{0}\". Deletes data and Changes security settings tools are never open to anyone.", kindLabels.GetValueOrDefault(Model.MinimumKind, Model.MinimumKind.ToString())]</span>
+                <span class="hint">@T["Its source makes it at least '{0}'. Deletes data and Changes security settings tools are never open to anyone.", kindLabels.GetValueOrDefault(Model.MinimumKind, Model.MinimumKind.ToString())]</span>
             }
             else
             {

@@ -41,11 +41,11 @@ Each part is its own feature, so you only see the menus of the features that are
    - **Standard Input/Output**: a program that runs on the site's own server (see [below](#connect-to-a-local-program)).
 3. Enter a **Title** and the **Endpoint**, which is the address of the server.
 4. Choose the **Authentication** (see [Choose how to sign in](#choose-how-to-sign-in)).
-5. Click **Save**.
+5. Click **Save**. The connection's **Tools** page opens. The new connection offers no tools until you accept them there (see [Review and accept the tools](#review-and-accept-the-tools)).
 
-The site does not contact the server when you save. A wrong address or key shows up the first time an assistant uses the connection, so try each new connection with an assistant before you rely on it.
+Saving does not check the address or the key. The **Tools** page asks the server for its tools, so a wrong address or key shows up there: the page says that the server did not answer.
 
-The list shows each connection with its **Connection type** and when it was **Last modified**. Use **Edit** to change one, and **Delete** to remove it.
+The list shows each connection with its **Connection type** and when it was **Last modified**. Use **Edit** to change one, **Tools** to review and accept the tools it offers, and **Delete** to remove it.
 
 ## Connect to a local program
 
@@ -81,6 +81,45 @@ The **Authentication** list of a **Server-Sent Events** connection offers:
 
 Secrets are stored securely and never shown again. When you edit a connection, leave a secret field blank to keep the stored value.
 
+## Review and accept the tools
+
+A connection offers an assistant only the tools you accept. A server can add a tool, or change what one does, at any time, so a tool is offered only while the server lists it exactly as you accepted it.
+
+1. Open **Artificial intelligence** → **Model context protocol** → **MCP hosts** and click **Tools** on the connection. Creating a connection opens this page for you, and the connection editor links to it.
+2. Read each tool: its description, its inputs and, under **Full input schema**, everything the server tells the AI about it. That text can carry instructions to the AI, so accept only tools whose purpose you understand.
+3. Select the tools the connection should offer, then choose **Accept**. Each tool is accepted exactly as the page showed it.
+
+Each tool shows its state:
+
+| State | What it means |
+| --- | --- |
+| **New** | The server lists it and nobody accepted it yet. It is not offered until you accept it. |
+| **Changed** | Its description or inputs changed since it was accepted. It is not offered until you read it again and accept it. |
+| **Accepted** | The server lists it as it was accepted, so it is offered under the connection's rules. |
+| **Removed** | It was accepted, and the server no longer lists it. Accept it to forget it. |
+| **Unknown** | It was accepted, but the server did not answer, so the page can't tell whether the server still lists it. It stays accepted. You can revoke it; accepting it changes nothing until the server answers. |
+| **Will not be offered** | The assistant never gets it, even once accepted: its inputs hide characters a person cannot see, or the server lists more than 1,000 tools. |
+
+To stop offering tools, select them and choose **Revoke**. They are offered again only after someone accepts them. The page says when tools were last accepted or revoked. A tool the server changed after you opened the page is not accepted: open the page again and review it.
+
+:::warning[After an upgrade]
+Connections made before tools had to be accepted offer no tools until their tools are accepted. After upgrading the site, open the **Tools** page of each MCP connection and accept the tools it should offer. A connection imported together with its accepted tools keeps them.
+:::
+
+## Choose who may use the tools
+
+The connection editor has two cards that decide who may use the connection's tools. Every check happens again right before each call.
+
+**Who may use it** sets the rule for all the tools of the connection:
+
+- **Who may call it**: **Holders of its own permission** (the default; give the connection's own permission, or **Access the tools of any MCP connection**, to the roles that may use it), **Anyone**, **Signed-in users**, or **Holders of specific permissions**. You can only choose permissions you hold.
+- **What it does**: **Reads data**, **Changes data**, **Reaches outside the site** (the default), **Deletes data** or **Changes security settings**. Tools that delete data or change security settings are never open to anyone.
+- **Requires approval**: a person approves each call. It is always on for tools that reach outside the site, delete data or change security settings.
+
+**Rules of single tools** lists the accepted tools and the tools that already have a rule of their own. Leave a tool on **Same as the connection** to use the rule above, or give it its own callers, permissions, kind or approval. For example, open one read-only search tool to signed-in users while the rest of the connection stays limited. A person a single tool's rule lets in is offered that tool alone.
+
+Only someone who holds **Access the tools of any MCP connection** can let more people call the tools, say that a tool does less than before, or turn an approval off. Without it, such a change is refused when you save.
+
 ## Give an assistant the tools
 
 <YouTube video="ai-mcp" title="Video of giving an assistant the tools of a connection" start={234} end={267} />
@@ -91,7 +130,9 @@ A connection does nothing until an assistant uses it:
 2. On the **Capabilities** tab, tick the connection under **MCP connections**.
 3. Click **Save**.
 
-The assistant now sees the tools of that server and decides by itself when to call them. Profile templates and chat interactions have the same list (in a chat interaction it is called **Connections**).
+Only someone with the **Manage MCP Connections** permission can add a connection to a profile or remove one; for anyone else the save is refused.
+
+The assistant now sees the accepted tools of that server that the person chatting may use, and decides by itself when to call them. Profile templates and chat interactions have the same list (in a chat interaction it is called **Connections**).
 
 :::caution[Tools really act]
 A tool can change things on the other system. Give a connection only to the assistants that should be able to use it, and check what the server's tools do first.

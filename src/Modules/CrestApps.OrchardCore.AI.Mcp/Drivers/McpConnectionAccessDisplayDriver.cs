@@ -91,21 +91,24 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
         var storedConnection = Snapshot(access);
         var storedRows = storedTools.ToDictionary(pair => pair.Key, pair => Snapshot(pair.Value), StringComparer.Ordinal);
 
-        await _ruleEditor.UpdateConnectionAsync(model, access, context.Updater.ModelState, Prefix, AIToolAccessResourceType.McpConnection);
+        var resource = GetResource(connection);
+
+        await _ruleEditor.UpdateConnectionAsync(model, access, context.Updater.ModelState, Prefix, resource);
 
         // A tool that inherits the connection's choice is loosened by the connection's own change, checked above.
         var connectionLoosening = AIToolAccessRuleEditor.GetLoosening(
-            AIToolAccessRuleEditor.GetConnectionLevel(storedConnection),
-            AIToolAccessRuleEditor.GetConnectionLevel(access));
+            AIToolAccessRuleEditor.GetConnectionLevel(storedConnection, resource),
+            AIToolAccessRuleEditor.GetConnectionLevel(access, resource));
 
         var tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal);
+        var posted = new HashSet<string>(StringComparer.Ordinal);
 
-        for (var i = 0; i < toolsModel.Tools.Count; i++)
+        for (var i = 0; i < (toolsModel.Tools?.Count ?? 0); i++)
         {
             var row = toolsModel.Tools[i];
             var name = row?.Name?.Trim();
 
-            if (string.IsNullOrEmpty(name) || name.Length > _maxToolNameLength || tools.ContainsKey(name))
+            if (string.IsNullOrEmpty(name) || name.Length > _maxToolNameLength || !posted.Add(name))
             {
                 continue;
             }
@@ -135,8 +138,8 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
 
             var refused = await _ruleEditor.ValidateLooseningAsync(
                 AIToolAccessResourceType.McpConnection,
-                GetToolLevel(storedConnection, storedRow),
-                GetToolLevel(access, new AIToolConnectionAccessSettings { Callers = rule.Callers, Kind = rule.Kind, RequiresApproval = rule.RequiresApproval }),
+                GetToolLevel(storedConnection, storedRow, resource),
+                GetToolLevel(access, new AIToolConnectionAccessSettings { Callers = rule.Callers, Permissions = [.. rule.Permissions], Kind = rule.Kind, RequiresApproval = rule.RequiresApproval }, resource),
                 context.Updater.ModelState,
                 prefix,
                 connectionLoosening);
@@ -158,6 +161,17 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             }
         }
 
+        // A stored override whose row was not posted stays as it is: removing one is done by choosing "Same as the
+        // connection" on its row, which is checked above like any other change, so a post that leaves a row out cannot
+        // drop a stricter rule and let the tool fall back to the connection's.
+        foreach (var (name, settings) in storedTools)
+        {
+            if (!posted.Contains(name))
+            {
+                tools[name] = settings;
+            }
+        }
+
         access.Tools = tools;
         connection.Put(access);
 
@@ -173,9 +187,9 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             RequiresApproval = settings.RequiresApproval,
         };
 
-    private static AIToolAccessLevel GetToolLevel(AIToolConnectionAccessSettings connection, AIToolConnectionAccessSettings tool)
+    private static AIToolAccessLevel GetToolLevel(AIToolConnectionAccessSettings connection, AIToolConnectionAccessSettings tool, AIToolAccessResource resource)
     {
-        var level = AIToolAccessRuleEditor.GetConnectionLevel(connection);
+        var level = AIToolAccessRuleEditor.GetConnectionLevel(connection, resource);
 
         if (tool is null)
         {
@@ -184,10 +198,12 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
 
         var kind = tool.Kind != AIToolKind.Unspecified && Enum.IsDefined(tool.Kind) ? tool.Kind : level.Kind;
 
+        // A tool left on the default takes the connection's callers, and with them the connection's permissions.
         return new AIToolAccessLevel(
             tool.Callers != AIToolCallers.Default ? tool.Callers : level.Callers,
             kind,
-            level.RequiresApproval || tool.RequiresApproval || kind.RequiresApproval());
+            level.RequiresApproval || tool.RequiresApproval || kind.RequiresApproval(),
+            tool.Callers != AIToolCallers.Default ? AIToolAccessRuleEditor.GetCallerPermissions(tool, resource) : level.Permissions);
     }
 
     private static IEnumerable<string> GetToolNames(McpConnection connection, McpConnectionAccessMetadata access)

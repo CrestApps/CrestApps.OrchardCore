@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Deployments;
@@ -193,6 +194,15 @@ public sealed class ProfileWizardController : Controller
             ModelState.AddModelError(nameof(model.DisplayText), S["Title is required."]);
         }
 
+        // The rule of the profile editors, the profiles API and the Profile Builder: a template gives the new profile only
+        // the tools, tool instances, agents and connections the user may add.
+        var refusal = await CheckTemplateCapabilitiesAsync(HttpContext.RequestServices, profile, User, HttpContext.RequestAborted);
+
+        if (refusal is not null)
+        {
+            ModelState.AddModelError(string.Empty, S["This starting point adds what you can't add with your access. {0}", refusal]);
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateSetupAsync(model, template, scenario, preselectTemplateDeployment: false);
@@ -266,6 +276,24 @@ public sealed class ProfileWizardController : Controller
 
         var settings = await _siteService.GetSettingsAsync<DefaultAIDeploymentSettings>();
         model.ShowMissingDefaultChatDeploymentWarning = string.IsNullOrEmpty(settings.DefaultChatDeploymentName);
+    }
+
+    /// <summary>
+    /// Checks what a template gives a new profile (its tools, tool instances, agents and MCP or A2A connections) for the
+    /// user creating it, with <see cref="AIProfileCapabilityAccess"/>.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="profile">The new profile, built from the template.</param>
+    /// <param name="user">The user creating it.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The refused capabilities as sentences, or <see langword="null"/> when the profile may be created.</returns>
+    internal static async Task<string> CheckTemplateCapabilitiesAsync(IServiceProvider services, AIProfile profile, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var errors = await AIProfileCapabilityAccess.CheckAsync(services, null, profile, user, cancellationToken);
+
+        return errors.Count > 0
+            ? string.Join(' ', errors.Values.SelectMany(messages => messages))
+            : null;
     }
 
     private RedirectResult RedirectToPicker()

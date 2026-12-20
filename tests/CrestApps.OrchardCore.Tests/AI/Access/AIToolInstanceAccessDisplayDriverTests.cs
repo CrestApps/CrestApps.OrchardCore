@@ -120,7 +120,7 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
     [Fact]
     public async Task UpdateAsync_AHeldPermission_IsSaved()
     {
-        // Arrange
+        // Arrange: a permission other than the instance's own lets other callers in, so it also needs AccessAnyAITool.
         var instance = new AIToolInstance { ItemId = "i1", Name = "orders", Source = _httpSource };
         var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel
         {
@@ -131,7 +131,7 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         });
 
         // Act
-        await CreateDriver(held: _manageOrders.Name).UpdateAsync(instance, context);
+        await CreateDriverHolding(AIPermissions.AccessAnyAITool.Name, _manageOrders.Name).UpdateAsync(instance, context);
 
         // Assert
         Assert.True(context.Updater.ModelState.IsValid);
@@ -139,6 +139,57 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         Assert.Equal(AIToolCallers.Permissions, access.Callers);
         Assert.Equal([_manageOrders.Name], access.Permissions);
         Assert.True(access.RequiresApproval);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SwappingToAnotherHeldPermission_NeedsAccessAnyAITool()
+    {
+        // Arrange: the editor holds the new permission, which hands the instance to every role that holds it.
+        var refused = CreatePermissionInstance(_manageRefunds.Name);
+        var allowed = CreatePermissionInstance(_manageRefunds.Name);
+        var refusedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Permissions, Permissions = [_manageOrders.Name], Kind = AIToolKind.External });
+        var allowedContext = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Permissions, Permissions = [_manageOrders.Name], Kind = AIToolKind.External });
+
+        // Act
+        await CreateDriver(held: _manageOrders.Name).UpdateAsync(refused, refusedContext);
+        await CreateDriverHolding(AIPermissions.AccessAnyAITool.Name, _manageOrders.Name).UpdateAsync(allowed, allowedContext);
+
+        // Assert
+        Assert.False(refusedContext.Updater.ModelState.IsValid);
+        Assert.Equal([_manageRefunds.Name], refused.GetOrCreate<AIToolInstanceAccessMetadata>().Permissions);
+        Assert.True(allowedContext.Updater.ModelState.IsValid);
+        Assert.Equal([_manageOrders.Name], allowed.GetOrCreate<AIToolInstanceAccessMetadata>().Permissions);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_FromTheDefaultToAnotherPermission_NeedsAccessAnyAITool()
+    {
+        // Arrange: the default is the instance's own permission, so naming another one lets its holders in.
+        var instance = new AIToolInstance { ItemId = "i1", Name = "orders", Source = _httpSource };
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Permissions, Permissions = [_manageOrders.Name], Kind = AIToolKind.External });
+
+        // Act
+        await CreateDriver(held: _manageOrders.Name).UpdateAsync(instance, context);
+
+        // Assert
+        Assert.False(context.Updater.ModelState.IsValid);
+        Assert.Contains(context.Updater.ModelState.Keys, key => key.EndsWith(nameof(AIToolAccessRuleViewModel.Callers), StringComparison.Ordinal));
+        Assert.Equal(AIToolCallers.Default, instance.GetOrCreate<AIToolInstanceAccessMetadata>().Callers);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NarrowingThePermissions_NeedsNoAnyPermission()
+    {
+        // Arrange
+        var instance = CreatePermissionInstance(_manageOrders.Name, _manageRefunds.Name);
+        var context = PostedFormUpdateModel.CreateContext(new AIToolAccessRuleViewModel { Callers = AIToolCallers.Permissions, Permissions = [_manageOrders.Name], Kind = AIToolKind.External });
+
+        // Act
+        await CreateDriver(held: _manageOrders.Name).UpdateAsync(instance, context);
+
+        // Assert
+        Assert.True(context.Updater.ModelState.IsValid);
+        Assert.Equal([_manageOrders.Name], instance.GetOrCreate<AIToolInstanceAccessMetadata>().Permissions);
     }
 
     [Fact]
@@ -248,13 +299,24 @@ public sealed class AIToolInstanceAccessDisplayDriverTests
         return instance;
     }
 
+    private static AIToolInstance CreatePermissionInstance(params string[] permissions)
+    {
+        var instance = new AIToolInstance { ItemId = "i1", Name = "orders", Source = _httpSource };
+        instance.Put(new AIToolInstanceAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = [.. permissions], Kind = AIToolKind.External });
+
+        return instance;
+    }
+
     private static AIToolInstanceAccessDisplayDriver CreateDriver(string held = null)
+        => CreateDriverHolding(held is null ? [] : [held]);
+
+    private static AIToolInstanceAccessDisplayDriver CreateDriverHolding(params string[] held)
     {
         var options = new AIOptions();
         options.AddToolInstanceSource(_httpSource, entry => entry.Access = new AIToolInstanceSourceAccess { MinimumKind = AIToolKind.External });
         options.AddToolInstanceSource(_searchSource, entry => entry.Access = new AIToolInstanceSourceAccess { MinimumKind = AIToolKind.Read, AllowsAnyone = true });
 
-        var ruleEditor = AIToolAccessRuleEditorTestFactory.Create(held);
+        var ruleEditor = AIToolAccessRuleEditorTestFactory.CreateHolding(held);
 
         return new AIToolInstanceAccessDisplayDriver(
             ruleEditor,

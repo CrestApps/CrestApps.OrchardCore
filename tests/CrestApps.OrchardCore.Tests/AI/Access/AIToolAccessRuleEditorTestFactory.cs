@@ -21,6 +21,9 @@ internal static class AIToolAccessRuleEditorTestFactory
     public static readonly Permission ManageRefunds = new("ManageTestRefunds", LocalizationSource.Create("Manage refunds"));
 
     public static AIToolAccessRuleEditor Create(string held = null)
+        => CreateHolding(held is null ? [] : [held]);
+
+    public static AIToolAccessRuleEditor CreateHolding(params string[] held)
     {
         var permissionService = new Mock<IPermissionService>();
         permissionService.Setup(service => service.GetPermissionsAsync()).ReturnsAsync([ManageOrders, ManageRefunds]);
@@ -31,7 +34,7 @@ internal static class AIToolAccessRuleEditorTestFactory
         authorizationService
             .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
             .ReturnsAsync((ClaimsPrincipal _, object _, IEnumerable<IAuthorizationRequirement> requirements) =>
-                requirements.OfType<PermissionRequirement>().Any(requirement => held == "*" || requirement.Permission.Name == held)
+                requirements.OfType<PermissionRequirement>().Any(requirement => held.Contains("*") || held.Contains(requirement.Permission.Name))
                     ? AuthorizationResult.Success()
                     : AuthorizationResult.Failed());
 

@@ -67,11 +67,13 @@ internal sealed class AIToolInstanceAccessDisplayDriver : DisplayDriver<AIToolIn
         var kind = Enum.IsDefined(model.Kind) ? minimumKind.Max(model.Kind) : minimumKind;
         var storedKind = minimumKind.Max(previous?.Kind ?? AIToolKind.Unspecified);
 
+        var resource = AIToolInstanceEffectiveAccess.GetResource(instance);
+
         // Managing tool instances is not enough to open one to more callers, lower what it does or turn its approval off.
         var refused = await _ruleEditor.ValidateLooseningAsync(
             AIToolAccessResourceType.ToolInstance,
-            new AIToolAccessLevel(previous?.Callers ?? AIToolCallers.Default, storedKind, (previous?.RequiresApproval ?? false) || storedKind.RequiresApproval()),
-            new AIToolAccessLevel(model.Callers, kind, model.RequiresApproval || kind.RequiresApproval()),
+            new AIToolAccessLevel(previous?.Callers ?? AIToolCallers.Default, storedKind, (previous?.RequiresApproval ?? false) || storedKind.RequiresApproval(), AIToolAccessRuleEditor.GetCallerPermissions(previous, resource)),
+            new AIToolAccessLevel(model.Callers, kind, model.RequiresApproval || kind.RequiresApproval(), AIToolAccessRuleEditor.GetCallerPermissions(model, resource)),
             context.Updater.ModelState,
             Prefix);
 

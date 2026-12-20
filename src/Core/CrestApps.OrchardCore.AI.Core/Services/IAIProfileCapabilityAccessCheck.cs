@@ -60,6 +60,17 @@ public sealed class AIProfileCapabilityAccessContext
     public IDictionary<string, string[]> Errors { get; }
 
     /// <summary>
+    /// Names a record in a refusal by its title, with its ID for API callers, which send IDs.
+    /// </summary>
+    /// <param name="id">The record's ID.</param>
+    /// <param name="displayText">The record's title, or <see langword="null"/> when it has none or no longer exists.</param>
+    /// <returns>The title followed by the ID in parentheses, or the ID alone.</returns>
+    public static string Describe(string id, string displayText)
+        => string.IsNullOrWhiteSpace(displayText) || string.Equals(displayText, id, StringComparison.Ordinal)
+            ? id
+            : $"{displayText} ({id})";
+
+    /// <summary>
     /// Gets the names in <paramref name="before"/> and <paramref name="after"/> that were added or removed although they
     /// are not in <paramref name="usable"/>.
     /// </summary>

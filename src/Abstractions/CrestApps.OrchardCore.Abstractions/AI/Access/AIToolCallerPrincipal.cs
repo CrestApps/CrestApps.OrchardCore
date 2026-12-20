@@ -42,6 +42,27 @@ public static class AIToolCallerPrincipal
 
     private const string AppIdentityType = "app";
 
+    // Without idtyp, an Entra ID app-only token still differs from a delegated one: it carries the app roles granted to
+    // the client (roles) and no delegated scopes (scp), with the client in appid (v1) or azp (v2) and the tenant in tid.
+    // Each claim is also read under the type the JWT handler maps it to when inbound claim mapping is on.
+    private const string RolesClaimType = "roles";
+
+    private const string ScopeClaimType = "scp";
+
+    private const string MappedScopeClaimType = "http://schemas.microsoft.com/identity/claims/scope";
+
+    private const string AppIdClaimType = "appid";
+
+    private const string TenantIdClaimType = "tid";
+
+    private const string MappedTenantIdClaimType = "http://schemas.microsoft.com/identity/claims/tenantid";
+
+    // Keycloak signs a client credentials token in as the client's service account user, whose user name it always
+    // writes as "service-account-<client_id>"; its subject is that user's ID, not the client ID.
+    private const string PreferredUserNameClaimType = "preferred_username";
+
+    private const string KeycloakServiceAccountPrefix = "service-account-";
+
     // Auth0 issues a client credentials token with gty=client-credentials and the subject "<client_id>@clients".
     private const string GrantTypeClaimType = "gty";
 
@@ -127,6 +148,12 @@ public static class AIToolCallerPrincipal
     /// with that mapping, Orchard Core);</description></item>
     /// <item><description>Microsoft Entra ID marks it as an app's token (<c>idtyp=app</c>, an optional claim the app
     /// registration must turn on);</description></item>
+    /// <item><description>a Microsoft Entra ID token without <c>idtyp</c> carries app roles (<c>roles</c>) and no delegated
+    /// scopes (<c>scp</c>), names its client (<c>appid</c> or <c>azp</c>) and its tenant (<c>tid</c>): only an app-only
+    /// token has roles without scopes. A subject equal to the object ID (<c>oid</c>) is not a sign: an Azure AD B2C
+    /// user's subject is their object ID;</description></item>
+    /// <item><description>Keycloak signs it in as the client's service account, whose user name
+    /// (<c>preferred_username</c>) starts with <c>service-account-</c>;</description></item>
     /// <item><description>Auth0 marks its grant as client credentials (<c>gty=client-credentials</c>), or its subject is its
     /// client ID followed by <c>@clients</c>.</description></item>
     /// </list>
@@ -155,6 +182,11 @@ public static class AIToolCallerPrincipal
             return true;
         }
 
+        if (IsEntraAppOnlyToken(principal) || IsKeycloakServiceAccount(principal))
+        {
+            return true;
+        }
+
         var clientId = principal.FindFirst(ClientIdClaimType)?.Value ?? principal.FindFirst(AuthorizedPartyClaimType)?.Value;
         var subject = principal.FindFirst(SubjectClaimType)?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -164,6 +196,24 @@ public static class AIToolCallerPrincipal
             (string.Equals(subject, clientId, StringComparison.Ordinal) ||
              string.Equals(subject, clientId + ClientSubjectSuffix, StringComparison.Ordinal));
     }
+
+    private static bool IsEntraAppOnlyToken(ClaimsPrincipal principal)
+    {
+        // A delegated token (a user signed in through the client) always carries scp, also when the user has app roles.
+        if (principal.HasClaim(claim => claim.Type is ScopeClaimType or MappedScopeClaimType))
+        {
+            return false;
+        }
+
+        return principal.HasClaim(claim => claim.Type is RolesClaimType or ClaimTypes.Role) &&
+            principal.HasClaim(claim => (claim.Type is AppIdClaimType or AuthorizedPartyClaimType) && !string.IsNullOrEmpty(claim.Value)) &&
+            principal.HasClaim(claim => (claim.Type is TenantIdClaimType or MappedTenantIdClaimType) && !string.IsNullOrEmpty(claim.Value));
+    }
+
+    private static bool IsKeycloakServiceAccount(ClaimsPrincipal principal)
+        => principal.HasClaim(claim => claim.Type == PreferredUserNameClaimType &&
+            claim.Value is { Length: > 0 } userName &&
+            userName.StartsWith(KeycloakServiceAccountPrefix, StringComparison.OrdinalIgnoreCase));
 
     private static bool HasClaimValue(ClaimsPrincipal principal, string claimType, string value)
         => principal.HasClaim(claim => claim.Type == claimType && string.Equals(claim.Value, value, StringComparison.OrdinalIgnoreCase));
