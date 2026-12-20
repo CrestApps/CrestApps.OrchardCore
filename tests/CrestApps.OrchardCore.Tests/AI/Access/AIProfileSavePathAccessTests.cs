@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.Core.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Controllers;
@@ -76,11 +77,21 @@ public sealed class AIProfileSavePathAccessTests
             new AIProfile { Name = "public", Type = AIProfileType.Agent, Description = "Answers questions." },
             new AIProfile { Name = "secret", Type = AIProfileType.Agent, Description = "Moves money." },
         };
+
+        // Both agents are open to signed-in users; the permission to use each decides.
+        foreach (var agent in agents)
+        {
+            agent.Put(new AIAgentAccessMetadata { Callers = AIToolCallers.SignedInUsers });
+        }
+
         var profileManager = new Mock<IAIProfileManager>();
         profileManager.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync(agents);
         await using var services = new ServiceCollection()
             .AddSingleton(profileManager.Object)
             .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, resource) => resource is string name && name == "public"))
+            .AddLogging()
+            .AddSingleton<IUserAccessor>(new FixedUserAccessor(_editor))
+            .AddScoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>()
             .BuildServiceProvider();
 
         // Act
@@ -110,6 +121,22 @@ public sealed class AIProfileSavePathAccessTests
         // Act & Assert
         Assert.Same(keyClient, await A2AWellKnownEndpointHandler.GetCallerAsync(withKey));
         Assert.Same(anonymous, await A2AWellKnownEndpointHandler.GetCallerAsync(withoutKey));
+    }
+
+    private sealed class FixedUserAccessor : IUserAccessor
+    {
+        private readonly ClaimsPrincipal _user;
+
+        public FixedUserAccessor(ClaimsPrincipal user)
+        {
+            _user = user;
+        }
+
+        public ClaimsPrincipal User
+        {
+            get => _user;
+            set { }
+        }
     }
 
     private static ServiceProvider CreateServices(bool mayManage)

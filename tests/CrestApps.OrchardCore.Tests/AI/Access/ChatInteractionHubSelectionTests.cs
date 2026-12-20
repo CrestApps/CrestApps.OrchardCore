@@ -1,10 +1,18 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Connections;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.A2A;
+using CrestApps.Core.AI.A2A.Models;
+using CrestApps.Core.AI.Mcp;
+using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
 using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Authorization;
@@ -119,12 +127,12 @@ public sealed class ChatInteractionHubSelectionTests
         await using var services = CreateServices();
 
         // Act
-        var added = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, [], ["open-agent", "secret-agent"], TestContext.Current.CancellationToken);
-        var kept = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, ["secret-agent", "open-agent"], [], TestContext.Current.CancellationToken);
+        var added = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, [], ["open-agent", "secret-agent", "locked-agent"], TestContext.Current.CancellationToken);
+        var kept = await ChatInteractionHub.ApplyAgentNamesAsync(services, _editor, ["secret-agent", "locked-agent", "open-agent"], [], TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: "locked-agent" is refused by its own rule, though the editor holds the permission to use it.
         Assert.Equal(["open-agent"], added);
-        Assert.Equal(["secret-agent"], kept);
+        Assert.Equal(["secret-agent", "locked-agent"], kept);
     }
 
     private static ChatInteraction CreateInteraction(ChatInteractionHub.ChatInteractionSelection selection)
@@ -150,8 +158,11 @@ public sealed class ChatInteractionHubSelectionTests
     {
         var agents = new[]
         {
-            new AIProfile { Name = "open-agent", Type = AIProfileType.Agent, Description = "Answers questions." },
-            new AIProfile { Name = "secret-agent", Type = AIProfileType.Agent, Description = "Moves money." },
+            Agent("open-agent", "Answers questions.", AIToolCallers.SignedInUsers),
+            Agent("secret-agent", "Moves money.", AIToolCallers.SignedInUsers),
+
+            // The editor holds the permission to use it, but its own rule is for those who may manage everything.
+            Agent("locked-agent", "Closes accounts.", AIToolCallers.Permissions),
         };
         var profileManager = new Mock<IAIProfileManager>();
         profileManager.Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>())).ReturnsAsync(agents);
@@ -168,27 +179,80 @@ public sealed class ChatInteractionHubSelectionTests
         return services
             .AddSingleton(profileManager.Object)
             .AddSingleton(evaluator.Object)
-            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, resource) => resource is string name && name == "open-agent"))
-            .AddSingleton<IAIConnectionSelectionFilter>(new OnlyFilter(AIConnectionSelectionTypes.Mcp, "open-mcp"))
-            .AddSingleton<IAIConnectionSelectionFilter>(new OnlyFilter(AIConnectionSelectionTypes.A2A, "open-a2a"))
+            .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, resource) => resource is string name && name is "open-agent" or "locked-agent"))
+            .AddSingleton<IUserAccessor>(new EditorUserAccessor())
+            .AddScoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>()
+            .AddSingleton(McpStore(
+                McpConnectionFor("open-mcp", new McpConnectionAccessMetadata { Callers = AIToolCallers.SignedInUsers, Kind = AIToolKind.Read }),
+                McpConnectionFor("admin-mcp", new McpConnectionAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["ManageEverything"] })))
+            .AddSingleton(A2AStore(
+                A2AConnectionFor("open-a2a", new A2AConnectionAccessMetadata { Callers = AIToolCallers.SignedInUsers, Kind = AIToolKind.Read }),
+                A2AConnectionFor("admin-a2a", new A2AConnectionAccessMetadata { Callers = AIToolCallers.Permissions, Permissions = ["ManageEverything"] })))
+
+            // The connection filters the MCP and A2A clients register, which keep only connections the user may use.
+            .AddCoreAIMcpClient(includeStdIoTransport: false)
+            .AddCoreAIA2AClient()
             .BuildServiceProvider();
     }
 
-    // A host filter that lets this user select only some connections.
-    private sealed class OnlyFilter : IAIConnectionSelectionFilter
+    private static AIProfile Agent(string name, string description, AIToolCallers callers)
     {
-        private readonly HashSet<string> _allowed;
-
-        public OnlyFilter(string connectionType, params string[] allowed)
+        var agent = new AIProfile { Name = name, Type = AIProfileType.Agent, Description = description };
+        agent.Put(new AIAgentAccessMetadata
         {
-            ConnectionType = connectionType;
-            _allowed = new HashSet<string>(allowed, StringComparer.Ordinal);
+            Callers = callers,
+            Permissions = callers == AIToolCallers.Permissions ? ["ManageEverything"] : null,
+        });
+
+        return agent;
+    }
+
+    // The hub publishes the user saving the interaction to the accessor, which the connection filters read.
+    private sealed class EditorUserAccessor : IUserAccessor
+    {
+        public ClaimsPrincipal User
+        {
+            get => _editor;
+            set { }
         }
+    }
 
-        public string ConnectionType { get; }
+    private static ISourceCatalog<McpConnection> McpStore(params McpConnection[] connections)
+    {
+        var store = new Mock<ISourceCatalog<McpConnection>>();
+        store
+            .Setup(catalog => catalog.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> ids, CancellationToken _) => new ValueTask<IReadOnlyCollection<McpConnection>>(
+                connections.Where(connection => ids.Contains(connection.ItemId)).ToArray()));
 
-        public ValueTask<IReadOnlyCollection<string>> FilterAsync(IReadOnlyCollection<string> connectionIds, CancellationToken cancellationToken = default)
-            => ValueTask.FromResult<IReadOnlyCollection<string>>([.. connectionIds.Where(_allowed.Contains)]);
+        return store.Object;
+    }
+
+    private static ICatalog<A2AConnection> A2AStore(params A2AConnection[] connections)
+    {
+        var store = new Mock<ICatalog<A2AConnection>>();
+        store
+            .Setup(catalog => catalog.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> ids, CancellationToken _) => new ValueTask<IReadOnlyCollection<A2AConnection>>(
+                connections.Where(connection => ids.Contains(connection.ItemId)).ToArray()));
+
+        return store.Object;
+    }
+
+    private static McpConnection McpConnectionFor(string id, McpConnectionAccessMetadata access)
+    {
+        var connection = new McpConnection { ItemId = id, DisplayText = id };
+        connection.Put(access);
+
+        return connection;
+    }
+
+    private static A2AConnection A2AConnectionFor(string id, A2AConnectionAccessMetadata access)
+    {
+        var connection = new A2AConnection { ItemId = id, DisplayText = id };
+        connection.Put(access);
+
+        return connection;
     }
 
     private abstract class StubTool : AIFunction

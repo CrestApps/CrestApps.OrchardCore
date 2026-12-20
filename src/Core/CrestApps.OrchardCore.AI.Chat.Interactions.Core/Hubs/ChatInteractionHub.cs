@@ -256,7 +256,7 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     /// </summary>
     /// <remarks>
     /// The base hub applies the same rule; this applies it again with Orchard Core's stricter agent check: an agent is
-    /// pickable only when it is user-selectable and the user may use it (<see cref="AIPermissions.AccessAIAgent"/>). Tools
+    /// pickable only when it is user-selectable, the user may use it (<see cref="AIPermissions.AccessAIAgent"/>) and its own rule offers it to the user. Tools
     /// are pickable as the registered <see cref="IAIToolAccessEvaluator"/> decides, and connections as the registered
     /// <see cref="IAIConnectionSelectionFilter"/> chain does.
     /// </remarks>
@@ -285,6 +285,7 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
             user,
             saved.ToolNames,
             JsonHelper.GetStringArray(settings, "toolNames"),
+            services.GetService<ILogger<ChatInteractionHub>>(),
             cancellationToken)];
 
         interaction.AgentNames = [.. await ApplyAgentNamesAsync(
@@ -330,8 +331,7 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     {
         var agents = (await services.GetRequiredService<IAIProfileManager>().GetAsync(AIProfileType.Agent, cancellationToken) ?? [])
             .Where(agent => agent.IsUserSelectableAgent() && !string.IsNullOrWhiteSpace(agent.Name))
-            .Select(agent => agent.Name)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .DistinctBy(agent => agent.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
         var authorizationService = services.GetRequiredService<IAuthorizationService>();
@@ -339,9 +339,13 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
 
         foreach (var agent in agents)
         {
-            if (user is not null && await authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent))
+            // The user needs the permission to use the agent and the agent's own rule must offer it to them, as the
+            // base hub and the tool registry check.
+            if (user is not null &&
+                await authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent.Name) &&
+                await services.IsAIToolOfferedAsync(AIToolAccessSubject.ForAgentProfile(agent), cancellationToken))
             {
-                usable.Add(agent);
+                usable.Add(agent.Name);
             }
         }
 
