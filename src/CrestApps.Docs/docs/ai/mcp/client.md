@@ -245,7 +245,7 @@ A remote server can add a tool or change what one does at any time, so a tool is
 
 The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.
 
-A connection saved before tools had to be accepted has no stored pins. It offers the tools its server lists the first time the site fetches them after each start of the tenant. That listing is kept in memory only, and the page shows its tools as **Accepted**. A tool the server adds or changes later is held back until you accept it. No chat or other request ever stores pins: accepting or revoking tools on this page stores them, starting from the listing kept in memory, and from then on the stored pins decide.
+A connection saved before tools had to be accepted has no stored pins. It offers the tools its server lists the first time the site fetches them after each start of the tenant. That listing is kept in memory only, by each server of a farm, and the page shows its tools as **Not stored**, with a warning, so you are asked to review them. A tool the server adds or changes later is held back until you accept it. No chat or other request ever stores pins. Accepting tools on this page stores only the tools you select: the other tools of the listing kept in memory are no longer offered until you accept them. Revoking a tool there stores none of them, so every tool of the listing then waits for you to accept it. From then on the stored pins decide. A server listing more than 1,000 tools offers none, and its **Tools** page says so.
 
 ---
 

@@ -1,4 +1,5 @@
 @using Microsoft.AspNetCore.Mvc.Localization
+@using CrestApps.Core.AI.Mcp.Services
 @using CrestApps.OrchardCore.AI.Mcp.Core
 @using CrestApps.OrchardCore.AI.Mcp.ViewModels
 
@@ -10,9 +11,18 @@
     </breadcrumb>
 </zone>
 
+@if (Model.TooManyTools)
+{
+    <div class="alert alert-danger" role="alert">@T["The server lists more than {0} tools, so none of its tools is offered to the AI, accepted or not. Ask its owner to expose fewer tools.", DefaultMcpToolPinService.MaxToolsPerListing]</div>
+}
+
 @if (!Model.IsHealthy)
 {
     <div class="alert alert-warning" role="alert">@T["The server did not answer, so its tools could not be listed. Tools already accepted stay accepted; try again later."]</div>
+}
+else if (Model.UnsavedCount > 0)
+{
+    <div class="alert alert-warning" role="alert">@T.Plural(Model.UnsavedCount, "1 tool is offered from the first listing this server kept in memory, which is not stored: after a restart, or on another server of a farm, the listing is trusted again as the server gives it. Accept the tools you want to keep offering: only the tools you accept are stored, and the others are no longer offered until you accept them. Revoking stores none of them, so every tool of the listing then waits for you to accept it.", "{0} tools are offered from the first listing this server kept in memory, which is not stored: after a restart, or on another server of a farm, the listing is trusted again as the server gives it. Accept the tools you want to keep offering: only the tools you accept are stored, and the others are no longer offered until you accept them. Revoking stores none of them, so every tool of the listing then waits for you to accept it.")</div>
 }
 else if (Model.PendingCount > 0)
 {

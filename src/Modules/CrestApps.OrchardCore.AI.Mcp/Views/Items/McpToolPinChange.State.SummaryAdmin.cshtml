@@ -15,6 +15,11 @@
             <i class="fa-solid fa-triangle-exclamation text-secondary me-1" aria-hidden="true"></i>@T["Changed"]
         </span>
         break;
+    case McpToolPinState.Unsaved:
+        <span class="badge ta-badge bg-warning-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Offered from the first listing kept in memory, which is not stored. Accept it to keep offering it after a restart."]">
+            <i class="fa-solid fa-clock-rotate-left text-secondary me-1" aria-hidden="true"></i>@T["Not stored"]
+        </span>
+        break;
     case McpToolPinState.Removed:
         <span class="badge ta-badge bg-secondary-subtle fw-normal" data-bs-toggle="tooltip" title="@T["Accepted before, no longer listed by the server. Accept to forget it."]">
             <i class="fa-solid fa-circle-minus text-secondary me-1" aria-hidden="true"></i>@T["Removed"]

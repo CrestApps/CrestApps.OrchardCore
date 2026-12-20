@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.AI.Mcp.Services;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Services;
@@ -98,6 +99,8 @@ public sealed class McpConnectionToolsController : Controller
             ConnectionName = connection.DisplayText,
             IsHealthy = capabilities?.IsHealthy ?? false,
             PendingCount = changes.Count(change => change.State != McpToolPinState.Accepted),
+            UnsavedCount = changes.Count(change => change.State == McpToolPinState.Unsaved),
+            TooManyTools = (capabilities?.Tools?.Count ?? 0) > DefaultMcpToolPinService.MaxToolsPerListing,
             List = new AdminListContext<McpToolPinChange>
             {
                 Source = changes,
@@ -143,8 +146,10 @@ public sealed class McpConnectionToolsController : Controller
 
         // Only tools this connection lists now (or has pinned) can be accepted, and only pinned ones revoked: a posted
         // name the page could not have shown is ignored. The pins are the ones the pin service decides with: the stored
-        // ones, or, for a connection without stored pins, its first listing kept in memory, which the page shows as
-        // accepted. Revoking compares with no listing, so every pinned tool is one the page could show.
+        // ones, or, for a connection without stored pins, its first listing kept in memory, which the page shows as not
+        // stored. Revoking compares with no listing, so every pinned tool is one the page could show. Accepting or
+        // revoking stores only the stored pins with this change: the tools of a first listing kept in memory that are
+        // not selected are not stored, and are no longer offered until they are accepted.
         var changes = _pinService.GetChanges(
             connection,
             options?.BulkAction == McpConnectionToolsAction.Accept ? await _metadataProvider.GetCapabilitiesAsync(connection) : null) ?? [];
