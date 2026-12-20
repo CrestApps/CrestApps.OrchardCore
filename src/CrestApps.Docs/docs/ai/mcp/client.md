@@ -219,7 +219,7 @@ Each connection editor has a **Who may use it** card. Its rule (`McpConnectionAc
 
 The connection's own permission is only the fallback. It is listed on the **Roles** page while a rule falls back to it: the connection's rule is left on its default or is set to specific permissions but names none, or the rule of one of its single tools falls back to it, such as a tool that deletes data or changes security settings, which is never open to anyone. When every rule names other permissions or opens the tools to signed-in users or anyone, the connection's own permission isn't listed. **Access the tools of any MCP connection** is always listed.
 
-The **Rules of single tools** card lists the tools you accepted (for a connection without stored pins, the listing kept in memory, described below). A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
+The **Rules of single tools** card lists the tools you accepted and the tools that already have a rule. A tool left on **Same as the connection** uses the connection's rule; give a tool its own callers, permissions, kind or approval to override it, for example to open one read-only search tool to signed-in users. In a recipe, the overrides go under `Tools`, keyed by the remote tool's name:
 
 ```json
 "Properties": {
@@ -245,7 +245,13 @@ A remote server can add a tool or change what one does at any time, so a tool is
 
 The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.
 
-A connection saved before tools had to be accepted has no stored pins. It offers the tools its server lists the first time the site fetches them after each start of the tenant. That listing is kept in memory only, by each server of a farm, and the page shows its tools as **Not stored**, with a warning, so you are asked to review them. A tool the server adds or changes later is held back until you accept it. No chat or other request ever stores pins. Accepting tools on this page stores only the tools you select: the other tools of the listing kept in memory are no longer offered until you accept them. Revoking a tool there stores none of them, so every tool of the listing then waits for you to accept it. From then on the stored pins decide. A server listing more than 1,000 tools offers none, and its **Tools** page says so.
+A connection offers no tools until an administrator accepts them on this page: a new connection, and one saved before tools had to be accepted (it has no stored pins), alike. Its first listing is never trusted, so every tool it lists shows as **New** and the page says how many wait for your review. No chat or other request ever stores pins. Accepting stores only the tools you select; the others wait for review. A server listing more than 1,000 tools offers none, and its **Tools** page says so.
+
+:::warning Upgrading
+After upgrading, an MCP connection that has no accepted tools offers none to the AI until an administrator accepts them. Open the **Tools** page of each MCP connection and accept the tools it should offer.
+:::
+
+A rule on a single tool replaces the connection's callers for that tool, so it can open the tool to more people than the connection's other tools. A caller a single tool's rule lets in can use the connection, and is offered that tool alone.
 
 ---
 

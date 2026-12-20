@@ -20,16 +20,12 @@
 {
     <div class="alert alert-warning" role="alert">@T["The server did not answer, so its tools could not be listed. Tools already accepted stay accepted; try again later."]</div>
 }
-else if (Model.UnsavedCount > 0)
-{
-    <div class="alert alert-warning" role="alert">@T.Plural(Model.UnsavedCount, "1 tool is offered from the first listing this server kept in memory, which is not stored: after a restart, or on another server of a farm, the listing is trusted again as the server gives it. Accept the tools you want to keep offering: only the tools you accept are stored, and the others are no longer offered until you accept them. Revoking stores none of them, so every tool of the listing then waits for you to accept it.", "{0} tools are offered from the first listing this server kept in memory, which is not stored: after a restart, or on another server of a farm, the listing is trusted again as the server gives it. Accept the tools you want to keep offering: only the tools you accept are stored, and the others are no longer offered until you accept them. Revoking stores none of them, so every tool of the listing then waits for you to accept it.")</div>
-}
 else if (Model.PendingCount > 0)
 {
     <div class="alert alert-info" role="alert">@T.Plural(Model.PendingCount, "1 tool waits for your review. A tool is offered to the AI only after you accept it, and again after each change the server makes to it.", "{0} tools wait for your review. A tool is offered to the AI only after you accept it, and again after each change the server makes to it.")</div>
 }
 
-<form asp-action="Index" asp-route-id="@Model.ConnectionId" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="true">
+<form asp-action="Index" asp-route-id="@Model.ConnectionId" method="post" class="no-multisubmit" data-list-management data-minimum-selection="1" data-selected-label="@T["selected"]" data-client-side-search="true">
     <input asp-for="Options.BulkAction" type="hidden" />
     <input type="submit" name="submit.BulkAction" class="visually-hidden" />
 
