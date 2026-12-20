@@ -35,6 +35,20 @@ public static class AIToolCallerPrincipal
 
     private const string SubjectClaimType = "sub";
 
+    // Microsoft Entra ID marks an app-only token with idtyp=app (the optional claim, or its mapped type).
+    private const string IdentityTypeClaimType = "idtyp";
+
+    private const string MappedIdentityTypeClaimType = "http://schemas.microsoft.com/identity/claims/identitytype";
+
+    private const string AppIdentityType = "app";
+
+    // Auth0 issues a client credentials token with gty=client-credentials and the subject "<client_id>@clients".
+    private const string GrantTypeClaimType = "gty";
+
+    private const string ClientCredentialsGrantType = "client-credentials";
+
+    private const string ClientSubjectSuffix = "@clients";
+
     /// <summary>
     /// Gets the caller, signed in or not. The caller <see cref="IUserAccessor"/> holds is always trusted, also a visitor who
     /// is not signed in: a phone or SMS channel publishes the customer as a visitor on purpose, even when a staff member's
@@ -107,7 +121,17 @@ public static class AIToolCallerPrincipal
     /// <summary>
     /// Determines whether a principal is an API key, a host key or an OpenID application that signed in without a user.
     /// An OpenID token is an application's when Orchard Core marks it so (<c>oc:entyp</c>), or, from another
-    /// authorization server, when its subject is its client ID (the client credentials grant, RFC 9068 section 2.2).
+    /// authorization server:
+    /// <list type="bullet">
+    /// <item><description>its subject is its client ID (the client credentials grant, RFC 9068 section 2.2; Okta, Keycloak
+    /// with that mapping, Orchard Core);</description></item>
+    /// <item><description>Microsoft Entra ID marks it as an app's token (<c>idtyp=app</c>, an optional claim the app
+    /// registration must turn on);</description></item>
+    /// <item><description>Auth0 marks its grant as client credentials (<c>gty=client-credentials</c>), or its subject is its
+    /// client ID followed by <c>@clients</c>.</description></item>
+    /// </list>
+    /// A token from another authorization server that marks an application token differently counts as a signed-in user:
+    /// such a server should put the client ID in the subject.
     /// </summary>
     /// <param name="principal">The principal.</param>
     /// <returns><see langword="true"/> when the principal is an application, not a person.</returns>
@@ -124,9 +148,23 @@ public static class AIToolCallerPrincipal
             return true;
         }
 
+        if (HasClaimValue(principal, IdentityTypeClaimType, AppIdentityType) ||
+            HasClaimValue(principal, MappedIdentityTypeClaimType, AppIdentityType) ||
+            HasClaimValue(principal, GrantTypeClaimType, ClientCredentialsGrantType))
+        {
+            return true;
+        }
+
         var clientId = principal.FindFirst(ClientIdClaimType)?.Value ?? principal.FindFirst(AuthorizedPartyClaimType)?.Value;
         var subject = principal.FindFirst(SubjectClaimType)?.Value ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-        return !string.IsNullOrEmpty(clientId) && string.Equals(subject, clientId, StringComparison.Ordinal);
+        // A subject equal to the object ID (oid) is not a sign of an app: an Azure AD B2C user's subject is their object ID.
+        return !string.IsNullOrEmpty(subject) &&
+            !string.IsNullOrEmpty(clientId) &&
+            (string.Equals(subject, clientId, StringComparison.Ordinal) ||
+             string.Equals(subject, clientId + ClientSubjectSuffix, StringComparison.Ordinal));
     }
+
+    private static bool HasClaimValue(ClaimsPrincipal principal, string claimType, string value)
+        => principal.HasClaim(claim => claim.Type == claimType && string.Equals(claim.Value, value, StringComparison.OrdinalIgnoreCase));
 }

@@ -106,6 +106,32 @@ public sealed class OrchardCoreAIToolAccessGateTests
         Assert.Equal(expected, AIToolCallerPrincipal.GetCaller(principal).Trust);
     }
 
+    public static TheoryData<string, Claim[], AIToolCallerTrust> ProviderTokens => new()
+    {
+        // Microsoft Entra ID: an app-only token says idtyp=app when the app registration turns that optional claim on.
+        { "Entra app, idtyp", [new Claim("sub", "sp-object"), new Claim("azp", "client-1"), new Claim("idtyp", "app")], AIToolCallerTrust.Service },
+        { "Entra app, mapped idtyp", [new Claim("sub", "sp-object"), new Claim("http://schemas.microsoft.com/identity/claims/identitytype", "app")], AIToolCallerTrust.Service },
+        { "Azure AD B2C user, sub is oid", [new Claim("sub", "6f1c0d4e-0000-4000-8000-000000000001"), new Claim("oid", "6f1c0d4e-0000-4000-8000-000000000001"), new Claim("azp", "client-1")], AIToolCallerTrust.User },
+        { "Entra user", [new Claim("sub", "pairwise-user"), new Claim("oid", "user-object"), new Claim("azp", "client-1"), new Claim("idtyp", "user")], AIToolCallerTrust.User },
+
+        // Auth0: a client credentials token says gty=client-credentials, and its subject is "<client_id>@clients".
+        { "Auth0 app, gty", [new Claim("sub", "client-1@clients"), new Claim("gty", "client-credentials")], AIToolCallerTrust.Service },
+        { "Auth0 app, sub", [new Claim("sub", "client-1@clients"), new Claim("azp", "client-1")], AIToolCallerTrust.Service },
+        { "Auth0 user", [new Claim("sub", "auth0|user-1"), new Claim("azp", "client-1"), new Claim("gty", "password")], AIToolCallerTrust.User },
+        { "Auth0 other client's subject", [new Claim("sub", "client-2@clients"), new Claim("azp", "client-1")], AIToolCallerTrust.User },
+    };
+
+    [Theory]
+    [MemberData(nameof(ProviderTokens))]
+    public void AnAppOnlyToken_FromEntraIdOrAuth0_IsAService(string token, Claim[] claims, AIToolCallerTrust expected)
+    {
+        // Arrange
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer"));
+
+        // Act and Assert
+        Assert.True(expected == AIToolCallerPrincipal.GetCaller(principal).Trust, token);
+    }
+
     [Fact]
     public void GetCaller_ReadsAKeyAsAService_AndAPersonAsAUser()
     {
