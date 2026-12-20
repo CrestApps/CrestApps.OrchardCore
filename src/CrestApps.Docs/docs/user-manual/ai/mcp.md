@@ -20,7 +20,7 @@ To give tools to an AI assistant in the web browser instead, on the pages a sign
 | | |
 | --- | --- |
 | **Menu** | **Artificial Intelligence** → **Model context protocol** → **MCP hosts**, Prompts, Resources; **Settings** → **Artificial Intelligence (the **MCP Server** section)** |
-| **Permission** | Manage MCP Connections; Manage MCP Prompts; Manage MCP Resources; Manage the MCP Server settings; Access the MCP Server (for apps that connect) |
+| **Permission** | Manage MCP connections; Manage MCP prompts; Manage MCP resources; Manage the MCP Server settings; Access the MCP Server (for apps that connect) |
 | **Feature** | Model Context Protocol (MCP) Client; Model Context Protocol (MCP) Local Client; Model Context Protocol (MCP) Server; Model Context Protocol (MCP) FTP Resource; Model Context Protocol (MCP) SFTP Resource |
 
 <AskYourAdmin />
@@ -130,7 +130,7 @@ A connection does nothing until an assistant uses it:
 2. On the **Capabilities** tab, tick the connection under **MCP connections**.
 3. Click **Save**.
 
-Only someone with the **Manage MCP Connections** permission can add a connection to a profile or remove one; for anyone else the save is refused.
+Only someone with the **Manage MCP connections** permission can add a connection to a profile or remove one; for anyone else the save is refused.
 
 The assistant now sees the accepted tools of that server that the person chatting may use, and decides by itself when to call them. Profile templates and chat interactions have the same list (in a chat interaction it is called **Connections**).
 

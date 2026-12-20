@@ -320,7 +320,7 @@ public sealed partial class RealtimeVoiceConversationRunner : IRealtimeVoiceConv
             : await _conversationContextFactory.CreateAsync(context.Activity, context.Session, context.Profile, cancellationToken));
 
         // The tools run for the person on the line, whatever started the call.
-        _userAccessor.SetVisitor();
+        using var visitorScope = _userAccessor.BeginVisitorScope();
 
         // Which call this is, from the call itself, for the tools the profile gives the session.
         PutCallIdentity(AIInvocationScope.Current?.Items, context.Activity);

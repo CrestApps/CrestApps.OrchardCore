@@ -166,7 +166,7 @@ Who gets them: visitors who are not signed in, and signed-in users who don't get
 | `GET /api/ai/webmcp/storefront/tools` | Lists the storefront tools. | `404` while the setting is off |
 | `POST /api/ai/webmcp/storefront/tools/{name}/invoke` | Calls one, with the antiforgery token. | `404` while the setting is off or when the tool isn't a storefront tool, `400` as for the site tools |
 
-The server checks the setting, the mark and the selection on every list and every call, so a direct call can't reach any other tool. Tools run as the caller: a guest, or the signed-in user. No permission is checked, because the tool declares that anyone may run it.
+The server checks the setting, the mark and the selection on every list and every call, and asks the AI tool access gate whether it may offer the tool to a visitor, so a direct call can't reach any other tool and the gate stays the one place that decides. Tools run as the caller: a guest, or the signed-in user. No permission is checked, because the tool declares that anyone may run it.
 
 When Orchard Core's **Rate limits** feature is on, each visitor (by IP address) may call the storefront endpoints 60 times a minute (`WebMcpConstants.StorefrontRequestsPerMinute`, rate-limit group `webmcp-storefront`). Turn it on for public sites.
 

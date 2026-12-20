@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.Core.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.AI.Mcp.Services;
 
@@ -19,10 +20,16 @@ internal sealed class McpConnectionProfileAccessCheck : IAIProfileCapabilityAcce
     private readonly IAuthorizationService _authorizationService;
     private readonly ICatalog<McpConnection> _connections;
 
-    public McpConnectionProfileAccessCheck(IAuthorizationService authorizationService, ICatalog<McpConnection> connections)
+    internal readonly IStringLocalizer S;
+
+    public McpConnectionProfileAccessCheck(
+        IAuthorizationService authorizationService,
+        ICatalog<McpConnection> connections,
+        IStringLocalizer<McpConnectionProfileAccessCheck> stringLocalizer)
     {
         _authorizationService = authorizationService;
         _connections = connections;
+        S = stringLocalizer;
     }
 
     public async ValueTask CheckAsync(AIProfileCapabilityAccessContext context, CancellationToken cancellationToken = default)
@@ -44,7 +51,7 @@ internal sealed class McpConnectionProfileAccessCheck : IAIProfileCapabilityAcce
                 .ToDictionary(connection => connection.ItemId, connection => connection.DisplayText, StringComparer.OrdinalIgnoreCase);
             var names = refused.Select(id => AIProfileCapabilityAccessContext.Describe(id, titles.GetValueOrDefault(id)));
 
-            context.Errors[ConnectionsKey] = [$"These MCP connections can't be added or removed with your access: {string.Join(", ", names)}."];
+            context.Errors[ConnectionsKey] = [S["These MCP connections can't be added or removed with your access: {0}.", string.Join(", ", names)].Value];
         }
     }
 }

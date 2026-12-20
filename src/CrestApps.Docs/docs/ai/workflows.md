@@ -45,7 +45,7 @@ This task exposes the same parameters available in the **Chat interactions** exp
 
 - **Content** — result property name, prompt template, orchestrator, chat deployment, utility deployment, system instructions, prompt template selectors, max response tokens, temperature, top P, frequency penalty, and presence penalty.
 - **Knowledge** — data source, restrict answers to retrieved data only, strictness, retrieved documents, and the OData filter (contributed by the **AI Data Sources** feature); document retrieval mode and uploaded knowledgebase files (contributed by the **AI Documents** feature).
-- **Capabilities** — tools, tool instances (contributed by the **AI Tool Instances** feature), MCP connections (contributed by the **AI MCP** feature), and A2A connections (contributed by the **AI A2A** feature).
+- **Capabilities** — tools, tool instances (contributed by the **AI Tool Instances** feature), MCP connections (contributed by the **AI MCP** feature), and A2A connections (contributed by the **AI A2A** feature). The tools card lists only the tools the editing user may pick, as the profile editor does: a tool someone with more access picked stays on the task and is shown as kept, and a forged post can't add one.
 
 The **Run AI tools as** setting on the **Content** tab works as on the [profile task](#run-ai-tools-as).
 

@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
@@ -151,7 +152,7 @@ public sealed class AIProfileConnectionAccessCheckTests
 
         return new AIProfileMcpConnectionsDisplayDriver(
             store.Object,
-            new McpConnectionProfileAccessCheck(new FakeAuthorizationService((_, _) => mayManage), store.Object),
+            new McpConnectionProfileAccessCheck(new FakeAuthorizationService((_, _) => mayManage), store.Object, new PassThroughStringLocalizer<McpConnectionProfileAccessCheck>()),
             EditorHttpContext(),
             new PassThroughStringLocalizer<AIProfileMcpConnectionsDisplayDriver>());
     }
@@ -165,7 +166,7 @@ public sealed class AIProfileConnectionAccessCheckTests
 
         return new AIProfileA2AConnectionsDisplayDriver(
             store.Object,
-            new A2AConnectionProfileAccessCheck(new FakeAuthorizationService((_, _) => mayManage), store.Object),
+            new A2AConnectionProfileAccessCheck(new FakeAuthorizationService((_, _) => mayManage), store.Object, new PassThroughStringLocalizer<A2AConnectionProfileAccessCheck>()),
             EditorHttpContext(),
             new PassThroughStringLocalizer<AIProfileA2AConnectionsDisplayDriver>());
     }
@@ -176,6 +177,7 @@ public sealed class AIProfileConnectionAccessCheckTests
     private static ServiceProvider CreateServices(bool mayManage)
         => new ServiceCollection()
             .AddSingleton<IAuthorizationService>(new FakeAuthorizationService((_, _) => mayManage))
+            .AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))
             .AddSingleton(Connections(new McpConnection { ItemId = "crm", DisplayText = "CRM" }))
             .AddSingleton(Connections(new A2AConnection { ItemId = "partner", DisplayText = "Partner" }))
             .AddScoped<IAIProfileCapabilityAccessCheck, McpConnectionProfileAccessCheck>()

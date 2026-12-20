@@ -1,13 +1,18 @@
+using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Security.Services;
 
 namespace CrestApps.OrchardCore.AI.Core.Services;
 
@@ -35,6 +40,9 @@ public sealed class AIToolAccessRuleEditor
     private readonly IPermissionService _permissionService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _serviceProvider;
+
+    private Claim[] _visitorClaims;
 
     internal readonly IStringLocalizer S;
 
@@ -44,16 +52,22 @@ public sealed class AIToolAccessRuleEditor
     /// <param name="permissionService">The service that lists the permissions of the enabled features.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor, for the person who saves the rule.</param>
+    /// <param name="serviceProvider">
+    /// The services, for the role service (when the Roles feature is on) and the permission granting service, which tell
+    /// what the Anonymous role grants to visitors.
+    /// </param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIToolAccessRuleEditor(
         IPermissionService permissionService,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
+        IServiceProvider serviceProvider,
         IStringLocalizer<AIToolAccessRuleEditor> stringLocalizer)
     {
         _permissionService = permissionService;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
+        _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
 
@@ -197,6 +211,15 @@ public sealed class AIToolAccessRuleEditor
                 modelState.AddModelError(prefix, nameof(model.Permissions), S["You can only choose permissions you hold. You don't hold '{0}'.", name]);
                 valid = false;
             }
+
+            // A permission the Anonymous role holds lets every visitor in, which is what anyone means. A name saved before
+            // may stay, like an unknown one, so a role granted to visitors later does not block every edit of the record;
+            // the access gate still keeps visitors from a destructive or security tool whatever permission they hold.
+            if (!anyoneAllowed && !stored.Contains(name) && await IsGrantedToVisitorsAsync(permission))
+            {
+                modelState.AddModelError(prefix, nameof(model.Permissions), S["Visitors hold '{0}', so choosing it would let anyone call this tool, which it may not allow. Choose a permission visitors don't hold.", permission.Description?.Value ?? name]);
+                valid = false;
+            }
         }
 
         return valid;
@@ -260,7 +283,18 @@ public sealed class AIToolAccessRuleEditor
     {
         ArgumentNullException.ThrowIfNull(modelState);
 
-        var loosening = GetLoosening(stored, posted) & ~ignore;
+        var loosening = GetLoosening(stored, posted);
+
+        // A permission the Anonymous role holds lets every visitor in: moving to one from a rule that kept visitors out
+        // lets more callers in, even from signed-in users, which rank above a permission.
+        if (!loosening.HasFlag(AIToolAccessLoosening.Callers) &&
+            await AdmitsVisitorsAsync(posted) &&
+            !await AdmitsVisitorsAsync(stored))
+        {
+            loosening |= AIToolAccessLoosening.Callers;
+        }
+
+        loosening &= ~ignore;
 
         if (loosening == AIToolAccessLoosening.None)
         {
@@ -322,6 +356,58 @@ public sealed class AIToolAccessRuleEditor
         {
             model.RequiresApproval = storedApproval;
         }
+    }
+
+    /// <summary>
+    /// Tells whether a rule lets visitors in: anyone, or a permission the Anonymous role holds.
+    /// </summary>
+    private async Task<bool> AdmitsVisitorsAsync(AIToolAccessLevel level)
+    {
+        if (level.Callers == AIToolCallers.Anyone)
+        {
+            return true;
+        }
+
+        if (level.Callers == AIToolCallers.SignedInUsers)
+        {
+            return false;
+        }
+
+        foreach (var name in level.Permissions ?? [])
+        {
+            var permission = await _permissionService.FindByNameAsync(name);
+
+            if (permission is not null && await IsGrantedToVisitorsAsync(permission))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Tells whether the Anonymous role grants a permission, which Orchard Core then gives every visitor.
+    /// </summary>
+    private async Task<bool> IsGrantedToVisitorsAsync(Permission permission)
+    {
+        if (_visitorClaims is null)
+        {
+            var roleService = _serviceProvider.GetService<IRoleService>();
+
+            _visitorClaims = roleService is null
+                ? []
+                : [.. await roleService.GetRoleClaimsAsync(OrchardCoreConstants.Roles.Anonymous)];
+        }
+
+        if (_visitorClaims.Length == 0)
+        {
+            return false;
+        }
+
+        var grantingService = _serviceProvider.GetService<IPermissionGrantingService>();
+
+        return grantingService is not null && grantingService.IsGranted(new PermissionRequirement(permission), _visitorClaims);
     }
 
     private static int GetCallersRank(AIToolCallers callers)

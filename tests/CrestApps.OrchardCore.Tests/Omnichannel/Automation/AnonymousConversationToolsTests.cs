@@ -1,9 +1,12 @@
+using System.Security.Claims;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Handlers;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Tests.Architecture;
+using Microsoft.AspNetCore.Http;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Omnichannel.Automation;
@@ -94,8 +97,110 @@ public sealed class AnonymousConversationToolsTests
         // Assert
         Assert.Contains("AIConversationTools.AttachForVisitorAsync(", source, StringComparison.Ordinal);
         Assert.DoesNotContain("AIConversationTools.AttachAsync(", source, StringComparison.Ordinal);
-        Assert.Contains("SetVisitor()", path.Contains("VoiceAgentConversationLoop", StringComparison.Ordinal)
-            ? File.ReadAllText(Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), "src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/VoiceAgentConversationLoop.Completion.cs"))
-            : source, StringComparison.Ordinal);
+        var turnPath = path.Contains("VoiceAgentConversationLoop", StringComparison.Ordinal)
+            ? "src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/VoiceAgentConversationLoop.Completion.cs"
+            : path.Contains("AutomatedConversationHandler", StringComparison.Ordinal)
+                ? "src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.Compose.cs"
+                : path;
+        var turnSource = File.ReadAllText(Path.Combine(ProjectReferenceRulesTests.FindRepositoryRoot(), turnPath));
+
+        // A visitor scope, not the user setter: a scope opened around the turn would win over the setter.
+        Assert.Contains("BeginVisitorScope()", turnSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetVisitor()", turnSource, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that the automated reply opens its scopes in the method that runs the completion, before it, and that the
+    /// helper that builds the request opens none: a scope opened inside an async helper ends when the helper returns, so
+    /// the tools would run for whoever started the reply.
+    /// </summary>
+    [Fact]
+    public void TheAutomatedReply_OpensItsScopesWhereTheCompletionRuns()
+    {
+        // Arrange
+        var root = ProjectReferenceRulesTests.FindRepositoryRoot();
+        var handler = File.ReadAllText(Path.Combine(root, "src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.Compose.cs"));
+        var helper = File.ReadAllText(Path.Combine(root, "src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.Tools.cs"));
+        var compose = handler[handler.IndexOf("private async Task<string> ComposeAsync(", StringComparison.Ordinal)..];
+
+        // Assert
+        Assert.InRange(compose.IndexOf("BeginVisitorScope()", StringComparison.Ordinal), 0, compose.IndexOf("_completionService.CompleteAsync(", StringComparison.Ordinal));
+        Assert.InRange(compose.IndexOf("AIInvocationScope.Begin()", StringComparison.Ordinal), 0, compose.IndexOf("_completionService.CompleteAsync(", StringComparison.Ordinal));
+        Assert.DoesNotContain("BeginVisitorScope", helper, StringComparison.Ordinal);
+        Assert.DoesNotContain("Scope.Begin(", helper, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies why the scopes are opened where the completion runs: a visitor scope opened there is the caller of a tool
+    /// that runs after later awaits, over a service identity's scope around the turn, while one opened inside an async
+    /// helper is gone once the helper returns.
+    /// </summary>
+    [Fact]
+    public async Task AVisitorScope_ReachesTheToolsOnlyWhenOpenedWhereTheyRun()
+    {
+        // Arrange
+        var accessor = new UserAccessor(new HttpContextAccessor());
+        var service = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "service")], "AIService"));
+
+        using (accessor.BeginScope(service))
+        {
+            // Act: opened inside an async helper.
+            await OpenInAHelperAsync(accessor);
+            var afterHelper = await CallToolAsync(accessor);
+
+            // Act: opened where the tool runs.
+            bool whereItRuns;
+
+            using (accessor.BeginVisitorScope())
+            {
+                whereItRuns = await CallToolAsync(accessor);
+            }
+
+            // Assert
+            Assert.False(afterHelper);
+            Assert.True(whereItRuns);
+        }
+
+        static async Task OpenInAHelperAsync(UserAccessor accessor)
+        {
+            await Task.Yield();
+            accessor.BeginVisitorScope();
+        }
+
+        static async Task<bool> CallToolAsync(UserAccessor accessor)
+        {
+            await Task.Yield();
+
+            return AIToolCaller.FromPrincipal(accessor.User).IsVisitor;
+        }
+    }
+
+    /// <summary>
+    /// Verifies that the visitor scope of a text or call turn wins over a scope opened around it, such as a service
+    /// identity's, so the turn's tools are checked for a visitor, and that the outer caller comes back when it ends;
+    /// setting the user instead would have left the outer scope's principal in force.
+    /// </summary>
+    [Fact]
+    public void AVisitorScope_WinsOverAScopeAroundIt()
+    {
+        // Arrange
+        var accessor = new UserAccessor(new HttpContextAccessor());
+        var service = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "service")], "AIService"));
+
+        using (accessor.BeginScope(service))
+        {
+            // Act
+            using (accessor.BeginVisitorScope())
+            {
+                // Assert
+                Assert.True(AIToolCaller.FromPrincipal(accessor.User).IsVisitor);
+            }
+
+            Assert.Same(service, accessor.User);
+
+            accessor.SetVisitor();
+
+            Assert.Same(service, accessor.User);
+        }
     }
 }

@@ -16,11 +16,13 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Localization;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
@@ -171,6 +173,7 @@ public sealed class AIProfileSavePathAccessTests
             .AddSingleton(Options.Create(new AIToolDefinitionOptions()))
             .AddSingleton(profileManager.Object)
             .AddSingleton(Mock.Of<ICatalog<McpConnection>>())
+            .AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))
             .AddScoped<IAIProfileCapabilityAccessCheck, McpConnectionProfileAccessCheck>()
             .BuildServiceProvider();
     }

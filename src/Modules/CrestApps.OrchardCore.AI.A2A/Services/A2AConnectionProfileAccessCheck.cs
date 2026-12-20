@@ -3,6 +3,7 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.Core.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.AI.A2A.Services;
 
@@ -18,10 +19,16 @@ internal sealed class A2AConnectionProfileAccessCheck : IAIProfileCapabilityAcce
     private readonly IAuthorizationService _authorizationService;
     private readonly ICatalog<A2AConnection> _connections;
 
-    public A2AConnectionProfileAccessCheck(IAuthorizationService authorizationService, ICatalog<A2AConnection> connections)
+    internal readonly IStringLocalizer S;
+
+    public A2AConnectionProfileAccessCheck(
+        IAuthorizationService authorizationService,
+        ICatalog<A2AConnection> connections,
+        IStringLocalizer<A2AConnectionProfileAccessCheck> stringLocalizer)
     {
         _authorizationService = authorizationService;
         _connections = connections;
+        S = stringLocalizer;
     }
 
     public async ValueTask CheckAsync(AIProfileCapabilityAccessContext context, CancellationToken cancellationToken = default)
@@ -43,7 +50,7 @@ internal sealed class A2AConnectionProfileAccessCheck : IAIProfileCapabilityAcce
                 .ToDictionary(connection => connection.ItemId, connection => connection.DisplayText, StringComparer.OrdinalIgnoreCase);
             var names = refused.Select(id => AIProfileCapabilityAccessContext.Describe(id, titles.GetValueOrDefault(id)));
 
-            context.Errors[ConnectionsKey] = [$"These A2A connections can't be added or removed with your access: {string.Join(", ", names)}."];
+            context.Errors[ConnectionsKey] = [S["These A2A connections can't be added or removed with your access: {0}.", string.Join(", ", names)].Value];
         }
     }
 }

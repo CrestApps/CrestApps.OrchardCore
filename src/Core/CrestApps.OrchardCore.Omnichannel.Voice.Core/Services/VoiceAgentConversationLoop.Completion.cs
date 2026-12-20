@@ -99,7 +99,7 @@ public sealed partial class VoiceAgentConversationLoop
         using var conversationScope = AIConversationScope.Begin(conversation);
 
         // The tools run for the person on the line, whatever started this turn.
-        _userAccessor.SetVisitor();
+        using var visitorScope = _userAccessor.BeginVisitorScope();
 
         using var invocationScope = AIInvocationScope.Begin();
         invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);

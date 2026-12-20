@@ -527,7 +527,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             using var conversationScope = AIConversationScope.Begin(conversationContext);
 
                             // The tools run for the customer who texts, whatever started this reply.
-                            _userAccessor.SetVisitor();
+                            using var visitorScope = _userAccessor.BeginVisitorScope();
 
                             using var invocationScope = AIInvocationScope.Begin();
                             invocationScope.Context.ToolExecutionContext = new AIToolExecutionContext(profile);
