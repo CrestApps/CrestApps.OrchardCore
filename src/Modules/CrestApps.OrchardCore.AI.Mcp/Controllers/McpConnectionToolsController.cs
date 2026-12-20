@@ -1,10 +1,8 @@
 using CrestApps.Core;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
-using CrestApps.Core.AI.Mcp.Services;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
-using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -88,21 +86,18 @@ public sealed class McpConnectionToolsController : Controller
         await _metadataProvider.InvalidateAsync(connection.ItemId);
         var capabilities = await _metadataProvider.GetCapabilitiesAsync(connection);
 
-        var changes = _pinService.GetChanges(connection, capabilities)
-            .OrderBy(change => change.State == McpToolPinState.Accepted)
-            .ThenBy(change => change.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var review = _pinService.GetReview(connection, capabilities);
 
         var model = new McpConnectionToolsViewModel
         {
             ConnectionId = connection.ItemId,
             ConnectionName = connection.DisplayText,
-            IsHealthy = capabilities?.IsHealthy ?? false,
-            PendingCount = changes.Count(change => change.State != McpToolPinState.Accepted),
-            TooManyTools = (capabilities?.Tools?.Count ?? 0) > DefaultMcpToolPinService.MaxToolsPerListing,
-            List = new AdminListContext<McpToolPinChange>
+            IsHealthy = review.IsHealthy,
+            PendingCount = review.PendingCount,
+            TooManyTools = review.TooManyTools,
+            List = new AdminListContext<McpToolReviewItem>
             {
-                Source = changes,
+                Source = review.Items,
             },
         };
 
@@ -143,43 +138,56 @@ public sealed class McpConnectionToolsController : Controller
             return NotFound();
         }
 
-        // Only tools this connection lists now (or has pinned) can be accepted, and only pinned ones revoked: a posted
-        // name the page could not have shown is ignored. Revoking compares with no listing, so every pinned tool is one
-        // the page could show. Accepting stores only the selected tools; the others wait for review.
-        var changes = _pinService.GetChanges(
-            connection,
-            options?.BulkAction == McpConnectionToolsAction.Accept ? await _metadataProvider.GetCapabilitiesAsync(connection) : null) ?? [];
-
-        var pinned = new HashSet<string>(
-            changes.Where(change => change.State != McpToolPinState.New).Select(change => change.Name),
-            StringComparer.Ordinal);
-
-        var listed = options?.BulkAction == McpConnectionToolsAction.Accept
-            ? new HashSet<string>(changes.Select(change => change.Name), StringComparer.Ordinal)
-            : pinned;
-
-        var selected = McpToolReviewSelection.Parse(itemIds)
-            .Where(change => listed.Contains(change.Name) && (change.State != McpToolPinState.Removed || pinned.Contains(change.Name)))
-            .ToList();
-
-        if (selected.Count == 0)
-        {
-            await _notifier.WarningAsync(H["Select the tools first."]);
-
-            return RedirectToAction(nameof(Index), new { id });
-        }
-
+        // The shared review rules decide what a post may change: a posted name the page could not have shown is
+        // ignored, a tool is pinned by the hash the page showed, and a removed tool is forgotten only when the server
+        // answers without it. Each saves the connection when anything changed.
         switch (options?.BulkAction)
         {
             case McpConnectionToolsAction.Accept:
-                // The hashes the administrator was shown: a tool the server changed since stays hidden.
-                await _pinService.AcceptChangesAsync(connection, selected, HttpContext.RequestAborted);
-                await _notifier.SuccessAsync(H.Plural(selected.Count, "1 tool was accepted.", "{0} tools were accepted."));
+                var outcome = await _pinService.AcceptReviewedAsync(
+                    connection,
+                    await _metadataProvider.GetCapabilitiesAsync(connection),
+                    itemIds,
+                    HttpContext.RequestAborted);
+
+                if (outcome.Applied == 0)
+                {
+                    await _notifier.WarningAsync(outcome.Skipped == 0
+                        ? H["Select the tools first."]
+                        : H["Nothing changed: the server did not answer, or no longer lists the selected tools."]);
+
+                    break;
+                }
+
+                if (outcome.Accepted > 0)
+                {
+                    await _notifier.SuccessAsync(H.Plural(outcome.Accepted, "1 tool was accepted.", "{0} tools were accepted."));
+                }
+
+                if (outcome.Forgotten > 0)
+                {
+                    await _notifier.SuccessAsync(H.Plural(outcome.Forgotten, "1 removed tool was forgotten.", "{0} removed tools were forgotten."));
+                }
+
+                if (outcome.Skipped > 0)
+                {
+                    await _notifier.WarningAsync(H.Plural(outcome.Skipped, "1 tool was left as it was because the server did not answer or no longer lists it.", "{0} tools were left as they were because the server did not answer or no longer lists them."));
+                }
+
                 break;
 
             case McpConnectionToolsAction.Revoke:
-                await _pinService.RevokeToolsAsync(connection, selected.Select(change => change.Name), HttpContext.RequestAborted);
-                await _notifier.SuccessAsync(H.Plural(selected.Count, "1 tool was revoked. It is not offered until it is accepted again.", "{0} tools were revoked. They are not offered until they are accepted again."));
+                var revoked = await _pinService.RevokeReviewedAsync(connection, itemIds, HttpContext.RequestAborted);
+
+                if (revoked == 0)
+                {
+                    await _notifier.WarningAsync(H["Select accepted tools first."]);
+                }
+                else
+                {
+                    await _notifier.SuccessAsync(H.Plural(revoked, "1 tool was revoked. It is not offered until it is accepted again.", "{0} tools were revoked. They are not offered until they are accepted again."));
+                }
+
                 break;
 
             default:

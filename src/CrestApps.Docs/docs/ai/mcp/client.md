@@ -239,9 +239,10 @@ The **Rules of single tools** card lists the tools you accepted and the tools th
 A remote server can add a tool or change what one does at any time, so a tool is offered to the AI only while the server lists it exactly as an administrator accepted it. Open a connection's **Tools** page (the **Tools** button on the connection list, or the link on its editor; creating a connection opens it):
 
 - **New** tools were never accepted, and **Changed** tools have a different description or input than when they were accepted. Neither is offered until you accept it.
-- **Removed** tools were accepted and the server no longer lists them.
+- **Removed** tools were accepted and the server no longer lists them. When the server does not answer, the accepted tools show as **Unknown** instead: they stay accepted, you can revoke them, and accepting them changes nothing until the server answers.
+- **Will not be offered** marks a tool the AI never gets even once accepted: its input schema hides characters a person cannot see in a name, value or pattern, or the server lists more than 1,000 tools.
 - Each tool shows its description, its inputs and, under **Full input schema**, the whole schema the pin covers: descriptions, enums and defaults in it can carry instructions to the AI too.
-- Select tools and choose **Accept** to pin each one as the page showed it. A tool the server changed after the page loaded stays hidden until you review it again. Accepting a removed tool forgets it. **Revoke** stops offering the selected tools until they are accepted again.
+- Select tools and choose **Accept** to pin each one as the page showed it. A tool the server changed after the page loaded stays hidden until you review it again. Accepting a removed tool forgets it, but only when the server answers and still does not list it; when it does not answer, nothing is forgotten and the page says which tools were left as they were. **Revoke** stops offering the selected tools until they are accepted again.
 
 The page lists what the server lists when you open it, and says when tools were last accepted or revoked, in your time zone. It needs **Manage MCP connections**. The accepted tools are stored in the connection's `McpConnectionToolPins`, which recipes and deployments carry.
 

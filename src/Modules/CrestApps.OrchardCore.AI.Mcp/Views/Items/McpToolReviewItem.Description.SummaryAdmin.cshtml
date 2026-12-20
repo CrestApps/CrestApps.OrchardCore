@@ -2,10 +2,10 @@
 @using CrestApps.Core.AI.Mcp.Models
 @using OrchardCore.DisplayManagement.Views
 
-@model ShapeViewModel<McpToolPinChange>
+@model ShapeViewModel<McpToolReviewItem>
 
 @{
-    var tool = Model.Value.Tool;
+    var tool = Model.Value.Change.Tool;
     var parameters = new List<string>();
     string schemaJson = null;
 
@@ -24,7 +24,7 @@
 }
 
 <div class="admin-list-secondary">
-    @if (Model.Value.State == McpToolPinState.Changed)
+    @if (Model.Value.Change.State == McpToolPinState.Changed && !Model.Value.IsUnknown)
     {
         <div class="text-warning-emphasis">@T["The server changed this tool's description or input since it was accepted. Read them again before you accept it."]</div>
     }

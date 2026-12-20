@@ -18,7 +18,7 @@
 
 @if (!Model.IsHealthy)
 {
-    <div class="alert alert-warning" role="alert">@T["The server did not answer, so its tools could not be listed. Tools already accepted stay accepted; try again later."]</div>
+    <div class="alert alert-warning" role="alert">@T["The server did not answer, so its tools could not be listed. Tools already accepted stay accepted and show as Unknown: you can revoke them, and accepting them changes nothing until the server answers. Try again later."]</div>
 }
 else if (Model.PendingCount > 0)
 {

@@ -76,7 +76,7 @@ public sealed class Startup : StartupBase
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, McpConnectionAccessDisplayDriver>()
-            .AddDisplayDriver<McpToolPinChange, McpToolPinChangeDisplayDriver>();
+            .AddDisplayDriver<McpToolReviewItem, McpToolReviewItemDisplayDriver>();
     }
 }
 

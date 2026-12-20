@@ -4,7 +4,6 @@ using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Controllers;
-using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -12,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
 using Moq;
+using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 
@@ -25,54 +25,55 @@ public sealed class McpConnectionToolsTests
     private static readonly string _hash = new('a', 64);
 
     [Fact]
-    public void Selection_RoundTripsTheReviewedHash_AndRemovedTools()
+    public async Task Accept_ForgetsNothing_WhenTheServerDoesNotAnswer()
     {
-        // Arrange
-        var values = new[]
-        {
-            McpToolReviewSelection.Create(new McpToolPinChange("search", McpToolPinState.New, new McpServerCapability { Name = "search" }, _hash)),
-            McpToolReviewSelection.Create(new McpToolPinChange("old", McpToolPinState.Removed, null, null)),
-        };
+        // Arrange: the page showed "search" as removed; when the administrator accepts, the server does not answer, so
+        // every pinned tool looks removed.
+        var connection = new McpConnection { ItemId = "c1" };
+        var down = new McpServerCapabilities { IsHealthy = false, Tools = [] };
+        var metadata = new Mock<IMcpServerMetadataCacheProvider>();
+        metadata.Setup(provider => provider.GetCapabilitiesAsync(connection)).ReturnsAsync(down);
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, down)).Returns(
+        [
+            new McpToolPinChange("search", McpToolPinState.Removed, null, null),
+            new McpToolPinChange("delete", McpToolPinState.Removed, null, null),
+        ]);
+        var notifier = new Mock<INotifier>();
+
+        var controller = CreateController(connection, pins.Object, allowed: true, metadata.Object, notifier.Object);
 
         // Act
-        var changes = McpToolReviewSelection.Parse(values);
+        await controller.IndexPost("c1", new McpConnectionToolsOptions { BulkAction = McpConnectionToolsAction.Accept }, [":search", _hash + ":delete"]);
 
-        // Assert
-        Assert.Equal(2, changes.Count);
-        Assert.Equal("search", changes[0].Name);
-        Assert.Equal(_hash, changes[0].Hash);
-        Assert.Equal("old", changes[1].Name);
-        Assert.Equal(McpToolPinState.Removed, changes[1].State);
-        Assert.Null(changes[1].Hash);
-    }
-
-    [Theory]
-    [InlineData("search")]
-    [InlineData("nothex:search")]
-    [InlineData("ABCDEF:search")]
-    [InlineData(":")]
-    public void Selection_IgnoresValuesThisPageDidNotWrite(string value)
-    {
-        // Act
-        var changes = McpToolReviewSelection.Parse([value]);
-
-        // Assert
-        Assert.Empty(changes);
+        // Assert: the removed tool keeps its pin; the tool posted with a hash keeps the version the page showed.
+        pins.Verify(service => service.AcceptChangesAsync(
+            connection,
+            It.Is<IEnumerable<McpToolPinChange>>(changes => changes.Single().Name == "delete" && changes.Single().Hash == _hash),
+            It.IsAny<CancellationToken>()), Times.Once);
+        notifier.Verify(n => n.AddAsync(NotifyType.Warning, It.IsAny<LocalizedHtmlString>()), Times.Once);
     }
 
     [Fact]
-    public void Selection_CapsTheNumberAndLengthOfNames()
+    public async Task Index_ShowsTheAcceptedToolsAsUnknown_WhenTheServerDoesNotAnswer()
     {
         // Arrange
-        var values = Enumerable.Range(0, McpToolReviewSelection.MaxSelected + 10).Select(i => _hash + ":tool" + i)
-            .Prepend(_hash + ":" + new string('x', McpToolReviewSelection.MaxNameLength + 1));
+        var connection = new McpConnection { ItemId = "c1" };
+        var down = new McpServerCapabilities { IsHealthy = false, Tools = [] };
+        var metadata = new Mock<IMcpServerMetadataCacheProvider>();
+        metadata.Setup(provider => provider.GetCapabilitiesAsync(connection)).ReturnsAsync(down);
+        var pins = new Mock<IMcpToolPinService>();
+        pins.Setup(service => service.GetChanges(connection, down)).Returns([new McpToolPinChange("search", McpToolPinState.Removed, null, null)]);
+
+        var controller = CreateController(connection, pins.Object, allowed: true, metadata.Object);
 
         // Act
-        var changes = McpToolReviewSelection.Parse(values);
+        var model = Assert.IsType<McpConnectionToolsViewModel>(Assert.IsType<ViewResult>(await controller.Index("c1")).Model);
 
         // Assert
-        Assert.Equal(McpToolReviewSelection.MaxSelected - 1, changes.Count);
-        Assert.All(changes, change => Assert.True(change.Name.Length <= McpToolReviewSelection.MaxNameLength));
+        Assert.False(model.IsHealthy);
+        Assert.Equal(0, model.PendingCount);
+        Assert.True(Assert.Single(Assert.IsType<AdminListContext<McpToolReviewItem>>(model.List).Source).IsUnknown);
     }
 
     [Fact]
@@ -256,7 +257,7 @@ public sealed class McpConnectionToolsTests
         return pins;
     }
 
-    private static McpConnectionToolsController CreateController(McpConnection connection, IMcpToolPinService pins, bool allowed, IMcpServerMetadataCacheProvider metadata = null)
+    private static McpConnectionToolsController CreateController(McpConnection connection, IMcpToolPinService pins, bool allowed, IMcpServerMetadataCacheProvider metadata = null, INotifier notifier = null)
     {
         var manager = new Mock<ISourceCatalogManager<McpConnection>>();
         manager.Setup(m => m.FindByIdAsync(connection.ItemId)).ReturnsAsync(connection);
@@ -282,7 +283,7 @@ public sealed class McpConnectionToolsTests
             pins,
             authorization.Object,
             clock.Object,
-            Mock.Of<INotifier>(),
+            notifier ?? Mock.Of<INotifier>(),
             htmlLocalizer.Object,
             stringLocalizer.Object)
         {
