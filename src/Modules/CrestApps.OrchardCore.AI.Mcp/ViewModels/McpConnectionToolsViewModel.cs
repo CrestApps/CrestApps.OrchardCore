@@ -44,11 +44,13 @@ public class McpConnectionToolsViewModel
     /// Gets or sets how many tools are offered only from the first listing kept in memory, not from accepted tools stored
     /// on the connection.
     /// </summary>
+    [BindNever]
     public int UnsavedCount { get; set; }
 
     /// <summary>
     /// Gets or sets whether the server lists more tools than a connection may offer, so it offers none.
     /// </summary>
+    [BindNever]
     public bool TooManyTools { get; set; }
 
     /// <summary>
