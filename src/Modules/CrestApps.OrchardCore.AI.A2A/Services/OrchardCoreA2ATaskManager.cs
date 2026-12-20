@@ -45,6 +45,8 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
     /// <inheritdoc/>
     public async Task<SendMessageResponse> SendMessageAsync(SendMessageRequest request, A2ARequestContext requestContext, CancellationToken cancellationToken)
     {
+        EnsureStartsANewTask(request);
+
         var services = GetRequestServices();
         var context = await CreateExecutionContextAsync(services, request, cancellationToken);
 
@@ -103,9 +105,11 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
         A2ARequestContext requestContext,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        EnsureStartsANewTask(request);
+
         var services = GetRequestServices();
         var context = await CreateExecutionContextAsync(services, request, cancellationToken);
-        var taskId = request.Message?.TaskId ?? Guid.NewGuid().ToString();
+        var taskId = Guid.NewGuid().ToString();
 
         if (!string.IsNullOrWhiteSpace(context.ErrorMessage))
         {
@@ -121,29 +125,92 @@ internal sealed class OrchardCoreA2ARequestHandler : IA2ARequestHandler
             SingleWriter = true,
         });
 
-        var run = RunStreamingAsync(services, context, chunks.Writer, cancellationToken);
+        // A client that stops reading the stream ends the run with it: the run is cancelled and awaited before the
+        // request ends, so it never outlives the request's services and its failure is never left unobserved.
+        using var runCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var run = RunStreamingAsync(services, context, chunks.Writer, runCancellation.Token);
+        var completed = false;
 
-        yield return CreateStatusUpdate(taskId, context.ContextId, TaskState.Working, _clock.UtcNow);
-
-        await foreach (var chunk in chunks.Reader.ReadAllAsync(cancellationToken))
+        try
         {
-            yield return new StreamResponse
+            yield return CreateStatusUpdate(taskId, context.ContextId, TaskState.Working, _clock.UtcNow);
+
+            await foreach (var chunk in chunks.Reader.ReadAllAsync(cancellationToken))
             {
-                ArtifactUpdate = new TaskArtifactUpdateEvent
+                yield return new StreamResponse
                 {
-                    TaskId = taskId,
-                    ContextId = context.ContextId,
-                    Artifact = new Artifact
+                    ArtifactUpdate = new TaskArtifactUpdateEvent
                     {
-                        Parts = [Part.FromText(chunk)],
+                        TaskId = taskId,
+                        ContextId = context.ContextId,
+                        Artifact = new Artifact
+                        {
+                            Parts = [Part.FromText(chunk)],
+                        },
                     },
-                },
-            };
+                };
+            }
+
+            // The client read the whole stream: the run is observed here, and a failure of its own is answered as one.
+            completed = true;
+            var (ran, finalText) = await ObserveRunAsync(run, context, services);
+
+            yield return CreateStatusUpdate(taskId, context.ContextId, ran ? TaskState.Completed : TaskState.Failed, _clock.UtcNow, finalText);
+        }
+        finally
+        {
+            if (!completed)
+            {
+                await StopRunAsync(run, runCancellation, services);
+            }
+        }
+    }
+
+    private static async Task<(bool Ran, string Text)> ObserveRunAsync(Task<(bool Ran, string Text)> run, A2AExecutionContext context, IServiceProvider services)
+    {
+        try
+        {
+            return await run;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            services.GetRequiredService<ILogger<OrchardCoreA2ARequestHandler>>()
+                .LogError(ex, "Failed to execute agent '{AgentName}'.", context.Profile?.Name);
+
+            return (false, $"An error occurred while executing agent '{context.Profile?.Name}'.");
+        }
+    }
+
+    private static async Task StopRunAsync(Task<(bool Ran, string Text)> run, CancellationTokenSource runCancellation, IServiceProvider services)
+    {
+        if (!run.IsCompleted)
+        {
+            await runCancellation.CancelAsync();
         }
 
-        var (ran, finalText) = await run;
+        try
+        {
+            await run;
+        }
+        catch (OperationCanceledException)
+        {
+            // The client left; the run was cancelled with it.
+        }
+        catch (Exception ex)
+        {
+            services.GetRequiredService<ILogger<OrchardCoreA2ARequestHandler>>()
+                .LogWarning(ex, "A streamed A2A agent run failed after its client stopped reading the stream.");
+        }
+    }
 
-        yield return CreateStatusUpdate(taskId, context.ContextId, ran ? TaskState.Completed : TaskState.Failed, _clock.UtcNow, finalText);
+    private static void EnsureStartsANewTask(SendMessageRequest request)
+    {
+        // The host keeps no tasks, so a message naming a task cannot continue one: it is answered as if no task had the id,
+        // as CrestApps.Core's A2A hosts answer it.
+        if (request?.Message?.TaskId is { } taskId)
+        {
+            throw new A2AException($"Task '{taskId}' not found.", A2AErrorCode.TaskNotFound);
+        }
     }
 
     private static async Task<(bool Ran, string Text)> RunStreamingAsync(
