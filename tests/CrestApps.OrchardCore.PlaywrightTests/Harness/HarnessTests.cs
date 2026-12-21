@@ -112,6 +112,40 @@ public sealed class HarnessTests
         Assert.StartsWith("focus-visible: button#bare", finding, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("desktop", "", false)]
+    [InlineData("phone", "", false)]
+    [InlineData("desktop", "width: 1600px", true)]
+    [InlineData("phone", "width: 600px", true)]
+    public async Task OverflowCheck_FailsAPageWiderThanItsViewport_NotATableThatScrollsOnItsOwn(string viewportName, string style, bool overflows)
+    {
+        // Arrange: a phone zooms out to fit a page that is too wide, so its window grows with the page.
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName), signedIn: false);
+        await page.Page.SetContentAsync($"""
+            <!DOCTYPE html>
+            <html lang="en">
+              <head><title>Overflow</title><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+              <body>
+                <div style="overflow-x: auto"><div style="width: 3000px">Scrolls on its own</div></div>
+                <div id="box" style="{style}">Box</div>
+              </body>
+            </html>
+            """);
+
+        // Act
+        var findings = await page.CheckUxAsync();
+
+        // Assert
+        if (overflows)
+        {
+            Assert.StartsWith("horizontal-overflow: ", Assert.Single(findings), StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Empty(findings);
+        }
+    }
+
     [Fact]
     public async Task MissingPage_IsRecordedAsAProblem()
     {

@@ -16,16 +16,18 @@ namespace CrestApps.OrchardCore.Testing.Playwright;
 public static class UxChecker
 {
     private const string CheckScript = """
-        () => {
+        viewportWidth => {
           const findings = [];
           const width = document.documentElement.scrollWidth;
-          if (width > window.innerWidth + 1) {
+          // Not window.innerWidth: a phone zooms out to fit a page that is too wide, and that width grows with it.
+          const available = Math.min(document.documentElement.clientWidth, viewportWidth ?? Infinity);
+          if (width > available + 1) {
             const wide = [...document.querySelectorAll('body *')]
-              .filter(el => el.getBoundingClientRect().right > window.innerWidth + 1 && getComputedStyle(el).position !== 'fixed')
-              .filter(el => ![...el.children].some(child => child.getBoundingClientRect().right > window.innerWidth + 1))
+              .filter(el => el.getBoundingClientRect().right > available + 1 && getComputedStyle(el).position !== 'fixed')
+              .filter(el => ![...el.children].some(child => child.getBoundingClientRect().right > available + 1))
               .slice(0, 3)
               .map(el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''));
-            findings.push('horizontal-overflow: page is ' + width + ' px wide in a ' + window.innerWidth + ' px viewport (' + wide.join(', ') + ')');
+            findings.push('horizontal-overflow: page is ' + width + ' px wide in a ' + available + ' px viewport (' + wide.join(', ') + ')');
           }
           const text = document.body ? document.body.innerText : '';
           const utc = text.match(/[^\n]{0,30}\bUTC\b[^\n]{0,30}/);
@@ -43,6 +45,6 @@ public static class UxChecker
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        return await page.EvaluateAsync<string[]>(CheckScript);
+        return await page.EvaluateAsync<string[]>(CheckScript, page.ViewportSize?.Width);
     }
 }
