@@ -18,6 +18,15 @@ The solution is a set of building blocks. Each module owns one concept (an accou
 
 Before you add a module, a record type, a settings page, a provider or a shared helper, read [`docs/engineering/building-blocks.md`](docs/engineering/building-blocks.md), the catalog of which building block owns which concept and how to extend it. [`docs/engineering/reusability-audit-2026-11.md`](docs/engineering/reusability-audit-2026-11.md) lists the duplicates that still exist and the plan to remove them: never copy a pattern that the audit lists as a duplicate, even though the code is in the repository.
 
+### Design priority: reuse and low maintenance over upfront cost
+
+When choosing between a design that is quicker to build now and one that is slower to build but gives smaller, reusable building blocks, choose the reusable one. A higher upfront development cost is acceptable; coupling, duplication and large modules are not.
+
+* Prefer several small building blocks, each owning one concept and reusable to solve many problems, over one large module that does many things. Split a concept out when it can serve more than one consumer, even if only one consumer exists today.
+* Do not couple two building blocks to save time. Connect them through contracts in `.Abstractions`, observers, provider interfaces, workflows or a small bridge feature, so either side can be used, replaced or tested without the other.
+* Do not take a shortcut (a hard-coded consumer, a copied helper, a private record that duplicates a building block's) because the proper extension point is more work. Add the extension point to the owner.
+* Judge a design by its cost over its life (maintenance, reuse, migrations, testing), not by its cost to deliver the first feature. Plans and pull requests that pick the cheaper design over the reusable one must say why.
+
 ### The reuse ladder
 
 Take the first step that works, and say in the pull request which step you took:
