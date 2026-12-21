@@ -1043,6 +1043,13 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         });
         transaction.UpdatedUtc = now;
 
+        // The invoice's bill-to party owes the debt from now on, when the entry it takes over named none, so the party's
+        // members see it and its saved payment methods pay it.
+        if (string.IsNullOrEmpty(transaction.PayerKind) && invoice.BillTo?.Party is { IsEmpty: false } billTo)
+        {
+            transaction.SetPayer(billTo);
+        }
+
         // The debt's reminders name the invoice that took it over. Without its number a reminder would draw another one
         // from the same invoice series, so the customer would read two numbers for one debt and the series would skip one.
         transaction.InvoiceNumber = invoice.Number;
@@ -1084,6 +1091,14 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
         transaction.Title = S["Invoice {0}", invoice.Number].Value;
         transaction.Source = TransactionSource;
 
+        // The bill-to party owes the debt: it is the payer, whose members see and pay it and whose saved payment methods
+        // are charged for it, such as an account's. The owner is who reaches the debt without being one of the payer's
+        // members: the user billed, or else the invoice itself, reached by its pay link and its e-mailed reminders.
+        if (!party.IsEmpty)
+        {
+            transaction.SetPayer(party);
+        }
+
         if (string.Equals(party.Kind, PartyKinds.User, StringComparison.OrdinalIgnoreCase))
         {
             transaction.OwnerId = party.Id;
@@ -1095,11 +1110,6 @@ public sealed class DefaultInvoiceCommandService : IInvoiceCommandService
             transaction.OwnerKind = CustomerOwnerKind.Guest;
             transaction.GuestContactName = invoice.BillTo.Contact?.Name;
             transaction.GuestContactEmail = invoice.BillTo.Contact?.Email;
-        }
-
-        if (!party.IsEmpty)
-        {
-            transaction.SetPayer(party);
         }
 
         transaction.PayerContact = invoice.BillTo.Contact;

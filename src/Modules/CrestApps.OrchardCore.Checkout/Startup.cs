@@ -135,8 +135,15 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CheckoutSessionCustomerIndexProvider>()
             .AddIndexProvider<CustomerPaymentMethodIndexProvider>();
 
-        // The cards customers kept for charges made without them, filled by every checkout that keeps one.
+        // The payment methods parties kept for charges made without them, filled by every checkout that keeps one and by
+        // the payment methods page, and the parties whose methods pay what a party owes.
         services.AddScoped<ISavedPaymentMethodStore, SavedPaymentMethodStore>();
+        services.AddScoped<IPaymentMethodOwnerResolver, DefaultPaymentMethodOwnerResolver>();
+
+        // The storefront page where the people who pay for a party, such as an account's billing admins, manage its
+        // saved payment methods, and its entries in the account menu.
+        services.AddScoped<PartyPaymentMethodsAccess>();
+        services.AddNavigationProvider<PartyPaymentMethodsAccountMenu>();
         services.AddScoped<ICheckoutHandler, SavedPaymentMethodCheckoutHandler>();
         services.AddScoped<ICommercePersonalDataContributor, SavedPaymentMethodPersonalDataContributor>();
 

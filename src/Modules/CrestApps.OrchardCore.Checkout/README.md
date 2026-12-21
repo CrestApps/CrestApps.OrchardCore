@@ -44,7 +44,9 @@ bug to fix later:
 | `ICheckoutRecurringPaymentProvider` | Establish, change, and cancel a recurring agreement. |
 | `ICheckoutPaymentRefundProvider` | Give money back at the gateway. |
 | `ICheckoutRefundService` | The only way to issue a refund, so the ledger, tax allocation, and over-refund protection always apply. |
-| `ISavedPaymentMethodStore` | The cards each customer kept for charges made without them, filled by every checkout that keeps one. Charge one with `ITransactionCommandService.ChargeSavedPaymentMethodAsync`. |
+| `ISavedPaymentMethodStore` | The payment methods each party (a user, an account...) kept for charges made without them, filled by every checkout that keeps one and by an account's **Payment methods** page. Charge one with `ITransactionCommandService.ChargeSavedPaymentMethodAsync`. |
+| `IPaymentMethodOwnerResolver` | The parties whose payment methods pay what a party owes: the party, then the one its billing profile names (`PaymentMethodOwner`). |
+| `ICheckoutPaymentMethodSetupProvider` | Implemented by a provider that keeps a payment method without a payment, for an account's **Payment methods** page. |
 
 ## Adding a step
 

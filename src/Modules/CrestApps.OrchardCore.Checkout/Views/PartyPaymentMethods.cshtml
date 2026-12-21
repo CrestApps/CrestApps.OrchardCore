@@ -1,0 +1,110 @@
+@using CrestApps.OrchardCore.Checkout.ViewModels
+@using Microsoft.AspNetCore.Html
+@model PartyPaymentMethodsViewModel
+
+@*
+    The saved payment methods of a party the signed-in person pays for: each with a way to make it the default for
+    automatic payments or to remove it, and a way to add one through a payment provider.
+*@
+
+@{
+    Func<object, IHtmlContent> addForm = @<text>
+        @if (Model.SetupProviders.Count > 0)
+        {
+            <form method="post" action="@Url.Action("Add", "PartyPaymentMethods", new { area = "CrestApps.OrchardCore.Checkout", kind = Model.Party.Kind, id = Model.Party.Id })" class="d-flex flex-wrap align-items-end justify-content-center gap-2" data-add-payment-method>
+                @Html.AntiForgeryToken()
+                @if (Model.SetupProviders.Count == 1)
+                {
+                    <input type="hidden" name="providerKey" value="@Model.SetupProviders[0].Key" />
+                }
+                else
+                {
+                    <div class="text-start">
+                        <label class="form-label" for="party-payment-method-provider">@T["Payment provider"]</label>
+                        <select class="form-select w-auto mw-100" id="party-payment-method-provider" name="providerKey">
+                            @foreach (var option in Model.SetupProviders)
+                            {
+                                <option value="@option.Key">@option.DisplayName</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add a payment method"]
+                </button>
+            </form>
+        }
+        else
+        {
+            <p class="small text-body-secondary mb-0">@T["No payment provider on this site can add a payment method here. Contact us to set one up."]</p>
+        }
+    </text>;
+}
+
+<p class="text-body-secondary">@T["These payment methods pay what {0} owes without anyone at checkout, such as an invoice paid automatically when it is due. The default one is charged unless a payment names another.", Model.PartyName]</p>
+
+@if (Model.PaymentMethods.Count == 0)
+{
+    @await DisplayAsync(await New.CommerceAccountEmptyState(
+        Title: T["{0} has no saved payment methods.", Model.PartyName],
+        Hint: T["Add one, and the invoices set to be paid automatically are charged to it when they are due."],
+        Icon: "fa-solid fa-wallet",
+        Actions: addForm(null)))
+}
+else
+{
+    <ul class="list-group mb-4" aria-label="@T["Saved payment methods"]">
+        @foreach (var kept in Model.PaymentMethods)
+        {
+            var method = kept.PaymentMethod;
+            var description = method?.Describe();
+            <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2 py-3" data-payment-method="@kept.ItemId">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="fa-regular fa-credit-card fa-lg text-body-secondary" aria-hidden="true"></span>
+                    <div>
+                        <div class="fw-semibold">
+                            @description
+                            @if (kept.IsDefault)
+                            {
+                                <span class="badge text-bg-primary ms-1">@T["Default"]</span>
+                            }
+                        </div>
+                        <div class="small text-body-secondary">
+                            @if (method?.ExpirationMonth is int month && method.ExpirationYear is int year)
+                            {
+                                <span>@T["Expires {0:00}/{1}", month, year]</span>
+                                <span aria-hidden="true">·</span>
+                            }
+                            <span>@T["Added"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(kept.CreatedUtc, DateTimeKind.Utc), Format: "d"))</span>
+                            @if (kept.LastChargedUtc is DateTime lastCharged)
+                            {
+                                <span aria-hidden="true">·</span>
+                                <span>@T["Last charged"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(lastCharged, DateTimeKind.Utc), Format: "d"))</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    @if (!kept.IsDefault)
+                    {
+                        <form method="post" action="@Url.Action("MakeDefault", "PartyPaymentMethods", new { area = "CrestApps.OrchardCore.Checkout", kind = Model.Party.Kind, id = Model.Party.Id, methodId = kept.ItemId })">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">@T["Make default"]<span class="visually-hidden"> @description</span></button>
+                        </form>
+                    }
+                    <form method="post" action="@Url.Action("Remove", "PartyPaymentMethods", new { area = "CrestApps.OrchardCore.Checkout", kind = Model.Party.Kind, id = Model.Party.Id, methodId = kept.ItemId })">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger btn-sm">@T["Remove"]<span class="visually-hidden"> @description</span></button>
+                    </form>
+                </div>
+            </li>
+        }
+    </ul>
+
+    <h2 class="h5">@T["Add a payment method"]</h2>
+    <div class="d-flex">
+        @addForm(null)
+    </div>
+}
+
+<p class="small text-body-secondary mt-4 mb-0">@T["Payment methods are kept securely by the payment provider, not on this site."]</p>

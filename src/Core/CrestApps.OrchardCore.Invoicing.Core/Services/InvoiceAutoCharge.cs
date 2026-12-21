@@ -78,7 +78,7 @@ public sealed class InvoiceAutoCharge : IInvoiceObserver, ITransactionEventHandl
         {
             if (_logger.IsEnabled(LogLevel.Information))
             {
-                _logger.LogInformation("Invoice '{InvoiceId}' was not charged to a saved card ({Reason}); it is sent to be paid instead.", invoice.ItemId, string.Join(" ", scheduled.Errors));
+                _logger.LogInformation("Invoice '{InvoiceId}' was not charged to a saved payment method ({Reason}); it is sent to be paid instead.", invoice.ItemId, string.Join(" ", scheduled.Errors));
             }
 
             await SendAsync(invoice.ItemId, cancellationToken);

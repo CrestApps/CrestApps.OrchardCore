@@ -1,11 +1,15 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Parties.Models;
 
 namespace CrestApps.OrchardCore.Checkout.Models;
 
 /// <summary>
-/// A payment method a customer kept with a provider, so it can be charged again later without them present. It is
-/// recorded when a checkout that keeps the card (<see cref="CheckoutSession.SavePaymentMethod"/>) completes, and is
-/// read and charged through <see cref="ISavedPaymentMethodStore"/>.
+/// A payment method a party kept with a provider, so it can be charged again later without anyone present. It belongs to
+/// a party of any kind (<see cref="Owner"/>): a user who kept it at checkout, or an account whose billing admins added it.
+/// It is recorded when a checkout that keeps the method (<see cref="CheckoutSession.SavePaymentMethod"/>) completes or a
+/// provider sets one up (<see cref="ICheckoutPaymentMethodSetupProvider"/>), and is read and charged through
+/// <see cref="ISavedPaymentMethodStore"/>.
 /// </summary>
 public sealed class CustomerPaymentMethod
 {
@@ -20,9 +24,32 @@ public sealed class CustomerPaymentMethod
     public string ItemId { get; set; }
 
     /// <summary>
-    /// Gets or sets the identifier of the user the payment method belongs to.
+    /// Gets or sets the kind of party the payment method belongs to, one of the party kinds such as <c>User</c> or
+    /// <c>Account</c>. A payment method kept before owners had a kind belongs to a user.
+    /// </summary>
+    public string OwnerKind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the party named by <see cref="OwnerKind"/>, such as a user id or an account id.
     /// </summary>
     public string OwnerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the party the payment method belongs to. It is computed from <see cref="OwnerKind"/> and
+    /// <see cref="OwnerId"/>, so it is not stored.
+    /// </summary>
+    [JsonIgnore]
+    public PartyRef Owner
+    {
+        get => string.IsNullOrEmpty(OwnerId)
+            ? default
+            : new PartyRef(string.IsNullOrEmpty(OwnerKind) ? PartyKinds.User : OwnerKind, OwnerId);
+        set
+        {
+            OwnerKind = value.IsEmpty ? null : value.Kind;
+            OwnerId = value.IsEmpty ? null : value.Id;
+        }
+    }
 
     /// <summary>
     /// Gets or sets the payment method as the provider kept it: its references and how it is described to a person.

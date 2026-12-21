@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
 using CrestApps.OrchardCore.Locking;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
@@ -297,7 +298,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         if (request.CollectionMethod == InstallmentCollectionMethod.AutoCharge)
         {
             var kept = transaction.OwnerKind == CustomerOwnerKind.Authenticated && _savedPaymentMethodStore is { } cards
-                ? await cards.GetDefaultAsync(transaction.OwnerId, cancellationToken)
+                ? await cards.GetDefaultAsync(new PartyRef(PartyKinds.User, transaction.OwnerId), cancellationToken)
                 : null;
 
             card = kept?.PaymentMethod;
