@@ -141,15 +141,19 @@ public sealed class SitePage : IAsyncDisposable
         await Page.Locator("input[name='LoginForm.Password']").FillAsync(password);
         await Page.Locator("form:has(input[name='LoginForm.UserName']) button[type='submit']").First.ClickAsync();
 
-        try
-        {
-            await Page.WaitForURLAsync(url => !url.Contains("/Login", StringComparison.OrdinalIgnoreCase), new PageWaitForURLOptions { Timeout = 15_000 });
-        }
-        catch (TimeoutException)
-        {
-            var errors = await Page.Locator(".validation-summary-errors, .field-validation-error, .text-danger").AllInnerTextsAsync();
+        // The site either leaves the login page or shows why it did not; the first sign-in of a run can be slow while the
+        // pages it lands on compile, so only a shown error ends the wait early.
+        var signedIn = Page.WaitForURLAsync(url => !url.Contains("/Login", StringComparison.OrdinalIgnoreCase), new PageWaitForURLOptions { Timeout = 90_000 });
+        var refused = Page.Locator(".validation-summary-errors li, .field-validation-error:not(:empty)").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 90_000 });
 
-            throw new InvalidOperationException($"Signing in as '{userName}' failed: {string.Join(" ", errors).Trim()}");
+        // The wait that loses ends later, when it times out or the page closes; its failure is not news.
+        _ = refused.ContinueWith(wait => wait.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+        if (await Task.WhenAny(signedIn, refused) != signedIn || !signedIn.IsCompletedSuccessfully)
+        {
+            var errors = await Page.Locator(".validation-summary-errors, .field-validation-error").AllInnerTextsAsync();
+
+            throw new InvalidOperationException($"Signing in as '{userName}' failed: {string.Join(" ", errors).Trim()}", signedIn.Exception);
         }
 
         lock (_problems)
