@@ -1,0 +1,238 @@
+using System.Text;
+using CrestApps.Core;
+using CrestApps.OrchardCore.Ach.Services;
+using CrestApps.OrchardCore.Banking;
+using CrestApps.OrchardCore.Banking.DirectDeposit;
+using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Banking.Disbursements.Models;
+using CrestApps.OrchardCore.Banking.Disbursements.Services;
+using CrestApps.OrchardCore.Banking.Models;
+using CrestApps.OrchardCore.Banking.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Testing.Playwright;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.PlaywrightTests.Banking;
+
+/// <summary>
+/// The Direct Deposit batch screens after the Nacha code moved to the ACH library: the batch list, a released batch's
+/// disbursements, the bank file downloaded from the batch's actions and read back as a valid Nacha file, and a return
+/// file imported, at desktop and phone width.
+/// </summary>
+public sealed class DirectDepositBatchJourneyTests
+{
+    private const string RoutingNumber = "021000021";
+
+    private static readonly SemaphoreSlim _seedLock = new(1, 1);
+    private static BatchIds _batches;
+
+    private readonly SiteFixture _site;
+
+    public DirectDepositBatchJourneyTests(SiteFixture site)
+    {
+        _site = site;
+    }
+
+    public static TheoryData<string> Viewports
+        => new(Viewport.All.Select(viewport => viewport.Name));
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task DirectDepositBatches_ListShowDownloadAndImportReturns(string viewportName)
+    {
+        // Arrange
+        var batches = await SeedAsync();
+        await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
+
+        // Act + Assert: the batch list, with a released and an open batch.
+        var response = await page.GotoAsync("Admin/banking/disbursement-batches");
+        Assert.True(response?.Ok, $"The batch list answered {response?.Status}.");
+        Assert.True(await page.Page.GetByText("Payroll funding").CountAsync() >= 2, "The batch list shows the batches of the funding account.");
+        await CheckAsync(page, "banking-disbursement-batches");
+
+        // The bank file, downloaded from the released batch's actions.
+        var file = await DownloadAsync(page, batches.ReleasedId);
+        var read = new AchFileReader().Read(file);
+        Assert.Empty(read.Problems);
+        Assert.Equal(2, read.File.Batches.Single().Entries.Count);
+        Assert.Equal(223057L, read.File.Batches.Single().Entries.Sum(entry => entry.AmountCents));
+        Assert.All(file.Split("\r\n", StringSplitOptions.RemoveEmptyEntries), line => Assert.Equal(94, line.Length));
+
+        // The released batch's disbursements, each with its trace number.
+        response = await page.GotoAsync($"Admin/banking/disbursements?BatchId={batches.ReleasedId}");
+        Assert.True(response?.Ok, $"The batch's disbursements answered {response?.Status}.");
+        var traceNumbers = read.File.Batches.Single().Entries.Select(entry => entry.TraceNumber).ToList();
+        foreach (var traceNumber in traceNumbers)
+        {
+            await Assertions.Expect(page.Page.GetByText(traceNumber, new() { Exact = false })).ToBeVisibleAsync();
+        }
+
+        await CheckAsync(page, "banking-disbursement-batch");
+
+        // A return file for the first entry, imported on the returns page.
+        response = await page.GotoAsync("Admin/banking/disbursement-batches/returns");
+        Assert.True(response?.Ok, $"The returns page answered {response?.Status}.");
+        await CheckAsync(page, "banking-disbursement-returns");
+        await page.Page.Locator("input[type='file']").SetInputFilesAsync(new FilePayload
+        {
+            Name = "returns.ach",
+            MimeType = "text/plain",
+            Buffer = Encoding.ASCII.GetBytes(ReturnFile(file)),
+        });
+        await page.Page.Locator(".action-bar-bottom button[type='submit']").ClickAsync();
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        // The first viewport returns the entry; the next finds it returned already and says so.
+        await Assertions.Expect(page.Page.Locator(".alert").First).ToBeVisibleAsync();
+        await CheckAsync(page, "banking-disbursement-returns-imported");
+    }
+
+    private static async Task CheckAsync(SitePage page, string name)
+    {
+        var accessibility = await page.CheckAccessibilityAsync();
+        var ux = await page.CheckUxAsync();
+
+        await page.ScreenshotAsync(name);
+        PageAssert.NoFindings(name, page, accessibility, ux);
+    }
+
+    // Clicks 'Download the bank file' in the batch's actions, opening its menu first when the actions are a menu.
+    private static async Task<string> DownloadAsync(SitePage page, string batchId)
+    {
+        var link = page.Page.Locator($"a[href*='disbursement-batches/download/{batchId}']");
+
+        if (!await link.IsVisibleAsync())
+        {
+            var row = page.Page.Locator("li, tr, .card").Filter(new() { Has = link }).Last;
+            await row.Locator("[data-bs-toggle='dropdown']").First.ClickAsync();
+        }
+
+        var download = await page.Page.RunAndWaitForDownloadAsync(() => link.ClickAsync());
+        var path = await download.PathAsync();
+
+        // The browser records the link's request as aborted when it turns into a download; nothing else may go wrong.
+        Assert.All(page.Problems, problem => Assert.Contains($"disbursement-batches/download/{batchId}: net::ERR_ABORTED", problem, StringComparison.Ordinal));
+        page.ClearProblems();
+
+        return await File.ReadAllTextAsync(path, Encoding.ASCII);
+    }
+
+    // The bank's return of the file's first entry (R03, no account): the file header, the entry and its return addenda.
+    private static string ReturnFile(string file)
+    {
+        var lines = file.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        var entry = lines.First(line => line[0] == '6');
+        var traceNumber = entry[79..94];
+        var addenda = string.Concat("799", "R03", traceNumber, new string(' ', 6), entry[3..11], new string(' ', 44), "021000020000001");
+
+        return string.Join("\r\n", lines[0], entry, addenda) + "\r\n";
+    }
+
+    // Seeds, once for every viewport: a funding account set up for bank files, two verified payee accounts, a released
+    // batch of their two disbursements and an open batch of a third.
+    private async Task<BatchIds> SeedAsync()
+    {
+        if (_site.Host is null)
+        {
+            Assert.Skip("The journey seeds its batches on the hosted site.");
+        }
+
+        await _seedLock.WaitAsync(TestContext.Current.CancellationToken);
+
+        try
+        {
+            if (_batches is not null)
+            {
+                return _batches;
+            }
+
+            await _site.Host.EnableFeaturesAsync(
+                ShellSettings.DefaultShellName,
+                BankingConstants.Features.Banking,
+                DisbursementsConstants.Features.Disbursements,
+                DisbursementsConstants.Features.DirectDeposit);
+
+            _batches = await _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
+            {
+                var manager = services.GetRequiredService<IBankAccountManager>();
+                var bankAccounts = services.GetRequiredService<IBankAccountService>();
+                var disbursements = services.GetRequiredService<IDisbursementService>();
+                var calendar = services.GetRequiredService<IBankingCalendar>();
+                var localClock = services.GetRequiredService<ILocalClock>();
+
+                async Task<BankAccount> AccountAsync(string name, string number, PartyRef owner)
+                {
+                    var account = await manager.NewAsync();
+
+                    account.Name = name;
+                    account.HolderName = owner.IsEmpty ? "Contoso Ltd" : "Pat Doe";
+                    account.Owner = owner;
+                    account.BankName = "First Bank";
+                    Assert.Empty(bankAccounts.ApplyNumbers(account, RoutingNumber, number));
+                    await manager.CreateAsync(account);
+
+                    return account;
+                }
+
+                var origin = await AccountAsync("Payroll funding", "900111222", default);
+                origin.Put(new NachaOriginSettings
+                {
+                    Enabled = true,
+                    ImmediateDestinationName = "First Bank",
+                    ImmediateOrigin = "1123456789",
+                    ImmediateOriginName = "Contoso Ltd",
+                    CompanyName = "Contoso Ltd",
+                    CompanyIdentification = "1123456789",
+                    CompanyEntryDescription = "PAYROLL",
+                });
+                await manager.UpdateAsync(origin);
+
+                var ids = new List<string>();
+
+                foreach (var (staffId, number, amount) in new[] { ("pat", "123456789", 1250.50m), ("lee", "555000111", 980.07m), ("kim", "777000333", 300m) })
+                {
+                    var payee = await AccountAsync("Pay account", number, new PartyRef("Staff", staffId));
+
+                    Assert.True(await bankAccounts.ChangeStatusAsync(payee, BankAccountStatus.Verified, "Called the bank"));
+
+                    var result = await disbursements.CreateAsync(new DisbursementRequest
+                    {
+                        Payee = payee.Owner,
+                        PayeeName = "Pat Doe",
+                        Amount = amount,
+                        Method = DisbursementsConstants.Methods.Ach,
+                        SourceBankAccountId = origin.ItemId,
+                        DestinationBankAccountId = payee.ItemId,
+                        IdempotencyKey = "journey-" + staffId,
+                    });
+
+                    Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+                    ids.Add(result.Disbursement.ItemId);
+                }
+
+                var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
+                var arrival = calendar.NextBusinessDay(today);
+                var (released, problems) = await disbursements.CreateBatchAsync(DisbursementsConstants.Providers.Nacha, ids.Take(2), arrival);
+
+                Assert.Empty(problems);
+                Assert.Empty(await disbursements.ReleaseBatchAsync(released));
+
+                var (open, _) = await disbursements.CreateBatchAsync(DisbursementsConstants.Providers.Nacha, ids.Skip(2), arrival);
+
+                return new BatchIds(released.ItemId, open.ItemId);
+            });
+
+            return _batches;
+        }
+        finally
+        {
+            _seedLock.Release();
+        }
+    }
+
+    private sealed record BatchIds(string ReleasedId, string OpenId);
+}
