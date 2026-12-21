@@ -249,7 +249,8 @@ public sealed class DisbursementsAuthorizationTests
             Mock.Of<IDisplayManager<DisbursementReturnsViewModel>>(),
             Mock.Of<IUpdateModelAccessor>(),
             new AchFileReader(),
-            new EchoHtmlLocalizer<DisbursementBatchesController>());
+            new EchoHtmlLocalizer<DisbursementBatchesController>(),
+            RecipeRoundTrip.Localizer<DisbursementBatchesController>());
 
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User(userName) } };
 

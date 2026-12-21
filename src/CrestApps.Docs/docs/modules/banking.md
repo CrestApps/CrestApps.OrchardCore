@@ -391,7 +391,7 @@ With Bank File (ACH) on, Banking's **Check with** offers **Test entry (prenote)*
 
 #### Return and change files
 
-**Disbursement batches** → **Import a return file** reads the bank's file with the ACH library's `IAchFileReader` (`ReadDisbursementReturns`): each return addenda (type 99) marks its disbursement returned, each notice of change (type 98) corrects the payee's account.
+**Disbursement batches** → **Import a return file** reads the bank's file with the ACH library's `IAchFileReader` (`ReadDisbursementReturns`): each return addenda (type 99) marks its disbursement returned, each notice of change (type 98) corrects the payee's account. A dishonored (R61, R62, R67 to R70) or contested (R71 to R77) return changes no disbursement: the page lists it with its trace number, code and meaning, so someone can ask the bank where the payment stands. The page also lists a missing control and counts that don't match, which mean the file may be cut; the returns that were read are applied.
 
 ### Who sees which disbursements
 

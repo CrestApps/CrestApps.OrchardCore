@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -46,6 +47,7 @@ public sealed class DisbursementBatchesController : Controller
     private readonly IAchFileReader _achFileReader;
 
     internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
 
     public DisbursementBatchesController(
         IDisbursementBatchManager batches,
@@ -60,7 +62,8 @@ public sealed class DisbursementBatchesController : Controller
         IDisplayManager<DisbursementReturnsViewModel> returnsDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
         IAchFileReader achFileReader,
-        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer)
+        IHtmlLocalizer<DisbursementBatchesController> htmlLocalizer,
+        IStringLocalizer<DisbursementBatchesController> stringLocalizer)
     {
         _fileRecorder = fileRecorder;
         _returnsDisplayManager = returnsDisplayManager;
@@ -75,6 +78,7 @@ public sealed class DisbursementBatchesController : Controller
         _shellFeaturesManager = shellFeaturesManager;
         _notifier = notifier;
         H = htmlLocalizer;
+        S = stringLocalizer;
     }
 
     [Admin("banking/disbursement-batches", "DisbursementBatchesIndex")]
@@ -252,7 +256,7 @@ public sealed class DisbursementBatchesController : Controller
             text = await reader.ReadToEndAsync(HttpContext.RequestAborted);
         }
 
-        var (returns, notices, problems) = _achFileReader.ReadDisbursementReturns(text);
+        var (returns, notices, problems) = _achFileReader.ReadDisbursementReturns(text, S);
 
         // Only the disbursements the person may act on; a correction of bank numbers also needs Manage bank accounts.
         var access = await _access.GetFilterAsync(User, SourceAccessLevel.Manage, HttpContext.RequestAborted);

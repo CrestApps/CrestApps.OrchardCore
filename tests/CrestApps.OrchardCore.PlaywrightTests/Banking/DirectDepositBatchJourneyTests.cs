@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using CrestApps.Core;
@@ -76,7 +77,7 @@ public sealed class DirectDepositBatchJourneyTests
 
         await CheckAsync(page, "banking-disbursement-batch");
 
-        // A return file for the first entry, imported on the returns page.
+        // A return file with a return of the first entry and a dishonored return of the second, imported on the returns page.
         response = await page.GotoAsync("Admin/banking/disbursement-batches/returns");
         Assert.True(response?.Ok, $"The returns page answered {response?.Status}.");
         await CheckAsync(page, "banking-disbursement-returns");
@@ -91,6 +92,9 @@ public sealed class DirectDepositBatchJourneyTests
 
         // The first viewport returns the entry; a file imported again finds it returned already and changes nothing.
         await Assertions.Expect(page.Page.Locator(".alert").First).ToContainTextAsync(new Regex("(1 disbursement|0 disbursements) marked returned\\. 0 bank accounts corrected\\."));
+
+        // The dishonored return changes nothing and is the only problem of the complete file.
+        await Assertions.Expect(page.Page.Locator(".alert li")).ToHaveTextAsync([new Regex($"{traceNumbers[1]}: R61 is a dishonored return \\(Misrouted return\\)")]);
         await CheckAsync(page, "banking-disbursement-returns-imported");
     }
 
@@ -124,16 +128,33 @@ public sealed class DirectDepositBatchJourneyTests
         return await File.ReadAllTextAsync(path, Encoding.ASCII);
     }
 
-    // The bank's return of the file's first entry (R03, no account): the file header, the entry and its return addenda.
+    // The bank's complete return file: the file's first entry returned (R03, no account) and a dishonored return (R61) that
+    // names its second entry.
     private static string ReturnFile(string file)
     {
         var lines = file.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        var entry = lines.First(line => line[0] == '6');
-        var traceNumber = entry[79..94];
-        var addenda = string.Concat("799", "R03", traceNumber, new string(' ', 6), entry[3..11], new string(' ', 44), "021000020000001");
+        var entries = lines.Where(line => line[0] == '6').Take(2).ToList();
+        var hash = entries.Sum(entry => long.Parse(entry[3..11], CultureInfo.InvariantCulture)).ToString("D10", CultureInfo.InvariantCulture);
+        var credits = entries.Sum(entry => long.Parse(entry[29..39], CultureInfo.InvariantCulture)).ToString("D12", CultureInfo.InvariantCulture);
+        var totals = hash + new string('0', 12) + credits;
 
-        return string.Join("\r\n", lines[0], entry, addenda) + "\r\n";
+        return string.Join(
+            "\r\n",
+            lines[0],
+            lines.First(line => line[0] == '5'),
+            ReturnEntry(entries[0]),
+            string.Concat("799", "R03", entries[0][79..94], new string(' ', 6), entries[0][3..11], new string(' ', 44), "021000020000001"),
+            ReturnEntry(entries[1]),
+            string.Concat("799", "R61", entries[1][79..94], new string(' ', 6), entries[1][3..11], "   ", "021000020000777", "330", "03", new string(' ', 21), "021000020000002"),
+            "8220" + "000004" + totals + lines.First(line => line[0] == '8')[44..],
+            "9" + "000001" + "000001" + "00000004" + totals + new string(' ', 39),
+            new string('9', 94),
+            new string('9', 94)) + "\r\n";
     }
+
+    // The entry as a bank sends it back: the transaction code of a returned credit, with an addenda.
+    private static string ReturnEntry(string entry)
+        => string.Concat("621", entry[3..78], "1", entry[79..]);
 
     // Seeds, once for every viewport: a funding account set up for bank files, two verified payee accounts, a released
     // batch of their two disbursements and an open batch of a third.
