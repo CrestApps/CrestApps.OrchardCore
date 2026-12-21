@@ -380,9 +380,14 @@ src/
 
 tests/
 ├── CrestApps.OrchardCore.Tests/                          # Unit tests (most modules)
+├── CrestApps.OrchardCore.Testing/                        # Shared site host for integration and browser tests
+├── CrestApps.OrchardCore.Testing.Playwright/             # Shared browser pool, page checks and screenshots
+├── CrestApps.OrchardCore.PlaywrightTests/                # Site browser journeys, one folder per feature
 ├── CrestApps.OrchardCore.Commerce.IntegrationTests/
 ├── CrestApps.OrchardCore.ContactCenter.DistributedTests/ # Need Redis/PostgreSQL environment variables
 ├── CrestApps.OrchardCore.ContactCenter.FeatureActivationTests/
+├── CrestApps.OrchardCore.Learning.IntegrationTests/
+├── CrestApps.OrchardCore.Surveys.IntegrationTests/
 ├── CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/
 ├── CrestApps.OrchardCore.Telephony.PlaywrightTests/
 ├── CrestApps.OrchardCore.Benchmarks/
@@ -711,6 +716,19 @@ public sealed class FeatureStartup : StartupBase
 - Group related tests in nested folders matching source structure
 - Mock interfaces with test implementations (e.g., `TestCatalogEntryHandler<T>`)
 - Use Func<> delegates for flexible test behavior
+
+### Site and Browser Tests
+- A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
+- A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
+- Journeys through the site's own pages go in `tests/CrestApps.OrchardCore.PlaywrightTests`, in a folder named after the feature. Its `SiteFixture` hosts the site; add the features a journey needs to `SiteFixture.Features`.
+
+### UX Review and Browser Testing (required for every UI change)
+A pull request that adds or changes a screen (an admin page, a front-end page, an e-mail or a document) is not done until the screen has been reviewed and driven in a browser:
+- **A browser journey** in `tests/CrestApps.OrchardCore.PlaywrightTests` walks the screen's main task end to end, at `Viewport.Desktop` and `Viewport.Phone`, and ends each page with `PageAssert.NoFindings`: no console or script errors, no failed requests, no accessibility or UX finding in this repository's markup. A finding in Orchard Core's or a third party's markup is listed as upstream, never silenced in ours.
+- **A UX checklist** in the pull request body for each new or changed screen: layout and hierarchy, copy in sentence case, `<breadcrumb>`, admin lists through `<admin-list>` in both layouts, form buttons in the bottom action bar, dates in the user's time zone (never UTC), and the empty, loading, error, expired-link and no-permission states.
+- **Accessibility by hand** for what the script can't decide: a keyboard-only pass with visible focus, and a screen-reader pass on public and payment pages.
+- **Screenshots** of each screen at both viewports (the journey saves them with `SitePage.ScreenshotAsync`; CI uploads them as the `site-browser-screenshots` artifact) in the pull request.
+- **A manual pass on a fresh site** (`admin` / `Password1!`) before handing the change off, with the browser console open.
 
 ### Test Coverage
 - Add tests for new features and bug fixes

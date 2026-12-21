@@ -134,6 +134,12 @@ jobs:
       if: matrix.os == 'ubuntu-latest'
       run: |
         dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.Telephony.PlaywrightTests/CrestApps.OrchardCore.Telephony.PlaywrightTests.csproj
+    - name: Site browser tests
+      if: matrix.os == 'ubuntu-latest'
+      env:
+        CRESTAPPS_PLAYWRIGHT_REQUIRED: 'true'
+      run: |
+        dotnet test -c Release --no-build ./tests/CrestApps.OrchardCore.PlaywrightTests/CrestApps.OrchardCore.PlaywrightTests.csproj
     - name: Deploy release NuGet packages
       if: matrix.os == 'ubuntu-latest'
       run: |

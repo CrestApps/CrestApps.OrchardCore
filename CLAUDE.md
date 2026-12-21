@@ -28,6 +28,11 @@
 - Keep acronyms and product names (`API key`, `Client ID`, `JavaScript`), name other screen parts in single quotes (`Enable it on the 'Workflow' tab`), write "and" instead of "&".
 - Follow the "UI Text Casing" rules in `AGENTS.md` and `docs/engineering/ui-text-casing.md`. `tests/js/lint/ui-text-uses-sentence-case.test.js` guards them.
 
+## UX Review and Browser Testing
+
+- Every pull request that adds or changes a screen ships a Playwright journey in `tests/CrestApps.OrchardCore.PlaywrightTests` at desktop and phone width, a UX checklist and screenshots. Follow "UX Review and Browser Testing" in `AGENTS.md`.
+- Tests that need a running site host it with `OrchardTestHost` (`tests/CrestApps.OrchardCore.Testing`) and drive a browser with `tests/CrestApps.OrchardCore.Testing.Playwright`. Never write another test host.
+
 ## Dates and Times
 
 - Never show a user a UTC time unless they asked for one. Every date and time in the UI, reports, exports, emails and notices is converted with Orchard Core's `ILocalClock` (the user's or site's time zone); editors convert entered times back with `ILocalClock.ToUtcLenientAsync`. No `ToLocalTime()`, no formatting a stored UTC value directly, no "(UTC)" labels.
