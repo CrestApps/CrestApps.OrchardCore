@@ -1,0 +1,61 @@
+---
+sidebar_label: Follow-ups
+title: Follow-ups
+description: See which follow-ups are on their way about your records, pause, resume or cancel one, and set when each kind of follow-up is sent.
+technical_manual:
+  - modules/follow-ups
+---
+
+A follow-up reminds someone about a record on a schedule, such as a customer who has not signed a proposal after 2, 5 and 10 days. Each reminder is a **step**. Features start follow-ups for you and stop them when they are no longer needed; here you see what was sent and what is still to come, hold one back, and choose the schedule.
+
+| | |
+| --- | --- |
+| **Menu** | **Content** → **Follow-ups**, **Settings** → **Follow-ups** |
+| **Permission** | View follow-ups to see them; Manage follow-ups to pause, resume and cancel; Manage follow-up settings for the settings |
+| **Feature** | Follow-ups |
+
+<AskYourAdmin />
+
+## See the follow-ups
+
+1. Open **Content** → **Follow-ups**. The list opens on the open follow-ups, the one whose next step is due first on top.
+2. Narrow it with **Kind**, **State** (**Open**, **Active**, **Paused**, **Completed**, **Canceled** or **All states**) and **Next step due** (**Due now**, **Due today** or **Due this week**).
+3. Choose **View** to see every follow-up about that record, step by step. Some records also show this card on their own page.
+
+Each step shows what became of it, in your time zone:
+
+| Step | What it means |
+| --- | --- |
+| **Next** | The step that is sent next, with when it is due |
+| **Scheduled** | A later step |
+| **On hold** | The next step of a paused follow-up |
+| **Sent** | It was sent, with when |
+| **Skipped** | Nothing was sent this time, with why |
+| **Not sent** | Every try to send it failed. The steps after it still come |
+| **Canceled** | The follow-up ended before it was sent |
+
+When a try to send a step fails, the step says when it is tried next.
+
+## Pause, resume or cancel a follow-up
+
+- Choose **Pause** to hold the steps still to come, for example while you talk to the customer.
+- Choose **Resume** to go on. The steps still to come move later by the time the follow-up was paused, so they keep their spacing.
+- Choose **Cancel**, then **Cancel follow-up**, to stop it for good. A canceled follow-up can't be resumed.
+
+A step that was already on its way when you paused or canceled still goes out, once, and shows as **Sent**.
+
+## Set when follow-ups are sent
+
+1. Open **Settings** → **Follow-ups**. There is a card for each kind of follow-up your features offer. When the page says that no feature sends follow-ups, there is nothing to set yet.
+2. Change the fields below and choose **Save**.
+
+| Field | What it does |
+| --- | --- |
+| **Send these follow-ups** | Turns the kind on. When it is off, no new follow-up starts and the steps of open ones are skipped |
+| **Schedule** | When each step is sent, as days after the start separated by commas, such as `2, 5, 10`. Add **h** for hours, such as `4h`. At most 20 steps, each up to a year. Open follow-ups keep the schedule they started with |
+| **Send from** and **Send until** | The time of day steps may be sent, in the site's time zone. A step that comes due outside it waits for the next time it opens |
+| **Business hours** | Only sends while a business hours schedule is open, so weekends and holidays are left out. Shown when the Business Hours feature is on. See [Business hours schedules](./business-hours-schedules.md) |
+
+## Choose how follow-ups reach you
+
+A follow-up for someone with an account on the site comes as a notification. Each kind has its own type in your notification settings, so you choose how it reaches you. Anyone else gets an e-mail.

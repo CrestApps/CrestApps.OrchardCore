@@ -1,0 +1,81 @@
+---
+name: crestapps-follow-ups
+description: How to follow up on a module's records on a schedule with the CrestApps Follow-ups building block (CrestApps.OrchardCore.FollowUps) instead of writing another reminder loop. Use when a module needs to remind, nudge or chase someone about a record after 2, 5 and 10 days, or before or after a date - an unsigned proposal, a payment setup that is missing, a renewal notice, an hours upsell; when adding a kind of follow-up; when a workflow should start or stop one; or when a record's admin page should show its follow-ups. Covers AddFollowUpKind, IFollowUpKindHandler and FollowUpStepResult, IFollowUpService (ScheduleAsync, PauseAsync, ResumeAsync, CancelAsync, ListBySubjectAsync), FollowUpRequest, send windows, IFollowUpNoticeSender, IFollowUpObserver, the FollowUpTimeline view component, the Follow-up Due event and tasks, the send-once rule and its limit, settings recipes and tests.
+license: Apache-2.0
+metadata:
+  author: CrestApps Team
+  version: "1.0"
+---
+
+# Building on Follow-ups
+
+Follow-ups owns "do something about this record again after some time". Never add a background task that looks for records to remind about, a "last reminded" column, or a cache of what was sent. Reference `CrestApps.OrchardCore.FollowUps.Abstractions` only (`.Core` when you test with the real queue), never the module.
+
+The authoritative description is `src/CrestApps.Docs/docs/modules/follow-ups.md`. The engine is in `src/Core/CrestApps.OrchardCore.FollowUps.Core/Services/`: `DefaultFollowUpService` (people and modules change a follow-up), `FollowUpProcessor` (claims and settles), `FollowUpStepRunner` (sends one step and records it).
+
+Not this block: reminders of a calendar event (`ICalendarReminderOffsetProvider`), re-engagement inside an automated conversation (an Omnichannel cadence), and bulk sends (Outreach).
+
+## Add a kind
+
+1. Write the handler, an `IFollowUpKindHandler` with one method, `SendAsync(FollowUpStepContext, CancellationToken)`. `context.FollowUp` has the `Subject` (a `RecordRef`), the `Recipient` (a `PartyRef`) and your `Data`; `context.Step.Number` and `context.IsLastStep` say which step it is.
+2. Load the record first, and return `FollowUpStepResult.Stop(reason)` when it no longer needs following up. Do this even though you also cancel: the cancel and the step can cross.
+3. Register it in a startup marked `[RequireFeatures(FollowUpsConstants.Features.FollowUps)]`, or depend on the feature:
+
+   ```csharp
+   services.AddFollowUpKind<ProposalFollowUpHandler>("ProposalFollowUp", kind =>
+   {
+       kind.DisplayName = LocalizationSource.Create<ProposalFollowUpHandler>("Proposal follow-up");
+       kind.Description = LocalizationSource.Create<ProposalFollowUpHandler>("Asks the customer about a proposal they have not signed.");
+       kind.DefaultOffsets = [TimeSpan.FromDays(2), TimeSpan.FromDays(5), TimeSpan.FromDays(10)];
+   });
+   ```
+
+   Always set `DisplayName` and `Description`: they title the settings card and name the notification type. The name is stored and never changes. Leave the handler type out for a kind whose steps are sent by a workflow.
+4. Schedule it where the record starts to wait, and cancel it where it stops waiting, in the same unit of work as that change: `ScheduleAsync(new FollowUpRequest { Kind, Subject, AnchorUtc, Recipient, Data })` and `CancelAsync(kind, subject, reason)`. The caller's session saves both. `ScheduleAsync` returns `null` when the site turned the kind off; that is not an error.
+
+You get for free: the settings card (on or off, schedule, send window, business hours), the list, the timeline, pause and resume, the notification type, the workflow event, the recipe schema and the deployment step.
+
+## What a handler returns
+
+| Result | Use it when |
+| --- | --- |
+| `Sent(note)` | The message, notice or task is on its way. The note shows on the timeline |
+| `Skipped(reason)` | There is nothing to say this time, but a later step may have something |
+| `Stop(reason)` | The record no longer needs following up |
+| `Retry(error)` or an exception | It could not be sent now. Tried 10 times over about a day, then the step is recorded as failed and the next one still comes |
+
+Notes and reasons are shown to people who may view follow-ups: no secrets, no exception text.
+
+Tell people with `IFollowUpNoticeSender` (a notification for a site user, an e-mail for anyone else), not with `IEmailService`. It returns `false` when the recipient can't be reached; decide between `Retry` and `Skipped`.
+
+## Sent once, and the one limit
+
+After the handler returns, its session is committed and the step is recorded on the follow-up as stored by then, even if a person paused or canceled it while the step went out. A recorded step is never sent again.
+
+- Send last, after everything that can fail: a handler that throws after sending is asked again.
+- A site that stops, or loses its database, between the send and the record sends the step again. So can a handler that runs over the five-minute lease. Where that would do harm, pass `{FollowUp.ItemId}:{Step.Number}` to the receiving system as an idempotency key. Never claim "exactly once" in docs or UI.
+- Never change the `FollowUp` you are handed; use `IFollowUpService`, or return `Stop`.
+
+## Observers and workflows
+
+`IFollowUpObserver` (`services.AddFollowUpObserver<T>()`) hears `Scheduled`, `StepDue`, `StepSkipped`, `StepFailed`, `Paused`, `Resumed`, `Canceled` and `Completed`. Changes through `IFollowUpService` are told in the caller's unit of work before it is saved; changes by the queue are told after they are saved, each observer in a scope of its own, and a failing one is only logged. For a kind without a handler the observers send the step, so there a failure is retried.
+
+Workflow activities: **Follow-up Due Event** (filter `FollowUpKind`), **Schedule Follow-up Task** (Done, Skipped, Failed) and **Cancel Follow-up Task** (Done, NotFound).
+
+## Show it on the record's page
+
+From a shape your `[RequireFeatures(FollowUpsConstants.Features.FollowUps)]` startup registers:
+
+```cshtml
+@await Component.InvokeAsync("FollowUpTimeline", new { subject = "Proposal:" + Model.ItemId })
+```
+
+It checks its own permissions and renders nothing without follow-ups. Its buttons are links, so it also works inside your page's form. Register an `IRecordSource` for your record (`AddRecordSource<T>()`), or lists show `Kind:Id` instead of a title.
+
+## Tests to add
+
+- A unit test of the handler: `Stop` when the record no longer waits, `Sent`, and what it does when the recipient can't be reached.
+- A test that the record's own change schedules and cancels the follow-up, in one save.
+- To run the queue, model on `tests/CrestApps.OrchardCore.Tests/FollowUps/FollowUpProcessorTests.cs` (a SQLite store with a clock you move) or `tests/CrestApps.OrchardCore.FollowUps.IntegrationTests` (a real site; `FollowUpProcessor.RunDueAsync` in a tenant scope, background tasks off). Give a test kind an always-open window (`new FollowUpSendWindow()`), or the test depends on the time of day.
+
+Update the docs page of your module, and `docs/engineering/building-blocks.md` when you extend this block.
