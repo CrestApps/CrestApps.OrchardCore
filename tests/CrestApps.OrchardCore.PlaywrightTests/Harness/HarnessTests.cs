@@ -76,6 +76,43 @@ public sealed class HarnessTests
     }
 
     [Fact]
+    public async Task FocusCheck_WaitsForTheRing_AndFailsOnlyTheControlWithoutOne()
+    {
+        // Arrange: a shadow that fades in as Bootstrap's does, an outline that grows in, a date input whose calendar button
+        // is the browser's own, and a control that shows nothing.
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en">
+              <head>
+                <title>Focus</title>
+                <style>
+                  button, input { outline: none; border: 1px solid #000; min-width: 48px; min-height: 48px; }
+                  .fades { transition: box-shadow .3s ease-in-out .1s; }
+                  .fades:focus, input:focus { box-shadow: 0 0 0 4px #0a58ca; }
+                  .grows { outline: 0 solid #0a58ca; transition: outline-width .3s ease-in-out .1s; }
+                  .grows:focus { outline-width: 4px; }
+                </style>
+              </head>
+              <body>
+                <h1>Focus</h1>
+                <button type="button" class="fades">Fades in</button>
+                <button type="button" class="grows" id="grows">Grows in</button>
+                <label for="day">Day</label> <input type="date" id="day">
+                <button type="button" id="bare">Bare</button>
+              </body>
+            </html>
+            """);
+
+        // Act
+        var findings = await page.CheckAccessibilityAsync();
+
+        // Assert
+        var finding = Assert.Single(findings, finding => finding.StartsWith("focus-visible: ", StringComparison.Ordinal));
+        Assert.StartsWith("focus-visible: button#bare", finding, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task MissingPage_IsRecordedAsAProblem()
     {
         // Arrange

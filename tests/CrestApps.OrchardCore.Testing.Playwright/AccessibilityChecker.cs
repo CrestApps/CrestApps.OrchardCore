@@ -141,9 +141,17 @@ public static class AccessibilityChecker
 
     // Whether the focused element shows where the focus is.
     private const string FocusScript = """
-        () => {
+        async () => {
           const el = document.activeElement;
           if (!el || el === document.body) return null;
+          // The last stop inside a date or time input is the browser's own picker button: the input is still the active
+          // element but no longer matches :focus, and a page cannot style that button.
+          if (el.matches('input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week]') && !el.matches(':focus')) return null;
+          // A focus style can be a transition, read once it ended; one that never ends is read after a second.
+          await Promise.race([
+            Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => null))),
+            new Promise(resolve => setTimeout(resolve, 1000)),
+          ]);
           const style = getComputedStyle(el);
           const shown = (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || (style.boxShadow && style.boxShadow !== 'none');
           let text = el.tagName.toLowerCase();
