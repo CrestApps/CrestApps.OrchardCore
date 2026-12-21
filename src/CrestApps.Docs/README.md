@@ -132,7 +132,7 @@ The build does this for every page of the latest version, so writers only have t
 - **`title` and `description`** are what a search result and an AI answer show. Write one sentence of up to about 160 characters that says what the page helps with. The manual's name is added to the browser title, because both manuals have pages such as *Accounts*.
 - **Open a page with what it is and what the reader can do**, before background and terms. Name the product and the feature; do not rely on the menu to say what "it" is.
 - **Structured data:** each page is a schema.org `TechArticle` with the date it last changed (`src/theme/DocItem/Metadata/`); the home page describes the site and the software (`src/pages/index.js`).
-- **For AI assistants:** `plugins/llms-txt.js` writes `/llms.txt`, one file for each manual, and a Markdown version of every page at its address plus `.md`. It turns `<YouTube>` into a link and removes other components. When you add a component whose words matter, teach the plugin to write them.
+- **For AI assistants:** `plugins/llms-txt.js` writes `/llms.txt`, one file each for the two manuals and the videos, and a Markdown version of every page at its address plus `.md`. It turns `<YouTube>` into a link and removes other components. When you add a component whose words matter, teach the plugin to write them.
 - **Addresses end with a slash** (`trailingSlash`), as GitHub Pages serves them.
 - **Older versions are not indexed** and are left out of the sitemap, so they do not compete with the latest pages. `static/robots.txt` lets every crawler in, AI crawlers included.
 - **Link previews** use `static/img/social-card.jpg` (1200 × 630).

@@ -2,7 +2,7 @@
 // describes:
 //
 // - /llms.txt lists every page with its description, in the order and groups of the menus;
-// - /llms-user-manual.txt and /llms-technical-manual.txt hold the whole text of one manual;
+// - /llms-user-manual.txt, /llms-technical-manual.txt and /llms-videos.txt hold the whole text of one menu's pages;
 // - every page has a Markdown version at its own address plus ".md", which the page names in its <head>
 //   (see src/theme/DocItem/Metadata).
 //
@@ -15,6 +15,7 @@ import videos from '../src/data/videos.json' with {type: 'json'};
 const MANUALS = [
     {key: 'user-manual', title: 'User Manual', sidebar: 'userManualSidebar', about: 'For people who use the app in the browser.'},
     {key: 'technical-manual', title: 'Technical Manual', sidebar: 'technicalSidebar', about: 'For developers and IT.'},
+    {key: 'videos', title: 'Videos', sidebar: 'videosSidebar', about: 'The chapters and transcript of each video.'},
 ];
 
 const trimSlash = (path) => path.replace(/\/+$/, '');
@@ -85,8 +86,12 @@ export default function llmsTxtPlugin() {
             for (const doc of version.docs) {
                 const source = await readFile(join(siteDir, doc.source.replace('@site/', '')), 'utf8');
                 const body = toMarkdown(source, doc, permalinks, siteUrl);
-                const heading = body.startsWith('# ') ? '' : `# ${doc.title}\n\n`;
-                const markdown = `${heading}${doc.description ? `> ${doc.description}\n\n` : ''}${body}\n`;
+                // The description goes under the page's own heading, when it has one.
+                const own = body.startsWith('# ') ? body.split('\n')[0] : null;
+                const markdown = [own ?? `# ${doc.title}`, doc.description && `> ${doc.description}`, own ? body.slice(own.length).trim() : body]
+                    .filter(Boolean)
+                    .join('\n\n')
+                    .concat('\n');
                 const file = join(outDir, markdownPath(doc.permalink).slice(siteConfig.baseUrl.length));
 
                 texts.set(doc.id, markdown);
@@ -130,6 +135,8 @@ export default function llmsTxtPlugin() {
                 ...MANUALS.map((manual) => `- [The whole ${manual.title} in one file](${siteUrl}${siteConfig.baseUrl}llms-${manual.key}.txt): ${manual.about}`),
             ];
 
+            const menuPages = new Set();
+
             for (const manual of MANUALS) {
                 const sections = [{title: '', ids: []}];
 
@@ -139,11 +146,19 @@ export default function llmsTxtPlugin() {
 
                 for (const section of listed) {
                     index.push('', `## ${manual.title}${section.title ? `: ${section.title}` : ''}`, '', ...section.ids.map(link));
+                    section.ids.forEach((id) => menuPages.add(id));
                 }
 
                 const full = listed.flatMap((section) => section.ids).map((id) => texts.get(id));
 
                 await writeFile(join(outDir, `llms-${manual.key}.txt`), `# ${siteConfig.title}: ${manual.title}\n\n${full.join('\n---\n\n')}`);
+            }
+
+            // Pages that only the footer or another page links to, such as the glossary.
+            const others = version.docs.filter((doc) => !menuPages.has(doc.id)).map((doc) => link(doc.id));
+
+            if (others.length > 0) {
+                index.push('', '## Other pages', '', ...others);
             }
 
             await writeFile(join(outDir, 'llms.txt'), `${index.join('\n')}\n`);

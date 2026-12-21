@@ -839,7 +839,7 @@ const sidebars = {
             className: icon('wrench'),
             link: {
                 type: 'generated-index',
-                title: 'Field Service',
+                title: 'Field Service Modules',
                 slug: '/modules/field-service',
                 description: 'The modules behind assets, work orders, dispatch and route optimization.',
             },
@@ -908,7 +908,7 @@ const sidebars = {
             className: icon('banknote'),
             link: {
                 type: 'generated-index',
-                title: 'Finance and Payroll',
+                title: 'Finance and Payroll Modules',
                 slug: '/modules/finance-and-payroll',
                 description: 'The banking, bank linking, approvals and payroll modules.',
             },
