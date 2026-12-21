@@ -69,6 +69,7 @@ internal static class AgentAvailabilityDiagnostics
     /// <param name="nowUtc">The current time.</param>
     /// <param name="startOfDayUtc">The start of the tenant's day.</param>
     /// <param name="liveAfterUtc">The oldest heartbeat that still counts as live.</param>
+    /// <param name="phoneOpen">Whether a phone of the agent's is open, or <see langword="null"/> when no provider can tell.</param>
     /// <returns>The diagnosis.</returns>
     public static AgentAvailabilityDiagnosis Diagnose(
         AgentProfile agent,
@@ -81,7 +82,8 @@ internal static class AgentAvailabilityDiagnostics
         IReadOnlySet<string> dashboardQueueIds,
         DateTime nowUtc,
         DateTime startOfDayUtc,
-        DateTime liveAfterUtc)
+        DateTime liveAfterUtc,
+        bool? phoneOpen = null)
     {
         ArgumentNullException.ThrowIfNull(agent);
         ArgumentNullException.ThrowIfNull(queues);
@@ -122,7 +124,7 @@ internal static class AgentAvailabilityDiagnostics
             RecordedState = recorded?.CurrentState,
             RecordedSinceUtc = recorded?.ChangedUtc,
             Queues = GetQueueIds(agent)
-                .Select(queueId => GetEligibility(agent, session, activeInteractionCount, queueId, queues, liveAfterUtc))
+                .Select(queueId => GetEligibility(agent, session, activeInteractionCount, queueId, queues, liveAfterUtc, phoneOpen))
                 .OrderBy(eligibility => eligibility.IsCampaign)
                 .ThenBy(eligibility => eligibility.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToArray(),
@@ -276,7 +278,8 @@ internal static class AgentAvailabilityDiagnostics
         int activeInteractionCount,
         string queueId,
         IReadOnlyDictionary<string, AgentAvailabilityQueueContext> queues,
-        DateTime liveAfterUtc)
+        DateTime liveAfterUtc,
+        bool? phoneOpen)
     {
         queues.TryGetValue(queueId, out var context);
 
@@ -284,7 +287,7 @@ internal static class AgentAvailabilityDiagnostics
         var isCampaign = campaignId is not null;
         var entitledToCampaign = isCampaign &&
             agent.AllowedCampaignIds?.Contains(campaignId, StringComparer.OrdinalIgnoreCase) == true;
-        var gate = AgentRoutingEligibility.Evaluate(agent, session, queueId, activeInteractionCount, liveAfterUtc);
+        var gate = AgentRoutingEligibility.Evaluate(agent, session, queueId, activeInteractionCount, liveAfterUtc, phoneOpen);
 
         // A campaign's own queue joins the agent's entitlements when they sign in to the campaign, so an agent entitled
         // to the campaign who is not signed in to it is told they are not signed in, not that they are not entitled.

@@ -3847,7 +3847,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services
     }
     public sealed class AgentAvailabilityService : CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentAvailabilityService
     {
-        public AgentAvailabilityService(CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentProfileManager agentManager, CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentSessionManager sessionManager, CrestApps.OrchardCore.ContactCenter.Core.Services.IInteractionManager interactionManager, Microsoft.Extensions.Options.IOptions<CrestApps.OrchardCore.ContactCenter.Core.Models.AgentAvailabilityOptions> options, OrchardCore.Modules.IClock clock) { }
+        public AgentAvailabilityService(CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentProfileManager agentManager, CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentSessionManager sessionManager, CrestApps.OrchardCore.ContactCenter.Core.Services.IInteractionManager interactionManager, Microsoft.Extensions.Options.IOptions<CrestApps.OrchardCore.ContactCenter.Core.Models.AgentAvailabilityOptions> options, OrchardCore.Modules.IClock clock, CrestApps.OrchardCore.ContactCenter.Core.Services.IAgentPhoneStatusService phoneStatusService, Microsoft.Extensions.Caching.Distributed.IDistributedCache cache, OrchardCore.Environment.Shell.ShellSettings shellSettings, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.ContactCenter.Core.Services.AgentAvailabilityService> logger) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.ContactCenter.Core.Models.AgentAvailability> GetAsync(string agentId, string queueId, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.ContactCenter.Core.Models.AgentAvailability> GetForDirectAsync(string agentId, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<CrestApps.OrchardCore.ContactCenter.Core.Models.AgentAvailability>> GetForQueueAsync(string queueId, System.Threading.CancellationToken cancellationToken = default) { }
@@ -5022,6 +5022,10 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services
                 "Queues",
                 "Campaigns"})]
         System.ValueTuple<System.Collections.Generic.IList<string>, System.Collections.Generic.IList<string>> ResolveMemberships(CrestApps.OrchardCore.ContactCenter.Core.Models.AgentProfile profile, System.Collections.Generic.IEnumerable<string> selectedQueueIds, System.Collections.Generic.IEnumerable<string> selectedCampaignIds);
+    }
+    public interface IAgentPhoneStatusService
+    {
+        System.Threading.Tasks.Task<bool?> HasOpenPhoneAsync(string userId, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IAgentPreDialCoordinator
     {
