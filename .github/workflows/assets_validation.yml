@@ -30,8 +30,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A merge queue group that only changes documentation, or where every pull request carries `skip-full-ci`, has no
-  # assets to build. The job is skipped, which satisfies the required check.
+  # A merge queue group that only changes documentation or other text files, or where every pull request carries
+  # `skip-full-ci`, has no assets to build. The job is skipped, which satisfies the required check.
   changes:
     name: Classify changes
     permissions:

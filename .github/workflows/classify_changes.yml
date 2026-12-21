@@ -1,6 +1,7 @@
 name: Classify Changes
 
-# Decides how much CI a merge queue group, or an approved pull request, needs. Full - CI calls it.
+# Decides how much CI a merge queue group, or an approved pull request, needs. Full - CI and the asset build call it so
+# both make the same call.
 #
 # Outputs `mode`:
 #
