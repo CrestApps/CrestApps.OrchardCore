@@ -56,8 +56,29 @@ CrestApps.Core writes to the log every call of a tool that changes data, deletes
 | AI tool call failed | Such a tool ran and failed. | Yes |
 | AI tool call refused | A tool's rule refused the caller. | Yes |
 | AI tools not offered | Tools were left out of what the AI was offered because the caller may not use them. It is recorded on every turn that leaves tools out. | No |
+| AI tool access changed | Someone changed who may use a tool: the rule of a tool instance, an agent, an MCP or A2A connection, an MCP prompt or resource, the tools accepted on an MCP connection, an API key's kind, roles, scopes, origins or profiles, the role a post-session task, a workflow AI task or a settings key acts as, or what the MCP server, the A2A host or WebMCP exposes. A change that lets more callers in is marked as loosened. | Yes |
 
-Turn each event on or off in the Audit Trail settings. An event keeps the tool, what it does, the outcome and the reason, the caller and how they called (chat, MCP server, workflow and so on), the profile, interaction and session, and the names of the arguments. Secret arguments are always redacted; argument values are kept only when `AIToolAuditOptions.LogArgumentValues` is on. The Audit Trail shows the event times in your time zone.
+Turn each event on or off in the Audit Trail settings. An event keeps the tool, what it does, the outcome and the reason, the caller and how they called (chat, MCP server, WebMCP, A2A, voice call, post-session task, or an agent, with the path the request came in by), who let the call run (no approval needed, a person, or a policy such as **Allow all**) and the trace id, the profile, interaction and session, and the names of the arguments. An access change keeps what changed, the value before and after, and who changed it. Secret arguments are always redacted. The Audit Trail shows the event times in your time zone.
+
+Without the **Audit Trail** feature these records are written to the site log only, so turn the feature on wherever you need to answer who called a tool or who opened one up.
+
+To keep the (redacted) argument values of each recorded call, set `LogArgumentValues` in the tenant's configuration, for example in `appsettings.json`:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "AI": {
+        "ToolAudit": {
+          "LogArgumentValues": true
+        }
+      }
+    }
+  }
+}
+```
+
+Argument values can hold personal data, so leave it off unless you need them.
 
 ## Orchard-specific AI function catalog
 

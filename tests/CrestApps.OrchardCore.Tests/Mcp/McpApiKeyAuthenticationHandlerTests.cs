@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Tests.Mcp;
 
@@ -318,6 +319,53 @@ public sealed class McpApiKeyAuthenticationHandlerTests
         Assert.Null(settings.ApiKey);
         Assert.Equal(AIApiKeys.Hash(ValidApiKey), settings.ApiKeyHash);
         Assert.False(McpServerApiKeys.Protect(settings));
+    }
+
+    /// <summary>
+    /// Verifies that a plain key stored by an older version or a recipe is replaced by its hash in the site settings, and
+    /// that settings already holding only a hash are not saved again.
+    /// </summary>
+    [Fact]
+    public async Task ProtectStoredKeyAsync_SavesTheHashInPlaceOfAStoredPlainKey_Once()
+    {
+        // Arrange
+        var site = new global::OrchardCore.Settings.SiteSettings();
+        site.Put(new McpServerSettings { ApiKey = ValidApiKey });
+        var siteService = new Moq.Mock<global::OrchardCore.Settings.ISiteService>();
+        siteService.Setup(service => service.LoadSiteSettingsAsync()).Returns(Task.FromResult<global::OrchardCore.Settings.ISite>(site));
+
+        // Act
+        await McpServerApiKeys.ProtectStoredKeyAsync(siteService.Object);
+        await McpServerApiKeys.ProtectStoredKeyAsync(siteService.Object);
+
+        // Assert
+        var stored = site.As<McpServerSettings>();
+        Assert.Null(stored.ApiKey);
+        Assert.Equal(AIApiKeys.Hash(ValidApiKey), stored.ApiKeyHash);
+        siteService.Verify(service => service.UpdateSiteSettingsAsync(site), Moq.Times.Once());
+    }
+
+    /// <summary>
+    /// Verifies that both ways a plain key reaches the database outside the settings page, the upgrade of an older site
+    /// and a recipe's Settings step, hash it: the migration and the recipe event each call the shared protect step.
+    /// </summary>
+    [Fact]
+    public void TheMigrationAndTheRecipeEvent_BothProtectAStoredPlainKey()
+    {
+        // Arrange
+        var root = CrestApps.OrchardCore.Tests.Architecture.ProjectReferenceRulesTests.FindRepositoryRoot();
+        var module = Path.Combine(root, "src", "Modules", "CrestApps.OrchardCore.AI.Mcp");
+
+        // Act
+        var migration = File.ReadAllText(Path.Combine(module, "Migrations", "McpServerApiKeyMigrations.cs"));
+        var recipeEvent = File.ReadAllText(Path.Combine(module, "Recipes", "McpServerApiKeyRecipeEvents.cs"));
+        var startup = File.ReadAllText(Path.Combine(module, "Startup.cs"));
+
+        // Assert
+        Assert.Contains("McpServerApiKeys.ProtectStoredKeyAsync(", migration, StringComparison.Ordinal);
+        Assert.Contains("McpServerApiKeys.ProtectStoredKeyAsync(", recipeEvent, StringComparison.Ordinal);
+        Assert.Contains("McpServerApiKeyMigrations", startup, StringComparison.Ordinal);
+        Assert.Contains("McpServerApiKeyRecipeEvents", startup, StringComparison.Ordinal);
     }
 
     private static void AssertValidTicket(AuthenticateResult result)

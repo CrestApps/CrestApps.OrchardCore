@@ -75,7 +75,9 @@ public sealed partial class AIToolCallerUsageTests
             var relative = Path.GetRelativePath(repositoryRoot, file).Replace('\\', '/');
             var text = File.ReadAllText(file);
 
-            if (!AIFunctionClass().IsMatch(text) || _allowed.ContainsKey(relative))
+            // A tool's helpers (AIModuleTools, AIProfileToolSupport and the like) read the caller for it, so they are held
+            // to the same rule.
+            if ((!AIFunctionClass().IsMatch(text) && !ToolHelperFile().IsMatch(Path.GetFileName(file))) || _allowed.ContainsKey(relative))
             {
                 continue;
             }
@@ -144,6 +146,9 @@ public sealed partial class AIToolCallerUsageTests
     [GeneratedRegex(@":\s*AIFunction\b|class \w+ToolBase\b|:\s*\w+ToolBase\b")]
     private static partial Regex AIFunctionClass();
 
-    [GeneratedRegex(@"GetService<IUserAccessor>\(\)\?\.User|HttpContext\??\.User\b")]
+    [GeneratedRegex(@"Get(Required)?Service<IUserAccessor>\(\)\??\.User\b|_userAccessor\??\.User\b|HttpContext\??\.User\b")]
     private static partial Regex DirectCallerRead();
+
+    [GeneratedRegex(@"(ToolSupport|ToolHelpers|ModuleTools|AgentTools|ToolResults)\.cs$")]
+    private static partial Regex ToolHelperFile();
 }

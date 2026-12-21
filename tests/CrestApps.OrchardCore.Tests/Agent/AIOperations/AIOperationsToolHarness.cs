@@ -15,6 +15,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
@@ -57,6 +58,8 @@ internal sealed class AIOperationsToolHarness
 
     public List<AIApiKey> UpdatedApiKeys { get; } = [];
 
+    public List<AIToolAccessChangeRecord> AccessChanges { get; } = [];
+
     public List<string> Roles { get; } = ["Administrator", "Editor", "Anonymous"];
 
     public List<AIChatSession> Sessions { get; } = [];
@@ -97,6 +100,8 @@ internal sealed class AIOperationsToolHarness
         services.AddSingleton<IAIProfileManager>(Profiles);
         services.AddSingleton(CreateClock());
         services.AddSingleton(CreateApiKeyStore());
+        services.AddSingleton<IAIToolAccessChangeSink>(new HarnessAccessChangeSink(AccessChanges));
+        services.AddScoped<AIToolAccessChangeRecorder>();
         services.AddSingleton(CreateRoleService());
         services.AddSingleton(CreateSessionManager());
         services.AddSingleton(CreateUsageService());
@@ -499,5 +504,20 @@ internal sealed class AIOperationsToolHarness
 
         public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object resource, string policyName)
             => Task.FromResult(AuthorizationResult.Failed());
+    }
+
+    private sealed class HarnessAccessChangeSink : IAIToolAccessChangeSink
+    {
+        private readonly List<AIToolAccessChangeRecord> _changes;
+
+        public HarnessAccessChangeSink(List<AIToolAccessChangeRecord> changes)
+            => _changes = changes;
+
+        public Task RecordAsync(AIToolAccessChangeRecord change, CancellationToken cancellationToken = default)
+        {
+            _changes.Add(change);
+
+            return Task.CompletedTask;
+        }
     }
 }

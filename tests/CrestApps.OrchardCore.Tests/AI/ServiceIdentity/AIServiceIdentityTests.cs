@@ -327,6 +327,39 @@ public sealed class AIServiceIdentityTests
     /// <summary>
     /// Grants a permission to any authenticated principal, as a page handler that opens a page to every customer does.
     /// </summary>
+    /// <summary>
+    /// Verifies that a record permission the Authenticated role holds is still refused to a service identity when it is
+    /// checked for one record: the record's handler is left to decide only a permission the base roles do not grant, so
+    /// Orchard Core's roles handler can never hand a service the Authenticated role's permission through a record.
+    /// </summary>
+    [Fact]
+    public async Task ARecordPermissionTheAuthenticatedRoleHolds_IsRefusedToARoleIdentity_ForARecord()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAuthorizationCore();
+        services.AddSingleton<IPermissionGrantingService, DefaultPermissionGrantingService>();
+        services.AddScoped<IAuthorizationHandler, PermissionHandler>();
+        services.AddScoped<IAuthorizationHandler, AuthenticatedRoleHandler>();
+        services.AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
+        services.Configure<AIServiceIdentityOptions>(options => options.RecordPermissions.Add(ViewOrders.Name));
+        services.AddSingleton(CreateRoleService());
+
+        var authorization = services.BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<IAuthorizationService>();
+        var notifier = AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.Workflow, "Notifier");
+
+        // Act
+        var forRecord = await authorization.AuthorizeAsync(notifier, "order-1", new PermissionRequirement(ViewOrders));
+        var withoutRecord = await authorization.AuthorizeAsync(notifier, ViewOrders);
+        var person = await authorization.AuthorizeAsync(SignedInUser(), "order-1", new PermissionRequirement(ViewOrders));
+
+        // Assert
+        Assert.False(forRecord.Succeeded);
+        Assert.False(withoutRecord);
+        Assert.True(person.Succeeded);
+    }
+
     private sealed class SignedInHandler : AuthorizationHandler<PermissionRequirement>
     {
         public static readonly Permission OpenToSignedIn = new("OpenToSignedIn", LocalizationSource.Create("Open to signed-in users"));

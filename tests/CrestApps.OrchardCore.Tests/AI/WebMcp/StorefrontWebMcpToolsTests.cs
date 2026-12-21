@@ -175,6 +175,80 @@ public sealed class StorefrontWebMcpToolsTests
     }
 
     /// <summary>
+    /// Verifies that a storefront call the gate refuses is audited as denied, on the WebMCP path, with the names of the
+    /// arguments it was sent. The gate's own reason, which can quote the arguments, is kept only where argument values are.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "call_access: limit reached")]
+    [InlineData(false, "call_access")]
+    public async Task ACallTheGateRefuses_IsAuditedOnTheWebMcpPath_WithTheGatesReason(bool logArgumentValues, string reason)
+    {
+        // Arrange
+        var gate = new Mock<IAIToolAccessGate>();
+        gate
+            .Setup(g => g.CanOfferAsync(It.IsAny<AIToolAccessSubject>(), It.IsAny<AIToolCaller>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        gate
+            .Setup(g => g.CanCallAsync(It.IsAny<AIToolAccessSubject>(), It.IsAny<AIToolCaller>(), It.IsAny<AIFunctionArguments>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(AIToolAccessDecision.Refuse("limit reached"));
+        var audit = new CapturingAuditSink();
+        var service = CreateService(new WebMcpOptions { ExposeAllTools = true }, gate.Object, audit: audit, logArgumentValues: logArgumentValues);
+
+        // Act
+        var result = await service.InvokeAsync(SafeTool.ToolName, new Dictionary<string, object> { ["text"] = "hi" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(WebMcpToolInvocationStatus.NotFound, result.Status);
+        var record = Assert.Single(audit.Records);
+        Assert.Equal(AIToolAuditOutcome.Denied, record.Outcome);
+        Assert.Equal(SafeTool.ToolName, record.ToolName);
+        Assert.Equal(reason, record.Reason);
+        Assert.Equal(AIToolCallPath.WebMcp, record.Path);
+        Assert.Equal(AIToolCallerTrust.Visitor, record.CallerTrust);
+        Assert.Contains("text", record.Arguments.Keys);
+    }
+
+    /// <summary>
+    /// Verifies that a tool chosen for the storefront that visitors may not use is audited as not offered when the tools
+    /// are listed, and its call as denied; a name nothing exposes, and the unsafe tools "expose all" never meant, are not.
+    /// </summary>
+    [Fact]
+    public async Task AChosenToolVisitorsMayNotUse_IsAuditedAsNotOffered_AndItsCallAsDenied()
+    {
+        // Arrange
+        var audit = new CapturingAuditSink();
+        var chosen = CreateService(new WebMcpOptions { Tools = [SafeTool.ToolName, UnsafeTool.ToolName] }, audit: audit);
+        var exposeAll = new CapturingAuditSink();
+        var all = CreateService(new WebMcpOptions { ExposeAllTools = true }, audit: exposeAll);
+
+        // Act
+        var listed = (await chosen.GetToolsAsync(TestContext.Current.CancellationToken)).Select(tool => tool.Name).ToList();
+        var call = await chosen.InvokeAsync(UnsafeTool.ToolName, new Dictionary<string, object> { ["text"] = "hi" }, TestContext.Current.CancellationToken);
+        var unknown = await chosen.InvokeAsync("noSuchTool", null, TestContext.Current.CancellationToken);
+        await all.GetToolsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal([SafeTool.ToolName], listed);
+        Assert.Equal(WebMcpToolInvocationStatus.NotFound, call.Status);
+        Assert.Equal(WebMcpToolInvocationStatus.NotFound, unknown.Status);
+        Assert.Equal(2, audit.Records.Count);
+
+        var notOffered = audit.Records[0];
+        Assert.Equal(AIToolAuditOutcome.NotOffered, notOffered.Outcome);
+        Assert.Equal(AIToolCallPath.WebMcp, notOffered.Path);
+        Assert.Equal("not_allowed", notOffered.DeniedToolReasons[UnsafeTool.ToolName]);
+
+        var denied = audit.Records[1];
+        Assert.Equal(AIToolAuditOutcome.Denied, denied.Outcome);
+        Assert.Equal(UnsafeTool.ToolName, denied.ToolName);
+        Assert.Equal("not_offered", denied.Reason);
+        Assert.Equal(AIToolCallPath.WebMcp, denied.Path);
+        Assert.Equal(0, UnsafeTool.Calls);
+
+        Assert.Empty(exposeAll.Records);
+    }
+
+    /// <summary>
     /// Verifies that a storefront tool runs for a visitor, whoever is signed in where the page loads: a tool that reads
     /// the caller never acts as the person whose browser holds the page.
     /// </summary>
@@ -334,9 +408,10 @@ public sealed class StorefrontWebMcpToolsTests
         Assert.Equal("safe: hi", Assert.Single(ok.Value.Content).Text);
     }
 
-    private static StorefrontWebMcpToolService CreateService(WebMcpOptions options, IAIToolAccessGate gate = null, ClaimsPrincipal user = null)
+    private static StorefrontWebMcpToolService CreateService(WebMcpOptions options, IAIToolAccessGate gate = null, ClaimsPrincipal user = null, IAIToolAuditSink audit = null, bool logArgumentValues = false)
     {
         var services = new ServiceCollection();
+        services.Configure<AIToolAuditOptions>(auditOptions => auditOptions.LogArgumentValues = logArgumentValues);
 
         // The user of the request, read by the tools through the user accessor.
         var httpContextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user ?? new ClaimsPrincipal(new ClaimsIdentity()) } };
@@ -356,6 +431,11 @@ public sealed class StorefrontWebMcpToolsTests
         if (gate is not null)
         {
             services.AddSingleton(gate);
+        }
+
+        if (audit is not null)
+        {
+            services.AddSingleton(audit);
         }
 
         var provider = services.BuildServiceProvider();
@@ -407,6 +487,18 @@ public sealed class StorefrontWebMcpToolsTests
         httpContext.Request.ContentType = "application/json";
 
         return httpContext;
+    }
+
+    private sealed class CapturingAuditSink : IAIToolAuditSink
+    {
+        public List<AIToolAuditRecord> Records { get; } = [];
+
+        public Task RecordAsync(AIToolAuditRecord record, CancellationToken cancellationToken = default)
+        {
+            Records.Add(record);
+
+            return Task.CompletedTask;
+        }
     }
 
     private abstract class EchoTool : AIFunction

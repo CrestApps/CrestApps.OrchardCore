@@ -141,6 +141,52 @@ public sealed class McpServerSettingsDisplayDriverTests
         Assert.Equal(valid ? null : "Support", settings.KeyRoleName);
     }
 
+    /// <summary>
+    /// Verifies that exposing every prompt or resource, including ones added later, is changed only by a user who may pick
+    /// every AI tool: for anyone else who manages the MCP server, the saved switches stay as they were, on or off.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, true, false)]
+    [InlineData(false, true, false, true)]
+    [InlineData(true, false, true, true)]
+    [InlineData(true, true, false, false)]
+    public async Task HostUpdateAsync_ExposeAllPromptsAndResources_ChangeOnlyForAUserWhoMayPickEveryTool(bool mayPickAll, bool stored, bool posted, bool expected)
+    {
+        // Arrange
+        var settings = new McpServerSettings { AuthenticationType = McpServerAuthenticationType.ApiKey, ExposeAllPrompts = stored, ExposeAllResources = stored };
+        Permission[] grants = mayPickAll
+            ? [McpServerPermissionsProvider.ManageMcpServerSettings, AIPermissions.AccessAnyAITool]
+            : [McpServerPermissionsProvider.ManageMcpServerSettings];
+        var driver = new McpServerHostSettingsDisplayDriver(
+            new ServiceCollection().BuildServiceProvider(),
+            TestSecurity.Granting(grants),
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
+            Mock.Of<IOptionsUpdateNotifier>(),
+            new PassThroughStringLocalizer<McpServerHostSettingsDisplayDriver>());
+        var context = new UpdateEditorContext(
+            Mock.Of<IShape>(),
+            groupId: string.Empty,
+            isNew: false,
+            htmlFieldPrefix: string.Empty,
+            Mock.Of<IShapeFactory>(),
+            layout: null,
+            new SameNamedFieldsUpdateModel(new PostedHostSettings { ExposeAllPrompts = posted, ExposeAllResources = posted }));
+
+        // Act
+        await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+
+        // Assert
+        Assert.Equal(expected, settings.ExposeAllPrompts);
+        Assert.Equal(expected, settings.ExposeAllResources);
+    }
+
+    private sealed class PostedHostSettings
+    {
+        public bool ExposeAllPrompts { get; set; }
+
+        public bool ExposeAllResources { get; set; }
+    }
+
     private static McpServerSettingsDisplayDriver CreateDriver(string[] pickable, params Permission[] grants)
         => CreateDriver(pickable, snapshots: null, grants);
 

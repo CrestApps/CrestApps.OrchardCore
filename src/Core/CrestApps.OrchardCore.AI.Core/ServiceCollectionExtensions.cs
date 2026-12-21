@@ -8,12 +8,14 @@ using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Infrastructure.Indexing;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.Core.AI.Realtime;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Fluid;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -51,6 +53,13 @@ public static class ServiceCollectionExtensions
         // The gate tells an API key, a host key or an OpenID application from a signed-in person before it decides.
         services.Replace(ServiceDescriptor.Scoped<IAIToolAccessGate, OrchardCoreAIToolAccessGate>());
 
+        // The tool audit reads its options, such as LogArgumentValues, from the tenant's configuration.
+        services.AddTransient<IConfigureOptions<AIToolAuditOptions>, AIToolAuditOptionsConfiguration>();
+
+        // Every change to who may use a tool goes to CrestApps.Core's sink, where Core records the MCP tools accepted and
+        // revoked too: to the log, and to the Audit Trail while it is on.
+        services.TryAddSingleton<IAIToolAccessChangeSink, LoggingAIToolAccessChangeSink>();
+
         // Work without a person (post-session tasks, workflow AI tasks, the MCP and A2A settings keys) acts as the role
         // its settings name, with exactly that role's permissions, or as a visitor.
         services.Replace(ServiceDescriptor.Scoped<IAIServiceIdentityProvider, OrchardCoreAIServiceIdentityProvider>());
@@ -62,7 +71,13 @@ public static class ServiceCollectionExtensions
             .AddScoped<IAIProfileCapabilityAccessCheck, AIAgentAccessProfileAccessCheck>()
             .AddScoped<IAIServiceIdentityRoleSource, AIProfilePostSessionRoleSource>()
             .AddScoped<ICatalogEntryHandler<AIProfile>, AIServiceIdentityProfileHandler>()
+            .AddScoped<ICatalogEntryHandler<AIProfile>, AIProfileAccessChangeHandler>()
+            .AddScoped<ICatalogEntryHandler<AIToolInstance>, AIToolInstanceAccessChangeHandler>()
+            .AddScoped<AIToolAccessChangeRecorder>()
             .AddScoped<IAuthorizationHandler, AIServiceIdentityPermissionHandler>();
+
+        // Settings editors keep their access changes until the action has run, so a form that is not saved records none.
+        services.Configure<MvcOptions>(options => options.Filters.Add<AIToolAccessChangeFlushFilter>());
 
         // Checked for a tool, an agent or a profile by handlers that grant them only for the record's own permission.
         services.Configure<AIServiceIdentityOptions>(options =>

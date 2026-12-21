@@ -146,7 +146,8 @@ public sealed class SaveAIToolInstanceTool : AIFunction
         instance.OwnerId ??= caller?.FindFirstValue(ClaimTypes.NameIdentifier);
         instance.Author ??= caller?.Identity?.Name;
 
-        var validation = await manager.ValidateAsync(instance, cancellationToken);
+        // The checks read the instance as it reads once saved, so a setting sent in other casing is not missed.
+        var validation = await manager.ValidateAsync(AISourceCatalogApi.AsStored(instance), cancellationToken);
 
         if (!validation.Succeeded)
         {
@@ -219,6 +220,7 @@ public sealed class SaveAIToolInstanceTool : AIFunction
         {
             copy.ItemId = instance.ItemId;
             copy.Name = instance.Name;
+            copy = AISourceCatalogApi.AsStored(copy);
 
             var validation = await manager.ValidateAsync(copy, cancellationToken);
 

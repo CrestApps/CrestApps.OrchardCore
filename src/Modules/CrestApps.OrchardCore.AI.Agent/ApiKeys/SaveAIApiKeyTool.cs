@@ -3,6 +3,7 @@ using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -171,10 +172,18 @@ public sealed class SaveAIApiKeyTool : AIFunction
             });
         }
 
+        var before = AIApiKeyAccessSettings.Get(key);
+
         key.Enabled = changed.Enabled;
         key.ExpiresUtc = changed.ExpiresUtc;
 
         await store.UpdateAsync(key, cancellationToken);
+
+        // Enabling a key again or moving its expiry later lets more in, so it is recorded like a change on the key's page.
+        if (services.GetService<AIToolAccessChangeRecorder>() is { } recorder)
+        {
+            await recorder.ChangedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, before, AIApiKeyAccessSettings.Get(key), cancellationToken);
+        }
 
         var localClock = services.GetRequiredService<ILocalClock>();
 

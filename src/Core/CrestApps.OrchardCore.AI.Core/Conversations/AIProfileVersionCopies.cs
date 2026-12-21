@@ -1,6 +1,9 @@
+using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.Core.Support;
 using Microsoft.Extensions.Logging;
 
@@ -81,6 +84,20 @@ public sealed class AIProfileVersionCopies
 
         if (existing is not null && existing.TryGet<AIProfileVersionCopy>(out var marker) && marker.SourceProfileId == profileId && marker.Version == version)
         {
+            // A copy made before, or before the profile was tightened, takes the profile's access as it is now.
+            if (AIProfileVersionCopyMapper.ApplyCurrentAccess(profile, existing))
+            {
+                await _profileManager.UpdateAsync(existing, cancellationToken: cancellationToken);
+
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation(
+                        "The copy of version {Version} of AI profile '{ProfileId}' took the profile's current access.",
+                        version,
+                        profileId.SanitizeLogValue());
+                }
+            }
+
             return existing;
         }
 
@@ -111,6 +128,7 @@ public sealed class AIProfileVersionCopies
 
         var created = await _profileManager.NewAsync(name, cancellationToken: cancellationToken);
         AIProfileVersionCopyMapper.CopyInto(copy, created);
+        AIProfileVersionCopyMapper.ApplyCurrentAccess(profile, created);
         await _profileManager.CreateAsync(created, cancellationToken);
 
         if (_logger.IsEnabled(LogLevel.Information))
@@ -168,5 +186,60 @@ internal static class AIProfileVersionCopyMapper
         target.PromptTemplate = source.PromptTemplate;
         target.Properties = source.Properties;
         target.Settings = source.Settings;
+    }
+
+    /// <summary>
+    /// Makes a copy of an earlier version never let in more than the profile does now: who may use it as an agent, the
+    /// role its work runs as and which tool calls wait for an approval are the current version's, and it is never always
+    /// available. The version that was tightened since cannot come back as a live, looser agent through a test case or a
+    /// workflow.
+    /// </summary>
+    /// <param name="current">The profile as it is now.</param>
+    /// <param name="copy">The copy.</param>
+    /// <returns>Whether the copy changed.</returns>
+    public static bool ApplyCurrentAccess(AIProfile current, AIProfile copy)
+    {
+        var before = Fingerprint(copy);
+
+        RemoveKey(copy.Properties, nameof(AIAgentAccessMetadata));
+
+        if (current.TryGet<AIAgentAccessMetadata>(out var rule))
+        {
+            copy.Put(rule);
+        }
+
+        RemoveKey(copy.Settings, nameof(AIServiceIdentitySettings));
+
+        if (current.GetSettings<AIServiceIdentitySettings>() is { } identity)
+        {
+            copy.WithSettings(identity);
+        }
+
+        RemoveKey(copy.Settings, nameof(AIToolApprovalSettings));
+
+        if (current.GetSettings<AIToolApprovalSettings>() is { } approval)
+        {
+            copy.WithSettings(approval);
+        }
+
+        if (copy.TryGet<AgentMetadata>(out var agent) && agent.Availability != AgentAvailability.OnDemand)
+        {
+            agent.Availability = AgentAvailability.OnDemand;
+            copy.Put(agent);
+        }
+
+        return !string.Equals(before, Fingerprint(copy), StringComparison.Ordinal);
+    }
+
+    private static string Fingerprint(AIProfile profile)
+        => JsonSerializer.Serialize(new object[] { profile.Properties, profile.Settings });
+
+    // The snapshot may hold a key in other casing than the type, which reads back as that type.
+    private static void RemoveKey(IDictionary<string, object> values, string key)
+    {
+        foreach (var name in values?.Keys.Where(name => string.Equals(name, key, StringComparison.OrdinalIgnoreCase)).ToList() ?? [])
+        {
+            values.Remove(name);
+        }
     }
 }

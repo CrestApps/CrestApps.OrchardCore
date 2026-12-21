@@ -14,6 +14,12 @@ namespace CrestApps.OrchardCore.AI.AuditTrail;
 /// </summary>
 internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
 {
+    // The lengths of the Audit Trail index columns: a longer value fails the whole commit on SQL Server, PostgreSQL and
+    // strict MySQL, which would lose the record and roll back the work of the request.
+    internal const int MaxCorrelationIdLength = 26;
+
+    internal const int MaxUserNameLength = 255;
+
     private readonly LoggingAIToolAuditSink _loggingSink;
     private readonly IAuditTrailManager _auditTrailManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -58,11 +64,22 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
         await _auditTrailManager.RecordEventAsync(new AuditTrailContext<AIToolAuditData>(
             GetEventName(record.Outcome),
             AIToolsAuditTrailEvents.CategoryName,
-            record.Outcome == AIToolAuditOutcome.NotOffered ? record.ProfileId ?? record.Path : record.ToolName,
+            GetCorrelationId(record),
             userId,
-            record.CallerName,
+            GetUserName(record),
             CreateData(record, _options.CurrentValue.LogArgumentValues)));
     }
+
+    /// <summary>
+    /// Gets the id that ties the record to its conversation: the profile, the session or the interaction, whichever is
+    /// known and fits the index column. The tool name stays in the event's data: many names are longer than the column.
+    /// </summary>
+    internal static string GetCorrelationId(AIToolAuditRecord record)
+        => new[] { record.ProfileId, record.SessionId, record.InteractionId }
+            .FirstOrDefault(id => !string.IsNullOrEmpty(id) && id.Length <= MaxCorrelationIdLength);
+
+    internal static string GetUserName(AIToolAuditRecord record)
+        => record.CallerName is { Length: > MaxUserNameLength } name ? name[..MaxUserNameLength] : record.CallerName;
 
     /// <summary>
     /// Creates the data an event keeps.
@@ -89,6 +106,14 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
                 ? new Dictionary<string, string>(record.Arguments)
                 : null,
             DeniedTools = record.DeniedTools?.ToList() ?? [],
+            DeniedToolReasons = record.DeniedToolReasons is { Count: > 0 } reasons ? new Dictionary<string, string>(reasons) : null,
+            DeniedToolCount = record.DeniedToolCount,
+            Approval = record.Approval.ToString(),
+            Approver = record.Approver,
+            CallId = record.CallId,
+            CallerId = record.CallerId,
+            TraceId = record.TraceId,
+            EntryPath = record.EntryPath,
         };
 
     /// <summary>
@@ -122,8 +147,20 @@ internal sealed class AuditTrailAIToolAuditSink : IAIToolAuditSink
     /// <returns>The user id, or <see langword="null"/>.</returns>
     internal static string GetUserId(AIToolAuditRecord record, ClaimsPrincipal requestUser)
     {
-        if (record.CallerTrust != AIToolCallerTrust.User ||
-            string.IsNullOrEmpty(record.CallerName) ||
+        // Only a person has a user id in the Audit Trail: an application's client id is not a user's.
+        if (record.CallerTrust != AIToolCallerTrust.User)
+        {
+            return null;
+        }
+
+        // CrestApps.Core records the caller's own id, which holds also when the call runs outside the request's user,
+        // such as a person's chat answered later.
+        if (!string.IsNullOrEmpty(record.CallerId))
+        {
+            return record.CallerId;
+        }
+
+        if (string.IsNullOrEmpty(record.CallerName) ||
             requestUser?.Identity?.IsAuthenticated != true ||
             !string.Equals(requestUser.Identity.Name, record.CallerName, StringComparison.Ordinal))
         {

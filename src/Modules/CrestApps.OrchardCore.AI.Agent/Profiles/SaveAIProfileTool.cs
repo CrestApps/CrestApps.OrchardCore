@@ -450,6 +450,9 @@ public sealed class SaveAIProfileTool : AIFunction
             ApplyPromptTemplates(copy, selections);
         }
 
+        // The checks read the copy as it reads once saved.
+        copy = AISourceCatalogApi.AsStored(copy);
+
         var validation = await profileManager.ValidateAsync(copy, cancellationToken);
 
         if (!validation.Succeeded)

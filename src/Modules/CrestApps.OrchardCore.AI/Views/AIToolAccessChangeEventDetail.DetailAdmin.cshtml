@@ -1,0 +1,45 @@
+@model CrestApps.OrchardCore.AI.AuditTrail.AIToolAccessChangeEventViewModel
+
+@{
+    var data = Model.Data;
+}
+
+<dl class="row mb-0">
+    <dt class="col-sm-3">@T["Record"]</dt>
+    <dd class="col-sm-9">
+        @data.ResourceType
+        @if (!string.IsNullOrEmpty(data.ResourceName))
+        {
+            <span>@data.ResourceName</span>
+        }
+        @if (!string.IsNullOrEmpty(data.ResourceId))
+        {
+            <code class="ms-1">@data.ResourceId</code>
+        }
+    </dd>
+    @if (!string.IsNullOrEmpty(data.Setting))
+    {
+        <dt class="col-sm-3">@T["Setting"]</dt>
+        <dd class="col-sm-9">@data.Setting</dd>
+    }
+    @if (!string.IsNullOrEmpty(data.Action))
+    {
+        <dt class="col-sm-3">@T["Change"]</dt>
+        <dd class="col-sm-9">@data.Action</dd>
+    }
+    <dt class="col-sm-3">@T["Before"]</dt>
+    <dd class="col-sm-9"><code class="text-break">@(string.IsNullOrEmpty(data.Before) ? T["(not set)"].Value : data.Before)</code></dd>
+    <dt class="col-sm-3">@T["After"]</dt>
+    <dd class="col-sm-9"><code class="text-break">@(string.IsNullOrEmpty(data.After) ? T["(not set)"].Value : data.After)</code></dd>
+    <dt class="col-sm-3">@T["Lets in more"]</dt>
+    <dd class="col-sm-9">
+        @if (data.Loosened)
+        {
+            <span class="badge text-bg-warning">@T["Yes"]</span>
+        }
+        else
+        {
+            @T["No"]
+        }
+    </dd>
+</dl>

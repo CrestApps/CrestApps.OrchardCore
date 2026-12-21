@@ -55,7 +55,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             Initialize<McpConnectionToolAccessViewModel>("McpConnectionToolAccess_Edit", async model =>
             {
                 model.ConnectionId = context is { IsNew: true } ? null : connection.ItemId;
-                var storedRules = GetRules(access);
+                var storedRules = GetRules(connection, access);
 
                 model.Tools = GetToolNames(connection, access)
                     .Select(name => ToRow(name, storedRules.GetValueOrDefault(name)))
@@ -89,7 +89,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
 
         // Tool names are matched ignoring case, as the tools are, so a rule stays on its tool when the server changes only
         // the case of its name.
-        var storedTools = GetRules(access);
+        var storedTools = GetRules(connection, access);
 
         // What was stored, before the posted values are copied over it, to find what a save loosens.
         var storedConnection = Snapshot(access);
@@ -195,7 +195,7 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             RequiresApproval = settings.RequiresApproval,
         };
 
-    private static AIToolAccessLevel GetToolLevel(AIToolConnectionAccessSettings connection, AIToolConnectionAccessSettings tool, AIToolAccessResource resource)
+    internal static AIToolAccessLevel GetToolLevel(AIToolConnectionAccessSettings connection, AIToolConnectionAccessSettings tool, AIToolAccessResource resource)
     {
         var level = AIToolAccessRuleEditor.GetConnectionLevel(connection, resource);
 
@@ -214,16 +214,30 @@ internal sealed class McpConnectionAccessDisplayDriver : DisplayDriver<McpConnec
             tool.Callers != AIToolCallers.Default ? AIToolAccessRuleEditor.GetCallerPermissions(tool, resource) : level.Permissions);
     }
 
-    // The stored rules by tool name, ignoring case; of two names that differ only in case, the first is kept.
-    private static Dictionary<string, AIToolConnectionAccessSettings> GetRules(McpConnectionAccessMetadata access)
+    // The stored rules by tool name, ignoring case, each the one the gate enforces for the tool: for an accepted tool, the
+    // rule Core's GetToolSettings finds for its name (stored under that exact name, or else the strictest of the other
+    // casings); for any other name, the first casing in ordinal order. The editor shows and changes the rule that is
+    // enforced, never another casing's, and saves one rule per tool, as CrestApps.Core requires.
+    internal static Dictionary<string, AIToolConnectionAccessSettings> GetRules(McpConnection connection, McpConnectionAccessMetadata access)
     {
         var rules = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (name, settings) in access?.Tools ?? [])
+        foreach (var (name, settings) in (access?.Tools ?? []).OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             if (!string.IsNullOrEmpty(name) && settings is not null)
             {
                 rules.TryAdd(name, settings);
+            }
+        }
+
+        if (connection is not null && connection.TryGet<McpConnectionToolPins>(out var pins) && pins.Tools is not null)
+        {
+            foreach (var name in pins.Tools.Keys)
+            {
+                if (access.GetToolSettings(name) is { } enforced)
+                {
+                    rules[name] = enforced;
+                }
             }
         }
 

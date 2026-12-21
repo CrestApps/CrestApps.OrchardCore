@@ -4,6 +4,7 @@ using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.ApiKeys;
 using CrestApps.OrchardCore.AI.Agent.ChatSessions;
 using CrestApps.OrchardCore.AI.Agent.Connections;
@@ -177,6 +178,58 @@ public sealed class AIOperationsToolsTests
         Assert.Contains("Only enabled and the expiry can be changed here", result, StringComparison.Ordinal);
         Assert.Equal(["Editor"], key.Roles);
         Assert.Empty(harness.UpdatedApiKeys);
+    }
+
+    /// <summary>
+    /// Verifies that enabling a key again and removing its expiry through the AI tool are recorded as access changes that
+    /// let more in, as the same change on the key's page is.
+    /// </summary>
+    [Fact]
+    public async Task SaveAIApiKey_RecordsTheChange_AsALoosening()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        harness.AddApiKey("server-1", AIApiKeyKind.Server, key =>
+        {
+            key.Enabled = false;
+            key.ExpiresUtc = AIOperationsToolHarness.UtcNow.AddDays(10);
+        });
+        using var services = harness.Build();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "server-1", ["enabled"] = true, ["removeExpiry"] = true });
+
+        // Assert
+        Assert.Single(harness.UpdatedApiKeys);
+        var enabled = Assert.Single(harness.AccessChanges, change => change.Setting == "enabled");
+        Assert.True(enabled.Loosened);
+        var expires = Assert.Single(harness.AccessChanges, change => change.Setting == "expires");
+        Assert.Equal(AIToolAccessChangeTypes.Removed, expires.Change);
+        Assert.True(expires.Loosened);
+        Assert.All(harness.AccessChanges, change => Assert.Equal("server-1", change.ResourceId));
+    }
+
+    /// <summary>
+    /// Verifies that deleting a key through the AI tool records the removal of its settings.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAIApiKey_RecordsTheRemoval()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        harness.AddApiKey("server-1", AIApiKeyKind.Server);
+        using var services = harness.Build();
+
+        // Act
+        await AgentToolTestContext.InvokeAsync(new DeleteAIApiKeyTool(), services, new() { ["apiKeyIds"] = new[] { "server-1" } });
+
+        // Assert
+        Assert.NotEmpty(harness.AccessChanges);
+        Assert.All(harness.AccessChanges, change =>
+        {
+            Assert.Equal(AIToolAccessChangeTypes.Removed, change.Change);
+            Assert.Equal("server-1", change.ResourceId);
+        });
     }
 
     [Fact]

@@ -75,4 +75,44 @@ public sealed class AIToolAuditData
     /// Gets or sets the tools not offered.
     /// </summary>
     public IList<string> DeniedTools { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets why each tool was not offered, by tool name, such as <c>not_allowed</c> or <c>offer_error</c>.
+    /// </summary>
+    public IDictionary<string, string> DeniedToolReasons { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many tools were not offered, which may be more than <see cref="DeniedTools"/> names.
+    /// </summary>
+    public int DeniedToolCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets who let the call run or decided against it: <c>NotRequired</c>, <c>Person</c> or <c>Policy</c>.
+    /// </summary>
+    public string Approval { get; set; }
+
+    /// <summary>
+    /// Gets or sets the person who answered the approval, when a person did.
+    /// </summary>
+    public string Approver { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id the model gave the call.
+    /// </summary>
+    public string CallId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the caller's stable id, or <see langword="null"/> for a visitor.
+    /// </summary>
+    public string CallerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the trace id of the request, to find it in the logs and traces.
+    /// </summary>
+    public string TraceId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the protocol the request came in by, such as <c>mcp</c>, when the call ran on another path.
+    /// </summary>
+    public string EntryPath { get; set; }
 }

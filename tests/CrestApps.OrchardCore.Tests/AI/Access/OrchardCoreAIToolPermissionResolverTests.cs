@@ -2,17 +2,23 @@ using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 
@@ -105,6 +111,70 @@ public sealed class OrchardCoreAIToolPermissionResolverTests
         // Assert
         var descriptor = Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IAIToolPermissionResolver));
         Assert.Equal(typeof(OrchardCoreAIToolPermissionResolver), descriptor.ImplementationType);
+    }
+
+    /// <summary>
+    /// Verifies the security wiring AddAICoreServices sets up: the Orchard Core gate, every profile capability check (the
+    /// agent's access rule among them), the access-change recorder and handlers, and the tool audit options read from
+    /// configuration. A check that is written but never registered protects nothing.
+    /// </summary>
+    [Fact]
+    public void AddAICoreServices_RegistersTheGateTheCapabilityChecksAndTheAccessChangeRecorder()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+
+        // Act
+        services.AddAICoreServices();
+
+        // Assert
+        Type ImplementationOf(Type serviceType)
+            => Assert.Single(services, descriptor => descriptor.ServiceType == serviceType).ImplementationType;
+
+        bool Has(Type serviceType, Type implementationType)
+            => services.Any(descriptor => descriptor.ServiceType == serviceType && descriptor.ImplementationType == implementationType);
+
+        Assert.Equal(typeof(OrchardCoreAIToolAccessGate), ImplementationOf(typeof(IAIToolAccessGate)));
+        Assert.True(Has(typeof(IAIProfileCapabilityAccessCheck), typeof(AIAgentAccessProfileAccessCheck)), "The agent access rule check is not registered.");
+        Assert.True(Has(typeof(IAIProfileCapabilityAccessCheck), typeof(AIServiceIdentityProfileAccessCheck)), "The post-session role check is not registered.");
+        Assert.True(Has(typeof(IAIProfileCapabilityAccessCheck), typeof(AIServiceIdentityWorkflowProfileAccessCheck)), "The workflow role check is not registered.");
+        Assert.True(Has(typeof(ICatalogEntryHandler<AIProfile>), typeof(AIProfileAccessChangeHandler)), "Agent rule changes are not recorded.");
+        Assert.True(Has(typeof(ICatalogEntryHandler<AIToolInstance>), typeof(AIToolInstanceAccessChangeHandler)), "Tool instance rule changes are not recorded.");
+        Assert.True(Has(typeof(AIToolAccessChangeRecorder), typeof(AIToolAccessChangeRecorder)));
+        Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(IAIToolAccessChangeSink));
+        Assert.True(Has(typeof(IConfigureOptions<AIToolAuditOptions>), typeof(AIToolAuditOptionsConfiguration)), "The tool audit options are not read from configuration.");
+
+        // Settings editors keep their changes until the action has run: without the filter, none would be recorded.
+        var mvcOptions = new MvcOptions();
+        using var provider = services.BuildServiceProvider();
+
+        foreach (var configure in provider.GetServices<IConfigureOptions<MvcOptions>>())
+        {
+            configure.Configure(mvcOptions);
+        }
+
+        Assert.Contains(mvcOptions.Filters, filter => filter is TypeFilterAttribute type && type.ImplementationType == typeof(AIToolAccessChangeFlushFilter));
+    }
+
+    /// <summary>
+    /// Verifies that LogArgumentValues is read from the tenant's CrestApps:AI:ToolAudit section.
+    /// </summary>
+    [Fact]
+    public void AIToolAuditOptions_AreReadFromTheTenantsConfiguration()
+    {
+        // Arrange
+        var configuration = new Mock<IShellConfiguration>();
+        var section = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string> { ["CrestApps:AI:ToolAudit:LogArgumentValues"] = "true" })
+            .Build();
+        configuration.Setup(c => c.GetSection(It.IsAny<string>())).Returns((string key) => section.GetSection(key));
+        var options = new AIToolAuditOptions();
+
+        // Act
+        new AIToolAuditOptionsConfiguration(configuration.Object).Configure(options);
+
+        // Assert
+        Assert.True(options.LogArgumentValues);
     }
 
     [Fact]

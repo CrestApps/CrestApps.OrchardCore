@@ -111,7 +111,7 @@ internal static class AIProfilesApiEndpoints
         return profile is null ? NotFound() : TypedResults.Ok(profile);
     }
 
-    private static async Task<Results<Created<AIProfile>, ValidationProblem, ProblemHttpResult>> CreateAsync(
+    internal static async Task<Results<Created<AIProfile>, ValidationProblem, ProblemHttpResult>> CreateAsync(
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
@@ -142,12 +142,15 @@ internal static class AIProfilesApiEndpoints
 
         var profile = await profileManager.NewAsync(body, httpContext.RequestAborted);
 
-        if (await CheckToolsAsync(null, profile, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
+        // The checks read the profile as it reads once saved, so a setting sent in other casing is not missed.
+        var stored = AISourceCatalogApi.AsStored(profile);
+
+        if (await CheckToolsAsync(null, stored, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
         {
             return refusedTools;
         }
 
-        var validation = await profileManager.ValidateAsync(profile, httpContext.RequestAborted);
+        var validation = await profileManager.ValidateAsync(stored, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
         {
@@ -159,7 +162,7 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.Created($"/{AIConversationsApiEndpoints.RoutePrefix}/profiles/{profile.ItemId}", profile);
     }
 
-    private static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
+    internal static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
         string profileId,
         JsonObject body,
         HttpContext httpContext,
@@ -194,6 +197,9 @@ internal static class AIProfilesApiEndpoints
         var copy = await profileManager.NewAsync(JsonSerializer.SerializeToNode(profile) is JsonObject current ? AISourceCatalogApi.Merge(current, body) : body, httpContext.RequestAborted);
         copy.ItemId = profile.ItemId;
         copy.Name = profile.Name;
+
+        // The checks read the copy as it reads once saved, so a setting sent in other casing is not missed.
+        copy = AISourceCatalogApi.AsStored(copy);
 
         if (await CheckToolsAsync(profile, copy, httpContext, toolAccessEvaluator, toolInstanceAccessor, toolDefinitions.Value, profileManager, authorizationService) is { } refusedTools)
         {

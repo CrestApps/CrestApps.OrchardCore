@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.AI.A2A.Migrations;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
 using CrestApps.OrchardCore.AI.A2A.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
@@ -54,6 +55,7 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<A2AConnectionAccessPermissionsProvider>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionHandler>();
         services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionSettingsHandler>();
+        services.AddScoped<ICatalogEntryHandler<A2AConnection>, A2AConnectionAccessChangeHandler>();
         services.AddDisplayDriver<A2AConnection, A2AConnectionDisplayDriver>();
         services.AddDisplayDriver<A2AConnection, A2AConnectionAccessDisplayDriver>();
     }
@@ -90,6 +92,11 @@ public sealed class A2AHostStartup : StartupBase
             .AddSiteDisplayDriver<A2AHostKeyIdentityDisplayDriver>()
             .AddNavigationProvider<AISiteSettingsAdminMenu>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, A2APermissions.ManageA2AHostSettings);
+
+        // A recipe that changes the agents the host exposes, or its key's role, is recorded as the settings page records it.
+        services
+            .AddAIToolAccessSettingsRecipeEvents<CrestApps.OrchardCore.AI.A2A.Models.A2AHostSettings>("A2AHost", "A2A host", A2AHostSettingsDisplayDriver.GetAccessSettings)
+            .AddAIToolAccessSettingsRecipeEvents<CrestApps.OrchardCore.AI.A2A.Models.A2AHostSettings>("A2AHost", "A2A host", settings => AIToolAccessSettingsChanges.Build(("key role", AIToolAccessSnapshots.ForValue(settings.KeyRoleName))));
 
         services.AddScoped<IAuthorizationHandler, A2AHostAuthorizationHandler>();
         services.AddScoped<IAIProfileReachProvider, A2AHostAIProfileReachProvider>();

@@ -2,13 +2,16 @@ using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.AI.AuditTrail;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.AuditTrail.Models;
 using OrchardCore.AuditTrail.Services;
 using OrchardCore.AuditTrail.Services.Models;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
 
@@ -18,6 +21,59 @@ namespace CrestApps.OrchardCore.Tests.AI.Access;
 /// </summary>
 public sealed class AuditTrailAIToolAuditSinkTests
 {
+    /// <summary>
+    /// Verifies that every value the sink writes to an Audit Trail index column fits it: a longer value fails the commit on
+    /// SQL Server, PostgreSQL and strict MySQL, which loses the record and rolls the request back. The tool name, which
+    /// is often longer than the correlation column, stays in the event's data.
+    /// </summary>
+    [Theory]
+    [InlineData(AIToolAuditOutcome.Succeeded)]
+    [InlineData(AIToolAuditOutcome.Denied)]
+    [InlineData(AIToolAuditOutcome.NotOffered)]
+    public async Task EveryIndexedValue_FitsItsColumn_WhateverTheToolOrCallerName(AIToolAuditOutcome outcome)
+    {
+        // Arrange
+        AuditTrailContext<AIToolAuditData> recorded = null;
+        var manager = new Mock<IAuditTrailManager>();
+        manager.Setup(m => m.RecordEventAsync(It.IsAny<AuditTrailContext<AIToolAuditData>>()))
+            .Callback((AuditTrailContext<AIToolAuditData> context) => recorded = context)
+            .Returns(Task.CompletedTask);
+        var sink = CreateSink(manager.Object, logArgumentValues: false);
+        var toolName = "applyContentTypeDefinitionFromRecipe_" + new string('x', 40);
+        var record = new AIToolAuditRecord
+        {
+            ToolName = toolName,
+            Outcome = outcome,
+            CallerName = new string('k', 400),
+            ProfileId = "4qvfxa2713s9xvfr429v3a4vc5",
+            Path = "mcp_server_path_that_is_long",
+        };
+
+        // Act
+        await sink.RecordAsync(record, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(recorded);
+        Assert.Equal("4qvfxa2713s9xvfr429v3a4vc5", recorded.CorrelationId);
+        Assert.True(recorded.UserName.Length <= AuditTrailAIToolAuditSink.MaxUserNameLength);
+        Assert.True(recorded.Name.Length <= 64);
+        Assert.True(recorded.Category.Length <= 64);
+        Assert.Equal(toolName, recorded.AuditTrailEventItem.ToolName);
+    }
+
+    /// <summary>
+    /// Verifies that no id is used as the correlation id when none fits the column.
+    /// </summary>
+    [Fact]
+    public void TheCorrelationId_IsNullWhenNoIdFits()
+    {
+        // Act
+        var id = AuditTrailAIToolAuditSink.GetCorrelationId(new AIToolAuditRecord { ToolName = "t", ProfileId = new string('p', 27), SessionId = null });
+
+        // Assert
+        Assert.Null(id);
+    }
+
     [Theory]
     [InlineData(AIToolAuditOutcome.Succeeded, AIToolsAuditTrailEvents.Called)]
     [InlineData(AIToolAuditOutcome.Failed, AIToolsAuditTrailEvents.Failed)]
@@ -124,6 +180,83 @@ public sealed class AuditTrailAIToolAuditSinkTests
         Assert.Equal(["orderId", "apiKey"], withoutValues.ArgumentNames);
         Assert.Null(withoutValues.Arguments);
         Assert.Equal("42", withValues.Arguments["orderId"]);
+    }
+
+    /// <summary>
+    /// Verifies that what CrestApps.Core records about who let a call run, the call, the caller, the trace and why each
+    /// tool was left out is kept in the Audit Trail, and that only a person's id is stored as the user id.
+    /// </summary>
+    [Fact]
+    public void TheApprovalTheCallerAndTheTrace_AreKept_AndOnlyAPersonHasAUserId()
+    {
+        // Arrange
+        var person = new AIToolAuditRecord
+        {
+            ToolName = "refundOrder",
+            Outcome = AIToolAuditOutcome.Denied,
+            Reason = "rejected",
+            CallerTrust = AIToolCallerTrust.User,
+            CallerName = "ana",
+            CallerId = "u1",
+            Approval = AIToolApproval.Person,
+            Approver = "ana",
+            CallId = "call_1",
+            TraceId = "trace-1",
+            Path = AIToolCallPath.Agent,
+            EntryPath = AIToolCallPath.Mcp,
+        };
+        var application = new AIToolAuditRecord { CallerTrust = AIToolCallerTrust.Service, CallerName = "billing-app", CallerId = "client-1" };
+        var listing = new AIToolAuditRecord
+        {
+            Outcome = AIToolAuditOutcome.NotOffered,
+            DeniedTools = ["refundOrder"],
+            DeniedToolReasons = new Dictionary<string, string> { ["refundOrder"] = "not_allowed" },
+            DeniedToolCount = 101,
+        };
+
+        // Act
+        var data = AuditTrailAIToolAuditSink.CreateData(person, withArgumentValues: false);
+        var denied = AuditTrailAIToolAuditSink.CreateData(listing, withArgumentValues: false);
+
+        // Assert
+        Assert.Equal(nameof(AIToolApproval.Person), data.Approval);
+        Assert.Equal("ana", data.Approver);
+        Assert.Equal("call_1", data.CallId);
+        Assert.Equal("u1", data.CallerId);
+        Assert.Equal("trace-1", data.TraceId);
+        Assert.Equal(AIToolCallPath.Mcp, data.EntryPath);
+        Assert.Equal("not_allowed", denied.DeniedToolReasons["refundOrder"]);
+        Assert.Equal(101, denied.DeniedToolCount);
+        Assert.Equal("u1", AuditTrailAIToolAuditSink.GetUserId(person, requestUser: null));
+        Assert.Null(AuditTrailAIToolAuditSink.GetUserId(application, requestUser: null));
+    }
+
+    /// <summary>
+    /// Verifies that the Audit Trail shows what an AI tools event recorded, a call or an access change, and nothing for
+    /// an event of another category.
+    /// </summary>
+    [Fact]
+    public async Task TheAuditTrail_ShowsWhatAnAIToolsEventRecorded()
+    {
+        // Arrange
+        var driver = new AIToolsAuditTrailEventDisplayDriver();
+        var call = new AuditTrailEvent { Category = AIToolsAuditTrailEvents.CategoryName };
+        call.Put(new AIToolAuditData { ToolName = "refundOrder", Outcome = nameof(AIToolAuditOutcome.Denied), Reason = "call_access" });
+        var change = new AuditTrailEvent { Category = AIToolsAuditTrailEvents.CategoryName };
+        change.Put(new AIToolAccessChangeData { ResourceType = "AIToolInstance", ResourceName = "docs", Setting = "rule", Action = "changed", Before = "{\"Callers\":\"Permissions\"}", After = "{\"Callers\":\"SignedInUsers\"}", Loosened = true });
+        var other = new AuditTrailEvent { Category = "Content" };
+        other.Put(new AIToolAuditData { ToolName = "refundOrder" });
+
+        // Act
+        var calls = await DisplayResultModels.BuildAsync<AIToolAuditEventViewModel>(driver.Display(call, null));
+        var changes = await DisplayResultModels.BuildAsync<AIToolAccessChangeEventViewModel>(driver.Display(change, null));
+
+        // Assert
+        Assert.Equal(2, calls.Count);
+        Assert.All(calls, model => Assert.Equal("call_access", model.Data.Reason));
+        Assert.Equal(2, changes.Count);
+        Assert.All(changes, model => Assert.True(model.Data.Loosened));
+        Assert.Null(driver.Display(other, null));
     }
 
     [Fact]

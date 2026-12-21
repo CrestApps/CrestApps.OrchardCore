@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
 using CrestApps.OrchardCore.AI.Mcp.ViewModels;
@@ -100,6 +101,8 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ISite site, McpServerSettings settings, UpdateEditorContext context)
     {
+        var accessBefore = GetAccessSettings(settings);
+
         var user = _httpContextAccessor.HttpContext?.User;
 
         if (!await _authorizationService.AuthorizeAsync(user, McpServerPermissionsProvider.ManageMcpServerSettings))
@@ -155,8 +158,23 @@ public sealed class McpServerHostSettingsDisplayDriver : SiteDisplayDriver<McpSe
 
         _optionsUpdateNotifier.RequestUpdate<McpServerOptions>();
 
+        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, AIToolAccessSettingsChanges.SettingsResourceType, "McpServerHost", "MCP server host", accessBefore, GetAccessSettings(settings), context.Updater.ModelState);
+
         return await EditAsync(site, settings, context);
     }
+
+    // What decides who may reach the server and use its prompts and resources, for the record of access changes.
+    internal static IReadOnlyDictionary<string, AIToolAccessSnapshot> GetAccessSettings(McpServerSettings settings)
+        => AIToolAccessSettingsChanges.Build(
+            ("expose all prompts", AIToolAccessSettingsChanges.ForSwitch(settings.ExposeAllPrompts)),
+            ("prompts", AIToolAccessSettingsChanges.ForList(settings.Prompts)),
+            ("expose all resources", AIToolAccessSettingsChanges.ForSwitch(settings.ExposeAllResources)),
+            ("resources", AIToolAccessSettingsChanges.ForList(settings.Resources)),
+            // No allowed host means no Host check, so clearing the list lets more in, and a first host restricts.
+            ("allowed hosts", AIToolAccessSnapshots.ForRestrictingEntries(settings.AllowedHosts?.Where(value => !string.IsNullOrEmpty(value)).Order(StringComparer.Ordinal).ToList())),
+            ("allowed origins", AIToolAccessSettingsChanges.ForList(settings.AllowedOrigins)),
+            ("OpenID audience", AIToolAccessSnapshots.ForValue(settings.OpenIdAudience)),
+            ("OpenID scopes", AIToolAccessSettingsChanges.ForList(settings.OpenIdScopes)));
 
     private async Task<IReadOnlyList<McpServerCapabilityEntry>> GetPromptsAsync()
     {

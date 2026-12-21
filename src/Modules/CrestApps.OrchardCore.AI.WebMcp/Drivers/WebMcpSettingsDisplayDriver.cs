@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.WebMcp.Models;
@@ -120,6 +121,8 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, WebMcpSettings settings, UpdateEditorContext context)
     {
+        var accessBefore = GetAccessSettings(settings);
+
         var user = _httpContextAccessor.HttpContext.User;
 
         if (!await _authorizationService.AuthorizeAsync(user, WebMcpPermissionsProvider.ManageWebMcpSettings))
@@ -175,6 +178,18 @@ internal sealed class WebMcpSettingsDisplayDriver : SiteDisplayDriver<WebMcpSett
             _shellReleaseManager.RequestRelease();
         }
 
+        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, AIToolAccessSettingsChanges.SettingsResourceType, "WebMcp", "WebMCP", accessBefore, GetAccessSettings(settings), context.Updater.ModelState);
+
         return await EditAsync(site, settings, context);
     }
+
+    // The tools pages offer, for the record of access changes.
+    internal static IReadOnlyDictionary<string, AIToolAccessSnapshot> GetAccessSettings(WebMcpSettings settings)
+        => AIToolAccessSettingsChanges.Build(
+            ("expose all tools", AIToolAccessSettingsChanges.ForSwitch(settings.ExposeAllTools)),
+            ("tools", AIToolAccessSettingsChanges.ForList(settings.Tools)),
+            ("admin pages", AIToolAccessSettingsChanges.ForSwitch(settings.EnableOnAdminPages)),
+            ("front-end pages", AIToolAccessSettingsChanges.ForSwitch(settings.EnableOnFrontEndPages)),
+            ("page tools", AIToolAccessSettingsChanges.ForSwitch(settings.EnablePageTools)),
+            ("storefront tools", AIToolAccessSettingsChanges.ForSwitch(settings.EnableStorefrontTools)));
 }

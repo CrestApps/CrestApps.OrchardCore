@@ -20,9 +20,10 @@ public static class AIServiceIdentitySimulations
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        var roleName = AIServiceIdentityPrincipals.GetGrantingRole(principal);
+        // A key may act as several roles: the person simulating it must be able to choose every one.
+        var roleNames = AIServiceIdentityPrincipals.GetGrantingRoles(principal);
 
-        if (roleName is null)
+        if (roleNames.Count == 0)
         {
             return principal;
         }
@@ -30,8 +31,19 @@ public static class AIServiceIdentitySimulations
         var roles = services.GetService<AIServiceIdentityRoles>();
         var person = services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        return roles is not null && await roles.CanChooseAsync(person, roleName)
-            ? principal
-            : null;
+        if (roles is null)
+        {
+            return null;
+        }
+
+        foreach (var roleName in roleNames)
+        {
+            if (!await roles.CanChooseAsync(person, roleName))
+            {
+                return null;
+            }
+        }
+
+        return principal;
     }
 }

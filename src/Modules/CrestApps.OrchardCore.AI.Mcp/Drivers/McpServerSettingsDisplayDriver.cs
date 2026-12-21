@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
@@ -168,6 +169,8 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, McpServerSettings settings, UpdateEditorContext context)
     {
+        var accessBefore = GetAccessSettings(settings);
+
         if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext.User, McpServerPermissionsProvider.ManageMcpServerSettings))
         {
             return null;
@@ -244,8 +247,18 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
 
         _optionsUpdateNotifier.RequestUpdate<McpServerOptions>();
 
+        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, AIToolAccessSettingsChanges.SettingsResourceType, "McpServer", "MCP server", accessBefore, GetAccessSettings(settings), context.Updater.ModelState);
+
         return await EditAsync(site, settings, context);
     }
+
+    // What decides who may use the server's tools, for the record of access changes.
+    internal static IReadOnlyDictionary<string, AIToolAccessSnapshot> GetAccessSettings(McpServerSettings settings)
+        => AIToolAccessSettingsChanges.Build(
+            ("authentication", AIToolAccessSnapshots.ForValue(settings.AuthenticationType.ToString(), (_, after) => after == AIToolAccessChangeRecorder.ToJson(nameof(McpServerAuthenticationType.None)))),
+            ("require access permission", AIToolAccessSettingsChanges.ForSwitch(settings.RequireAccessPermission) is { } required ? required with { Loosens = (_, after) => after == AIToolAccessChangeRecorder.ToJson("false") } : null),
+            ("expose all tools", AIToolAccessSettingsChanges.ForSwitch(settings.ExposeAllTools)),
+            ("tools", AIToolAccessSettingsChanges.ForList(settings.Tools)));
 
     private async Task<List<AIToolInstance>> GetAccessibleInstancesAsync()
     {

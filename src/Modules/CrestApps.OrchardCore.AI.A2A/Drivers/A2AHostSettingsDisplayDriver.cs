@@ -3,6 +3,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.A2A.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -78,6 +79,8 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(ISite site, A2AHostSettings settings, UpdateEditorContext context)
     {
+        var accessBefore = GetAccessSettings(settings);
+
         if (!await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, A2APermissions.ManageA2AHostSettings))
         {
             return null;
@@ -105,8 +108,16 @@ public sealed class A2AHostSettingsDisplayDriver : SiteDisplayDriver<A2AHostSett
             settings.ExposeAllAgents = model.ExposeAllAgents;
         }
 
+        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, AIToolAccessSettingsChanges.SettingsResourceType, "A2AHost", "A2A host", accessBefore, GetAccessSettings(settings), context.Updater.ModelState);
+
         return await EditAsync(site, settings, context);
     }
+
+    // The agents the host exposes, for the record of access changes.
+    internal static IReadOnlyDictionary<string, AIToolAccessSnapshot> GetAccessSettings(A2AHostSettings settings)
+        => AIToolAccessSettingsChanges.Build(
+            ("expose all agents", AIToolAccessSettingsChanges.ForSwitch(settings.ExposeAllAgents)),
+            ("agents", AIToolAccessSettingsChanges.ForList(settings.Agents)));
 
     private async Task<HashSet<string>> GetUsableAgentNamesAsync(IEnumerable<AIProfile> agents)
     {

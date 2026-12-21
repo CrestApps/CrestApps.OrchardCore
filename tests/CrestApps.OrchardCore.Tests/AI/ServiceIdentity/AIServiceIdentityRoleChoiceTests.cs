@@ -141,6 +141,20 @@ public sealed class AIServiceIdentityRoleChoiceTests
         Assert.Null(await AIServiceIdentitySimulations.KeepIfChoosableAsync(services, null));
     }
 
+    /// <summary>
+    /// Verifies that a key acting as several roles is simulated only by someone who may choose every one of them, not
+    /// only the first.
+    /// </summary>
+    [Fact]
+    public async Task TheSimulator_RunsAKeyWithSeveralRoles_OnlyForSomeoneWhoMayChooseEach()
+    {
+        var services = Services(AIServiceIdentityTests.CreateServices(), AIServiceIdentityTests.Editor());
+        var key = new CrestApps.OrchardCore.AI.Core.ApiKeys.AIApiKey { ItemId = "k1", Name = "bot", Roles = ["Notifier", "Support"] };
+
+        Assert.Null(await AIServiceIdentitySimulations.KeepIfChoosableAsync(services, CrestApps.OrchardCore.AI.Core.ApiKeys.AIApiKeys.CreatePrincipal(key, ["Notifier", "Support"])));
+        Assert.NotNull(await AIServiceIdentitySimulations.KeepIfChoosableAsync(services, CrestApps.OrchardCore.AI.Core.ApiKeys.AIApiKeys.CreatePrincipal(key, ["Notifier"])));
+    }
+
     [Fact]
     public async Task TheProfileBuilderSave_AppliesTheChooserRuleToTheRole()
     {

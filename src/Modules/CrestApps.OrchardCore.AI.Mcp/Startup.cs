@@ -7,6 +7,7 @@ using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AgentSkills.Mcp.Extensions;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Mcp.Core;
 using CrestApps.OrchardCore.AI.Mcp.Deployments.Drivers;
@@ -74,6 +75,7 @@ public sealed class Startup : StartupBase
             .AddPermissionProvider<McpPermissionsProvider>()
             .AddPermissionProvider<McpConnectionAccessPermissionsProvider>()
             .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionHandler>()
+            .AddScoped<ICatalogEntryHandler<McpConnection>, McpConnectionAccessChangeHandler>()
             .AddDisplayDriver<McpConnection, McpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, SseMcpConnectionDisplayDriver>()
             .AddDisplayDriver<McpConnection, McpConnectionAccessDisplayDriver>()
@@ -177,6 +179,12 @@ public sealed class McpServerStartup : StartupBase
         // A recipe may carry the API key in plain text; the site keeps only its hash.
         services.AddTransient<IRecipeEventHandler, McpServerApiKeyRecipeEvents>();
 
+        // A recipe that changes who may use the server is recorded as the settings page records it.
+        services
+            .AddAIToolAccessSettingsRecipeEvents<CrestApps.OrchardCore.AI.Mcp.Models.McpServerSettings>("McpServer", "MCP server", McpServerSettingsDisplayDriver.GetAccessSettings)
+            .AddAIToolAccessSettingsRecipeEvents<CrestApps.OrchardCore.AI.Mcp.Models.McpServerSettings>("McpServer", "MCP server", settings => AIToolAccessSettingsChanges.Build(("key role", AIToolAccessSnapshots.ForValue(settings.KeyRoleName))))
+            .AddAIToolAccessSettingsRecipeEvents<CrestApps.OrchardCore.AI.Mcp.Models.McpServerSettings>("McpServerHost", "MCP server host", McpServerHostSettingsDisplayDriver.GetAccessSettings);
+
         // Register the authorization handler for MCP server.
         services.AddScoped<IAuthorizationHandler, McpServerAuthorizationHandler>();
         services.AddScoped<IAIProfileReachProvider, McpServerAIProfileReachProvider>();
@@ -199,12 +207,14 @@ public sealed class McpServerStartup : StartupBase
         // Register MCP Prompt services.
         services.AddNavigationProvider<McpPromptsAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpPrompt>, McpPromptHandler>()
+            .AddScoped<ICatalogEntryHandler<McpPrompt>, McpPromptAccessChangeHandler>()
             .AddDisplayDriver<McpPrompt, McpPromptDisplayDriver>()
             .AddDisplayDriver<McpPrompt, McpPromptAccessDisplayDriver>();
 
         // Register MCP Resource services.
         services.AddNavigationProvider<McpResourcesAdminMenu>()
             .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceHandler>()
+            .AddScoped<ICatalogEntryHandler<McpResource>, McpResourceAccessChangeHandler>()
             .AddDisplayDriver<McpResource, McpResourceDisplayDriver>()
             .AddDisplayDriver<McpResource, McpResourceAccessDisplayDriver>();
 

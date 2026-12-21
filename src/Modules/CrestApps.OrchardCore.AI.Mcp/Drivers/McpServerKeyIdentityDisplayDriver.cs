@@ -1,5 +1,6 @@
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Services;
@@ -91,7 +92,17 @@ public sealed class McpServerKeyIdentityDisplayDriver : SiteDisplayDriver<McpSer
         }
 
         var keyChanged = _snapshots.HasChanged(settings, GetKeyWork(settings));
+        var savedRole = settings.KeyRoleName;
         settings.KeyRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, user, settings.KeyRoleName, S, keyChanged);
+
+        await AIToolAccessSettingsChanges.RecordAsync(
+            _httpContextAccessor,
+            AIToolAccessSettingsChanges.SettingsResourceType,
+            "McpServer",
+            "MCP server",
+            AIToolAccessSettingsChanges.Build(("key role", AIToolAccessSnapshots.ForValue(savedRole))),
+            AIToolAccessSettingsChanges.Build(("key role", AIToolAccessSnapshots.ForValue(settings.KeyRoleName))),
+            context.Updater.ModelState);
 
         _optionsUpdateNotifier.RequestUpdate<McpServerOptions>();
 

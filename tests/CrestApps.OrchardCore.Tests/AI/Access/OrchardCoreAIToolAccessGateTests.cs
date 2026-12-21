@@ -1,8 +1,12 @@
 using System.Security.Claims;
+using CrestApps.Core;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +14,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.AI.Access;
@@ -161,6 +166,81 @@ public sealed class OrchardCoreAIToolAccessGateTests
         Assert.Equal(AIToolCallerTrust.Visitor, AIToolCallerPrincipal.GetCaller((ClaimsPrincipal)null).Trust);
     }
 
+    /// <summary>
+    /// Verifies that a key or a service acting as a visitor is held to the visitor's floor for a destructive tool, even
+    /// when the permission it needs is one it holds (as the Anonymous role's): only a caller acting as a role is offered it.
+    /// </summary>
+    [Theory]
+    [InlineData("user", true)]
+    [InlineData("key with a role", true)]
+    [InlineData("role identity", true)]
+    [InlineData("key with no usable role", false)]
+    [InlineData("browser key", false)]
+    [InlineData("host key", false)]
+    [InlineData("service identity", false)]
+    public async Task ADestructiveTool_IsNeverOfferedOrRunForAKeyOrServiceActingAsAVisitor(string caller, bool expected)
+    {
+        // Arrange: every caller holds the tool's permission.
+        using var provider = CreateProvider(holdsPermission: true);
+        var gate = new OrchardCoreAIToolAccessGate(provider, NullLogger<DefaultAIToolAccessGate>.Instance);
+        var subject = Subject(provider, "destructive");
+        var principal = caller switch
+        {
+            "key with a role" => AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Name = "Reporting", Roles = ["Editor"] }, ["Editor"]),
+            "key with no usable role" => AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-2", Name = "Reporting", Roles = ["Administrator"] }, []),
+            "browser key" => AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-3", Name = "Widget", Kind = AIApiKeyKind.Browser, Roles = ["Editor"] }, ["Editor"]),
+            "role identity" => CrestApps.OrchardCore.AI.Core.ServiceIdentity.AIServiceIdentityPrincipals.CreateRolePrincipal(AIServiceIdentityKind.PostSession, "Support"),
+            _ => Principal(caller),
+        };
+        var arguments = new AIFunctionArguments { Services = provider };
+
+        // Act
+        var offered = await gate.CanOfferAsync(subject, AIToolCaller.FromPrincipal(principal), TestContext.Current.CancellationToken);
+        var called = await gate.CanCallAsync(subject, AIToolCaller.FromPrincipal(principal), arguments, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(expected, offered);
+
+        if (!expected)
+        {
+            Assert.False(called.IsAllowed);
+        }
+    }
+
+    /// <summary>
+    /// Verifies that a copy of an earlier version of an agent is never offered or called as an agent, even when it is open
+    /// to anyone, while the agent it was copied from is.
+    /// </summary>
+    [Fact]
+    public async Task AVersionCopy_IsNeverOfferedOrCalledAsAnAgent_EvenWhenOpenToAnyone()
+    {
+        // Arrange
+        var agent = new AIProfile { ItemId = "agent-1", Name = "support", Type = AIProfileType.Agent };
+        agent.Put(new AIAgentAccessMetadata { Callers = AIToolCallers.Anyone });
+        var copy = new AIProfile { ItemId = "copy-1", Name = "support-v3", Type = AIProfileType.Agent };
+        copy.Put(new AIAgentAccessMetadata { Callers = AIToolCallers.Anyone });
+        copy.Put(new AIProfileVersionCopy { SourceProfileId = "agent-1", Version = 3 });
+        var profiles = new Mock<IAIProfileManager>();
+        profiles.Setup(x => x.FindByIdAsync("agent-1", It.IsAny<CancellationToken>())).ReturnsAsync(agent);
+        profiles.Setup(x => x.FindByIdAsync("copy-1", It.IsAny<CancellationToken>())).ReturnsAsync(copy);
+        var services = AgentToolTestContext.CreateServices(authorize: (_, _) => false);
+        services.AddSingleton(profiles.Object);
+        using var provider = services.BuildServiceProvider();
+        var gate = new OrchardCoreAIToolAccessGate(provider, NullLogger<DefaultAIToolAccessGate>.Instance);
+        var caller = AIToolCaller.FromPrincipal(Principal("user"));
+        var arguments = new AIFunctionArguments { Services = provider };
+
+        // Act
+        var agentOffered = await gate.CanOfferAsync(AIToolAccessSubject.ForAgentProfile(agent), caller, TestContext.Current.CancellationToken);
+        var copyOffered = await gate.CanOfferAsync(AIToolAccessSubject.ForAgentProfile(copy), caller, TestContext.Current.CancellationToken);
+        var copyCalled = await gate.CanCallAsync(AIToolAccessSubject.ForAgentProfile(copy), caller, arguments, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(agentOffered);
+        Assert.False(copyOffered);
+        Assert.False(copyCalled.IsAllowed);
+    }
+
     private static ServiceProvider CreateProvider(bool holdsPermission)
     {
         var services = AgentToolTestContext.CreateServices(authorize: (permission, _) => holdsPermission && permission == _manageOrders);
@@ -168,6 +248,7 @@ public sealed class OrchardCoreAIToolAccessGateTests
         services.AddCoreAITool<TestTool>("signed_in").RequireSignedInUser();
         services.AddCoreAITool<TestTool>("policy").RequirePolicy<OrderPolicy>();
         services.AddCoreAITool<TestTool>("security").WithKind(AIToolKind.Security).RequirePolicy<OrderPolicy>();
+        services.AddCoreAITool<TestTool>("destructive").WithKind(AIToolKind.Destructive).RequirePolicy<OrderPolicy>();
 
         return services.BuildServiceProvider();
     }

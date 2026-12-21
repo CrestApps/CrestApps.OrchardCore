@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -80,7 +81,17 @@ public sealed class A2AHostKeyIdentityDisplayDriver : SiteDisplayDriver<A2AHostS
             return null;
         }
 
+        var savedRole = settings.KeyRoleName;
         settings.KeyRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, user, settings.KeyRoleName, S);
+
+        await AIToolAccessSettingsChanges.RecordAsync(
+            _httpContextAccessor,
+            AIToolAccessSettingsChanges.SettingsResourceType,
+            "A2AHost",
+            "A2A host",
+            AIToolAccessSettingsChanges.Build(("key role", AIToolAccessSnapshots.ForValue(savedRole))),
+            AIToolAccessSettingsChanges.Build(("key role", AIToolAccessSnapshots.ForValue(settings.KeyRoleName))),
+            context.Updater.ModelState);
 
         return await EditAsync(site, settings, context);
     }

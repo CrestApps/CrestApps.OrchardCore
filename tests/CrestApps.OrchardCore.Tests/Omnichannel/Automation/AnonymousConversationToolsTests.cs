@@ -110,6 +110,34 @@ public sealed class AnonymousConversationToolsTests
     }
 
     /// <summary>
+    /// Verifies that a realtime voice call runs its tools for the person on the line: the visitor scope is opened in the
+    /// method that runs the call, before the model's session opens, and held for the whole call, so whoever started the
+    /// call (a staff member, a campaign, a service identity) is never the caller of the call's tools.
+    /// </summary>
+    [Fact]
+    public void ARealtimeVoiceCall_RunsItsToolsAsAVisitor_FromBeforeTheSessionOpens()
+    {
+        // Arrange
+        var root = ProjectReferenceRulesTests.FindRepositoryRoot();
+        var runner = File.ReadAllText(Path.Combine(root, "src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/RealtimeVoiceConversationRunner.cs"));
+        var run = runner[runner.IndexOf("private async Task<bool> RunCoreAsync(", StringComparison.Ordinal)..];
+        run = run[..run.IndexOf("private async Task<(IContactCenterVoiceMediaSession Media", StringComparison.Ordinal)];
+
+        var loop = File.ReadAllText(Path.Combine(root, "src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/VoiceAgentConversationLoop.Completion.cs"));
+
+        // Act
+        var visitorAt = run.IndexOf("using var visitorScope = _userAccessor.BeginVisitorScope();", StringComparison.Ordinal);
+        var voicePathAt = run.IndexOf("using var callPath = AIToolCallPath.Begin(AIToolCallPath.Voice);", StringComparison.Ordinal);
+        var sessionAt = run.IndexOf("OpenSessionMeasuredAsync(", StringComparison.Ordinal);
+
+        // Assert: the tools run as a visitor, and are audited as a voice call's, in both voice runners.
+        Assert.InRange(visitorAt, 0, sessionAt);
+        Assert.InRange(voicePathAt, 0, sessionAt);
+        Assert.DoesNotContain("SetVisitor()", runner, StringComparison.Ordinal);
+        Assert.Contains("using var visitorScope = _userAccessor.BeginVisitorScope();\n        using var callPath = AIToolCallPath.Begin(AIToolCallPath.Voice);", loop.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Verifies that the automated reply opens its scopes in the method that runs the completion, before it, and that the
     /// helper that builds the request opens none: a scope opened inside an async helper ends when the helper returns, so
     /// the tools would run for whoever started the reply.

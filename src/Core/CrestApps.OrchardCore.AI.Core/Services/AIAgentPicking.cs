@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,7 +27,8 @@ public static class AIAgentPicking
     /// <returns><see langword="true"/> when the user may pick the agent.</returns>
     public static async Task<bool> MayPickAsync(IServiceProvider services, ClaimsPrincipal user, AIProfile agent, CancellationToken cancellationToken = default)
     {
-        if (services is null || user is null || agent is null || string.IsNullOrEmpty(agent.Name))
+        // A copy of an earlier version runs only where it is chosen by its ID, never as an agent a profile or chat picks.
+        if (services is null || user is null || agent is null || string.IsNullOrEmpty(agent.Name) || AIProfileVersionCopy.IsCopy(agent))
         {
             return false;
         }

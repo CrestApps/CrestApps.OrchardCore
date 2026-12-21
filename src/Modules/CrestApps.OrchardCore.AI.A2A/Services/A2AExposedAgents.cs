@@ -5,6 +5,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.A2A.Models;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -164,6 +165,7 @@ internal static class A2AExposedAgents
     public static bool IsExposed(A2AHostSettings settings, AIProfile profile)
         => settings is not null &&
             !string.IsNullOrEmpty(profile?.Name) &&
+            !AIProfileVersionCopy.IsCopy(profile) &&
             (settings.ExposeAllAgents || settings.Agents?.Contains(profile.Name, StringComparer.OrdinalIgnoreCase) == true);
 
     // Expects the caller's scope to be open, so the gate reads the same caller the permission check does.

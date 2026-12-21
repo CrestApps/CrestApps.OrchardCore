@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Templates.Services;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.AI.Core.Handlers;
@@ -66,7 +67,7 @@ internal sealed class AgentOrchestrationContextBuilderHandler : IOrchestrationCo
 
         foreach (var agent in agents)
         {
-            if (string.IsNullOrEmpty(agent.Name) || string.IsNullOrEmpty(agent.Description))
+            if (string.IsNullOrEmpty(agent.Name) || string.IsNullOrEmpty(agent.Description) || AIProfileVersionCopy.IsCopy(agent))
             {
                 continue;
             }

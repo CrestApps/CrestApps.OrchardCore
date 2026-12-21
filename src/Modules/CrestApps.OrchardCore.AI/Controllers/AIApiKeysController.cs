@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Models;
@@ -36,6 +37,7 @@ public sealed class AIApiKeysController : Controller
     private readonly IDisplayManager<AIApiKey> _displayManager;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
+    private readonly AIToolAccessChangeRecorder _changes;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -58,6 +60,7 @@ public sealed class AIApiKeysController : Controller
         IDisplayManager<AIApiKey> displayManager,
         INotifier notifier,
         IClock clock,
+        AIToolAccessChangeRecorder changes,
         IHtmlLocalizer<AIApiKeysController> htmlLocalizer,
         IStringLocalizer<AIApiKeysController> stringLocalizer)
     {
@@ -67,6 +70,7 @@ public sealed class AIApiKeysController : Controller
         _displayManager = displayManager;
         _notifier = notifier;
         _clock = clock;
+        _changes = changes;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -188,6 +192,7 @@ public sealed class AIApiKeysController : Controller
         key.PublicKey = key.Kind == AIApiKeyKind.Browser ? value : null;
 
         await _store.CreateAsync(key);
+        await _changes.SavedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, AIApiKeyAccessSettings.Get(key), created: true);
 
         return View("Created", new AIApiKeyCreatedViewModel { ApiKey = key, Key = value });
     }
@@ -241,6 +246,8 @@ public sealed class AIApiKeysController : Controller
             return NotFound();
         }
 
+        _changes.Read(AIApiKeyAccessSettings.ResourceType, key.ItemId, AIApiKeyAccessSettings.Get(key));
+
         var editor = await _displayManager.UpdateEditorAsync(key, _updateModelAccessor.ModelUpdater, isNew: false);
 
         if (!ModelState.IsValid)
@@ -249,6 +256,7 @@ public sealed class AIApiKeysController : Controller
         }
 
         await _store.UpdateAsync(key);
+        await _changes.SavedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, AIApiKeyAccessSettings.Get(key), created: false);
         await _notifier.SuccessAsync(H["The API key was saved."]);
 
         return RedirectToAction(nameof(Index));
@@ -273,6 +281,7 @@ public sealed class AIApiKeysController : Controller
         if (key is not null)
         {
             await _store.DeleteAsync(key);
+            await _changes.RemovedAsync(AIApiKeyAccessSettings.ResourceType, key.ItemId, key.Name, AIApiKeyAccessSettings.Get(key));
             await _notifier.SuccessAsync(H["The API key was deleted."]);
         }
 

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.AI.Workflows.Models;
@@ -50,7 +51,9 @@ public sealed class AICompletionFromProfileToolIdentityDisplayDriver : DisplayDr
     public override async Task<IDisplayResult> UpdateAsync(AICompletionFromProfileTask activity, UpdateEditorContext context)
     {
         var workChanged = _snapshots.HasChanged(activity, AIServiceIdentityWork.GetTaskWork(activity.Properties, nameof(activity.RunToolsAsRoleName)));
+        var savedRole = activity.RunToolsAsRoleName;
         activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S, workChanged);
+        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, "WorkflowTask", activity.Name, activity.Name, AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(savedRole))), AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(activity.RunToolsAsRoleName))), context.Updater.ModelState);
 
         return Edit(activity, context);
     }
@@ -97,7 +100,9 @@ public sealed class AICompletionWithConfigToolIdentityDisplayDriver : DisplayDri
     public override async Task<IDisplayResult> UpdateAsync(AICompletionWithConfigTask activity, UpdateEditorContext context)
     {
         var workChanged = _snapshots.HasChanged(activity, AIServiceIdentityWork.GetTaskWork(activity.Properties, nameof(activity.RunToolsAsRoleName)));
+        var savedRole = activity.RunToolsAsRoleName;
         activity.RunToolsAsRoleName = await AIServiceIdentityRoleEditors.UpdateAsync(context.Updater, Prefix, _roles, _httpContextAccessor.HttpContext?.User, activity.RunToolsAsRoleName, S, workChanged);
+        await AIToolAccessSettingsChanges.RecordAsync(_httpContextAccessor, "WorkflowTask", activity.Name, activity.Name, AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(savedRole))), AIToolAccessSettingsChanges.Build(("tool role", AIToolAccessSnapshots.ForValue(activity.RunToolsAsRoleName))), context.Updater.ModelState);
 
         return Edit(activity, context);
     }

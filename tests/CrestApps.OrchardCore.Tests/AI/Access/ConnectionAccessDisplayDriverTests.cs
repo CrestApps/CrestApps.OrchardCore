@@ -187,6 +187,64 @@ public sealed class ConnectionAccessDisplayDriverTests
         Assert.True(kept.Value.RequiresApproval);
     }
 
+    /// <summary>
+    /// Verifies that when a tool's rule is stored under two casings, the editor shows the rule the gate enforces (Core's
+    /// <see cref="McpConnectionAccessMetadata.GetToolSettings"/>), not whichever casing was stored first.
+    /// </summary>
+    [Fact]
+    public async Task Mcp_Edit_ARuleStoredUnderTwoCasings_ShowsTheOneTheGateEnforces()
+    {
+        // Arrange: the looser casing is stored first; the gate enforces the exact name of the accepted tool.
+        var connection = Accept(new McpConnection { ItemId = "mcp1" }, "Search");
+        var access = new McpConnectionAccessMetadata
+        {
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["search"] = new() { Callers = AIToolCallers.Anyone },
+                ["Search"] = new() { Callers = AIToolCallers.SignedInUsers },
+            },
+        };
+        connection.Put(access);
+
+        // Act
+        var model = (await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver().Edit(connection, null)))[0];
+
+        // Assert
+        Assert.Equal(AIToolCallers.SignedInUsers, access.GetToolSettings("Search").Callers);
+        var row = Assert.Single(model.Tools);
+        Assert.Equal("Search", row.Name);
+        Assert.Equal(AIToolCallers.SignedInUsers, row.Callers);
+        Assert.Same(access.GetToolSettings("Search"), McpConnectionAccessDisplayDriver.GetRules(connection, access)["search"]);
+    }
+
+    /// <summary>
+    /// Verifies that when no rule is stored under the accepted tool's exact name, the editor shows the strictest of the
+    /// other casings, which is the one the gate enforces, though the looser casing comes first in ordinal order.
+    /// </summary>
+    [Fact]
+    public async Task Mcp_Edit_WithoutTheExactName_ShowsTheStrictestOtherCasing()
+    {
+        // Arrange
+        var connection = Accept(new McpConnection { ItemId = "mcp1" }, "Search");
+        var access = new McpConnectionAccessMetadata
+        {
+            Tools = new Dictionary<string, AIToolConnectionAccessSettings>(StringComparer.Ordinal)
+            {
+                ["SEARCH"] = new() { Callers = AIToolCallers.Anyone },
+                ["search"] = new() { Callers = AIToolCallers.SignedInUsers },
+            },
+        };
+        connection.Put(access);
+
+        // Act
+        var model = (await DisplayResultModels.BuildAsync<McpConnectionToolAccessViewModel>(CreateMcpDriver().Edit(connection, null)))[0];
+
+        // Assert
+        Assert.Equal(AIToolCallers.SignedInUsers, access.GetToolSettings("Search").Callers);
+        var row = Assert.Single(model.Tools);
+        Assert.Equal(AIToolCallers.SignedInUsers, row.Callers);
+    }
+
     [Fact]
     public async Task Mcp_Edit_ListsAcceptedToolsAndOverrides()
     {

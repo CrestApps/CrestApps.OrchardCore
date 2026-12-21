@@ -85,7 +85,7 @@ public static class AISourceCatalogApi
 
             body.Remove(nameof(CatalogItem.ItemId));
             var item = await manager.NewAsync(source, body, httpContext.RequestAborted);
-            var validation = await manager.ValidateAsync(item, httpContext.RequestAborted);
+            var validation = await manager.ValidateAsync(AsStored(item), httpContext.RequestAborted);
 
             if (!validation.Succeeded)
             {
@@ -123,7 +123,7 @@ public static class AISourceCatalogApi
             var current = JsonSerializer.SerializeToNode(item) as JsonObject ?? [];
             var copy = await manager.NewAsync(item.Source, Merge(current, body), httpContext.RequestAborted);
             copy.ItemId = item.ItemId;
-            var validation = await manager.ValidateAsync(copy, httpContext.RequestAborted);
+            var validation = await manager.ValidateAsync(AsStored(copy), httpContext.RequestAborted);
 
             if (!validation.Succeeded)
             {
@@ -193,6 +193,28 @@ public static class AISourceCatalogApi
         }
 
         return target;
+    }
+
+    /// <summary>
+    /// Gets a copy of a record as it reads once it is saved and read back: through the same JSON converters, which build
+    /// its <c>Properties</c> and <c>Settings</c> ignoring the case of their names. A change sent as
+    /// <c>aiAgentAccessMetadata</c> may sit beside the typed name in memory, where a check reading the typed name misses
+    /// it, yet apply once the record is read back; a check run on this copy sees it.
+    /// </summary>
+    /// <typeparam name="T">The type of the record.</typeparam>
+    /// <param name="item">The record.</param>
+    /// <returns>The copy, or <see langword="null"/>.</returns>
+    public static T AsStored<T>(T item)
+        where T : class
+    {
+        if (item is null)
+        {
+            return null;
+        }
+
+        var options = ExtensibleEntityExtensions.JsonSerializerOptions;
+
+        return JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(item, options), options);
     }
 
     // The target's own name for a key, matched ignoring case, or the key itself when the target has none.
