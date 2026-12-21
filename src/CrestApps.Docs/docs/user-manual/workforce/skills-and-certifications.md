@@ -1,7 +1,7 @@
 ---
 sidebar_label: Skills and Certifications
 title: Skills and Certifications
-description: "Keep one list of the skills people hold and how well they hold them, the certifications they need, and the certificates they have, with reminders before a certificate runs out."
+description: "Track people's skills and proficiency, required certifications and certificates, with reminders before certificates expire."
 technical_manual:
   - modules/skills
 ---

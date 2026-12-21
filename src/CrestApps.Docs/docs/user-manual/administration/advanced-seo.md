@@ -1,7 +1,7 @@
 ---
 sidebar_label: Advanced SEO
 title: Advanced SEO
-description: Describe the site and its pages with schema.org structured data, score every page for search engines and AI answers, improve pages with the SEO Expert, and offer the site to AI agents.
+description: "Describe your site with schema.org data, score pages for search and AI answers, improve them with the SEO Expert and reach AI agents."
 technical_manual:
   - modules/advanced-seo
 ---

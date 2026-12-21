@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning
 title: Learning
-description: "Courses built from Orchard Core content, an outline of sections and lessons, enrollments with grants, progress and completion, release rules, learner pages, lesson files behind Secure Media, reports, workflows, recipes and webhooks."
+description: "Build courses from Orchard Core content, with lessons, enrollments, progress, release rules, learner pages, reports and workflows."
 user_manual:
   - user-manual/learning/courses
   - user-manual/learning/enrollments

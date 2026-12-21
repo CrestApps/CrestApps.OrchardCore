@@ -1,7 +1,7 @@
 ---
 sidebar_label: Work Orders
 title: Work Orders
-description: "Work orders for field service: types with their defaults, checklists, service levels on the shared Service Levels block, counted in business hours and stopped while waiting, parts taken off a van's stock, invoices through Transactions, follow-ups and workflow events."
+description: "Work orders with types, checklists, service levels in business hours, parts from van stock, invoices, follow-ups and workflow events."
 user_manual:
   - user-manual/field-service/work-orders
 ---

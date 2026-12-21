@@ -2,7 +2,7 @@
 sidebar_label: Phone Number Verifications
 sidebar_position: 8
 title: Phone Number Verifications
-description: A provider-agnostic framework for verifying contact phone numbers, with pluggable providers, content-part storage, SQL indexing, background revalidation, and shared Reports-module integration.
+description: "Verify contact phone numbers with pluggable providers, stored results, background revalidation and reports."
 user_manual:
   - user-manual/administration/phone-number-verification
 ---

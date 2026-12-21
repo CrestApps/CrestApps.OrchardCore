@@ -1,7 +1,7 @@
 ---
 sidebar_label: Signing keys
 title: Signing keys
-description: "The shared signing keys: key sets registered with AddSigningKeySet, kept in Orchard Core Secrets, published as a JSON Web Key Set through ISigningKeyRing, and rotated by one daily task."
+description: "Signing key sets kept in Orchard Core Secrets, published as a JSON Web Key Set and rotated by a daily task."
 ---
 
 The shared signing keys give a module a key pair that signs what it sends out (a token, a credential, a webhook) and the public keys a verifier reads, published as a JSON Web Key Set (JWKS) and rotated on a schedule. It is two libraries, not a feature:

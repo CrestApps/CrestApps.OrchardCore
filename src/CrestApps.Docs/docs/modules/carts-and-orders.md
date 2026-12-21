@@ -1,7 +1,7 @@
 ---
 sidebar_label: Carts and Orders
 title: Carts and Orders
-description: Shopping carts for products sold online, thin orders that check a cart out through the Checkout framework and record what was bought, orders the store creates for buyers to pay, printable invoices and packing slips, returns, and gift cards.
+description: "Shopping carts, orders checked out through the Checkout framework, store-created orders, invoices, packing slips, returns and gift cards."
 user_manual:
   - user-manual/commerce/carts-and-orders
   - user-manual/commerce/gift-cards

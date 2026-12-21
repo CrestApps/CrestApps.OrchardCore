@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Commerce
 title: Learning Commerce
-description: "Sell courses and learning paths as products: a paid order enrolls the buyer, an account buys seats its admins give to members or invite people to, and a refund takes it all back."
+description: "Sell courses and learning paths: paid orders enroll the buyer, accounts buy seats to assign, and refunds take access back."
 user_manual:
   - user-manual/learning/selling-courses
 ---

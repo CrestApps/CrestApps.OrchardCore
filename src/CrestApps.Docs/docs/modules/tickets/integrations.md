@@ -1,7 +1,7 @@
 ---
 sidebar_label: Integrations
 title: Integrations
-description: "How Tickets works with other modules: the account tab and service level card, agreements, work orders, time on tickets, tickets from messaging conversations, routing through Contact Center queues, and personal data requests."
+description: "How Tickets works with accounts, agreements, work orders, time tracking, messaging, Contact Center queues and personal data requests."
 user_manual:
   - user-manual/service-desk/work-orders
   - user-manual/service-desk/time-on-tickets

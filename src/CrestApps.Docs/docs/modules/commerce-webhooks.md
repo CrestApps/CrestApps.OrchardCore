@@ -1,7 +1,7 @@
 ---
 sidebar_label: Commerce Webhooks
 title: Commerce Webhooks
-description: Outgoing webhooks for commerce events, signed with a per-webhook HMAC-SHA256 secret, queued with the change that raised them, sent once it is saved, retried with backoff, and logged per delivery.
+description: "Outgoing webhooks for commerce events, signed with HMAC-SHA256, queued with the change that raised them, retried and logged per delivery."
 user_manual: user-manual/commerce/webhooks
 ---
 

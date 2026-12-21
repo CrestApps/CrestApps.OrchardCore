@@ -1,7 +1,7 @@
 ---
 sidebar_label: Waivers and Consent Forms
 title: Waivers and consent forms
-description: "Collect signed waivers and consent forms: publish versions of a document, ask people to sign again each season or every few months, let parents sign for their children, and see who signed what."
+description: "Collect signed waivers: publish versions, ask people to sign again, let parents sign for children and see who signed what."
 technical_manual:
   - modules/waivers
 ---

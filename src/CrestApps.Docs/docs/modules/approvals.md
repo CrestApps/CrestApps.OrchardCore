@@ -1,7 +1,7 @@
 ---
 sidebar_label: Approvals
 title: Add an approval type
-description: "Approvals is a building block any module extends: register an approval type with its handler, add approver rule providers, add fields to the request and policy pages with display drivers, and ask for approval from code or a workflow. Worked examples: ticket and time sheet approval."
+description: "Add an approval type with its handler, approver rules and page fields, and ask for approval from code or a workflow."
 user_manual:
   - user-manual/finance/approvals
 ---

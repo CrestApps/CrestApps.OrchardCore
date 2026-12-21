@@ -5,7 +5,7 @@ title: Checkout
 user_manual:
   - user-manual/commerce/checkout
   - user-manual/commerce/headless-api
-description: A provider-agnostic checkout and payment framework for Orchard Core, reusable by subscriptions and one-time goods purchases, with a durable payment ledger that prevents orphaned records across distributed nodes.
+description: "A provider-agnostic checkout and payment framework for subscriptions and one-time purchases, with a durable payment ledger."
 ---
 
 | | |

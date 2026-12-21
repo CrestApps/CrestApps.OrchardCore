@@ -2,7 +2,7 @@
 sidebar_label: Accounts
 sidebar_position: 15
 title: Accounts
-description: The Account content type, the one record for the businesses and households that contacts, orders, assets and work orders belong to, with the account picker, the account search, the account page and the extension points other modules use.
+description: "The Account content type, one record for the businesses and households that contacts, orders, assets and work orders belong to."
 user_manual: user-manual/accounts
 ---
 

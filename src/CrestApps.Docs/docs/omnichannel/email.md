@@ -2,7 +2,7 @@
 sidebar_label: Email
 sidebar_position: 4
 title: Email Channel and Email Automation
-description: Send and receive email in the Omnichannel Messaging workspace, route inbound email to agents, queues or an AI agent, and run automated email campaigns, with any email provider.
+description: "Send and receive email in the Messaging workspace, route it to agents, queues or AI, and run automated campaigns with any provider."
 ---
 
 | | |

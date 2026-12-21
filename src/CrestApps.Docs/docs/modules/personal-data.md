@@ -1,7 +1,7 @@
 ---
 sidebar_label: Personal Data
 title: Personal Data
-description: "One personal-data service for access and erasure requests: the subject (user ID, email, phone), the IPersonalDataContributor every module that stores personal data registers, the open export records, and the contributors that ship."
+description: "Handle access and erasure requests: who the person is, what each module contributes, export records and built-in contributors."
 ---
 
 Access and erasure requests (GDPR, CCPA) need everything the site keeps about one person, from every module that keeps some. The **Personal Data** building block gives every module one contract for that, so a request reaches commerce, the CRM, Workforce, Scheduling and every other module through one call.

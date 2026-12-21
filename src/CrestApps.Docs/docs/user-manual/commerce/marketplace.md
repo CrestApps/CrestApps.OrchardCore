@@ -1,7 +1,7 @@
 ---
 sidebar_label: Marketplace
 title: Marketplace
-description: "Sell other sellers' products: add vendors, choose each product's vendor, keep a commission on every sale, hold what vendors earn until it's safe to pay, and pay them out to their own Stripe accounts."
+description: "Sell other sellers' products: add vendors, keep a commission on each sale, hold earnings until safe and pay them through Stripe."
 technical_manual:
   - modules/marketplace
 ---

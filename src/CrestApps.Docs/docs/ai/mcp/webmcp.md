@@ -2,7 +2,7 @@
 sidebar_label: WebMCP
 sidebar_position: 5
 title: WebMCP
-description: Register AI tools, per-content-item tools and page tools with the standard WebMCP API, and let the AI chat discover and run every WebMCP tool the user's page exposes.
+description: "Register AI, content item and page tools with the WebMCP API, and let the AI chat discover and run the WebMCP tools a page exposes."
 user_manual:
   - user-manual/ai/webmcp
 ---

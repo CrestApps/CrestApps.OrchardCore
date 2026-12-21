@@ -1,7 +1,7 @@
 ---
 sidebar_label: Protected information
 title: Protected information
-description: "Secrets on a ticket, such as a login a requester shares: kept encrypted apart from the ticket, shown for five minutes after the agent's password, never in lists, exports, e-mails or the AI, with what requesters see and when the items are deleted."
+description: "Secrets shared on a ticket: encrypted apart from it, shown briefly after the agent's password, kept out of exports, e-mails and AI."
 user_manual: user-manual/service-desk/protected-information
 ---
 

@@ -2,7 +2,7 @@
 sidebar_label: Taxation
 sidebar_position: 15
 title: Taxation Framework
-description: A provider-agnostic, extensible taxation framework for Orchard Core. Sales Tax models tax as a determination rather than a stored rate, with order-wide thresholds for import duty, the EU VAT standard rates recipe, the TaxJar connector and the VAT one-stop-shop report. Income Tax works out taxes on income for any country, with the United States and Canada packs.
+description: "Extensible taxation for Orchard Core: sales tax as a determination, import duty, EU VAT, TaxJar, and income tax for the US and Canada."
 user_manual:
   - user-manual/commerce/taxes
   - user-manual/finance/tax-returns

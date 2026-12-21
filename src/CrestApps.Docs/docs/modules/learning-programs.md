@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Programs
 title: Learning Programs
-description: "Learning paths made of ordered course sets, required learning for user audiences with due dates, reminders, escalation and exemptions, and the state of a manager's team."
+description: "Learning paths of ordered course sets, required learning with due dates, reminders, escalation and exemptions, and team progress."
 user_manual:
   - user-manual/learning/required-learning
 ---

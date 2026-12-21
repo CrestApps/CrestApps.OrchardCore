@@ -1,7 +1,7 @@
 ---
 sidebar_label: Fundraising
 title: Fundraising
-description: "Fundraising: campaigns donors give their own amount to, from suggested amounts or their own and in honor of someone, with progress toward a goal on the campaign's page and a tax receipt for each donation, emailed and kept in the donor's account."
+description: "Donation campaigns with suggested or own amounts, gifts in honor of someone, progress toward a goal and emailed tax receipts."
 user_manual: user-manual/commerce/fundraising
 ---
 

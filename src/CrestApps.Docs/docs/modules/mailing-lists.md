@@ -1,7 +1,7 @@
 ---
 sidebar_label: Mailing Lists
 title: Mailing Lists
-description: "Mailing lists people sign up to: double opt-in by e-mail, the evidence of each person's consent, a sign-up widget, welcome offers such as a one-time welcome coupon, unsubscribe links on the shared e-mail preferences page, and a provider seam that keeps a list at an outside service such as Mailchimp."
+description: "Mailing lists with double opt-in, consent records, sign-up widgets, welcome offers, unsubscribe links and services such as Mailchimp."
 user_manual:
   - user-manual/mailing-lists/index
   - user-manual/mailing-lists/members

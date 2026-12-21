@@ -2,7 +2,7 @@
 sidebar_label: Business Documents
 sidebar_position: 16
 title: Business Documents
-description: One document model, template catalog, HTML renderer, PDF renderer and themeable shape for receipts, payment requests, invoices, estimates, credit notes and any other printable business document.
+description: "One document model, template catalog and HTML and PDF renderers for receipts, invoices, estimates, credit notes and other printable documents."
 user_manual:
   - user-manual/commerce/document-templates-and-number-series
 ---

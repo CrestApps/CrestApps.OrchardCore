@@ -2,7 +2,7 @@
 sidebar_label: Addresses
 sidebar_position: 16
 title: Addresses
-description: Address formats for every country, with checks and printing built on them, optional managed countries, and address suggestions from Google Places through IAddressAutocompleteProvider.
+description: "Address formats, checks and printing for every country, optional managed countries, and address suggestions from Google Places."
 user_manual: user-manual/commerce/customers
 ---
 

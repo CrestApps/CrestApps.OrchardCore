@@ -1,7 +1,7 @@
 ---
 sidebar_label: Tickets
 title: Tickets
-description: "The Tickets help desk: tickets as content items of any ticket type, desks with their own permissions, statuses, priorities, saved views and boards, replies and internal notes on the timeline, team assignment, service-level targets on business hours, e-mails, workflows, webhooks, the audit trail, data sets and reports, the JSON API, the account tab, personal data, AI tools and the recipe and deployment steps."
+description: "Tickets as content items on desks with permissions, statuses, boards, replies, assignment, service levels, e-mails, workflows and an API."
 user_manual: user-manual/service-desk/index
 ---
 

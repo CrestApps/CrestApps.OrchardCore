@@ -1,7 +1,7 @@
 ---
 sidebar_label: Ticket Types and Categories
 title: Ticket Types, Fields and Categories
-description: "Make kinds of tickets that ask for different things, give their fields show-when rules, choose what customers fill in, and sort tickets into categories that route them."
+description: "Create ticket types with their own fields, show fields only when they apply, and sort tickets into categories that route them."
 technical_manual:
   - modules/tickets/ticket-types-and-categories
 ---

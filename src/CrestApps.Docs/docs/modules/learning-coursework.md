@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Coursework
 title: Learning Coursework
-description: "The coursework course item of Learning: work learners hand in as text or files, rubrics, grading with feedback and regrades, and the grade counted in the course grade."
+description: "Coursework handed in as text or files, with rubrics, grading, feedback, regrades and grades that count toward the course."
 user_manual:
   - user-manual/learning/coursework
 ---

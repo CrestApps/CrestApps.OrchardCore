@@ -1,7 +1,7 @@
 ---
 sidebar_label: Permissions
 title: Permissions
-description: "Ticket permissions for each desk and over all desks, the three view scopes, the settings, board, report, protected information and approval permissions, and the one scope rule every page applies."
+description: "Ticket permissions per desk and across desks, the three view scopes, feature permissions and the one scope rule every page applies."
 user_manual:
   - user-manual/service-desk/index
   - user-manual/service-desk/desks

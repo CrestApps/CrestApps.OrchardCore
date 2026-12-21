@@ -1,7 +1,7 @@
 ---
 sidebar_label: Scoring and grading
 title: Scoring and Grading
-description: "Quiz scoring with points, partial credit, penalties, categories, pass marks and bands; the review policy; immediate feedback; manual grading, regrades, score changes and accommodations."
+description: "Quiz points, partial credit, penalties, pass marks, review policy, feedback, manual grading, regrades and accommodations."
 user_manual:
   - user-manual/surveys/quizzes
   - user-manual/surveys/grade-responses

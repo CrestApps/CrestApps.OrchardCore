@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Packages
 title: Learning Packages
-description: "The learning package course item of Learning: SCORM 1.2, SCORM 2004 and cmi5 packages imported by authors and run by learners in a sandboxed frame, with the run-time data checked and kept on the server."
+description: "Import SCORM 1.2, SCORM 2004 and cmi5 packages, run them in a sandboxed frame and keep their data on the server."
 user_manual:
   - user-manual/learning/learning-packages
 ---

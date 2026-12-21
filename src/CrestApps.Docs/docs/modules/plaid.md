@@ -1,7 +1,7 @@
 ---
 sidebar_label: Plaid
 title: Plaid
-description: "Instant bank account verification with Plaid Auth for the Banking building block: the link provider, the Plaid Link shape, settings with the secret in Orchard Secrets, kept items with protected access tokens, the signed webhook through the provider webhook inbox, plain HTTP with resilience, and the seams other modules use to share one Plaid setup per tenant (IPlaidClient, IPlaidWebhookHandler, IPlaidCredentialsProvider)."
+description: "Instant bank account verification with Plaid Auth: Link, secrets, protected tokens, signed webhooks and reuse by other modules."
 user_manual:
   - user-manual/finance/bank-accounts
 ---

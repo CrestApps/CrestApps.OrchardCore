@@ -2,7 +2,7 @@
 sidebar_label: Pay Later
 sidebar_position: 13
 title: Pay Later
-description: Adds an offline "pay later" payment option to the Orchard Core Checkout framework, reusable by subscriptions and one-time goods purchases, and records the balance as a trackable outstanding transaction.
+description: "An offline \"pay later\" option for checkout that records the balance as an outstanding transaction you can track."
 ---
 
 | | |

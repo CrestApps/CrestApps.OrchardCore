@@ -1,7 +1,7 @@
 ---
 sidebar_label: Installment Plans
 title: Installment Plans
-description: How installment plans are configured, how a plan collects its payments through the checkout and the transaction ledger, how a module ties a plan to its own record, how customers choose installments at checkout, how double charges are prevented, and how to extend the feature.
+description: "Configure installment plans, collect payments through checkout, offer them to customers, prevent double charges and extend the feature."
 user_manual:
   - user-manual/commerce/installment-plans
   - user-manual/use-cases/sell-on-a-payment-plan

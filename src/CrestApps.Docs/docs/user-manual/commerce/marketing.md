@@ -1,7 +1,7 @@
 ---
 sidebar_label: Marketing
 title: Marketing
-description: "Email your customers who said yes to news and offers: segments by what they've bought, such as lapsed buyers, campaigns written with their name in them, sent now or at a time, with an unsubscribe link in each, and ready-made automations."
+description: "Email customers who opted in: segments by what they bought, personal campaigns sent now or later, unsubscribe links and automations."
 technical_manual:
   - modules/marketing
 ---

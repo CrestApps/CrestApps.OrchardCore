@@ -2,7 +2,7 @@
 sidebar_label: Training Paths
 sidebar_position: 3
 title: Training Paths
-description: Ordered reading lists, with screencasts and time estimates, to onboard agents, supervisors, managers, administrators, AI content managers and service desk staff.
+description: "Ordered reading lists with screencasts and time estimates to onboard agents, supervisors, managers, administrators and more."
 ---
 
 Use these training paths to onboard new staff. Each path is an ordered checklist of User Manual pages to read and screencasts to watch, with an estimated time. It ends with what the person should be able to do, so a trainer can check they are ready.

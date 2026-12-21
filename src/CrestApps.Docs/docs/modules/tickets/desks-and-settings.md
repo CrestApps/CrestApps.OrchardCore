@@ -1,7 +1,7 @@
 ---
 sidebar_label: Desks and settings
 title: Desks and settings records
-description: "The service desk's settings records: desks and what each one decides, statuses and their categories, priorities and the priority matrix, saved views, and the site settings under Settings → Service Desk."
+description: "Desks, statuses, priorities and the priority matrix, saved views, and the settings under Settings → Service Desk."
 user_manual:
   - user-manual/service-desk/desks
   - user-manual/service-desk/statuses-and-priorities

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Time Tracker
 title: Time Tracker
-description: "Time tracking for any user: stages you set up, the categories their time counts toward, clocking in and switching stage, manager edits kept with a reason and in the Audit Trail, and a report with a column per category."
+description: "Track time by stages you set up: clock in, switch stages, keep manager edits with a reason, and report time by category."
 user_manual:
   - user-manual/workforce/time-tracker
 ---

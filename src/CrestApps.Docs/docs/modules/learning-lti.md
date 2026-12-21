@@ -1,7 +1,7 @@
 ---
 sidebar_label: External Tools (LTI)
 title: Learning External Tools (LTI 1.3)
-description: "LTI 1.3 tools in courses with the site as the platform: tool registration, launches, Deep Linking 2.0, Names and Role Provisioning Services 2.0 and Assignment and Grade Services 2.0, on Orchard Core OpenID and Secrets."
+description: "Add LTI 1.3 tools to courses, with Deep Linking, roster and grade services, built on Orchard Core OpenID and Secrets."
 user_manual:
   - user-manual/learning/external-tools
 ---

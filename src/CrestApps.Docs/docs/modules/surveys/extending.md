@@ -1,7 +1,7 @@
 ---
 sidebar_label: Extending
 title: Extending Surveys
-description: "The extension points of Surveys: question types, access rules, observers, context kinds, grading scopes, access providers, import formats, condition sources, response fields, templates and validation contributors."
+description: "Extend Surveys with question types, access rules, observers, grading scopes, import formats, conditions, templates and validation."
 user_manual:
   - user-manual/surveys/index
 ---

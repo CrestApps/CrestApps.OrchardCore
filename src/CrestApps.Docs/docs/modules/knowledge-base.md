@@ -1,7 +1,7 @@
 ---
 sidebar_label: Knowledge Base
 title: Knowledge Base
-description: "Help articles for everyone, for signed-in people or for the roles you pick: the Knowledge Article content type, the help center at /help with search and categories, \"was this helpful?\" feedback, and suggestions for other modules."
+description: "Publish help articles for everyone or chosen roles, with a help center at /help, search, categories and reader feedback."
 user_manual: user-manual/knowledge-base/index
 ---
 

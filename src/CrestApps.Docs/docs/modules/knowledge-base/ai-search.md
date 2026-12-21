@@ -1,7 +1,7 @@
 ---
 sidebar_label: AI Search
 title: AI Answers from the Knowledge Base
-description: "The setup behind an AI assistant that answers from Knowledge Base articles: the Elasticsearch connections, the content index, the AI knowledge base index and data source, how restricted articles are kept out, and how citations link to articles."
+description: "Set up an AI assistant that answers from Knowledge Base articles with Elasticsearch, keeps restricted articles out and cites its sources."
 user_manual: user-manual/knowledge-base/ai-search
 ---
 

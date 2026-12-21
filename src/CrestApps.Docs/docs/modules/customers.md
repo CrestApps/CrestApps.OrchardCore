@@ -1,7 +1,7 @@
 ---
 sidebar_label: Customers
 title: Customers
-description: A customer record for everyone who buys from the store, linked to their Orchard Core user when they have an account, with store credit, loyalty points and referrals.
+description: "A customer record for everyone who buys from the store, linked to their user account, with store credit, loyalty points and referrals."
 user_manual:
   - user-manual/commerce/customers
   - user-manual/commerce/store-credit-and-rewards

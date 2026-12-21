@@ -1,7 +1,7 @@
 ---
 sidebar_label: Fulfillment Partners
 title: Fulfillment Partners
-description: The engine that connects a store to the outside companies that make and ship its products, such as print-on-demand services. A partner plugs in through IFulfillmentProvider; the engine assigns each line to one partner, reserves it in a Shipping shipment, sends paid orders once, and leaves unclear outcomes to a person.
+description: "Connect a store to print-on-demand and other fulfillment partners: order lines are assigned, paid orders sent once, unclear results reviewed."
 user_manual:
   - user-manual/commerce/fulfillment-partners
 ---

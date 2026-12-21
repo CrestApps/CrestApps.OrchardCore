@@ -1,7 +1,7 @@
 ---
 sidebar_label: Work Orders
 title: Work Orders
-description: "Set up the kinds of job you do, then create work orders, move them along, record the parts and time used, answer their checklists, get a signature and complete them, which invoices the customer."
+description: "Set up job types, then run work orders: parts and time used, checklists, signature and completion, which invoices the customer."
 technical_manual:
   - modules/work-orders
 ---

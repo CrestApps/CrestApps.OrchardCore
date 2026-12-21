@@ -1,7 +1,7 @@
 ---
 sidebar_label: Fundraising
 title: Fundraising
-description: "Raise money with campaigns: donors choose a suggested amount or their own and can give in honor of someone, the campaign's page shows progress toward the goal, and each donor gets a tax receipt by email and in their account."
+description: "Run fundraising campaigns with suggested or own amounts, gifts in someone's honor, a progress goal and emailed tax receipts."
 technical_manual:
   - modules/fundraising
 ---

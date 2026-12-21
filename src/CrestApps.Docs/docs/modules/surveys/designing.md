@@ -1,7 +1,7 @@
 ---
 sidebar_label: Designing surveys
 title: Designing Surveys
-description: "The survey definition: pages, questions, choices and rows, pools, branches, endings, variables, score categories and bands, quotas, and the presentation, navigation, scoring, review and timing settings, and how the designer edits them."
+description: "The survey definition: pages, questions, branches, endings, scoring, quotas and settings, and how the designer edits them."
 user_manual:
   - user-manual/surveys/create-a-survey
   - user-manual/surveys/add-questions

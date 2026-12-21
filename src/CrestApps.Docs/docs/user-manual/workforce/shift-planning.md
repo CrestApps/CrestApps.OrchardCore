@@ -1,7 +1,7 @@
 ---
 sidebar_label: Shift Planning
 title: Shift Planning
-description: "Plan a team's shifts as a draft from templates, rotations or the auto-scheduler, see where the schedule falls short of the people needed, publish it to the team's calendar, offer the shifts with nobody as open shifts, and let workers trade shifts, with a log of every change made after publishing."
+description: "Plan shifts from templates, rotations or the auto-scheduler, spot gaps, publish, offer open shifts and let workers trade."
 technical_manual:
   - modules/workforce
   - modules/or-tools

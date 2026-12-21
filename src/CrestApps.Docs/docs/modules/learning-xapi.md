@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Record Store
 title: Learning Record Store
-description: "The xAPI 1.0.3 Learning Record Store of Learning: statements, documents, activities, agents and about, for OpenID applications and launch tokens, never the sign-in cookie."
+description: "The xAPI 1.0.3 Learning Record Store in Learning, for OpenID applications and launch tokens, never the sign-in cookie."
 user_manual:
   - user-manual/learning/learning-statements
 ---

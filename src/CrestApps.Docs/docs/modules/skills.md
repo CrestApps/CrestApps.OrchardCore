@@ -1,7 +1,7 @@
 ---
 sidebar_label: Skills
 title: Skills
-description: "The shared skill catalog: skills held at a 1 to 5 proficiency with effective dates, certifications that expire, certificates, the daily expiry check, the contracts other modules build on, and how Contact Center shares the catalog."
+description: "A shared skill catalog with proficiency levels and dates, certifications that expire, certificates and a daily expiry check."
 user_manual:
   - user-manual/workforce/skills-and-certifications
   - user-manual/learning/competencies

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Scheduling
 title: Scheduling
-description: "Appointment types, staff, rooms and equipment with working hours or shifts, availability from the shared calendar, concurrency-safe booking, holds, a waitlist, public booking pages with manage links, workflows, an HTTP API and AI tools."
+description: "Appointment types, staff, rooms and equipment, availability, safe booking, holds, waitlists, public booking pages, workflows and an API."
 user_manual:
   - user-manual/calendars/scheduling
 ---

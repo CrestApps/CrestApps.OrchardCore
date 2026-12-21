@@ -2,7 +2,7 @@
 sidebar_label: Transactions
 sidebar_position: 14
 title: Transactions
-description: A provider-agnostic ledger that tracks, reports, and settles outstanding financial obligations from any payment provider, with customer statements, an administrator report and management console, and payment reminders delivered through the notification system.
+description: "A ledger of outstanding payments from any provider, with customer statements, an administrator report and payment reminders."
 user_manual:
   - user-manual/commerce/transactions
   - user-manual/commerce/invoices-and-receipts

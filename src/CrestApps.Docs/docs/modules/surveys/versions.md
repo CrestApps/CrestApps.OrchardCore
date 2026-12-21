@@ -1,7 +1,7 @@
 ---
 sidebar_label: Versions
 title: Survey Versions
-description: "Draft and immutable published versions, responses pinned to their version, the publish checks and diff, restore and compare, and bank questions copied into versions."
+description: "Draft and published survey versions, responses pinned to their version, publish checks, compare and restore, and bank questions."
 user_manual:
   - user-manual/surveys/publish-and-versions
 ---

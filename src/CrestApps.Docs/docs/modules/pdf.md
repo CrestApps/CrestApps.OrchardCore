@@ -1,7 +1,7 @@
 ---
 sidebar_label: PDF documents
 title: PDF documents
-description: "The PDF building block: IPdfDocumentRenderer over a designed PdfDocumentLayout, and the PdfDocumentWriter, PdfCanvas and PdfFlow primitives for documents that place or flow their own content."
+description: "Render PDF documents from a designed layout, or place and flow your own content with the PDF writer, canvas and flow tools."
 ---
 
 The PDF building block writes PDF files for every module that prints something: a certificate, a check, a pay statement, an invoice, a report export. It is two libraries, not a feature:

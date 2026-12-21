@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning AI
 title: Learning AI
-description: "AI for Learning: a tutor that answers learners only from the lessons of their own courses and never from exam content, Learning AI tools, author prompts that draft for review, and scoring help for graders."
+description: "An AI tutor that answers only from a learner's own lessons, never exam content, plus drafting tools for authors and scoring help."
 user_manual:
   - user-manual/learning/learning-assistant
 ---

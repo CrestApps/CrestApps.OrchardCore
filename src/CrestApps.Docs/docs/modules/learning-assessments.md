@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Assessments
 title: Learning Assessments
-description: "Quizzes in courses on the Surveys module: each quiz owns a scored survey, attempts are survey responses through the enrollment, plus the grading list, the gradebook and the Moodle import."
+description: "Quizzes in courses built on Surveys: scored attempts through the enrollment, a grading list, a gradebook and Moodle import."
 user_manual:
   - user-manual/learning/quizzes
   - user-manual/learning/grading

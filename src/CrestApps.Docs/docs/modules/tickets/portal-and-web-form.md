@@ -1,7 +1,7 @@
 ---
 sidebar_label: Portal and web form
 title: Portal and web form
-description: "The customer side of the help desk: the Tickets Portal in My account with signed links for guests, ratings, the links in requester e-mails, and the Ticket Form widget with its protection against robots and unconfirmed addresses."
+description: "The customer side of the help desk: the Tickets Portal, signed guest links, ratings, e-mail links and the protected Ticket Form widget."
 user_manual:
   - user-manual/service-desk/portal
   - user-manual/service-desk/web-form

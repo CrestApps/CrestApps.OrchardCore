@@ -1,7 +1,7 @@
 ---
 sidebar_label: Digital Credentials
 title: Learning Digital Credentials (Open Badges 3.0)
-description: "Open Badges 3.0 credentials (issuer) on the W3C Verifiable Credentials Data Model 2.0 for the CrestApps Learning module: credential definitions, awards by rule or by hand, the signed credential, public endpoints, the verification page and revocation through a Bitstring Status List."
+description: "Open Badges 3.0 credentials for Learning: definitions, awards, signed credentials, public verification and revocation."
 user_manual:
   - user-manual/learning/digital-credentials
 ---

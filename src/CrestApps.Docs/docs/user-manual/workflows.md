@@ -2,7 +2,7 @@
 sidebar_label: Contact Center Workflows
 sidebar_position: 36
 title: Contact Center Workflows
-description: Start a workflow when a contact center event happens, and use contact center tasks to place calls, set presence, queue work, hand off to a person, schedule callbacks and control recording.
+description: "Start workflows from contact center events, and place calls, set presence, queue work, hand off, schedule callbacks and record."
 technical_manual:
   - contact-center/workflows
 ---

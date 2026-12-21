@@ -1,7 +1,7 @@
 ---
 sidebar_label: Quizzes
 title: Quizzes
-description: "Add a quiz to a course, build its questions in the survey designer with question banks, a time limit, attempts and a pass mark, and give a learner an accommodation."
+description: "Add quizzes to courses with question banks, time limits, attempts and pass marks, and give learners accommodations."
 technical_manual:
   - modules/learning-assessments
 ---

@@ -2,7 +2,7 @@
 sidebar_label: Overview
 sidebar_position: 13
 title: Commerce
-description: An overview of the commerce modules (checkout, payments, transactions, receipts, subscriptions, installment plans, coupons and taxes), how a purchase flows through them, and the shared Commerce feature that hosts their admin menu, list UI and financial-document policy.
+description: "How a purchase flows through checkout, payments, transactions, receipts, subscriptions, installment plans, coupons and taxes."
 user_manual:
   - user-manual/commerce/index
 ---

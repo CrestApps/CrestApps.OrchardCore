@@ -2,7 +2,7 @@
 sidebar_label: Messaging Workspace
 sidebar_position: 4
 title: Omnichannel Messaging Workspace
-description: A human-operated, channel-agnostic messaging inbox for Orchard Core. SMS and email ship as channels; WhatsApp, Messenger and others plug in as further channel features.
+description: "A channel-agnostic messaging inbox for Orchard Core people work in: SMS and email included, with WhatsApp and others as add-on channels."
 user_manual:
   - user-manual/messaging
   - user-manual/entry-points-and-ivr

@@ -2,7 +2,7 @@
 sidebar_label: Overview
 sidebar_position: 1
 title: Technical Manual
-description: For developers and IT. Install the CrestApps Orchard Core modules, configure them with appsettings.json and environment variables, deploy and operate them, and build on top of them.
+description: "For developers and IT: install, configure, deploy, operate and build on the CrestApps Orchard Core modules."
 user_manual:
   - user-manual/index
 ---

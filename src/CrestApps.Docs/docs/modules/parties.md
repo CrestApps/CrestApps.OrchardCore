@@ -1,7 +1,7 @@
 ---
 sidebar_label: Parties
 title: Parties
-description: "The shared party reference: PartyRef with an open kind (User, Customer, Account, Contact, Guest) and an id, the IPartySource each module registers to find and name its parties, the IPartyDirectory that reads them all, and the billing profile and members of a party."
+description: "One reference for users, customers, accounts, contacts and guests, the sources that find and name them, and their billing profiles."
 ---
 
 A **party** is the person or organization a record belongs to: the owner of an asset, the customer of a work order. The same word "customer" has meant a user id in one module and a Customers record id in another, so records name parties with a kind and an id instead.

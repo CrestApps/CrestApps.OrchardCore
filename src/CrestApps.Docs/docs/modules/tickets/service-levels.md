@@ -1,7 +1,7 @@
 ---
 sidebar_label: Service levels
 title: Service levels
-description: "Tickets as a service-level scope: its metrics, what starts, pauses and completes each target, and where a ticket's policy comes from: its agreement, account, category, type or desk."
+description: "Ticket service level metrics, what starts, pauses and completes each target, and which policy a ticket gets."
 user_manual:
   - user-manual/service-desk/desks
   - user-manual/service-desk/answer-a-ticket

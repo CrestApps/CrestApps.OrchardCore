@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Classes
 title: Learning Classes
-description: "The class course item of Learning: dated sessions in Scheduling, registration of enrolled learners with a waitlist and offers, a roster to mark attendance, and attendance that completes the class."
+description: "Instructor-led classes in courses: dated sessions, registration with a waitlist, attendance rosters and completion."
 user_manual:
   - user-manual/learning/classes
 ---

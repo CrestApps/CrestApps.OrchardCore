@@ -1,7 +1,7 @@
 ---
 sidebar_label: Workforce
 title: Workforce
-description: "Workforce management on the shared calendar: staff members (with or without a user account) scheduled as workers, the team hierarchy and manager scoping, activity codes, team Workforce calendars, calendar access by team, the busy time of breaks inside shifts, shift planning with templates, rotations, coverage, auto-scheduling, publishing, open shifts and shift trades, time off with accrual, balances, allotments and a waitlist, labor rules with overrides and predictability pay, the My Work portal with web push, a time clock with timesheets and payroll export, recipes and the contracts other modules build on."
+description: "Schedule workers on shared calendars: shift planning, auto-scheduling, trades, time off, labor rules, time clock and payroll export."
 user_manual:
   - user-manual/workforce/workers-and-teams
   - user-manual/workforce/shift-planning

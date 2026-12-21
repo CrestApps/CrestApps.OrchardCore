@@ -1,7 +1,7 @@
 ---
 sidebar_label: Moving courses from Moodle
 title: Moving courses from Moodle
-description: "Import Moodle course backups (.mbz) as courses: sections, SCORM packages, quizzes with their questions, files, links and pages, with a report of everything that was not imported."
+description: "Import Moodle course backups (.mbz) with sections, SCORM packages, quizzes, files and pages, plus a report of what was skipped."
 technical_manual:
   - modules/learning-assessments
 ---

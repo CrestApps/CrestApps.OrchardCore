@@ -1,7 +1,7 @@
 ---
 sidebar_label: Banking
 title: Banking
-description: "Everything about banking in one module, as four features: Bank Accounts (the BankAccount record with its number protected at rest, routing checks, verification, the audited reveal), Checks (layouts with the check line, the register, printing, void, reissue, stop and stale checks, positive pay), Disbursements (money sent out once by a stable key, in batches through a provider, with returns) and Direct Deposit (ACH bank files in the Nacha format for US dollar accounts, prenotes, return and change files)."
+description: "Bank accounts, check printing and the check register, batched disbursements and Nacha direct deposit files, in one module."
 user_manual:
   - user-manual/finance/bank-accounts
   - user-manual/finance/checks

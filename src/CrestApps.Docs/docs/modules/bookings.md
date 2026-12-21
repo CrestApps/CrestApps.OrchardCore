@@ -1,7 +1,7 @@
 ---
 sidebar_label: Bookings
 title: Bookings
-description: "Bookings: products sold by date as fixed departures, nightly stays or time slots, capacity per date held like stock, occupancy pricing, deposits whose balance is charged to the saved card, cancellation policies, requests the store confirms, travelers' details, attendees linked to a person's record, a waitlist for full departure dates, date search, a calendar, booking hooks and workflow events, and bookings on the shared calendar when Calendars is on."
+description: "Sell departures, nightly stays or time slots, with capacity per date, occupancy pricing, deposits, cancellation policies and waitlists."
 user_manual: user-manual/commerce/bookings
 ---
 

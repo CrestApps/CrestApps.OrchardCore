@@ -2,7 +2,7 @@
 sidebar_label: Configuration
 sidebar_position: 3
 title: Configuration Reference
-description: Every configuration section the CrestApps modules read, how values reach a tenant through appsettings.json, environment variables and secret stores, and which source wins.
+description: "Every configuration section the CrestApps modules read, how appsettings.json, environment variables and secret stores reach a tenant, and which wins."
 user_manual:
   - user-manual/getting-started/features-and-settings
 ---

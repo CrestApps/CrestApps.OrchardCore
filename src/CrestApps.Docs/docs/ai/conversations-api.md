@@ -1,7 +1,7 @@
 ---
 sidebar_label: AI API
 title: AI API
-description: Manage AI profiles, knowledge and phone numbers, start and control AI calls and texts, read and evaluate conversations, and run tests over a REST API with OpenID tokens or scoped API keys.
+description: "A REST API to manage AI profiles, knowledge and numbers, run AI calls and texts, evaluate conversations and test, with OpenID tokens or API keys."
 user_manual:
   - user-manual/ai/api-keys
 ---

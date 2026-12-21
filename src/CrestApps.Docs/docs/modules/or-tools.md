@@ -1,7 +1,7 @@
 ---
 sidebar_label: OR-Tools
 title: OR-Tools
-description: "Google OR-Tools solvers for auto-scheduling shifts (CP-SAT) and optimizing a dispatch day (routing), each starting from the built-in solver's answer and keeping the better one."
+description: "Google OR-Tools solvers that improve automatic shift scheduling and a day's dispatch routes over the built-in solver."
 user_manual:
   - user-manual/workforce/shift-planning
   - user-manual/field-service/dispatch

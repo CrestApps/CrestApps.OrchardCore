@@ -1,7 +1,7 @@
 ---
 sidebar_label: Assignment and life cycle
 title: Assignment and life cycle
-description: "How tickets change: the ticket service and its lock, assignment by a desk's strategy and availability, the background tasks that close tickets and record the backlog, planning values, presence on an open ticket, and problems with their incidents."
+description: "How tickets change: locking, assignment by strategy and availability, auto-close and backlog tasks, presence, problems and incidents."
 user_manual:
   - user-manual/service-desk/answer-a-ticket
   - user-manual/service-desk/merge-and-link

@@ -1,7 +1,7 @@
 ---
 sidebar_label: Point of Sale
 title: Point of Sale
-description: Registers at inventory locations, shifts with a counted cash drawer, counter sales as orders on the checkout framework with a cash tender and a counter-card payment method, department sales without items, receipts, returns at the till, the point-of-sale API a till app calls, Stripe Terminal readers, and the web register.
+description: "Sell at the counter: registers, shifts, cash and card payments, receipts, returns, Stripe Terminal readers and a web register."
 user_manual: user-manual/commerce/point-of-sale
 ---
 

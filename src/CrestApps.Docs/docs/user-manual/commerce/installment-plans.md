@@ -1,7 +1,7 @@
 ---
 sidebar_label: Installment Plans
 title: Installment Plans
-description: Sell something on a payment plan by taking a first payment by card today and collecting a fixed number of scheduled payments, charged to the saved card or invoiced to the customer, and let customers choose to pay a balance in installments at checkout.
+description: "Sell on a payment plan: a first card payment, then scheduled payments charged or invoiced, including installments at checkout."
 technical_manual:
   - modules/installment-plans
   - modules/transactions

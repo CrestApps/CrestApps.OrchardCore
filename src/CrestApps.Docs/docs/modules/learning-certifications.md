@@ -1,7 +1,7 @@
 ---
 sidebar_label: Learning Certifications
 title: Learning Certifications
-description: "Certification paths for the CrestApps Learning module: a Skills certification earned from courses and assessments, issued with a number and a verification page, renewed in a window as a new cycle, lapsed and revoked."
+description: "Certifications earned from courses and assessments, issued with a number and verification page, renewed, lapsed and revoked."
 user_manual:
   - user-manual/learning/certifications
   - user-manual/learning/competencies

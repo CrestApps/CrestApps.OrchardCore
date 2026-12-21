@@ -1,7 +1,7 @@
 ---
 sidebar_label: Overview
 title: Invoicing & Billing
-description: An overview of the invoicing and billing modules (Invoicing, the Transactions ledger, receipts, business documents and number series, exchange rates, subscriptions and installment plans), the features they turn on, and how a debt flows from a document to a payment.
+description: "The invoicing and billing modules (invoices, transactions, receipts, documents, subscriptions, installments) and how a debt flows to a payment."
 user_manual:
   - user-manual/invoicing-and-billing
 ---
