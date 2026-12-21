@@ -1,0 +1,31 @@
+# Follow-ups
+
+The `CrestApps.OrchardCore.FollowUps` feature follows up on any record on a schedule: a proposal nobody signed after 2, 5 and 10 days, a payment setup that is missing, a renewal that is coming up. A module registers a kind of follow-up and schedules it about its records; the site decides when each kind is sent. The module registers no kind of its own.
+
+## What it gives other modules
+
+In `CrestApps.OrchardCore.FollowUps.Abstractions`:
+
+- `services.AddFollowUpKind<THandler>(name, ...)`: a kind with a default schedule and send window, and the `IFollowUpKindHandler` that sends one step. Without a handler, the steps start the Follow-up Due workflow event.
+- `IFollowUpService`: schedule, pause, resume and cancel in the caller's unit of work, and the follow-ups of a record.
+- `IFollowUpNoticeSender`: tells the recipient, a site user through Orchard Core notifications and anyone else by e-mail.
+- `IFollowUpObserver`, registered with `services.AddFollowUpObserver<T>()`: hears every change.
+- The `FollowUpTimeline` view component: a record's follow-ups on any admin page, with Pause, Resume and Cancel.
+
+## What the site gets
+
+- **Settings > Follow-ups**: each kind on or off, its schedule, its send window in the site's time zone and, with Business Hours on, a business hours schedule.
+- **Content > Follow-ups**: the list, with filters for kind, state and due time.
+- The permissions View follow-ups, Manage follow-ups and Manage follow-up settings.
+- With Workflows on: the Follow-up Due Event and the Schedule Follow-up and Cancel Follow-up tasks.
+- With Deployment on: the Follow-up settings step. The settings are imported with the `Settings` recipe step.
+
+## Dependencies
+
+None. Business Hours, Notifications, Workflows, Deployment and CrestApps Recipes are used when they are on. Steps run every minute on the leased work queue of `CrestApps.OrchardCore.YesSql.Core`.
+
+A step that was sent is recorded, even when the follow-up is paused or canceled while it goes out, and is never sent again. A site that stops between sending a step and recording it sends it again.
+
+## Documentation
+
+[Follow-ups](https://orchardcore.crestapps.com/docs/modules/follow-ups) (technical) and [Follow-ups](https://orchardcore.crestapps.com/docs/user-manual/administration/follow-ups) (user manual).

@@ -1,0 +1,45 @@
+using CrestApps.OrchardCore.FollowUps.Models;
+
+namespace CrestApps.OrchardCore.FollowUps.ViewModels;
+
+/// <summary>
+/// A follow-up on the timeline, with its times in the reader's time zone.
+/// </summary>
+public class FollowUpTimelineEntry
+{
+    /// <summary>
+    /// Gets or sets the follow-up.
+    /// </summary>
+    public FollowUp FollowUp { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kind's display name.
+    /// </summary>
+    public string KindName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recipient's name, or <see langword="null"/>.
+    /// </summary>
+    public string RecipientName { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the follow-up started, local.
+    /// </summary>
+    public DateTimeOffset Anchor { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was paused, local, or <see langword="null"/>.
+    /// </summary>
+    public DateTimeOffset? Paused { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the next step is tried again after a failed try, local, or <see langword="null"/> when no try
+    /// failed.
+    /// </summary>
+    public DateTimeOffset? NextTry { get; set; }
+
+    /// <summary>
+    /// Gets or sets the steps.
+    /// </summary>
+    public IList<FollowUpTimelineStep> Steps { get; set; } = [];
+}

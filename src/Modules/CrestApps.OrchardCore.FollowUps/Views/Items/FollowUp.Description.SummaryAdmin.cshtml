@@ -1,0 +1,28 @@
+@using CrestApps.OrchardCore.FollowUps.Services
+@using CrestApps.OrchardCore.Parties.Services
+@using OrchardCore.Modules
+@inject FollowUpKindNames KindNames
+@inject IPartyDirectory Parties
+@inject ILocalClock LocalClock
+@model ShapeViewModel<FollowUp>
+
+@{
+    var followUp = Model.Value;
+    var next = followUp.IsOpen ? followUp.GetNextStep() : null;
+    var sent = followUp.Steps.Count(step => step.Status == FollowUpStepStatus.Sent);
+    var recipient = followUp.Recipient.IsEmpty ? null : await Parties.GetNameAsync(followUp.Recipient, Context.RequestAborted);
+    DateTimeOffset? due = next is null ? null : await LocalClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(next.DueUtc, DateTimeKind.Utc)));
+}
+
+<div class="admin-list-secondary">
+    <span class="fw-semibold">@KindNames.Get(followUp.Kind)</span>
+    @if (!string.IsNullOrEmpty(recipient))
+    {
+        <span> · @T["to {0}", recipient]</span>
+    }
+    <span> · @T["{0} of {1} steps sent", sent, followUp.Steps.Count]</span>
+    @if (due is { } value)
+    {
+        <span> · @T["next step {0}", value.ToString("g", System.Globalization.CultureInfo.CurrentCulture)]</span>
+    }
+</div>
