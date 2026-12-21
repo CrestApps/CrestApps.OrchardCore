@@ -257,7 +257,7 @@ public sealed class NachaDisbursementProvider : IDisbursementProvider
 
         // A return names its entry by trace number alone, so each comes from a series of the originating bank. A batch
         // with an offset takes one more number.
-        var series = "Disbursements:Trace:" + originatingDfi;
+        var series = AchTraceNumbers.SeriesOf(originatingDfi);
         var traceCount = entries.Count + (settings.IncludeOffset ? request.Batches.Count(batchRequest => batchRequest.Entries.Any(entry => !entry.IsPrenote && entry.AmountCents > 0)) : 0);
 
         for (var index = 0; index < traceCount; index++)

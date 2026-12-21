@@ -95,6 +95,109 @@ public sealed class AchFileReaderTests
     }
 
     [Fact]
+    public void Read_AReturnFile_CountsTheReturnCodesInTheTotals()
+    {
+        // Arrange: a returned credit and a returned debit of a checking and of a savings account.
+        var text = ReturnFileOf(
+            Pad("621021000021123456789        00000001000000000000     PAT DOE                0900000000000001"),
+            Pad("626021000021123456789        00000002000000000000     PAT DOE                0900000000000002"),
+            Pad("631021000021123456789        00000003000000000000     PAT DOE                0900000000000003"),
+            Pad("636021000021123456789        00000004000000000000     PAT DOE                0900000000000004"));
+
+        // Act
+        var read = _reader.Read(text);
+
+        // Assert
+        Assert.Empty(read.Problems);
+        Assert.Equal(600, read.File.Control.TotalDebitCents);
+        Assert.Equal(400, read.File.Control.TotalCreditCents);
+    }
+
+    [Fact]
+    public void ReadReturns_AFileCutAfterAReturn_ReportsTheMissingControls_AndGivesTheReturn()
+    {
+        // Arrange: only the file header, the batch header, the entry and its addenda arrived.
+        var lines = ReturnFile("900000000000001", "R02").Split("\r\n");
+
+        // Act
+        var file = _reader.ReadReturns(string.Join("\r\n", lines.Take(4)));
+
+        // Assert
+        Assert.Equal("R02", Assert.Single(file.Returns).ReturnCode);
+        Assert.Equal(["Batch 1 has no batch control record.", "The file has no file control record."], file.Problems);
+    }
+
+    [Fact]
+    public void ReadReturns_AnEmptyFile_ReportsTheMissingControl()
+        => Assert.Equal(["The file has no file control record."], _reader.ReadReturns(string.Empty).Problems);
+
+    [Fact]
+    public void ReadReturns_ABatchMissingAReturn_ReportsBothCounts_AndGivesTheOthers()
+    {
+        // Arrange: the second return's entry and addenda are gone, but the controls still count them.
+        var lines = ReturnFileOf(
+            Pad("621021000021123456789        00001250500000000000     PAT DOE                1900000000000001"),
+            Pad("799R03900000000000001      02100002                                            021000020000001"),
+            Pad("621021000021555000111        00000500000000000000     LEE DOE                1900000000000002"),
+            Pad("799R02900000000000002      02100002                                            021000020000002")).Split("\r\n").ToList();
+        lines.RemoveRange(4, 2);
+
+        // Act
+        var file = _reader.ReadReturns(string.Join("\r\n", lines));
+
+        // Assert
+        Assert.Equal("900000000000001", Assert.Single(file.Returns).OriginalTraceNumber);
+        Assert.Equal(
+            ["Batch 1 counts 4 entry and addenda records but holds 2.", "The file control counts 4 entry and addenda records but the file holds 2."],
+            file.Problems);
+    }
+
+    [Fact]
+    public void ReadReturns_AFileMissingABatch_ReportsTheBatchCount()
+    {
+        // Arrange: the file control counts two batches.
+        var lines = ReturnFile("900000000000001", "R02").Split("\r\n");
+        var control = Array.FindIndex(lines, line => line.StartsWith("9000001", StringComparison.Ordinal));
+        lines[control] = "9000002" + lines[control][7..];
+
+        // Act
+        var file = _reader.ReadReturns(string.Join("\r\n", lines));
+
+        // Assert
+        Assert.Single(file.Returns);
+        Assert.Equal(["The file control counts 2 batches but the file holds 1."], file.Problems);
+    }
+
+    [Fact]
+    public void ReadReturns_TwoFilesInOne_ChecksEach()
+    {
+        // Arrange: a bank may send several files as one; here the second is cut.
+        var first = ReturnFile("900000000000001", "R02");
+        var second = string.Join("\r\n", ReturnFile("900000000000002", "R03").Split("\r\n").Take(5));
+
+        // Act
+        var whole = _reader.ReadReturns(first + ReturnFile("900000000000002", "R03"));
+        var cut = _reader.ReadReturns(first + second);
+
+        // Assert
+        Assert.Empty(whole.Problems);
+        Assert.Equal(2, whole.Returns.Count);
+        Assert.Equal(["The file has no file control record."], cut.Problems);
+        Assert.Equal(2, cut.Returns.Count);
+    }
+
+    [Fact]
+    public void AChangeCorrection_WrittenAsText_DoesNotShowTheAccountNumber()
+    {
+        // Act
+        var text = _reader.ReadCorrection("C07", "011000015987654321        22").ToString();
+
+        // Assert
+        Assert.DoesNotContain("987654321", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("011000015", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ReadReturns_AReturnOfADeceasedReceiver_GivesTheDateOfDeath()
     {
         // Arrange
@@ -181,7 +284,7 @@ public sealed class AchFileReaderTests
         var file = _reader.ReadReturns("799R01900000000000001");
 
         // Assert
-        Assert.Equal(["Line 1 is shorter than an addenda record."], file.Problems);
+        Assert.Contains("Line 1 is shorter than an addenda record.", file.Problems);
         Assert.Empty(file.Returns);
     }
 

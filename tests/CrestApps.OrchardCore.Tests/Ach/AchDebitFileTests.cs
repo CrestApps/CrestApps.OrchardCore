@@ -314,6 +314,66 @@ public sealed class AchDebitFileTests
         Assert.Equal(["900000000000501", "900000000000502", "900000000000503"], _writer.Write(request).File.Batches[0].Entries.Select(entry => entry.TraceNumber));
     }
 
+    [Fact]
+    public void SeriesOf_KeepsTheNameSitesAlreadyNumberUnder()
+    {
+        // Act + Assert
+        Assert.Equal("Disbursements:Trace:02100002", AchTraceNumbers.SeriesOf("02100002"));
+        Assert.Throws<ArgumentException>(() => AchTraceNumbers.SeriesOf("021000021"));
+    }
+
+    [Theory]
+    [InlineData(501)]
+    [InlineData(501 + AchTraceNumbers.MaxSequence)]
+    public void Write_ATraceNumberUsedTwiceInAFile_IsRefused(long repeated)
+    {
+        // Arrange: the second batch's entry gets the first one's number, as given or once its sequence starts over.
+        var request = Request(Person("a", "021000021", 100, debit: true));
+        var second = Batch(AchSecCodes.Ccd);
+        second.Entries.Add(Person("b", "011000015", 200, debit: true));
+        request.Batches.Add(second);
+        request.TraceSequences = [501, repeated];
+
+        // Act + Assert
+        Assert.Throws<ArgumentException>(() => _writer.Write(request));
+    }
+
+    [Fact]
+    public void Write_AnOffsetWithTheTraceNumberOfAnEntry_IsRefused()
+    {
+        // Arrange
+        var request = Request(Person("a", "021000021", 100));
+        request.Batches[0].Offset = new AchOffsetRequest
+        {
+            RoutingNumber = "900000001",
+            AccountNumber = "555000111",
+            Name = "Contoso",
+        };
+        request.TraceSequences = [501, 501];
+
+        // Act + Assert
+        Assert.Throws<ArgumentException>(() => _writer.Write(request));
+    }
+
+    [Fact]
+    public void Write_OneSequenceForTwoOriginatingBanks_IsWritten()
+    {
+        // Arrange: each bank has its own series, so both may be at the same number.
+        var request = Request(Person("a", "021000021", 100, debit: true));
+        var second = Batch(AchSecCodes.Ccd);
+        second.OriginatingDfi = "80000000";
+        second.Entries.Add(Person("b", "011000015", 200, debit: true));
+        request.Batches.Add(second);
+        request.TraceSequences = [501, 501];
+
+        // Act
+        var file = _writer.Write(request);
+
+        // Assert
+        Assert.Equal("900000000000501", file.TraceNumbers["a"]);
+        Assert.Equal("800000000000501", file.TraceNumbers["b"]);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

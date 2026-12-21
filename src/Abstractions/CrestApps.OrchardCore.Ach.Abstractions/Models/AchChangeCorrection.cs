@@ -58,4 +58,11 @@ public sealed record AchChangeCorrection
     /// </summary>
     public bool ChangesAccount
         => RoutingNumber is not null || AccountNumber is not null || AccountType is not null;
+
+    /// <summary>
+    /// Returns a text without the corrected values: a log or an error message must never show a bank account number.
+    /// </summary>
+    /// <returns>The text.</returns>
+    public override string ToString()
+        => $"{nameof(AchChangeCorrection)} {{ {nameof(ChangesAccount)} = {ChangesAccount} }}";
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.Ach.Models;
 using CrestApps.OrchardCore.Ach.Services;
@@ -164,6 +165,58 @@ public sealed class AchCreditFileTests
         Assert.Throws<ArgumentException>(() => _writer.Write(Request(entry)));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("***")]
+    public void Write_ABlankAccountNumber_IsRefused(string accountNumber)
+    {
+        // Arrange
+        var entry = Person("blank", "021000021", 100);
+        entry.AccountNumber = accountNumber;
+
+        // Act + Assert
+        Assert.Throws<ArgumentException>(() => _writer.Write(Request(entry)));
+    }
+
+    [Theory]
+    [InlineData("123456789012345678")]
+    [InlineData(" ")]
+    [InlineData("***")]
+    public void Write_AnOffsetAccountNumberThatIsTooLongOrBlank_IsRefused_NotCut(string accountNumber)
+    {
+        // Arrange
+        var request = Request(Person("a", "021000021", 100));
+        request.Batches[0].Offset = new AchOffsetRequest
+        {
+            RoutingNumber = "900000001",
+            AccountNumber = accountNumber,
+            Name = "Contoso",
+        };
+
+        // Act + Assert
+        Assert.Throws<ArgumentException>(() => _writer.Write(request));
+    }
+
+    [Fact]
+    public void Write_AnOffsetAccountNumberOf17CharactersWithSpaces_IsWrittenWhole()
+    {
+        // Arrange
+        var request = Request(Person("a", "021000021", 100));
+        request.Batches[0].Offset = new AchOffsetRequest
+        {
+            RoutingNumber = "900000001",
+            AccountNumber = "1234 5678 9012 34567",
+            Name = "Contoso",
+        };
+
+        // Act
+        var file = _writer.Write(request);
+
+        // Assert
+        Assert.Equal("12345678901234567", file.File.Batches[0].Entries[^1].AccountNumber);
+    }
+
     [Fact]
     public void Write_WithoutAnEntryDescription_IsRefused()
     {
@@ -188,8 +241,7 @@ public sealed class AchCreditFileTests
     public void ReadReturns_ReadsReturnsAndNoticesOfChange()
     {
         // Arrange: a return of trace 900000000000001 (R03) and a notice of change C01 for 900000000000002.
-        var text = string.Join("\r\n",
-            Pad("101 900000001 112345678926111315300A094101FIRST BANK"),
+        var text = ReturnFileOf(
             Pad("621021000021123456789        00001250500000000000     PAT DOE                1900000000000001"),
             Pad("799R03900000000000001      02100002                                            021000020000001"),
             Pad("621021000021555           00000000000000000000     LEE DOE                1900000000000002"),
@@ -285,10 +337,41 @@ public sealed class AchCreditFileTests
 
     // A bank return file with one return of the entry with the given trace number.
     internal static string ReturnFile(string traceNumber, string code)
-        => string.Join("\r\n",
-            Pad("101 900000001 112345678926111315300A094101FIRST BANK"),
+        => ReturnFileOf(
             Pad("621021000021123456789        00001250500000000000     PAT DOE                1" + traceNumber),
             Pad("799" + code + traceNumber + "      02100002                                            021000020000001"));
+
+    // A complete bank return file around the given entry and addenda records: file and batch headers, the controls that
+    // count, hash and total the records, and the lines of nines that fill the block.
+    internal static string ReturnFileOf(params string[] records)
+    {
+        var entries = records.Where(record => record[0] == '6').ToList();
+        var count = records.Length.ToString(CultureInfo.InvariantCulture);
+        var hash = entries.Sum(entry => long.Parse(entry[3..11], CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture).PadLeft(10, '0');
+        var totals = Total(entries, "26", "27", "36", "37") + Total(entries, "21", "22", "31", "32");
+        var lines = new List<string>
+        {
+            Pad("101 900000001 112345678926111315300A094101FIRST BANK"),
+            "5200" + "FIRST BANK".PadRight(36) + "1123456789" + "PPD" + "RETURN".PadRight(16) + "261117" + "   " + "1" + "02100002" + "0000001",
+        };
+
+        lines.AddRange(records);
+        lines.Add("8200" + count.PadLeft(6, '0') + hash + totals + "1123456789" + new string(' ', 25) + "02100002" + "0000001");
+
+        var blocks = (lines.Count + 10) / 10;
+
+        lines.Add(Pad("9000001" + blocks.ToString(CultureInfo.InvariantCulture).PadLeft(6, '0') + count.PadLeft(8, '0') + hash + totals));
+
+        while (lines.Count % 10 != 0)
+        {
+            lines.Add(new string('9', 94));
+        }
+
+        return string.Join("\r\n", lines) + "\r\n";
+    }
+
+    private static string Total(List<string> entries, params string[] transactionCodes)
+        => entries.Where(entry => transactionCodes.Contains(entry[1..3])).Sum(entry => long.Parse(entry[29..39], CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture).PadLeft(12, '0');
 
     internal static List<string> Lines(AchFileResult file)
         => file.Text.Split(AchFormat.LineBreak, StringSplitOptions.RemoveEmptyEntries).ToList();

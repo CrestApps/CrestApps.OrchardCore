@@ -36,6 +36,7 @@ public sealed class AchFileWriter : IAchFileWriter
         };
 
         var sequence = 0;
+        var usedTraceNumbers = new HashSet<string>(StringComparer.Ordinal);
 
         // The sequences come from a series the caller keeps per originating bank. A series that is too short is refused:
         // an entry numbered by its place in the file could repeat a trace number of an earlier file.
@@ -50,7 +51,14 @@ public sealed class AchFileWriter : IAchFileWriter
 
             sequence++;
 
-            return AchTraceNumbers.Create(originatingDfi, value);
+            var traceNumber = AchTraceNumbers.Create(originatingDfi, value);
+
+            if (!usedTraceNumbers.Add(traceNumber))
+            {
+                throw new ArgumentException($"The trace number {traceNumber} is used twice, so a return could not be matched to one entry.", nameof(request));
+            }
+
+            return traceNumber;
         }
 
         var batchNumber = 0;
@@ -211,9 +219,9 @@ public sealed class AchFileWriter : IAchFileWriter
             throw new ArgumentException("The company entry description is required.", nameof(request));
         }
 
-        if (batchRequest.Entries.FirstOrDefault(entry => AchFormat.CleanAccountNumber(entry.AccountNumber).Length > AchFormat.MaxAccountNumberLength) is { } tooLong)
+        if (batchRequest.Offset is not null)
         {
-            throw new ArgumentException($"The account number of {tooLong.Key} is longer than {AchFormat.MaxAccountNumberLength} characters.", nameof(request));
+            CheckAccountNumber(batchRequest.Offset.AccountNumber, "the offset");
         }
 
         if (batchRequest.IsSameDay)
@@ -245,6 +253,8 @@ public sealed class AchFileWriter : IAchFileWriter
             {
                 throw new ArgumentException($"The amount of {entryRequest.Key} is negative.", nameof(request));
             }
+
+            CheckAccountNumber(entryRequest.AccountNumber, entryRequest.Key);
 
             var entry = Entry(
                 AchTransactionCodes.For(entryRequest.AccountType, entryRequest.IsDebit, entryRequest.IsPrenote),
@@ -288,8 +298,6 @@ public sealed class AchFileWriter : IAchFileWriter
 
         if (batchRequest.Offset is { } offset && credits != debits)
         {
-            ArgumentException.ThrowIfNullOrEmpty(offset.AccountNumber, nameof(request));
-
             // The offset takes from the originator's account what the credits send out, or puts back what the debits take.
             var offsetIsDebit = credits > debits;
             var amount = Math.Abs(credits - debits);
@@ -352,6 +360,22 @@ public sealed class AchFileWriter : IAchFileWriter
         };
 
         return batch;
+    }
+
+    // An account number is never written blank or cut to its field: the money would go to another account or none.
+    private static void CheckAccountNumber(string accountNumber, string owner)
+    {
+        var length = AchFormat.CleanAccountNumber(accountNumber).Length;
+
+        if (length == 0)
+        {
+            throw new ArgumentException($"The account number of {owner} is missing.");
+        }
+
+        if (length > AchFormat.MaxAccountNumberLength)
+        {
+            throw new ArgumentException($"The account number of {owner} is longer than {AchFormat.MaxAccountNumberLength} characters.");
+        }
     }
 
     private static AchEntryDetail Entry(string code, string routing, string account, long amount, string individualId, string name, string discretionaryData, string trace)

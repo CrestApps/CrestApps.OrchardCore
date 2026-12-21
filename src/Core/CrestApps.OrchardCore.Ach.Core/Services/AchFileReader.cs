@@ -142,6 +142,7 @@ public sealed class AchFileReader : IAchFileReader
     public AchReturnFileReadResult ReadReturns(string text)
     {
         var result = new AchReturnFileReadResult();
+        var counts = new ReturnFileCounts(result.Problems);
         AchEntryDetail entry = null;
 
         foreach (var (lineNumber, line) in Lines(text))
@@ -150,6 +151,8 @@ public sealed class AchFileReader : IAchFileReader
             {
                 continue;
             }
+
+            counts.Add(line);
 
             if (line[0] == '6')
             {
@@ -194,6 +197,8 @@ public sealed class AchFileReader : IAchFileReader
                 });
             }
         }
+
+        counts.Complete();
 
         return result;
     }
@@ -469,4 +474,137 @@ public sealed class AchFileReader : IAchFileReader
 
     private static long LongNumber(string text)
         => long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : 0;
+
+    /// <summary>
+    /// Counts the records of a return file against its controls, so a file that was cut or lost records never looks
+    /// complete. A bank may send several files as one: each is checked on its own.
+    /// </summary>
+    private sealed class ReturnFileCounts
+    {
+        private readonly IList<string> _problems;
+
+        private bool _isFileOpen;
+        private bool _hasFileControl;
+        private int? _batchNumber;
+        private int _batchRecords;
+        private int _batches;
+        private int _fileRecords;
+
+        public ReturnFileCounts(IList<string> problems)
+        {
+            _problems = problems;
+        }
+
+        public void Add(string line)
+        {
+            switch (line[0])
+            {
+                case '1':
+                    if (_isFileOpen)
+                    {
+                        ReportMissingFileControl();
+                    }
+
+                    _isFileOpen = true;
+                    break;
+
+                case '5':
+                    CheckBatchIsClosed();
+                    _isFileOpen = true;
+                    _batchNumber = Number(Field(line, 87, 7));
+                    _batchRecords = 0;
+                    _batches++;
+                    break;
+
+                case '6':
+                case '7':
+                    _isFileOpen = true;
+                    _batchRecords++;
+                    _fileRecords++;
+                    break;
+
+                case '8':
+                    CloseBatch(line);
+                    break;
+
+                // The lines of nines that fill the last block are not a control.
+                case '9' when line.Any(character => character != '9'):
+                    CloseFile(line);
+                    break;
+            }
+        }
+
+        public void Complete()
+        {
+            if (_isFileOpen || !_hasFileControl)
+            {
+                ReportMissingFileControl();
+            }
+        }
+
+        private void CloseBatch(string line)
+        {
+            _isFileOpen = true;
+
+            if (_batchNumber is not { } number)
+            {
+                _problems.Add($"The control of batch {Number(Field(line, 87, 7))} closes a batch that was not opened.");
+
+                return;
+            }
+
+            var counted = Number(Field(line, 4, 6));
+
+            if (counted != _batchRecords)
+            {
+                _problems.Add($"Batch {number} counts {counted} entry and addenda records but holds {_batchRecords}.");
+            }
+
+            _batchNumber = null;
+        }
+
+        private void CloseFile(string line)
+        {
+            CheckBatchIsClosed();
+
+            var batches = Number(Field(line, 1, 6));
+            var records = Number(Field(line, 13, 8));
+
+            if (batches != _batches)
+            {
+                _problems.Add($"The file control counts {batches} batches but the file holds {_batches}.");
+            }
+
+            if (records != _fileRecords)
+            {
+                _problems.Add($"The file control counts {records} entry and addenda records but the file holds {_fileRecords}.");
+            }
+
+            _hasFileControl = true;
+            StartFile();
+        }
+
+        private void ReportMissingFileControl()
+        {
+            CheckBatchIsClosed();
+            _problems.Add("The file has no file control record.");
+            StartFile();
+        }
+
+        private void CheckBatchIsClosed()
+        {
+            if (_batchNumber is { } number)
+            {
+                _problems.Add($"Batch {number} has no batch control record.");
+                _batchNumber = null;
+            }
+        }
+
+        private void StartFile()
+        {
+            _isFileOpen = false;
+            _batches = 0;
+            _fileRecords = 0;
+        }
+    }
 }

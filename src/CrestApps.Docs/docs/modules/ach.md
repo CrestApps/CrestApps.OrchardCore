@@ -76,17 +76,19 @@ var result = achFileWriter.Write(new AchFileRequest
 | Same day | `IsSameDay` refuses a batch whose effective date is not the day the file is made, or an entry over one million dollars (`AchFormat.SameDayEntryLimitCents`). `AchBatchRequest.SameDayDescriptiveDate(window)` gives the company descriptive date `SD1300` that some banks read as the settlement window. |
 | WEB | Put the payment type in `DiscretionaryData`: `AchWebPaymentTypes.Recurring` (`R`) or `Single` (`S`). |
 | Addenda | `PaymentRelatedInformation` adds one payment related addenda (type 05) after the entry; the controls count it. |
-| Trace numbers | The eight digits of the originating bank and a seven-digit sequence (`AchTraceNumbers.Create`). Give `TraceSequences` from a series kept per originating bank, one per entry and offset entry in file order, so no two files reuse a number: fewer than the file needs are refused, and a sequence past 9999999 starts over at 1. Every feature that sends files through one bank must take its numbers from one series, or two entries share a trace number and a return matches both. Leave `TraceSequences` empty only for a file that is never sent, such as in a test. |
-| Text | Every field is cleaned to upper-case letters, digits, spaces and `- . , & / '` (`AchFormat.Clean`): accents are dropped and other characters become spaces. An account number longer than 17 characters is refused, never cut. |
+| Trace numbers | The eight digits of the originating bank and a seven-digit sequence (`AchTraceNumbers.Create`). Give `TraceSequences` from a series kept per originating bank, one per entry and offset entry in file order, so no two files reuse a number: fewer than the file needs are refused, and a sequence past 9999999 starts over at 1. Every feature that sends files through one bank takes its numbers from one series, `AchTraceNumbers.SeriesOf(originatingDfi)`, or two entries share a trace number and a return matches both. The writer refuses a file that uses a trace number twice. Leave `TraceSequences` empty only for a file that is never sent, such as in a test. |
+| Text | Every field is cleaned to upper-case letters, digits, spaces and `- . , & / '` (`AchFormat.Clean`): accents are dropped and other characters become spaces. An account number, the offset's included, that is blank or longer than 17 characters is refused, never cut. |
 | Controls | Entry and addenda counts, the entry hash (the first eight digits of each receiving routing number, its last ten digits), the totals and the block count. |
 
-The writer throws `ArgumentException` for a routing number that is not nine digits, an account number that is too long, a missing company entry description, an unsupported class, a service class that does not fit, a same-day batch that breaks the same-day rules, a batch without entries, a `Key` two entries share, or fewer trace sequences than entries. It does not check a routing number's check digit, a zero amount on an entry that is not a prenote, or that the effective date is a banking day: check those before you build the request. `IAchFileWriter.Format(file)` writes the records of an `AchFile` as they are, without computing anything.
+The writer throws `ArgumentException` for a routing number that is not nine digits, an account number of an entry or offset that is blank or too long, a missing company entry description, an unsupported class, a service class that does not fit, a same-day batch that breaks the same-day rules, a batch without entries, a `Key` or a trace number two entries share, or fewer trace sequences than entries. It does not check a routing number's check digit, a zero amount on an entry that is not a prenote, or that the effective date is a banking day: check those before you build the request. `IAchFileWriter.Format(file)` writes the records of an `AchFile` as they are, without computing anything.
 
 ## Reading files
 
-`IAchFileReader.Read(text)` reads a whole file into an `AchFile` and checks it: records of the wrong length or type, records out of place, and batch and file controls whose counts, hashes, totals or block count do not match the entries are listed in `Problems`. It reads files with or without line breaks between records. A file read back and formatted again gives the same text.
+`IAchFileReader.Read(text)` reads a whole file into an `AchFile` and checks it: records of the wrong length or type, records out of place, and batch and file controls whose counts, hashes, totals or block count do not match the entries are listed in `Problems`. It reads files with or without line breaks between records. A file this library wrote gives the same text when it is read back and formatted again; a file from another writer may not, such as when its fields hold other fill characters.
 
-`IAchFileReader.ReadReturns(text)` reads a bank's return file. Each return addenda (type 99) gives an `AchReturn` and each notification of change addenda (type 98) an `AchNotificationOfChange`, both with the entry detail record they followed; other records are skipped, and an addenda shorter than 79 characters is listed in `Problems`.
+`IAchFileReader.ReadReturns(text)` reads a bank's return file. Each return addenda (type 99) gives an `AchReturn` and each notification of change addenda (type 98) an `AchNotificationOfChange`, both with the entry detail record they followed. `Problems` lists an addenda shorter than 79 characters, a missing batch or file control, and a batch or file control that counts other batches or records than the file holds. A problem means the file may be cut: the returns that were read are still given, so apply them and ask the bank for the whole file. Several files sent as one are each checked.
+
+Only a `Return` says that the payment came back. A dishonored or contested return answers an earlier return, so never mark a payment returned, or pay it again, because of one: check `AchReturn.Kind` first.
 
 | Return layout | Codes (`AchReturnKind`) | Fields read |
 | --- | --- | --- |
@@ -132,12 +134,13 @@ The credit file format is the one Direct Deposit already sent. These rules are n
 
 | Rule | What the library does |
 | --- | --- |
-| Same-day limit | Refuses an entry over $1,000,000. Nacha has announced a limit of $10,000,000 from September 17, 2027, which the library does not apply. |
+| Same-day limit | Refuses an entry over $1,000,000. Nacha has [announced a limit of $10,000,000](https://www.nacha.org/rules/increasing-same-day-ach-dollar-limit-10-million-0) from September 17, 2027, which the library does not apply. |
 | Same-day batches | Requires the effective date to be the day the file is made, and offers `SD` and the window's time as the descriptive date. |
 | WEB entries | Leaves the payment type (`R` or `S`) to the caller and does not require it. |
 | Offset entries of debits | Credits the originator's account in the same batch, which makes its service class 200 rather than 225, in a WEB batch too. |
 | Payment related addenda | Writes at most one type 05 addenda per entry. |
 | Trace numbers in one batch | Follow the order of the entries, so a series that starts over at 1 inside a batch is no longer ascending there. |
+| Totals of a return file | Counts the transaction codes 21 and 31 (returned credits) as credits, and 26 and 36 (returned debits) as debits. |
 | Dishonored and contested returns | Reads the return trace number, the return codes and the dishonored return's trace number at the positions of the type 99 layouts above. |
 | Changes C04 and C08 to C12 | Reads the name, foreign bank, individual id and company fields at fixed positions of the corrected data. |
 | Return code descriptions | Gives each code from R01 to R85 a short text in its own words. |

@@ -16,7 +16,9 @@ public sealed class AchReturnFileReadResult
     public IList<AchNotificationOfChange> Notices { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the lines that could not be read.
+    /// Gets or sets what is wrong with the file: lines that could not be read, a missing batch or file control, and
+    /// controls that count other batches or records than the file holds. Any problem means returns may be missing; the
+    /// returns that were read are still given.
     /// </summary>
     public IList<string> Problems { get; set; } = [];
 }

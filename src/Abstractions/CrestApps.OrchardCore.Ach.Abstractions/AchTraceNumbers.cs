@@ -14,6 +14,24 @@ public static class AchTraceNumbers
     /// </summary>
     public const long MaxSequence = 9_999_999;
 
+    // Direct Deposit named the series before the ACH library had it. Sites keep their last number under this name, so
+    // changing it would start their numbering over and repeat the trace numbers of files already sent.
+    private const string SeriesPrefix = "Disbursements:Trace:";
+
+    /// <summary>
+    /// Returns the name of the number series that gives one originating bank's sequence numbers. Every feature that
+    /// sends files through a bank, whether credits or debits, takes its numbers from this one series.
+    /// </summary>
+    /// <param name="originatingDfi">The eight digits of the originating bank.</param>
+    /// <returns>The name of the series.</returns>
+    /// <exception cref="ArgumentException">The originating bank does not have eight digits.</exception>
+    public static string SeriesOf(string originatingDfi)
+    {
+        CheckOriginatingDfi(originatingDfi);
+
+        return SeriesPrefix + originatingDfi;
+    }
+
     /// <summary>
     /// Returns the originating bank of a routing number: its first eight digits.
     /// </summary>
@@ -42,13 +60,8 @@ public static class AchTraceNumbers
     /// 1.</exception>
     public static string Create(string originatingDfi, long sequence)
     {
-        ArgumentException.ThrowIfNullOrEmpty(originatingDfi);
+        CheckOriginatingDfi(originatingDfi);
         ArgumentOutOfRangeException.ThrowIfLessThan(sequence, 1);
-
-        if (originatingDfi.Length != 8 || !originatingDfi.All(char.IsAsciiDigit))
-        {
-            throw new ArgumentException("The originating bank must have 8 digits.", nameof(originatingDfi));
-        }
 
         return originatingDfi + (((sequence - 1) % MaxSequence) + 1).ToString(CultureInfo.InvariantCulture).PadLeft(7, '0');
     }
@@ -74,5 +87,15 @@ public static class AchTraceNumbers
         sequence = long.Parse(traceNumber.AsSpan(8), CultureInfo.InvariantCulture);
 
         return true;
+    }
+
+    private static void CheckOriginatingDfi(string originatingDfi)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(originatingDfi);
+
+        if (originatingDfi.Length != 8 || !originatingDfi.All(char.IsAsciiDigit))
+        {
+            throw new ArgumentException("The originating bank must have 8 digits.", nameof(originatingDfi));
+        }
     }
 }

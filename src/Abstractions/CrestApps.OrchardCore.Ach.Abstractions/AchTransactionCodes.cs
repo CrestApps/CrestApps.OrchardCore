@@ -1,11 +1,16 @@
 namespace CrestApps.OrchardCore.Ach;
 
 /// <summary>
-/// The transaction codes of entries to checking and savings accounts: credits, debits and their zero-amount test
-/// entries (prenotes).
+/// The transaction codes of entries to checking and savings accounts: credits, debits, their zero-amount test entries
+/// (prenotes), and the entries of a bank's return file that send a credit or a debit back.
 /// </summary>
 public static class AchTransactionCodes
 {
+    /// <summary>
+    /// A return, or a notification of change, of a credit to a checking account. Only a return file holds it.
+    /// </summary>
+    public const string CheckingCreditReturn = "21";
+
     /// <summary>
     /// A credit to a checking account.
     /// </summary>
@@ -15,6 +20,11 @@ public static class AchTransactionCodes
     /// A prenote of a credit to a checking account.
     /// </summary>
     public const string CheckingCreditPrenote = "23";
+
+    /// <summary>
+    /// A return, or a notification of change, of a debit of a checking account. Only a return file holds it.
+    /// </summary>
+    public const string CheckingDebitReturn = "26";
 
     /// <summary>
     /// A debit of a checking account.
@@ -27,6 +37,11 @@ public static class AchTransactionCodes
     public const string CheckingDebitPrenote = "28";
 
     /// <summary>
+    /// A return, or a notification of change, of a credit to a savings account. Only a return file holds it.
+    /// </summary>
+    public const string SavingsCreditReturn = "31";
+
+    /// <summary>
     /// A credit to a savings account.
     /// </summary>
     public const string SavingsCredit = "32";
@@ -35,6 +50,11 @@ public static class AchTransactionCodes
     /// A prenote of a credit to a savings account.
     /// </summary>
     public const string SavingsCreditPrenote = "33";
+
+    /// <summary>
+    /// A return, or a notification of change, of a debit of a savings account. Only a return file holds it.
+    /// </summary>
+    public const string SavingsDebitReturn = "36";
 
     /// <summary>
     /// A debit of a savings account.
@@ -67,7 +87,7 @@ public static class AchTransactionCodes
         };
 
     /// <summary>
-    /// Returns whether a code is one of the checking or savings codes this library knows.
+    /// Returns whether a code is one of the checking or savings codes an originator sends.
     /// </summary>
     /// <param name="code">The code.</param>
     /// <returns><see langword="true"/> for 22, 23, 27, 28, 32, 33, 37 and 38.</returns>
@@ -76,20 +96,24 @@ public static class AchTransactionCodes
             or SavingsCredit or SavingsCreditPrenote or SavingsDebit or SavingsDebitPrenote;
 
     /// <summary>
-    /// Returns whether a code is a debit or a debit prenote.
+    /// Returns whether an entry with this code counts as a debit in a file's totals: a debit, a debit prenote or the
+    /// return of a debit.
     /// </summary>
     /// <param name="code">The code.</param>
-    /// <returns><see langword="true"/> for 27, 28, 37 and 38.</returns>
+    /// <returns><see langword="true"/> for 26, 27, 28, 36, 37 and 38.</returns>
     public static bool IsDebit(string code)
-        => code is CheckingDebit or CheckingDebitPrenote or SavingsDebit or SavingsDebitPrenote;
+        => code is CheckingDebit or CheckingDebitPrenote or CheckingDebitReturn
+            or SavingsDebit or SavingsDebitPrenote or SavingsDebitReturn;
 
     /// <summary>
-    /// Returns whether a code is a credit or a credit prenote.
+    /// Returns whether an entry with this code counts as a credit in a file's totals: a credit, a credit prenote or the
+    /// return of a credit.
     /// </summary>
     /// <param name="code">The code.</param>
-    /// <returns><see langword="true"/> for 22, 23, 32 and 33.</returns>
+    /// <returns><see langword="true"/> for 21, 22, 23, 31, 32 and 33.</returns>
     public static bool IsCredit(string code)
-        => code is CheckingCredit or CheckingCreditPrenote or SavingsCredit or SavingsCreditPrenote;
+        => code is CheckingCredit or CheckingCreditPrenote or CheckingCreditReturn
+            or SavingsCredit or SavingsCreditPrenote or SavingsCreditReturn;
 
     /// <summary>
     /// Returns whether a code is a prenote.
@@ -103,7 +127,7 @@ public static class AchTransactionCodes
     /// Returns the kind of account a code goes to.
     /// </summary>
     /// <param name="code">The code.</param>
-    /// <returns>The kind, or <see langword="null"/> for a code this library doesn't know.</returns>
+    /// <returns>The kind, or <see langword="null"/> for a code an originator doesn't send, such as a return code.</returns>
     public static AchAccountType? AccountTypeOf(string code)
         => code switch
         {
