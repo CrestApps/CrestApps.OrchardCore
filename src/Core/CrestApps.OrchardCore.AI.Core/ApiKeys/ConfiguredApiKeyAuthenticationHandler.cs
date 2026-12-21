@@ -116,13 +116,6 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
             return AuthenticateResult.NoResult();
         }
 
-        var configuredApiKey = await ReadConfiguredApiKeyAsync();
-
-        if (string.IsNullOrEmpty(configuredApiKey))
-        {
-            return AuthenticateResult.Fail("API key is not configured on the server.");
-        }
-
         if (!Request.Headers.TryGetValue("Authorization", out var authorizationHeader))
         {
             return AuthenticateResult.NoResult();
@@ -133,6 +126,15 @@ public abstract class ConfiguredApiKeyAuthenticationHandler<TOptions> : Authenti
         if (apiKey is null)
         {
             return AuthenticateResult.NoResult();
+        }
+
+        // The configured key is read only for a call that presents one: reading it can mean a call to a secret store,
+        // such as an Azure Key Vault, which anonymous calls must not set off.
+        var configuredApiKey = await ReadConfiguredApiKeyAsync();
+
+        if (string.IsNullOrEmpty(configuredApiKey))
+        {
+            return AuthenticateResult.Fail("API key is not configured on the server.");
         }
 
         if (!KeysMatch(apiKey, configuredApiKey))

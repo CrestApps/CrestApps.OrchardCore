@@ -259,6 +259,23 @@ public sealed class McpApiKeyAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task ApiKeyMode_KeyInASecret_CallWithoutAKey_DoesNotReadTheSecret()
+    {
+        var secrets = new InMemorySecretManager();
+        await secrets.SaveSecretAsync("McpServer.ApiKey", new TextSecret { Text = "secret-key" });
+
+        // An anonymous call must not set off a read of the secret store, such as a call to an Azure Key Vault.
+        var result = await AuthenticateWithSecretAsync(secrets, presentedKey: null);
+
+        Assert.True(result.None);
+        Assert.Equal(0, secrets.Reads);
+
+        // A call that presents a key reads the secret, so the count above does follow the reads.
+        AssertValidTicket(await AuthenticateWithSecretAsync(secrets, "secret-key"));
+        Assert.True(secrets.Reads > 0);
+    }
+
+    [Fact]
     public async Task ApiKeyMode_KeyInASecretWhileSecretsIsOff_SignsNobodyIn()
     {
         var result = await AuthenticateWithSecretAsync(secrets: null, "old-key");
@@ -286,7 +303,7 @@ public sealed class McpApiKeyAuthenticationHandlerTests
 
         return AuthenticateAsync(
             new McpServerOptions { AuthenticationType = McpServerAuthenticationType.ApiKey, ApiKey = configuredKey },
-            $"Bearer {presentedKey}",
+            presentedKey is null ? null : $"Bearer {presentedKey}",
             new McpServerSettings
             {
                 ApiKey = dataProtectionProvider.ProtectSetting(McpServerSettings.ProtectionPurpose, "old-key"),
