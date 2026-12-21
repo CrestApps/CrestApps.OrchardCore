@@ -4,10 +4,18 @@ on:
   # Run it on main and release pushes too, in case we merge from a branch that's not up-to-date with the target branch
   # and breaks something after merge (or if we push to main).
   push:
-    paths-ignore:
-      - '**/*.md'
-      - 'mkdocs.yml'
-      - 'src/CrestApps.Docs/**'
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!**/*.mdx'
+      - '!**/*.markdown'
+      - '!**/*.txt'
+      - '!**/*.yml'
+      - '!**/*.yaml'
+      - '!docs/**'
+      - '!src/CrestApps.Docs/**'
+      # The public API baselines are text, but the tests compare the assemblies with them.
+      - '**/*.approved.txt'
     branches: [ main, release/** ]
   pull_request:
     branches: [ main, release/** ]
@@ -22,8 +30,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A merge queue group that only changes documentation, or where every pull request carries `skip-full-ci`, has no
-  # assets to build. The job is skipped, which satisfies the required check.
+  # A merge queue group that only changes documentation or other text files, or where every pull request carries
+  # `skip-full-ci`, has no assets to build. The job is skipped, which satisfies the required check.
   changes:
     name: Classify changes
     permissions:

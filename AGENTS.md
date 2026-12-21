@@ -780,9 +780,9 @@ suite has passed:
 
 | Workflow | When | What |
 | --- | --- | --- |
-| PR - CI | Every push to a pull request (not documentation-only changes) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
-| Full - CI | Every merge queue group (documentation-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
-| Main - CI | Every push to `main` or `release/**` | Everything above, on both operating systems |
+| PR - CI | Every push to a pull request (not text-only changes, as below) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
+| Full - CI | Every merge queue group (text-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review of more than text; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
+| Main - CI | Every push to `main` or `release/**` (not text-only changes) | Everything above, on both operating systems |
 
 Pull requests into `main` merge through the merge queue ("Merge when ready", or `gh pr merge --squash --auto`), set up
 by the "Merge queue for main" ruleset. GitHub does not allow a merge queue on wildcard branches, so `release/**` keeps
@@ -793,10 +793,14 @@ failures before queueing instead of in the queue.
 
 Two cases skip the suites in the queue, decided by `.github/workflows/classify_changes.yml`:
 
-- **Documentation only.** When every file in the group is under `src/CrestApps.Docs/`, under `docs/`, `mkdocs.yml`, or
-  a Markdown file at the root of the repository or of `.github/`, nothing is built or tested. If the documentation site
-  changed, Validate Documentation runs once more on the group, and the group merges in a couple of minutes. Markdown
-  under `src/` (AI templates), `tests/` and `.agents/` is not documentation: it still runs everything.
+- **Text only.** When every file in the group is Markdown, YAML or plain text (`.md`, `.mdx`, `.markdown`, `.yml`,
+  `.yaml`, `.txt`), or is under `docs/` or `src/CrestApps.Docs/`, nothing is built or tested, in the queue, on a pull
+  request, on an approval or on `main`. The public API baselines (`*.approved.txt`) are the exception. If the
+  documentation site or its workflows changed, Validate Documentation runs once more on the group. The queue merges in
+  order, so such a pull request still waits for any pull request ahead of it. This includes the AI templates under
+  `src/` and the workflows themselves, which the tests then do not cover until the next change to the code: add the
+  `full-ci` label to run every suite on such a pull request. PR - CI, Main - CI, CodeQL and the asset build list the
+  same paths as `classify_changes.yml`; keep them together.
 - **The `skip-full-ci` label.** When every pull request in the group carries it, the suites are skipped and the pull
   request merges as soon as the queue reaches it. Use it for an urgent fix or a change the suites cannot affect. The
   pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge, so a failure shows up
